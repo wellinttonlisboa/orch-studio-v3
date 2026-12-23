@@ -8,16 +8,18 @@ Clean-slate orchestration studio for coding agent CLIs — **Rust 1.100.1**, **T
 
 | Layer | Crate / app | Responsibility |
 | --- | --- | --- |
-| Domain | `orch-domain` | Entities, value objects, invariants — **no I/O** |
-| Application | `orch-application` | Use cases + port traits + DTOs |
-| Infrastructure | `orch-infrastructure` | Agent detection, file-backed project scaffold |
+| Domain | `orch-domain` | Bounded contexts / aggregates — **pure, no I/O** |
+| Application | `orch-application` | Use-case slices + inbound/outbound ports (domain types only) |
+| Contracts | `orch-contracts` | Transport DTOs + domain mapping (server, desktop, CLI edges only) |
+| Infrastructure | `orch-infrastructure` | Adapters: agent CLIs, file-backed projects, `Clock` |
+| Composition | `orch-bootstrap` | `OrchRuntime` wiring (composition root) |
 | HTTP adapter | `orch-server` | Explicit v3 routes + SSE health stream |
 | CLI adapter | `orch-cli` (`orch`) | Health, agent detect, `serve` |
-| Desktop | `apps/desktop` | Tauri IPC + React shell |
+| Desktop | `apps/desktop` | Hexagonal UI: domain → application → infrastructure (Tauri/HTTP) |
 
 Dependency rule: **outer layers depend inward**; `orch-domain` depends on nothing outside std + `thiserror` / `bitflags`.
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams and contracts.
+See [ARCHITECTURE.md](./ARCHITECTURE.md) and [AGENTS.md](./AGENTS.md) for standing design rules and contracts.
 
 ## v3 API & IPC contracts (only these)
 
@@ -27,7 +29,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) for diagrams and contracts.
 | Tauri IPC | `get_system_health`, `detect_installed_agents`, `list_projects` |
 | CLI | `orch --version`, `orch health`, `orch agents detect`, `orch serve --bind 127.0.0.1:9470` |
 
-DTOs are shared across transports (`orch-application::dto`). TypeScript bindings are generated from the same types via **Tauri Specta v2** (`apps/desktop/src/generated/bindings.ts`).
+DTOs live in **`orch-contracts`** (Rust) and map to/from domain at adapter boundaries. TypeScript IPC bindings are generated via **Tauri Specta v2** into `apps/desktop/src/infrastructure/generated/bindings.ts` (infrastructure layer only).
 
 ## Prerequisites
 

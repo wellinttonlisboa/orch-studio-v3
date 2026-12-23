@@ -1,5 +1,6 @@
 pub mod agents_detect;
 pub mod health;
+pub mod serve;
 
 use std::net::SocketAddr;
 
