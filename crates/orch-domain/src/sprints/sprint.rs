@@ -39,10 +39,10 @@ impl Sprint {
         if name.trim().is_empty() {
             return Err(SprintError::InvalidSprintName(name));
         }
-        if let Some(end) = end_date_unix_ms {
-            if end < start_date_unix_ms {
-                return Err(SprintError::InvalidDateRange);
-            }
+        if let Some(end) = end_date_unix_ms
+            && end < start_date_unix_ms
+        {
+            return Err(SprintError::InvalidDateRange);
         }
         Ok(Self {
             id,
@@ -77,10 +77,10 @@ impl Sprint {
         if name.trim().is_empty() {
             return Err(SprintError::InvalidSprintName(name));
         }
-        if let Some(end) = end_date_unix_ms {
-            if end < start_date_unix_ms {
-                return Err(SprintError::InvalidDateRange);
-            }
+        if let Some(end) = end_date_unix_ms
+            && end < start_date_unix_ms
+        {
+            return Err(SprintError::InvalidDateRange);
         }
         Ok(Self {
             id,
@@ -165,10 +165,10 @@ impl Sprint {
         if name.trim().is_empty() {
             return Err(SprintError::InvalidSprintName(name));
         }
-        if let Some(end) = end_date_unix_ms {
-            if end < start_date_unix_ms {
-                return Err(SprintError::InvalidDateRange);
-            }
+        if let Some(end) = end_date_unix_ms
+            && end < start_date_unix_ms
+        {
+            return Err(SprintError::InvalidDateRange);
         }
         self.name = name;
         self.goal = goal.into();
@@ -276,6 +276,6 @@ mod tests {
         sprint.link_card(link, 2_000).expect("link");
         assert_eq!(sprint.linked_card_links().len(), 1);
         sprint.unlink_card(&pid, &cid, 3_000).expect("unlink");
-        assert!(sprint.linked_card_links().is_empty());
+        assert_eq!(sprint.linked_card_links(), []);
     }
 }

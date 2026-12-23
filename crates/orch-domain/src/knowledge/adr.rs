@@ -148,8 +148,9 @@ impl Adr {
         let updated = match (self.status, next) {
             (AdrStatus::Proposed, AdrStatus::Accepted) => self.status.accept()?,
             (AdrStatus::Accepted, AdrStatus::Deprecated) => self.status.deprecate()?,
-            (AdrStatus::Accepted, AdrStatus::Superseded)
-            | (AdrStatus::Deprecated, AdrStatus::Superseded) => self.status.supersede()?,
+            (AdrStatus::Accepted | AdrStatus::Deprecated, AdrStatus::Superseded) => {
+                self.status.supersede()?
+            }
             (from, to) => {
                 return Err(KnowledgeError::InvalidAdrStatusTransition {
                     from: from.as_str(),
