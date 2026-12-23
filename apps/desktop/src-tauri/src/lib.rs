@@ -10,6 +10,7 @@ use std::sync::Arc;
 use commands::AppRuntime;
 use ipc_builder::ipc_builder;
 use runtime::init_runtime;
+#[cfg(debug_assertions)]
 use specta_typescript::Typescript;
 use tauri::Manager;
 
