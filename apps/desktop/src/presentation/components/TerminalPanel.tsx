@@ -11,6 +11,10 @@ import {
   useStopTerminalSession,
   useWriteTerminalInput,
 } from "@/application/useCases/useTerminalSession";
+import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
+import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { NativeSelect } from "@/presentation/components/ui/select";
 import "@xterm/xterm/css/xterm.css";
 
 export function TerminalPanel() {
@@ -42,7 +46,7 @@ export function TerminalPanel() {
     }
     const term = new Terminal({
       cursorBlink: true,
-      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace",
+      fontFamily: "var(--font-mono)",
       fontSize: 13,
       theme: {
         background: "transparent",
@@ -138,9 +142,10 @@ export function TerminalPanel() {
           >
             {t("terminal.agentLabel")}
           </label>
-          <select
+          <NativeSelect
             id="terminal-agent"
-            className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] px-2 py-1 text-sm"
+            controlSize="sm"
+            className="min-w-[12rem]"
             value={agentSlug}
             onChange={(event) => setAgentSlug(event.target.value)}
           >
@@ -150,34 +155,33 @@ export function TerminalPanel() {
                 {agent.displayName}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </div>
-        <button
-          type="button"
-          className="rounded bg-[var(--color-accent)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+        <Button
+          animatedIcon="terminal"
+          size="sm"
           onClick={() => void onLaunch()}
           disabled={!activeProjectId || startSession.isPending}
         >
           {sessionId ? t("terminal.restart") : t("terminal.start")}
-        </button>
+        </Button>
         {sessionId ? (
-          <button
-            type="button"
-            className="rounded border border-[var(--color-border-subtle)] px-3 py-1.5 text-sm"
-            onClick={() => void onStop()}
-          >
+          <Button variant="outline" size="sm" onClick={() => void onStop()}>
             {t("terminal.stop")}
-          </button>
+          </Button>
         ) : null}
       </div>
       {!activeProjectId ? (
-        <p className="text-sm text-[var(--color-text-secondary)]">{t("projects.noneActive")}</p>
-      ) : null}
-      <section
-        ref={containerRef}
-        className="board-surface min-h-0 flex-1 overflow-hidden p-2 font-mono text-sm"
-        aria-label={t("terminal.panelLabel")}
-      />
+        <EmptyState title={t("projects.noneActive")} className="max-w-md" />
+      ) : (
+        <Card variant="surface" padding="sm" className="min-h-0 flex-1 overflow-hidden">
+          <section
+            ref={containerRef}
+            className="h-full min-h-[16rem] overflow-hidden font-mono text-sm"
+            aria-label={t("terminal.panelLabel")}
+          />
+        </Card>
+      )}
     </div>
   );
 }

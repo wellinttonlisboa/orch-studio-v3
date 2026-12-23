@@ -100,3 +100,15 @@ domain/ → application/ports + useCases → presentation/
 infrastructure/transport/{http,tauri}/ → maps bindings → domain
 app/composition.ts selects transport + provides gateways
 ```
+
+### Presentation UI catalog & motion
+
+| Concern | Rule |
+| --- | --- |
+| Reusable primitives | `presentation/components/ui/*.tsx` only (shadcn/ui + `cva` + Tailwind v4 tokens) |
+| Feature screens | Import from `presentation/components/ui/` — no ad-hoc duplicated controls |
+| `cn` helper | Single implementation: `presentation/lib/cn.ts` |
+| Motion | `motion/react` + `PresentationMotionProvider` (`MotionConfig reducedMotion="user"`) |
+| CSS animation utilities | `tw-animate-css` imported in `styles/global.css` |
+| Animated icons | `@animateicons/react` (`useIconHover`) + `lucide-react`; wired via `button`, `icon-button`, `animated-icon` |
+| Forbidden | Manual CSS `@keyframes` for product UI animations |

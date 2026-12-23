@@ -32,6 +32,13 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 - `app/composition.ts` — gateway wiring and transport selection.
 - Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `@tauri-apps/*`.
 
+## Frontend component catalog & motion (mandatory)
+
+- **Catalog location:** every reusable UI primitive lives under `apps/desktop/src/presentation/components/ui/` — **one component per file**, built with **shadcn/ui patterns** (`class-variance-authority`, `cn` in `presentation/lib/cn.ts`, Tailwind CSS v4 `@theme` tokens, Radix primitives).
+- **Feature views** (shell, board, git, terminal, projects, agents, …) must **consume catalog primitives only** — no duplicated styled buttons, cards, badges, inputs, selects, tabs, or modals in feature folders. Add new reusable UI to `presentation/components/ui/` first, then import it from features.
+- **Animation & icons:** use **`tw-animate-css`** (enter/exit utilities), **`motion/react`** with `<MotionConfig reducedMotion="user">` on the presentation root, and **`@animateicons/react`** / **`lucide-react`** for interactive icon motion (`useIconHover` on controls). **Forbidden:** hand-written CSS `@keyframes` for UI motion.
+- **i18n:** all user-visible strings via `react-i18n` with parity across `en`, `pt-BR`, and `es`.
+
 ## Toolchain
 
 - Rust **1.100.1**, edition **2024**
