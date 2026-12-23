@@ -11,10 +11,10 @@ import { CARD_STATUS_ORDER, type CardStatus } from "@/domain/board/cardStatus";
 import { BoardCard } from "@/presentation/components/ui/board-card";
 import { BoardColumn } from "@/presentation/components/ui/board-column";
 import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
 import { Input } from "@/presentation/components/ui/input";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import {
   TabNavIndicator,
   Tabs,
@@ -156,7 +156,7 @@ export function BoardKanban() {
           </div>
         </TabsContent>
         <TabsContent value="list" className="mt-0">
-          <Card variant="outline" padding="none">
+          <SurfaceCard variant="outline" padding="none">
             <ul className="divide-y divide-[var(--color-border-hairline)]">
               {boardQuery.data?.cards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -170,7 +170,7 @@ export function BoardKanban() {
                 </li>
               ) : null}
             </ul>
-          </Card>
+          </SurfaceCard>
         </TabsContent>
       </Tabs>
     </div>

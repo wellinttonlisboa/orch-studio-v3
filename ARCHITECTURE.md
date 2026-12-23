@@ -85,7 +85,7 @@ orch-desktop/commands/{health,agents,projects}.rs
 
 | Transport | Endpoints / commands |
 | --- | --- |
-| HTTP | Phase 0 health/agents/projects/SSE + Phase 1 project CRUD, git, board, terminal session/stream |
+| HTTP | Phase 0 health/agents/projects/SSE + Phase 1 project CRUD, git, board, terminal session/stream + Wave 2 `GET /api/v3/doctor`, `GET /api/v3/projects/{id}/doctor`, `POST /api/v3/projects/analyze`, `POST /api/v3/projects/init` |
 | IPC | Phase 0 commands + `register_project`, `pick_project_directory`, git/board/terminal commands, `terminal-output` events |
 | CLI | `orch health`, `orch agents detect`, `orch projects …`, `orch board …`, `orch git …`, `orch serve` |
 
@@ -105,7 +105,8 @@ app/composition.ts selects transport + provides gateways
 
 | Concern | Rule |
 | --- | --- |
-| Reusable primitives | `presentation/components/ui/*.tsx` only (shadcn/ui + `cva` + Tailwind v4 tokens) |
+| Reusable primitives | `presentation/components/ui/*.tsx` — official [shadcn/ui](https://ui.shadcn.com/docs/components) via `apps/desktop/components.json` |
+| Derived Orch components | `SurfaceCard`, `BoardCard`, `StatusPill`, … built only from shadcn primitives inside the catalog |
 | Feature screens | Import from `presentation/components/ui/` — no ad-hoc duplicated controls |
 | `cn` helper | Single implementation: `presentation/lib/cn.ts` |
 | Motion | `motion/react` + `PresentationMotionProvider` (`MotionConfig reducedMotion="user"`) |

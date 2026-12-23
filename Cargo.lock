@@ -2334,6 +2334,7 @@ dependencies = [
  "orch-bootstrap",
  "orch-contracts",
  "orch-server",
+ "serde",
  "serde_json",
  "tokio",
  "tracing",

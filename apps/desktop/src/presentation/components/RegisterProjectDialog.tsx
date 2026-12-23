@@ -58,7 +58,7 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
         }
       }}
     >
-      <DialogContent showClose={false} aria-describedby={undefined}>
+      <DialogContent showCloseButton={false} aria-describedby={undefined}>
         <form className="space-y-4" onSubmit={onSubmit}>
           <DialogHeader>
             <DialogTitle id="register-project-title">{t("projects.register.title")}</DialogTitle>

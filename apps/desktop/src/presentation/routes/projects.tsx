@@ -4,9 +4,10 @@ import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useRemoveProject } from "@/application/useCases/useRemoveProject";
 import { RegisterProjectDialog } from "@/presentation/components/RegisterProjectDialog";
+import { StartProjectDialog } from "@/presentation/components/StartProjectDialog";
 import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 
 export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
@@ -17,6 +18,7 @@ function ProjectsPage() {
   const { projectsQuery, setActiveProjectId } = useActiveProject();
   const removeProject = useRemoveProject();
   const [registerOpen, setRegisterOpen] = useState(false);
+  const [startOpen, setStartOpen] = useState(false);
 
   const query = projectsQuery;
 
@@ -24,9 +26,14 @@ function ProjectsPage() {
     <section className="mx-auto max-w-6xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t("projects.section.title")}</h2>
-        <Button animatedIcon="plus" onClick={() => setRegisterOpen(true)}>
-          {t("projects.register.open")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" animatedIcon="folder" onClick={() => setStartOpen(true)}>
+            {t("projects.start.open")}
+          </Button>
+          <Button animatedIcon="plus" onClick={() => setRegisterOpen(true)}>
+            {t("projects.register.open")}
+          </Button>
+        </div>
       </div>
       {query.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
       {query.isError ? (
@@ -43,7 +50,7 @@ function ProjectsPage() {
         />
       ) : null}
       {query.data && query.data.length > 0 ? (
-        <Card variant="outline" padding="none">
+        <SurfaceCard variant="outline" padding="none">
           <ul className="divide-y divide-[var(--color-border-hairline)]">
             {query.data.map((project) => (
               <li
@@ -75,9 +82,10 @@ function ProjectsPage() {
               </li>
             ))}
           </ul>
-        </Card>
+        </SurfaceCard>
       ) : null}
       <RegisterProjectDialog open={registerOpen} onClose={() => setRegisterOpen(false)} />
+      <StartProjectDialog open={startOpen} onClose={() => setStartOpen(false)} />
     </section>
   );
 }

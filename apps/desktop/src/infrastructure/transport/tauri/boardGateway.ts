@@ -7,21 +7,21 @@ export function createTauriBoardGateway(kind: TransportKind): BoardGateway {
   return {
     kind,
     async getBoard(projectId) {
-      const dto = await commands.getBoard({ project_id: projectId });
+      const dto = await commands.getBoard(projectId);
       return mapBoard(dto);
     },
     async createCard(projectId, title) {
-      const dto = await commands.createCard({ project_id: projectId, title });
+      const dto = await commands.createCard(projectId, title);
       return mapBoardCard(dto);
     },
     async updateCard(projectId, cardId, title) {
-      await commands.updateCard({ project_id: projectId, card_id: cardId, title });
+      await commands.updateCard(projectId, cardId, title);
     },
     async moveCard(projectId, cardId, status) {
-      await commands.moveCard({ project_id: projectId, card_id: cardId, status });
+      await commands.moveCard(projectId, cardId, status);
     },
     async deleteCard(projectId, cardId) {
-      await commands.deleteCard({ project_id: projectId, card_id: cardId });
+      await commands.deleteCard(projectId, cardId);
     },
   };
 }

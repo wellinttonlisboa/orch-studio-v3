@@ -2,7 +2,8 @@ import { useTranslation } from "react-i18next";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import { Badge } from "@/presentation/components/ui/badge";
-import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
+import { CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 
 const capabilityKeys = [
   "hooks",
@@ -47,13 +48,16 @@ export function AgentsPanel() {
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {query.data?.map((agent) => (
           <li key={agent.kind}>
-            <Card variant="outline">
+            <SurfaceCard variant="outline">
               <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                 <div>
                   <CardTitle className="text-base">{agent.displayName}</CardTitle>
                   <p className="text-xs text-[var(--color-text-secondary)]">{agent.kind}</p>
                 </div>
-                <Badge variant={agent.installed ? "success" : "muted"}>
+                <Badge
+                  variant={agent.installed ? "default" : "secondary"}
+                  className={agent.installed ? undefined : "opacity-80"}
+                >
                   {agent.installed ? t("agents.installed") : t("agents.not_installed")}
                 </Badge>
               </CardHeader>
@@ -74,7 +78,7 @@ export function AgentsPanel() {
                   </div>
                 </div>
               </CardContent>
-            </Card>
+            </SurfaceCard>
           </li>
         ))}
       </ul>

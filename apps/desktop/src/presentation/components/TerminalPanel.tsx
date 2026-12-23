@@ -10,9 +10,9 @@ import { useWriteTerminalInput } from "@/application/useCases/terminal/useWriteT
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
 import { NativeSelect } from "@/presentation/components/ui/native-select";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import "@xterm/xterm/css/xterm.css";
 
 export function TerminalPanel() {
@@ -167,13 +167,13 @@ export function TerminalPanel() {
       {!activeProjectId ? (
         <EmptyState title={t("projects.noneActive")} className="max-w-md" />
       ) : (
-        <Card variant="surface" padding="sm" className="min-h-0 flex-1 overflow-hidden">
+        <SurfaceCard variant="surface" padding="sm" className="min-h-0 flex-1 overflow-hidden">
           <section
             ref={containerRef}
             className="h-full min-h-[16rem] overflow-hidden font-mono text-sm"
             aria-label={t("terminal.panelLabel")}
           />
-        </Card>
+        </SurfaceCard>
       )}
     </div>
   );

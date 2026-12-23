@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::doctor_check_dto::DoctorCheckDto;
-use super::health_status_dto::HealthStatusDto;
+use super::health_status_dto::DoctorHealthStatusDto;
 
 /// Doctor report on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -14,7 +14,7 @@ pub struct DoctorReportDto {
     /// Scoped project id when project doctor ran.
     pub project_id: Option<String>,
     /// Aggregate health.
-    pub overall_status: HealthStatusDto,
+    pub overall_status: DoctorHealthStatusDto,
     /// Pass count.
     pub pass_count: u32,
     /// Warning count.
@@ -24,6 +24,7 @@ pub struct DoctorReportDto {
     /// Individual checks.
     pub checks: Vec<DoctorCheckDto>,
     /// Checked at epoch milliseconds.
+    #[specta(type = f64)]
     pub checked_at_epoch_ms: u64,
 }
 
