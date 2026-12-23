@@ -11,6 +11,7 @@ use orch_contracts::devices::{
 
 use super::{AppRuntime, CommandError};
 
+/// `POST /api/devices/pair/start` over IPC.
 #[tauri::command]
 pub async fn create_pairing_code(
     state: tauri::State<'_, AppRuntime>,
@@ -24,6 +25,7 @@ pub async fn create_pairing_code(
     Ok(PairingChallengeDto::from(out.challenge))
 }
 
+/// `POST /api/devices/pair/complete` over IPC.
 #[tauri::command]
 pub async fn complete_device_pairing(
     state: tauri::State<'_, AppRuntime>,
@@ -49,6 +51,7 @@ pub async fn complete_device_pairing(
     })
 }
 
+/// `GET /api/devices` over IPC.
 #[tauri::command]
 pub async fn list_devices(
     state: tauri::State<'_, AppRuntime>,
@@ -58,6 +61,7 @@ pub async fn list_devices(
     Ok(out.devices.into_iter().map(Into::into).collect())
 }
 
+/// `DELETE /api/devices/{device_id}` over IPC.
 #[tauri::command]
 pub async fn revoke_device(
     state: tauri::State<'_, AppRuntime>,

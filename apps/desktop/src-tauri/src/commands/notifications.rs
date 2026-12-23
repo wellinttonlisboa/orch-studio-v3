@@ -11,6 +11,7 @@ use orch_contracts::notifications::{
 
 use super::{AppRuntime, CommandError};
 
+/// `GET /api/notifications/attention` over IPC.
 #[tauri::command]
 pub async fn list_attention_feed(
     state: tauri::State<'_, AppRuntime>,
@@ -20,6 +21,7 @@ pub async fn list_attention_feed(
     Ok(out.items.into_iter().map(Into::into).collect())
 }
 
+/// `POST /api/notifications/attention/{id}/ack` over IPC.
 #[tauri::command]
 pub async fn acknowledge_attention_item(
     state: tauri::State<'_, AppRuntime>,
@@ -33,6 +35,7 @@ pub async fn acknowledge_attention_item(
     Ok(out.acknowledged_at_unix_ms)
 }
 
+/// `GET /api/notifications/subscriptions` over IPC.
 #[tauri::command]
 pub async fn list_push_subscriptions(
     state: tauri::State<'_, AppRuntime>,
@@ -42,6 +45,7 @@ pub async fn list_push_subscriptions(
     Ok(out.subscriptions.into_iter().map(Into::into).collect())
 }
 
+/// `POST /api/notifications/subscriptions` over IPC.
 #[tauri::command]
 pub async fn register_push_subscription(
     state: tauri::State<'_, AppRuntime>,
@@ -64,6 +68,7 @@ pub async fn register_push_subscription(
     Ok(PushSubscriptionDto::from(out.subscription))
 }
 
+/// `DELETE /api/notifications/subscriptions/{id}` over IPC.
 #[tauri::command]
 pub async fn remove_push_subscription(
     state: tauri::State<'_, AppRuntime>,

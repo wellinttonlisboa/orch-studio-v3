@@ -8,6 +8,7 @@ use orch_contracts::read_model::{ReadModelStatusDto, WorkspaceSearchHitDto};
 
 use super::{AppRuntime, CommandError};
 
+/// `GET /api/index/status` over IPC.
 #[tauri::command]
 pub async fn get_read_model_status(
     state: tauri::State<'_, AppRuntime>,
@@ -17,6 +18,7 @@ pub async fn get_read_model_status(
     Ok(ReadModelStatusDto::from(out.status))
 }
 
+/// `POST /api/index/rebuild` over IPC.
 #[tauri::command]
 pub async fn rebuild_read_model(
     state: tauri::State<'_, AppRuntime>,
@@ -28,6 +30,7 @@ pub async fn rebuild_read_model(
     Ok(ReadModelStatusDto::from(out.status))
 }
 
+/// `GET /api/search` over IPC.
 #[tauri::command]
 pub async fn search_workspace(
     state: tauri::State<'_, AppRuntime>,

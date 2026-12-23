@@ -3,10 +3,9 @@ use axum::Router;
 use axum::extract::{Path, State};
 use axum::routing::{delete, get, post};
 use orch_application::notifications::use_cases::{
-    AcknowledgeAttentionItemHandler, AcknowledgeAttentionItemQuery, ListAttentionFeedHandler,
-    ListAttentionFeedQuery, ListPushSubscriptionsHandler, ListPushSubscriptionsQuery,
-    RegisterPushSubscriptionHandler, RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler,
-    RemovePushSubscriptionQuery,
+    AcknowledgeAttentionItemHandler, AcknowledgeAttentionItemQuery, ListAttentionFeedQuery,
+    ListPushSubscriptionsHandler, ListPushSubscriptionsQuery, RegisterPushSubscriptionHandler,
+    RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler, RemovePushSubscriptionQuery,
 };
 use orch_contracts::notifications::{
     AttentionItemDto, PushSubscriptionDto, RegisterPushSubscriptionBody,

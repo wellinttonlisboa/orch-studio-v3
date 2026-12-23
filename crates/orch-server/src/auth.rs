@@ -41,7 +41,7 @@ pub async fn device_auth_middleware(
             return next.run(request).await;
         }
     }
-    return unauthorized_response();
+    unauthorized_response()
 }
 
 fn bearer_from_headers(headers: &axum::http::HeaderMap) -> Option<String> {
