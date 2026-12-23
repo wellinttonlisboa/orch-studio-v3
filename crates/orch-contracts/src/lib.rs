@@ -4,6 +4,8 @@
 pub mod agent;
 #[allow(missing_docs)]
 pub mod board;
+/// Doctor DTOs.
+pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
 /// Project DTOs.

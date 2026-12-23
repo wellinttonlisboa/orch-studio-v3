@@ -7,6 +7,7 @@
 pub mod agent;
 #[allow(missing_docs)]
 pub mod board;
+pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
 pub mod project;

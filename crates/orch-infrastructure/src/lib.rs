@@ -4,6 +4,7 @@
 
 pub mod agent;
 pub mod board;
+pub mod doctor;
 pub mod git;
 pub mod project;
 pub mod system;

@@ -4,13 +4,19 @@ use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
 use orch_application::board::ports::BoardRepository;
+use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
-use orch_application::project::ports::{ProjectRepository, ProjectWorkspace};
+use orch_application::project::ports::{
+    ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
+};
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::terminal::ports::PtyRunner;
 use orch_infrastructure::agent::BuiltinAgentRegistry;
 use orch_infrastructure::board::FileBoardRepository;
+use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::git::CliGitRepository;
+use orch_infrastructure::project::FsProjectInitializer;
+use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
 use orch_infrastructure::system::SystemClock;
@@ -21,6 +27,9 @@ pub struct OrchRuntime {
     agents: Arc<dyn AgentRegistry>,
     projects: Arc<dyn ProjectRepository>,
     workspace: Arc<dyn ProjectWorkspace>,
+    environment: Arc<dyn EnvironmentProbe>,
+    workspace_inspector: Arc<dyn WorkspaceInspector>,
+    project_initializer: Arc<dyn ProjectInitializer>,
     boards: Arc<dyn BoardRepository>,
     git: Arc<dyn GitRepository>,
     pty: Arc<dyn PtyRunner>,
@@ -39,6 +48,9 @@ impl OrchRuntime {
             agents: Arc::new(BuiltinAgentRegistry::new()),
             projects,
             workspace: Arc::new(LocalProjectWorkspace),
+            environment: Arc::new(OsEnvironmentProbe),
+            workspace_inspector: Arc::new(FsWorkspaceInspector),
+            project_initializer: Arc::new(FsProjectInitializer),
             boards,
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
@@ -62,6 +74,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn workspace(&self) -> &dyn ProjectWorkspace {
         self.workspace.as_ref()
+    }
+
+    /// Host environment probe for doctor.
+    #[must_use]
+    pub fn environment(&self) -> &dyn EnvironmentProbe {
+        self.environment.as_ref()
+    }
+
+    /// Read-only workspace inspector.
+    #[must_use]
+    pub fn workspace_inspector(&self) -> &dyn WorkspaceInspector {
+        self.workspace_inspector.as_ref()
+    }
+
+    /// Project workspace initializer.
+    #[must_use]
+    pub fn project_initializer(&self) -> &dyn ProjectInitializer {
+        self.project_initializer.as_ref()
     }
 
     /// Board repository port.
