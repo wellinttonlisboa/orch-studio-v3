@@ -92,6 +92,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             let rt = commands::runtime().await;
             commands::mcp_commands::run(&rt, command).await;
         }
+        Some(Commands::Flow { args }) => {
+            let rt = commands::runtime().await;
+            match args.command {
+                commands::FlowCommands::Check { project, card, json } => {
+                    commands::flow_check::run(&rt, project, card, json).await;
+                }
+            }
+        }
         Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
     }
 

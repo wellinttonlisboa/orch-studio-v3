@@ -1,0 +1,50 @@
+use orch_domain::{ApprovalId, ProjectId};
+
+use super::output::DecideApprovalOutput;
+use super::query::DecideApprovalQuery;
+use crate::flow::ports::ApprovalRepository;
+use crate::shared::ports::{Clock, PortError, domain_unix_ms};
+
+pub struct DecideApprovalHandler<'a> {
+    approvals: &'a dyn ApprovalRepository,
+    clock: &'a dyn Clock,
+}
+
+impl<'a> DecideApprovalHandler<'a> {
+    #[must_use]
+    pub const fn new(approvals: &'a dyn ApprovalRepository, clock: &'a dyn Clock) -> Self {
+        Self { approvals, clock }
+    }
+
+    pub async fn handle(
+        &self,
+        query: DecideApprovalQuery,
+    ) -> Result<DecideApprovalOutput, PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let approval_id =
+            ApprovalId::new(query.approval_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let mut approval = self
+            .approvals
+            .find_by_id(&project_id, &approval_id)
+            .await?
+            .ok_or_else(|| PortError::Validation("approval not found".into()))?;
+        let now = domain_unix_ms(self.clock)?;
+        match query.decision.as_str() {
+            "approve" => approval
+                .approve(query.decided_by, query.rationale, now)
+                .map_err(|e| PortError::Validation(e.to_string()))?,
+            "deny" => approval
+                .deny(query.decided_by, query.rationale, now)
+                .map_err(|e| PortError::Validation(e.to_string()))?,
+            "revoke" => approval
+                .revoke(query.decided_by, query.rationale, now)
+                .map_err(|e| PortError::Validation(e.to_string()))?,
+            other => {
+                return Err(PortError::Validation(format!("invalid approval decision: {other}")));
+            }
+        }
+        self.approvals.save(&project_id, &approval).await?;
+        Ok(DecideApprovalOutput { approval })
+    }
+}

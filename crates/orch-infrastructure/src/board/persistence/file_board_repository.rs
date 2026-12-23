@@ -59,8 +59,8 @@ impl BoardRepository for FileBoardRepository {
         for row in file.cards {
             let status = CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Backlog);
             let id = CardId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-            let mut card =
-                Card::new(id, row.title).map_err(|e| PortError::Repository(e.to_string()))?;
+            let mut card = Card::restore(id, row.title, row.description, CardStatus::Backlog)
+                .map_err(|e| PortError::Repository(e.to_string()))?;
             if status != CardStatus::Backlog {
                 card.transition_to(status).map_err(|e| PortError::Repository(e.to_string()))?;
             }
@@ -89,6 +89,7 @@ impl BoardRepository for FileBoardRepository {
             .map(|card| StoredCard {
                 id: card.id().as_str().to_owned(),
                 title: card.title().to_owned(),
+                description: card.description().to_owned(),
                 status: card.status().as_str().to_owned(),
             })
             .collect();

@@ -7,6 +7,7 @@
 pub mod agent;
 pub mod board;
 pub mod doctor;
+pub mod flow;
 pub mod git;
 pub mod knowledge;
 pub mod mcp;
@@ -14,15 +15,23 @@ pub mod project;
 pub mod rag;
 pub mod sprints;
 pub mod terminal;
+pub mod worktree;
 
 pub use agent::{
-    AgentCapabilities, AgentCapabilityProfile, AgentKind, AgentKindSlug, AgentRuleSyncEntry,
-    AgentTelemetryEvent, CanonicalProjectRules, CapabilitySource, DetectedAgent,
-    InstalledAgentsSnapshot, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
+    AgentCapabilities, AgentCapabilityProfile, AgentHookEntry, AgentKind, AgentKindSlug,
+    AgentRuleSyncEntry, AgentTelemetryEvent, CanonicalProjectRules, CapabilitySource,
+    DetectedAgent, HookInstallReport, InstalledAgentsSnapshot, InstalledHookAction,
+    InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
 pub use board::{Board, Card, CardId, CardStatus};
 pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
+};
+pub use flow::{
+    AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionStatus, ApprovalId,
+    ApprovalRequest, ApprovalScope, ApprovalStatus, CardGateContext, FlowError, FlowGate,
+    GateEvaluation, GuardrailCheck, GuardrailCheckId, GuardrailVerdict, WorktreeGateStatus,
+    evaluate_flow_gates, gate_for_status_transition,
 };
 pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
 pub use knowledge::{
@@ -42,3 +51,4 @@ pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };
 pub use terminal::{TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState};
+pub use worktree::{CardWorktree, WorktreeError};

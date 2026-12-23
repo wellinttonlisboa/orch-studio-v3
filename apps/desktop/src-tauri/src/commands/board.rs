@@ -4,7 +4,7 @@
 use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use orch_application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
 use orch_application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
-use orch_application::board::use_cases::move_card::{MoveCardHandler, MoveCardQuery};
+use orch_application::board::use_cases::move_card::MoveCardQuery;
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
 use orch_contracts::board::{BoardDto, CardDto};
 
@@ -38,9 +38,13 @@ pub async fn update_card(
     project_id: String,
     card_id: String,
     title: String,
+    description: Option<String>,
 ) -> Result<(), CommandError> {
     let handler = UpdateCardHandler::new(state.0.boards());
-    handler.handle(UpdateCardQuery { project_id, card_id, title }).await.map_err(CommandError::port)
+    handler
+        .handle(UpdateCardQuery { project_id, card_id, title, description })
+        .await
+        .map_err(CommandError::port)
 }
 
 #[tauri::command]
@@ -50,8 +54,11 @@ pub async fn move_card(
     card_id: String,
     status: String,
 ) -> Result<(), CommandError> {
-    let handler = MoveCardHandler::new(state.0.boards());
-    handler.handle(MoveCardQuery { project_id, card_id, status }).await.map_err(CommandError::port)
+    let handler = state.0.move_card_handler();
+    handler
+        .handle(MoveCardQuery { project_id, card_id, status, force_override: false })
+        .await
+        .map_err(CommandError::port)
 }
 
 #[tauri::command]

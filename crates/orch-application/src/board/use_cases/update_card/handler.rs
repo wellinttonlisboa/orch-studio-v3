@@ -27,6 +27,9 @@ impl<'a> UpdateCardHandler<'a> {
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         card.rename(query.title).map_err(|e| PortError::Validation(e.to_string()))?;
+        if let Some(description) = query.description {
+            card.set_description(description);
+        }
         self.boards.save(&board).await
     }
 }

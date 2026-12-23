@@ -8,6 +8,7 @@ pub mod agent;
 #[allow(missing_docs)]
 pub mod board;
 pub mod doctor;
+pub mod flow;
 #[allow(missing_docs)]
 pub mod git;
 pub mod knowledge;
@@ -19,3 +20,4 @@ pub mod sprints;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
+pub mod worktree;

@@ -31,7 +31,8 @@ impl AgentProvider for KiroAdapter {
     }
 
     fn declared_capabilities(&self) -> AgentCapabilities {
-        AgentCapabilities::TOKEN_STREAM
+        AgentCapabilities::HOOKS
+            | AgentCapabilities::TOKEN_STREAM
             | AgentCapabilities::TERMINAL
             | AgentCapabilities::HEADLESS
             | AgentCapabilities::RULE_SYNC

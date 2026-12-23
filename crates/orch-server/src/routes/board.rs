@@ -51,6 +51,7 @@ async fn create_card(
 #[derive(Deserialize)]
 struct UpdateCardBody {
     title: String,
+    description: Option<String>,
 }
 
 async fn update_card(
@@ -59,13 +60,21 @@ async fn update_card(
     Json(body): Json<UpdateCardBody>,
 ) -> Result<(), ApiError> {
     let handler = UpdateCardHandler::new(state.runtime.boards());
-    handler.handle(UpdateCardQuery { project_id: id, card_id, title: body.title }).await?;
+    handler
+        .handle(UpdateCardQuery {
+            project_id: id,
+            card_id,
+            title: body.title,
+            description: body.description,
+        })
+        .await?;
     Ok(())
 }
 
 #[derive(Deserialize)]
 struct MoveCardBody {
     status: String,
+    force_override: Option<bool>,
 }
 
 async fn move_card(
@@ -73,8 +82,15 @@ async fn move_card(
     Path((id, card_id)): Path<(String, String)>,
     Json(body): Json<MoveCardBody>,
 ) -> Result<(), ApiError> {
-    let handler = MoveCardHandler::new(state.runtime.boards());
-    handler.handle(MoveCardQuery { project_id: id, card_id, status: body.status }).await?;
+    let handler = state.runtime.move_card_handler();
+    handler
+        .handle(MoveCardQuery {
+            project_id: id,
+            card_id,
+            status: body.status,
+            force_override: body.force_override.unwrap_or(false),
+        })
+        .await?;
     Ok(())
 }
 

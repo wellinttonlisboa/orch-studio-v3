@@ -1,9 +1,11 @@
 //! Idempotent Orch-managed steering file writes.
 
-use std::path::{Component, Path, PathBuf};
+use std::path::Path;
 
 use orch_application::shared::ports::PortError;
 use orch_domain::{SyncedRuleAction, SyncedRuleFile};
+
+use crate::shared::safe_project_path::{create_parent_dirs, resolve_safe_relative_path};
 
 pub const ORCH_BEGIN: &str = "<!-- orch-studio-v3:rules:begin -->";
 pub const ORCH_END: &str = "<!-- orch-studio-v3:rules:end -->";
@@ -39,7 +41,7 @@ pub fn write_gemini_marked_section(
     body: &str,
 ) -> Result<SyncedRuleFile, PortError> {
     let relative = "GEMINI.md";
-    let path = resolve_safe_path(project_root, relative)?;
+    let path = resolve_safe_relative_path(project_root, relative)?;
     let existing = if path.is_file() {
         std::fs::read_to_string(&path)
             .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?
@@ -64,7 +66,7 @@ fn write_if_changed(
     relative_path: &str,
     desired: &str,
 ) -> Result<SyncedRuleFile, PortError> {
-    let path = resolve_safe_path(project_root, relative_path)?;
+    let path = resolve_safe_relative_path(project_root, relative_path)?;
     if path.is_file() {
         let existing = std::fs::read_to_string(&path)
             .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
@@ -81,54 +83,6 @@ fn write_if_changed(
     std::fs::write(&path, desired)
         .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))?;
     Ok(SyncedRuleFile::new(relative_path.to_owned(), SyncedRuleAction::Written))
-}
-
-fn resolve_safe_path(project_root: &Path, relative_path: &str) -> Result<PathBuf, PortError> {
-    if relative_path.contains("..") {
-        return Err(PortError::Validation("invalid relative steering path".to_owned()));
-    }
-    let project_root = project_root
-        .canonicalize()
-        .map_err(|e| PortError::Io(format!("canonicalize project root: {e}")))?;
-    let mut accum = project_root.clone();
-    for component in Path::new(relative_path).components() {
-        let Component::Normal(name) = component else {
-            return Err(PortError::Validation("invalid relative steering path".to_owned()));
-        };
-        accum.push(name);
-        if path_is_symlink(&accum) {
-            return Err(PortError::Validation(format!(
-                "refusing rule sync via symlink path: {}",
-                accum.display()
-            )));
-        }
-    }
-    let target = project_root.join(relative_path);
-    if target.exists() && path_is_symlink(&target) {
-        return Err(PortError::Validation(format!(
-            "refusing rule sync target symlink: {}",
-            target.display()
-        )));
-    }
-    Ok(target)
-}
-
-fn path_is_symlink(path: &Path) -> bool {
-    std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
-}
-
-fn create_parent_dirs(path: &Path) -> Result<(), PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Io(format!("create steering dirs: {e}")))?;
-        if path_is_symlink(parent) {
-            return Err(PortError::Validation(format!(
-                "refusing rule sync via symlink directory: {}",
-                parent.display()
-            )));
-        }
-    }
-    Ok(())
 }
 
 fn validate_existing_markers(existing: &str) -> Result<(), PortError> {

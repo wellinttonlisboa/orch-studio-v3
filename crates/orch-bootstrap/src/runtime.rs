@@ -4,7 +4,10 @@ use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use orch_application::board::ports::BoardRepository;
+use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::doctor::ports::EnvironmentProbe;
+use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
+use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::git::ports::GitRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
@@ -15,6 +18,7 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
+use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
@@ -22,6 +26,7 @@ use orch_infrastructure::agent::{
 };
 use orch_infrastructure::board::FileBoardRepository;
 use orch_infrastructure::doctor::OsEnvironmentProbe;
+use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
 use orch_infrastructure::git::CliGitRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::mcp::{
@@ -35,6 +40,7 @@ use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspac
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::PortablePtyRunner;
+use orch_infrastructure::worktree::{CliCardWorktreeGit, FileWorktreeMetadataRepository};
 use std::path::PathBuf;
 
 /// DI-assembled dependencies for adapters and binaries.
@@ -61,6 +67,10 @@ pub struct OrchRuntime {
     mcp_probe: Arc<dyn McpProbePort>,
     mcp_rag_exposure: Arc<dyn McpRagExposureRepository>,
     canonical_rules: Arc<dyn CanonicalRulesLoader>,
+    approvals: Arc<dyn ApprovalRepository>,
+    agent_questions: Arc<dyn AgentQuestionRepository>,
+    worktrees: Arc<dyn WorktreeMetadataRepository>,
+    worktree_git: Arc<dyn CardWorktreeGit>,
 }
 
 impl OrchRuntime {
@@ -114,6 +124,13 @@ impl OrchRuntime {
         ));
         let canonical_rules: Arc<dyn CanonicalRulesLoader> =
             Arc::new(FsCanonicalRulesLoader::new(Arc::clone(&projects)));
+        let approvals: Arc<dyn ApprovalRepository> =
+            Arc::new(FileApprovalRepository::new(Arc::clone(&projects)));
+        let agent_questions: Arc<dyn AgentQuestionRepository> =
+            Arc::new(FileAgentQuestionRepository::new(Arc::clone(&projects)));
+        let worktrees: Arc<dyn WorktreeMetadataRepository> =
+            Arc::new(FileWorktreeMetadataRepository::new(Arc::clone(&projects)));
+        let worktree_git: Arc<dyn CardWorktreeGit> = Arc::new(CliCardWorktreeGit);
         Ok(Self {
             agents,
             agent_store,
@@ -137,6 +154,10 @@ impl OrchRuntime {
             mcp_servers,
             mcp_probe,
             mcp_rag_exposure,
+            approvals,
+            agent_questions,
+            worktrees,
+            worktree_git,
         })
     }
 
@@ -276,5 +297,49 @@ impl OrchRuntime {
     #[must_use]
     pub fn mcp_rag_exposure(&self) -> &dyn McpRagExposureRepository {
         self.mcp_rag_exposure.as_ref()
+    }
+
+    /// Approval requests repository.
+    #[must_use]
+    pub fn approvals(&self) -> &dyn ApprovalRepository {
+        self.approvals.as_ref()
+    }
+
+    /// Agent question repository.
+    #[must_use]
+    pub fn agent_questions(&self) -> &dyn AgentQuestionRepository {
+        self.agent_questions.as_ref()
+    }
+
+    /// Card worktree metadata repository.
+    #[must_use]
+    pub fn worktrees(&self) -> &dyn WorktreeMetadataRepository {
+        self.worktrees.as_ref()
+    }
+
+    /// Git worktree operations port.
+    #[must_use]
+    pub fn worktree_git(&self) -> &dyn CardWorktreeGit {
+        self.worktree_git.as_ref()
+    }
+
+    /// Gate evaluation handler wired with flow dependencies.
+    #[must_use]
+    pub fn evaluate_card_gates_handler(&self) -> EvaluateCardGatesHandler<'_> {
+        EvaluateCardGatesHandler::new(
+            self.projects(),
+            self.boards(),
+            self.approvals(),
+            self.agent_questions(),
+            self.worktrees(),
+            self.worktree_git(),
+            self.canonical_rules(),
+        )
+    }
+
+    /// Move card handler including guardrail integration.
+    #[must_use]
+    pub fn move_card_handler(&self) -> MoveCardHandler<'_> {
+        MoveCardHandler::new(self.boards(), self.evaluate_card_gates_handler())
     }
 }

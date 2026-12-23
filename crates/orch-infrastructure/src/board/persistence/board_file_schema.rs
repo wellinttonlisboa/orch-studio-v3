@@ -13,5 +13,7 @@ pub(super) struct BoardFile {
 pub(super) struct StoredCard {
     pub(super) id: String,
     pub(super) title: String,
+    #[serde(default)]
+    pub(super) description: String,
     pub(super) status: String,
 }
