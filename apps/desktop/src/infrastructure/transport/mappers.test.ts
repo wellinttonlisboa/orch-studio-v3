@@ -1,8 +1,27 @@
 import { describe, expect, it } from "vitest";
 import { parseCardStatus } from "@/domain/board/cardStatus";
+import { mapRuleSyncReport } from "@/infrastructure/transport/mappers/agentMapper";
 import { mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
 import { mapDoctorReport } from "@/infrastructure/transport/mappers/doctorMapper";
 import { mapGitChangedFile } from "@/infrastructure/transport/mappers/gitMapper";
+
+describe("mapRuleSyncReport", () => {
+  it("maps snake_case DTO fields", () => {
+    const report = mapRuleSyncReport({
+      project_id: "p1",
+      entries: [
+        {
+          kind: "cursor_cli",
+          written: [{ relative_path: ".cursor/rules/orch-studio.mdc", action: "written" }],
+          unchanged: [],
+          errors: [],
+        },
+      ],
+    });
+    expect(report.projectId).toBe("p1");
+    expect(report.entries[0]?.written[0]?.relativePath).toContain("orch-studio");
+  });
+});
 
 describe("parseCardStatus", () => {
   it("accepts stable wire tokens", () => {

@@ -6,6 +6,9 @@ on:
       - "v*"
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   tauri:
     strategy:
@@ -14,12 +17,16 @@ jobs:
         include:
           - platform: macos-latest
             args: "--target aarch64-apple-darwin"
+            target: aarch64-apple-darwin
           - platform: macos-latest
             args: "--target x86_64-apple-darwin"
+            target: x86_64-apple-darwin
           - platform: ubuntu-22.04
             args: ""
+            target: x86_64-unknown-linux-gnu
           - platform: windows-latest
             args: ""
+            target: x86_64-pc-windows-msvc
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -46,9 +53,31 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm run bindings
           pnpm run build
+      - name: Build orch CLI (release)
+        run: cargo build --release -p orch-cli --target ${{ matrix.target }}
+      - name: SHA-256 checksums
+        shell: bash
+        run: |
+          mkdir -p dist
+          if [ "${{ matrix.platform }}" = "windows-latest" ]; then
+            cp target/${{ matrix.target }}/release/orch.exe dist/orch-${{ matrix.target }}.exe
+            sha256sum dist/orch-${{ matrix.target }}.exe > dist/orch-${{ matrix.target }}.exe.sha256
+          else
+            cp target/${{ matrix.target }}/release/orch dist/orch-${{ matrix.target }}
+            chmod +x dist/orch-${{ matrix.target }}
+            sha256sum dist/orch-${{ matrix.target }} > dist/orch-${{ matrix.target }}.sha256
+          fi
       - uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         with:
           projectPath: apps/desktop/src-tauri
           args: ${{ matrix.args }}
+          releaseBody: "See CHANGELOG.md for milestone notes."
+      - name: Upload CLI artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: orch-cli-${{ matrix.target }}
+          path: dist/*

@@ -57,11 +57,19 @@ impl CapabilityProber {
     ) -> Result<AgentCapabilityProfile, PortError> {
         let Ok(Ok(help)) = tokio::time::timeout(PROBE_TIMEOUT, fetch_help(executable)).await else {
             debug!(slug = slug.as_str(), "capability probe timed out; using defaults");
-            return Ok(AgentCapabilityProfile::declared_fallback(declared));
+            return Ok(AgentCapabilityProfile::new(
+                declared,
+                CapabilitySource::DeclaredFallback,
+                Some(probed_at),
+            ));
         };
         let Some(help) = help else {
             debug!(slug = slug.as_str(), "capability probe failed; using defaults");
-            return Ok(AgentCapabilityProfile::declared_fallback(declared));
+            return Ok(AgentCapabilityProfile::new(
+                declared,
+                CapabilitySource::DeclaredFallback,
+                Some(probed_at),
+            ));
         };
         let inferred = infer_from_help(&help, declared);
         Ok(AgentCapabilityProfile::new(inferred, CapabilitySource::Probed, Some(probed_at)))
@@ -153,5 +161,6 @@ mod tests {
         .await
         .expect("probe");
         assert_eq!(profile.source(), CapabilitySource::DeclaredFallback);
+        assert_eq!(profile.probed_at(), Some("2020-01-01T00:00:00Z"));
     }
 }

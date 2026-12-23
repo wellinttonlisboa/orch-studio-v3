@@ -1,0 +1,69 @@
+import { Link } from "@tanstack/react-router";
+import { motion } from "motion/react";
+import { useTranslation } from "react-i18next";
+import { useBoard } from "@/application/useCases/board/useBoard";
+import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
+import { Badge } from "@/presentation/components/ui/badge";
+import { cn } from "@/presentation/lib/cn";
+import { useUiStore } from "@/stores/uiStore";
+
+export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
+  const { t } = useTranslation();
+  const activeProjectId = useUiStore((s) => s.activeProjectId);
+  const board = useBoard(activeProjectId);
+  const doctor = useDoctorReport(activeProjectId);
+
+  const blockedCards = board.data?.cards.filter((card) => card.status === "blocked").length ?? 0;
+  const doctorIssues =
+    doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
+      .length ?? 0;
+  const total = blockedCards + doctorIssues;
+
+  if (total === 0) {
+    return null;
+  }
+
+  const body = (
+    <div
+      className={cn(
+        "mx-2 mb-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2",
+        collapsed && "px-1.5 py-2 text-center",
+      )}
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs font-semibold text-amber-900 dark:text-amber-100">
+          {t("nav.needsYou")}
+        </span>
+        <Badge variant="secondary" className="bg-amber-500/20 text-amber-950 dark:text-amber-50">
+          {total}
+        </Badge>
+      </div>
+      {!collapsed ? (
+        <ul className="mt-2 space-y-1 text-[11px] text-text-secondary">
+          {blockedCards > 0 ? (
+            <li>
+              <Link to="/board" className="hover:text-text-primary">
+                {t("nav.needsYou.blockedCards", { count: blockedCards })}
+              </Link>
+            </li>
+          ) : null}
+          {doctorIssues > 0 ? (
+            <li>
+              <Link to="/doctor" className="hover:text-text-primary">
+                {t("nav.needsYou.doctorIssues", { count: doctorIssues })}
+              </Link>
+            </li>
+          ) : null}
+        </ul>
+      ) : (
+        <span className="sr-only">{t("nav.needsYou.count", { count: total })}</span>
+      )}
+    </div>
+  );
+
+  return (
+    <motion.div layout transition={{ type: "spring", stiffness: 380, damping: 32 }}>
+      {body}
+    </motion.div>
+  );
+}

@@ -8,7 +8,9 @@ mod tests {
         CheckSeverity, DetectedAgent,
     };
 
-    use crate::agent::ports::{AgentProvider, AgentRegistry};
+    use crate::agent::ports::{
+        AgentProvider, AgentRegistry, AgentRuleSynchronizer, AgentTelemetryParser,
+    };
     use crate::doctor::ports::{EnvironmentProbe, GitProbeResult};
     use crate::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDoctorQuery};
     use crate::shared::ports::{Clock, PortError};
@@ -76,6 +78,14 @@ mod tests {
     impl AgentRegistry for StubRegistry {
         fn providers(&self) -> &[Box<dyn AgentProvider>] {
             &self.providers
+        }
+
+        fn telemetry_parsers(&self) -> &[Box<dyn AgentTelemetryParser>] {
+            &[]
+        }
+
+        fn rule_synchronizers(&self) -> &[Box<dyn AgentRuleSynchronizer>] {
+            &[]
         }
     }
 

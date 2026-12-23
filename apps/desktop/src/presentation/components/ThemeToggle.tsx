@@ -1,26 +1,41 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/presentation/components/ui/button";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
-import { useUiStore } from "@/stores/uiStore";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/presentation/components/ui/dropdown-menu";
+import { resolveTheme, type ThemePreference, useUiStore } from "@/stores/uiStore";
+
+const ORDER: ThemePreference[] = ["light", "dark", "system"];
 
 export function ThemeToggle() {
   const { t } = useTranslation();
-  const theme = useUiStore((s) => s.theme);
-  const toggleTheme = useUiStore((s) => s.toggleTheme);
-  const label = theme === "dark" ? t("theme.light") : t("theme.dark");
+  const themePreference = useUiStore((s) => s.themePreference);
+  const setThemePreference = useUiStore((s) => s.setThemePreference);
+  const label = t(`commandPalette.theme.${themePreference}`);
 
   return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          animatedIcon="settings"
-          variant="outline"
-          size="icon-sm"
-          aria-label={label}
-          onClick={toggleTheme}
-        />
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button animatedIcon="settings" variant="outline" size="icon-sm" aria-label={label} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {ORDER.map((mode) => (
+          <DropdownMenuItem
+            key={mode}
+            onClick={() => {
+              setThemePreference(mode);
+              const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+              const resolved = resolveTheme(mode, prefersDark);
+              document.documentElement.classList.toggle("dark", resolved === "dark");
+            }}
+          >
+            {t(`commandPalette.theme.${mode}`)}
+          </DropdownMenuItem>
+        ))}
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -1,11 +1,16 @@
-import { Loader2, RefreshCw } from "lucide-react";
+import { Loader2, RefreshCw, Wand2 } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDetectedAgents, useRescanAgents } from "@/application/useCases/useDetectedAgents";
+import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import type { AgentCapabilityProfile } from "@/domain/agent/capabilityProfile";
+import type { RuleSyncReport } from "@/domain/agent/ruleSyncReport";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
+import { cn } from "@/presentation/lib/cn";
+import { useUiStore } from "@/stores/uiStore";
 
 const capabilityKeys = [
   "hooks",
@@ -23,6 +28,16 @@ const capabilityI18nKey: Record<(typeof capabilityKeys)[number], string> = {
   ruleSync: "agents.capability.rule_sync",
   mcp: "agents.capability.mcp",
   headless: "agents.capability.headless",
+};
+
+const providerAccent: Record<string, string> = {
+  claude_code: "border-l-violet-500",
+  codex_cli: "border-l-emerald-500",
+  cursor_cli: "border-l-sky-500",
+  opencode: "border-l-orange-500",
+  gemini_cli: "border-l-amber-500",
+  kiro: "border-l-rose-500",
+  generic: "border-l-slate-500",
 };
 
 function activeCapabilityLabels(caps: AgentCapabilities): string[] {
@@ -43,10 +58,46 @@ function formatDetectedAt(iso: string, locale: string): string {
   return new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date);
 }
 
+function SyncRulesSummary({ report }: { report: RuleSyncReport }) {
+  const { t } = useTranslation();
+  return (
+    <div className="rounded-md border border-border-hairline bg-surface-2/80 p-3 text-xs">
+      <p className="font-medium text-text-primary">{t("agents.syncRules.summaryTitle")}</p>
+      <ul className="mt-2 space-y-2">
+        {report.entries.map((entry) => (
+          <li key={entry.kind}>
+            <span className="font-mono text-[10px] uppercase text-text-secondary">
+              {entry.kind}
+            </span>
+            {entry.written.map((file) => (
+              <p key={`w-${file.relativePath}`} className="text-emerald-600 dark:text-emerald-400">
+                {t("agents.syncRules.wrote", { path: file.relativePath })}
+              </p>
+            ))}
+            {entry.unchanged.map((file) => (
+              <p key={`u-${file.relativePath}`} className="text-text-secondary">
+                {t("agents.syncRules.unchanged", { path: file.relativePath })}
+              </p>
+            ))}
+            {entry.errors.map((error) => (
+              <p key={error} className="text-destructive">
+                {error}
+              </p>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
 export function AgentsPanel() {
   const { t, i18n } = useTranslation();
   const query = useDetectedAgents();
   const rescan = useRescanAgents();
+  const syncRules = useSyncAgentRules();
+  const activeProjectId = useUiStore((s) => s.activeProjectId);
+  const [lastSync, setLastSync] = useState<RuleSyncReport | null>(null);
 
   const snapshot = query.data;
   const agents = snapshot?.agents ?? [];
@@ -61,6 +112,7 @@ export function AgentsPanel() {
 
   const backgroundRefreshFailed = query.isError && snapshot !== undefined;
   const rescanFailed = rescan.isError;
+  const syncFailed = syncRules.isError;
 
   return (
     <section className="space-y-4">
@@ -76,21 +128,44 @@ export function AgentsPanel() {
             </p>
           ) : null}
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={rescan.isPending}
-          onClick={() => rescan.mutate()}
-        >
-          {rescan.isPending ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden />
-          ) : (
-            <RefreshCw className="size-4" aria-hidden />
-          )}
-          {t("agents.rescan")}
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          {activeProjectId ? (
+            <Button
+              type="button"
+              variant="default"
+              size="sm"
+              disabled={syncRules.isPending}
+              onClick={() =>
+                void syncRules.mutateAsync({ projectId: activeProjectId }).then(setLastSync)
+              }
+            >
+              {syncRules.isPending ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden />
+              ) : (
+                <Wand2 className="size-4" aria-hidden />
+              )}
+              {t("agents.syncRules.action")}
+            </Button>
+          ) : null}
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={rescan.isPending}
+            onClick={() => rescan.mutate()}
+          >
+            {rescan.isPending ? (
+              <Loader2 className="size-4 animate-spin" aria-hidden />
+            ) : (
+              <RefreshCw className="size-4" aria-hidden />
+            )}
+            {t("agents.rescan")}
+          </Button>
+        </div>
       </header>
+      {!activeProjectId ? (
+        <p className="text-sm text-text-secondary">{t("agents.syncRules.noProject")}</p>
+      ) : null}
       {backgroundRefreshFailed ? (
         <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
           {t("agents.refresh.failed_banner")}
@@ -101,10 +176,21 @@ export function AgentsPanel() {
           {t("agents.rescan.error")}
         </p>
       ) : null}
+      {syncFailed ? (
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {t("agents.syncRules.error")}
+        </p>
+      ) : null}
+      {lastSync ? <SyncRulesSummary report={lastSync} /> : null}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {agents.map((agent) => (
           <li key={agent.kind}>
-            <Card className="border-border bg-card/80 shadow-xs">
+            <Card
+              className={cn(
+                "border-border bg-card/80 shadow-xs border-l-4",
+                providerAccent[agent.kind] ?? providerAccent.generic,
+              )}
+            >
               <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                 <div>
                   <CardTitle className="text-base">{agent.displayName}</CardTitle>
