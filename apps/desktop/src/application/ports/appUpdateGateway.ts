@@ -12,6 +12,14 @@ export type AppUpdateAvailable = {
 
 export type AppUpdateCheckResult = AppUpdateNotAvailable | AppUpdateAvailable;
 
+/** Raised when install is invoked without a pending update from check. */
+export class AppUpdateNoPendingError extends Error {
+  constructor() {
+    super("AppUpdateNoPendingError");
+    this.name = "AppUpdateNoPendingError";
+  }
+}
+
 /** Port for desktop auto-update (Tauri updater plugin). */
 export interface AppUpdateGateway {
   readonly kind: TransportKind;

@@ -60,9 +60,12 @@ test.describe("Orch Studio core journeys", () => {
     await page.getByRole("button", { name: /Open command palette/i }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    await dialog.getByRole("textbox").fill('"FTS`probe`"');
-    await expect(dialog.getByRole("alert")).toHaveCount(0);
-    await page.waitForTimeout(400);
+    const searchInput = dialog.getByRole("textbox");
+    await searchInput.fill("Quoted");
+    await expect(
+      dialog.getByRole("button", { name: new RegExp(env.cardTitleFragment) }),
+    ).toBeVisible({ timeout: 15_000 });
+    await searchInput.fill('"""');
     await expect(dialog.getByRole("alert")).toHaveCount(0);
   });
 

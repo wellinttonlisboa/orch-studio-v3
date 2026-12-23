@@ -1,16 +1,20 @@
-import type { AppUpdateCheckResult, AppUpdateGateway } from "@/application/ports/appUpdateGateway";
+import {
+  type AppUpdateCheckResult,
+  type AppUpdateGateway,
+  AppUpdateNoPendingError,
+} from "@/application/ports/appUpdateGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 
 type UpdaterModule = typeof import("@tauri-apps/plugin-updater");
 type PendingUpdate = Awaited<ReturnType<UpdaterModule["check"]>>;
-
-let pendingUpdate: PendingUpdate | undefined;
 
 function formatUpdaterError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
 export function createTauriAppUpdateGateway(kind: TransportKind): AppUpdateGateway {
+  let pendingUpdate: PendingUpdate | undefined;
+
   return {
     kind,
     isSupported: true,
@@ -35,7 +39,7 @@ export function createTauriAppUpdateGateway(kind: TransportKind): AppUpdateGatew
     async downloadAndInstall(onProgress) {
       const update = pendingUpdate;
       if (!update) {
-        throw new Error("No update is ready to install");
+        throw new AppUpdateNoPendingError();
       }
       let downloaded = 0;
       let contentLength = 0;

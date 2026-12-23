@@ -1,6 +1,9 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGateways } from "@/app/composition";
-import type { AppUpdateAvailable } from "@/application/ports/appUpdateGateway";
+import {
+  type AppUpdateAvailable,
+  AppUpdateNoPendingError,
+} from "@/application/ports/appUpdateGateway";
 
 export type AppUpdateStatus =
   | { phase: "unavailable" }
@@ -21,6 +24,11 @@ export function useAppUpdate() {
   const [status, setStatus] = useState<AppUpdateStatus>(() =>
     appUpdate.isSupported ? { phase: "idle" } : { phase: "unavailable" },
   );
+  const statusRef = useRef(status);
+
+  useEffect(() => {
+    statusRef.current = status;
+  }, [status]);
 
   const check = useCallback(async () => {
     if (!appUpdate.isSupported) {
@@ -45,17 +53,19 @@ export function useAppUpdate() {
       setStatus({ phase: "unavailable" });
       return;
     }
-    setStatus((current) =>
-      current.phase === "available"
-        ? { phase: "downloading", percent: 0 }
-        : { phase: "error", message: "No update selected" },
-    );
+    if (statusRef.current.phase !== "available") {
+      return;
+    }
+    setStatus({ phase: "downloading", percent: 0 });
     try {
       await appUpdate.downloadAndInstall((percent) => {
         setStatus({ phase: "downloading", percent });
       });
       setStatus({ phase: "ready-to-restart" });
     } catch (error) {
+      if (error instanceof AppUpdateNoPendingError) {
+        return;
+      }
       setStatus({ phase: "error", message: errorMessage(error) });
     }
   }, [appUpdate]);
