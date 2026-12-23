@@ -1,0 +1,102 @@
+# Orch Studio v3 — Architecture
+
+Clean-slate **DDD + Hexagonal (Ports & Adapters)** workspace. See [AGENTS.md](./AGENTS.md) for standing rules.
+
+## Layer diagram
+
+```mermaid
+flowchart TB
+  subgraph edge [Driving adapters]
+    UI[presentation/ React]
+    CLI[orch-cli]
+    HTTP[orch-server]
+    IPC[orch-desktop]
+  end
+
+  subgraph contracts [orch-contracts]
+    DTO[serde / specta DTOs]
+  end
+
+  subgraph app [orch-application]
+    UC[Use case handlers per slice]
+    Out[Outbound ports]
+  end
+
+  subgraph domain [orch-domain]
+    BC[project / board / agent contexts]
+  end
+
+  subgraph infra [orch-infrastructure]
+    Adapters[Per-adapter files]
+  end
+
+  subgraph root [orch-bootstrap]
+    DI[Composition root]
+  end
+
+  UI --> app
+  CLI --> UC
+  HTTP --> UC
+  IPC --> UC
+  edge --> DTO
+  DTO --> UC
+  UC --> Out
+  UC --> domain
+  Out --> Adapters
+  Adapters --> domain
+  DI --> Adapters
+  DI --> Out
+```
+
+## Crate layout (vertical slices)
+
+```
+orch-domain/
+  project/   project_id.rs, project_path.rs, display_name.rs, project.rs, error.rs
+  board/     board.rs, card.rs, card_id.rs, card_status.rs, error.rs
+  agent/     agent_kind.rs, capabilities.rs, detected_agent.rs, error.rs
+
+orch-application/
+  shared/ports/clock.rs, port_error.rs
+  project/ports/project_repository.rs
+  project/use_cases/list_projects/{query,handler,output}.rs
+  agent/ports/{agent_provider,agent_registry}.rs
+  agent/use_cases/detect_installed_agents/{...}.rs
+  system/use_cases/get_system_health/{...}.rs
+
+orch-infrastructure/
+  agent/adapters/{claude_code,codex_cli,...}.rs
+  agent/registry.rs
+  project/persistence/{file_project_repository,projects_file_schema}.rs
+  system/system_clock.rs
+
+orch-contracts/
+  system/system_health_dto.rs
+  agent/detected_agent_dto.rs
+  project/project_dto.rs
+
+orch-bootstrap/   OrchRuntime + build_runtime()
+orch-server/routes/{health,agents,projects}.rs
+orch-cli/commands/{health,agents_detect}.rs
+orch-desktop/commands/{health,agents,projects}.rs
+```
+
+## v3 API contracts (only these)
+
+| Transport | Endpoints / commands |
+| --- | --- |
+| HTTP | `GET /api/health`, `GET /api/agents/detected`, `GET /api/projects`, `GET /api/events/health` |
+| IPC | `get_system_health`, `detect_installed_agents`, `list_projects` |
+| CLI | `orch health`, `orch agents detect`, `orch serve` |
+
+## Agent extensibility (OCP)
+
+Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.
+
+## Frontend
+
+```
+domain/ → application/ports + useCases → presentation/
+infrastructure/transport/{http,tauri}/ → maps bindings → domain
+app/composition.ts selects transport + provides gateways
+```

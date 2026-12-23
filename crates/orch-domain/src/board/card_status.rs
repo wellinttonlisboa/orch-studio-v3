@@ -1,0 +1,27 @@
+//! [`CardStatus`] enumeration.
+
+/// Lifecycle status of an orchestration card.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum CardStatus {
+    /// Not started.
+    Backlog,
+    /// Actively running.
+    InProgress,
+    /// Waiting on external input.
+    Blocked,
+    /// Completed.
+    Done,
+}
+
+impl CardStatus {
+    /// Stable API token.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Backlog => "backlog",
+            Self::InProgress => "in_progress",
+            Self::Blocked => "blocked",
+            Self::Done => "done",
+        }
+    }
+}
