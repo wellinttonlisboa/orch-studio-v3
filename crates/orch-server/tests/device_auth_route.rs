@@ -9,7 +9,7 @@ use orch_bootstrap::OrchRuntime;
 use orch_server::{AppState, router};
 use tempfile::TempDir;
 
-async fn app_with_auth(runtime: Arc<OrchRuntime>, enabled: bool) -> axum::Router {
+fn app_with_auth(runtime: Arc<OrchRuntime>, enabled: bool) -> axum::Router {
     router(AppState { runtime, device_auth_enabled: enabled })
 }
 
@@ -19,7 +19,7 @@ async fn protected_route_returns_401_without_token_when_auth_enabled() {
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
-    let app = app_with_auth(runtime, true).await;
+    let app = app_with_auth(runtime, true);
     let response = tower::ServiceExt::oneshot(
         app,
         Request::builder().uri("/api/devices").body(Body::empty()).expect("request"),
@@ -35,7 +35,7 @@ async fn health_stays_public_when_auth_enabled() {
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
-    let app = app_with_auth(runtime, true).await;
+    let app = app_with_auth(runtime, true);
     let response = tower::ServiceExt::oneshot(
         app,
         Request::builder().uri("/api/health").body(Body::empty()).expect("request"),
@@ -53,7 +53,7 @@ async fn valid_paired_token_returns_200() {
     );
 
     let start = tower::ServiceExt::oneshot(
-        app_with_auth(Arc::clone(&runtime), false).await,
+        app_with_auth(Arc::clone(&runtime), false),
         Request::builder()
             .method("POST")
             .uri("/api/devices/pair/start")
@@ -73,7 +73,7 @@ async fn valid_paired_token_returns_200() {
         "platform": "ci"
     });
     let complete = tower::ServiceExt::oneshot(
-        app_with_auth(Arc::clone(&runtime), false).await,
+        app_with_auth(Arc::clone(&runtime), false),
         Request::builder()
             .method("POST")
             .uri("/api/devices/pair/complete")
@@ -88,7 +88,7 @@ async fn valid_paired_token_returns_200() {
     let result: serde_json::Value = serde_json::from_slice(&complete_bytes).expect("json");
     let token = result["bearer_token"].as_str().expect("token");
 
-    let app = app_with_auth(runtime, true).await;
+    let app = app_with_auth(runtime, true);
     let authed = tower::ServiceExt::oneshot(
         app,
         Request::builder()
