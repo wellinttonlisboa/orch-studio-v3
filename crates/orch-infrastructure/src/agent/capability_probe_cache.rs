@@ -146,7 +146,7 @@ mod tests {
         let reloaded = CapabilityProbeCache::with_config_dir(dir.path().to_path_buf());
         reloaded.warm_from_disk().await;
         let stored = reloaded.get(&key).await.expect("cached profile");
-        assert_eq!(stored.probed_at().as_deref(), Some(probed_at.as_str()));
+        assert_eq!(stored.probed_at(), Some(probed_at.as_str()));
     }
 
     #[tokio::test]
