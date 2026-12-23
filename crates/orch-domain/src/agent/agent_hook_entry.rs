@@ -13,6 +13,7 @@ pub struct AgentHookEntry {
 }
 
 impl AgentHookEntry {
+    /// Builds a per-provider hook operation result.
     #[must_use]
     pub fn new(
         kind: AgentKindSlug,
@@ -23,21 +24,25 @@ impl AgentHookEntry {
         Self { kind, files, installed, errors }
     }
 
+    /// Detected agent kind slug.
     #[must_use]
     pub fn kind(&self) -> &AgentKindSlug {
         &self.kind
     }
 
+    /// Paths touched during the operation.
     #[must_use]
     pub fn files(&self) -> &[InstalledHookFile] {
         &self.files
     }
 
+    /// Whether hooks are currently installed for this provider.
     #[must_use]
     pub const fn installed(&self) -> bool {
         self.installed
     }
 
+    /// Non-fatal errors encountered while mutating hook files.
     #[must_use]
     pub fn errors(&self) -> &[String] {
         &self.errors

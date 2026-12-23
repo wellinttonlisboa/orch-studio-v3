@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use orch_domain::{CardId, CardWorktree, ProjectId, ProjectPath};
 
 use super::output::CreateCardWorktreeOutput;

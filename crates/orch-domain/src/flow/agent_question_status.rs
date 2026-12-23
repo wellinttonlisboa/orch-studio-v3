@@ -14,6 +14,7 @@ pub enum AgentQuestionStatus {
 }
 
 impl AgentQuestionStatus {
+    /// Stable wire token.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -23,6 +24,7 @@ impl AgentQuestionStatus {
         }
     }
 
+    /// Parses a persisted status token.
     pub fn from_str_token(raw: &str) -> Result<Self, FlowError> {
         match raw {
             "open" => Ok(Self::Open),

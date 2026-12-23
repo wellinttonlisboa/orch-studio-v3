@@ -2,7 +2,7 @@ use orch_domain::{AgentCapabilities, AgentHookEntry, AgentKindSlug, HookInstallR
 
 use super::output::RemoveAgentHooksOutput;
 use super::query::RemoveAgentHooksQuery;
-use crate::agent::ports::{AgentHookInstaller, AgentRegistry, InstalledAgentsStore};
+use crate::agent::ports::{AgentRegistry, InstalledAgentsStore};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 

@@ -25,6 +25,12 @@ impl KiroHookInstaller {
     }
 }
 
+impl Default for KiroHookInstaller {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl AgentHookInstaller for KiroHookInstaller {
     fn kind(&self) -> &AgentKind {

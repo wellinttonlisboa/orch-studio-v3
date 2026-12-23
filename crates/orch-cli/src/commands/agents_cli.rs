@@ -14,6 +14,11 @@ pub enum AgentsCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Tier 3 native CLI hooks (HOOKS capability).
+    Hooks {
+        #[command(subcommand)]
+        command: AgentHooksCommands,
+    },
     /// Sync Orch rules into installed agent CLIs for a project.
     SyncRules {
         /// Registered project id.
@@ -23,6 +28,37 @@ pub enum AgentsCommands {
         #[arg(long)]
         agent: Option<String>,
         /// Emit JSON matching the HTTP rule sync DTO.
+        #[arg(long)]
+        json: bool,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum AgentHooksCommands {
+    /// Show hook install status per agent.
+    Status {
+        #[arg(long)]
+        project: String,
+        #[arg(long)]
+        agent: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Install Orch hooks.
+    Install {
+        #[arg(long)]
+        project: String,
+        #[arg(long)]
+        agent: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Remove Orch hooks.
+    Remove {
+        #[arg(long)]
+        project: String,
+        #[arg(long)]
+        agent: Option<String>,
         #[arg(long)]
         json: bool,
     },

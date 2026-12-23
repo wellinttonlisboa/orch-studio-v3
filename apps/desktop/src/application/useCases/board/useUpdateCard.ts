@@ -6,8 +6,8 @@ export function useUpdateCard(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (input: { cardId: string; title: string }) =>
-      board.updateCard(projectId as string, input.cardId, input.title),
+    mutationFn: (input: { cardId: string; title: string; description?: string }) =>
+      board.updateCard(projectId as string, input.cardId, input.title, input.description),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] });
     },

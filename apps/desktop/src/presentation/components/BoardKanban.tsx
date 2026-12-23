@@ -16,6 +16,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/emp
 import { Input } from "@/presentation/components/ui/input";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { CardFlowPanel } from "@/presentation/features/board/CardFlowPanel";
 
 const statusI18nKey: Record<CardStatus, string> = {
   backlog: "board.status.backlog",
@@ -33,6 +34,7 @@ export function BoardKanban() {
   const deleteCard = useDeleteCard(activeProjectId);
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [newTitle, setNewTitle] = useState("");
+  const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
 
   const cardsByStatus = useMemo(() => {
     const grouped = Object.fromEntries(
@@ -65,7 +67,13 @@ export function BoardKanban() {
 
   const renderCard = (card: BoardCardModel) => (
     <BoardCard key={card.id} status={card.status}>
-      <p className="text-sm font-medium">{card.title}</p>
+      <button
+        type="button"
+        className="w-full text-left text-sm font-medium"
+        onClick={() => setExpandedCardId((current) => (current === card.id ? null : card.id))}
+      >
+        {card.title}
+      </button>
       <div className="mt-2 flex flex-wrap gap-1">
         {CARD_STATUS_ORDER.filter((status) => status !== card.status).map((status) => (
           <Button
@@ -90,6 +98,9 @@ export function BoardKanban() {
           {t("action.delete")}
         </Button>
       </div>
+      {expandedCardId === card.id && activeProjectId ? (
+        <CardFlowPanel projectId={activeProjectId} card={card} />
+      ) : null}
     </BoardCard>
   );
 

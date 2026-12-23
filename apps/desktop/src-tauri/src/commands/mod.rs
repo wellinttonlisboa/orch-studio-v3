@@ -5,6 +5,7 @@ mod error;
 pub mod agents;
 pub mod board;
 pub mod doctor;
+pub mod flow;
 pub mod git;
 pub mod health;
 pub mod knowledge;

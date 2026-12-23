@@ -1,3 +1,5 @@
+#![allow(missing_docs)]
+
 mod agent_question_dto;
 mod approval_dto;
 mod gate_evaluation_dto;

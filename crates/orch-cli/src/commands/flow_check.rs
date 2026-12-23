@@ -1,6 +1,4 @@
-use orch_application::flow::use_cases::evaluate_card_gates::{
-    EvaluateCardGatesHandler, EvaluateCardGatesQuery,
-};
+use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesQuery;
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::flow::GateEvaluationDto;
 
@@ -9,14 +7,7 @@ pub async fn run(rt: &OrchRuntime, project: String, card: Option<String>, json: 
         eprintln!("--card is required for flow check");
         std::process::exit(1);
     });
-    let handler = EvaluateCardGatesHandler::new(
-        rt.boards(),
-        rt.approvals(),
-        rt.agent_questions(),
-        rt.worktrees(),
-        rt.worktree_git(),
-        rt.canonical_rules(),
-    );
+    let handler = rt.evaluate_card_gates_handler();
     match handler
         .handle(EvaluateCardGatesQuery {
             project_id: project,

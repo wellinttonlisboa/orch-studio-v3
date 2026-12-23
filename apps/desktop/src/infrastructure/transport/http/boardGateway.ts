@@ -32,9 +32,10 @@ export function createHttpBoardGateway(
       });
       return mapBoardCard(dto);
     },
-    async updateCard(projectId, cardId, title) {
+    async updateCard(projectId, cardId, title, description) {
       await putJson(projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}`), {
         title,
+        description: description ?? null,
       });
     },
     async moveCard(projectId, cardId, status: CardStatus) {

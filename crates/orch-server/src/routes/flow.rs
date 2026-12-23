@@ -13,9 +13,7 @@ use orch_application::flow::use_cases::decide_approval::{
 use orch_application::flow::use_cases::dismiss_agent_question::{
     DismissAgentQuestionHandler, DismissAgentQuestionQuery,
 };
-use orch_application::flow::use_cases::evaluate_card_gates::{
-    EvaluateCardGatesHandler, EvaluateCardGatesQuery,
-};
+use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesQuery;
 use orch_application::flow::use_cases::list_agent_questions::{
     ListAgentQuestionsHandler, ListAgentQuestionsQuery,
 };
@@ -66,14 +64,7 @@ async fn evaluate_gates(
     body: Option<Json<EvaluateGatesBody>>,
 ) -> Result<Json<GateEvaluationDto>, ApiError> {
     let gate = body.and_then(|b| b.gate.clone()).unwrap_or_else(|| "complete_card".to_owned());
-    let handler = EvaluateCardGatesHandler::new(
-        state.runtime.boards(),
-        state.runtime.approvals(),
-        state.runtime.agent_questions(),
-        state.runtime.worktrees(),
-        state.runtime.worktree_git(),
-        state.runtime.canonical_rules(),
-    );
+    let handler = state.runtime.evaluate_card_gates_handler();
     let out = handler.handle(EvaluateCardGatesQuery { project_id: id, card_id, gate }).await?;
     Ok(Json(GateEvaluationDto::from(out.evaluation)))
 }

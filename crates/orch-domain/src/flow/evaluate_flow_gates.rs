@@ -36,21 +36,21 @@ fn evaluate_complete_card(context: CardGateContext<'_>) -> Vec<GuardrailCheck> {
 }
 
 fn check_title_non_empty(title: &str) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("card_title_non_empty").expect("id");
+    let id = GuardrailCheckId::builtin("card_title_non_empty");
     let verdict =
         if title.trim().is_empty() { GuardrailVerdict::Block } else { GuardrailVerdict::Pass };
     GuardrailCheck::new(id, verdict, "flow.guardrail.card_title_non_empty", None)
 }
 
 fn check_description_non_empty(description: &str) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("card_description_non_empty").expect("id");
+    let id = GuardrailCheckId::builtin("card_description_non_empty");
     let verdict =
         if description.trim().is_empty() { GuardrailVerdict::Warn } else { GuardrailVerdict::Pass };
     GuardrailCheck::new(id, verdict, "flow.guardrail.card_description_non_empty", None)
 }
 
 fn check_blocking_questions(context: &CardGateContext<'_>) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("blocking_agent_questions").expect("id");
+    let id = GuardrailCheckId::builtin("blocking_agent_questions");
     let open_blocking = context
         .questions()
         .iter()
@@ -67,7 +67,7 @@ fn check_blocking_questions(context: &CardGateContext<'_>) -> GuardrailCheck {
 }
 
 fn check_pending_approvals(context: &CardGateContext<'_>) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("pending_required_approvals").expect("id");
+    let id = GuardrailCheckId::builtin("pending_required_approvals");
     let pending = context
         .approvals()
         .iter()
@@ -84,17 +84,16 @@ fn check_pending_approvals(context: &CardGateContext<'_>) -> GuardrailCheck {
 }
 
 fn check_worktree_clean(context: &CardGateContext<'_>) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("worktree_clean").expect("id");
+    let id = GuardrailCheckId::builtin("worktree_clean");
     let verdict = match context.worktree_dirty() {
-        None => GuardrailVerdict::Pass,
         Some(true) => GuardrailVerdict::Block,
-        Some(false) => GuardrailVerdict::Pass,
+        Some(false) | None => GuardrailVerdict::Pass,
     };
     GuardrailCheck::new(id, verdict, "flow.guardrail.worktree_clean", None)
 }
 
 fn check_rules_lint(context: &CardGateContext<'_>) -> GuardrailCheck {
-    let id = GuardrailCheckId::new("canonical_rules_lint").expect("id");
+    let id = GuardrailCheckId::builtin("canonical_rules_lint");
     let verdict =
         if context.rules_lint_ok() { GuardrailVerdict::Pass } else { GuardrailVerdict::Warn };
     GuardrailCheck::new(id, verdict, "flow.guardrail.canonical_rules_lint", None)

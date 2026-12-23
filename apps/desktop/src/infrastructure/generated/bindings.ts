@@ -14,6 +14,15 @@ export const commands = {
 	rescanInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("rescan_installed_agents", undefined, options),
 	/** Syncs Orch-managed steering files for a project. */
 	syncAgentRules: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<RuleSyncReportDto>("sync_agent_rules", { projectId, agentKind }, options),
+	inspectAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("inspect_agent_hooks", { projectId, agentKind }, options),
+	installAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("install_agent_hooks", { projectId, agentKind }, options),
+	removeAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("remove_agent_hooks", { projectId, agentKind }, options),
+	evaluateCardGates: (projectId: string, cardId: string, gate: string | null, options?: InvokeOptions) => __TAURI_INVOKE<GateEvaluationDto>("evaluate_card_gates", { projectId, cardId, gate }, options),
+	listApprovals: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto[]>("list_approvals", { projectId, cardId }, options),
+	listAgentQuestions: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto[]>("list_agent_questions", { projectId, cardId }, options),
+	listWorktrees: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto[]>("list_worktrees", { projectId }, options),
+	createCardWorktree: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto>("create_card_worktree", { projectId, cardId }, options),
+	removeCardWorktree: (projectId: string, cardId: string, force: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_card_worktree", { projectId, cardId, force }, options),
 	/** Lists registered projects. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
 	/** Registers a workspace directory. */
@@ -40,7 +49,7 @@ export const commands = {
 	commitChanges: (projectId: string, message: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", { projectId, message }, options),
 	getBoard: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", { projectId }, options),
 	createCard: (projectId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", { projectId, title }, options),
-	updateCard: (projectId: string, cardId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title }, options),
+	updateCard: (projectId: string, cardId: string, title: string, description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title, description }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
 	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize[]>("list_project_sprints", { projectId }, options),
@@ -219,6 +228,8 @@ export type CardDto = {
 	id: string,
 	/**  Card title. */
 	title: string,
+	/**  Optional card description. */
+	description: string,
 	/**  Column status token. */
 	status: string,
 };
@@ -1070,6 +1081,55 @@ export type UpdateSprintInputDto_Serialize = {
 	end_date_unix_ms: number | null,
 	/**  Optional lifecycle status token. */
 	status: string | null,
+};
+
+export type GateEvaluationDto = {
+	gate: string,
+	card_id: string,
+	checks: { id: string, verdict: string, message_code: string, detail: string | null }[],
+	allowed: boolean,
+	overall_verdict: string,
+};
+
+export type ApprovalDto = {
+	id: string,
+	card_id: string,
+	scope_token: string,
+	scope_label: string,
+	status: string,
+	required: boolean,
+	requested_by: string,
+	decided_by: string | null,
+	rationale: string | null,
+};
+
+export type AgentQuestionDto = {
+	id: string,
+	card_id: string,
+	prompt: string,
+	blocking: boolean,
+	status: string,
+	answer: string | null,
+};
+
+export type CardWorktreeDto = {
+	card_id: string,
+	branch: string,
+	path: string,
+	head_commit: string,
+	dirty: boolean,
+};
+
+export type HookInstallReportDto = {
+	project_id: string,
+	entries: AgentHookEntryDto[],
+};
+
+export type AgentHookEntryDto = {
+	kind: string,
+	files: { relative_path: string, action: string }[],
+	installed: boolean,
+	errors: string[],
 };
 
 /* Tauri Specta runtime */

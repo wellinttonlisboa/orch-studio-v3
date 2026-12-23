@@ -11,6 +11,7 @@ export function mapBoardCard(dto: CardDto): BoardCard {
   return {
     id: dto.id,
     title: dto.title,
+    description: dto.description ?? "",
     status,
   };
 }

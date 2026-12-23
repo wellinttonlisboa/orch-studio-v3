@@ -46,18 +46,18 @@ impl FileApprovalRepository {
             .map_err(|e| PortError::Repository(e.to_string()))?;
         let status = ApprovalStatus::from_str_token(&row.status)
             .map_err(|e| PortError::Repository(e.to_string()))?;
-        Ok(ApprovalRequest::restore(
+        Ok(ApprovalRequest::restore(orch_domain::ApprovalRequestRecord {
             id,
             card_id,
             scope,
             status,
-            row.required,
-            row.requested_by,
-            row.decided_by,
-            row.rationale,
-            row.created_at_unix_ms,
-            row.updated_at_unix_ms,
-        ))
+            required: row.required,
+            requested_by: row.requested_by,
+            decided_by: row.decided_by,
+            rationale: row.rationale,
+            created_at_unix_ms: row.created_at_unix_ms,
+            updated_at_unix_ms: row.updated_at_unix_ms,
+        }))
     }
 
     fn to_row(item: &ApprovalRequest) -> StoredApproval {

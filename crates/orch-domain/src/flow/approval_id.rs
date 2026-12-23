@@ -16,6 +16,7 @@ impl ApprovalId {
         Ok(Self(raw))
     }
 
+    /// Approval id token.
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

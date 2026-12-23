@@ -23,6 +23,12 @@ impl GeminiCliHookInstaller {
     }
 }
 
+impl Default for GeminiCliHookInstaller {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 #[async_trait]
 impl AgentHookInstaller for GeminiCliHookInstaller {
     fn kind(&self) -> &AgentKind {

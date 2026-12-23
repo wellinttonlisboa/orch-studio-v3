@@ -1,4 +1,6 @@
 //! Application slice.
+#![allow(missing_docs)]
+
 pub mod detect_installed_agents;
 pub mod inspect_agent_hooks;
 pub mod install_agent_hooks;

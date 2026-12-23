@@ -10,6 +10,7 @@ pub struct AgentQuestionChoice {
 }
 
 impl AgentQuestionChoice {
+    /// Creates a choice with a stable option id.
     pub fn new(id: impl Into<String>, label: impl Into<String>) -> Result<Self, FlowError> {
         let id = id.into();
         if id.trim().is_empty() {
@@ -18,11 +19,13 @@ impl AgentQuestionChoice {
         Ok(Self { id, label: label.into() })
     }
 
+    /// Stable choice id submitted with answers.
     #[must_use]
     pub fn id(&self) -> &str {
         &self.id
     }
 
+    /// Human-readable option label.
     #[must_use]
     pub fn label(&self) -> &str {
         &self.label

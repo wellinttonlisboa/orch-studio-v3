@@ -54,17 +54,17 @@ impl FileAgentQuestionRepository {
                     .map_err(|e| PortError::Repository(e.to_string()))
             })
             .collect::<Result<Vec<_>, _>>()?;
-        AgentQuestion::restore(
+        AgentQuestion::restore(orch_domain::AgentQuestionRecord {
             id,
             card_id,
-            row.prompt,
+            prompt: row.prompt,
             choices,
-            row.answer,
-            row.blocking,
+            answer: row.answer,
+            blocking: row.blocking,
             status,
-            row.created_at_unix_ms,
-            row.updated_at_unix_ms,
-        )
+            created_at_unix_ms: row.created_at_unix_ms,
+            updated_at_unix_ms: row.updated_at_unix_ms,
+        })
         .map_err(|e| PortError::Repository(e.to_string()))
     }
 

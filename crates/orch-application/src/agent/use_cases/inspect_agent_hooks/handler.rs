@@ -2,7 +2,7 @@ use orch_domain::{AgentCapabilities, AgentHookEntry, AgentKindSlug, ProjectId};
 
 use super::output::InspectAgentHooksOutput;
 use super::query::InspectAgentHooksQuery;
-use crate::agent::ports::{AgentHookInstaller, AgentRegistry, InstalledAgentsStore};
+use crate::agent::ports::{AgentRegistry, InstalledAgentsStore};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
@@ -61,7 +61,7 @@ impl<'a> InspectAgentHooksHandler<'a> {
             }
             match installer.inspect_hooks(project.path()).await {
                 Ok(installed) => {
-                    entries.push(AgentHookEntry::new(slug.clone(), vec![], installed, vec![]))
+                    entries.push(AgentHookEntry::new(slug.clone(), vec![], installed, vec![]));
                 }
                 Err(err) => entries.push(AgentHookEntry::new(
                     slug.clone(),

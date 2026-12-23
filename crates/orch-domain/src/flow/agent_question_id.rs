@@ -7,6 +7,7 @@ use super::error::FlowError;
 pub struct AgentQuestionId(String);
 
 impl AgentQuestionId {
+    /// Validates and constructs an id.
     pub fn new(raw: impl Into<String>) -> Result<Self, FlowError> {
         let raw = raw.into();
         if raw.trim().is_empty() {
@@ -15,6 +16,7 @@ impl AgentQuestionId {
         Ok(Self(raw))
     }
 
+    /// Question id token.
     #[must_use]
     pub fn as_str(&self) -> &str {
         &self.0

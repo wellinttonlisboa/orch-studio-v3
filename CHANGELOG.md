@@ -2,6 +2,15 @@
 
 All notable changes to Orch Studio v3 are documented here in English.
 
+## [3.0.0-alpha.0] — Wave 6
+
+### Added
+
+- Flow orchestration: `FlowGate` / guardrail evaluation, approvals, agent questions, and `.orch-v3/flow/` persistence with gate checks integrated into card moves to **Done**.
+- Per-card git worktrees under `.orch-v3/worktrees/<card_id>` with list/create/remove use cases and CLI `orch flow check`.
+- Tier 3 native CLI hooks (capability-gated) for Claude Code, Gemini CLI, and Kiro, invoking `orch flow check` as reinforcement.
+- HTTP, Tauri IPC, CLI, and desktop UI for gates, approvals, questions, worktrees, and hook install/remove; **Needs you** now surfaces pending approvals and blocking questions.
+
 ## [3.0.0-alpha.0] — Wave 5
 
 ### Added

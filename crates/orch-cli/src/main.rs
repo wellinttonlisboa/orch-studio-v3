@@ -33,6 +33,20 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         Some(Commands::Agents { command }) => match command {
             AgentsCommands::Detect { json } => commands::agents_detect::run(json).await?,
             AgentsCommands::Rescan { json } => commands::agents_rescan::run(json).await?,
+            AgentsCommands::Hooks { command } => {
+                let rt = commands::runtime().await;
+                match command {
+                    commands::AgentHooksCommands::Status { project, agent, json } => {
+                        commands::agents_hooks::run_status(&rt, project, agent, json).await;
+                    }
+                    commands::AgentHooksCommands::Install { project, agent, json } => {
+                        commands::agents_hooks::run_install(&rt, project, agent, json).await;
+                    }
+                    commands::AgentHooksCommands::Remove { project, agent, json } => {
+                        commands::agents_hooks::run_remove(&rt, project, agent, json).await;
+                    }
+                }
+            }
             AgentsCommands::SyncRules { project, agent, json } => {
                 commands::agents_sync_rules::run(project, agent, json).await?;
             }
@@ -99,6 +113,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                     commands::flow_check::run(&rt, project, card, json).await;
                 }
             }
+        }
+        Some(Commands::Approvals { command }) => {
+            let rt = commands::runtime().await;
+            commands::approvals_commands::run(&rt, command).await;
+        }
+        Some(Commands::Questions { command }) => {
+            let rt = commands::runtime().await;
+            commands::questions_commands::run(&rt, command).await;
+        }
+        Some(Commands::Worktrees { command }) => {
+            let rt = commands::runtime().await;
+            commands::worktrees_commands::run(&rt, command).await;
         }
         Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
     }

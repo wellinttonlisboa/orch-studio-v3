@@ -4,7 +4,7 @@ use axum::{Json, Router};
 use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use orch_application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
 use orch_application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
-use orch_application::board::use_cases::move_card::{MoveCardHandler, MoveCardQuery};
+use orch_application::board::use_cases::move_card::MoveCardQuery;
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
 use orch_contracts::board::{BoardDto, CardDto};
 use serde::Deserialize;

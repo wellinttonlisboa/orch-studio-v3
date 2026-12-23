@@ -1,12 +1,14 @@
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import type { AgentCapabilityProfile, CapabilitySource } from "@/domain/agent/capabilityProfile";
 import type { DetectedAgent } from "@/domain/agent/detectedAgent";
+import type { HookInstallReport } from "@/domain/agent/hookInstallReport";
 import type { InstalledAgentsSnapshot } from "@/domain/agent/installedAgentsSnapshot";
 import type { RuleSyncReport, SyncedRuleAction } from "@/domain/agent/ruleSyncReport";
 import type {
   AgentCapabilitiesDto,
   AgentCapabilityProfileDto,
   DetectedAgentDto_Serialize,
+  HookInstallReportDto,
   InstalledAgentsSnapshotDto_Serialize,
   RuleSyncReportDto,
   SyncedRuleActionDto,
@@ -60,6 +62,21 @@ export function mapInstalledAgentsSnapshot(
 
 function mapSyncedRuleAction(raw: SyncedRuleActionDto): SyncedRuleAction {
   return raw === "written" ? "written" : "unchanged";
+}
+
+export function mapHookInstallReport(dto: HookInstallReportDto): HookInstallReport {
+  return {
+    projectId: dto.project_id,
+    entries: dto.entries.map((entry) => ({
+      kind: entry.kind,
+      installed: entry.installed,
+      errors: entry.errors,
+      files: entry.files.map((file) => ({
+        relativePath: file.relative_path,
+        action: file.action,
+      })),
+    })),
+  };
 }
 
 export function mapRuleSyncReport(dto: RuleSyncReportDto): RuleSyncReport {

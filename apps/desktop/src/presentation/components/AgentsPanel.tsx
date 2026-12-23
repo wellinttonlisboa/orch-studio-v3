@@ -1,6 +1,8 @@
+import { useMutation } from "@tanstack/react-query";
 import { Loader2, RefreshCw, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGateways } from "@/app/composition";
 import { useDetectedAgents, useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
@@ -96,11 +98,19 @@ export function AgentsPanel() {
   const query = useDetectedAgents();
   const rescan = useRescanAgents();
   const syncRules = useSyncAgentRules();
+  const { agent } = useGateways();
+  const installHooks = useMutation({
+    mutationFn: (projectId: string) => agent.installAgentHooks(projectId),
+  });
+  const removeHooks = useMutation({
+    mutationFn: (projectId: string) => agent.removeAgentHooks(projectId),
+  });
   const activeProjectId = useUiStore((s) => s.activeProjectId);
   const [lastSync, setLastSync] = useState<RuleSyncReport | null>(null);
 
   const snapshot = query.data;
   const agents = snapshot?.agents ?? [];
+  const hooksCapable = agents.some((item) => item.capabilityProfile.capabilities.hooks);
 
   if (query.isLoading && !snapshot) {
     return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
@@ -129,6 +139,28 @@ export function AgentsPanel() {
           ) : null}
         </div>
         <div className="flex flex-wrap gap-2">
+          {activeProjectId && hooksCapable ? (
+            <>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={installHooks.isPending}
+                onClick={() => installHooks.mutate(activeProjectId)}
+              >
+                {t("agents.hooks.install")}
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={removeHooks.isPending}
+                onClick={() => removeHooks.mutate(activeProjectId)}
+              >
+                {t("agents.hooks.remove")}
+              </Button>
+            </>
+          ) : null}
           {activeProjectId ? (
             <Button
               type="button"

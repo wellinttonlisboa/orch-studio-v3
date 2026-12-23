@@ -36,8 +36,13 @@ describe("parseCardStatus", () => {
 
 describe("mapBoardCard", () => {
   it("maps DTO fields to domain card", () => {
-    const card = mapBoardCard({ id: "c1", title: "Ship slice", status: "blocked" });
-    expect(card).toEqual({ id: "c1", title: "Ship slice", status: "blocked" });
+    const card = mapBoardCard({
+      id: "c1",
+      title: "Ship slice",
+      status: "blocked",
+      description: "",
+    });
+    expect(card).toEqual({ id: "c1", title: "Ship slice", status: "blocked", description: "" });
   });
 });
 

@@ -28,10 +28,10 @@ pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
 };
 pub use flow::{
-    AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionStatus, ApprovalId,
-    ApprovalRequest, ApprovalScope, ApprovalStatus, CardGateContext, FlowError, FlowGate,
-    GateEvaluation, GuardrailCheck, GuardrailCheckId, GuardrailVerdict, WorktreeGateStatus,
-    evaluate_flow_gates, gate_for_status_transition,
+    AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionRecord, AgentQuestionStatus,
+    ApprovalId, ApprovalRequest, ApprovalRequestRecord, ApprovalScope, ApprovalStatus,
+    CardGateContext, FlowError, FlowGate, GateEvaluation, GuardrailCheck, GuardrailCheckId,
+    GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
 };
 pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
 pub use knowledge::{

@@ -19,11 +19,13 @@ impl ApprovalScope {
         Ok(Self { token, label: label.into() })
     }
 
+    /// Machine scope token.
     #[must_use]
     pub fn token(&self) -> &str {
         &self.token
     }
 
+    /// Human-readable scope label.
     #[must_use]
     pub fn label(&self) -> &str {
         &self.label

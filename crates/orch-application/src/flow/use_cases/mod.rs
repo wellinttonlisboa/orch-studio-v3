@@ -1,3 +1,5 @@
+#![allow(missing_docs)]
+
 pub mod answer_agent_question;
 pub mod ask_agent_question;
 pub mod decide_approval;

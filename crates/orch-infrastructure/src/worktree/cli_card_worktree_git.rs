@@ -142,7 +142,7 @@ mod tests {
         let rel = ".orch-v3/worktrees/card-a";
         let branch = "orch/card-a";
         let head = git.add_worktree(&root, rel, branch).await.expect("add");
-        assert!(!head.is_empty());
+        assert_ne!(head, "");
         let wt = repo.path().join(rel);
         assert!(wt.join("README.md").is_file());
         let dirty = git.is_dirty(wt.to_string_lossy().as_ref()).await.expect("dirty");

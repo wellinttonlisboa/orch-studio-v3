@@ -12,6 +12,7 @@ pub enum InstalledHookAction {
 }
 
 impl InstalledHookAction {
+    /// Stable wire token for the action.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
