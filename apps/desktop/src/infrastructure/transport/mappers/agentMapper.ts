@@ -2,11 +2,14 @@ import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import type { AgentCapabilityProfile, CapabilitySource } from "@/domain/agent/capabilityProfile";
 import type { DetectedAgent } from "@/domain/agent/detectedAgent";
 import type { InstalledAgentsSnapshot } from "@/domain/agent/installedAgentsSnapshot";
+import type { RuleSyncReport, SyncedRuleAction } from "@/domain/agent/ruleSyncReport";
 import type {
   AgentCapabilitiesDto,
   AgentCapabilityProfileDto,
   DetectedAgentDto_Serialize,
   InstalledAgentsSnapshotDto_Serialize,
+  RuleSyncReportDto,
+  SyncedRuleActionDto,
 } from "@/infrastructure/generated/bindings";
 
 export function mapAgentCapabilities(dto: AgentCapabilitiesDto): AgentCapabilities {
@@ -52,5 +55,27 @@ export function mapInstalledAgentsSnapshot(
   return {
     detectedAt: dto.detected_at,
     agents: dto.agents.map(mapDetectedAgent),
+  };
+}
+
+function mapSyncedRuleAction(raw: SyncedRuleActionDto): SyncedRuleAction {
+  return raw === "written" ? "written" : "unchanged";
+}
+
+export function mapRuleSyncReport(dto: RuleSyncReportDto): RuleSyncReport {
+  return {
+    projectId: dto.project_id,
+    entries: dto.entries.map((entry) => ({
+      kind: entry.kind,
+      written: entry.written.map((file) => ({
+        relativePath: file.relative_path,
+        action: mapSyncedRuleAction(file.action),
+      })),
+      unchanged: entry.unchanged.map((file) => ({
+        relativePath: file.relative_path,
+        action: mapSyncedRuleAction(file.action),
+      })),
+      errors: entry.errors,
+    })),
   };
 }

@@ -14,4 +14,16 @@ pub enum AgentsCommands {
         #[arg(long)]
         json: bool,
     },
+    /// Sync Orch rules into installed agent CLIs for a project.
+    SyncRules {
+        /// Registered project id.
+        #[arg(long)]
+        project: String,
+        /// Limit sync to one agent kind slug.
+        #[arg(long)]
+        agent: Option<String>,
+        /// Emit JSON matching the HTTP rule sync DTO.
+        #[arg(long)]
+        json: bool,
+    },
 }

@@ -12,6 +12,8 @@ export const commands = {
 	detectInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("detect_installed_agents", undefined, options),
 	/** Forces a fresh agent scan. */
 	rescanInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("rescan_installed_agents", undefined, options),
+	/** Syncs Orch-managed steering files for a project. */
+	syncAgentRules: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<RuleSyncReportDto>("sync_agent_rules", { projectId, agentKind }, options),
 	/** Lists registered projects. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
 	/** Registers a workspace directory. */
@@ -183,6 +185,18 @@ export type AgentCapabilityProfileDto_Serialize = {
 	source: string,
 	/**  RFC3339 probe instant when source is probed. */
 	probed_at: string | null,
+};
+
+/**  Provider-level sync row. */
+export type AgentRuleSyncEntryDto = {
+	/**  Agent kind slug. */
+	kind: string,
+	/**  Written files. */
+	written: SyncedRuleFileDto[],
+	/**  Unchanged files. */
+	unchanged: SyncedRuleFileDto[],
+	/**  Errors for this provider. */
+	errors: string[],
 };
 
 /**  Emitted on the `agents:changed` channel. */
@@ -817,6 +831,14 @@ export type RuleDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Full project sync report. */
+export type RuleSyncReportDto = {
+	/**  Project id. */
+	project_id: string,
+	/**  Per-provider outcomes. */
+	entries: AgentRuleSyncEntryDto[],
+};
+
 /**  Sprint aggregate on the wire. */
 export type SprintDto = SprintDto_Serialize | SprintDto_Deserialize;
 
@@ -888,6 +910,21 @@ export type SprintReportDto = {
 	done_count: number,
 	/**  Ratio of done to total linked (0.0–1.0). */
 	completion_ratio: number | null,
+};
+
+/**  Write outcome for one steering path. */
+export type SyncedRuleActionDto = 
+/**  Content was written. */
+"written" | 
+/**  Content already matched. */
+"unchanged";
+
+/**  One synced steering path. */
+export type SyncedRuleFileDto = {
+	/**  Project-relative path. */
+	relative_path: string,
+	/**  Whether the file changed. */
+	action: SyncedRuleActionDto,
 };
 
 /**  Wire format for health snapshots. */

@@ -2,13 +2,16 @@
 
 pub mod adapters;
 mod binary_identity;
+pub mod canonical_rules;
 mod capability_probe_cache;
 mod capability_prober;
 mod detection_services;
 pub(crate) mod detector;
 mod installed_agents_snapshot_store;
 mod registry;
+mod rule_sync;
 pub mod search_path;
+mod telemetry;
 
 pub use capability_probe_cache::CapabilityProbeCache;
 pub use detection_services::DetectionServices;

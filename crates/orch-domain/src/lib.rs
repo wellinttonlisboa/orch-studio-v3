@@ -16,8 +16,9 @@ pub mod sprints;
 pub mod terminal;
 
 pub use agent::{
-    AgentCapabilities, AgentCapabilityProfile, AgentKind, AgentKindSlug, CapabilitySource,
-    DetectedAgent, InstalledAgentsSnapshot,
+    AgentCapabilities, AgentCapabilityProfile, AgentKind, AgentKindSlug, AgentRuleSyncEntry,
+    AgentTelemetryEvent, CanonicalProjectRules, CapabilitySource, DetectedAgent,
+    InstalledAgentsSnapshot, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
 pub use board::{Board, Card, CardId, CardStatus};
 pub use doctor::{

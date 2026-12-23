@@ -1,6 +1,7 @@
 pub mod agents_cli;
 pub mod agents_detect;
 pub mod agents_rescan;
+pub mod agents_sync_rules;
 pub mod analyze_cli;
 pub mod board_add_card;
 pub mod board_cli;

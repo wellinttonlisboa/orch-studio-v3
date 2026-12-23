@@ -1,13 +1,19 @@
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { InstalledAgentsSnapshotDto_Serialize } from "@/infrastructure/generated/bindings";
+import type {
+  InstalledAgentsSnapshotDto_Serialize,
+  RuleSyncReportDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   getJson,
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapInstalledAgentsSnapshot } from "@/infrastructure/transport/mappers/agentMapper";
+import {
+  mapInstalledAgentsSnapshot,
+  mapRuleSyncReport,
+} from "@/infrastructure/transport/mappers/agentMapper";
 
 export function createHttpAgentGateway(
   kind: TransportKind,
@@ -27,6 +33,13 @@ export function createHttpAgentGateway(
         {},
       );
       return mapInstalledAgentsSnapshot(snapshot);
+    },
+    async syncAgentRules(projectId, agentKind = null) {
+      const report = await postJson<RuleSyncReportDto>(
+        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/agents/sync-rules`, baseUrl),
+        { agent_kind: agentKind },
+      );
+      return mapRuleSyncReport(report);
     },
     subscribeAgentsChanged(_onChange) {
       return () => {};

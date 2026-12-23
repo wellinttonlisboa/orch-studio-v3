@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use orch_application::agent::ports::{AgentRegistry, InstalledAgentsStore};
+use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use orch_application::board::ports::BoardRepository;
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
@@ -15,6 +15,7 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
+use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
     SearchPathResolver,
@@ -59,6 +60,7 @@ pub struct OrchRuntime {
     mcp_servers: Arc<dyn McpServerRepository>,
     mcp_probe: Arc<dyn McpProbePort>,
     mcp_rag_exposure: Arc<dyn McpRagExposureRepository>,
+    canonical_rules: Arc<dyn CanonicalRulesLoader>,
 }
 
 impl OrchRuntime {
@@ -110,9 +112,12 @@ impl OrchRuntime {
             Arc::clone(&detection_services.search_path),
             Arc::clone(&clock),
         ));
+        let canonical_rules: Arc<dyn CanonicalRulesLoader> =
+            Arc::new(FsCanonicalRulesLoader::new(Arc::clone(&projects)));
         Ok(Self {
             agents,
             agent_store,
+            canonical_rules,
             projects,
             workspace: Arc::new(LocalProjectWorkspace),
             environment: Arc::new(OsEnvironmentProbe),
@@ -145,6 +150,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn agent_store(&self) -> &dyn InstalledAgentsStore {
         self.agent_store.as_ref()
+    }
+
+    /// Canonical project rules loader for steering sync.
+    #[must_use]
+    pub fn canonical_rules(&self) -> &dyn CanonicalRulesLoader {
+        self.canonical_rules.as_ref()
     }
 
     /// Project repository port.

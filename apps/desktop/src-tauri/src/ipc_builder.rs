@@ -13,6 +13,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::health::get_system_health,
             commands::agents::detect_installed_agents,
             commands::agents::rescan_installed_agents,
+            commands::agents::sync_agent_rules,
             commands::projects::list_projects,
             commands::projects::register_project,
             commands::projects::remove_project,

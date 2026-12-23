@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { CommandPalette } from "@/presentation/components/CommandPalette";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
 import { ProjectSwitcher } from "@/presentation/components/ProjectSwitcher";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
@@ -19,6 +20,7 @@ export function TopBar() {
         <Badge variant="outline">v3</Badge>
       </div>
       <div className="flex items-center gap-2">
+        <CommandPalette />
         <ProjectSwitcher />
         <Separator orientation="vertical" className="mx-1 h-6" />
         <LanguageSwitcher />

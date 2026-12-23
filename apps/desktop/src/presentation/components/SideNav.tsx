@@ -2,6 +2,7 @@ import { useIconHover } from "@animateicons/react";
 import { Link, useRouterState } from "@tanstack/react-router";
 import { LayoutGroup, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
+import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
 import { AnimatedIcon, type AnimatedIconName } from "@/presentation/components/ui/animated-icon";
 import { Button } from "@/presentation/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
@@ -95,14 +96,16 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
   const setNavCollapsed = useUiStore((s) => s.setNavCollapsed);
 
   return (
-    <nav
+    <motion.nav
+      layout
       className={cn(
-        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-2 transition-[width] duration-motion-normal motion-reduce:transition-none",
+        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-2",
         collapsed ? "w-14" : "w-52",
       )}
       aria-label={t("app.title")}
     >
       <LayoutGroup id="side-nav">
+        <NeedsYouNavSection collapsed={collapsed} />
         <div className="flex flex-1 flex-col gap-1 p-2">
           {links.map((item) => (
             <SideNavLink
@@ -125,6 +128,6 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
       >
         {collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
       </Button>
-    </nav>
+    </motion.nav>
   );
 }

@@ -31,7 +31,10 @@ impl AgentProvider for KiroAdapter {
     }
 
     fn declared_capabilities(&self) -> AgentCapabilities {
-        AgentCapabilities::TOKEN_STREAM | AgentCapabilities::TERMINAL | AgentCapabilities::HEADLESS
+        AgentCapabilities::TOKEN_STREAM
+            | AgentCapabilities::TERMINAL
+            | AgentCapabilities::HEADLESS
+            | AgentCapabilities::RULE_SYNC
     }
 
     async fn detect(&self) -> Result<DetectedAgent, PortError> {

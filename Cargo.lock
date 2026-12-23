@@ -2611,14 +2611,19 @@ name = "orch-server"
 version = "3.0.0-alpha.0"
 dependencies = [
  "axum",
+ "http",
+ "http-body-util",
  "orch-application",
  "orch-bootstrap",
  "orch-contracts",
  "orch-domain",
+ "orch-infrastructure",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "tokio-stream",
+ "tower",
  "tower-http",
  "tracing",
 ]
