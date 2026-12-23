@@ -3,8 +3,11 @@
 pub mod api_error;
 
 mod agents;
+mod board;
+mod git;
 mod health;
 mod projects;
+mod terminal;
 
 use axum::Router;
 use tower_http::cors::{Any, CorsLayer};
@@ -20,6 +23,9 @@ pub fn router(state: AppState) -> Router {
         .merge(health::routes())
         .merge(agents::routes())
         .merge(projects::routes())
+        .merge(git::routes())
+        .merge(board::routes())
+        .merge(terminal::routes())
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

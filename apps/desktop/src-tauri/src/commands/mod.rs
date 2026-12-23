@@ -3,8 +3,11 @@
 mod error;
 
 pub mod agents;
+pub mod board;
+pub mod git;
 pub mod health;
 pub mod projects;
+pub mod terminal;
 
 pub use error::CommandError;
 

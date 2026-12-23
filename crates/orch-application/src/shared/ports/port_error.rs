@@ -16,4 +16,16 @@ pub enum PortError {
     /// Agent probe failure.
     #[error("agent: {0}")]
     Agent(String),
+
+    /// Request or domain rule violation.
+    #[error("validation: {0}")]
+    Validation(String),
+
+    /// Git adapter failure.
+    #[error("git: {0}")]
+    Git(String),
+
+    /// PTY / terminal adapter failure.
+    #[error("terminal: {0}")]
+    Terminal(String),
 }

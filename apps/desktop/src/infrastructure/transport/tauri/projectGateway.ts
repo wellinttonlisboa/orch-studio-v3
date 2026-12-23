@@ -10,5 +10,18 @@ export function createTauriProjectGateway(kind: TransportKind): ProjectGateway {
       const projects = await commands.listProjects();
       return projects.map(mapProject);
     },
+    async registerProject(path, displayName) {
+      const dto = await commands.registerProject({
+        path,
+        display_name: displayName ?? null,
+      });
+      return mapProject(dto);
+    },
+    async removeProject(id) {
+      await commands.removeProject({ project_id: id });
+    },
+    async pickProjectDirectory() {
+      return commands.pickProjectDirectory();
+    },
   };
 }

@@ -11,4 +11,9 @@ impl Clock for SystemClock {
     fn now_rfc3339(&self) -> String {
         Utc::now().to_rfc3339()
     }
+
+    fn unix_millis(&self) -> u64 {
+        let millis = Utc::now().timestamp_millis();
+        u64::try_from(millis).unwrap_or(0)
+    }
 }

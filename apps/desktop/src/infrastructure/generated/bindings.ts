@@ -12,6 +12,27 @@ export const commands = {
 	detectInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<DetectedAgentDto_Serialize[]>("detect_installed_agents", undefined, options),
 	/** `GET /api/projects` equivalent over IPC. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
+	registerProject: (args: { path: string; display_name?: string | null; id?: string | null }, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("register_project", args, options),
+	removeProject: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", args, options),
+	pickProjectDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_project_directory", undefined, options),
+	getProjectGitStatus: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<GitStatusDto>("get_project_git_status", args, options),
+	stageFiles: (args: { project_id: string; paths: string[] }, options?: InvokeOptions) => __TAURI_INVOKE<null>("stage_files", args, options),
+	unstageFiles: (args: { project_id: string; paths: string[] }, options?: InvokeOptions) => __TAURI_INVOKE<null>("unstage_files", args, options),
+	commitChanges: (args: { project_id: string; message: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", args, options),
+	getBoard: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", args, options),
+	createCard: (args: { project_id: string; title: string }, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", args, options),
+	updateCard: (args: { project_id: string; card_id: string; title: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", args, options),
+	moveCard: (args: { project_id: string; card_id: string; status: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", args, options),
+	deleteCard: (args: { project_id: string; card_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", args, options),
+	startTerminalSession: (args: { project_id: string; agent_slug?: string | null }, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto>("start_terminal_session", args, options),
+	writeTerminalInput: (args: { session_id: string; data: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", args, options),
+	resizeTerminal: (args: { session_id: string; rows: number; cols: number }, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", args, options),
+	stopTerminalSession: (args: { session_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", args, options),
+};
+
+/** Application domain events */
+export const appEvents = {
+	terminalOutput: makeEvent<{ session_id: string; data: string }>("terminal-output"),
 };
 
 /** Built-in Tauri events */
@@ -119,6 +140,34 @@ export type HealthStatusDto =
 /**  Unhealthy. */
 "unhealthy";
 
+/**  Kanban board on the wire. */
+export type BoardDto = {
+	project_id: string,
+	cards: CardDto[],
+};
+
+/**  Board card on the wire. */
+export type CardDto = {
+	id: string,
+	title: string,
+	status: string,
+};
+
+/**  Changed file row on the wire. */
+export type GitChangedFileDto = {
+	path: string,
+	kind: string,
+};
+
+/**  Git status snapshot DTO. */
+export type GitStatusDto = {
+	branch: string | null,
+	is_clean: boolean,
+	ahead: number,
+	behind: number,
+	files: GitChangedFileDto[],
+};
+
 /**  Project summary on the wire. */
 export type ProjectDto = {
 	/**  Stable id slug. */
@@ -127,6 +176,13 @@ export type ProjectDto = {
 	display_name: string,
 	/**  Workspace root path. */
 	path: string,
+};
+
+/**  Interactive PTY session on the wire. */
+export type TerminalSessionDto = {
+	id: string,
+	agent_slug: string | null,
+	state: string,
 };
 
 /**  Wire format for health snapshots. */

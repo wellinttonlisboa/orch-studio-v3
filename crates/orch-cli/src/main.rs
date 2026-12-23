@@ -3,7 +3,7 @@
 mod commands;
 
 use clap::Parser;
-use commands::{AgentsCommands, Cli, Commands};
+use commands::{AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use tracing_subscriber::EnvFilter;
 
@@ -18,6 +18,45 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         Some(Commands::Agents { command }) => match command {
             AgentsCommands::Detect => commands::agents_detect::run().await?,
         },
+        Some(Commands::Projects { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                ProjectsCommands::List => {
+                    commands::projects_list::run(&rt).await;
+                }
+                ProjectsCommands::Add { path, name, id } => {
+                    commands::projects_add::run(&rt, path, name, id).await;
+                }
+                ProjectsCommands::Remove { id } => {
+                    commands::projects_remove::run(&rt, id).await;
+                }
+            }
+        }
+        Some(Commands::Board { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                BoardCommands::List { project_id } => {
+                    commands::board_get::run(&rt, project_id).await;
+                }
+                BoardCommands::Add { project_id, title } => {
+                    commands::board_add_card::run(&rt, project_id, title).await;
+                }
+                BoardCommands::Move { project_id, card_id, status } => {
+                    commands::board_move_card::run(&rt, project_id, card_id, status).await;
+                }
+            }
+        }
+        Some(Commands::Git { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                GitCommands::Status { project_id } => {
+                    commands::git_status::run(&rt, project_id).await;
+                }
+                GitCommands::Commit { project_id, message } => {
+                    commands::git_commit::run(&rt, project_id, message).await;
+                }
+            }
+        }
         Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
     }
 

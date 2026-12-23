@@ -1,0 +1,28 @@
+//! [`RemoveProjectHandler`].
+
+use orch_domain::ProjectId;
+
+use super::query::RemoveProjectQuery;
+use crate::project::ports::ProjectRepository;
+use crate::shared::ports::PortError;
+
+/// Deletes a registered project.
+pub struct RemoveProjectHandler<'a> {
+    repository: &'a dyn ProjectRepository,
+}
+
+impl<'a> RemoveProjectHandler<'a> {
+    #[must_use]
+    pub const fn new(repository: &'a dyn ProjectRepository) -> Self {
+        Self { repository }
+    }
+
+    pub async fn handle(&self, query: RemoveProjectQuery) -> Result<(), PortError> {
+        let id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        if self.repository.find_by_id(&id).await?.is_none() {
+            return Err(PortError::Validation("project not found".to_owned()));
+        }
+        self.repository.remove(&id).await
+    }
+}

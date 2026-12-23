@@ -38,6 +38,10 @@ mod tests {
         fn now_rfc3339(&self) -> String {
             "2026-01-01T00:00:00Z".to_owned()
         }
+
+        fn unix_millis(&self) -> u64 {
+            1_767_225_600_000
+        }
     }
 
     #[test]

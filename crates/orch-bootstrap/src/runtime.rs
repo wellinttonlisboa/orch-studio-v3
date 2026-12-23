@@ -3,16 +3,27 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
-use orch_application::project::ports::ProjectRepository;
+use orch_application::board::ports::BoardRepository;
+use orch_application::git::ports::GitRepository;
+use orch_application::project::ports::{ProjectRepository, ProjectWorkspace};
 use orch_application::shared::ports::{Clock, PortError};
+use orch_application::terminal::ports::PtyRunner;
 use orch_infrastructure::agent::BuiltinAgentRegistry;
+use orch_infrastructure::board::FileBoardRepository;
+use orch_infrastructure::git::CliGitRepository;
+use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
 use orch_infrastructure::system::SystemClock;
+use orch_infrastructure::terminal::PortablePtyRunner;
 
 /// DI-assembled dependencies for adapters and binaries.
 pub struct OrchRuntime {
     agents: Arc<dyn AgentRegistry>,
     projects: Arc<dyn ProjectRepository>,
+    workspace: Arc<dyn ProjectWorkspace>,
+    boards: Arc<dyn BoardRepository>,
+    git: Arc<dyn GitRepository>,
+    pty: Arc<PortablePtyRunner>,
     clock: Arc<dyn Clock>,
 }
 
@@ -21,9 +32,16 @@ impl OrchRuntime {
     pub async fn bootstrap() -> Result<Self, PortError> {
         let file_repo = FileProjectRepository::default_config();
         ensure_config_dir(file_repo.config_dir()).await?;
+        let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
+        let boards: Arc<dyn BoardRepository> =
+            Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
         Ok(Self {
             agents: Arc::new(BuiltinAgentRegistry::new()),
-            projects: Arc::new(file_repo),
+            projects,
+            workspace: Arc::new(LocalProjectWorkspace),
+            boards,
+            git: Arc::new(CliGitRepository),
+            pty: Arc::new(PortablePtyRunner::new()),
             clock: Arc::new(SystemClock),
         })
     }
@@ -38,6 +56,36 @@ impl OrchRuntime {
     #[must_use]
     pub fn projects(&self) -> &dyn ProjectRepository {
         self.projects.as_ref()
+    }
+
+    /// Project workspace checks.
+    #[must_use]
+    pub fn workspace(&self) -> &dyn ProjectWorkspace {
+        self.workspace.as_ref()
+    }
+
+    /// Board repository port.
+    #[must_use]
+    pub fn boards(&self) -> &dyn BoardRepository {
+        self.boards.as_ref()
+    }
+
+    /// Git repository port.
+    #[must_use]
+    pub fn git(&self) -> &dyn GitRepository {
+        self.git.as_ref()
+    }
+
+    /// PTY runner port.
+    #[must_use]
+    pub fn pty(&self) -> &dyn PtyRunner {
+        self.pty.as_ref()
+    }
+
+    /// Concrete PTY hub for output streaming at the edge.
+    #[must_use]
+    pub fn pty_hub(&self) -> Arc<PortablePtyRunner> {
+        Arc::clone(&self.pty)
     }
 
     /// Clock port.
