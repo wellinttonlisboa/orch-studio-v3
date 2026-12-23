@@ -129,7 +129,7 @@ function StatCard({ label, value }: { label: string; value: number }) {
 
 function CategoryBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <Card className="space-y-3 border-border bg-card/80 px-4 py-4 shadow-xs">
+    <Card className="gap-3 border-border bg-card/80 px-4 py-4 shadow-xs">
       <h3 className="text-sm font-semibold">{title}</h3>
       <Separator />
       {children}

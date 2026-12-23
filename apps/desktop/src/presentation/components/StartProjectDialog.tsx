@@ -155,7 +155,7 @@ export function StartProjectDialog({ open, onClose }: Props) {
             </Button>
           </div>
           {analysis ? (
-            <Card className="w-full space-y-2 border-border bg-card/80 px-4 py-4 text-left text-sm shadow-xs">
+            <Card className="w-full gap-2 border-border bg-card/80 px-4 py-4 text-left text-sm shadow-xs">
               <p className="font-medium">{t("projects.start.analysisTitle")}</p>
               <Separator />
               <ul className="space-y-1 text-muted-foreground">

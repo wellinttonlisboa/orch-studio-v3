@@ -25,7 +25,7 @@ export function ChangesPanel() {
 
   if (!activeProjectId) {
     return (
-      <Empty className="max-w-md">
+      <Empty className="max-w-md border border-dashed">
         <EmptyHeader>
           <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
         </EmptyHeader>

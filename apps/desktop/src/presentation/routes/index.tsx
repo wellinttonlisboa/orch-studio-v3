@@ -22,7 +22,7 @@ function OverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <Card className="border-border/50 bg-card shadow-sm">
+      <Card className="border-border/60 bg-card shadow-md backdrop-blur-md">
         <CardHeader>
           <CardTitle className="text-2xl">{t("nav.home")}</CardTitle>
           <CardDescription>

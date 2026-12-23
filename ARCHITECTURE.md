@@ -106,7 +106,7 @@ app/composition.ts selects transport + provides gateways
 | Concern | Rule |
 | --- | --- |
 | Reusable primitives | `presentation/components/ui/*.tsx` — official [shadcn/ui](https://ui.shadcn.com/docs/components) via `apps/desktop/components.json` (including `Empty`, `Card`, `Tabs`, `Button`, …) |
-| Derived Orch components | Exactly five: `StatusPill`, `PanelHeader`, `BoardColumn`, `BoardCard`, `AnimatedIcon` — built only from shadcn primitives inside the catalog |
+| Derived Orch components | Exactly five in the catalog: `StatusPill`, `PanelHeader`, `BoardColumn`, and `BoardCard` from shadcn primitives; `AnimatedIcon` wraps `@animateicons/react/lucide` (no shadcn icon primitive) |
 | Feature screens | Import official primitives and the five derived components from `presentation/components/ui/` — no ad-hoc duplicated controls |
 | `cn` helper | Single implementation: `presentation/lib/cn.ts` |
 | Motion | `motion/react` + `PresentationMotionProvider` (`MotionConfig reducedMotion="user"`) |

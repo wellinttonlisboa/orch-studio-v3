@@ -163,7 +163,7 @@ export function TerminalPanel() {
         ) : null}
       </div>
       {!activeProjectId ? (
-        <Empty className="max-w-md">
+        <Empty className="max-w-md flex-none border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
           </EmptyHeader>

@@ -40,7 +40,7 @@ function ProjectsPage() {
         <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
       ) : null}
       {query.data && query.data.length === 0 ? (
-        <Empty className="w-full">
+        <Empty className="w-full border border-dashed">
           <EmptyHeader>
             <EmptyTitle>{t("projects.empty")}</EmptyTitle>
           </EmptyHeader>
