@@ -1,3 +1,5 @@
+//! Push subscriptions and attention feed DTOs.
+
 mod attention_item_dto;
 mod push_subscription_dto;
 

@@ -1,14 +1,23 @@
+//! Web push subscription contracts.
+
 use orch_domain::PushSubscription;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+/// Stored web push endpoint.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct PushSubscriptionDto {
+    /// Subscription id.
     pub id: String,
+    /// Optional paired device id.
     pub device_id: Option<String>,
+    /// Push service URL.
     pub endpoint: String,
+    /// Client public key (base64).
     pub p256dh: String,
+    /// Auth secret (base64).
     pub auth_secret: String,
+    /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
 }
 
@@ -25,10 +34,15 @@ impl From<PushSubscription> for PushSubscriptionDto {
     }
 }
 
+/// Body for registering a web push subscription.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct RegisterPushSubscriptionBody {
+    /// Push service URL.
     pub endpoint: String,
+    /// Client public key (base64).
     pub p256dh: String,
+    /// Auth secret (base64).
     pub auth_secret: String,
+    /// Optional paired device id.
     pub device_id: Option<String>,
 }

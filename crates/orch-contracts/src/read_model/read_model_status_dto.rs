@@ -5,14 +5,21 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 /// SQLite workspace index statistics.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ReadModelStatusDto {
+    /// Schema version of the index file.
     pub schema_version: u32,
+    /// Last full rebuild instant (Unix ms).
     pub last_rebuilt_unix_ms: Option<i64>,
+    /// Indexed project count.
     pub project_count: u64,
+    /// Indexed card count.
     pub card_count: u64,
+    /// Indexed sprint count.
     pub sprint_count: u64,
+    /// Indexed knowledge row count.
     pub knowledge_count: u64,
+    /// Indexed skill count.
     pub skill_count: u64,
 }
 

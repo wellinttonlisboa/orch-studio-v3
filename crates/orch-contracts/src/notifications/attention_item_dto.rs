@@ -1,15 +1,25 @@
+//! Attention feed row on the wire.
+
 use orch_domain::AttentionItem;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+/// Cross-project “needs you” item.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct AttentionItemDto {
+    /// Stable feed row id.
     pub id: String,
+    /// Project scope.
     pub project_id: String,
+    /// Related card when applicable.
     pub card_id: Option<String>,
+    /// Attention kind token.
     pub kind: String,
+    /// Short title for UI.
     pub title: String,
+    /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
+    /// Acknowledged at (Unix ms), when dismissed.
     pub acknowledged_at_unix_ms: Option<i64>,
 }
 

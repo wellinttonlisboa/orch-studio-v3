@@ -1,14 +1,23 @@
+//! Paired device on the wire.
+
 use orch_domain::DeviceRecord;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
+/// Registered client device.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct DeviceRecordDto {
+    /// Stable device id.
     pub id: String,
+    /// Human-readable label.
     pub name: String,
+    /// OS or client platform token.
     pub platform: String,
+    /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
+    /// Last authenticated request (Unix ms).
     pub last_seen_at_unix_ms: Option<i64>,
+    /// Revoked at (Unix ms), when set.
     pub revoked_at_unix_ms: Option<i64>,
 }
 

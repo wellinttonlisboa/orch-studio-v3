@@ -1,3 +1,5 @@
+//! Device pairing and registry DTOs.
+
 mod device_record_dto;
 mod pairing_challenge_dto;
 
