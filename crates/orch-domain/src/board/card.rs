@@ -9,6 +9,7 @@ use super::error::BoardError;
 pub struct Card {
     id: CardId,
     title: String,
+    description: String,
     status: CardStatus,
 }
 
@@ -19,7 +20,21 @@ impl Card {
         if title.trim().is_empty() {
             return Err(BoardError::InvalidCardTitle(title));
         }
-        Ok(Self { id, title, status: CardStatus::Backlog })
+        Ok(Self { id, title, description: String::new(), status: CardStatus::Backlog })
+    }
+
+    /// Rehydrates a stored card.
+    pub fn restore(
+        id: CardId,
+        title: impl Into<String>,
+        description: impl Into<String>,
+        status: CardStatus,
+    ) -> Result<Self, BoardError> {
+        let title = title.into();
+        if title.trim().is_empty() {
+            return Err(BoardError::InvalidCardTitle(title));
+        }
+        Ok(Self { id, title, description: description.into(), status })
     }
 
     /// Card identifier.
@@ -32,6 +47,12 @@ impl Card {
     #[must_use]
     pub fn title(&self) -> &str {
         &self.title
+    }
+
+    /// Optional longer description for guardrails and detail UI.
+    #[must_use]
+    pub fn description(&self) -> &str {
+        &self.description
     }
 
     /// Status.
@@ -48,6 +69,11 @@ impl Card {
         }
         self.title = title;
         Ok(())
+    }
+
+    /// Updates card description (may be empty).
+    pub fn set_description(&mut self, description: impl Into<String>) {
+        self.description = description.into();
     }
 
     /// Applies an allowed transition.

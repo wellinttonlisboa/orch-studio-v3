@@ -5,6 +5,7 @@ pub mod api_error;
 mod agents;
 mod board;
 mod doctor;
+mod flow;
 mod git;
 mod health;
 mod knowledge;
@@ -30,6 +31,7 @@ pub fn router(state: AppState) -> Router {
         .merge(agents::routes())
         .merge(projects::routes())
         .merge(doctor::routes())
+        .merge(flow::routes())
         .merge(project_init::routes())
         .merge(git::routes())
         .merge(board::routes())

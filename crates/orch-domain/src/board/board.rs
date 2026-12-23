@@ -41,6 +41,12 @@ impl Board {
         Ok(())
     }
 
+    /// Finds a card by id.
+    #[must_use]
+    pub fn card(&self, id: &CardId) -> Option<&Card> {
+        self.cards.iter().find(|c| c.id() == id)
+    }
+
     /// Finds a card mutably by id.
     pub fn card_mut(&mut self, id: &CardId) -> Option<&mut Card> {
         self.cards.iter_mut().find(|c| c.id() == id)

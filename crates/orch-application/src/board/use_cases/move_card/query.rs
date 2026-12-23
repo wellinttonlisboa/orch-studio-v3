@@ -6,4 +6,6 @@ pub struct MoveCardQuery {
     pub card_id: String,
     /// Stable status token (`backlog`, `in_progress`, …).
     pub status: String,
+    /// When true, skips blocking guardrails (explicit override).
+    pub force_override: bool,
 }

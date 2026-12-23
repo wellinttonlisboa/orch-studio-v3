@@ -3,6 +3,7 @@
 use orch_domain::{Project, RagConfig};
 
 /// Registration outcome with enabled RAG config.
+/// Result payload.
 pub struct CreateStandaloneRagProjectOutput {
     /// Registered project aggregate.
     pub project: Project,

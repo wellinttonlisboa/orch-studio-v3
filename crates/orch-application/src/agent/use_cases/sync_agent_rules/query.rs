@@ -1,4 +1,6 @@
-/// Input for [`super::handler::SyncAgentRulesHandler`].
+//! Inbound query.
+
+/// Input for the use case.
 pub struct SyncAgentRulesQuery {
     /// Registered project id.
     pub project_id: String,

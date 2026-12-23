@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{
-    AgentProvider, AgentRegistry, AgentRuleSynchronizer, AgentTelemetryParser,
+    AgentHookInstaller, AgentProvider, AgentRegistry, AgentRuleSynchronizer, AgentTelemetryParser,
 };
 
 use super::adapters::{
@@ -11,6 +11,7 @@ use super::adapters::{
     KiroAdapter, OpenCodeAdapter,
 };
 use super::detection_services::DetectionServices;
+use super::hook_install::{ClaudeCodeHookInstaller, GeminiCliHookInstaller, KiroHookInstaller};
 use super::rule_sync::{
     ClaudeCodeRuleSynchronizer, CursorCliRuleSynchronizer, GeminiCliRuleSynchronizer,
     KiroRuleSynchronizer,
@@ -25,6 +26,7 @@ pub struct BuiltinAgentRegistry {
     providers: Vec<Box<dyn AgentProvider>>,
     telemetry_parsers: Vec<Box<dyn AgentTelemetryParser>>,
     rule_synchronizers: Vec<Box<dyn AgentRuleSynchronizer>>,
+    hook_installers: Vec<Box<dyn AgentHookInstaller>>,
 }
 
 impl BuiltinAgentRegistry {
@@ -56,6 +58,11 @@ impl BuiltinAgentRegistry {
                 Box::new(GeminiCliRuleSynchronizer::new()),
                 Box::new(KiroRuleSynchronizer::new()),
             ],
+            hook_installers: vec![
+                Box::new(ClaudeCodeHookInstaller::new()),
+                Box::new(GeminiCliHookInstaller::new()),
+                Box::new(KiroHookInstaller::new()),
+            ],
         }
     }
 }
@@ -71,5 +78,9 @@ impl AgentRegistry for BuiltinAgentRegistry {
 
     fn rule_synchronizers(&self) -> &[Box<dyn AgentRuleSynchronizer>] {
         &self.rule_synchronizers
+    }
+
+    fn hook_installers(&self) -> &[Box<dyn AgentHookInstaller>] {
+        &self.hook_installers
     }
 }

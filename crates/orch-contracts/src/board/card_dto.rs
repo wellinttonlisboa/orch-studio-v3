@@ -11,6 +11,8 @@ pub struct CardDto {
     pub id: String,
     /// Card title.
     pub title: String,
+    /// Optional description for guardrails and detail UI.
+    pub description: String,
     /// Column status token.
     pub status: String,
 }
@@ -20,6 +22,7 @@ impl From<Card> for CardDto {
         Self {
             id: value.id().as_str().to_owned(),
             title: value.title().to_owned(),
+            description: value.description().to_owned(),
             status: value.status().as_str().to_owned(),
         }
     }
@@ -30,6 +33,7 @@ impl From<&Card> for CardDto {
         Self {
             id: value.id().as_str().to_owned(),
             title: value.title().to_owned(),
+            description: value.description().to_owned(),
             status: value.status().as_str().to_owned(),
         }
     }

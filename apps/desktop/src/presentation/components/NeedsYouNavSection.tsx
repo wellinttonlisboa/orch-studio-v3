@@ -3,6 +3,7 @@ import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
+import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
@@ -12,12 +13,14 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const activeProjectId = useUiStore((s) => s.activeProjectId);
   const board = useBoard(activeProjectId);
   const doctor = useDoctorReport(activeProjectId);
+  const flow = useFlowSummary(activeProjectId);
 
   const blockedCards = board.data?.cards.filter((card) => card.status === "blocked").length ?? 0;
   const doctorIssues =
     doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
       .length ?? 0;
-  const total = blockedCards + doctorIssues;
+  const flowItems = flow.pendingApprovals + flow.blockingQuestions;
+  const total = blockedCards + doctorIssues + flowItems;
 
   if (total === 0) {
     return null;
@@ -44,6 +47,20 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
             <li>
               <Link to="/board" className="hover:text-text-primary">
                 {t("nav.needsYou.blockedCards", { count: blockedCards })}
+              </Link>
+            </li>
+          ) : null}
+          {flow.pendingApprovals > 0 ? (
+            <li>
+              <Link to="/board" className="hover:text-text-primary">
+                {t("nav.needsYou.pendingApprovals", { count: flow.pendingApprovals })}
+              </Link>
+            </li>
+          ) : null}
+          {flow.blockingQuestions > 0 ? (
+            <li>
+              <Link to="/board" className="hover:text-text-primary">
+                {t("nav.needsYou.blockingQuestions", { count: flow.blockingQuestions })}
               </Link>
             </li>
           ) : null}

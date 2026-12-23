@@ -1,5 +1,6 @@
 //! [`AgentRegistry`] outbound port.
 
+use super::agent_hook_installer::AgentHookInstaller;
 use super::agent_provider::AgentProvider;
 use super::agent_rule_synchronizer::AgentRuleSynchronizer;
 use super::agent_telemetry_parser::AgentTelemetryParser;
@@ -14,4 +15,7 @@ pub trait AgentRegistry: Send + Sync {
 
     /// Provider-specific rule synchronizers.
     fn rule_synchronizers(&self) -> &[Box<dyn AgentRuleSynchronizer>];
+
+    /// Provider-specific native hook installers (Tier 3).
+    fn hook_installers(&self) -> &[Box<dyn AgentHookInstaller>];
 }

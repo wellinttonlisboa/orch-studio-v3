@@ -14,8 +14,8 @@ export function createTauriBoardGateway(kind: TransportKind): BoardGateway {
       const dto = await commands.createCard(projectId, title);
       return mapBoardCard(dto);
     },
-    async updateCard(projectId, cardId, title) {
-      await commands.updateCard(projectId, cardId, title);
+    async updateCard(projectId, cardId, title, description) {
+      await commands.updateCard(projectId, cardId, title, description ?? null);
     },
     async moveCard(projectId, cardId, status) {
       await commands.moveCard(projectId, cardId, status);

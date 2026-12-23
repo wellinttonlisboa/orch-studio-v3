@@ -77,6 +77,10 @@ mod tests {
         fn rule_synchronizers(&self) -> &[Box<dyn AgentRuleSynchronizer>] {
             &[]
         }
+
+        fn hook_installers(&self) -> &[Box<dyn crate::agent::ports::AgentHookInstaller>] {
+            &[]
+        }
     }
 
     #[tokio::test]

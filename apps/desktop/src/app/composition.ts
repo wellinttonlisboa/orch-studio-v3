@@ -2,6 +2,7 @@ import { createContext, createElement, type ReactNode, useContext, useMemo } fro
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
+import type { FlowGateway } from "@/application/ports/flowGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
@@ -13,6 +14,7 @@ import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
+import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
@@ -24,6 +26,7 @@ import { createHttpTerminalGateway } from "@/infrastructure/transport/http/termi
 import { createTauriAgentGateway } from "@/infrastructure/transport/tauri/agentGateway";
 import { createTauriBoardGateway } from "@/infrastructure/transport/tauri/boardGateway";
 import { createTauriDoctorGateway } from "@/infrastructure/transport/tauri/doctorGateway";
+import { createTauriFlowGateway } from "@/infrastructure/transport/tauri/flowGateway";
 import { createTauriGitGateway } from "@/infrastructure/transport/tauri/gitGateway";
 import { createTauriKnowledgeGateway } from "@/infrastructure/transport/tauri/knowledgeGateway";
 import { createTauriMcpGateway } from "@/infrastructure/transport/tauri/mcpGateway";
@@ -45,6 +48,7 @@ export type Gateways = {
   knowledge: KnowledgeGateway;
   rag: RagGateway;
   mcp: McpGateway;
+  flow: FlowGateway;
 };
 
 /** True when running inside the Tauri webview. */
@@ -74,6 +78,7 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
       knowledge: createTauriKnowledgeGateway(kind),
       rag: createTauriRagGateway(kind),
       mcp: createTauriMcpGateway(kind),
+      flow: createTauriFlowGateway(kind),
     };
   }
   return {
@@ -88,6 +93,7 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
     knowledge: createHttpKnowledgeGateway(kind),
     rag: createHttpRagGateway(kind),
     mcp: createHttpMcpGateway(kind),
+    flow: createHttpFlowGateway(kind),
   };
 }
 

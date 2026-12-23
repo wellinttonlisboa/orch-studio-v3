@@ -4,5 +4,6 @@ import type { CardStatus } from "@/domain/board/cardStatus";
 export interface BoardCard {
   id: string;
   title: string;
+  description: string;
   status: CardStatus;
 }

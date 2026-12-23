@@ -1,4 +1,6 @@
-/// Input for [`super::handler::ParseAgentTelemetryHandler`].
+//! Inbound query.
+
+/// Input for the use case.
 pub struct ParseAgentTelemetryQuery {
     /// Agent kind slug (e.g. `claude_code`).
     pub agent_kind: String,
