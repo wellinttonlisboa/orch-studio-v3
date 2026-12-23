@@ -13,10 +13,15 @@ pub mod health;
 pub mod init_cli;
 pub mod knowledge_cli;
 pub mod knowledge_commands;
+pub mod mcp_cli;
+pub mod mcp_commands;
+pub mod mcp_serve;
 pub mod projects_add;
 pub mod projects_cli;
 pub mod projects_list;
 pub mod projects_remove;
+pub mod rag_cli;
+pub mod rag_commands;
 pub mod serve;
 pub mod sprint_cli;
 pub mod sprint_commands;
@@ -31,7 +36,9 @@ pub use self::agents_cli::AgentsCommands;
 pub use self::board_cli::BoardCommands;
 pub use self::git_cli::GitCommands;
 pub use self::knowledge_cli::KnowledgeCommands;
+pub use self::mcp_cli::McpCommands;
 pub use self::projects_cli::ProjectsCommands;
+pub use self::rag_cli::RagCommands;
 pub use self::sprint_cli::SprintCommands;
 
 #[derive(Parser)]
@@ -101,6 +108,16 @@ pub enum Commands {
     Knowledge {
         #[command(subcommand)]
         command: Box<KnowledgeCommands>,
+    },
+    /// Retrieval-augmented generation.
+    Rag {
+        #[command(subcommand)]
+        command: RagCommands,
+    },
+    /// Model Context Protocol servers.
+    Mcp {
+        #[command(subcommand)]
+        command: McpCommands,
     },
     /// Start HTTP API.
     Serve {

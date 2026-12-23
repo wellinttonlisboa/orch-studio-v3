@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/compone
 import { AdrsTab } from "@/presentation/features/knowledge/AdrsTab";
 import { MemoriesTab } from "@/presentation/features/knowledge/MemoriesTab";
 import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
+import { RagTab } from "@/presentation/features/knowledge/RagTab";
 import { RulesTab } from "@/presentation/features/knowledge/RulesTab";
 
 export function KnowledgeFeature() {
@@ -26,6 +27,7 @@ export function KnowledgeFeature() {
             <TabsTrigger value="adrs">{t("knowledge.tab.adrs")}</TabsTrigger>
             <TabsTrigger value="rules">{t("knowledge.tab.rules")}</TabsTrigger>
             <TabsTrigger value="memories">{t("knowledge.tab.memories")}</TabsTrigger>
+            <TabsTrigger value="rag">{t("knowledge.tab.rag")}</TabsTrigger>
           </TabsList>
           <TabsContent value="adrs" className="mt-4">
             <AdrsTab projectId={activeProjectId} />
@@ -35,6 +37,9 @@ export function KnowledgeFeature() {
           </TabsContent>
           <TabsContent value="memories" className="mt-4">
             <MemoriesTab projectId={activeProjectId} />
+          </TabsContent>
+          <TabsContent value="rag" className="mt-4">
+            <RagTab projectId={activeProjectId} />
           </TabsContent>
         </Tabs>
       ) : null}

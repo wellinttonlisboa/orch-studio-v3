@@ -63,6 +63,18 @@ export const commands = {
 	createMemory: (projectId: string, title: string, content: string, tags: string[], source: string, kind: string, options?: InvokeOptions) => __TAURI_INVOKE<MemoryDto>("create_memory", { projectId, title, content, tags, source, kind }, options),
 	updateMemory: (projectId: string, memoryId: string, input: UpdateMemoryInputDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_memory", { projectId, memoryId, input }, options),
 	deleteMemory: (projectId: string, memoryId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_memory", { projectId, memoryId }, options),
+	createStandaloneRagProject: (input: CreateStandaloneRagProjectInputDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CreateStandaloneRagProjectResultDto>("create_standalone_rag_project", { input }, options),
+	getRagStatus: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<RagStatusDto_Serialize>("get_rag_status", { projectId }, options),
+	updateRagConfig: (projectId: string, input: UpdateRagConfigInputDto, options?: InvokeOptions) => __TAURI_INVOKE<RagConfigDto>("update_rag_config", { projectId, input }, options),
+	reindexProjectRag: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<RagIndexStatusDto_Serialize>("reindex_project_rag", { projectId }, options),
+	searchProjectRag: (projectId: string, query: string, limit: number, options?: InvokeOptions) => __TAURI_INVOKE<RagSearchHitDto[]>("search_project_rag", { projectId, query, limit }, options),
+	listMcpServers: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<McpServerDto_Serialize[]>("list_mcp_servers", { projectId }, options),
+	addMcpServer: (projectId: string | null, input: McpServerInputDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<McpServerDto_Serialize>("add_mcp_server", { projectId, input }, options),
+	updateMcpServer: (projectId: string | null, serverId: string, input: McpServerInputDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<McpServerDto_Serialize>("update_mcp_server", { projectId, serverId, input }, options),
+	deleteMcpServer: (projectId: string | null, serverId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_mcp_server", { projectId, serverId }, options),
+	probeMcpServer: (transport: McpTransportDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<McpProbeResultDto_Serialize>("probe_mcp_server", { transport }, options),
+	getMcpRagExposure: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("get_mcp_rag_exposure", { projectId }, options),
+	setMcpRagExposure: (projectId: string, exposure: McpRagExposureDto, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("set_mcp_rag_exposure", { projectId, exposure }, options),
 	startTerminalSession: (projectId: string, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, agentSlug }, options),
 	writeTerminalInput: (sessionId: string, data: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", { sessionId, data }, options),
 	resizeTerminal: (sessionId: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", { sessionId, rows, cols }, options),
@@ -194,6 +206,41 @@ export type CommandError =
 	/**  Human-readable message. */
 	message: string,
 } };
+
+/**  Request body to create a RAG-first project folder and register it. */
+export type CreateStandaloneRagProjectInputDto = CreateStandaloneRagProjectInputDto_Serialize | CreateStandaloneRagProjectInputDto_Deserialize;
+
+/**  Request body to create a RAG-first project folder and register it. */
+export type CreateStandaloneRagProjectInputDto_Deserialize = {
+	/**  Parent directory that will contain the new folder. */
+	parent_path: string,
+	/**  New directory name under `parent_path`. */
+	folder_name: string,
+	/**  Optional display label (defaults to `folder_name`). */
+	display_name?: string | null,
+	/**  Run `git init` when bootstrapping. */
+	init_git: boolean,
+};
+
+/**  Request body to create a RAG-first project folder and register it. */
+export type CreateStandaloneRagProjectInputDto_Serialize = {
+	/**  Parent directory that will contain the new folder. */
+	parent_path: string,
+	/**  New directory name under `parent_path`. */
+	folder_name: string,
+	/**  Optional display label (defaults to `folder_name`). */
+	display_name: string | null,
+	/**  Run `git init` when bootstrapping. */
+	init_git: boolean,
+};
+
+/**  Registered project with RAG pre-enabled. */
+export type CreateStandaloneRagProjectResultDto = {
+	/**  Newly registered project. */
+	project: ProjectDto,
+	/**  Persisted RAG configuration. */
+	rag_config: RagConfigDto,
+};
 
 /**  Detected agent on the wire. */
 export type DetectedAgentDto = DetectedAgentDto_Serialize | DetectedAgentDto_Deserialize;
@@ -371,6 +418,163 @@ export type HealthStatusDto =
 /**  Unhealthy. */
 "unhealthy";
 
+/**  MCP probe response. */
+export type McpProbeResultDto = McpProbeResultDto_Serialize | McpProbeResultDto_Deserialize;
+
+/**  MCP probe response. */
+export type McpProbeResultDto_Deserialize = {
+	/**  Whether the probe succeeded. */
+	ok: boolean,
+	/**  Reported server name. */
+	server_name?: string | null,
+	/**  Reported server version. */
+	server_version?: string | null,
+	/**  Advertised tools. */
+	tools: McpToolSummaryDto_Deserialize[],
+	/**  Error message when `ok` is false. */
+	error_message?: string | null,
+};
+
+/**  MCP probe response. */
+export type McpProbeResultDto_Serialize = {
+	/**  Whether the probe succeeded. */
+	ok: boolean,
+	/**  Reported server name. */
+	server_name: string | null,
+	/**  Reported server version. */
+	server_version: string | null,
+	/**  Advertised tools. */
+	tools: McpToolSummaryDto_Serialize[],
+	/**  Error message when `ok` is false. */
+	error_message: string | null,
+};
+
+/**  Per-project MCP tool exposure flags. */
+export type McpRagExposureDto = {
+	/**  Expose `rag_search`. */
+	expose_rag_search: boolean,
+	/**  Expose `rag_status`. */
+	expose_rag_status: boolean,
+	/**  Expose `knowledge_list`. */
+	expose_knowledge_list: boolean,
+};
+
+/**  MCP server configuration on the wire. */
+export type McpServerDto = McpServerDto_Serialize | McpServerDto_Deserialize;
+
+/**  MCP server configuration on the wire. */
+export type McpServerDto_Deserialize = {
+	/**  Server id slug. */
+	id: string,
+	/**  Display name. */
+	display_name: string,
+	/**  `global` or `project`. */
+	scope_kind: string,
+	/**  Project id when scoped. */
+	project_id?: string | null,
+	/**  Whether the entry is enabled. */
+	enabled: boolean,
+	/**  Transport definition. */
+	transport: McpTransportDto_Deserialize,
+};
+
+/**  MCP server configuration on the wire. */
+export type McpServerDto_Serialize = {
+	/**  Server id slug. */
+	id: string,
+	/**  Display name. */
+	display_name: string,
+	/**  `global` or `project`. */
+	scope_kind: string,
+	/**  Project id when scoped. */
+	project_id: string | null,
+	/**  Whether the entry is enabled. */
+	enabled: boolean,
+	/**  Transport definition. */
+	transport: McpTransportDto_Serialize,
+};
+
+/**  Body for adding or updating an MCP server. */
+export type McpServerInputDto = McpServerInputDto_Serialize | McpServerInputDto_Deserialize;
+
+/**  Body for adding or updating an MCP server. */
+export type McpServerInputDto_Deserialize = {
+	/**  Server id slug. */
+	id: string,
+	/**  Display name. */
+	display_name: string,
+	/**  Whether the entry is enabled. */
+	enabled: boolean,
+	/**  Transport definition. */
+	transport: McpTransportDto_Deserialize,
+};
+
+/**  Body for adding or updating an MCP server. */
+export type McpServerInputDto_Serialize = {
+	/**  Server id slug. */
+	id: string,
+	/**  Display name. */
+	display_name: string,
+	/**  Whether the entry is enabled. */
+	enabled: boolean,
+	/**  Transport definition. */
+	transport: McpTransportDto_Serialize,
+};
+
+/**  Tool metadata from `tools/list`. */
+export type McpToolSummaryDto = McpToolSummaryDto_Serialize | McpToolSummaryDto_Deserialize;
+
+/**  Tool metadata from `tools/list`. */
+export type McpToolSummaryDto_Deserialize = {
+	/**  Tool name. */
+	name: string,
+	/**  Optional description. */
+	description?: string | null,
+};
+
+/**  Tool metadata from `tools/list`. */
+export type McpToolSummaryDto_Serialize = {
+	/**  Tool name. */
+	name: string,
+	/**  Optional description. */
+	description: string | null,
+};
+
+/**  MCP connection settings on the wire. */
+export type McpTransportDto = McpTransportDto_Serialize | McpTransportDto_Deserialize;
+
+/**  MCP connection settings on the wire. */
+export type McpTransportDto_Deserialize = {
+	/**  `stdio` or `http`. */
+	kind: string,
+	/**  Stdio command. */
+	command?: string | null,
+	/**  Stdio arguments. */
+	args: string[],
+	/**  Stdio environment entries. */
+	env: string[],
+	/**  HTTP URL. */
+	url?: string | null,
+	/**  HTTP headers. */
+	headers: string[],
+};
+
+/**  MCP connection settings on the wire. */
+export type McpTransportDto_Serialize = {
+	/**  `stdio` or `http`. */
+	kind: string,
+	/**  Stdio command. */
+	command: string | null,
+	/**  Stdio arguments. */
+	args: string[],
+	/**  Stdio environment entries. */
+	env: string[],
+	/**  HTTP URL. */
+	url: string | null,
+	/**  HTTP headers. */
+	headers: string[],
+};
+
 /**  Durable project memory on the wire. */
 export type MemoryDto = {
 	/**  Stable memory id. */
@@ -454,6 +658,88 @@ export type ProjectInitResultDto = {
 	skipped_files: string[],
 	/**  Whether git was initialized. */
 	git_initialized: boolean,
+};
+
+/**  RAG settings on the wire. */
+export type RagConfigDto = {
+	/**  Whether RAG is enabled. */
+	enabled: boolean,
+	/**  Chunk size in characters. */
+	chunk_size: number,
+	/**  Chunk overlap in characters. */
+	chunk_overlap: number,
+	/**  Include globs. */
+	include_globs: string[],
+	/**  Exclude globs. */
+	exclude_globs: string[],
+};
+
+/**  Observed RAG index metadata. */
+export type RagIndexStatusDto = RagIndexStatusDto_Serialize | RagIndexStatusDto_Deserialize;
+
+/**  Observed RAG index metadata. */
+export type RagIndexStatusDto_Deserialize = {
+	/**  Config enabled flag mirrored for convenience. */
+	enabled: boolean,
+	/**  Whether a non-empty index exists. */
+	indexed: boolean,
+	/**  Indexed document count. */
+	document_count: number,
+	/**  Indexed chunk count. */
+	chunk_count: number,
+	/**  Last successful index time (Unix ms). */
+	last_indexed_at_unix_ms?: number | null,
+	/**  Last error message. */
+	last_error?: string | null,
+};
+
+/**  Observed RAG index metadata. */
+export type RagIndexStatusDto_Serialize = {
+	/**  Config enabled flag mirrored for convenience. */
+	enabled: boolean,
+	/**  Whether a non-empty index exists. */
+	indexed: boolean,
+	/**  Indexed document count. */
+	document_count: number,
+	/**  Indexed chunk count. */
+	chunk_count: number,
+	/**  Last successful index time (Unix ms). */
+	last_indexed_at_unix_ms: number | null,
+	/**  Last error message. */
+	last_error: string | null,
+};
+
+/**  Ranked search result row. */
+export type RagSearchHitDto = {
+	/**  Source path relative to the project root. */
+	source_path: string,
+	/**  Source kind token. */
+	source_kind: string,
+	/**  Snippet text. */
+	snippet: string,
+	/**  Relevance score. */
+	score: number | null,
+	/**  Chunk index within the source. */
+	chunk_index: number,
+};
+
+/**  Configuration plus index snapshot. */
+export type RagStatusDto = RagStatusDto_Serialize | RagStatusDto_Deserialize;
+
+/**  Configuration plus index snapshot. */
+export type RagStatusDto_Deserialize = {
+	/**  Persisted settings. */
+	config: RagConfigDto,
+	/**  Observed index status. */
+	status: RagIndexStatusDto_Deserialize,
+};
+
+/**  Configuration plus index snapshot. */
+export type RagStatusDto_Serialize = {
+	/**  Persisted settings. */
+	config: RagConfigDto,
+	/**  Observed index status. */
+	status: RagIndexStatusDto_Serialize,
 };
 
 /**  Project rule on the wire. */
@@ -633,6 +919,20 @@ export type UpdateMemoryInputDto = {
 	source: string,
 	/**  Kind token (for example `note`). */
 	kind: string,
+};
+
+/**  Request body for updating RAG settings. */
+export type UpdateRagConfigInputDto = {
+	/**  Whether RAG is enabled. */
+	enabled: boolean,
+	/**  Chunk size in characters. */
+	chunk_size: number,
+	/**  Chunk overlap in characters. */
+	chunk_overlap: number,
+	/**  Include globs. */
+	include_globs: string[],
+	/**  Exclude globs. */
+	exclude_globs: string[],
 };
 
 /**  Fields accepted when updating an existing project rule. */

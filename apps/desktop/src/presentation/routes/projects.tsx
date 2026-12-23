@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useRemoveProject } from "@/application/useCases/useRemoveProject";
 import { RegisterProjectDialog } from "@/presentation/components/RegisterProjectDialog";
+import { StandaloneRagProjectDialog } from "@/presentation/components/StandaloneRagProjectDialog";
 import { StartProjectDialog } from "@/presentation/components/StartProjectDialog";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
@@ -19,6 +20,7 @@ function ProjectsPage() {
   const removeProject = useRemoveProject();
   const [registerOpen, setRegisterOpen] = useState(false);
   const [startOpen, setStartOpen] = useState(false);
+  const [standaloneRagOpen, setStandaloneRagOpen] = useState(false);
 
   const query = projectsQuery;
 
@@ -29,6 +31,13 @@ function ProjectsPage() {
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" animatedIcon="folder" onClick={() => setStartOpen(true)}>
             {t("projects.start.open")}
+          </Button>
+          <Button
+            variant="outline"
+            animatedIcon="folder"
+            onClick={() => setStandaloneRagOpen(true)}
+          >
+            {t("projects.standaloneRag.open")}
           </Button>
           <Button animatedIcon="plus" onClick={() => setRegisterOpen(true)}>
             {t("projects.register.open")}
@@ -86,6 +95,10 @@ function ProjectsPage() {
       ) : null}
       <RegisterProjectDialog open={registerOpen} onClose={() => setRegisterOpen(false)} />
       <StartProjectDialog open={startOpen} onClose={() => setStartOpen(false)} />
+      <StandaloneRagProjectDialog
+        open={standaloneRagOpen}
+        onClose={() => setStandaloneRagOpen(false)}
+      />
     </section>
   );
 }
