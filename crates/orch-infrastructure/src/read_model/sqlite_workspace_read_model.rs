@@ -33,6 +33,7 @@ pub struct SqliteWorkspaceReadModel {
 
 impl SqliteWorkspaceReadModel {
     /// Production adapter using the default index path.
+    #[allow(clippy::too_many_arguments)]
     #[must_use]
     pub fn new(
         projects: Arc<dyn ProjectRepository>,
@@ -58,6 +59,7 @@ impl SqliteWorkspaceReadModel {
     }
 
     #[cfg(test)]
+    #[allow(clippy::too_many_arguments)]
     #[must_use]
     pub fn with_db_path(
         db_path: PathBuf,
@@ -81,13 +83,14 @@ fn guard_db_path(path: &Path) -> Result<(), PortError> {
             path.display()
         )));
     }
-    if let Some(parent) = path.parent() {
-        if parent.exists() && path_is_symlink(parent) {
-            return Err(PortError::Repository(format!(
-                "refusing parent symlink: {}",
-                parent.display()
-            )));
-        }
+    if let Some(parent) = path.parent()
+        && parent.exists()
+        && path_is_symlink(parent)
+    {
+        return Err(PortError::Repository(format!(
+            "refusing parent symlink: {}",
+            parent.display()
+        )));
     }
     Ok(())
 }
@@ -394,8 +397,7 @@ fn rebuild_blocking_sql(
 
     let rebuilt_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| i64::try_from(d.as_millis()).unwrap_or(0))
-        .unwrap_or(0);
+        .map_or(0, |d| i64::try_from(d.as_millis()).unwrap_or(0));
     set_meta(&tx, "last_rebuilt_unix_ms", &rebuilt_ms.to_string())?;
     set_meta(&tx, "schema_version", &ReadModelStatus::CURRENT_SCHEMA_VERSION.to_string())?;
     tx.commit().map_err(|e| PortError::Repository(format!("commit: {e}")))?;
@@ -602,19 +604,20 @@ fn search_blocking(
         return Ok(Vec::new());
     }
     let conn = open_connection(path)?;
-    let sql = if let Some(pid) = project_id {
-        "SELECT project_id, kind, entity_id, title, body, updated_at_unix_ms
-         FROM search_index
-         WHERE project_id = ?2 AND search_index MATCH ?1
-         ORDER BY updated_at_unix_ms DESC
-         LIMIT ?3"
-    } else {
+    let sql = project_id.map_or(
         "SELECT project_id, kind, entity_id, title, body, updated_at_unix_ms
          FROM search_index
          WHERE search_index MATCH ?1
          ORDER BY updated_at_unix_ms DESC
+         LIMIT ?2",
+        |_| {
+            "SELECT project_id, kind, entity_id, title, body, updated_at_unix_ms
+         FROM search_index
+         WHERE project_id = ?2 AND search_index MATCH ?1
+         ORDER BY updated_at_unix_ms DESC
          LIMIT ?3"
-    };
+        },
+    );
     let mut stmt =
         conn.prepare(sql).map_err(|e| PortError::Repository(format!("search prepare: {e}")))?;
     let rows = if let Some(pid) = project_id {

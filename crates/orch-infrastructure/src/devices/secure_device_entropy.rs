@@ -25,7 +25,13 @@ impl DeviceEntropy for SecureDeviceEntropy {
 }
 
 fn random_token(byte_len: usize) -> String {
+    use std::fmt::Write;
+
     let mut bytes = vec![0_u8; byte_len];
     rand::rng().fill_bytes(&mut bytes);
-    bytes.iter().map(|b| format!("{b:02x}")).collect()
+    let mut out = String::with_capacity(byte_len * 2);
+    for byte in bytes {
+        write!(out, "{byte:02x}").expect("hex append");
+    }
+    out
 }

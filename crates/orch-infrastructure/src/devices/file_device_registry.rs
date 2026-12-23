@@ -36,13 +36,14 @@ impl FileDeviceRegistry {
                 path.display()
             )));
         }
-        if let Some(parent) = path.parent() {
-            if parent.exists() && path_is_symlink(parent) {
-                return Err(PortError::Repository(format!(
-                    "refusing parent symlink: {}",
-                    parent.display()
-                )));
-            }
+        if let Some(parent) = path.parent()
+            && parent.exists()
+            && path_is_symlink(parent)
+        {
+            return Err(PortError::Repository(format!(
+                "refusing parent symlink: {}",
+                parent.display()
+            )));
         }
         Ok(())
     }
