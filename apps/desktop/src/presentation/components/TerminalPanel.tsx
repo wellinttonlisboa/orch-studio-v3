@@ -1,25 +1,22 @@
 import { FitAddon } from "@xterm/addon-fit";
 import { Terminal } from "@xterm/xterm";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useResizeTerminal } from "@/application/useCases/terminal/useResizeTerminal";
+import { useStartTerminalSession } from "@/application/useCases/terminal/useStartTerminalSession";
+import { useStopTerminalSession } from "@/application/useCases/terminal/useStopTerminalSession";
+import { useTerminalOutput } from "@/application/useCases/terminal/useTerminalOutput";
+import { useWriteTerminalInput } from "@/application/useCases/terminal/useWriteTerminalInput";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
-import {
-  useResizeTerminal,
-  useStartTerminalSession,
-  useStopTerminalSession,
-  useWriteTerminalInput,
-} from "@/application/useCases/useTerminalSession";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
-import { NativeSelect } from "@/presentation/components/ui/select";
+import { NativeSelect } from "@/presentation/components/ui/native-select";
 import "@xterm/xterm/css/xterm.css";
 
 export function TerminalPanel() {
   const { t } = useTranslation();
-  const { terminal: terminalGateway } = useGateways();
   const { activeProjectId } = useActiveProject();
   const agentsQuery = useDetectedAgents();
   const startSession = useStartTerminalSession();
@@ -88,15 +85,11 @@ export function TerminalPanel() {
     };
   }, [resizeTerminal, writeInput]);
 
-  useEffect(() => {
-    if (!sessionId) {
-      return;
-    }
-    const unsub = terminalGateway.subscribeOutput(sessionId, (chunk) => {
-      termRef.current?.write(chunk);
-    });
-    return unsub;
-  }, [sessionId, terminalGateway]);
+  const onTerminalOutput = useCallback((chunk: string) => {
+    termRef.current?.write(chunk);
+  }, []);
+
+  useTerminalOutput(sessionId, onTerminalOutput);
 
   const onLaunch = async () => {
     if (!activeProjectId) {

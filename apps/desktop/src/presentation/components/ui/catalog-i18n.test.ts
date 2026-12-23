@@ -10,6 +10,7 @@ const catalogUiKeys = [
   "state.error",
   "shell.nav.expand",
   "shell.nav.collapse",
+  "ui.dialog.close",
 ] as const;
 
 describe("UI catalog i18n keys", () => {

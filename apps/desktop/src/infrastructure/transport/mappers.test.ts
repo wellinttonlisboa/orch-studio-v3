@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCardStatus } from "@/domain/board/cardStatus";
-import { mapBoardCard, mapGitChangedFile } from "@/infrastructure/transport/mappers";
+import { mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
+import { mapGitChangedFile } from "@/infrastructure/transport/mappers/gitMapper";
 
 describe("parseCardStatus", () => {
   it("accepts stable wire tokens", () => {

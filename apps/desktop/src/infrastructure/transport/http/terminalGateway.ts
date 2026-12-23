@@ -7,7 +7,7 @@ import {
   postRaw,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapTerminalSession } from "@/infrastructure/transport/mappers";
+import { mapTerminalSession } from "@/infrastructure/transport/mappers/terminalMapper";
 
 export function createHttpTerminalGateway(
   kind: TransportKind,

@@ -8,7 +8,7 @@ import {
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapProject } from "@/infrastructure/transport/mappers";
+import { mapProject } from "@/infrastructure/transport/mappers/projectMapper";
 
 export function createHttpProjectGateway(
   kind: TransportKind,

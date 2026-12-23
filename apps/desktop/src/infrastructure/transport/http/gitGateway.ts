@@ -7,7 +7,7 @@ import {
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapGitStatus } from "@/infrastructure/transport/mappers";
+import { mapGitStatus } from "@/infrastructure/transport/mappers/gitMapper";
 
 function projectGitPath(projectId: string, baseUrl: string, suffix: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}/git${suffix}`, baseUrl);

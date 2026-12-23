@@ -13,10 +13,10 @@ use orch_application::terminal::use_cases::stop_terminal_session::{
 use orch_application::terminal::use_cases::write_terminal_input::{
     WriteTerminalInputHandler, WriteTerminalInputQuery,
 };
-use orch_contracts::terminal::TerminalSessionDto;
+use orch_contracts::terminal::{TerminalOutputEventDto, TerminalSessionDto};
+use orch_domain::TerminalSessionId;
 use tauri::{AppHandle, Emitter};
 
-use super::git::TerminalOutputEvent;
 use super::{AppRuntime, CommandError};
 
 #[tauri::command]
@@ -38,15 +38,18 @@ pub async fn start_terminal_session(
         .map_err(CommandError::port)?;
     let dto = TerminalSessionDto::from(out.session);
     let session_id = dto.id.clone();
-    let hub = state.0.pty_hub();
+    let pty = state.0.pty_arc();
     let app_clone = app.clone();
     tokio::spawn(async move {
-        let Some(mut rx) = hub.subscribe_output_id(&session_id).await else {
+        let Ok(id) = TerminalSessionId::new(session_id.clone()) else {
             return;
         };
-        while let Ok(bytes) = rx.recv().await {
+        let Some(mut output) = pty.subscribe_output(&id).await else {
+            return;
+        };
+        while let Some(bytes) = output.recv().await {
             let data = String::from_utf8_lossy(&bytes).into_owned();
-            let event = TerminalOutputEvent { session_id: session_id.clone(), data };
+            let event = TerminalOutputEventDto { session_id: session_id.clone(), data };
             let _ = app_clone.emit("terminal-output", &event);
         }
     });

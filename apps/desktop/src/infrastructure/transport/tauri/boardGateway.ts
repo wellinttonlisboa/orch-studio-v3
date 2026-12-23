@@ -1,7 +1,7 @@
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import { commands } from "@/infrastructure/generated/bindings";
-import { mapBoard, mapBoardCard } from "@/infrastructure/transport/mappers";
+import { mapBoard, mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
 
 export function createTauriBoardGateway(kind: TransportKind): BoardGateway {
   return {

@@ -49,30 +49,3 @@ type StatusPillProps = HTMLAttributes<HTMLSpanElement> &
 export function StatusPill({ className, status, density, ...props }: StatusPillProps) {
   return <span className={cn(statusPillVariants({ status, density }), className)} {...props} />;
 }
-
-export const boardColumnClass = cva("flex min-h-[12rem] flex-col gap-2 rounded-xl border p-3", {
-  variants: {
-    status: {
-      backlog: "border-t-[3px] border-t-[var(--color-border-subtle)]",
-      in_progress:
-        "border-t-[3px] border-t-[color-mix(in_oklch,var(--color-accent)_70%,transparent)]",
-      blocked: "border-t-[3px] border-t-[var(--color-destructive)]",
-      done: "border-t-[3px] border-t-emerald-500/70",
-    },
-  },
-});
-
-export const boardCardClass = cva(
-  "rounded-lg border border-[var(--color-border-hairline)] p-3 bg-[linear-gradient(180deg,color-mix(in_oklch,var(--color-surface-elevated)_70%,transparent),var(--color-surface-2))] transition-[transform,box-shadow] duration-[var(--duration-motion-normal)] hover:shadow-md",
-  {
-    variants: {
-      status: {
-        backlog: "",
-        in_progress:
-          "border-l-[3px] border-l-[color-mix(in_oklch,var(--color-accent)_75%,transparent)]",
-        blocked: "border-l-[3px] border-l-[var(--color-destructive)]",
-        done: "border-l-[3px] border-l-emerald-500/70 opacity-90",
-      },
-    },
-  },
-);
