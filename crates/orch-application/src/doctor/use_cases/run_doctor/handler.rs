@@ -1,6 +1,8 @@
 //! [`RunDoctorHandler`].
 
-use orch_domain::{CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorReport, ProjectId};
+use orch_domain::{
+    CheckCategory, CheckId, CheckSeverity, DetectedAgent, DoctorCheck, DoctorReport, ProjectId,
+};
 
 use super::output::RunDoctorOutput;
 use super::query::RunDoctorQuery;
@@ -59,6 +61,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.git_cli.title",
                 git.executable_path,
                 None,
+                None,
             )?
         } else {
             check(
@@ -66,6 +69,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Toolchain,
                 CheckSeverity::Fail,
                 "doctor.git_cli.title",
+                None,
                 None,
                 Some("doctor.git_cli.remediation"),
             )?
@@ -80,6 +84,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.workspace_writable.title",
                 None,
                 None,
+                None,
             )?
         } else {
             check(
@@ -88,6 +93,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckSeverity::Fail,
                 "doctor.workspace_writable.title",
                 Some("temp directory not writable".to_owned()),
+                None,
                 Some("doctor.workspace_writable.remediation"),
             )?
         });
@@ -102,7 +108,8 @@ impl<'a> RunDoctorHandler<'a> {
                     CheckCategory::Agents,
                     CheckSeverity::Pass,
                     "doctor.agent_installed.title",
-                    detected.executable_path().map(str::to_owned),
+                    Some(detected.kind().label().to_owned()),
+                    agent_installed_subtitle(&detected),
                     None,
                 )?);
             } else {
@@ -112,6 +119,7 @@ impl<'a> RunDoctorHandler<'a> {
                     CheckSeverity::Warn,
                     "doctor.agent_missing.title",
                     Some(detected.kind().label().to_owned()),
+                    None,
                     Some("doctor.agent_missing.remediation"),
                 )?);
             }
@@ -133,6 +141,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckSeverity::Fail,
                 "doctor.project_registered.title",
                 Some(id.as_str().to_owned()),
+                None,
                 Some("doctor.project_registered.remediation"),
             )?);
             return Ok(checks);
@@ -143,6 +152,7 @@ impl<'a> RunDoctorHandler<'a> {
             CheckCategory::Workspace,
             CheckSeverity::Pass,
             "doctor.project_registered.title",
+            None,
             None,
             None,
         )?);
@@ -157,6 +167,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.project_writable.title",
                 None,
                 None,
+                None,
             )?
         } else {
             check(
@@ -165,6 +176,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckSeverity::Fail,
                 "doctor.project_writable.title",
                 Some(path.to_owned()),
+                None,
                 Some("doctor.project_writable.remediation"),
             )?
         });
@@ -178,6 +190,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.project_directory.title",
                 None,
                 None,
+                None,
             )?
         } else {
             check(
@@ -186,6 +199,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckSeverity::Fail,
                 "doctor.project_directory.title",
                 Some(path.to_owned()),
+                None,
                 Some("doctor.project_directory.remediation"),
             )?
         });
@@ -198,6 +212,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.project_git.title",
                 analysis.git_branch().map(str::to_owned),
                 None,
+                None,
             )?);
         } else {
             checks.push(check(
@@ -205,6 +220,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Git,
                 CheckSeverity::Warn,
                 "doctor.project_git.title",
+                None,
                 None,
                 Some("doctor.project_git.remediation"),
             )?);
@@ -218,6 +234,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.orch_v3.title",
                 None,
                 None,
+                None,
             )?
         } else {
             check(
@@ -225,6 +242,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Workspace,
                 CheckSeverity::Warn,
                 "doctor.orch_v3.title",
+                None,
                 None,
                 Some("doctor.orch_v3.remediation"),
             )?
@@ -238,6 +256,7 @@ impl<'a> RunDoctorHandler<'a> {
                 "doctor.agents_md.title",
                 None,
                 None,
+                None,
             )?
         } else {
             check(
@@ -245,6 +264,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Workspace,
                 CheckSeverity::Warn,
                 "doctor.agents_md.title",
+                None,
                 None,
                 Some("doctor.agents_md.remediation"),
             )?
@@ -254,12 +274,24 @@ impl<'a> RunDoctorHandler<'a> {
     }
 }
 
+fn agent_installed_subtitle(detected: &DetectedAgent) -> Option<String> {
+    let mut parts = Vec::new();
+    if let Some(version) = detected.version_label() {
+        parts.push(version.to_owned());
+    }
+    if let Some(path) = detected.executable_path() {
+        parts.push(path.to_owned());
+    }
+    if parts.is_empty() { None } else { Some(parts.join(" · ")) }
+}
+
 fn check(
     id: &str,
     category: CheckCategory,
     severity: CheckSeverity,
     title_key: &str,
     detail: Option<String>,
+    subtitle: Option<String>,
     remediation_key: Option<&str>,
 ) -> Result<DoctorCheck, PortError> {
     let check_id = CheckId::new(id).map_err(|e| PortError::Validation(e.to_string()))?;
@@ -269,6 +301,7 @@ fn check(
         severity,
         title_key,
         detail,
+        subtitle,
         remediation_key.map(str::to_owned),
     ))
 }

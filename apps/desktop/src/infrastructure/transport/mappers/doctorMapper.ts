@@ -14,6 +14,7 @@ export function mapDoctorReport(dto: DoctorReportDto): DoctorReport {
       severity: check.severity,
       titleKey: check.title_key,
       detail: check.detail ?? undefined,
+      subtitle: check.subtitle ?? undefined,
       remediationKey: check.remediation_key ?? undefined,
     })),
     checkedAtEpochMs: dto.checked_at_epoch_ms ?? 0,

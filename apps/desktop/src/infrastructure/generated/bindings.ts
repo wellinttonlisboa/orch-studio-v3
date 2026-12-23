@@ -334,6 +334,8 @@ export type DoctorCheckDto_Deserialize = {
 	title_key: string,
 	/**  Optional detail text. */
 	detail?: string | null,
+	/**  Optional secondary line (for example version or binary path). */
+	subtitle?: string | null,
 	/**  Optional remediation i18n key. */
 	remediation_key?: string | null,
 };
@@ -350,6 +352,8 @@ export type DoctorCheckDto_Serialize = {
 	title_key: string,
 	/**  Optional detail text. */
 	detail: string | null,
+	/**  Optional secondary line (for example version or binary path). */
+	subtitle: string | null,
 	/**  Optional remediation i18n key. */
 	remediation_key: string | null,
 };

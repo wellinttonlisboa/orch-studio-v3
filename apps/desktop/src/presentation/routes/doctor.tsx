@@ -87,6 +87,9 @@ function DoctorPage() {
                           <p className="font-medium">
                             {t(check.titleKey, { detail: check.detail ?? "" })}
                           </p>
+                          {check.subtitle ? (
+                            <p className="text-xs text-muted-foreground">{check.subtitle}</p>
+                          ) : null}
                           {check.remediationKey ? (
                             <p className="text-xs text-muted-foreground">
                               {t(check.remediationKey)}

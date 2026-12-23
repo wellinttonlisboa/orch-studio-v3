@@ -8,5 +8,6 @@ export interface DoctorCheck {
   severity: CheckSeverity;
   titleKey: string;
   detail?: string;
+  subtitle?: string;
   remediationKey?: string;
 }
