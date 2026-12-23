@@ -1,8 +1,6 @@
 #![allow(missing_docs)]
 
-use orch_application::flow::use_cases::evaluate_card_gates::{
-    EvaluateCardGatesHandler, EvaluateCardGatesQuery,
-};
+use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesQuery;
 use orch_application::flow::use_cases::list_agent_questions::{
     ListAgentQuestionsHandler, ListAgentQuestionsQuery,
 };

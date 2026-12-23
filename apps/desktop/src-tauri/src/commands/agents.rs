@@ -1,4 +1,5 @@
 //! Tauri IPC commands for agent detection.
+#![allow(missing_docs)]
 
 use orch_application::agent::use_cases::inspect_agent_hooks::{
     InspectAgentHooksHandler, InspectAgentHooksQuery,
