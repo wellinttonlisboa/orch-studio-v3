@@ -14,8 +14,14 @@ pub mod knowledge;
 pub mod mcp;
 /// Project DTOs.
 pub mod project;
+/// Quality metrics DTOs.
+pub mod quality;
 /// RAG DTOs.
 pub mod rag;
+/// Settings DTOs.
+pub mod settings;
+/// Skills DTOs.
+pub mod skills;
 pub mod sprints;
 /// System health DTOs.
 pub mod system;

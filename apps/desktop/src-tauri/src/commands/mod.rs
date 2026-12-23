@@ -12,7 +12,10 @@ pub mod knowledge;
 pub mod mcp;
 pub mod project_init;
 pub mod projects;
+pub mod quality;
 pub mod rag;
+pub mod settings;
+pub mod skills;
 pub mod sprints;
 pub mod terminal;
 

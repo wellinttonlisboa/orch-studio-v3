@@ -12,7 +12,10 @@ mod knowledge;
 mod mcp;
 mod project_init;
 mod projects;
+mod quality;
 mod rag;
+mod settings;
+mod skills;
 mod sprints;
 mod terminal;
 
@@ -39,6 +42,9 @@ pub fn router(state: AppState) -> Router {
         .merge(knowledge::routes())
         .merge(rag::routes())
         .merge(mcp::routes())
+        .merge(settings::routes())
+        .merge(skills::routes())
+        .merge(quality::routes())
         .merge(terminal::routes())
         .layer(cors)
         .layer(TraceLayer::new_for_http())

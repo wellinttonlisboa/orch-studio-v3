@@ -27,11 +27,17 @@ pub mod projects_add;
 pub mod projects_cli;
 pub mod projects_list;
 pub mod projects_remove;
+pub mod quality_cli;
+pub mod quality_commands;
 pub mod questions_cli;
 pub mod questions_commands;
 pub mod rag_cli;
 pub mod rag_commands;
 pub mod serve;
+pub mod settings_cli;
+pub mod settings_commands;
+pub mod skills_cli;
+pub mod skills_commands;
 pub mod sprint_cli;
 pub mod sprint_commands;
 pub mod worktrees_cli;
@@ -51,8 +57,11 @@ pub use self::git_cli::GitCommands;
 pub use self::knowledge_cli::KnowledgeCommands;
 pub use self::mcp_cli::McpCommands;
 pub use self::projects_cli::ProjectsCommands;
+pub use self::quality_cli::QualityCommands;
 pub use self::questions_cli::QuestionsCommands;
 pub use self::rag_cli::RagCommands;
+pub use self::settings_cli::SettingsCommands;
+pub use self::skills_cli::SkillsCommands;
 pub use self::sprint_cli::SprintCommands;
 pub use self::worktrees_cli::WorktreesCommands;
 
@@ -103,6 +112,21 @@ pub enum Commands {
     Projects {
         #[command(subcommand)]
         command: ProjectsCommands,
+    },
+    /// App and developer settings.
+    Settings {
+        #[command(subcommand)]
+        command: SettingsCommands,
+    },
+    /// Project skills catalog.
+    Skills {
+        #[command(subcommand)]
+        command: SkillsCommands,
+    },
+    /// Quality and cost metrics.
+    Quality {
+        #[command(subcommand)]
+        command: QualityCommands,
     },
     /// Kanban board.
     Board {

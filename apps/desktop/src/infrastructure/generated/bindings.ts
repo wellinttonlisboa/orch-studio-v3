@@ -14,18 +14,31 @@ export const commands = {
 	rescanInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("rescan_installed_agents", undefined, options),
 	/** Syncs Orch-managed steering files for a project. */
 	syncAgentRules: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<RuleSyncReportDto>("sync_agent_rules", { projectId, agentKind }, options),
+	/** Returns Tier 3 hook install status per detected agent. */
 	inspectAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("inspect_agent_hooks", { projectId, agentKind }, options),
+	/** Installs Orch-managed native CLI hooks for capable agents. */
 	installAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("install_agent_hooks", { projectId, agentKind }, options),
+	/** Removes Orch-managed native CLI hooks. */
 	removeAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("remove_agent_hooks", { projectId, agentKind }, options),
-	evaluateCardGates: (projectId: string, cardId: string, gate: string | null, options?: InvokeOptions) => __TAURI_INVOKE<GateEvaluationDto>("evaluate_card_gates", { projectId, cardId, gate }, options),
-	listApprovals: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto[]>("list_approvals", { projectId, cardId }, options),
-	requestApproval: (projectId: string, body: RequestApprovalBody, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto>("request_approval", { projectId, body }, options),
-	decideApproval: (projectId: string, approvalId: string, body: DecideApprovalBody, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto>("decide_approval", { projectId, approvalId, body }, options),
-	listAgentQuestions: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto[]>("list_agent_questions", { projectId, cardId }, options),
-	answerAgentQuestion: (projectId: string, questionId: string, body: AnswerAgentQuestionBody, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto>("answer_agent_question", { projectId, questionId, body }, options),
-	dismissAgentQuestion: (projectId: string, questionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto>("dismiss_agent_question", { projectId, questionId }, options),
+	/** Evaluates guardrail checks for one card. */
+	evaluateCardGates: (projectId: string, cardId: string, gate: string | null, options?: InvokeOptions) => __TAURI_INVOKE<GateEvaluationDto_Serialize>("evaluate_card_gates", { projectId, cardId, gate }, options),
+	/** Lists approval requests, optionally scoped to one card. */
+	listApprovals: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto_Serialize[]>("list_approvals", { projectId, cardId }, options),
+	/** Opens a new approval request on a card. */
+	requestApproval: (projectId: string, body: RequestApprovalBody, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto_Serialize>("request_approval", { projectId, body }, options),
+	/** Approves, denies, or revokes an approval request. */
+	decideApproval: (projectId: string, approvalId: string, body: DecideApprovalBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto_Serialize>("decide_approval", { projectId, approvalId, body }, options),
+	/** Lists agent questions, optionally scoped to one card. */
+	listAgentQuestions: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto_Serialize[]>("list_agent_questions", { projectId, cardId }, options),
+	/** Answers an open agent question. */
+	answerAgentQuestion: (projectId: string, questionId: string, body: AnswerAgentQuestionBody, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto_Serialize>("answer_agent_question", { projectId, questionId, body }, options),
+	/** Dismisses an open agent question without answering. */
+	dismissAgentQuestion: (projectId: string, questionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto_Serialize>("dismiss_agent_question", { projectId, questionId }, options),
+	/** Lists card git worktrees for a project. */
 	listWorktrees: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto[]>("list_worktrees", { projectId }, options),
+	/** Creates a dedicated git worktree for a card. */
 	createCardWorktree: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto>("create_card_worktree", { projectId, cardId }, options),
+	/** Removes a card worktree (optionally forcing dirty trees). */
 	removeCardWorktree: (projectId: string, cardId: string, force: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_card_worktree", { projectId, cardId, force }, options),
 	/** Lists registered projects. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
@@ -35,6 +48,18 @@ export const commands = {
 	removeProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", { projectId }, options),
 	/** Opens a native folder picker (Tauri only). */
 	pickProjectDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_project_directory", undefined, options),
+	getAppSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("get_app_settings", undefined, options),
+	updateAppSettings: (settings: AppSettingsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("update_app_settings", { settings }, options),
+	getProjectAgentDefaults: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("get_project_agent_defaults", { projectId }, options),
+	updateProjectAgentDefaults: (projectId: string, defaults: ProjectAgentDefaultsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("update_project_agent_defaults", { projectId, defaults }, options),
+	listSkills: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto[]>("list_skills", { projectId }, options),
+	getSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("get_skill", { projectId, slug }, options),
+	saveSkill: (projectId: string, skill: SkillDto, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("save_skill", { projectId, skill }, options),
+	deleteSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_skill", { projectId, slug }, options),
+	getProjectQualitySummary: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectQualitySummaryDto>("get_project_quality_summary", { projectId }, options),
+	listSessionMetrics: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionMetricDto_Serialize[]>("list_session_metrics", { projectId }, options),
+	recordSessionMetric: (projectId: string, metric: SessionMetricDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SessionMetricDto_Serialize>("record_session_metric", { projectId, metric }, options),
+	getCardQualitySummary: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardQualitySummaryDto>("get_card_quality_summary", { projectId, cardId }, options),
 	/** Runs global environment doctor checks. */
 	runDoctor: (options?: InvokeOptions) => __TAURI_INVOKE<DoctorReportDto_Serialize>("run_doctor", undefined, options),
 	/** Runs global and project-scoped doctor checks. */
@@ -200,6 +225,87 @@ export type AgentCapabilityProfileDto_Serialize = {
 	probed_at: string | null,
 };
 
+/**  Per-agent hook slice in an install or status report. */
+export type AgentHookEntryDto = {
+	/**  Agent discriminator (for example `claude`, `gemini`). */
+	kind: string,
+	/**  Files changed for this agent during the operation. */
+	files: InstalledHookFileDto[],
+	/**  Whether Orch considers hooks installed for this agent. */
+	installed: boolean,
+	/**  Non-fatal errors collected while applying hooks. */
+	errors: string[],
+};
+
+/**  Per-agent economics roll-up on the wire. */
+export type AgentKindBreakdownDto = {
+	/**  Agent kind slug. */
+	agent_kind_slug: string,
+	/**  Number of runs. */
+	run_count: number | null,
+	/**  Total tokens. */
+	total_tokens: number | null,
+	/**  Total USD cost. */
+	total_cost_usd: number | null,
+	/**  Gate pass count. */
+	gate_pass_count: number | null,
+};
+
+/**  JSON-serializable DTO. */
+export type AgentQuestionChoiceDto = {
+	/**  `id` field. */
+	id: string,
+	/**  `label` field. */
+	label: string,
+};
+
+/**  JSON-serializable DTO. */
+export type AgentQuestionDto = AgentQuestionDto_Serialize | AgentQuestionDto_Deserialize;
+
+/**  JSON-serializable DTO. */
+export type AgentQuestionDto_Deserialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `prompt` field. */
+	prompt: string,
+	/**  `choices` field. */
+	choices: AgentQuestionChoiceDto[],
+	/**  `answer` field. */
+	answer?: string | null,
+	/**  `blocking` field. */
+	blocking: boolean,
+	/**  `status` field. */
+	status: string,
+	/**  `created_at_unix_ms` field. */
+	created_at_unix_ms: number | null,
+	/**  `updated_at_unix_ms` field. */
+	updated_at_unix_ms: number | null,
+};
+
+/**  JSON-serializable DTO. */
+export type AgentQuestionDto_Serialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `prompt` field. */
+	prompt: string,
+	/**  `choices` field. */
+	choices: AgentQuestionChoiceDto[],
+	/**  `answer` field. */
+	answer: string | null,
+	/**  `blocking` field. */
+	blocking: boolean,
+	/**  `status` field. */
+	status: string,
+	/**  `created_at_unix_ms` field. */
+	created_at_unix_ms: number | null,
+	/**  `updated_at_unix_ms` field. */
+	updated_at_unix_ms: number | null,
+};
+
 /**  Provider-level sync row. */
 export type AgentRuleSyncEntryDto = {
 	/**  Agent kind slug. */
@@ -218,6 +324,106 @@ export type AgentsChangedEvent = {
 	detected_at: string,
 };
 
+/**  JSON-serializable DTO. */
+export type AnswerAgentQuestionBody = {
+	/**  `answer` field. */
+	answer: string,
+};
+
+/**  Machine-wide settings on the wire. */
+export type AppSettingsDto = AppSettingsDto_Serialize | AppSettingsDto_Deserialize;
+
+/**  Machine-wide settings on the wire. */
+export type AppSettingsDto_Deserialize = {
+	/**  Theme token. */
+	theme: string,
+	/**  Language token. */
+	language: string,
+	/**  Optional developer name. */
+	developer_name?: string | null,
+	/**  Optional developer email. */
+	developer_email?: string | null,
+	/**  Optional developer handle. */
+	developer_handle?: string | null,
+	/**  Optional global default agent slug. */
+	global_agent_kind?: string | null,
+	/**  Stage override slugs. */
+	stage_agent_kinds: { [key in string]: string },
+};
+
+/**  Machine-wide settings on the wire. */
+export type AppSettingsDto_Serialize = {
+	/**  Theme token. */
+	theme: string,
+	/**  Language token. */
+	language: string,
+	/**  Optional developer name. */
+	developer_name: string | null,
+	/**  Optional developer email. */
+	developer_email: string | null,
+	/**  Optional developer handle. */
+	developer_handle: string | null,
+	/**  Optional global default agent slug. */
+	global_agent_kind: string | null,
+	/**  Stage override slugs. */
+	stage_agent_kinds: { [key in string]: string },
+};
+
+/**  JSON-serializable DTO. */
+export type ApprovalDto = ApprovalDto_Serialize | ApprovalDto_Deserialize;
+
+/**  JSON-serializable DTO. */
+export type ApprovalDto_Deserialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `scope_token` field. */
+	scope_token: string,
+	/**  `scope_label` field. */
+	scope_label: string,
+	/**  `status` field. */
+	status: string,
+	/**  `required` field. */
+	required: boolean,
+	/**  `requested_by` field. */
+	requested_by: string,
+	/**  `decided_by` field. */
+	decided_by?: string | null,
+	/**  `rationale` field. */
+	rationale?: string | null,
+	/**  `created_at_unix_ms` field. */
+	created_at_unix_ms: number | null,
+	/**  `updated_at_unix_ms` field. */
+	updated_at_unix_ms: number | null,
+};
+
+/**  JSON-serializable DTO. */
+export type ApprovalDto_Serialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `scope_token` field. */
+	scope_token: string,
+	/**  `scope_label` field. */
+	scope_label: string,
+	/**  `status` field. */
+	status: string,
+	/**  `required` field. */
+	required: boolean,
+	/**  `requested_by` field. */
+	requested_by: string,
+	/**  `decided_by` field. */
+	decided_by: string | null,
+	/**  `rationale` field. */
+	rationale: string | null,
+	/**  `created_at_unix_ms` field. */
+	created_at_unix_ms: number | null,
+	/**  `updated_at_unix_ms` field. */
+	updated_at_unix_ms: number | null,
+};
+
 /**  Kanban board on the wire. */
 export type BoardDto = {
 	/**  Owning project id. */
@@ -232,10 +438,40 @@ export type CardDto = {
 	id: string,
 	/**  Card title. */
 	title: string,
-	/**  Optional card description. */
+	/**  Optional description for guardrails and detail UI. */
 	description: string,
 	/**  Column status token. */
 	status: string,
+};
+
+/**  Card economics summary on the wire. */
+export type CardQualitySummaryDto = {
+	/**  Card id. */
+	card_id: string,
+	/**  Total runs. */
+	total_runs: number | null,
+	/**  Total tokens. */
+	total_tokens: number | null,
+	/**  Total USD cost. */
+	total_cost_usd: number | null,
+	/**  Gate pass rate between 0 and 1. */
+	gate_pass_rate: number | null,
+	/**  Per-agent breakdown. */
+	by_agent_kind: AgentKindBreakdownDto[],
+};
+
+/**  JSON-serializable DTO. */
+export type CardWorktreeDto = {
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `branch` field. */
+	branch: string,
+	/**  `path` field. */
+	path: string,
+	/**  `head_commit` field. */
+	head_commit: string,
+	/**  `dirty` field. */
+	dirty: boolean,
 };
 
 /**  Wire format for check category. */
@@ -301,6 +537,29 @@ export type CreateStandaloneRagProjectResultDto = {
 	project: ProjectDto,
 	/**  Persisted RAG configuration. */
 	rag_config: RagConfigDto,
+};
+
+/**  JSON-serializable DTO. */
+export type DecideApprovalBody = DecideApprovalBody_Serialize | DecideApprovalBody_Deserialize;
+
+/**  JSON-serializable DTO. */
+export type DecideApprovalBody_Deserialize = {
+	/**  `decision` field. */
+	decision: string,
+	/**  `decided_by` field. */
+	decided_by: string,
+	/**  `rationale` field. */
+	rationale?: string | null,
+};
+
+/**  JSON-serializable DTO. */
+export type DecideApprovalBody_Serialize = {
+	/**  `decision` field. */
+	decision: string,
+	/**  `decided_by` field. */
+	decided_by: string,
+	/**  `rationale` field. */
+	rationale: string | null,
 };
 
 /**  Detected agent on the wire. */
@@ -435,6 +694,37 @@ export type DoctorReportDto_Serialize = {
 	checked_at_epoch_ms: number | null,
 };
 
+/**  JSON-serializable DTO. */
+export type GateEvaluationDto = GateEvaluationDto_Serialize | GateEvaluationDto_Deserialize;
+
+/**  JSON-serializable DTO. */
+export type GateEvaluationDto_Deserialize = {
+	/**  `gate` field. */
+	gate: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `checks` field. */
+	checks: GuardrailCheckDto_Deserialize[],
+	/**  `allowed` field. */
+	allowed: boolean,
+	/**  `overall_verdict` field. */
+	overall_verdict: string,
+};
+
+/**  JSON-serializable DTO. */
+export type GateEvaluationDto_Serialize = {
+	/**  `gate` field. */
+	gate: string,
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `checks` field. */
+	checks: GuardrailCheckDto_Serialize[],
+	/**  `allowed` field. */
+	allowed: boolean,
+	/**  `overall_verdict` field. */
+	overall_verdict: string,
+};
+
 /**  Changed file row on the wire. */
 export type GitChangedFileDto = {
 	/**  Repository-relative path. */
@@ -474,6 +764,33 @@ export type GitStatusDto_Serialize = {
 	files: GitChangedFileDto[],
 };
 
+/**  JSON-serializable DTO. */
+export type GuardrailCheckDto = GuardrailCheckDto_Serialize | GuardrailCheckDto_Deserialize;
+
+/**  JSON-serializable DTO. */
+export type GuardrailCheckDto_Deserialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `verdict` field. */
+	verdict: string,
+	/**  `message_code` field. */
+	message_code: string,
+	/**  `detail` field. */
+	detail?: string | null,
+};
+
+/**  JSON-serializable DTO. */
+export type GuardrailCheckDto_Serialize = {
+	/**  `id` field. */
+	id: string,
+	/**  `verdict` field. */
+	verdict: string,
+	/**  `message_code` field. */
+	message_code: string,
+	/**  `detail` field. */
+	detail: string | null,
+};
+
 /**  Health status enumeration on the wire. */
 export type HealthStatusDto = 
 /**  Healthy. */
@@ -482,6 +799,14 @@ export type HealthStatusDto =
 "degraded" | 
 /**  Unhealthy. */
 "unhealthy";
+
+/**  Full hook install or inspect payload returned to clients. */
+export type HookInstallReportDto = {
+	/**  Project the operation targeted. */
+	project_id: string,
+	/**  One entry per supported agent kind. */
+	entries: AgentHookEntryDto[],
+};
 
 /**  Detection snapshot for clients. */
 export type InstalledAgentsSnapshotDto = InstalledAgentsSnapshotDto_Serialize | InstalledAgentsSnapshotDto_Deserialize;
@@ -500,6 +825,14 @@ export type InstalledAgentsSnapshotDto_Serialize = {
 	detected_at: string,
 	/**  Detected agents. */
 	agents: DetectedAgentDto_Serialize[],
+};
+
+/**  One managed file touched while syncing hooks for an agent. */
+export type InstalledHookFileDto = {
+	/**  Path relative to the project root. */
+	relative_path: string,
+	/**  Install lifecycle action (`add`, `update`, `remove`, …). */
+	action: string,
 };
 
 /**  MCP probe response. */
@@ -679,6 +1012,25 @@ export type MemoryDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Per-project agent defaults on the wire. */
+export type ProjectAgentDefaultsDto = ProjectAgentDefaultsDto_Serialize | ProjectAgentDefaultsDto_Deserialize;
+
+/**  Per-project agent defaults on the wire. */
+export type ProjectAgentDefaultsDto_Deserialize = {
+	/**  Optional project default agent slug. */
+	project_agent_kind?: string | null,
+	/**  Stage override slugs. */
+	stage_agent_kinds: { [key in string]: string },
+};
+
+/**  Per-project agent defaults on the wire. */
+export type ProjectAgentDefaultsDto_Serialize = {
+	/**  Optional project default agent slug. */
+	project_agent_kind: string | null,
+	/**  Stage override slugs. */
+	stage_agent_kinds: { [key in string]: string },
+};
+
 /**  Project analysis on the wire. */
 export type ProjectAnalysisDto = ProjectAnalysisDto_Serialize | ProjectAnalysisDto_Deserialize;
 
@@ -742,6 +1094,20 @@ export type ProjectInitResultDto = {
 	skipped_files: string[],
 	/**  Whether git was initialized. */
 	git_initialized: boolean,
+};
+
+/**  Project economics summary on the wire. */
+export type ProjectQualitySummaryDto = {
+	/**  Total runs. */
+	total_runs: number | null,
+	/**  Total tokens. */
+	total_tokens: number | null,
+	/**  Total USD cost. */
+	total_cost_usd: number | null,
+	/**  Gate pass rate between 0 and 1. */
+	gate_pass_rate: number | null,
+	/**  Per-agent breakdown. */
+	by_agent_kind: AgentKindBreakdownDto[],
 };
 
 /**  RAG settings on the wire. */
@@ -826,6 +1192,20 @@ export type RagStatusDto_Serialize = {
 	status: RagIndexStatusDto_Serialize,
 };
 
+/**  JSON-serializable DTO. */
+export type RequestApprovalBody = {
+	/**  `card_id` field. */
+	card_id: string,
+	/**  `scope_token` field. */
+	scope_token: string,
+	/**  `scope_label` field. */
+	scope_label: string,
+	/**  `required` field. */
+	required: boolean,
+	/**  `requested_by` field. */
+	requested_by: string,
+};
+
 /**  Project rule on the wire. */
 export type RuleDto = {
 	/**  Stable rule id. */
@@ -852,6 +1232,73 @@ export type RuleSyncReportDto = {
 	project_id: string,
 	/**  Per-provider outcomes. */
 	entries: AgentRuleSyncEntryDto[],
+};
+
+/**  Session economics row on the wire. */
+export type SessionMetricDto = SessionMetricDto_Serialize | SessionMetricDto_Deserialize;
+
+/**  Session economics row on the wire. */
+export type SessionMetricDto_Deserialize = {
+	/**  Metric id. */
+	id: string,
+	/**  Optional card id. */
+	card_id?: string | null,
+	/**  Agent kind slug. */
+	agent_kind_slug: string,
+	/**  Input tokens. */
+	input_tokens: number | null,
+	/**  Output tokens. */
+	output_tokens: number | null,
+	/**  Cache read tokens. */
+	cache_read_tokens: number | null,
+	/**  USD cost. */
+	cost_usd: number | null,
+	/**  Gate verdict token. */
+	gate_verdict: string,
+	/**  Duration ms. */
+	duration_ms: number | null,
+	/**  Recorded at unix ms. */
+	recorded_at_unix_ms: number | null,
+};
+
+/**  Session economics row on the wire. */
+export type SessionMetricDto_Serialize = {
+	/**  Metric id. */
+	id: string,
+	/**  Optional card id. */
+	card_id: string | null,
+	/**  Agent kind slug. */
+	agent_kind_slug: string,
+	/**  Input tokens. */
+	input_tokens: number | null,
+	/**  Output tokens. */
+	output_tokens: number | null,
+	/**  Cache read tokens. */
+	cache_read_tokens: number | null,
+	/**  USD cost. */
+	cost_usd: number | null,
+	/**  Gate verdict token. */
+	gate_verdict: string,
+	/**  Duration ms. */
+	duration_ms: number | null,
+	/**  Recorded at unix ms. */
+	recorded_at_unix_ms: number | null,
+};
+
+/**  Project skill on the wire. */
+export type SkillDto = {
+	/**  Skill slug. */
+	slug: string,
+	/**  Display name. */
+	name: string,
+	/**  Short description. */
+	description: string,
+	/**  Markdown body. */
+	body_markdown: string,
+	/**  Tags. */
+	tags: string[],
+	/**  Updated at unix ms. */
+	updated_at_unix_ms: number | null,
 };
 
 /**  Sprint aggregate on the wire. */
@@ -1085,73 +1532,6 @@ export type UpdateSprintInputDto_Serialize = {
 	end_date_unix_ms: number | null,
 	/**  Optional lifecycle status token. */
 	status: string | null,
-};
-
-export type GateEvaluationDto = {
-	gate: string,
-	card_id: string,
-	checks: { id: string, verdict: string, message_code: string, detail: string | null }[],
-	allowed: boolean,
-	overall_verdict: string,
-};
-
-export type RequestApprovalBody = {
-	card_id: string,
-	scope_token: string,
-	scope_label: string,
-	required: boolean,
-	requested_by: string,
-};
-
-export type DecideApprovalBody = {
-	decision: string,
-	decided_by: string,
-	rationale: string | null,
-};
-
-export type AnswerAgentQuestionBody = {
-	answer: string,
-};
-
-export type ApprovalDto = {
-	id: string,
-	card_id: string,
-	scope_token: string,
-	scope_label: string,
-	status: string,
-	required: boolean,
-	requested_by: string,
-	decided_by: string | null,
-	rationale: string | null,
-};
-
-export type AgentQuestionDto = {
-	id: string,
-	card_id: string,
-	prompt: string,
-	blocking: boolean,
-	status: string,
-	answer: string | null,
-};
-
-export type CardWorktreeDto = {
-	card_id: string,
-	branch: string,
-	path: string,
-	head_commit: string,
-	dirty: boolean,
-};
-
-export type HookInstallReportDto = {
-	project_id: string,
-	entries: AgentHookEntryDto[],
-};
-
-export type AgentHookEntryDto = {
-	kind: string,
-	files: { relative_path: string, action: string }[],
-	installed: boolean,
-	errors: string[],
 };
 
 /* Tauri Specta runtime */

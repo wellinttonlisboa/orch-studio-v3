@@ -12,7 +12,10 @@ pub mod git;
 pub mod knowledge;
 pub mod mcp;
 pub mod project;
+pub mod quality;
 pub mod rag;
+pub mod settings;
+pub mod skills;
 pub mod sprints;
 pub mod terminal;
 pub mod worktree;
@@ -46,7 +49,16 @@ pub use project::{
     DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
     ProjectInitResult, ProjectPath,
 };
+pub use quality::{
+    AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
+    SessionMetricDraft, SessionMetricId, SessionMetricRecord,
+};
 pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind};
+pub use settings::{
+    AppSettings, DefaultAgentConfig, DeveloperProfile, LanguagePreference, ProjectAgentDefaults,
+    SettingsError, ThemePreference, WorkflowStage,
+};
+pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };

@@ -21,6 +21,9 @@ const links: {
     | "nav.terminal"
     | "nav.sprints"
     | "nav.knowledge"
+    | "nav.settings"
+    | "nav.skills"
+    | "nav.quality"
     | "nav.mcp";
   icon: AnimatedIconName;
 }[] = [
@@ -30,7 +33,10 @@ const links: {
   { to: "/projects", key: "nav.projects", icon: "folder" },
   { to: "/board", key: "nav.board", icon: "check" },
   { to: "/sprints", key: "nav.sprints", icon: "refresh" },
-  { to: "/knowledge", key: "nav.knowledge", icon: "settings" },
+  { to: "/knowledge", key: "nav.knowledge", icon: "folder" },
+  { to: "/settings", key: "nav.settings", icon: "settings" },
+  { to: "/skills", key: "nav.skills", icon: "search" },
+  { to: "/quality", key: "nav.quality", icon: "check" },
   { to: "/mcp", key: "nav.mcp", icon: "terminal" },
   { to: "/git", key: "nav.git", icon: "git-branch" },
   { to: "/terminal", key: "nav.terminal", icon: "terminal" },

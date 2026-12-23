@@ -2,6 +2,21 @@
 
 All notable changes to Orch Studio v3 are documented here in English.
 
+## [3.0.0-alpha.0] — Wave 7
+
+### Added
+
+- **Settings & developer profile:** machine-wide `settings.json`, theme (`system` / `dark` / `light`), language (`en`, `pt-BR`, `es`), developer profile fields, and global default agent CLI plus per-stage overrides (`plan`, `implement`, `review`).
+- **Project agent defaults:** per-project overrides in `.orch-v3/settings.json` with `GetProjectAgentDefaults` / `UpdateProjectAgentDefaults` use cases.
+- **Skills catalog:** kebab-case `SkillSlug`, markdown skills at `.orch-v3/skills/<slug>/SKILL.md` with YAML frontmatter, list/get/save/delete use cases, and a desktop Skills page (browse, search, edit, delete).
+- **Quality & cost metrics:** session economics in `.orch-v3/quality/metrics.jsonl`, project/card summaries, gate verdict on each row, Quality page, and a compact card-level cost/quality section on the board.
+- **Transports:** REST `/api/settings`, `/api/projects/{id}/settings/agents`, skills and quality routes; Tauri IPC commands; CLI `orch settings`, `orch skills`, and `orch quality`.
+
+### Fixed
+
+- Board flow invalidation now refetches all `["flow", …]` queries after approvals, questions, and worktree mutations (sidebar **Needs you** counts update without refocus).
+- Pre-merge hardening: monotonic session metric ids, lossless skill frontmatter encoding, safe skills directory listing, resilient metrics JSONL reads, symlink guard on global settings, `404` for missing skills/projects, desktop settings hydration on startup, and surfaced settings/skills save errors.
+
 ## [3.0.0-alpha.0] — Wave 6
 
 ### Added

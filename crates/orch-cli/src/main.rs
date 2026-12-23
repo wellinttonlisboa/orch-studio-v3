@@ -3,7 +3,10 @@
 mod commands;
 
 use clap::Parser;
-use commands::{AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands};
+use commands::{
+    AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands, QualityCommands,
+    SettingsCommands, SkillsCommands,
+};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use tracing_subscriber::EnvFilter;
 
@@ -87,6 +90,116 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 }
                 GitCommands::Commit { project_id, message } => {
                     commands::git_commit::run(&rt, project_id, message).await;
+                }
+            }
+        }
+        Some(Commands::Settings { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                SettingsCommands::Show { json } => {
+                    commands::settings_commands::run_show(&rt, json).await;
+                }
+                SettingsCommands::Set {
+                    theme,
+                    language,
+                    developer_name,
+                    developer_email,
+                    developer_handle,
+                    global_agent_kind,
+                    json,
+                } => {
+                    commands::settings_commands::run_set(
+                        &rt,
+                        commands::settings_commands::SettingsSetArgs {
+                            theme,
+                            language,
+                            developer_name,
+                            developer_email,
+                            developer_handle,
+                            global_agent_kind,
+                            json,
+                        },
+                    )
+                    .await;
+                }
+            }
+        }
+        Some(Commands::Skills { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                SkillsCommands::List { project, json } => {
+                    commands::skills_commands::run_list(&rt, project, json).await;
+                }
+                SkillsCommands::Show { project, slug, json } => {
+                    commands::skills_commands::run_show(&rt, project, slug, json).await;
+                }
+                SkillsCommands::Save {
+                    project,
+                    slug,
+                    name,
+                    description,
+                    body_file,
+                    body,
+                    tags,
+                    json,
+                } => {
+                    commands::skills_commands::run_save(
+                        &rt,
+                        commands::skills_commands::SkillsSaveArgs {
+                            project,
+                            slug,
+                            name,
+                            description,
+                            body_file,
+                            body,
+                            tags,
+                            json,
+                        },
+                    )
+                    .await;
+                }
+                SkillsCommands::Delete { project, slug } => {
+                    commands::skills_commands::run_delete(&rt, project, slug).await;
+                }
+            }
+        }
+        Some(Commands::Quality { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                QualityCommands::Summary { project, json } => {
+                    commands::quality_commands::run_summary(&rt, project, json).await;
+                }
+                QualityCommands::List { project, json } => {
+                    commands::quality_commands::run_list(&rt, project, json).await;
+                }
+                QualityCommands::Record {
+                    project,
+                    agent_kind,
+                    input_tokens,
+                    output_tokens,
+                    cache_read_tokens,
+                    cost_usd,
+                    gate_verdict,
+                    duration_ms,
+                    card_id,
+                    json,
+                } => {
+                    commands::quality_commands::run_record(
+                        &rt,
+                        commands::quality_commands::QualityRecordArgs {
+                            project,
+                            agent_kind,
+                            input_tokens,
+                            output_tokens,
+                            cache_read_tokens,
+                            cost_usd,
+                            gate_verdict,
+                            duration_ms,
+                            card_id,
+                            json,
+                        },
+                    )
+                    .await;
                 }
             }
         }

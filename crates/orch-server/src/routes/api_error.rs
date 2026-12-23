@@ -14,6 +14,7 @@ impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
         let status = match &self.0 {
             PortError::Validation(_) => axum::http::StatusCode::BAD_REQUEST,
+            PortError::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
             _ => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
         };
         let body = serde_json::json!({
@@ -21,5 +22,33 @@ impl axum::response::IntoResponse for ApiError {
             "code": "port_error"
         });
         (status, axum::Json(body)).into_response()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use axum::response::IntoResponse;
+    use orch_application::shared::ports::PortError;
+
+    use super::ApiError;
+
+    fn status_for(err: PortError) -> axum::http::StatusCode {
+        ApiError(err).into_response().status()
+    }
+
+    #[test]
+    fn maps_not_found_to_404() {
+        assert_eq!(
+            status_for(PortError::NotFound("skill not found".into())),
+            axum::http::StatusCode::NOT_FOUND
+        );
+    }
+
+    #[test]
+    fn maps_validation_to_400() {
+        assert_eq!(
+            status_for(PortError::Validation("bad slug".into())),
+            axum::http::StatusCode::BAD_REQUEST
+        );
     }
 }

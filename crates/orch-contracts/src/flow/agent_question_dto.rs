@@ -31,8 +31,10 @@ pub struct AgentQuestionDto {
     /// `status` field.
     pub status: String,
     /// `created_at_unix_ms` field.
+    #[specta(type = f64)]
     pub created_at_unix_ms: i64,
     /// `updated_at_unix_ms` field.
+    #[specta(type = f64)]
     pub updated_at_unix_ms: i64,
 }
 

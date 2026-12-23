@@ -1,0 +1,70 @@
+//! [`RecordSessionMetricHandler`].
+
+use orch_domain::{
+    CardId, MetricGateVerdict, ProjectId, SessionMetricDraft, SessionMetricId, SessionMetricRecord,
+};
+
+use super::output::RecordSessionMetricOutput;
+use super::query::RecordSessionMetricQuery;
+use crate::project::ports::ProjectRepository;
+use crate::quality::ports::SessionMetricRepository;
+use crate::shared::ports::{Clock, PortError};
+use crate::shared::unique_entity_id::session_metric_id;
+
+/// Appends a session economics metric.
+pub struct RecordSessionMetricHandler<'a> {
+    projects: &'a dyn ProjectRepository,
+    repo: &'a dyn SessionMetricRepository,
+    clock: &'a dyn Clock,
+}
+
+impl<'a> RecordSessionMetricHandler<'a> {
+    /// Creates the handler.
+    pub const fn new(
+        projects: &'a dyn ProjectRepository,
+        repo: &'a dyn SessionMetricRepository,
+        clock: &'a dyn Clock,
+    ) -> Self {
+        Self { projects, repo, clock }
+    }
+
+    /// Validates and appends a metric row.
+    pub async fn handle(
+        &self,
+        query: RecordSessionMetricQuery,
+    ) -> Result<RecordSessionMetricOutput, PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        if self.projects.find_by_id(&project_id).await?.is_none() {
+            return Err(PortError::NotFound("project not found".into()));
+        }
+        let card_id = match query.card_id {
+            None => None,
+            Some(raw) if raw.trim().is_empty() => None,
+            Some(raw) => Some(CardId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?),
+        };
+        let gate_verdict = MetricGateVerdict::from_str_token(&query.gate_verdict)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let millis = self.clock.unix_millis();
+        let recorded_at_unix_ms = i64::try_from(millis)
+            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let id = SessionMetricId::new(session_metric_id(recorded_at_unix_ms))
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let draft = SessionMetricDraft {
+            id,
+            card_id,
+            agent_kind_slug: query.agent_kind_slug,
+            input_tokens: query.input_tokens,
+            output_tokens: query.output_tokens,
+            cache_read_tokens: query.cache_read_tokens,
+            cost_usd: query.cost_usd,
+            gate_verdict,
+            duration_ms: query.duration_ms,
+            recorded_at_unix_ms,
+        };
+        let item = SessionMetricRecord::from_draft(draft)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        self.repo.append(&project_id, &item).await?;
+        Ok(RecordSessionMetricOutput { item })
+    }
+}

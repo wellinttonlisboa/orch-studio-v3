@@ -1,0 +1,198 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useGateways } from "@/app/composition";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
+import type { Skill } from "@/domain/skills/skill";
+import { Button } from "@/presentation/components/ui/button";
+import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
+import { PanelHeader } from "@/presentation/components/ui/panel-header";
+import { Textarea } from "@/presentation/components/ui/textarea";
+import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
+
+const emptySkill = (): Skill => ({
+  slug: "",
+  name: "",
+  description: "",
+  bodyMarkdown: "",
+  tags: [],
+  updatedAtUnixMs: 0,
+});
+
+export function SkillsFeature() {
+  const { t } = useTranslation();
+  const { skills } = useGateways();
+  const { activeProjectId } = useActiveProject();
+  const queryClient = useQueryClient();
+  const [filter, setFilter] = useState("");
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
+  const [editor, setEditor] = useState<Skill>(emptySkill);
+
+  const listQuery = useQuery({
+    queryKey: ["skills", activeProjectId, skills.kind],
+    queryFn: () => skills.listSkills(activeProjectId ?? ""),
+    enabled: Boolean(activeProjectId),
+  });
+
+  const filtered = useMemo(() => {
+    const items = listQuery.data ?? [];
+    const q = filter.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(
+      (s) =>
+        s.slug.includes(q) ||
+        s.name.toLowerCase().includes(q) ||
+        s.description.toLowerCase().includes(q),
+    );
+  }, [filter, listQuery.data]);
+
+  const saveMutation = useMutation({
+    mutationFn: (skill: Skill) => skills.saveSkill(activeProjectId ?? "", skill),
+    onSuccess: (saved) => {
+      setSelectedSlug(saved.slug);
+      setEditor(saved);
+      void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: (slug: string) => skills.deleteSkill(activeProjectId ?? "", slug),
+    onSuccess: () => {
+      setSelectedSlug(null);
+      setEditor(emptySkill());
+      void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
+    },
+  });
+
+  const openSkill = (skill: Skill) => {
+    setSelectedSlug(skill.slug);
+    setEditor(skill);
+  };
+
+  const tagsFieldValue = editor.tags.join(", ");
+
+  const setTagsFromField = (raw: string) => {
+    const tags = raw
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
+    setEditor({ ...editor, tags });
+  };
+
+  return (
+    <section className="mx-auto max-w-6xl space-y-6">
+      <PanelHeader title={t("skills.section.title")} description={t("skills.section.subtitle")} />
+      {!activeProjectId ? <ProjectRequiredState messageKey="skills.empty.project" /> : null}
+      {activeProjectId ? (
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
+          <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-2 p-4">
+            <Input
+              value={filter}
+              onChange={(e) => setFilter(e.target.value)}
+              placeholder={t("skills.search.placeholder")}
+              aria-label={t("skills.search.label")}
+            />
+            <Button
+              variant="outline"
+              size="sm"
+              animatedIcon="check"
+              onClick={() => {
+                setSelectedSlug(null);
+                setEditor(emptySkill());
+              }}
+            >
+              {t("skills.new")}
+            </Button>
+            <ul className="space-y-2">
+              {filtered.map((skill) => (
+                <li key={skill.slug}>
+                  <button
+                    type="button"
+                    className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-accent-muted"
+                    onClick={() => openSkill(skill)}
+                  >
+                    <span className="font-medium text-text-primary">{skill.name}</span>
+                    <span className="block text-xs text-text-secondary">{skill.slug}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-2 p-4">
+            <Input
+              value={editor.slug}
+              onChange={(e) => setEditor({ ...editor, slug: e.target.value })}
+              placeholder={t("skills.editor.slug.placeholder")}
+              aria-label={t("skills.editor.slug.label")}
+              disabled={Boolean(selectedSlug)}
+            />
+            <Input
+              value={editor.name}
+              onChange={(e) => setEditor({ ...editor, name: e.target.value })}
+              placeholder={t("skills.editor.name.placeholder")}
+              aria-label={t("skills.editor.name.label")}
+            />
+            <Input
+              value={editor.description}
+              onChange={(e) => setEditor({ ...editor, description: e.target.value })}
+              placeholder={t("skills.editor.description.placeholder")}
+              aria-label={t("skills.editor.description.label")}
+            />
+            <div className="space-y-2">
+              <Label htmlFor="skill-tags">{t("skills.editor.tags.label")}</Label>
+              <Input
+                id="skill-tags"
+                value={tagsFieldValue}
+                onChange={(e) => setTagsFromField(e.target.value)}
+                placeholder={t("skills.editor.tags.placeholder")}
+                aria-label={t("skills.editor.tags.label")}
+              />
+            </div>
+            <Textarea
+              value={editor.bodyMarkdown}
+              onChange={(e) => setEditor({ ...editor, bodyMarkdown: e.target.value })}
+              className="min-h-48 font-mono text-xs"
+              placeholder={t("skills.editor.body.placeholder")}
+              aria-label={t("skills.editor.body.label")}
+            />
+            <div className="flex gap-2">
+              <Button
+                animatedIcon="check"
+                onClick={() => saveMutation.mutate(editor)}
+                disabled={saveMutation.isPending || !editor.slug.trim() || !editor.name.trim()}
+              >
+                {t("skills.save")}
+              </Button>
+              {selectedSlug ? (
+                <Button
+                  variant="outline"
+                  animatedIcon="refresh"
+                  onClick={() => deleteMutation.mutate(selectedSlug)}
+                  disabled={deleteMutation.isPending}
+                >
+                  {t("skills.delete")}
+                </Button>
+              ) : null}
+            </div>
+            {saveMutation.isError && saveMutation.error instanceof Error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {saveMutation.error.message}
+              </p>
+            ) : null}
+            {deleteMutation.isError && deleteMutation.error instanceof Error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {deleteMutation.error.message}
+              </p>
+            ) : null}
+            {editor.bodyMarkdown ? (
+              <article className="prose prose-sm dark:prose-invert max-w-none rounded-md border border-border-hairline p-3">
+                <pre className="whitespace-pre-wrap text-xs">{editor.bodyMarkdown}</pre>
+              </article>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+    </section>
+  );
+}
