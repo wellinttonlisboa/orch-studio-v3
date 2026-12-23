@@ -6,19 +6,23 @@ use orch_application::agent::ports::AgentRegistry;
 use orch_application::board::ports::BoardRepository;
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
+use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
 use orch_application::shared::ports::{Clock, PortError};
+use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
 use orch_infrastructure::agent::BuiltinAgentRegistry;
 use orch_infrastructure::board::FileBoardRepository;
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::git::CliGitRepository;
+use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
+use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::PortablePtyRunner;
 
@@ -34,16 +38,28 @@ pub struct OrchRuntime {
     git: Arc<dyn GitRepository>,
     pty: Arc<dyn PtyRunner>,
     clock: Arc<dyn Clock>,
+    sprints: Arc<dyn SprintRepository>,
+    adrs: Arc<dyn AdrRepository>,
+    rules: Arc<dyn ProjectRuleRepository>,
+    memories: Arc<dyn MemoryRepository>,
 }
 
 impl OrchRuntime {
     /// Production bootstrap.
     pub async fn bootstrap() -> Result<Self, PortError> {
         let file_repo = FileProjectRepository::default_config();
-        ensure_config_dir(file_repo.config_dir()).await?;
+        let config_dir = file_repo.config_dir().to_path_buf();
+        ensure_config_dir(&config_dir).await?;
         let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
         let boards: Arc<dyn BoardRepository> =
             Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
+        let sprints: Arc<dyn SprintRepository> =
+            Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir));
+        let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
+        let rules: Arc<dyn ProjectRuleRepository> =
+            Arc::new(FileRuleRepository::new(Arc::clone(&projects)));
+        let memories: Arc<dyn MemoryRepository> =
+            Arc::new(FileMemoryRepository::new(Arc::clone(&projects)));
         Ok(Self {
             agents: Arc::new(BuiltinAgentRegistry::new()),
             projects,
@@ -55,6 +71,10 @@ impl OrchRuntime {
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             clock: Arc::new(SystemClock),
+            sprints,
+            adrs,
+            rules,
+            memories,
         })
     }
 
@@ -122,5 +142,29 @@ impl OrchRuntime {
     #[must_use]
     pub fn clock(&self) -> &dyn Clock {
         self.clock.as_ref()
+    }
+
+    /// Sprint repository port.
+    #[must_use]
+    pub fn sprints(&self) -> &dyn SprintRepository {
+        self.sprints.as_ref()
+    }
+
+    /// ADR repository port.
+    #[must_use]
+    pub fn adrs(&self) -> &dyn AdrRepository {
+        self.adrs.as_ref()
+    }
+
+    /// Project rule repository port.
+    #[must_use]
+    pub fn rules(&self) -> &dyn ProjectRuleRepository {
+        self.rules.as_ref()
+    }
+
+    /// Project memory repository port.
+    #[must_use]
+    pub fn memories(&self) -> &dyn MemoryRepository {
+        self.memories.as_ref()
     }
 }

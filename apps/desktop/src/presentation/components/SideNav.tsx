@@ -16,6 +16,8 @@ const links: {
     | "nav.agents"
     | "nav.projects"
     | "nav.board"
+    | "nav.sprints"
+    | "nav.knowledge"
     | "nav.git"
     | "nav.terminal";
   icon: AnimatedIconName;
@@ -25,6 +27,8 @@ const links: {
   { to: "/agents", key: "nav.agents", icon: "search" },
   { to: "/projects", key: "nav.projects", icon: "folder" },
   { to: "/board", key: "nav.board", icon: "check" },
+  { to: "/sprints", key: "nav.sprints", icon: "refresh" },
+  { to: "/knowledge", key: "nav.knowledge", icon: "settings" },
   { to: "/git", key: "nav.git", icon: "git-branch" },
   { to: "/terminal", key: "nav.terminal", icon: "terminal" },
 ];

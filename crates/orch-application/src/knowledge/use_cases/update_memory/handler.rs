@@ -1,0 +1,30 @@
+use super::query::UpdateMemoryQuery;
+use crate::knowledge::ports::MemoryRepository;
+use crate::shared::ports::{Clock, PortError};
+use orch_domain::{MemoryId, ProjectId};
+
+pub struct UpdateMemoryHandler<'a> {
+    repo: &'a dyn MemoryRepository,
+    clock: &'a dyn Clock,
+}
+impl<'a> UpdateMemoryHandler<'a> {
+    pub const fn new(repo: &'a dyn MemoryRepository, clock: &'a dyn Clock) -> Self {
+        Self { repo, clock }
+    }
+    pub async fn handle(&self, query: UpdateMemoryQuery) -> Result<(), PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id =
+            MemoryId::new(query.memory_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let mut item = self
+            .repo
+            .find_by_id(&project_id, &id)
+            .await?
+            .ok_or_else(|| PortError::Validation("memory not found".into()))?;
+        let now = crate::shared::ports::domain_unix_ms(self.clock)?;
+        item.update(query.title, query.content, query.tags, query.source, query.kind, now)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+
+        self.repo.save(&project_id, &item).await
+    }
+}

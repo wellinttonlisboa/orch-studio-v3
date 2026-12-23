@@ -3,7 +3,10 @@
 mod commands;
 
 use clap::Parser;
-use commands::{AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands};
+use commands::{
+    AgentsCommands, BoardCommands, Cli, Commands, GitCommands, KnowledgeCommands, ProjectsCommands,
+    SprintCommands,
+};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use tracing_subscriber::EnvFilter;
 
@@ -68,6 +71,14 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                     commands::git_commit::run(&rt, project_id, message).await;
                 }
             }
+        }
+        Some(Commands::Sprint { command }) => {
+            let rt = commands::runtime().await;
+            commands::sprint_commands::run(&rt, command).await;
+        }
+        Some(Commands::Knowledge { command }) => {
+            let rt = commands::runtime().await;
+            commands::knowledge_commands::run(&rt, command).await;
         }
         Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
     }

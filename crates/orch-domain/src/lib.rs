@@ -8,7 +8,9 @@ pub mod agent;
 pub mod board;
 pub mod doctor;
 pub mod git;
+pub mod knowledge;
 pub mod project;
+pub mod sprints;
 pub mod terminal;
 
 pub use agent::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
@@ -17,8 +19,15 @@ pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
 };
 pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
+pub use knowledge::{
+    Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
+    RuleSeverity,
+};
 pub use project::{
     DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
     ProjectInitResult, ProjectPath,
+};
+pub use sprints::{
+    Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };
 pub use terminal::{TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState};

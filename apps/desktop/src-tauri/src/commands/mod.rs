@@ -7,8 +7,10 @@ pub mod board;
 pub mod doctor;
 pub mod git;
 pub mod health;
+pub mod knowledge;
 pub mod project_init;
 pub mod projects;
+pub mod sprints;
 pub mod terminal;
 
 pub use error::CommandError;
