@@ -1,5 +1,5 @@
 use axum::extract::{Path, State};
-use axum::routing::{get, post, put};
+use axum::routing::{get, post};
 use axum::{Json, Router};
 use orch_application::sprints::use_cases::{
     ComputeSprintReportHandler, ComputeSprintReportQuery, CreateSprintHandler, CreateSprintQuery,

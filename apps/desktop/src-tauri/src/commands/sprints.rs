@@ -65,6 +65,7 @@ pub async fn get_project_sprint(
 }
 
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 pub async fn update_project_sprint(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,

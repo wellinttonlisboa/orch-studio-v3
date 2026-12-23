@@ -1,5 +1,5 @@
 use axum::extract::{Path, Query, State};
-use axum::routing::{get, post, put};
+use axum::routing::get;
 use axum::{Json, Router};
 use orch_application::knowledge::use_cases::{
     CreateAdrHandler, CreateAdrQuery, CreateMemoryHandler, CreateMemoryQuery, CreateRuleHandler,

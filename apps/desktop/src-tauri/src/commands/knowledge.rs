@@ -2,11 +2,9 @@
 
 use orch_application::knowledge::use_cases::{
     CreateAdrHandler, CreateAdrQuery, CreateMemoryHandler, CreateMemoryQuery, CreateRuleHandler,
-    CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteMemoryQuery,
-    DeleteRuleHandler, DeleteRuleQuery, GetAdrHandler, GetAdrQuery, GetMemoryHandler,
-    GetMemoryQuery, GetRuleHandler, GetRuleQuery, ListAdrsHandler, ListAdrsQuery,
-    ListMemoriesHandler, ListMemoriesQuery, ListRulesHandler, ListRulesQuery, UpdateAdrHandler,
-    UpdateAdrQuery, UpdateMemoryHandler, UpdateMemoryQuery, UpdateRuleHandler, UpdateRuleQuery,
+    CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, GetAdrHandler, GetAdrQuery, ListAdrsHandler,
+    ListAdrsQuery, ListMemoriesHandler, ListMemoriesQuery, ListRulesHandler, ListRulesQuery,
+    UpdateAdrHandler, UpdateAdrQuery,
 };
 use orch_contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
 
