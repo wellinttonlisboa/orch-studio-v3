@@ -17,6 +17,9 @@ import { Route as GitRouteImport } from './presentation/routes/git'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as McpRouteImport } from './presentation/routes/mcp'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
+import { Route as QualityRouteImport } from './presentation/routes/quality'
+import { Route as SettingsRouteImport } from './presentation/routes/settings'
+import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as TerminalRouteImport } from './presentation/routes/terminal'
 
@@ -60,6 +63,21 @@ const ProjectsRoute = ProjectsRouteImport.update({
   path: '/projects',
   getParentRoute: () => rootRouteImport,
 } as any)
+const QualityRoute = QualityRouteImport.update({
+  id: '/quality',
+  path: '/quality',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SkillsRoute = SkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SprintsRoute = SprintsRouteImport.update({
   id: '/sprints',
   path: '/sprints',
@@ -80,6 +98,9 @@ export interface FileRoutesByFullPath {
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
+  '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
@@ -92,6 +113,9 @@ export interface FileRoutesByTo {
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
+  '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
@@ -105,6 +129,9 @@ export interface FileRoutesById {
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
+  '/quality': typeof QualityRoute
+  '/settings': typeof SettingsRoute
+  '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
@@ -119,6 +146,9 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/mcp'
     | '/projects'
+    | '/quality'
+    | '/settings'
+    | '/skills'
     | '/sprints'
     | '/terminal'
   fileRoutesByTo: FileRoutesByTo
@@ -131,6 +161,9 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/mcp'
     | '/projects'
+    | '/quality'
+    | '/settings'
+    | '/skills'
     | '/sprints'
     | '/terminal'
   id:
@@ -143,6 +176,9 @@ export interface FileRouteTypes {
     | '/knowledge'
     | '/mcp'
     | '/projects'
+    | '/quality'
+    | '/settings'
+    | '/skills'
     | '/sprints'
     | '/terminal'
   fileRoutesById: FileRoutesById
@@ -156,6 +192,9 @@ export interface RootRouteChildren {
   KnowledgeRoute: typeof KnowledgeRoute
   McpRoute: typeof McpRoute
   ProjectsRoute: typeof ProjectsRoute
+  QualityRoute: typeof QualityRoute
+  SettingsRoute: typeof SettingsRoute
+  SkillsRoute: typeof SkillsRoute
   SprintsRoute: typeof SprintsRoute
   TerminalRoute: typeof TerminalRoute
 }
@@ -218,6 +257,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProjectsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/quality': {
+      id: '/quality'
+      path: '/quality'
+      fullPath: '/quality'
+      preLoaderRoute: typeof QualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/skills': {
+      id: '/skills'
+      path: '/skills'
+      fullPath: '/skills'
+      preLoaderRoute: typeof SkillsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sprints': {
       id: '/sprints'
       path: '/sprints'
@@ -244,6 +304,9 @@ const rootRouteChildren: RootRouteChildren = {
   KnowledgeRoute: KnowledgeRoute,
   McpRoute: McpRoute,
   ProjectsRoute: ProjectsRoute,
+  QualityRoute: QualityRoute,
+  SettingsRoute: SettingsRoute,
+  SkillsRoute: SkillsRoute,
   SprintsRoute: SprintsRoute,
   TerminalRoute: TerminalRoute,
 }

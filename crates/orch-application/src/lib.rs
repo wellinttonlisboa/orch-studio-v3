@@ -14,8 +14,11 @@ pub mod git;
 pub mod knowledge;
 pub mod mcp;
 pub mod project;
+pub mod quality;
 pub mod rag;
+pub mod settings;
 pub mod shared;
+pub mod skills;
 pub mod sprints;
 pub mod system;
 #[allow(missing_docs)]

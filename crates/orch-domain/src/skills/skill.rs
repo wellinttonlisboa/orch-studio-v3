@@ -1,0 +1,88 @@
+//! [`Skill`] project skill document.
+
+use super::error::SkillError;
+use super::skill_slug::SkillSlug;
+
+/// Markdown skill stored under `.orch-v3/skills/<slug>/SKILL.md`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Skill {
+    slug: SkillSlug,
+    name: String,
+    description: String,
+    body_markdown: String,
+    tags: Vec<String>,
+    updated_at_unix_ms: i64,
+}
+
+impl Skill {
+    /// Creates a new or updated skill.
+    pub fn new(
+        slug: SkillSlug,
+        name: impl Into<String>,
+        description: impl Into<String>,
+        body_markdown: impl Into<String>,
+        tags: Vec<String>,
+        updated_at_unix_ms: i64,
+    ) -> Result<Self, SkillError> {
+        let name = name.into();
+        if name.trim().is_empty() {
+            return Err(SkillError::InvalidName(name));
+        }
+        Ok(Self {
+            slug,
+            name,
+            description: description.into(),
+            body_markdown: body_markdown.into(),
+            tags,
+            updated_at_unix_ms,
+        })
+    }
+
+    /// Restores a persisted skill.
+    pub fn restore(
+        slug: SkillSlug,
+        name: String,
+        description: String,
+        body_markdown: String,
+        tags: Vec<String>,
+        updated_at_unix_ms: i64,
+    ) -> Result<Self, SkillError> {
+        Self::new(slug, name, description, body_markdown, tags, updated_at_unix_ms)
+    }
+
+    #[must_use]
+    /// Returns `slug`.
+    pub fn slug(&self) -> &SkillSlug {
+        &self.slug
+    }
+
+    #[must_use]
+    /// Returns `name`.
+    pub fn name(&self) -> &str {
+        &self.name
+    }
+
+    #[must_use]
+    /// Returns `description`.
+    pub fn description(&self) -> &str {
+        &self.description
+    }
+
+    #[must_use]
+    /// Returns `body_markdown`.
+    pub fn body_markdown(&self) -> &str {
+        &self.body_markdown
+    }
+
+    #[must_use]
+    /// Returns `tags`.
+    pub fn tags(&self) -> &[String] {
+        &self.tags
+    }
+
+    #[must_use]
+    /// Returns `updated_at_unix_ms`.
+    pub const fn updated_at_unix_ms(&self) -> i64 {
+        self.updated_at_unix_ms
+    }
+}

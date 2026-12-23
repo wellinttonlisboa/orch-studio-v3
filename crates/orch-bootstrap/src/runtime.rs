@@ -14,8 +14,11 @@ use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpSe
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
+use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
+use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefaultsRepository};
 use orch_application::shared::ports::{Clock, PortError};
+use orch_application::skills::ports::SkillRepository;
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
 use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
@@ -36,7 +39,12 @@ use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
+use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
+use orch_infrastructure::settings::{
+    FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
+};
+use orch_infrastructure::skills::FileSkillRepository;
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::PortablePtyRunner;
@@ -71,6 +79,10 @@ pub struct OrchRuntime {
     agent_questions: Arc<dyn AgentQuestionRepository>,
     worktrees: Arc<dyn WorktreeMetadataRepository>,
     worktree_git: Arc<dyn CardWorktreeGit>,
+    app_settings: Arc<dyn AppSettingsRepository>,
+    project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository>,
+    skills: Arc<dyn SkillRepository>,
+    session_metrics: Arc<dyn SessionMetricRepository>,
 }
 
 impl OrchRuntime {
@@ -131,6 +143,14 @@ impl OrchRuntime {
         let worktrees: Arc<dyn WorktreeMetadataRepository> =
             Arc::new(FileWorktreeMetadataRepository::new(Arc::clone(&projects)));
         let worktree_git: Arc<dyn CardWorktreeGit> = Arc::new(CliCardWorktreeGit);
+        let app_settings: Arc<dyn AppSettingsRepository> =
+            Arc::new(FileAppSettingsRepository::new(config_dir.clone()));
+        let project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository> =
+            Arc::new(FileProjectAgentDefaultsRepository::new(Arc::clone(&projects)));
+        let skills: Arc<dyn SkillRepository> =
+            Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
+        let session_metrics: Arc<dyn SessionMetricRepository> =
+            Arc::new(FileSessionMetricRepository::new(Arc::clone(&projects)));
         Ok(Self {
             agents,
             agent_store,
@@ -158,6 +178,10 @@ impl OrchRuntime {
             agent_questions,
             worktrees,
             worktree_git,
+            app_settings,
+            project_agent_defaults,
+            skills,
+            session_metrics,
         })
     }
 
@@ -321,6 +345,30 @@ impl OrchRuntime {
     #[must_use]
     pub fn worktree_git(&self) -> &dyn CardWorktreeGit {
         self.worktree_git.as_ref()
+    }
+
+    /// App settings repository.
+    #[must_use]
+    pub fn app_settings(&self) -> &dyn AppSettingsRepository {
+        self.app_settings.as_ref()
+    }
+
+    /// Per-project agent defaults repository.
+    #[must_use]
+    pub fn project_agent_defaults(&self) -> &dyn ProjectAgentDefaultsRepository {
+        self.project_agent_defaults.as_ref()
+    }
+
+    /// Project skills repository.
+    #[must_use]
+    pub fn skills(&self) -> &dyn SkillRepository {
+        self.skills.as_ref()
+    }
+
+    /// Session metrics repository.
+    #[must_use]
+    pub fn session_metrics(&self) -> &dyn SessionMetricRepository {
+        self.session_metrics.as_ref()
     }
 
     /// Gate evaluation handler wired with flow dependencies.

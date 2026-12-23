@@ -7,7 +7,10 @@ import type { GitGateway } from "@/application/ports/gitGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
+import type { QualityGateway } from "@/application/ports/qualityGateway";
 import type { RagGateway } from "@/application/ports/ragGateway";
+import type { SettingsGateway } from "@/application/ports/settingsGateway";
+import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
@@ -19,7 +22,10 @@ import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
+import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpRagGateway } from "@/infrastructure/transport/http/ragGateway";
+import { createHttpSettingsGateway } from "@/infrastructure/transport/http/settingsGateway";
+import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsGateway";
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
@@ -31,7 +37,10 @@ import { createTauriGitGateway } from "@/infrastructure/transport/tauri/gitGatew
 import { createTauriKnowledgeGateway } from "@/infrastructure/transport/tauri/knowledgeGateway";
 import { createTauriMcpGateway } from "@/infrastructure/transport/tauri/mcpGateway";
 import { createTauriProjectGateway } from "@/infrastructure/transport/tauri/projectGateway";
+import { createTauriQualityGateway } from "@/infrastructure/transport/tauri/qualityGateway";
 import { createTauriRagGateway } from "@/infrastructure/transport/tauri/ragGateway";
+import { createTauriSettingsGateway } from "@/infrastructure/transport/tauri/settingsGateway";
+import { createTauriSkillsGateway } from "@/infrastructure/transport/tauri/skillsGateway";
 import { createTauriSprintGateway } from "@/infrastructure/transport/tauri/sprintGateway";
 import { createTauriSystemGateway } from "@/infrastructure/transport/tauri/systemGateway";
 import { createTauriTerminalGateway } from "@/infrastructure/transport/tauri/terminalGateway";
@@ -49,6 +58,9 @@ export type Gateways = {
   rag: RagGateway;
   mcp: McpGateway;
   flow: FlowGateway;
+  settings: SettingsGateway;
+  skills: SkillsGateway;
+  quality: QualityGateway;
 };
 
 /** True when running inside the Tauri webview. */
@@ -79,6 +91,9 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
       rag: createTauriRagGateway(kind),
       mcp: createTauriMcpGateway(kind),
       flow: createTauriFlowGateway(kind),
+      settings: createTauriSettingsGateway(kind),
+      skills: createTauriSkillsGateway(kind),
+      quality: createTauriQualityGateway(kind),
     };
   }
   return {
@@ -94,6 +109,9 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
     rag: createHttpRagGateway(kind),
     mcp: createHttpMcpGateway(kind),
     flow: createHttpFlowGateway(kind),
+    settings: createHttpSettingsGateway(kind),
+    skills: createHttpSkillsGateway(kind),
+    quality: createHttpQualityGateway(kind),
   };
 }
 
