@@ -107,8 +107,9 @@ pub struct OrchRuntime {
 impl OrchRuntime {
     /// Production bootstrap.
     pub async fn bootstrap() -> Result<Self, PortError> {
-        Self::bootstrap_with_config_dir(
+        Self::bootstrap_internal(
             FileProjectRepository::default_config().config_dir().to_path_buf(),
+            false,
         )
         .await
     }
@@ -116,6 +117,13 @@ impl OrchRuntime {
     /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
+        Self::bootstrap_internal(config_dir, true).await
+    }
+
+    async fn bootstrap_internal(
+        config_dir: PathBuf,
+        colocate_device_store: bool,
+    ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
         let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
@@ -180,7 +188,11 @@ impl OrchRuntime {
             Arc::clone(&rules),
             Arc::clone(&session_metrics),
         ));
-        let device_registry: Arc<dyn DeviceRegistry> = Arc::new(FileDeviceRegistry::new());
+        let device_registry: Arc<dyn DeviceRegistry> = Arc::new(if colocate_device_store {
+            FileDeviceRegistry::with_path(config_dir.join("devices.json"))
+        } else {
+            FileDeviceRegistry::new()
+        });
         let device_entropy: Arc<dyn DeviceEntropy> = Arc::new(SecureDeviceEntropy);
         let bearer_token_hasher: Arc<dyn BearerTokenHasher> = Arc::new(Sha256BearerTokenHasher);
         let push_subscriptions: Arc<dyn PushSubscriptionRepository> =

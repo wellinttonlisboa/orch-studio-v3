@@ -23,7 +23,7 @@ impl FileDeviceRegistry {
         Self { path: devices_file_path() }
     }
 
-    #[cfg(test)]
+    /// Registry at an explicit file path (isolated integration tests or custom layouts).
     #[must_use]
     pub fn with_path(path: PathBuf) -> Self {
         Self { path }
