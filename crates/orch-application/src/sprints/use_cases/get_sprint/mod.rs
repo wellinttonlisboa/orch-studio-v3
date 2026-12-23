@@ -1,3 +1,5 @@
+//! Get sprint use case.
+
 mod handler;
 mod output;
 mod query;

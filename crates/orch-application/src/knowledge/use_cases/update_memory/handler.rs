@@ -1,16 +1,21 @@
+//! [`UpdateMemoryHandler`].
+
 use super::query::UpdateMemoryQuery;
 use crate::knowledge::ports::MemoryRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{MemoryId, ProjectId};
 
+/// Updates a memory.
 pub struct UpdateMemoryHandler<'a> {
     repo: &'a dyn MemoryRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> UpdateMemoryHandler<'a> {
+    /// Creates the handler.
     pub const fn new(repo: &'a dyn MemoryRepository, clock: &'a dyn Clock) -> Self {
         Self { repo, clock }
     }
+    /// Applies memory field changes.
     pub async fn handle(&self, query: UpdateMemoryQuery) -> Result<(), PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

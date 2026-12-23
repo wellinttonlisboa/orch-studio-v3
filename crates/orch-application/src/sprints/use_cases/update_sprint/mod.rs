@@ -1,3 +1,5 @@
+//! Update sprint use case.
+
 mod handler;
 mod query;
 

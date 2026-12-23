@@ -7,17 +7,20 @@ use crate::shared::ports::{Clock, PortError};
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Unlinks a board card from a sprint.
 pub struct UnlinkSprintCardHandler<'a> {
     sprints: &'a dyn SprintRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> UnlinkSprintCardHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(sprints: &'a dyn SprintRepository, clock: &'a dyn Clock) -> Self {
         Self { sprints, clock }
     }
 
+    /// Removes the card link and persists the sprint.
     pub async fn handle(&self, query: UnlinkSprintCardQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
         let sprint_id =

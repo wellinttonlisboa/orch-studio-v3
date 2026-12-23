@@ -1,16 +1,21 @@
+//! [`GetMemoryHandler`].
+
 use super::output::GetMemoryOutput;
 use super::query::GetMemoryQuery;
 use crate::knowledge::ports::MemoryRepository;
 use crate::shared::ports::PortError;
 use orch_domain::{MemoryId, ProjectId};
 
+/// Loads one memory.
 pub struct GetMemoryHandler<'a> {
     repo: &'a dyn MemoryRepository,
 }
 impl<'a> GetMemoryHandler<'a> {
+    /// Creates the handler.
     pub const fn new(repo: &'a dyn MemoryRepository) -> Self {
         Self { repo }
     }
+    /// Returns the memory aggregate by id.
     pub async fn handle(&self, query: GetMemoryQuery) -> Result<GetMemoryOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

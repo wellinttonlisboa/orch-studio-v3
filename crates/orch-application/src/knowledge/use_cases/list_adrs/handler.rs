@@ -1,3 +1,5 @@
+//! [`ListAdrsHandler`].
+
 use super::output::ListAdrsOutput;
 use super::query::ListAdrsQuery;
 use crate::knowledge::ports::AdrRepository;
@@ -5,15 +7,18 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use orch_domain::ProjectId;
 
+/// Lists ADRs for a project.
 pub struct ListAdrsHandler<'a> {
     projects: &'a dyn ProjectRepository,
     repo: &'a dyn AdrRepository,
 }
 
 impl<'a> ListAdrsHandler<'a> {
+    /// Creates the handler.
     pub const fn new(projects: &'a dyn ProjectRepository, repo: &'a dyn AdrRepository) -> Self {
         Self { projects, repo }
     }
+    /// Returns all ADRs after validating the project.
     pub async fn handle(&self, query: ListAdrsQuery) -> Result<ListAdrsOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

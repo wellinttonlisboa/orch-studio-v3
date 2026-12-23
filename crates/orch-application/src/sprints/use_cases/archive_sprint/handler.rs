@@ -7,17 +7,20 @@ use crate::shared::ports::{Clock, PortError};
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Archives a sprint.
 pub struct ArchiveSprintHandler<'a> {
     sprints: &'a dyn SprintRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> ArchiveSprintHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(sprints: &'a dyn SprintRepository, clock: &'a dyn Clock) -> Self {
         Self { sprints, clock }
     }
 
+    /// Sets sprint status to archived.
     pub async fn handle(&self, query: ArchiveSprintQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
         let sprint_id =

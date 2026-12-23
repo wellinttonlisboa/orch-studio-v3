@@ -7,17 +7,20 @@ use crate::shared::ports::{Clock, PortError};
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Updates sprint fields.
 pub struct UpdateSprintHandler<'a> {
     sprints: &'a dyn SprintRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> UpdateSprintHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(sprints: &'a dyn SprintRepository, clock: &'a dyn Clock) -> Self {
         Self { sprints, clock }
     }
 
+    /// Applies detail and optional status changes.
     pub async fn handle(&self, query: UpdateSprintQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
         let sprint_id =

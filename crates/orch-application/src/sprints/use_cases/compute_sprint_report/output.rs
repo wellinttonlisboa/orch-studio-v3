@@ -1,4 +1,4 @@
-//! Outbound result for sprint report computation.
+//! Response payload.
 
 use orch_domain::SprintReport;
 

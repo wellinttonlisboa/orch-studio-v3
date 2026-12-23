@@ -1,4 +1,4 @@
-//! Inbound query for sprint report computation.
+//! Query input.
 
 /// Locates a sprint and scopes board lookups for linked cards.
 pub struct ComputeSprintReportQuery {

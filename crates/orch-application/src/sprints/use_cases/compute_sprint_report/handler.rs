@@ -19,6 +19,7 @@ pub struct ComputeSprintReportHandler<'a> {
 
 impl<'a> ComputeSprintReportHandler<'a> {
     /// Creates the handler with board and sprint repositories.
+    /// Creates the handler.
     #[must_use]
     pub const fn new(boards: &'a dyn BoardRepository, sprints: &'a dyn SprintRepository) -> Self {
         Self { boards, sprints }

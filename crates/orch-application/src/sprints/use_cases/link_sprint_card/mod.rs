@@ -1,3 +1,5 @@
+//! Link board card to sprint use case.
+
 mod handler;
 mod query;
 

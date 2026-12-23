@@ -1,3 +1,5 @@
+//! [`ListMemoriesHandler`].
+
 use orch_domain::ProjectId;
 
 use super::output::ListMemoriesOutput;
@@ -6,16 +8,19 @@ use crate::knowledge::ports::MemoryRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
+/// Lists memories for a project.
 pub struct ListMemoriesHandler<'a> {
     projects: &'a dyn ProjectRepository,
     repo: &'a dyn MemoryRepository,
 }
 
 impl<'a> ListMemoriesHandler<'a> {
+    /// Creates the handler.
     pub const fn new(projects: &'a dyn ProjectRepository, repo: &'a dyn MemoryRepository) -> Self {
         Self { projects, repo }
     }
 
+    /// Returns memories, optionally filtered by tag.
     pub async fn handle(&self, query: ListMemoriesQuery) -> Result<ListMemoriesOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

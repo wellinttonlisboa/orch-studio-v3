@@ -1,3 +1,5 @@
+//! [`CreateMemoryHandler`].
+
 use super::output::CreateMemoryOutput;
 use super::query::CreateMemoryQuery;
 use crate::knowledge::ports::MemoryRepository;
@@ -5,12 +7,14 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{MemoryId, ProjectId, ProjectMemory};
 
+/// Creates a project memory.
 pub struct CreateMemoryHandler<'a> {
     projects: &'a dyn ProjectRepository,
     repo: &'a dyn MemoryRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> CreateMemoryHandler<'a> {
+    /// Creates the handler.
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         repo: &'a dyn MemoryRepository,
@@ -18,6 +22,7 @@ impl<'a> CreateMemoryHandler<'a> {
     ) -> Self {
         Self { projects, repo, clock }
     }
+    /// Persists a new memory entry.
     pub async fn handle(&self, query: CreateMemoryQuery) -> Result<CreateMemoryOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

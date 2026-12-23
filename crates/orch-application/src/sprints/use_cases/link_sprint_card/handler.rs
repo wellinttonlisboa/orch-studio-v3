@@ -9,6 +9,7 @@ use crate::shared::ports::{Clock, PortError};
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Links a board card to a sprint.
 pub struct LinkSprintCardHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
@@ -17,6 +18,7 @@ pub struct LinkSprintCardHandler<'a> {
 }
 
 impl<'a> LinkSprintCardHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -27,6 +29,7 @@ impl<'a> LinkSprintCardHandler<'a> {
         Self { projects, boards, sprints, clock }
     }
 
+    /// Validates project, board card, and sprint before linking.
     pub async fn handle(&self, query: LinkSprintCardQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
         let sprint_id =

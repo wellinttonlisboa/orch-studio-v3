@@ -1,16 +1,21 @@
+//! [`GetRuleHandler`].
+
 use super::output::GetRuleOutput;
 use super::query::GetRuleQuery;
 use crate::knowledge::ports::ProjectRuleRepository;
 use crate::shared::ports::PortError;
 use orch_domain::{ProjectId, RuleId};
 
+/// Loads one rule.
 pub struct GetRuleHandler<'a> {
     repo: &'a dyn ProjectRuleRepository,
 }
 impl<'a> GetRuleHandler<'a> {
+    /// Creates the handler.
     pub const fn new(repo: &'a dyn ProjectRuleRepository) -> Self {
         Self { repo }
     }
+    /// Returns the rule aggregate by id.
     pub async fn handle(&self, query: GetRuleQuery) -> Result<GetRuleOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

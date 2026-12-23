@@ -9,6 +9,7 @@ use crate::shared::ports::{Clock, PortError};
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Creates a sprint.
 pub struct CreateSprintHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sprints: &'a dyn SprintRepository,
@@ -16,6 +17,7 @@ pub struct CreateSprintHandler<'a> {
 }
 
 impl<'a> CreateSprintHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -25,6 +27,7 @@ impl<'a> CreateSprintHandler<'a> {
         Self { projects, sprints, clock }
     }
 
+    /// Persists a new sprint in the given scope.
     pub async fn handle(&self, query: CreateSprintQuery) -> Result<CreateSprintOutput, PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id.clone())?;
         if let orch_domain::SprintScope::Project(ref pid) = scope

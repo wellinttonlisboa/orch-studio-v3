@@ -1,16 +1,21 @@
+//! [`UpdateRuleHandler`].
+
 use super::query::UpdateRuleQuery;
 use crate::knowledge::ports::ProjectRuleRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{ProjectId, RuleId};
 
+/// Updates a rule.
 pub struct UpdateRuleHandler<'a> {
     repo: &'a dyn ProjectRuleRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> UpdateRuleHandler<'a> {
+    /// Creates the handler.
     pub const fn new(repo: &'a dyn ProjectRuleRepository, clock: &'a dyn Clock) -> Self {
         Self { repo, clock }
     }
+    /// Applies rule field changes.
     pub async fn handle(&self, query: UpdateRuleQuery) -> Result<(), PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

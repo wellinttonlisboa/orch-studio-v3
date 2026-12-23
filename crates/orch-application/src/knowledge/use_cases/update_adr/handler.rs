@@ -1,16 +1,21 @@
+//! [`UpdateAdrHandler`].
+
 use super::query::UpdateAdrQuery;
 use crate::knowledge::ports::AdrRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{AdrId, ProjectId};
 
+/// Updates an ADR.
 pub struct UpdateAdrHandler<'a> {
     repo: &'a dyn AdrRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> UpdateAdrHandler<'a> {
+    /// Creates the handler.
     pub const fn new(repo: &'a dyn AdrRepository, clock: &'a dyn Clock) -> Self {
         Self { repo, clock }
     }
+    /// Applies content and optional status changes.
     pub async fn handle(&self, query: UpdateAdrQuery) -> Result<(), PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

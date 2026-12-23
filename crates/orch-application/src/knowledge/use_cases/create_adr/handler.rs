@@ -1,3 +1,5 @@
+//! [`CreateAdrHandler`].
+
 use super::output::CreateAdrOutput;
 use super::query::CreateAdrQuery;
 use crate::knowledge::ports::AdrRepository;
@@ -5,12 +7,14 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{Adr, AdrId, ProjectId};
 
+/// Creates an ADR.
 pub struct CreateAdrHandler<'a> {
     projects: &'a dyn ProjectRepository,
     repo: &'a dyn AdrRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> CreateAdrHandler<'a> {
+    /// Creates the handler.
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         repo: &'a dyn AdrRepository,
@@ -18,6 +22,7 @@ impl<'a> CreateAdrHandler<'a> {
     ) -> Self {
         Self { projects, repo, clock }
     }
+    /// Persists a new architecture decision record.
     pub async fn handle(&self, query: CreateAdrQuery) -> Result<CreateAdrOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

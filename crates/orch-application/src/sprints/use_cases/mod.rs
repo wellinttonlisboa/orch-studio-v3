@@ -1,21 +1,22 @@
 //! Sprint driving use cases.
 
-#[allow(missing_docs)]
+/// Archive sprint driving adapter.
 pub mod archive_sprint;
+/// Sprint report computation.
 pub mod compute_sprint_report;
-#[allow(missing_docs)]
+/// Create sprint driving adapter.
 pub mod create_sprint;
-#[allow(missing_docs)]
+/// Delete sprint driving adapter.
 pub mod delete_sprint;
-#[allow(missing_docs)]
+/// Get sprint driving adapter.
 pub mod get_sprint;
-#[allow(missing_docs)]
+/// Link sprint card driving adapter.
 pub mod link_sprint_card;
-#[allow(missing_docs)]
+/// List sprints driving adapter.
 pub mod list_sprints;
-#[allow(missing_docs)]
+/// Unlink sprint card driving adapter.
 pub mod unlink_sprint_card;
-#[allow(missing_docs)]
+/// Update sprint driving adapter.
 pub mod update_sprint;
 
 pub use archive_sprint::{ArchiveSprintHandler, ArchiveSprintQuery};

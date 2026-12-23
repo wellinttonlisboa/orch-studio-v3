@@ -8,16 +8,19 @@ use crate::shared::ports::PortError;
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
+/// Loads one sprint.
 pub struct GetSprintHandler<'a> {
     sprints: &'a dyn SprintRepository,
 }
 
 impl<'a> GetSprintHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(sprints: &'a dyn SprintRepository) -> Self {
         Self { sprints }
     }
 
+    /// Returns the sprint aggregate by id.
     pub async fn handle(&self, query: GetSprintQuery) -> Result<GetSprintOutput, PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
         let sprint_id =

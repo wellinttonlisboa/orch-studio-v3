@@ -1,3 +1,5 @@
+//! [`CreateRuleHandler`].
+
 use super::output::CreateRuleOutput;
 use super::query::CreateRuleQuery;
 use crate::knowledge::ports::ProjectRuleRepository;
@@ -5,12 +7,14 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{ProjectId, ProjectRule, RuleId};
 
+/// Creates a project rule.
 pub struct CreateRuleHandler<'a> {
     projects: &'a dyn ProjectRepository,
     repo: &'a dyn ProjectRuleRepository,
     clock: &'a dyn Clock,
 }
 impl<'a> CreateRuleHandler<'a> {
+    /// Creates the handler.
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         repo: &'a dyn ProjectRuleRepository,
@@ -18,6 +22,7 @@ impl<'a> CreateRuleHandler<'a> {
     ) -> Self {
         Self { projects, repo, clock }
     }
+    /// Persists a new lint-style rule.
     pub async fn handle(&self, query: CreateRuleQuery) -> Result<CreateRuleOutput, PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
