@@ -10,8 +10,10 @@ pub mod board;
 pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
+pub mod knowledge;
 pub mod project;
 pub mod shared;
+pub mod sprints;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;

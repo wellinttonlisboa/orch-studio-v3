@@ -8,8 +8,10 @@ pub mod board;
 pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
+pub mod knowledge;
 /// Project DTOs.
 pub mod project;
+pub mod sprints;
 /// System health DTOs.
 pub mod system;
 #[allow(missing_docs)]

@@ -6,6 +6,8 @@ pub mod agent;
 pub mod board;
 pub mod doctor;
 pub mod git;
+pub mod knowledge;
 pub mod project;
+pub mod sprints;
 pub mod system;
 pub mod terminal;

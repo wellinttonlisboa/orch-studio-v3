@@ -11,11 +11,15 @@ pub mod git_commit;
 pub mod git_status;
 pub mod health;
 pub mod init_cli;
+pub mod knowledge_cli;
+pub mod knowledge_commands;
 pub mod projects_add;
 pub mod projects_cli;
 pub mod projects_list;
 pub mod projects_remove;
 pub mod serve;
+pub mod sprint_cli;
+pub mod sprint_commands;
 
 use std::net::SocketAddr;
 
@@ -26,7 +30,9 @@ use orch_bootstrap::OrchRuntime;
 pub use self::agents_cli::AgentsCommands;
 pub use self::board_cli::BoardCommands;
 pub use self::git_cli::GitCommands;
+pub use self::knowledge_cli::KnowledgeCommands;
 pub use self::projects_cli::ProjectsCommands;
+pub use self::sprint_cli::SprintCommands;
 
 #[derive(Parser)]
 #[command(name = "orch", version = WORKSPACE_VERSION, about = "Orch Studio v3")]
@@ -85,6 +91,16 @@ pub enum Commands {
     Git {
         #[command(subcommand)]
         command: GitCommands,
+    },
+    /// Sprint planning.
+    Sprint {
+        #[command(subcommand)]
+        command: SprintCommands,
+    },
+    /// Project knowledge (ADR, rules, memories).
+    Knowledge {
+        #[command(subcommand)]
+        command: Box<KnowledgeCommands>,
     },
     /// Start HTTP API.
     Serve {

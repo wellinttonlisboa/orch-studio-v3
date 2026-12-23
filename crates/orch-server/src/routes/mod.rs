@@ -7,8 +7,10 @@ mod board;
 mod doctor;
 mod git;
 mod health;
+mod knowledge;
 mod project_init;
 mod projects;
+mod sprints;
 mod terminal;
 
 use axum::Router;
@@ -29,6 +31,8 @@ pub fn router(state: AppState) -> Router {
         .merge(project_init::routes())
         .merge(git::routes())
         .merge(board::routes())
+        .merge(sprints::routes())
+        .merge(knowledge::routes())
         .merge(terminal::routes())
         .layer(cors)
         .layer(TraceLayer::new_for_http())
