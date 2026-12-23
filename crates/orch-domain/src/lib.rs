@@ -6,14 +6,17 @@
 
 pub mod agent;
 pub mod board;
+pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
 pub mod knowledge;
 pub mod mcp;
+pub mod notifications;
 pub mod project;
 pub mod quality;
 pub mod rag;
+pub mod read_model;
 pub mod settings;
 pub mod skills;
 pub mod sprints;
@@ -27,6 +30,7 @@ pub use agent::{
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
 pub use board::{Board, Card, CardId, CardStatus};
+pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
 };
@@ -45,6 +49,10 @@ pub use mcp::{
     McpError, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId, McpServerScope,
     McpToolSummary, McpTransport,
 };
+pub use notifications::{
+    AttentionItem, AttentionItemId, AttentionKind, NotificationError, PushSubscription,
+    SubscriptionId,
+};
 pub use project::{
     DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
     ProjectInitResult, ProjectPath,
@@ -54,6 +62,7 @@ pub use quality::{
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
 };
 pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind};
+pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
 pub use settings::{
     AppSettings, DefaultAgentConfig, DeveloperProfile, LanguagePreference, ProjectAgentDefaults,
     SettingsError, ThemePreference, WorkflowStage,

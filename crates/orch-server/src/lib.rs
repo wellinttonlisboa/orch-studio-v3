@@ -1,8 +1,10 @@
 //! HTTP transport adapter.
 
+mod auth;
 mod routes;
 mod state;
 
+pub use auth::should_enable_device_auth_by_bind;
 pub use routes::router;
 pub use state::AppState;
 
@@ -16,8 +18,9 @@ use tracing::info;
 pub async fn serve(
     addr: SocketAddr,
     runtime: Arc<OrchRuntime>,
+    device_auth_enabled: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let state = AppState { runtime };
+    let state = AppState { runtime, device_auth_enabled };
     let app = router(state);
     info!(%addr, "orch-server listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;

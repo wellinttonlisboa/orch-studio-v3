@@ -239,7 +239,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             let rt = commands::runtime().await;
             commands::worktrees_commands::run(&rt, command).await;
         }
-        Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
+        Some(Commands::Index { command }) => {
+            let rt = commands::runtime().await;
+            commands::index_commands::run(&rt, command).await;
+        }
+        Some(Commands::Search { query, project, json }) => {
+            let rt = commands::runtime().await;
+            commands::search_cli::run(&rt, query, project, json).await;
+        }
+        Some(Commands::Devices { command }) => {
+            let rt = commands::runtime().await;
+            commands::devices_commands::run(&rt, command).await;
+        }
+        Some(Commands::Notifications { command }) => {
+            let rt = commands::runtime().await;
+            commands::notifications_commands::run(&rt, command).await;
+        }
+        Some(Commands::Serve { bind, device_auth }) => {
+            commands::serve::run(bind, device_auth).await?
+        }
     }
 
     Ok(())

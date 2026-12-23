@@ -60,6 +60,21 @@ export async function deleteJson(url: string): Promise<void> {
   }
 }
 
+export async function deleteJsonBody<T>(url: string): Promise<T> {
+  const response = await fetch(url, {
+    method: "DELETE",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status} for ${url}`);
+  }
+  const text = await response.text();
+  if (!text) {
+    throw new Error(`Empty DELETE response from ${url}`);
+  }
+  return JSON.parse(text) as T;
+}
+
 export async function postRaw(url: string, body: string): Promise<void> {
   const response = await fetch(url, {
     method: "POST",

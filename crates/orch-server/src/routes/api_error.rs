@@ -15,6 +15,7 @@ impl axum::response::IntoResponse for ApiError {
         let status = match &self.0 {
             PortError::Validation(_) => axum::http::StatusCode::BAD_REQUEST,
             PortError::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
+            PortError::Unauthorized(_) => axum::http::StatusCode::UNAUTHORIZED,
             _ => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
         };
         let body = serde_json::json!({

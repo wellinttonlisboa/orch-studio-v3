@@ -1,8 +1,10 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGateways } from "@/app/composition";
 import { useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
+import type { WorkspaceSearchHit } from "@/domain/read_model/workspaceSearchHit";
 import {
   Dialog,
   DialogContent,
@@ -21,18 +23,51 @@ type PaletteItem = {
   run: () => void;
 };
 
+const SEARCH_DEBOUNCE_MS = 250;
+const SEARCH_MIN_CHARS = 2;
+
 export function CommandPalette() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { readModel } = useGateways();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState(0);
+  const [searchHits, setSearchHits] = useState<WorkspaceSearchHit[]>([]);
+  const [searching, setSearching] = useState(false);
+  const [searchError, setSearchError] = useState<Error | null>(null);
   const activeProjectId = useUiStore((s) => s.activeProjectId);
+  const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const setThemePreference = useUiStore((s) => s.setThemePreference);
   const rescan = useRescanAgents();
   const syncRules = useSyncAgentRules();
 
-  const items = useMemo((): PaletteItem[] => {
+  const navigateSearchHit = useCallback(
+    (hit: WorkspaceSearchHit) => {
+      if (hit.projectId !== activeProjectId) {
+        setActiveProjectId(hit.projectId);
+      }
+      switch (hit.kind) {
+        case "card":
+          navigate({ to: "/board" });
+          break;
+        case "sprint":
+          navigate({ to: "/sprints" });
+          break;
+        case "skill":
+          navigate({ to: "/skills" });
+          break;
+        case "knowledge":
+          navigate({ to: "/knowledge" });
+          break;
+        default:
+          navigate({ to: "/knowledge" });
+      }
+    },
+    [activeProjectId, navigate, setActiveProjectId],
+  );
+
+  const commandItems = useMemo((): PaletteItem[] => {
     const nav: PaletteItem[] = [
       { id: "nav-home", label: t("nav.home"), run: () => navigate({ to: "/" }) },
       { id: "nav-board", label: t("nav.board"), run: () => navigate({ to: "/board" }) },
@@ -80,17 +115,58 @@ export function CommandPalette() {
     return [...nav, ...actions, ...themes];
   }, [activeProjectId, navigate, rescan, setThemePreference, syncRules, t]);
 
-  const filtered = useMemo(() => {
+  const filteredCommands = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) {
-      return items;
+      return commandItems;
     }
-    return items.filter((item) => item.label.toLowerCase().includes(q));
-  }, [items, query]);
+    return commandItems.filter((item) => item.label.toLowerCase().includes(q));
+  }, [commandItems, query]);
+
+  const workspaceItems = useMemo((): PaletteItem[] => {
+    return searchHits.map((hit) => ({
+      id: `search-${hit.projectId}-${hit.kind}-${hit.entityId}`,
+      label: hit.title,
+      hint: t(`commandPalette.search.kind.${hit.kind}`),
+      run: () => navigateSearchHit(hit),
+    }));
+  }, [navigateSearchHit, searchHits, t]);
+
+  const paletteItems = useMemo(
+    () => [...workspaceItems, ...filteredCommands],
+    [filteredCommands, workspaceItems],
+  );
+
+  useEffect(() => {
+    const q = query.trim();
+    if (!open || q.length < SEARCH_MIN_CHARS) {
+      setSearchHits([]);
+      setSearchError(null);
+      setSearching(false);
+      return;
+    }
+    setSearching(true);
+    const handle = window.setTimeout(() => {
+      readModel
+        .searchWorkspace({ query: q, projectId: activeProjectId, limit: 20 })
+        .then((hits) => {
+          setSearchHits(hits);
+          setSearchError(null);
+        })
+        .catch((error: unknown) => {
+          setSearchHits([]);
+          setSearchError(error instanceof Error ? error : new Error(String(error)));
+        })
+        .finally(() => {
+          setSearching(false);
+        });
+    }, SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(handle);
+  }, [activeProjectId, open, query, readModel]);
 
   const runItem = useCallback(
     (index: number) => {
-      const item = filtered[index];
+      const item = paletteItems[index];
       if (!item) {
         return;
       }
@@ -98,8 +174,10 @@ export function CommandPalette() {
       setOpen(false);
       setQuery("");
       setSelected(0);
+      setSearchHits([]);
+      setSearchError(null);
     },
-    [filtered],
+    [paletteItems],
   );
 
   useEffect(() => {
@@ -124,7 +202,7 @@ export function CommandPalette() {
       }
       if (event.key === "ArrowDown") {
         event.preventDefault();
-        setSelected((i) => Math.min(i + 1, Math.max(filtered.length - 1, 0)));
+        setSelected((i) => Math.min(i + 1, Math.max(paletteItems.length - 1, 0)));
       }
       if (event.key === "ArrowUp") {
         event.preventDefault();
@@ -137,10 +215,18 @@ export function CommandPalette() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [filtered.length, open, runItem, selected]);
+  }, [open, paletteItems.length, runItem, selected]);
 
   const shortcutLabel =
     typeof navigator !== "undefined" && /Mac/i.test(navigator.platform) ? "⌘K" : "Ctrl+K";
+
+  const showWorkspaceSection = query.trim().length >= SEARCH_MIN_CHARS;
+  const emptyMessage =
+    showWorkspaceSection && paletteItems.length === 0
+      ? searching
+        ? t("commandPalette.search.loading")
+        : t("commandPalette.search.empty")
+      : t("commandPalette.empty");
 
   return (
     <>
@@ -175,7 +261,12 @@ export function CommandPalette() {
             />
           </div>
           <div className="max-h-72 overflow-auto p-2">
-            {filtered.map((item, index) => (
+            {showWorkspaceSection && workspaceItems.length > 0 ? (
+              <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-text-secondary">
+                {t("commandPalette.search.section")}
+              </p>
+            ) : null}
+            {paletteItems.map((item, index) => (
               <button
                 key={item.id}
                 type="button"
@@ -195,9 +286,12 @@ export function CommandPalette() {
                 ) : null}
               </button>
             ))}
-            {filtered.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-text-secondary">
-                {t("commandPalette.empty")}
+            {paletteItems.length === 0 ? (
+              <p className="px-3 py-6 text-center text-sm text-text-secondary">{emptyMessage}</p>
+            ) : null}
+            {searchError ? (
+              <p className="px-3 py-2 text-sm text-destructive" role="alert">
+                {searchError.message}
               </p>
             ) : null}
           </div>

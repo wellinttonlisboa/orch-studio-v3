@@ -4,12 +4,15 @@ pub mod api_error;
 
 mod agents;
 mod board;
+mod devices;
 mod doctor;
 mod flow;
 mod git;
 mod health;
+mod index;
 mod knowledge;
 mod mcp;
+mod notifications;
 mod project_init;
 mod projects;
 mod quality;
@@ -20,9 +23,11 @@ mod sprints;
 mod terminal;
 
 use axum::Router;
+use axum::middleware;
 use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
+use crate::auth::device_auth_middleware;
 use crate::state::AppState;
 
 /// Builds the API router.
@@ -46,6 +51,10 @@ pub fn router(state: AppState) -> Router {
         .merge(skills::routes())
         .merge(quality::routes())
         .merge(terminal::routes())
+        .merge(index::routes())
+        .merge(devices::routes())
+        .merge(notifications::routes())
+        .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

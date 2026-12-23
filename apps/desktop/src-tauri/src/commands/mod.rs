@@ -4,12 +4,15 @@ mod error;
 
 pub mod agents;
 pub mod board;
+pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
 pub mod health;
+pub mod index;
 pub mod knowledge;
 pub mod mcp;
+pub mod notifications;
 pub mod project_init;
 pub mod projects;
 pub mod quality;

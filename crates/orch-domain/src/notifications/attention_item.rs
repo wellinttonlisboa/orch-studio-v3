@@ -1,0 +1,93 @@
+//! [`AttentionItem`] row in the cross-project attention feed.
+
+use super::attention_item_id::AttentionItemId;
+use super::attention_kind::AttentionKind;
+use super::error::NotificationError;
+use crate::board::CardId;
+use crate::project::ProjectId;
+
+/// Actionable item surfaced to the operator (may be acknowledged without resolving root cause).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AttentionItem {
+    id: AttentionItemId,
+    project_id: ProjectId,
+    card_id: Option<CardId>,
+    kind: AttentionKind,
+    title: String,
+    created_at_unix_ms: i64,
+    acknowledged_at_unix_ms: Option<i64>,
+}
+
+impl AttentionItem {
+    /// Constructs a feed row.
+    pub fn new(
+        id: AttentionItemId,
+        project_id: ProjectId,
+        card_id: Option<CardId>,
+        kind: AttentionKind,
+        title: impl Into<String>,
+        created_at_unix_ms: i64,
+        acknowledged_at_unix_ms: Option<i64>,
+    ) -> Result<Self, NotificationError> {
+        let title = title.into();
+        if title.trim().is_empty() {
+            return Err(NotificationError::InvalidAttentionTitle(title));
+        }
+        Ok(Self {
+            id,
+            project_id,
+            card_id,
+            kind,
+            title,
+            created_at_unix_ms,
+            acknowledged_at_unix_ms,
+        })
+    }
+
+    /// Stable attention id.
+    #[must_use]
+    pub fn id(&self) -> &AttentionItemId {
+        &self.id
+    }
+
+    /// Owning project.
+    #[must_use]
+    pub fn project_id(&self) -> &ProjectId {
+        &self.project_id
+    }
+
+    /// Related card when applicable.
+    #[must_use]
+    pub fn card_id(&self) -> Option<&CardId> {
+        self.card_id.as_ref()
+    }
+
+    /// Attention category.
+    #[must_use]
+    pub const fn kind(&self) -> AttentionKind {
+        self.kind
+    }
+
+    /// Short title for UI and push copy.
+    #[must_use]
+    pub fn title(&self) -> &str {
+        &self.title
+    }
+
+    /// When the underlying condition was detected (Unix ms).
+    #[must_use]
+    pub const fn created_at_unix_ms(&self) -> i64 {
+        self.created_at_unix_ms
+    }
+
+    /// When the user dismissed the feed row (Unix ms).
+    #[must_use]
+    pub const fn acknowledged_at_unix_ms(&self) -> Option<i64> {
+        self.acknowledged_at_unix_ms
+    }
+
+    /// Marks the item acknowledged.
+    pub fn acknowledge(&mut self, now_unix_ms: i64) {
+        self.acknowledged_at_unix_ms = Some(now_unix_ms);
+    }
+}
