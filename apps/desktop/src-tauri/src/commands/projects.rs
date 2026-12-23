@@ -14,7 +14,6 @@ use super::{AppRuntime, CommandError};
 
 /// Lists registered projects.
 #[tauri::command]
-#[specta::specta]
 pub async fn list_projects(
     state: tauri::State<'_, AppRuntime>,
 ) -> Result<Vec<ProjectDto>, CommandError> {
@@ -25,7 +24,6 @@ pub async fn list_projects(
 
 /// Registers a workspace directory.
 #[tauri::command]
-#[specta::specta]
 pub async fn register_project(
     state: tauri::State<'_, AppRuntime>,
     path: String,
@@ -42,7 +40,6 @@ pub async fn register_project(
 
 /// Removes a registered project.
 #[tauri::command]
-#[specta::specta]
 pub async fn remove_project(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -53,7 +50,6 @@ pub async fn remove_project(
 
 /// Opens a native folder picker (Tauri only).
 #[tauri::command]
-#[specta::specta]
 pub async fn pick_project_directory(app: tauri::AppHandle) -> Result<Option<String>, CommandError> {
     let path = app.dialog().file().blocking_pick_folder().map(|p| p.to_string());
     Ok(path)

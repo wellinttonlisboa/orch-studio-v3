@@ -1,5 +1,6 @@
 //! Git IPC commands.
 
+use super::{AppRuntime, CommandError};
 use orch_application::git::use_cases::commit_changes::{CommitChangesHandler, CommitChangesQuery};
 use orch_application::git::use_cases::get_project_git_status::{
     GetProjectGitStatusHandler, GetProjectGitStatusQuery,
@@ -7,13 +8,9 @@ use orch_application::git::use_cases::get_project_git_status::{
 use orch_application::git::use_cases::stage_files::{StageFilesHandler, StageFilesQuery};
 use orch_application::git::use_cases::unstage_files::{UnstageFilesHandler, UnstageFilesQuery};
 use orch_contracts::git::GitStatusDto;
-use serde::Deserialize;
-
-use super::{AppRuntime, CommandError};
 
 /// Git status for a registered project.
 #[tauri::command]
-#[specta::specta]
 pub async fn get_project_git_status(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -28,7 +25,6 @@ pub async fn get_project_git_status(
 
 /// Stage paths (empty stages all).
 #[tauri::command]
-#[specta::specta]
 pub async fn stage_files(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -40,7 +36,6 @@ pub async fn stage_files(
 
 /// Unstage paths (empty unstages all).
 #[tauri::command]
-#[specta::specta]
 pub async fn unstage_files(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -52,7 +47,6 @@ pub async fn unstage_files(
 
 /// Commit staged changes.
 #[tauri::command]
-#[specta::specta]
 pub async fn commit_changes(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,

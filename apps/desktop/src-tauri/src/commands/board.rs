@@ -10,7 +10,6 @@ use orch_contracts::board::{BoardDto, CardDto};
 use super::{AppRuntime, CommandError};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn get_board(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -21,7 +20,6 @@ pub async fn get_board(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn create_card(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -34,7 +32,6 @@ pub async fn create_card(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn update_card(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -46,7 +43,6 @@ pub async fn update_card(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn move_card(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -58,7 +54,6 @@ pub async fn move_card(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn delete_card(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,

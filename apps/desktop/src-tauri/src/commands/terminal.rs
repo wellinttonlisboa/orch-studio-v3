@@ -19,7 +19,6 @@ use super::git::TerminalOutputEvent;
 use super::{AppRuntime, CommandError};
 
 #[tauri::command]
-#[specta::specta]
 pub async fn start_terminal_session(
     app: AppHandle,
     state: tauri::State<'_, AppRuntime>,
@@ -54,7 +53,6 @@ pub async fn start_terminal_session(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn write_terminal_input(
     state: tauri::State<'_, AppRuntime>,
     session_id: String,
@@ -65,7 +63,6 @@ pub async fn write_terminal_input(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn resize_terminal(
     state: tauri::State<'_, AppRuntime>,
     session_id: String,
@@ -77,7 +74,6 @@ pub async fn resize_terminal(
 }
 
 #[tauri::command]
-#[specta::specta]
 pub async fn stop_terminal_session(
     state: tauri::State<'_, AppRuntime>,
     session_id: String,
