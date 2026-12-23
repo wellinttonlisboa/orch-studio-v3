@@ -7,6 +7,7 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+default-run = "orch-desktop"
 
 [lints]
 workspace = true
@@ -14,6 +15,10 @@ workspace = true
 [lib]
 name = "orch_desktop_lib"
 crate-type = ["lib", "cdylib", "staticlib"]
+
+[[bin]]
+name = "orch-desktop"
+path = "src/main.rs"
 
 [[bin]]
 name = "export_bindings"
