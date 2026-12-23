@@ -2,7 +2,6 @@ import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { SprintScope } from "@/domain/sprints/sprintScope";
 import { commands } from "@/infrastructure/generated/bindings";
-import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { mapSprint, mapSprintReport } from "@/infrastructure/transport/mappers/sprintMapper";
 
 function ensureProjectId(scope: SprintScope, projectId: string | null): string {
@@ -12,15 +11,13 @@ function ensureProjectId(scope: SprintScope, projectId: string | null): string {
   return projectId;
 }
 
-/** Global sprint operations fall back to the local HTTP API when IPC has no global commands. */
 export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
-  const httpGlobal = createHttpSprintGateway(kind);
-
   return {
     kind,
     async listSprints(scope, projectId) {
       if (scope === "global") {
-        return httpGlobal.listSprints(scope, undefined);
+        const dtos = await commands.listGlobalSprints();
+        return dtos.map(mapSprint);
       }
       const id = ensureProjectId(scope, projectId ?? null);
       const dtos = await commands.listProjectSprints(id);
@@ -28,7 +25,13 @@ export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
     },
     async createSprint(scope, projectId, input) {
       if (scope === "global") {
-        return httpGlobal.createSprint(scope, null, input);
+        const dto = await commands.createGlobalSprint(
+          input.name,
+          input.goal,
+          input.startDateUnixMs,
+          input.endDateUnixMs,
+        );
+        return mapSprint(dto);
       }
       const id = ensureProjectId(scope, projectId);
       const dto = await commands.createProjectSprint(
@@ -42,7 +45,14 @@ export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
     },
     async updateSprint(scope, projectId, sprintId, input) {
       if (scope === "global") {
-        await httpGlobal.updateSprint(scope, null, sprintId, input);
+        await commands.updateGlobalSprint(
+          sprintId,
+          input.name,
+          input.goal,
+          input.startDateUnixMs,
+          input.endDateUnixMs,
+          input.status ?? null,
+        );
         return;
       }
       const id = ensureProjectId(scope, projectId);
@@ -58,7 +68,7 @@ export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
     },
     async deleteSprint(scope, projectId, sprintId) {
       if (scope === "global") {
-        await httpGlobal.deleteSprint(scope, null, sprintId);
+        await commands.deleteGlobalSprint(sprintId);
         return;
       }
       const id = ensureProjectId(scope, projectId);
@@ -66,7 +76,8 @@ export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
     },
     async getSprintReport(scope, projectId, sprintId) {
       if (scope === "global") {
-        return httpGlobal.getSprintReport(scope, null, sprintId);
+        const dto = await commands.globalSprintReport(sprintId);
+        return mapSprintReport(dto);
       }
       const id = ensureProjectId(scope, projectId);
       const dto = await commands.projectSprintReport(id, sprintId);
