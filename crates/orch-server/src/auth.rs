@@ -5,9 +5,7 @@ use axum::extract::State;
 use axum::http::{Request, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
-use orch_application::devices::use_cases::verify_device_token::{
-    VerifyDeviceTokenHandler, VerifyDeviceTokenQuery,
-};
+use orch_application::devices::use_cases::{VerifyDeviceTokenHandler, VerifyDeviceTokenQuery};
 
 use crate::state::AppState;
 
