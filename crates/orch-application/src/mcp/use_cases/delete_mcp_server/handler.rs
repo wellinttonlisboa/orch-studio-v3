@@ -14,7 +14,10 @@ pub struct DeleteMcpServerHandler<'a> {
 
 impl<'a> DeleteMcpServerHandler<'a> {
     /// Creates the handler.
-    pub const fn new(projects: &'a dyn ProjectRepository, repo: &'a dyn McpServerRepository) -> Self {
+    pub const fn new(
+        projects: &'a dyn ProjectRepository,
+        repo: &'a dyn McpServerRepository,
+    ) -> Self {
         Self { projects, repo }
     }
 

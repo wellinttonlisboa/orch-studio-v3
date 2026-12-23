@@ -6,9 +6,7 @@ use std::sync::Arc;
 use orch_application::mcp::ports::McpServerRepository;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
-use orch_domain::{
-    McpServerConfig, McpServerId, McpServerScope, McpTransport, ProjectId,
-};
+use orch_domain::{McpServerConfig, McpServerId, McpServerScope, McpTransport, ProjectId};
 
 use super::global_mcp_paths::global_mcp_file;
 use super::mcp_stored_schema::{StoredMcpFile, StoredMcpServer};
@@ -44,9 +42,9 @@ impl FileMcpServerRepository {
     fn path_for_scope(scope: &McpServerScope) -> Result<PathBuf, PortError> {
         match scope {
             McpServerScope::Global => Ok(global_mcp_file()),
-            McpServerScope::Project(_) => Err(PortError::Repository(
-                "project scope path requires project root".into(),
-            )),
+            McpServerScope::Project(_) => {
+                Err(PortError::Repository("project scope path requires project root".into()))
+            }
         }
     }
 

@@ -22,14 +22,7 @@ impl RagIndexStatus {
         last_indexed_at_unix_ms: Option<i64>,
         last_error: Option<String>,
     ) -> Self {
-        Self {
-            enabled,
-            indexed,
-            document_count,
-            chunk_count,
-            last_indexed_at_unix_ms,
-            last_error,
-        }
+        Self { enabled, indexed, document_count, chunk_count, last_indexed_at_unix_ms, last_error }
     }
 
     /// Whether RAG is enabled in configuration.

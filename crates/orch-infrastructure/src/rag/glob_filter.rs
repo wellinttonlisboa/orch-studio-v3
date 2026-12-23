@@ -10,7 +10,10 @@ pub(crate) struct GlobFilter {
 }
 
 impl GlobFilter {
-    pub(crate) fn build(include_globs: &[String], exclude_globs: &[String]) -> Result<Self, PortError> {
+    pub(crate) fn build(
+        include_globs: &[String],
+        exclude_globs: &[String],
+    ) -> Result<Self, PortError> {
         let include = build_set(include_globs, "include")?;
         let exclude = build_set(exclude_globs, "exclude")?;
         Ok(Self { include, exclude })
@@ -28,7 +31,5 @@ fn build_set(patterns: &[String], label: &str) -> Result<GlobSet, PortError> {
             .map_err(|e| PortError::Repository(format!("invalid {label} glob {pattern}: {e}")))?;
         builder.add(glob);
     }
-    builder
-        .build()
-        .map_err(|e| PortError::Repository(format!("build {label} glob set: {e}")))
+    builder.build().map_err(|e| PortError::Repository(format!("build {label} glob set: {e}")))
 }

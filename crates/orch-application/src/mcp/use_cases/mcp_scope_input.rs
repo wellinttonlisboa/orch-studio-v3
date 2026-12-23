@@ -15,7 +15,8 @@ impl McpScopeInput {
         match &self.project_id {
             None => Ok(McpServerScope::Global),
             Some(raw) => {
-                let id = ProjectId::new(raw.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+                let id = ProjectId::new(raw.clone())
+                    .map_err(|e| PortError::Validation(e.to_string()))?;
                 Ok(McpServerScope::Project(id))
             }
         }

@@ -59,7 +59,11 @@ impl McpRagExposureRepository for FileMcpRagExposureRepository {
         ))
     }
 
-    async fn set(&self, project_id: &ProjectId, exposure: &McpRagExposure) -> Result<(), PortError> {
+    async fn set(
+        &self,
+        project_id: &ProjectId,
+        exposure: &McpRagExposure,
+    ) -> Result<(), PortError> {
         let root = self.project_root(project_id).await?;
         let path = Self::exposure_path(&root);
         if let Some(parent) = path.parent() {

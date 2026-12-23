@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use super::chunking::chunk_text;
 use super::glob_filter::GlobFilter;
-use super::rag_paths::{index_db_path, knowledge_root, manifest_path, rag_dir, ORCH_DIR};
+use super::rag_paths::{ORCH_DIR, index_db_path, knowledge_root, manifest_path, rag_dir};
 use super::rag_stored_schema::{RagIndexMeta, RagManifest, RagManifestEntry};
 
 /// Indexes project knowledge and glob-selected files into FTS5.
@@ -164,8 +164,8 @@ fn collect_tree(
     for entry in std::fs::read_dir(dir)
         .map_err(|e| PortError::Repository(format!("read dir {}: {e}", dir.display())))?
     {
-        let entry =
-            entry.map_err(|e| PortError::Repository(format!("dir entry {}: {e}", dir.display())))?;
+        let entry = entry
+            .map_err(|e| PortError::Repository(format!("dir entry {}: {e}", dir.display())))?;
         let path = entry.path();
         if path.is_dir() {
             collect_tree(&path, project_root, kind, filter, out)?;
@@ -252,10 +252,8 @@ fn reindex_blocking(root: &Path, config: &orch_domain::RagConfig) -> Result<(), 
         let mut new_hashes = HashMap::new();
         for (rel, kind) in &files {
             let abs = root.join(rel);
-            let bytes = std::fs::read(&abs).map_err(|e| PortError::Repository(format!(
-                "read {}: {e}",
-                abs.display()
-            )))?;
+            let bytes = std::fs::read(&abs)
+                .map_err(|e| PortError::Repository(format!("read {}: {e}", abs.display())))?;
             let hash = hash_bytes(&bytes);
             new_hashes.insert(rel.clone(), hash);
             to_index.push((rel.clone(), *kind, bytes));
@@ -317,7 +315,11 @@ fn reindex_blocking(root: &Path, config: &orch_domain::RagConfig) -> Result<(), 
     meta_result
 }
 
-fn search_blocking(root: &Path, fts_query: &str, limit: i64) -> Result<Vec<RagSearchHit>, PortError> {
+fn search_blocking(
+    root: &Path,
+    fts_query: &str,
+    limit: i64,
+) -> Result<Vec<RagSearchHit>, PortError> {
     let db_path = index_db_path(root);
     if !db_path.exists() {
         return Ok(vec![]);
@@ -350,8 +352,8 @@ fn search_blocking(root: &Path, fts_query: &str, limit: i64) -> Result<Vec<RagSe
     for row in rows {
         let (source_path, source_kind_raw, chunk_index, snippet, rank) =
             row.map_err(|e| PortError::Repository(format!("search row: {e}")))?;
-        let source_kind = RagSourceKind::from_str_token(&source_kind_raw)
-            .unwrap_or(RagSourceKind::ProjectFile);
+        let source_kind =
+            RagSourceKind::from_str_token(&source_kind_raw).unwrap_or(RagSourceKind::ProjectFile);
         let chunk_index = u32::try_from(chunk_index).unwrap_or(0);
         let score = -rank;
         hits.push(RagSearchHit::new(source_path, source_kind, snippet, score, chunk_index));
@@ -384,7 +386,8 @@ mod tests {
         let temp = tempfile::tempdir().expect("tempdir");
         let root = temp.path();
         std::fs::create_dir_all(root.join(".orch-v3/knowledge")).expect("knowledge");
-        std::fs::write(root.join(".orch-v3/knowledge/note.md"), "Rust_orchestration_retrieval").expect("write");
+        std::fs::write(root.join(".orch-v3/knowledge/note.md"), "Rust_orchestration_retrieval")
+            .expect("write");
         let config = RagConfig::default_disabled().with_enabled(true);
         reindex_blocking(root, &config).expect("reindex");
         assert!(rag_dir(root).join("index.sqlite").exists());

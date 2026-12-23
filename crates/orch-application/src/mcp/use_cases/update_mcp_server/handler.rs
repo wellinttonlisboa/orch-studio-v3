@@ -16,7 +16,10 @@ pub struct UpdateMcpServerHandler<'a> {
 
 impl<'a> UpdateMcpServerHandler<'a> {
     /// Creates the handler.
-    pub const fn new(projects: &'a dyn ProjectRepository, repo: &'a dyn McpServerRepository) -> Self {
+    pub const fn new(
+        projects: &'a dyn ProjectRepository,
+        repo: &'a dyn McpServerRepository,
+    ) -> Self {
         Self { projects, repo }
     }
 
@@ -37,14 +40,9 @@ impl<'a> UpdateMcpServerHandler<'a> {
             return Err(PortError::Validation("mcp server not found".into()));
         }
         let transport = transport_from_input(&query.transport)?;
-        let server = McpServerConfig::new(
-            server_id,
-            query.display_name,
-            scope,
-            transport,
-            query.enabled,
-        )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        let server =
+            McpServerConfig::new(server_id, query.display_name, scope, transport, query.enabled)
+                .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repo.save(&server).await?;
         Ok(UpdateMcpServerOutput { server })
     }

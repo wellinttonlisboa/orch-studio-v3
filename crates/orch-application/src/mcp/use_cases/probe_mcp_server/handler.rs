@@ -18,7 +18,10 @@ impl<'a> ProbeMcpServerHandler<'a> {
     }
 
     /// Probes the given transport.
-    pub async fn handle(&self, query: ProbeMcpServerQuery) -> Result<ProbeMcpServerOutput, PortError> {
+    pub async fn handle(
+        &self,
+        query: ProbeMcpServerQuery,
+    ) -> Result<ProbeMcpServerOutput, PortError> {
         let transport = transport_from_input(&query.transport)?;
         let result = self.probe.probe(&transport).await?;
         Ok(ProbeMcpServerOutput { result })

@@ -10,8 +10,8 @@ mod health;
 mod knowledge;
 mod mcp;
 mod project_init;
-mod rag;
 mod projects;
+mod rag;
 mod sprints;
 mod terminal;
 

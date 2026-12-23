@@ -57,11 +57,7 @@ async fn roundtrips_project_server_row() {
         McpServerId::new("local").expect("id"),
         "Local",
         scope.clone(),
-        McpTransport::Stdio {
-            command: "echo".into(),
-            args: vec!["hi".into()],
-            env: vec![],
-        },
+        McpTransport::Stdio { command: "echo".into(), args: vec!["hi".into()], env: vec![] },
         true,
     )
     .expect("config");

@@ -14,20 +14,12 @@ pub async fn run(rt: &OrchRuntime, command: McpCommands) {
             let out = ListMcpServersHandler::new(rt.projects(), rt.mcp_servers())
                 .handle(ListMcpServersQuery { scope: McpScopeInput { project_id: project } })
                 .await
-                .map(|value| {
-                    value.servers.into_iter().map(McpServerDto::from).collect::<Vec<_>>()
-                });
+                .map(|value| value.servers.into_iter().map(McpServerDto::from).collect::<Vec<_>>());
             print_json_or_debug(json, out);
         }
         McpCommands::Probe { kind, command, url, args, json } => {
-            let transport = McpTransportInput {
-                kind,
-                command,
-                args,
-                env: vec![],
-                url,
-                headers: vec![],
-            };
+            let transport =
+                McpTransportInput { kind, command, args, env: vec![], url, headers: vec![] };
             let out = ProbeMcpServerHandler::new(rt.mcp_probe())
                 .handle(ProbeMcpServerQuery { transport })
                 .await
@@ -50,7 +42,10 @@ fn print_json_or_debug<T: serde::Serialize + std::fmt::Debug>(
     match result {
         Ok(value) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()));
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into())
+                );
             } else {
                 println!("{value:?}");
             }

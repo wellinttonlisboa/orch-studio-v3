@@ -13,11 +13,7 @@ pub fn transport_from_input(input: &McpTransportInput) -> Result<McpTransport, P
                 .clone()
                 .filter(|c| !c.trim().is_empty())
                 .ok_or_else(|| PortError::Validation("stdio command is required".into()))?;
-            Ok(McpTransport::Stdio {
-                command,
-                args: input.args.clone(),
-                env: input.env.clone(),
-            })
+            Ok(McpTransport::Stdio { command, args: input.args.clone(), env: input.env.clone() })
         }
         "http" => {
             let url = input

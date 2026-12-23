@@ -18,12 +18,7 @@ impl RagChunk {
         chunk_index: u32,
         text: impl Into<String>,
     ) -> Self {
-        Self {
-            source_path: source_path.into(),
-            source_kind,
-            chunk_index,
-            text: text.into(),
-        }
+        Self { source_path: source_path.into(), source_kind, chunk_index, text: text.into() }
     }
 
     /// Relative path of the originating file.

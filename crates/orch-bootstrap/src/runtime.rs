@@ -7,13 +7,11 @@ use orch_application::board::ports::BoardRepository;
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
-use orch_application::mcp::ports::{
-    McpProbePort, McpRagExposureRepository, McpServerRepository,
-};
-use orch_application::rag::ports::{RagIndexPort, RagRepository};
+use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
+use orch_application::rag::ports::{RagIndexPort, RagRepository};
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
@@ -25,11 +23,11 @@ use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, Fi
 use orch_infrastructure::mcp::{
     FileMcpRagExposureRepository, FileMcpServerRepository, JsonRpcMcpClient,
 };
-use orch_infrastructure::rag::{FileRagRepository, LocalRagIndex};
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
+use orch_infrastructure::rag::{FileRagRepository, LocalRagIndex};
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::PortablePtyRunner;
@@ -74,10 +72,8 @@ impl OrchRuntime {
         let memories: Arc<dyn MemoryRepository> =
             Arc::new(FileMemoryRepository::new(Arc::clone(&projects)));
         let rag: Arc<dyn RagRepository> = Arc::new(FileRagRepository::new(Arc::clone(&projects)));
-        let rag_index: Arc<dyn RagIndexPort> = Arc::new(LocalRagIndex::new(
-            Arc::clone(&projects),
-            Arc::clone(&rag),
-        ));
+        let rag_index: Arc<dyn RagIndexPort> =
+            Arc::new(LocalRagIndex::new(Arc::clone(&projects), Arc::clone(&rag)));
         let mcp_servers: Arc<dyn McpServerRepository> =
             Arc::new(FileMcpServerRepository::new(Arc::clone(&projects)));
         let mcp_probe: Arc<dyn McpProbePort> = Arc::new(JsonRpcMcpClient);

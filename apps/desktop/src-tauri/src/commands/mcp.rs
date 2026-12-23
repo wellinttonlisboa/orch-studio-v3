@@ -82,10 +82,7 @@ pub async fn delete_mcp_server(
     server_id: String,
 ) -> Result<(), CommandError> {
     DeleteMcpServerHandler::new(state.0.projects(), state.0.mcp_servers())
-        .handle(DeleteMcpServerQuery {
-            scope: McpScopeInput { project_id },
-            server_id,
-        })
+        .handle(DeleteMcpServerQuery { scope: McpScopeInput { project_id }, server_id })
         .await
         .map_err(CommandError::port)
 }
@@ -107,11 +104,10 @@ pub async fn get_mcp_rag_exposure(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
 ) -> Result<McpRagExposureDto, CommandError> {
-    let out =
-        GetMcpRagExposureHandler::new(state.0.projects(), state.0.mcp_rag_exposure())
-            .handle(GetMcpRagExposureQuery { project_id })
-            .await
-            .map_err(CommandError::port)?;
+    let out = GetMcpRagExposureHandler::new(state.0.projects(), state.0.mcp_rag_exposure())
+        .handle(GetMcpRagExposureQuery { project_id })
+        .await
+        .map_err(CommandError::port)?;
     Ok(McpRagExposureDto::from(out.exposure))
 }
 
@@ -121,15 +117,14 @@ pub async fn set_mcp_rag_exposure(
     project_id: String,
     exposure: McpRagExposureDto,
 ) -> Result<McpRagExposureDto, CommandError> {
-    let out =
-        SetMcpRagExposureHandler::new(state.0.projects(), state.0.mcp_rag_exposure())
-            .handle(SetMcpRagExposureQuery {
-                project_id,
-                expose_rag_search: exposure.expose_rag_search,
-                expose_rag_status: exposure.expose_rag_status,
-                expose_knowledge_list: exposure.expose_knowledge_list,
-            })
-            .await
-            .map_err(CommandError::port)?;
+    let out = SetMcpRagExposureHandler::new(state.0.projects(), state.0.mcp_rag_exposure())
+        .handle(SetMcpRagExposureQuery {
+            project_id,
+            expose_rag_search: exposure.expose_rag_search,
+            expose_rag_status: exposure.expose_rag_status,
+            expose_knowledge_list: exposure.expose_knowledge_list,
+        })
+        .await
+        .map_err(CommandError::port)?;
     Ok(McpRagExposureDto::from(out.exposure))
 }

@@ -1,3 +1,5 @@
+use crate::routes::api_error::ApiError;
+use crate::state::AppState;
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
@@ -10,21 +12,13 @@ use orch_application::mcp::use_cases::{
 use orch_contracts::mcp::{
     McpProbeResultDto, McpRagExposureDto, McpServerDto, McpServerInputDto, McpTransportDto,
 };
-use crate::routes::api_error::ApiError;
-use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/mcp/servers", get(list_global).post(add_global))
-        .route(
-            "/api/mcp/servers/{server_id}",
-            post(update_global).delete(delete_global),
-        )
+        .route("/api/mcp/servers/{server_id}", post(update_global).delete(delete_global))
         .route("/api/mcp/probe", post(probe))
-        .route(
-            "/api/projects/{id}/mcp/servers",
-            get(list_project).post(add_project),
-        )
+        .route("/api/projects/{id}/mcp/servers", get(list_project).post(add_project))
         .route(
             "/api/projects/{id}/mcp/servers/{server_id}",
             post(update_project).delete(delete_project),
@@ -43,9 +37,7 @@ fn transport_input(dto: &McpTransportDto) -> McpTransportInput {
     }
 }
 
-async fn list_global(
-    State(state): State<AppState>,
-) -> Result<Json<Vec<McpServerDto>>, ApiError> {
+async fn list_global(State(state): State<AppState>) -> Result<Json<Vec<McpServerDto>>, ApiError> {
     list_inner(state, McpScopeInput { project_id: None }).await
 }
 
@@ -155,9 +147,7 @@ async fn delete_inner(
 ) -> Result<(), ApiError> {
     let handler =
         DeleteMcpServerHandler::new(state.runtime.projects(), state.runtime.mcp_servers());
-    handler
-        .handle(DeleteMcpServerQuery { scope, server_id })
-        .await?;
+    handler.handle(DeleteMcpServerQuery { scope, server_id }).await?;
     Ok(())
 }
 
@@ -166,9 +156,7 @@ async fn probe(
     Json(body): Json<McpTransportDto>,
 ) -> Result<Json<McpProbeResultDto>, ApiError> {
     let handler = ProbeMcpServerHandler::new(state.runtime.mcp_probe());
-    let out = handler
-        .handle(ProbeMcpServerQuery { transport: transport_input(&body) })
-        .await?;
+    let out = handler.handle(ProbeMcpServerQuery { transport: transport_input(&body) }).await?;
     Ok(Json(McpProbeResultDto::from(out.result)))
 }
 

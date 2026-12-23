@@ -10,8 +10,8 @@ pub mod health;
 pub mod knowledge;
 pub mod mcp;
 pub mod project_init;
-pub mod rag;
 pub mod projects;
+pub mod rag;
 pub mod sprints;
 pub mod terminal;
 

@@ -108,11 +108,7 @@ async fn search(
         state.runtime.rag_index(),
     );
     let out = handler
-        .handle(SearchProjectRagQuery {
-            project_id: id,
-            query: params.q,
-            limit: params.limit,
-        })
+        .handle(SearchProjectRagQuery { project_id: id, query: params.q, limit: params.limit })
         .await?;
     Ok(Json(out.hits.into_iter().map(RagSearchHitDto::from).collect()))
 }

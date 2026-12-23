@@ -20,11 +20,7 @@ impl RagConfig {
             enabled: false,
             chunk_size: 800,
             chunk_overlap: 120,
-            include_globs: vec![
-                "**/*.md".to_owned(),
-                "**/*.txt".to_owned(),
-                "**/*.rst".to_owned(),
-            ],
+            include_globs: vec!["**/*.md".to_owned(), "**/*.txt".to_owned(), "**/*.rst".to_owned()],
             exclude_globs: vec![
                 "**/.git/**".to_owned(),
                 "**/node_modules/**".to_owned(),

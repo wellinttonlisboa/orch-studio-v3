@@ -16,9 +16,6 @@ pub struct McpToolSummaryDto {
 
 impl From<McpToolSummary> for McpToolSummaryDto {
     fn from(value: McpToolSummary) -> Self {
-        Self {
-            name: value.name().to_owned(),
-            description: value.description().map(str::to_owned),
-        }
+        Self { name: value.name().to_owned(), description: value.description().map(str::to_owned) }
     }
 }

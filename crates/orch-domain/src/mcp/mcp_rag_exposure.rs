@@ -12,11 +12,7 @@ impl McpRagExposure {
     /// Default: all built-in knowledge/RAG tools exposed.
     #[must_use]
     pub const fn default_enabled() -> Self {
-        Self {
-            expose_rag_search: true,
-            expose_rag_status: true,
-            expose_knowledge_list: true,
-        }
+        Self { expose_rag_search: true, expose_rag_status: true, expose_knowledge_list: true }
     }
 
     /// Full constructor.

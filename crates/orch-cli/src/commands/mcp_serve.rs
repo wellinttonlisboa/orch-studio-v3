@@ -4,9 +4,7 @@ use std::io::{BufRead, Write};
 
 use clap::Args;
 use orch_application::knowledge::use_cases::{ListAdrsHandler, ListAdrsQuery};
-use orch_application::mcp::use_cases::{
-    GetMcpRagExposureHandler, GetMcpRagExposureQuery,
-};
+use orch_application::mcp::use_cases::{GetMcpRagExposureHandler, GetMcpRagExposureQuery};
 use orch_application::rag::use_cases::{
     GetRagStatusHandler, GetRagStatusQuery, SearchProjectRagHandler, SearchProjectRagQuery,
 };
@@ -69,22 +67,26 @@ pub fn run_stdio(rt: &OrchRuntime, args: &McpServeArgs) -> Result<(), String> {
                 continue;
             }
         }
-        write_error(
-            &mut stdout,
-            request.get("id").cloned(),
-            "method not found",
-        )?;
+        write_error(&mut stdout, request.get("id").cloned(), "method not found")?;
     }
     Ok(())
 }
 
-fn write_response(stdout: &mut std::io::Stdout, id: Option<Value>, result: Value) -> Result<(), String> {
+fn write_response(
+    stdout: &mut std::io::Stdout,
+    id: Option<Value>,
+    result: Value,
+) -> Result<(), String> {
     let body = json!({ "jsonrpc": "2.0", "id": id, "result": result });
     writeln!(stdout, "{body}").map_err(|e| e.to_string())?;
     stdout.flush().map_err(|e| e.to_string())
 }
 
-fn write_error(stdout: &mut std::io::Stdout, id: Option<Value>, message: &str) -> Result<(), String> {
+fn write_error(
+    stdout: &mut std::io::Stdout,
+    id: Option<Value>,
+    message: &str,
+) -> Result<(), String> {
     let body = json!({
         "jsonrpc": "2.0",
         "id": id,
@@ -96,9 +98,10 @@ fn write_error(stdout: &mut std::io::Stdout, id: Option<Value>, message: &str) -
 
 fn list_tools(rt: &OrchRuntime, project_id: &str) -> Result<Vec<Value>, String> {
     let exposure = tokio::runtime::Handle::current()
-        .block_on(GetMcpRagExposureHandler::new(rt.projects(), rt.mcp_rag_exposure()).handle(
-            GetMcpRagExposureQuery { project_id: project_id.to_owned() },
-        ))
+        .block_on(
+            GetMcpRagExposureHandler::new(rt.projects(), rt.mcp_rag_exposure())
+                .handle(GetMcpRagExposureQuery { project_id: project_id.to_owned() }),
+        )
         .map_err(|e| e.to_string())?
         .exposure;
 
@@ -141,10 +144,9 @@ struct ToolCallParams {
 }
 
 fn handle_tool_call(rt: &OrchRuntime, project_id: &str, request: &Value) -> Result<String, String> {
-    let params: ToolCallParams = serde_json::from_value(
-        request.get("params").cloned().unwrap_or(Value::Null),
-    )
-    .map_err(|e| e.to_string())?;
+    let params: ToolCallParams =
+        serde_json::from_value(request.get("params").cloned().unwrap_or(Value::Null))
+            .map_err(|e| e.to_string())?;
 
     match params.name.as_str() {
         "rag_search" => {
@@ -177,18 +179,20 @@ fn handle_tool_call(rt: &OrchRuntime, project_id: &str, request: &Value) -> Resu
         }
         "rag_status" => {
             let status = tokio::runtime::Handle::current()
-                .block_on(GetRagStatusHandler::new(rt.projects(), rt.rag()).handle(
-                    GetRagStatusQuery { project_id: project_id.to_owned() },
-                ))
+                .block_on(
+                    GetRagStatusHandler::new(rt.projects(), rt.rag())
+                        .handle(GetRagStatusQuery { project_id: project_id.to_owned() }),
+                )
                 .map_err(|e| e.to_string())?;
             let dto = RagStatusDto::from(status);
             serde_json::to_string_pretty(&dto).map_err(|e| e.to_string())
         }
         "knowledge_list" => {
             let adrs = tokio::runtime::Handle::current()
-                .block_on(ListAdrsHandler::new(rt.projects(), rt.adrs()).handle(ListAdrsQuery {
-                    project_id: project_id.to_owned(),
-                }))
+                .block_on(
+                    ListAdrsHandler::new(rt.projects(), rt.adrs())
+                        .handle(ListAdrsQuery { project_id: project_id.to_owned() }),
+                )
                 .map_err(|e| e.to_string())?;
             let rows: Vec<AdrDto> = adrs.items.into_iter().map(AdrDto::from).collect();
             serde_json::to_string_pretty(&rows).map_err(|e| e.to_string())

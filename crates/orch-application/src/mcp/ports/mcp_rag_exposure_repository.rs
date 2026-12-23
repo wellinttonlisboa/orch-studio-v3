@@ -12,5 +12,6 @@ pub trait McpRagExposureRepository: Send + Sync {
     async fn get(&self, project_id: &ProjectId) -> Result<McpRagExposure, PortError>;
 
     /// Writes policy for a project.
-    async fn set(&self, project_id: &ProjectId, exposure: &McpRagExposure) -> Result<(), PortError>;
+    async fn set(&self, project_id: &ProjectId, exposure: &McpRagExposure)
+    -> Result<(), PortError>;
 }

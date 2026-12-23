@@ -2,9 +2,7 @@
 
 use std::path::PathBuf;
 
-use orch_domain::{
-    DisplayName, InitProjectRequest, Project, ProjectId, ProjectPath, RagConfig,
-};
+use orch_domain::{DisplayName, InitProjectRequest, Project, ProjectId, ProjectPath, RagConfig};
 
 use super::output::CreateStandaloneRagProjectOutput;
 use super::query::CreateStandaloneRagProjectQuery;
@@ -51,9 +49,8 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             .await
             .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", project_root.display())))?;
 
-        let path =
-            ProjectPath::new(project_root.to_string_lossy().into_owned())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+        let path = ProjectPath::new(project_root.to_string_lossy().into_owned())
+            .map_err(|e| PortError::Validation(e.to_string()))?;
         if !self.workspace.is_directory(&path).await? {
             return Err(PortError::Validation("project path is not a directory".into()));
         }
@@ -67,10 +64,7 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             )));
         }
 
-        let label = query
-            .display_name
-            .clone()
-            .unwrap_or_else(|| query.folder_name.clone());
+        let label = query.display_name.clone().unwrap_or_else(|| query.folder_name.clone());
         let display_name =
             DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
 

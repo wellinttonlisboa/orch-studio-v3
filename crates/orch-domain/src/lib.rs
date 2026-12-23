@@ -33,9 +33,7 @@ pub use project::{
     DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
     ProjectInitResult, ProjectPath,
 };
-pub use rag::{
-    RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind,
-};
+pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind};
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };

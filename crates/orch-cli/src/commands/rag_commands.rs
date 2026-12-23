@@ -33,13 +33,7 @@ pub async fn run(rt: &OrchRuntime, command: RagCommands) {
             let out = SearchProjectRagHandler::new(rt.projects(), rt.rag(), rt.rag_index())
                 .handle(SearchProjectRagQuery { project_id, query, limit })
                 .await
-                .map(|value| {
-                    value
-                        .hits
-                        .into_iter()
-                        .map(RagSearchHitDto::from)
-                        .collect::<Vec<_>>()
-                });
+                .map(|value| value.hits.into_iter().map(RagSearchHitDto::from).collect::<Vec<_>>());
             print_result(json, out);
         }
     }
@@ -79,7 +73,10 @@ fn print_result<T: Serialize + std::fmt::Debug>(
     match result {
         Ok(value) => {
             if json {
-                println!("{}", serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into()));
+                println!(
+                    "{}",
+                    serde_json::to_string_pretty(&value).unwrap_or_else(|_| "{}".into())
+                );
             } else {
                 println!("{value:?}");
             }

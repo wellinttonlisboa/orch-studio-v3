@@ -40,12 +40,13 @@ async fn probe_stdio(
                 child.env(key, value);
             }
         }
-        let mut child = child
-            .spawn()
-            .map_err(|e| PortError::Repository(format!("spawn {command}: {e}")))?;
+        let mut child =
+            child.spawn().map_err(|e| PortError::Repository(format!("spawn {command}: {e}")))?;
 
-        let stdin = child.stdin.take().ok_or_else(|| PortError::Repository("stdio stdin".into()))?;
-        let stdout = child.stdout.take().ok_or_else(|| PortError::Repository("stdio stdout".into()))?;
+        let stdin =
+            child.stdin.take().ok_or_else(|| PortError::Repository("stdio stdin".into()))?;
+        let stdout =
+            child.stdout.take().ok_or_else(|| PortError::Repository("stdio stdout".into()))?;
 
         let mut reader = BufReader::new(stdout);
         let mut stdin = stdin;
@@ -147,15 +148,10 @@ async fn post_json(
             req = req.header(name.trim(), value.trim());
         }
     }
-    let resp = req
-        .send()
-        .await
-        .map_err(|e| PortError::Repository(format!("http post: {e}")))?;
+    let resp = req.send().await.map_err(|e| PortError::Repository(format!("http post: {e}")))?;
     let status = resp.status();
-    let value: Value = resp
-        .json()
-        .await
-        .map_err(|e| PortError::Repository(format!("http json: {e}")))?;
+    let value: Value =
+        resp.json().await.map_err(|e| PortError::Repository(format!("http json: {e}")))?;
     if !status.is_success() {
         return Err(PortError::Repository(format!("http status {status}: {value}")));
     }
@@ -208,7 +204,7 @@ fn parse_tools(resp: &Value) -> Result<Vec<McpToolSummary>, PortError> {
         name: String,
         description: Option<String>,
     }
-  let list = resp
+    let list = resp
         .get("result")
         .and_then(|r| r.get("tools"))
         .and_then(Value::as_array)

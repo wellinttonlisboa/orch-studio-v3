@@ -71,7 +71,11 @@ impl RagRepository for FileRagRepository {
         Self::domain_from_stored(row)
     }
 
-    async fn save_config(&self, project_id: &ProjectId, config: &RagConfig) -> Result<(), PortError> {
+    async fn save_config(
+        &self,
+        project_id: &ProjectId,
+        config: &RagConfig,
+    ) -> Result<(), PortError> {
         let root = self.project_root(project_id).await?;
         let dir = super::rag_paths::rag_dir(&root);
         tokio::fs::create_dir_all(&dir)
