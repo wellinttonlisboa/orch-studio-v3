@@ -75,9 +75,7 @@ pub fn remove_settings_hooks(
         let hooks_empty = hooks_object.is_empty();
         (changed, hooks_empty)
     };
-    if hooks_empty
-        && let Some(obj) = root.as_object_mut()
-    {
+    if hooks_empty && let Some(obj) = root.as_object_mut() {
         obj.remove("hooks");
     }
     if !changed {

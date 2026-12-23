@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
 import { useUpdateCard } from "@/application/useCases/board/useUpdateCard";
@@ -15,11 +15,9 @@ export function CardFlowPanel({ projectId, card }: { projectId: string; card: Bo
   const queryClient = useQueryClient();
   const [description, setDescription] = useState(card.description);
 
-  // Reset local draft when the selected card or its server description changes.
   useEffect(() => {
     setDescription(card.description);
-    // biome-ignore lint/correctness/useExhaustiveDependencies: card.id selects a different card even when description text matches
-  }, [card.id, card.description]);
+  }, [card.description]);
 
   const invalidateFlow = () => queryClient.invalidateQueries({ queryKey: ["flow", projectId] });
 

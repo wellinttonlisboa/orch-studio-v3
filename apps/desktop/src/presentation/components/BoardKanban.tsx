@@ -99,7 +99,7 @@ export function BoardKanban() {
         </Button>
       </div>
       {expandedCardId === card.id && activeProjectId ? (
-        <CardFlowPanel projectId={activeProjectId} card={card} />
+        <CardFlowPanel key={card.id} projectId={activeProjectId} card={card} />
       ) : null}
     </BoardCard>
   );
