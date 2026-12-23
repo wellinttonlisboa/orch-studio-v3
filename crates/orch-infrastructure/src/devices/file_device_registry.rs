@@ -6,7 +6,9 @@ use orch_application::devices::ports::DeviceRegistry;
 use orch_application::shared::ports::PortError;
 use orch_domain::{DeviceId, DeviceRecord, PairingChallenge};
 
-use crate::shared::safe_project_path::{atomic_write, path_is_symlink};
+use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
+
+use subtle::ConstantTimeEq;
 
 use super::device_file_schema::{DevicesFile, StoredDevice, StoredPairingChallenge};
 use super::device_paths::devices_file_path;
@@ -30,22 +32,14 @@ impl FileDeviceRegistry {
     }
 
     fn guard_path(path: &Path) -> Result<(), PortError> {
-        if path.exists() && path_is_symlink(path) {
-            return Err(PortError::Repository(format!(
-                "refusing symlink devices file: {}",
-                path.display()
-            )));
+        guard_persistence_file_path(path, "devices file")
+    }
+
+    fn pairing_codes_match(stored: &str, presented: &str) -> bool {
+        if stored.len() != presented.len() {
+            return false;
         }
-        if let Some(parent) = path.parent()
-            && parent.exists()
-            && path_is_symlink(parent)
-        {
-            return Err(PortError::Repository(format!(
-                "refusing parent symlink: {}",
-                parent.display()
-            )));
-        }
-        Ok(())
+        stored.as_bytes().ct_eq(presented.as_bytes()).into()
     }
 
     async fn load(&self) -> Result<DevicesFile, PortError> {
@@ -127,7 +121,7 @@ impl DeviceRegistry for FileDeviceRegistry {
         let Some(stored) = file.pairing else {
             return Ok(None);
         };
-        if stored.code != code {
+        if !Self::pairing_codes_match(&stored.code, code) {
             return Ok(None);
         }
         Ok(Some(PairingChallenge::restore(stored.code, stored.expires_at_unix_ms, stored.consumed)))
@@ -164,5 +158,29 @@ impl DeviceRegistry for FileDeviceRegistry {
             file.devices.push(stored);
         }
         self.persist(&file).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::FileDeviceRegistry;
+    use orch_application::devices::ports::DeviceRegistry;
+    use crate::shared::safe_project_path::guard_persistence_file_path;
+    use tempfile::TempDir;
+
+    #[cfg(unix)]
+    #[test]
+    fn load_rejects_dangling_symlink_devices_file() {
+        let dir = TempDir::new().expect("dir");
+        let missing = dir.path().join("missing.json");
+        let link = dir.path().join("devices.json");
+        std::os::unix::fs::symlink(&missing, &link).expect("symlink");
+        guard_persistence_file_path(&link, "devices file").expect_err("guard");
+        let registry = FileDeviceRegistry::with_path(link);
+        let err = tokio::runtime::Runtime::new()
+            .expect("runtime")
+            .block_on(registry.list_devices())
+            .expect_err("load");
+        assert!(matches!(err, orch_application::shared::ports::PortError::Repository(_)));
     }
 }

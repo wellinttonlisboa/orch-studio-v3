@@ -7,6 +7,10 @@ import type { AttentionItem } from "@/domain/notifications/attentionItem";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 
+function mutationErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 function formatUnixMs(unixMs: number | null, locale: string, neverLabel: string): string {
   if (unixMs == null) {
     return neverLabel;
@@ -66,6 +70,9 @@ export function SettingsDevicesNotificationsSection() {
     (items ?? []).filter((item) => item.acknowledgedAtUnixMs == null);
 
   const indexStatus = indexQuery.data;
+  const pairedDevices = (devicesQuery.data ?? []).filter(
+    (device) => device.revokedAtUnixMs == null,
+  );
 
   return (
     <div className="space-y-4 rounded-lg border border-border-hairline bg-surface-2 p-4">
@@ -100,9 +107,9 @@ export function SettingsDevicesNotificationsSection() {
             </p>
           </div>
         ) : null}
-        {pairingMutation.isError && pairingMutation.error instanceof Error ? (
+        {pairingMutation.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {pairingMutation.error.message}
+            {mutationErrorMessage(pairingMutation.error)}
           </p>
         ) : null}
       </Subsection>
@@ -111,8 +118,11 @@ export function SettingsDevicesNotificationsSection() {
         {devicesQuery.isLoading ? (
           <p className="text-sm text-text-secondary">{t("settings.devices.list.loading")}</p>
         ) : null}
+        {!devicesQuery.isLoading && pairedDevices.length === 0 ? (
+          <p className="text-sm text-text-secondary">{t("settings.devices.list.empty")}</p>
+        ) : null}
         <ul className="space-y-2">
-          {(devicesQuery.data ?? []).map((device) => (
+          {pairedDevices.map((device) => (
             <li
               key={device.id}
               className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border-hairline px-3 py-2 text-sm"
@@ -141,9 +151,14 @@ export function SettingsDevicesNotificationsSection() {
             </li>
           ))}
         </ul>
-        {devicesQuery.isError && devicesQuery.error instanceof Error ? (
+        {revokeMutation.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {devicesQuery.error.message}
+            {mutationErrorMessage(revokeMutation.error)}
+          </p>
+        ) : null}
+        {devicesQuery.isError ? (
+          <p className="text-sm text-destructive" role="alert">
+            {mutationErrorMessage(devicesQuery.error)}
           </p>
         ) : null}
       </Subsection>
@@ -188,14 +203,14 @@ export function SettingsDevicesNotificationsSection() {
         >
           {t("settings.index.rebuild")}
         </Button>
-        {rebuildMutation.isError && rebuildMutation.error instanceof Error ? (
+        {rebuildMutation.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {rebuildMutation.error.message}
+            {mutationErrorMessage(rebuildMutation.error)}
           </p>
         ) : null}
-        {indexQuery.isError && indexQuery.error instanceof Error ? (
+        {indexQuery.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {indexQuery.error.message}
+            {mutationErrorMessage(indexQuery.error)}
           </p>
         ) : null}
       </Subsection>
@@ -231,14 +246,14 @@ export function SettingsDevicesNotificationsSection() {
         {!attentionQuery.isLoading && openAttention(attentionQuery.data).length === 0 ? (
           <p className="text-sm text-text-secondary">{t("settings.attention.empty")}</p>
         ) : null}
-        {attentionQuery.isError && attentionQuery.error instanceof Error ? (
+        {attentionQuery.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {attentionQuery.error.message}
+            {mutationErrorMessage(attentionQuery.error)}
           </p>
         ) : null}
-        {ackMutation.isError && ackMutation.error instanceof Error ? (
+        {ackMutation.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {ackMutation.error.message}
+            {mutationErrorMessage(ackMutation.error)}
           </p>
         ) : null}
       </Subsection>

@@ -6,7 +6,7 @@ use orch_application::notifications::ports::PushSubscriptionRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{DeviceId, PushSubscription, SubscriptionId};
 
-use crate::shared::safe_project_path::{atomic_write, path_is_symlink};
+use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
 
 use super::notification_paths::push_subscriptions_path;
 use super::push_subscription_file_schema::{PushSubscriptionsFile, StoredPushSubscription};
@@ -22,13 +22,7 @@ impl FilePushSubscriptionRepository {
     }
 
     fn guard(path: &Path) -> Result<(), PortError> {
-        if path.exists() && path_is_symlink(path) {
-            return Err(PortError::Repository(format!(
-                "refusing symlink push subscriptions file: {}",
-                path.display()
-            )));
-        }
-        Ok(())
+        guard_persistence_file_path(path, "push subscriptions file")
     }
 
     async fn load(&self) -> Result<PushSubscriptionsFile, PortError> {

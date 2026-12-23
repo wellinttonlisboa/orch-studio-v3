@@ -1,7 +1,6 @@
 //! [`ReadModelIndex`] SQLite adapter for `~/.orch-v3/index.db`.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 
 use orch_application::board::ports::BoardRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
@@ -15,84 +14,32 @@ use orch_application::sprints::ports::SprintRepository;
 use orch_domain::{ProjectId, ReadModelStatus, SearchHitKind, SprintScope, WorkspaceSearchHit};
 use rusqlite::{Connection, params};
 
+use super::read_model_sources::ReadModelSources;
 use super::workspace_index_paths::workspace_index_db_path;
-use crate::shared::safe_project_path::path_is_symlink;
+use crate::shared::safe_project_path::guard_persistence_file_path;
 
 /// Indexes registered projects into a rebuildable SQLite read model.
 pub struct SqliteWorkspaceReadModel {
     db_path: PathBuf,
-    projects: Arc<dyn ProjectRepository>,
-    boards: Arc<dyn BoardRepository>,
-    sprints: Arc<dyn SprintRepository>,
-    skills: Arc<dyn SkillRepository>,
-    adrs: Arc<dyn AdrRepository>,
-    memories: Arc<dyn MemoryRepository>,
-    rules: Arc<dyn ProjectRuleRepository>,
-    metrics: Arc<dyn SessionMetricRepository>,
+    sources: ReadModelSources,
 }
 
 impl SqliteWorkspaceReadModel {
     /// Production adapter using the default index path.
-    #[allow(clippy::too_many_arguments)]
     #[must_use]
-    pub fn new(
-        projects: Arc<dyn ProjectRepository>,
-        boards: Arc<dyn BoardRepository>,
-        sprints: Arc<dyn SprintRepository>,
-        skills: Arc<dyn SkillRepository>,
-        adrs: Arc<dyn AdrRepository>,
-        memories: Arc<dyn MemoryRepository>,
-        rules: Arc<dyn ProjectRuleRepository>,
-        metrics: Arc<dyn SessionMetricRepository>,
-    ) -> Self {
-        Self {
-            db_path: workspace_index_db_path(),
-            projects,
-            boards,
-            sprints,
-            skills,
-            adrs,
-            memories,
-            rules,
-            metrics,
-        }
+    pub fn new(sources: ReadModelSources) -> Self {
+        Self { db_path: workspace_index_db_path(), sources }
     }
 
     #[cfg(test)]
-    #[allow(clippy::too_many_arguments)]
     #[must_use]
-    pub fn with_db_path(
-        db_path: PathBuf,
-        projects: Arc<dyn ProjectRepository>,
-        boards: Arc<dyn BoardRepository>,
-        sprints: Arc<dyn SprintRepository>,
-        skills: Arc<dyn SkillRepository>,
-        adrs: Arc<dyn AdrRepository>,
-        memories: Arc<dyn MemoryRepository>,
-        rules: Arc<dyn ProjectRuleRepository>,
-        metrics: Arc<dyn SessionMetricRepository>,
-    ) -> Self {
-        Self { db_path, projects, boards, sprints, skills, adrs, memories, rules, metrics }
+    pub fn with_db_path(db_path: PathBuf, sources: ReadModelSources) -> Self {
+        Self { db_path, sources }
     }
 }
 
 fn guard_db_path(path: &Path) -> Result<(), PortError> {
-    if path.exists() && path_is_symlink(path) {
-        return Err(PortError::Repository(format!(
-            "refusing symlink database: {}",
-            path.display()
-        )));
-    }
-    if let Some(parent) = path.parent()
-        && parent.exists()
-        && path_is_symlink(parent)
-    {
-        return Err(PortError::Repository(format!(
-            "refusing parent symlink: {}",
-            parent.display()
-        )));
-    }
-    Ok(())
+    guard_persistence_file_path(path, "read model database")
 }
 
 impl SqliteWorkspaceReadModel {
@@ -101,21 +48,21 @@ impl SqliteWorkspaceReadModel {
         project_filter: Option<&ProjectId>,
     ) -> Result<Vec<CollectedBundle>, PortError> {
         let deps = IndexDeps {
-            projects: self.projects.as_ref(),
-            boards: self.boards.as_ref(),
-            sprints: self.sprints.as_ref(),
-            skills: self.skills.as_ref(),
-            adrs: self.adrs.as_ref(),
-            memories: self.memories.as_ref(),
-            rules: self.rules.as_ref(),
-            metrics: self.metrics.as_ref(),
+            projects: self.sources.projects.as_ref(),
+            boards: self.sources.boards.as_ref(),
+            sprints: self.sources.sprints.as_ref(),
+            skills: self.sources.skills.as_ref(),
+            adrs: self.sources.adrs.as_ref(),
+            memories: self.sources.memories.as_ref(),
+            rules: self.sources.rules.as_ref(),
+            metrics: self.sources.metrics.as_ref(),
         };
         let projects = match project_filter {
             Some(id) => {
-                if deps.projects.find_by_id(id).await?.is_none() {
+                let Some(project) = deps.projects.find_by_id(id).await? else {
                     return Err(PortError::NotFound("project not found".into()));
-                }
-                vec![deps.projects.find_by_id(id).await?.expect("checked")]
+                };
+                vec![project]
             }
             None => deps.projects.list().await?,
         };
@@ -154,8 +101,10 @@ impl ReadModelIndex for SqliteWorkspaceReadModel {
         project_id: Option<&ProjectId>,
         limit: u32,
     ) -> Result<Vec<WorkspaceSearchHit>, PortError> {
+        let Some(fts) = escape_fts_query(query) else {
+            return Ok(Vec::new());
+        };
         let path = self.db_path.clone();
-        let fts = escape_fts_query(query);
         let project_filter = project_id.map(|id| id.as_str().to_owned());
         let limit_i64 = i64::from(limit);
         tokio::task::spawn_blocking(move || {
@@ -324,6 +273,7 @@ fn get_meta(conn: &Connection, key: &str) -> Result<Option<String>, PortError> {
 }
 
 fn status_blocking(path: &Path) -> Result<ReadModelStatus, PortError> {
+    guard_db_path(path)?;
     if !path.exists() {
         return Ok(ReadModelStatus::new(
             ReadModelStatus::CURRENT_SCHEMA_VERSION,
@@ -600,6 +550,10 @@ fn search_blocking(
     project_id: Option<&str>,
     limit: i64,
 ) -> Result<Vec<WorkspaceSearchHit>, PortError> {
+    guard_db_path(path)?;
+    if fts_query.is_empty() {
+        return Ok(Vec::new());
+    }
     if !path.exists() {
         return Ok(Vec::new());
     }
@@ -659,19 +613,51 @@ fn map_search_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<WorkspaceSearchHi
     Ok(WorkspaceSearchHit::new(project_id, entity_id, kind, title, snippet, updated))
 }
 
-fn escape_fts_query(raw: &str) -> String {
-    raw.split_whitespace()
-        .map(|term| format!("\"{}\"", term.replace('"', "")))
-        .collect::<Vec<_>>()
-        .join(" ")
+fn escape_fts_query(raw: &str) -> Option<String> {
+    let terms: Vec<String> = raw
+        .split_whitespace()
+        .filter_map(|term| {
+            let stripped = term.replace('"', "");
+            if stripped.is_empty() { None } else { Some(format!("\"{stripped}\"")) }
+        })
+        .collect();
+    if terms.is_empty() { None } else { Some(terms.join(" ")) }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::escape_fts_query;
+    use super::{escape_fts_query, guard_db_path, search_blocking, status_blocking};
+    use tempfile::TempDir;
 
     #[test]
     fn fts_escape_quotes_terms() {
-        assert_eq!(escape_fts_query("hello world"), "\"hello\" \"world\"");
+        assert_eq!(escape_fts_query("hello world").as_deref(), Some("\"hello\" \"world\""));
+    }
+
+    #[test]
+    fn fts_quote_only_queries_yield_no_match() {
+        assert_eq!(escape_fts_query("\""), None);
+        assert_eq!(escape_fts_query("\"\"\""), None);
+    }
+
+    #[test]
+    fn search_blocking_empty_fts_returns_empty_without_db() {
+        let dir = TempDir::new().expect("dir");
+        let path = dir.path().join("missing.db");
+        let hits = search_blocking(&path, "", None, 10).expect("search");
+        assert!(hits.is_empty());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn status_rejects_dangling_symlink_database() {
+        let dir = TempDir::new().expect("dir");
+        let missing = dir.path().join("missing.db");
+        let link = dir.path().join("index.db");
+        std::os::unix::fs::symlink(&missing, &link).expect("symlink");
+        assert!(!link.exists());
+        guard_db_path(&link).expect_err("guard");
+        status_blocking(&link).expect_err("status");
+        search_blocking(&link, "hello", None, 10).expect_err("search");
     }
 }

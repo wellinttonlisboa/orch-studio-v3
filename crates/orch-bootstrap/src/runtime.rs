@@ -53,7 +53,7 @@ use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
 use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
-use orch_infrastructure::read_model::SqliteWorkspaceReadModel;
+use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
 };
@@ -178,16 +178,17 @@ impl OrchRuntime {
             Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
         let session_metrics: Arc<dyn SessionMetricRepository> =
             Arc::new(FileSessionMetricRepository::new(Arc::clone(&projects)));
-        let read_model_index: Arc<dyn ReadModelIndex> = Arc::new(SqliteWorkspaceReadModel::new(
-            Arc::clone(&projects),
-            Arc::clone(&boards),
-            Arc::clone(&sprints),
-            Arc::clone(&skills),
-            Arc::clone(&adrs),
-            Arc::clone(&memories),
-            Arc::clone(&rules),
-            Arc::clone(&session_metrics),
-        ));
+        let read_model_index: Arc<dyn ReadModelIndex> =
+            Arc::new(SqliteWorkspaceReadModel::new(ReadModelSources {
+                projects: Arc::clone(&projects),
+                boards: Arc::clone(&boards),
+                sprints: Arc::clone(&sprints),
+                skills: Arc::clone(&skills),
+                adrs: Arc::clone(&adrs),
+                memories: Arc::clone(&memories),
+                rules: Arc::clone(&rules),
+                metrics: Arc::clone(&session_metrics),
+            }));
         let device_registry: Arc<dyn DeviceRegistry> = Arc::new(if colocate_device_store {
             FileDeviceRegistry::with_path(config_dir.join("devices.json"))
         } else {

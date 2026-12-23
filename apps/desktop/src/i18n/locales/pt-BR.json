@@ -376,6 +376,7 @@
   "settings.devices.pairing.expires": "Expira em {{time}}",
   "settings.devices.list.title": "Dispositivos pareados",
   "settings.devices.list.loading": "Carregando dispositivos…",
+  "settings.devices.list.empty": "Nenhum dispositivo pareado ainda.",
   "settings.devices.list.revoke": "Revogar",
   "settings.devices.list.revoked": "Revogado",
   "settings.index.title": "Índice do workspace",

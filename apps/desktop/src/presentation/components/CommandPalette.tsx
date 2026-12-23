@@ -145,23 +145,36 @@ export function CommandPalette() {
       setSearching(false);
       return;
     }
+    let cancelled = false;
     setSearching(true);
     const handle = window.setTimeout(() => {
       readModel
         .searchWorkspace({ query: q, projectId: activeProjectId, limit: 20 })
         .then((hits) => {
+          if (cancelled) {
+            return;
+          }
           setSearchHits(hits);
           setSearchError(null);
         })
         .catch((error: unknown) => {
+          if (cancelled) {
+            return;
+          }
           setSearchHits([]);
           setSearchError(error instanceof Error ? error : new Error(String(error)));
         })
         .finally(() => {
+          if (cancelled) {
+            return;
+          }
           setSearching(false);
         });
     }, SEARCH_DEBOUNCE_MS);
-    return () => window.clearTimeout(handle);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(handle);
+    };
   }, [activeProjectId, open, query, readModel]);
 
   const runItem = useCallback(

@@ -6,7 +6,7 @@ use orch_application::notifications::ports::AttentionAcknowledgementRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::AttentionItemId;
 
-use crate::shared::safe_project_path::{atomic_write, path_is_symlink};
+use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
 
 use super::attention_ack_file_schema::AttentionAckFile;
 use super::notification_paths::attention_acks_path;
@@ -22,13 +22,7 @@ impl FileAttentionAcknowledgementRepository {
     }
 
     fn guard(path: &Path) -> Result<(), PortError> {
-        if path.exists() && path_is_symlink(path) {
-            return Err(PortError::Repository(format!(
-                "refusing symlink attention ack file: {}",
-                path.display()
-            )));
-        }
-        Ok(())
+        guard_persistence_file_path(path, "attention ack file")
     }
 
     async fn load(&self) -> Result<AttentionAckFile, PortError> {

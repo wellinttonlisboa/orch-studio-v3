@@ -46,6 +46,22 @@ pub fn path_is_symlink(path: &Path) -> bool {
     std::fs::symlink_metadata(path).is_ok_and(|meta| meta.file_type().is_symlink())
 }
 
+/// Rejects symlink targets (including dangling symlinks) and symlink parents before persistence I/O.
+pub fn guard_persistence_file_path(path: &Path, label: &str) -> Result<(), PortError> {
+    if path_is_symlink(path) {
+        return Err(PortError::Repository(format!("refusing symlink {label}: {}", path.display())));
+    }
+    if let Some(parent) = path.parent() {
+        if path_is_symlink(parent) {
+            return Err(PortError::Repository(format!(
+                "refusing parent symlink: {}",
+                parent.display()
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// Ensures parent directories exist for `path`, guarding parent symlinks.
 pub fn create_parent_dirs(path: &Path) -> Result<(), PortError> {
     if let Some(parent) = path.parent() {
@@ -98,6 +114,18 @@ mod tests {
         let dir = TempDir::new().expect("dir");
         let err = resolve_safe_relative_path(dir.path(), "").expect_err("empty");
         assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn dangling_symlink_rejected_for_persistence_guard() {
+        let dir = TempDir::new().expect("dir");
+        let missing = dir.path().join("missing-target.json");
+        let link = dir.path().join("devices.json");
+        std::os::unix::fs::symlink(&missing, &link).expect("symlink");
+        assert!(!link.exists());
+        let err = guard_persistence_file_path(&link, "devices file").expect_err("dangling");
+        assert!(matches!(err, PortError::Repository(_)));
     }
 
     #[tokio::test]
