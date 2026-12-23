@@ -1,13 +1,16 @@
 pub mod agents_cli;
 pub mod agents_detect;
+pub mod analyze_cli;
 pub mod board_add_card;
 pub mod board_cli;
 pub mod board_get;
 pub mod board_move_card;
+pub mod doctor_cli;
 pub mod git_cli;
 pub mod git_commit;
 pub mod git_status;
 pub mod health;
+pub mod init_cli;
 pub mod projects_add;
 pub mod projects_cli;
 pub mod projects_list;
@@ -36,6 +39,33 @@ pub struct Cli {
 pub enum Commands {
     /// Print backend health JSON.
     Health,
+    /// Environment and project diagnostics.
+    Doctor {
+        /// Registered project id for scoped checks.
+        #[arg(long)]
+        project: Option<String>,
+        /// Emit JSON only.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Analyze a workspace directory without registering.
+    Analyze {
+        /// Workspace root path.
+        path: String,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Initialize Orch files and register the project.
+    Init {
+        /// Workspace root path.
+        path: String,
+        #[arg(long)]
+        name: Option<String>,
+        #[arg(long)]
+        git: bool,
+        #[arg(long)]
+        json: bool,
+    },
     /// Agent commands.
     Agents {
         #[command(subcommand)]

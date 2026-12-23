@@ -1,5 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { Project } from "@/domain/project/project";
+import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
+import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 
 /** Port for project registry and directory picking. */
 export interface ProjectGateway {
@@ -9,4 +11,12 @@ export interface ProjectGateway {
   removeProject(id: string): Promise<void>;
   /** Native folder picker when supported; otherwise `null`. */
   pickProjectDirectory(): Promise<string | null>;
+  analyzeProject(path: string): Promise<ProjectAnalysis>;
+  initializeProject(
+    path: string,
+    options?: {
+      displayName?: string;
+      initGit?: boolean;
+    },
+  ): Promise<ProjectInitResult>;
 }

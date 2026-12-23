@@ -1,6 +1,10 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { ProjectDto } from "@/infrastructure/generated/bindings";
+import type {
+  ProjectAnalysisDto,
+  ProjectDto,
+  ProjectInitResultDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -8,7 +12,11 @@ import {
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapProject } from "@/infrastructure/transport/mappers/projectMapper";
+import {
+  mapProject,
+  mapProjectAnalysis,
+  mapProjectInitResult,
+} from "@/infrastructure/transport/mappers/projectMapper";
 
 export function createHttpProjectGateway(
   kind: TransportKind,
@@ -32,6 +40,20 @@ export function createHttpProjectGateway(
     },
     async pickProjectDirectory() {
       return null;
+    },
+    async analyzeProject(path) {
+      const dto = await postJson<ProjectAnalysisDto>(apiUrl("/api/v3/projects/analyze", baseUrl), {
+        path,
+      });
+      return mapProjectAnalysis(dto);
+    },
+    async initializeProject(path, options) {
+      const dto = await postJson<ProjectInitResultDto>(apiUrl("/api/v3/projects/init", baseUrl), {
+        path,
+        display_name: options?.displayName ?? null,
+        init_git: options?.initGit ?? false,
+      });
+      return mapProjectInitResult(dto);
     },
   };
 }

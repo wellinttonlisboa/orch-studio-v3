@@ -15,10 +15,18 @@ import { useUiStore } from "@/stores/uiStore";
 
 const links: {
   to: string;
-  key: "nav.home" | "nav.agents" | "nav.projects" | "nav.board" | "nav.git" | "nav.terminal";
+  key:
+    | "nav.home"
+    | "nav.doctor"
+    | "nav.agents"
+    | "nav.projects"
+    | "nav.board"
+    | "nav.git"
+    | "nav.terminal";
   icon: AnimatedIconName;
 }[] = [
   { to: "/", key: "nav.home", icon: "folder" },
+  { to: "/doctor", key: "nav.doctor", icon: "refresh" },
   { to: "/agents", key: "nav.agents", icon: "search" },
   { to: "/projects", key: "nav.projects", icon: "folder" },
   { to: "/board", key: "nav.board", icon: "check" },

@@ -19,7 +19,7 @@ export function StatusBar() {
 
   const version = healthQuery.data?.version ?? "—";
 
-  const healthVariant = healthQuery.data?.status === "ok" ? "success" : "muted";
+  const healthVariant = healthQuery.data?.status === "ok" ? "default" : "secondary";
 
   return (
     <footer className="flex h-[var(--spacing-statusbar)] shrink-0 items-center gap-3 border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-2)]/85 px-4 text-xs text-[var(--color-text-secondary)] backdrop-blur-md">

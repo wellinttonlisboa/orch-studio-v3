@@ -10,29 +10,44 @@ export const commands = {
 	getSystemHealth: (options?: InvokeOptions) => __TAURI_INVOKE<SystemHealthDto>("get_system_health", undefined, options),
 	/** `GET /api/agents/detected` equivalent over IPC. */
 	detectInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<DetectedAgentDto_Serialize[]>("detect_installed_agents", undefined, options),
-	/** `GET /api/projects` equivalent over IPC. */
+	/** Lists registered projects. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
-	registerProject: (args: { path: string; display_name?: string | null; id?: string | null }, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("register_project", args, options),
-	removeProject: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", args, options),
+	/** Registers a workspace directory. */
+	registerProject: (path: string, displayName: string | null, id: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("register_project", { path, displayName, id }, options),
+	/** Removes a registered project. */
+	removeProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", { projectId }, options),
+	/** Opens a native folder picker (Tauri only). */
 	pickProjectDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_project_directory", undefined, options),
-	getProjectGitStatus: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<GitStatusDto>("get_project_git_status", args, options),
-	stageFiles: (args: { project_id: string; paths: string[] }, options?: InvokeOptions) => __TAURI_INVOKE<null>("stage_files", args, options),
-	unstageFiles: (args: { project_id: string; paths: string[] }, options?: InvokeOptions) => __TAURI_INVOKE<null>("unstage_files", args, options),
-	commitChanges: (args: { project_id: string; message: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", args, options),
-	getBoard: (args: { project_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", args, options),
-	createCard: (args: { project_id: string; title: string }, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", args, options),
-	updateCard: (args: { project_id: string; card_id: string; title: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", args, options),
-	moveCard: (args: { project_id: string; card_id: string; status: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", args, options),
-	deleteCard: (args: { project_id: string; card_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", args, options),
-	startTerminalSession: (args: { project_id: string; agent_slug?: string | null }, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto>("start_terminal_session", args, options),
-	writeTerminalInput: (args: { session_id: string; data: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", args, options),
-	resizeTerminal: (args: { session_id: string; rows: number; cols: number }, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", args, options),
-	stopTerminalSession: (args: { session_id: string }, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", args, options),
+	/** Runs global environment doctor checks. */
+	runDoctor: (options?: InvokeOptions) => __TAURI_INVOKE<DoctorReportDto_Serialize>("run_doctor", undefined, options),
+	/** Runs global and project-scoped doctor checks. */
+	runProjectDoctor: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<DoctorReportDto_Serialize>("run_project_doctor", { projectId }, options),
+	/** Inspects a workspace directory without registering. */
+	analyzeProject: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAnalysisDto_Serialize>("analyze_project", { path }, options),
+	/** Initializes Orch v3 files and registers the project. */
+	initializeProject: (path: string, displayName: string | null, initGit: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ProjectInitResultDto>("initialize_project", { path, displayName, initGit }, options),
+	/** Git status for a registered project. */
+	getProjectGitStatus: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<GitStatusDto_Serialize>("get_project_git_status", { projectId }, options),
+	/** Stage paths (empty stages all). */
+	stageFiles: (projectId: string, paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("stage_files", { projectId, paths }, options),
+	/** Unstage paths (empty unstages all). */
+	unstageFiles: (projectId: string, paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("unstage_files", { projectId, paths }, options),
+	/** Commit staged changes. */
+	commitChanges: (projectId: string, message: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", { projectId, message }, options),
+	getBoard: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", { projectId }, options),
+	createCard: (projectId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", { projectId, title }, options),
+	updateCard: (projectId: string, cardId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title }, options),
+	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
+	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
+	startTerminalSession: (projectId: string, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, agentSlug }, options),
+	writeTerminalInput: (sessionId: string, data: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", { sessionId, data }, options),
+	resizeTerminal: (sessionId: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", { sessionId, rows, cols }, options),
+	stopTerminalSession: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", { sessionId }, options),
 };
 
-/** Application domain events */
-export const appEvents = {
-	terminalOutput: makeEvent<{ session_id: string; data: string }>("terminal-output"),
+/** Events */
+export const events = {
+	terminalOutput: makeEvent<TerminalOutputEventDto, TerminalOutputEventDto>("terminal-output"),
 };
 
 /** Built-in Tauri events */
@@ -88,6 +103,46 @@ export type AgentCapabilitiesDto = {
 	headless: boolean,
 };
 
+/**  Kanban board on the wire. */
+export type BoardDto = {
+	/**  Owning project id. */
+	project_id: string,
+	/**  Cards on the board. */
+	cards: CardDto[],
+};
+
+/**  Board card on the wire. */
+export type CardDto = {
+	/**  Stable card id. */
+	id: string,
+	/**  Card title. */
+	title: string,
+	/**  Column status token. */
+	status: string,
+};
+
+/**  Wire format for check category. */
+export type CheckCategoryDto = 
+/**  Toolchain probes. */
+"toolchain" | 
+/**  Git state. */
+"git" | 
+/**  Workspace layout. */
+"workspace" | 
+/**  Agent CLIs. */
+"agents" | 
+/**  Host environment. */
+"environment";
+
+/**  Wire format for check severity. */
+export type CheckSeverityDto = 
+/**  Passed. */
+"pass" | 
+/**  Warning. */
+"warn" | 
+/**  Failed. */
+"fail";
+
 /**  Typed IPC command failures. */
 export type CommandError = 
 /**  Outbound port failure. */
@@ -131,6 +186,138 @@ export type DetectedAgentDto_Serialize = {
 	capabilities: AgentCapabilitiesDto,
 };
 
+/**  Detected stack on the wire. */
+export type DetectedStackDto = {
+	/**  Stable slug. */
+	id: string,
+	/**  Display label. */
+	label: string,
+	/**  Marker filename. */
+	marker_file: string,
+};
+
+/**  Single doctor check on the wire. */
+export type DoctorCheckDto = DoctorCheckDto_Serialize | DoctorCheckDto_Deserialize;
+
+/**  Single doctor check on the wire. */
+export type DoctorCheckDto_Deserialize = {
+	/**  Check slug. */
+	id: string,
+	/**  Category grouping. */
+	category: CheckCategoryDto,
+	/**  Severity outcome. */
+	severity: CheckSeverityDto,
+	/**  i18n title key. */
+	title_key: string,
+	/**  Optional detail text. */
+	detail?: string | null,
+	/**  Optional remediation i18n key. */
+	remediation_key?: string | null,
+};
+
+/**  Single doctor check on the wire. */
+export type DoctorCheckDto_Serialize = {
+	/**  Check slug. */
+	id: string,
+	/**  Category grouping. */
+	category: CheckCategoryDto,
+	/**  Severity outcome. */
+	severity: CheckSeverityDto,
+	/**  i18n title key. */
+	title_key: string,
+	/**  Optional detail text. */
+	detail: string | null,
+	/**  Optional remediation i18n key. */
+	remediation_key: string | null,
+};
+
+/**  Overall doctor health on the wire. */
+export type DoctorHealthStatusDto = 
+/**  All checks passed. */
+"healthy" | 
+/**  Warnings present. */
+"degraded" | 
+/**  Failures present. */
+"unhealthy";
+
+/**  Doctor report on the wire. */
+export type DoctorReportDto = DoctorReportDto_Serialize | DoctorReportDto_Deserialize;
+
+/**  Doctor report on the wire. */
+export type DoctorReportDto_Deserialize = {
+	/**  Scoped project id when project doctor ran. */
+	project_id?: string | null,
+	/**  Aggregate health. */
+	overall_status: DoctorHealthStatusDto,
+	/**  Pass count. */
+	pass_count: number,
+	/**  Warning count. */
+	warn_count: number,
+	/**  Failure count. */
+	fail_count: number,
+	/**  Individual checks. */
+	checks: DoctorCheckDto_Deserialize[],
+	/**  Checked at epoch milliseconds. */
+	checked_at_epoch_ms: number | null,
+};
+
+/**  Doctor report on the wire. */
+export type DoctorReportDto_Serialize = {
+	/**  Scoped project id when project doctor ran. */
+	project_id: string | null,
+	/**  Aggregate health. */
+	overall_status: DoctorHealthStatusDto,
+	/**  Pass count. */
+	pass_count: number,
+	/**  Warning count. */
+	warn_count: number,
+	/**  Failure count. */
+	fail_count: number,
+	/**  Individual checks. */
+	checks: DoctorCheckDto_Serialize[],
+	/**  Checked at epoch milliseconds. */
+	checked_at_epoch_ms: number | null,
+};
+
+/**  Changed file row on the wire. */
+export type GitChangedFileDto = {
+	/**  Repository-relative path. */
+	path: string,
+	/**  Normalized change kind token. */
+	kind: string,
+};
+
+/**  Git status snapshot DTO. */
+export type GitStatusDto = GitStatusDto_Serialize | GitStatusDto_Deserialize;
+
+/**  Git status snapshot DTO. */
+export type GitStatusDto_Deserialize = {
+	/**  Current branch when in a repository. */
+	branch?: string | null,
+	/**  True when there are no pending changes. */
+	is_clean: boolean,
+	/**  Commits ahead of upstream. */
+	ahead: number,
+	/**  Commits behind upstream. */
+	behind: number,
+	/**  Changed files. */
+	files: GitChangedFileDto[],
+};
+
+/**  Git status snapshot DTO. */
+export type GitStatusDto_Serialize = {
+	/**  Current branch when in a repository. */
+	branch: string | null,
+	/**  True when there are no pending changes. */
+	is_clean: boolean,
+	/**  Commits ahead of upstream. */
+	ahead: number,
+	/**  Commits behind upstream. */
+	behind: number,
+	/**  Changed files. */
+	files: GitChangedFileDto[],
+};
+
 /**  Health status enumeration on the wire. */
 export type HealthStatusDto = 
 /**  Healthy. */
@@ -140,32 +327,47 @@ export type HealthStatusDto =
 /**  Unhealthy. */
 "unhealthy";
 
-/**  Kanban board on the wire. */
-export type BoardDto = {
-	project_id: string,
-	cards: CardDto[],
+/**  Project analysis on the wire. */
+export type ProjectAnalysisDto = ProjectAnalysisDto_Serialize | ProjectAnalysisDto_Deserialize;
+
+/**  Project analysis on the wire. */
+export type ProjectAnalysisDto_Deserialize = {
+	/**  Workspace root path. */
+	root_path: string,
+	/**  Directory exists. */
+	directory_exists: boolean,
+	/**  Git repository present. */
+	is_git_repo: boolean,
+	/**  Current branch when applicable. */
+	git_branch?: string | null,
+	/**  `.orch-v3` directory present. */
+	has_orch_v3: boolean,
+	/**  `AGENTS.md` present. */
+	has_agents_md: boolean,
+	/**  Detected technology stacks. */
+	detected_stacks: DetectedStackDto[],
+	/**  Installed agent count on host. */
+	detected_agents_count: number,
 };
 
-/**  Board card on the wire. */
-export type CardDto = {
-	id: string,
-	title: string,
-	status: string,
-};
-
-/**  Changed file row on the wire. */
-export type GitChangedFileDto = {
-	path: string,
-	kind: string,
-};
-
-/**  Git status snapshot DTO. */
-export type GitStatusDto = {
-	branch: string | null,
-	is_clean: boolean,
-	ahead: number,
-	behind: number,
-	files: GitChangedFileDto[],
+/**  Project analysis on the wire. */
+export type ProjectAnalysisDto_Serialize = {
+	/**  Workspace root path. */
+	root_path: string,
+	/**  Directory exists. */
+	directory_exists: boolean,
+	/**  Git repository present. */
+	is_git_repo: boolean,
+	/**  Current branch when applicable. */
+	git_branch: string | null,
+	/**  `.orch-v3` directory present. */
+	has_orch_v3: boolean,
+	/**  `AGENTS.md` present. */
+	has_agents_md: boolean,
+	/**  Detected technology stacks. */
+	detected_stacks: DetectedStackDto[],
+	/**  Installed agent count on host. */
+	detected_agents_count: number,
 };
 
 /**  Project summary on the wire. */
@@ -178,11 +380,16 @@ export type ProjectDto = {
 	path: string,
 };
 
-/**  Interactive PTY session on the wire. */
-export type TerminalSessionDto = {
-	id: string,
-	agent_slug: string | null,
-	state: string,
+/**  Project init outcome on the wire. */
+export type ProjectInitResultDto = {
+	/**  Registered project. */
+	project: ProjectDto,
+	/**  Created file paths. */
+	created_files: string[],
+	/**  Skipped paths. */
+	skipped_files: string[],
+	/**  Whether git was initialized. */
+	git_initialized: boolean,
 };
 
 /**  Wire format for health snapshots. */
@@ -193,6 +400,37 @@ export type SystemHealthDto = {
 	status: HealthStatusDto,
 	/**  RFC3339 timestamp. */
 	checked_at: string,
+};
+
+/**  Payload for terminal output events (Tauri `emit` / frontend listeners). */
+export type TerminalOutputEventDto = {
+	/**  Active PTY session id. */
+	session_id: string,
+	/**  UTF-8 terminal output chunk. */
+	data: string,
+};
+
+/**  Interactive PTY session on the wire. */
+export type TerminalSessionDto = TerminalSessionDto_Serialize | TerminalSessionDto_Deserialize;
+
+/**  Interactive PTY session on the wire. */
+export type TerminalSessionDto_Deserialize = {
+	/**  Session id. */
+	id: string,
+	/**  Selected agent slug when not using the default shell. */
+	agent_slug?: string | null,
+	/**  Lifecycle state token. */
+	state: string,
+};
+
+/**  Interactive PTY session on the wire. */
+export type TerminalSessionDto_Serialize = {
+	/**  Session id. */
+	id: string,
+	/**  Selected agent slug when not using the default shell. */
+	agent_slug: string | null,
+	/**  Lifecycle state token. */
+	state: string,
 };
 
 /* Tauri Specta runtime */

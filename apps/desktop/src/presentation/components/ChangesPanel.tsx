@@ -8,9 +8,10 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { isGitPathStaged } from "@/domain/git/gitStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { Label } from "@/presentation/components/ui/label";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import { Textarea } from "@/presentation/components/ui/textarea";
 
 export function ChangesPanel() {
@@ -68,7 +69,7 @@ export function ChangesPanel() {
               ? t("git.clean")
               : t("git.summary", { ahead: status.ahead, behind: status.behind })}
           </p>
-          <Card variant="outline" padding="none">
+          <SurfaceCard variant="outline" padding="none">
             <ul className="divide-y divide-[var(--color-border-hairline)]">
               {status.files.map((file) => {
                 const staged = isGitPathStaged(file.kind);
@@ -80,7 +81,7 @@ export function ChangesPanel() {
                       aria-label={t("git.stageToggle", { path: file.path })}
                     />
                     <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
-                    <Badge variant="muted" className="font-mono normal-case">
+                    <Badge variant="secondary" className="font-mono normal-case">
                       {t(`git.kind.${file.kind}`)}
                     </Badge>
                   </li>
@@ -92,14 +93,9 @@ export function ChangesPanel() {
                 </li>
               ) : null}
             </ul>
-          </Card>
+          </SurfaceCard>
           <div className="space-y-2">
-            <label
-              className="block text-xs text-[var(--color-text-secondary)]"
-              htmlFor="commit-message"
-            >
-              {t("git.commit.messageLabel")}
-            </label>
+            <Label htmlFor="commit-message">{t("git.commit.messageLabel")}</Label>
             <Textarea
               id="commit-message"
               value={message}

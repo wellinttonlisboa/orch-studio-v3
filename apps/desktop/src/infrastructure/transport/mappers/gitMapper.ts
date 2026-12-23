@@ -23,7 +23,7 @@ export function mapGitChangedFile(dto: GitChangedFileDto): GitChangedFile {
 
 export function mapGitStatus(dto: GitStatusDto): GitStatus {
   return {
-    branch: dto.branch,
+    branch: dto.branch ?? null,
     isClean: dto.is_clean,
     ahead: dto.ahead,
     behind: dto.behind,

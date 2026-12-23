@@ -37,6 +37,7 @@
     "i18next": "^25.7.3",
     "lucide-react": "^1.95.0",
     "motion": "^15.0.3",
+    "radix-ui": "^1.9.1",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-i18next": "^16.5.0",

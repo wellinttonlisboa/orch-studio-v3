@@ -1,7 +1,11 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import { commands } from "@/infrastructure/generated/bindings";
-import { mapProject } from "@/infrastructure/transport/mappers/projectMapper";
+import {
+  mapProject,
+  mapProjectAnalysis,
+  mapProjectInitResult,
+} from "@/infrastructure/transport/mappers/projectMapper";
 
 export function createTauriProjectGateway(kind: TransportKind): ProjectGateway {
   return {
@@ -11,17 +15,26 @@ export function createTauriProjectGateway(kind: TransportKind): ProjectGateway {
       return projects.map(mapProject);
     },
     async registerProject(path, displayName) {
-      const dto = await commands.registerProject({
-        path,
-        display_name: displayName ?? null,
-      });
+      const dto = await commands.registerProject(path, displayName ?? null, null);
       return mapProject(dto);
     },
     async removeProject(id) {
-      await commands.removeProject({ project_id: id });
+      await commands.removeProject(id);
     },
     async pickProjectDirectory() {
       return commands.pickProjectDirectory();
+    },
+    async analyzeProject(path) {
+      const dto = await commands.analyzeProject(path);
+      return mapProjectAnalysis(dto);
+    },
+    async initializeProject(path, options) {
+      const dto = await commands.initializeProject(
+        path,
+        options?.displayName ?? null,
+        options?.initGit ?? false,
+      );
+      return mapProjectInitResult(dto);
     },
   };
 }

@@ -6,12 +6,19 @@
 
 pub mod agent;
 pub mod board;
+pub mod doctor;
 pub mod git;
 pub mod project;
 pub mod terminal;
 
 pub use agent::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
 pub use board::{Board, Card, CardId, CardStatus};
+pub use doctor::{
+    CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
+};
 pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
-pub use project::{DisplayName, Project, ProjectId, ProjectPath};
+pub use project::{
+    DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
+    ProjectInitResult, ProjectPath,
+};
 pub use terminal::{TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState};

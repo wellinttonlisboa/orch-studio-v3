@@ -15,6 +15,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
 
     match cli.command {
         None | Some(Commands::Health) => commands::health::run().await?,
+        Some(Commands::Doctor { project, json }) => {
+            let rt = commands::runtime().await;
+            commands::doctor_cli::run(&rt, project, json).await;
+        }
+        Some(Commands::Analyze { path, json }) => {
+            let rt = commands::runtime().await;
+            commands::analyze_cli::run(&rt, path, json).await;
+        }
+        Some(Commands::Init { path, name, git, json }) => {
+            let rt = commands::runtime().await;
+            commands::init_cli::run(&rt, path, name, git, json).await;
+        }
         Some(Commands::Agents { command }) => match command {
             AgentsCommands::Detect => commands::agents_detect::run().await?,
         },
