@@ -64,19 +64,17 @@ export function ChangesPanel() {
       </div>
 
       {statusQuery.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
-      {statusQuery.isError ? (
-        <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
-      ) : null}
+      {statusQuery.isError ? <p className="text-sm text-destructive">{t("state.error")}</p> : null}
 
       {status ? (
         <>
-          <p className="text-xs text-[var(--color-text-secondary)]">
+          <p className="text-xs text-text-secondary">
             {status.isClean
               ? t("git.clean")
               : t("git.summary", { ahead: status.ahead, behind: status.behind })}
           </p>
           <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
-            <ul className="divide-y divide-[var(--color-border-hairline)]">
+            <ul className="divide-y divide-border-hairline">
               {status.files.map((file) => {
                 const staged = isGitPathStaged(file.kind);
                 return (
@@ -94,7 +92,7 @@ export function ChangesPanel() {
                 );
               })}
               {status.files.length === 0 ? (
-                <li className="px-4 py-6 text-center text-sm text-[var(--color-text-secondary)]">
+                <li className="px-4 py-6 text-center text-sm text-text-secondary">
                   {t("git.noChanges")}
                 </li>
               ) : null}

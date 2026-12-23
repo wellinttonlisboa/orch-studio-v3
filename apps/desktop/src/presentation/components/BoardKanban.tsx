@@ -123,16 +123,14 @@ export function BoardKanban() {
       </div>
 
       {boardQuery.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
-      {boardQuery.isError ? (
-        <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
-      ) : null}
+      {boardQuery.isError ? <p className="text-sm text-destructive">{t("state.error")}</p> : null}
 
       <Tabs value={viewMode}>
         <TabsContent value="kanban" className="mt-0">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {CARD_STATUS_ORDER.map((status) => (
               <BoardColumn key={status} status={status}>
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
                   {t(statusI18nKey[status])}
                 </h3>
                 <AnimatePresence mode="popLayout">
@@ -141,9 +139,7 @@ export function BoardKanban() {
                   </div>
                 </AnimatePresence>
                 {cardsByStatus[status].length === 0 ? (
-                  <p className="text-xs text-[var(--color-text-secondary)]">
-                    {t("board.emptyColumn")}
-                  </p>
+                  <p className="text-xs text-text-secondary">{t("board.emptyColumn")}</p>
                 ) : null}
               </BoardColumn>
             ))}
@@ -151,7 +147,7 @@ export function BoardKanban() {
         </TabsContent>
         <TabsContent value="list" className="mt-0">
           <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
-            <ul className="divide-y divide-[var(--color-border-hairline)]">
+            <ul className="divide-y divide-border-hairline">
               {boardQuery.data?.cards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <span className="font-medium">{card.title}</span>
@@ -159,7 +155,7 @@ export function BoardKanban() {
                 </li>
               ))}
               {(boardQuery.data?.cards.length ?? 0) === 0 ? (
-                <li className="px-4 py-6 text-center text-sm text-[var(--color-text-secondary)]">
+                <li className="px-4 py-6 text-center text-sm text-text-secondary">
                   {t("board.empty")}
                 </li>
               ) : null}

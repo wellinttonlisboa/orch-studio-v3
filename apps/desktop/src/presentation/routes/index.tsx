@@ -51,7 +51,7 @@ function HealthDatum({ label, value }: { label: string; value: string }) {
   return (
     <div>
       <Card className="h-full gap-4 border-border bg-card/80 px-4 py-4 shadow-xs">
-        <p className="text-xs text-[var(--color-text-secondary)]">{label}</p>
+        <p className="text-xs text-text-secondary">{label}</p>
         <p className="mt-1 font-medium">{value}</p>
       </Card>
     </div>

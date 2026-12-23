@@ -36,9 +36,7 @@ function ProjectsPage() {
         </div>
       </div>
       {query.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
-      {query.isError ? (
-        <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
-      ) : null}
+      {query.isError ? <p className="text-sm text-destructive">{t("state.error")}</p> : null}
       {query.data && query.data.length === 0 ? (
         <Empty className="w-full border border-dashed">
           <EmptyHeader>
@@ -53,7 +51,7 @@ function ProjectsPage() {
       ) : null}
       {query.data && query.data.length > 0 ? (
         <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
-          <ul className="divide-y divide-[var(--color-border-hairline)]">
+          <ul className="divide-y divide-border-hairline">
             {query.data.map((project) => (
               <li
                 key={project.id}
@@ -61,7 +59,7 @@ function ProjectsPage() {
               >
                 <div>
                   <p className="font-medium">{project.displayName}</p>
-                  <p className="text-xs text-[var(--color-text-secondary)]">{project.path}</p>
+                  <p className="text-xs text-text-secondary">{project.path}</p>
                 </div>
                 <div className="flex gap-2">
                   <Button
