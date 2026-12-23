@@ -16,6 +16,7 @@ pub enum SystemHealthStatus {
 
 /// Health snapshot returned by the use case.
 #[derive(Debug, Clone, PartialEq, Eq)]
+/// Result payload.
 pub struct GetSystemHealthOutput {
     /// Workspace version string.
     pub version: String,

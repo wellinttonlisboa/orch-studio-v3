@@ -1,3 +1,5 @@
+//! [`AskAgentQuestionHandler`].
+
 use orch_domain::{AgentQuestion, AgentQuestionId, CardId, ProjectId};
 
 use super::output::AskAgentQuestionOutput;
@@ -6,7 +8,9 @@ use crate::board::ports::BoardRepository;
 use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
+use crate::shared::unique_entity_id::flow_entity_id;
 
+/// Opens a new agent question on a board card.
 pub struct AskAgentQuestionHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
@@ -15,6 +19,7 @@ pub struct AskAgentQuestionHandler<'a> {
 }
 
 impl<'a> AskAgentQuestionHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -25,6 +30,7 @@ impl<'a> AskAgentQuestionHandler<'a> {
         Self { projects, boards, questions, clock }
     }
 
+    /// Persists a new open question for the card.
     pub async fn handle(
         &self,
         query: AskAgentQuestionQuery,
@@ -41,7 +47,7 @@ impl<'a> AskAgentQuestionHandler<'a> {
             return Err(PortError::Validation("card not found".into()));
         }
         let now = domain_unix_ms(self.clock)?;
-        let id = AgentQuestionId::new(format!("question-{now}"))
+        let id = AgentQuestionId::new(flow_entity_id("question", now))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let question =
             AgentQuestion::new_open(id, card_id, query.prompt, query.choices, query.blocking, now)

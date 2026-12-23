@@ -1,3 +1,5 @@
+//! Handler output.
+
 use orch_domain::AgentTelemetryEvent;
 
 /// Parsed telemetry events from a single line.

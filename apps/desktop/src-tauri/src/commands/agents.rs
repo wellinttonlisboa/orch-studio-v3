@@ -1,5 +1,4 @@
 //! Tauri IPC commands for agent detection.
-#![allow(missing_docs)]
 
 use orch_application::agent::use_cases::inspect_agent_hooks::{
     InspectAgentHooksHandler, InspectAgentHooksQuery,
@@ -63,6 +62,7 @@ pub async fn sync_agent_rules(
     Ok(RuleSyncReportDto::from(out.report))
 }
 
+/// Returns Tier 3 hook install status per detected agent.
 #[tauri::command]
 pub async fn inspect_agent_hooks(
     state: tauri::State<'_, AppRuntime>,
@@ -98,6 +98,7 @@ pub async fn inspect_agent_hooks(
     })
 }
 
+/// Installs Orch-managed native CLI hooks for capable agents.
 #[tauri::command]
 pub async fn install_agent_hooks(
     state: tauri::State<'_, AppRuntime>,
@@ -113,6 +114,7 @@ pub async fn install_agent_hooks(
     Ok(HookInstallReportDto::from(out.report))
 }
 
+/// Removes Orch-managed native CLI hooks.
 #[tauri::command]
 pub async fn remove_agent_hooks(
     state: tauri::State<'_, AppRuntime>,

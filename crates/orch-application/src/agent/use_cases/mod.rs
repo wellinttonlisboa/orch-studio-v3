@@ -1,5 +1,4 @@
-//! Application slice.
-#![allow(missing_docs)]
+//! Agent detection, rules sync, telemetry, and hook install use cases.
 
 pub mod detect_installed_agents;
 pub mod inspect_agent_hooks;

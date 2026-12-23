@@ -1,3 +1,5 @@
+//! [`ListWorktreesHandler`].
+
 use std::path::Path;
 
 use orch_domain::ProjectId;
@@ -8,6 +10,7 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
+/// Application handler.
 pub struct ListWorktreesHandler<'a> {
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,
@@ -15,6 +18,7 @@ pub struct ListWorktreesHandler<'a> {
 }
 
 impl<'a> ListWorktreesHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -24,6 +28,7 @@ impl<'a> ListWorktreesHandler<'a> {
         Self { projects, worktrees, git }
     }
 
+    /// Runs the use case.
     pub async fn handle(
         &self,
         query: ListWorktreesQuery,

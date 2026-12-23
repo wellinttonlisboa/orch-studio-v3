@@ -1,3 +1,7 @@
+//! [`RemoveCardWorktreeHandler`].
+
+use std::path::Path;
+
 use orch_domain::{CardId, ProjectId, ProjectPath};
 
 use super::query::RemoveCardWorktreeQuery;
@@ -5,6 +9,7 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
+/// Application handler.
 pub struct RemoveCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,
@@ -12,6 +17,7 @@ pub struct RemoveCardWorktreeHandler<'a> {
 }
 
 impl<'a> RemoveCardWorktreeHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -21,6 +27,7 @@ impl<'a> RemoveCardWorktreeHandler<'a> {
         Self { projects, worktrees, git }
     }
 
+    /// Runs the use case.
     pub async fn handle(&self, query: RemoveCardWorktreeQuery) -> Result<(), PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
@@ -36,7 +43,9 @@ impl<'a> RemoveCardWorktreeHandler<'a> {
             .find_by_card(&project_id, &card_id)
             .await?
             .ok_or_else(|| PortError::Validation("worktree.not_found".into()))?;
-        let dirty = self.git.is_dirty(record.path()).await?;
+        let worktree_abs =
+            Path::new(project.path().as_str()).join(record.path()).to_string_lossy().into_owned();
+        let dirty = self.git.is_dirty(&worktree_abs).await?;
         if dirty && !query.force {
             return Err(PortError::Validation("worktree.dirty_refused_removal".into()));
         }

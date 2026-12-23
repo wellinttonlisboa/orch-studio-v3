@@ -1,3 +1,5 @@
+//! [`CreateCardWorktreeHandler`].
+
 use orch_domain::{CardId, CardWorktree, ProjectId, ProjectPath};
 
 use super::output::CreateCardWorktreeOutput;
@@ -7,6 +9,7 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
+/// Application handler.
 pub struct CreateCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
@@ -15,6 +18,7 @@ pub struct CreateCardWorktreeHandler<'a> {
 }
 
 impl<'a> CreateCardWorktreeHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -25,6 +29,7 @@ impl<'a> CreateCardWorktreeHandler<'a> {
         Self { projects, boards, worktrees, git }
     }
 
+    /// Runs the use case.
     pub async fn handle(
         &self,
         query: CreateCardWorktreeQuery,

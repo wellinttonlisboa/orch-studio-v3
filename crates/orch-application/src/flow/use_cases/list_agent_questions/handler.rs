@@ -1,3 +1,5 @@
+//! [`ListAgentQuestionsHandler`].
+
 use orch_domain::{CardId, ProjectId};
 
 use super::output::ListAgentQuestionsOutput;
@@ -5,16 +7,19 @@ use super::query::ListAgentQuestionsQuery;
 use crate::flow::ports::AgentQuestionRepository;
 use crate::shared::ports::PortError;
 
+/// Lists agent questions for a project, optionally filtered by card.
 pub struct ListAgentQuestionsHandler<'a> {
     questions: &'a dyn AgentQuestionRepository,
 }
 
 impl<'a> ListAgentQuestionsHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(questions: &'a dyn AgentQuestionRepository) -> Self {
         Self { questions }
     }
 
+    /// Loads questions from the repository.
     pub async fn handle(
         &self,
         query: ListAgentQuestionsQuery,

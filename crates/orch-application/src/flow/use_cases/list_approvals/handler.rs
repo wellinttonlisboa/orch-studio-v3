@@ -1,3 +1,5 @@
+//! [`ListApprovalsHandler`].
+
 use orch_domain::{CardId, ProjectId};
 
 use super::output::ListApprovalsOutput;
@@ -5,16 +7,19 @@ use super::query::ListApprovalsQuery;
 use crate::flow::ports::ApprovalRepository;
 use crate::shared::ports::PortError;
 
+/// Lists approval requests for a project, optionally filtered by card.
 pub struct ListApprovalsHandler<'a> {
     approvals: &'a dyn ApprovalRepository,
 }
 
 impl<'a> ListApprovalsHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(approvals: &'a dyn ApprovalRepository) -> Self {
         Self { approvals }
     }
 
+    /// Loads approvals from the repository.
     pub async fn handle(
         &self,
         query: ListApprovalsQuery,

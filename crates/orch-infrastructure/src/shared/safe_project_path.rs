@@ -9,6 +9,9 @@ pub fn resolve_safe_relative_path(
     project_root: &Path,
     relative_path: &str,
 ) -> Result<PathBuf, PortError> {
+    if relative_path.trim().is_empty() {
+        return Err(PortError::Validation("invalid relative path".to_owned()));
+    }
     if relative_path.contains("..") {
         return Err(PortError::Validation("invalid relative path".to_owned()));
     }
@@ -59,19 +62,51 @@ pub fn create_parent_dirs(path: &Path) -> Result<(), PortError> {
 }
 
 /// Atomically writes bytes to `path` via a temp file in the same directory.
+static ATOMIC_WRITE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 pub async fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), PortError> {
     create_parent_dirs(path)?;
     let parent = path.parent().ok_or_else(|| PortError::Io("missing parent".into()))?;
+    let seq = ATOMIC_WRITE_COUNTER.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let temp = parent.join(format!(
-        ".orch-write-{}",
+        ".orch-write-{}-{}-{}",
+        std::process::id(),
+        seq,
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos())
     ));
-    tokio::fs::write(&temp, bytes)
-        .await
-        .map_err(|e| PortError::Io(format!("write {}: {e}", temp.display())))?;
-    tokio::fs::rename(&temp, path)
-        .await
-        .map_err(|e| PortError::Io(format!("rename {}: {e}", path.display())))
+    if let Err(write_err) = tokio::fs::write(&temp, bytes).await {
+        let _ = tokio::fs::remove_file(&temp).await;
+        return Err(PortError::Io(format!("write {}: {write_err}", temp.display())));
+    }
+    if let Err(rename_err) = tokio::fs::rename(&temp, path).await {
+        let _ = tokio::fs::remove_file(&temp).await;
+        return Err(PortError::Io(format!("rename {}: {rename_err}", path.display())));
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use tempfile::TempDir;
+
+    #[test]
+    fn rejects_empty_relative_path() {
+        let dir = TempDir::new().expect("dir");
+        let err = resolve_safe_relative_path(dir.path(), "").expect_err("empty");
+        assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[tokio::test]
+    async fn atomic_write_uses_distinct_temp_files() {
+        let dir = TempDir::new().expect("dir");
+        let target = dir.path().join("out.json");
+        atomic_write(&target, b"a").await.expect("first");
+        atomic_write(&target, b"b").await.expect("second");
+        let contents = fs::read(&target).expect("read");
+        assert_eq!(contents, b"b");
+    }
 }

@@ -8,7 +8,9 @@ use crate::board::ports::BoardRepository;
 use crate::flow::ports::ApprovalRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
+use crate::shared::unique_entity_id::flow_entity_id;
 
+/// Creates a pending approval request for a card scope.
 pub struct RequestApprovalHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
@@ -17,6 +19,7 @@ pub struct RequestApprovalHandler<'a> {
 }
 
 impl<'a> RequestApprovalHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -27,6 +30,7 @@ impl<'a> RequestApprovalHandler<'a> {
         Self { projects, boards, approvals, clock }
     }
 
+    /// Persists a new pending approval.
     pub async fn handle(
         &self,
         query: RequestApprovalQuery,
@@ -45,7 +49,7 @@ impl<'a> RequestApprovalHandler<'a> {
         let scope = ApprovalScope::new(query.scope_token, query.scope_label)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let now = domain_unix_ms(self.clock)?;
-        let id = ApprovalId::new(format!("approval-{now}"))
+        let id = ApprovalId::new(flow_entity_id("approval", now))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let approval = ApprovalRequest::new_pending(
             id,

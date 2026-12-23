@@ -1,3 +1,5 @@
+//! Install agent hooks use case.
+
 mod handler;
 mod output;
 mod query;

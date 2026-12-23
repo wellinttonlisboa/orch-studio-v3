@@ -1,11 +1,15 @@
+//! [`InstallAgentHooksHandler`].
+
 use orch_domain::{AgentCapabilities, AgentHookEntry, AgentKindSlug, HookInstallReport, ProjectId};
 
 use super::output::InstallAgentHooksOutput;
 use super::query::InstallAgentHooksQuery;
+use crate::agent::orch_flow_hook_command::orch_flow_check_command;
 use crate::agent::ports::{AgentHookInstaller, AgentRegistry, InstalledAgentsStore};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
+/// Installs Orch flow hooks for capable agents in a project.
 pub struct InstallAgentHooksHandler<'a> {
     projects: &'a dyn ProjectRepository,
     agents: &'a dyn AgentRegistry,
@@ -13,6 +17,7 @@ pub struct InstallAgentHooksHandler<'a> {
 }
 
 impl<'a> InstallAgentHooksHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -22,6 +27,7 @@ impl<'a> InstallAgentHooksHandler<'a> {
         Self { projects, agents, agent_store }
     }
 
+    /// Applies hook files for each matching agent kind.
     pub async fn handle(
         &self,
         query: InstallAgentHooksQuery,
@@ -43,7 +49,7 @@ impl<'a> InstallAgentHooksHandler<'a> {
             .map(AgentKindSlug::new)
             .transpose()
             .map_err(|e| PortError::Validation(e.to_string()))?;
-        let orch_cmd = format!("orch flow check --project {}", project.path().as_str());
+        let orch_cmd = orch_flow_check_command(&project_id);
         let mut entries = Vec::new();
         for installer in self.agents.hook_installers() {
             if let Some(expected) = &filter_slug

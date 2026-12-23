@@ -1,3 +1,5 @@
+//! Handler output.
+
 use orch_domain::RuleSyncReport;
 
 /// Result of steering file sync.

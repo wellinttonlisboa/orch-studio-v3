@@ -42,12 +42,33 @@ export function createHttpFlowGateway(
       );
       return list.map(mapApproval);
     },
+    async decideApproval(projectId, approvalId, decision, rationale) {
+      const dto = await postJson<ApprovalDto>(
+        projectPath(projectId, baseUrl, `/approvals/${encodeURIComponent(approvalId)}/decide`),
+        { decision, decided_by: "desktop", rationale: rationale ?? null },
+      );
+      return mapApproval(dto);
+    },
     async listQuestions(projectId, cardId) {
       const query = cardId ? `?card_id=${encodeURIComponent(cardId)}` : "";
       const list = await getJson<AgentQuestionDto[]>(
         projectPath(projectId, baseUrl, `/questions${query}`),
       );
       return list.map(mapQuestion);
+    },
+    async answerQuestion(projectId, questionId, answer) {
+      const dto = await postJson<AgentQuestionDto>(
+        projectPath(projectId, baseUrl, `/questions/${encodeURIComponent(questionId)}/answer`),
+        { answer },
+      );
+      return mapQuestion(dto);
+    },
+    async dismissQuestion(projectId, questionId) {
+      const dto = await postJson<AgentQuestionDto>(
+        projectPath(projectId, baseUrl, `/questions/${encodeURIComponent(questionId)}/dismiss`),
+        {},
+      );
+      return mapQuestion(dto);
     },
     async listWorktrees(projectId) {
       const list = await getJson<CardWorktreeDto[]>(projectPath(projectId, baseUrl, "/worktrees"));

@@ -1,5 +1,4 @@
 //! Worktree outbound ports.
-#![allow(missing_docs)]
 
 mod card_worktree_git;
 mod worktree_metadata_repository;

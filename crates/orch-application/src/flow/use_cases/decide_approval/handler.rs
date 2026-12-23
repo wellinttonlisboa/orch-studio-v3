@@ -1,3 +1,5 @@
+//! [`DecideApprovalHandler`].
+
 use orch_domain::{ApprovalId, ProjectId};
 
 use super::output::DecideApprovalOutput;
@@ -5,17 +7,20 @@ use super::query::DecideApprovalQuery;
 use crate::flow::ports::ApprovalRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
 
+/// Applies approve, deny, or revoke on a pending approval.
 pub struct DecideApprovalHandler<'a> {
     approvals: &'a dyn ApprovalRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> DecideApprovalHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(approvals: &'a dyn ApprovalRepository, clock: &'a dyn Clock) -> Self {
         Self { approvals, clock }
     }
 
+    /// Updates approval state from the decision token.
     pub async fn handle(
         &self,
         query: DecideApprovalQuery,

@@ -136,8 +136,10 @@ mod tests {
         write_managed_markdown,
     };
     use orch_domain::SyncedRuleAction;
-    use std::os::unix::fs::symlink;
     use tempfile::TempDir;
+
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
 
     #[test]
     fn upsert_replaces_marked_region() {

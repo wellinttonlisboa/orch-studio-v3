@@ -1,3 +1,5 @@
+//! [`RemoveAgentHooksHandler`].
+
 use orch_domain::{AgentCapabilities, AgentHookEntry, AgentKindSlug, HookInstallReport, ProjectId};
 
 use super::output::RemoveAgentHooksOutput;
@@ -6,6 +8,7 @@ use crate::agent::ports::{AgentRegistry, InstalledAgentsStore};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
+/// Removes Orch flow hooks from capable agents in a project.
 pub struct RemoveAgentHooksHandler<'a> {
     projects: &'a dyn ProjectRepository,
     agents: &'a dyn AgentRegistry,
@@ -13,6 +16,7 @@ pub struct RemoveAgentHooksHandler<'a> {
 }
 
 impl<'a> RemoveAgentHooksHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -22,6 +26,7 @@ impl<'a> RemoveAgentHooksHandler<'a> {
         Self { projects, agents, agent_store }
     }
 
+    /// Removes hook files for each matching agent kind.
     pub async fn handle(
         &self,
         query: RemoveAgentHooksQuery,
@@ -33,7 +38,10 @@ impl<'a> RemoveAgentHooksHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let snapshot = self.agent_store.list_installed().await?;
+        let mut snapshot = self.agent_store.list_installed().await?;
+        if snapshot.agents().is_empty() {
+            snapshot = self.agent_store.rescan_installed().await?;
+        }
         let filter_slug = query
             .agent_kind
             .as_deref()

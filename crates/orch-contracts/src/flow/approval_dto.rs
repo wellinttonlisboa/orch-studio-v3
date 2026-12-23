@@ -1,19 +1,33 @@
+//! Transport DTO.
+
 use orch_domain::ApprovalRequest;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// JSON-serializable DTO.
 pub struct ApprovalDto {
+    /// `id` field.
     pub id: String,
+    /// `card_id` field.
     pub card_id: String,
+    /// `scope_token` field.
     pub scope_token: String,
+    /// `scope_label` field.
     pub scope_label: String,
+    /// `status` field.
     pub status: String,
+    /// `required` field.
     pub required: bool,
+    /// `requested_by` field.
     pub requested_by: String,
+    /// `decided_by` field.
     pub decided_by: Option<String>,
+    /// `rationale` field.
     pub rationale: Option<String>,
+    /// `created_at_unix_ms` field.
     pub created_at_unix_ms: i64,
+    /// `updated_at_unix_ms` field.
     pub updated_at_unix_ms: i64,
 }
 
@@ -36,17 +50,27 @@ impl From<ApprovalRequest> for ApprovalDto {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+/// JSON-serializable DTO.
 pub struct RequestApprovalBody {
+    /// `card_id` field.
     pub card_id: String,
+    /// `scope_token` field.
     pub scope_token: String,
+    /// `scope_label` field.
     pub scope_label: String,
+    /// `required` field.
     pub required: bool,
+    /// `requested_by` field.
     pub requested_by: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
+/// JSON-serializable DTO.
 pub struct DecideApprovalBody {
+    /// `decision` field.
     pub decision: String,
+    /// `decided_by` field.
     pub decided_by: String,
+    /// `rationale` field.
     pub rationale: Option<String>,
 }

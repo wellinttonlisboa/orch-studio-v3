@@ -1,3 +1,5 @@
+//! [`DismissAgentQuestionHandler`].
+
 use orch_domain::{AgentQuestionId, ProjectId};
 
 use super::output::DismissAgentQuestionOutput;
@@ -5,17 +7,20 @@ use super::query::DismissAgentQuestionQuery;
 use crate::flow::ports::AgentQuestionRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
 
+/// Dismisses an open agent question without answering.
 pub struct DismissAgentQuestionHandler<'a> {
     questions: &'a dyn AgentQuestionRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> DismissAgentQuestionHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(questions: &'a dyn AgentQuestionRepository, clock: &'a dyn Clock) -> Self {
         Self { questions, clock }
     }
 
+    /// Marks the question dismissed and persists it.
     pub async fn handle(
         &self,
         query: DismissAgentQuestionQuery,

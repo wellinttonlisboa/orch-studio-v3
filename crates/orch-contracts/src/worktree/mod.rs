@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Worktree transport DTOs.
 
 mod card_worktree_dto;
 

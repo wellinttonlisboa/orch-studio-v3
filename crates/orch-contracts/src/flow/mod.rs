@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Flow transport DTOs (gates, approvals, agent questions).
 
 mod agent_question_dto;
 mod approval_dto;

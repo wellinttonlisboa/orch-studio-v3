@@ -12,7 +12,7 @@ use orch_domain::{
 };
 
 use super::flow_file_schema::{StoredQuestion, StoredQuestionChoice};
-use crate::shared::safe_project_path::atomic_write;
+use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
 
 const ORCH_DIR: &str = ".orch-v3";
 const FLOW_DIR: &str = "flow";
@@ -30,6 +30,26 @@ impl FileAgentQuestionRepository {
 
     fn storage_dir(project_root: &Path) -> PathBuf {
         project_root.join(ORCH_DIR).join(FLOW_DIR).join(QUESTIONS_DIR)
+    }
+
+    fn question_relative_path(id: &AgentQuestionId) -> String {
+        format!("{ORCH_DIR}/{FLOW_DIR}/{QUESTIONS_DIR}/{}.json", id.as_str())
+    }
+
+    async fn resolve_question_path(
+        &self,
+        project_id: &ProjectId,
+        id: &AgentQuestionId,
+    ) -> Result<PathBuf, PortError> {
+        let project = self
+            .projects
+            .find_by_id(project_id)
+            .await?
+            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+        resolve_safe_relative_path(
+            Path::new(project.path().as_str()),
+            &Self::question_relative_path(id),
+        )
     }
 
     async fn resolve_storage_dir(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
@@ -121,8 +141,7 @@ impl AgentQuestionRepository for FileAgentQuestionRepository {
         project_id: &ProjectId,
         id: &AgentQuestionId,
     ) -> Result<Option<AgentQuestion>, PortError> {
-        let dir = self.resolve_storage_dir(project_id).await?;
-        let path = dir.join(format!("{}.json", id.as_str()));
+        let path = self.resolve_question_path(project_id, id).await?;
         if !path.is_file() {
             return Ok(None);
         }
@@ -134,11 +153,12 @@ impl AgentQuestionRepository for FileAgentQuestionRepository {
     }
 
     async fn save(&self, project_id: &ProjectId, item: &AgentQuestion) -> Result<(), PortError> {
-        let dir = self.resolve_storage_dir(project_id).await?;
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
-        let path = dir.join(format!("{}.json", item.id().as_str()));
+        let path = self.resolve_question_path(project_id, item.id()).await?;
+        if let Some(parent) = path.parent() {
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
+        }
         let row = Self::to_row(item);
         let bytes = serde_json::to_vec_pretty(&row)
             .map_err(|e| PortError::Repository(format!("encode question: {e}")))?;

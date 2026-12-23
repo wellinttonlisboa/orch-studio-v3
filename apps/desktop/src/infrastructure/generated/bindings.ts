@@ -19,7 +19,11 @@ export const commands = {
 	removeAgentHooks: (projectId: string, agentKind: string | null, options?: InvokeOptions) => __TAURI_INVOKE<HookInstallReportDto>("remove_agent_hooks", { projectId, agentKind }, options),
 	evaluateCardGates: (projectId: string, cardId: string, gate: string | null, options?: InvokeOptions) => __TAURI_INVOKE<GateEvaluationDto>("evaluate_card_gates", { projectId, cardId, gate }, options),
 	listApprovals: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto[]>("list_approvals", { projectId, cardId }, options),
+	requestApproval: (projectId: string, body: RequestApprovalBody, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto>("request_approval", { projectId, body }, options),
+	decideApproval: (projectId: string, approvalId: string, body: DecideApprovalBody, options?: InvokeOptions) => __TAURI_INVOKE<ApprovalDto>("decide_approval", { projectId, approvalId, body }, options),
 	listAgentQuestions: (projectId: string, cardId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto[]>("list_agent_questions", { projectId, cardId }, options),
+	answerAgentQuestion: (projectId: string, questionId: string, body: AnswerAgentQuestionBody, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto>("answer_agent_question", { projectId, questionId, body }, options),
+	dismissAgentQuestion: (projectId: string, questionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentQuestionDto>("dismiss_agent_question", { projectId, questionId }, options),
 	listWorktrees: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto[]>("list_worktrees", { projectId }, options),
 	createCardWorktree: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardWorktreeDto>("create_card_worktree", { projectId, cardId }, options),
 	removeCardWorktree: (projectId: string, cardId: string, force: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_card_worktree", { projectId, cardId, force }, options),
@@ -1089,6 +1093,24 @@ export type GateEvaluationDto = {
 	checks: { id: string, verdict: string, message_code: string, detail: string | null }[],
 	allowed: boolean,
 	overall_verdict: string,
+};
+
+export type RequestApprovalBody = {
+	card_id: string,
+	scope_token: string,
+	scope_label: string,
+	required: boolean,
+	requested_by: string,
+};
+
+export type DecideApprovalBody = {
+	decision: string,
+	decided_by: string,
+	rationale: string | null,
+};
+
+export type AnswerAgentQuestionBody = {
+	answer: string,
 };
 
 export type ApprovalDto = {

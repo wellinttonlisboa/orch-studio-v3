@@ -1,3 +1,5 @@
+//! ListWorktreesHandler use case.
+
 mod handler;
 mod output;
 mod query;

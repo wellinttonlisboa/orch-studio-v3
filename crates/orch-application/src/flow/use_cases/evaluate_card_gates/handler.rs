@@ -25,6 +25,7 @@ pub struct EvaluateCardGatesHandler<'a> {
 }
 
 impl<'a> EvaluateCardGatesHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
@@ -38,6 +39,7 @@ impl<'a> EvaluateCardGatesHandler<'a> {
         Self { projects, boards, approvals, questions, worktrees, worktree_git, rules_loader }
     }
 
+    /// Evaluates domain guardrails for the requested gate.
     pub async fn handle(
         &self,
         query: EvaluateCardGatesQuery,
