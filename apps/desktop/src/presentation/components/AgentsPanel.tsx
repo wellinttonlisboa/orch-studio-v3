@@ -1,28 +1,32 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import type { AgentCapabilitiesDto } from "@/generated/bindings";
-import { useStudioTransport } from "@/stores/studioContext";
+import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import type { AgentCapabilities } from "@/domain/agent/capabilities";
 
 const capabilityKeys = [
   "hooks",
-  "token_stream",
+  "tokenStream",
   "terminal",
-  "rule_sync",
+  "ruleSync",
   "mcp",
   "headless",
-] as const;
+] as const satisfies readonly (keyof AgentCapabilities)[];
 
-function activeCapabilities(caps: AgentCapabilitiesDto): string[] {
-  return capabilityKeys.filter((key) => caps[key]).map((key) => `agents.capability.${key}`);
+const capabilityI18nKey: Record<(typeof capabilityKeys)[number], string> = {
+  hooks: "agents.capability.hooks",
+  tokenStream: "agents.capability.token_stream",
+  terminal: "agents.capability.terminal",
+  ruleSync: "agents.capability.rule_sync",
+  mcp: "agents.capability.mcp",
+  headless: "agents.capability.headless",
+};
+
+function activeCapabilityLabels(caps: AgentCapabilities): string[] {
+  return capabilityKeys.filter((key) => caps[key]).map((key) => capabilityI18nKey[key]);
 }
 
 export function AgentsPanel() {
   const { t } = useTranslation();
-  const transport = useStudioTransport();
-  const query = useQuery({
-    queryKey: ["agents-detected", transport.kind],
-    queryFn: () => transport.detectInstalledAgents(),
-  });
+  const query = useDetectedAgents();
 
   if (query.isLoading) {
     return <p className="text-sm text-[var(--color-text-secondary)]">{t("state.loading")}</p>;
@@ -46,7 +50,7 @@ export function AgentsPanel() {
           >
             <div className="flex items-start justify-between gap-2">
               <div>
-                <h3 className="font-medium">{agent.display_name}</h3>
+                <h3 className="font-medium">{agent.displayName}</h3>
                 <p className="text-xs text-[var(--color-text-secondary)]">{agent.kind}</p>
               </div>
               <span
@@ -67,7 +71,7 @@ export function AgentsPanel() {
                 {t("agents.capabilities.title")}
               </p>
               <div className="flex flex-wrap gap-1">
-                {activeCapabilities(agent.capabilities).map((key) => (
+                {activeCapabilityLabels(agent.capabilities).map((key) => (
                   <span
                     key={key}
                     className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-accent-muted)] px-1.5 py-0.5 text-[10px] text-[var(--color-text-primary)]"

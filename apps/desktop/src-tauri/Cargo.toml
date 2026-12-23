@@ -24,10 +24,12 @@ tauri-build.workspace = true
 
 [dependencies]
 orch-application.workspace = true
-orch-infrastructure.workspace = true
+orch-bootstrap.workspace = true
+orch-contracts.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true
+thiserror.workspace = true
 tauri.workspace = true
 tauri-specta.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }

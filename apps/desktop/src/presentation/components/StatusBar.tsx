@@ -1,15 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useStudioTransport } from "@/stores/studioContext";
+import { useGateways } from "@/app/composition";
+import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 
 export function StatusBar() {
   const { t } = useTranslation();
-  const transport = useStudioTransport();
-  const healthQuery = useQuery({
-    queryKey: ["system-health", transport.kind],
-    queryFn: () => transport.getSystemHealth(),
-    refetchInterval: 30_000,
-  });
+  const { system } = useGateways();
+  const healthQuery = useSystemHealth({ refetchInterval: 30_000 });
 
   const healthLabel = healthQuery.data
     ? t(`health.status.${healthQuery.data.status}`)
@@ -18,7 +14,7 @@ export function StatusBar() {
       : t("state.loading");
 
   const transportLabel =
-    transport.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http");
+    system.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http");
 
   const version = healthQuery.data?.version ?? "—";
 

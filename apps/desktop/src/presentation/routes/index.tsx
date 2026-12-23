@@ -1,8 +1,8 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { AgentsPanel } from "@/components/AgentsPanel";
-import { useStudioTransport } from "@/stores/studioContext";
+import { useGateways } from "@/app/composition";
+import { useSystemHealth } from "@/application/useCases/useSystemHealth";
+import { AgentsPanel } from "@/presentation/components/AgentsPanel";
 
 export const Route = createFileRoute("/")({
   component: OverviewPage,
@@ -10,18 +10,15 @@ export const Route = createFileRoute("/")({
 
 function OverviewPage() {
   const { t } = useTranslation();
-  const transport = useStudioTransport();
-  const health = useQuery({
-    queryKey: ["system-health", transport.kind],
-    queryFn: () => transport.getSystemHealth(),
-  });
+  const { system } = useGateways();
+  const health = useSystemHealth();
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
       <section className="rounded-xl border border-[var(--color-border-subtle)] bg-[var(--color-surface-0)] p-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t("nav.home")}</h1>
         <p className="mt-2 text-sm text-[var(--color-text-secondary)]">
-          {transport.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http")}
+          {system.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http")}
         </p>
         {health.data ? (
           <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
@@ -30,7 +27,7 @@ function OverviewPage() {
               label={t("shell.status.health")}
               value={t(`health.status.${health.data.status}`)}
             />
-            <HealthDatum label={t("shell.status.checked_at")} value={health.data.checked_at} />
+            <HealthDatum label={t("shell.status.checked_at")} value={health.data.checkedAt} />
           </dl>
         ) : null}
       </section>

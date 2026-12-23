@@ -4,7 +4,7 @@
   "files": {
     "includes": [
       "src/**",
-      "!src/generated",
+      "!src/infrastructure/generated",
       "!src/routeTree.gen.ts",
       "vite.config.ts",
       "index.html",
@@ -28,6 +28,32 @@
       "complexity": { "noImportantStyles": "off" }
     }
   },
+  "overrides": [
+    {
+      "includes": ["src/domain/**", "src/application/**", "src/presentation/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/infrastructure/**", "**/infrastructure/**"],
+                    "message": "Inner layers must not import infrastructure; use application ports and gateways from composition."
+                  },
+                  {
+                    "group": ["@tauri-apps/**"],
+                    "message": "Tauri APIs belong in infrastructure adapters only."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "assist": {
     "actions": { "source": { "organizeImports": "on" } }
   }

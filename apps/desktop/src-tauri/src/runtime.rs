@@ -1,8 +1,9 @@
-//! Runtime bootstrap for the desktop shell.
+//! Runtime bootstrap for desktop.
 
-use orch_infrastructure::OrchRuntime;
+use orch_application::shared::ports::PortError;
+use orch_bootstrap::{build_runtime, OrchRuntime};
 
-/// Initializes shared infrastructure (async).
-pub async fn init_runtime() -> Result<OrchRuntime, orch_application::ports::PortError> {
-    OrchRuntime::bootstrap().await
+/// Builds the shared runtime via the composition root.
+pub async fn init_runtime() -> Result<OrchRuntime, PortError> {
+    build_runtime().await
 }

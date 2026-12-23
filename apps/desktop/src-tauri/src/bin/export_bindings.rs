@@ -1,19 +1,21 @@
-//! Generates TypeScript IPC bindings for the v3 contract (run via `cargo run -p orch-desktop --bin export_bindings`).
+//! Generates TypeScript IPC bindings.
 
 use orch_desktop_lib::commands;
 use specta_typescript::Typescript;
-use tauri_specta::{Builder, collect_commands};
+use tauri_specta::{collect_commands, Builder};
 
 fn main() {
-    let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../src/generated/bindings.ts");
-    std::fs::create_dir_all(out.parent().expect("bindings parent directory"))
-        .expect("create generated output directory");
+    let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../src/infrastructure/generated/bindings.ts");
+    std::fs::create_dir_all(out.parent().expect("parent")).expect("mkdir");
 
     let builder = Builder::<tauri::Wry>::new().commands(collect_commands![
-        commands::get_system_health,
-        commands::detect_installed_agents,
-        commands::list_projects,
+        commands::health::get_system_health,
+        commands::agents::detect_installed_agents,
+        commands::projects::list_projects,
     ]);
 
-    builder.export(Typescript::default(), &out).expect("export TypeScript bindings");
+    builder
+        .export(Typescript::default(), &out)
+        .expect("export TypeScript bindings");
 }

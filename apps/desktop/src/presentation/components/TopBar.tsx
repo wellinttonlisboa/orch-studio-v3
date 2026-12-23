@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
-import { ThemeToggle } from "@/components/ThemeToggle";
+import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
+import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 
 export function TopBar() {
   const { t } = useTranslation();

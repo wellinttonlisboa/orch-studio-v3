@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { useStudioTransport } from "@/stores/studioContext";
+import { useProjects } from "@/application/useCases/useProjects";
 
 export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
@@ -9,11 +8,7 @@ export const Route = createFileRoute("/projects")({
 
 function ProjectsPage() {
   const { t } = useTranslation();
-  const transport = useStudioTransport();
-  const query = useQuery({
-    queryKey: ["projects", transport.kind],
-    queryFn: () => transport.listProjects(),
-  });
+  const query = useProjects();
 
   return (
     <section className="mx-auto max-w-6xl space-y-4">
@@ -27,7 +22,7 @@ function ProjectsPage() {
         <ul className="divide-y divide-[var(--color-border-subtle)] rounded-lg border border-[var(--color-border-subtle)]">
           {query.data.map((project) => (
             <li key={project.id} className="px-4 py-3">
-              <p className="font-medium">{project.display_name}</p>
+              <p className="font-medium">{project.displayName}</p>
               <p className="text-xs text-[var(--color-text-secondary)]">{project.path}</p>
             </li>
           ))}

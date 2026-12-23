@@ -1,8 +1,8 @@
 import { type ReactNode, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { SideNav } from "@/components/SideNav";
-import { StatusBar } from "@/components/StatusBar";
-import { TopBar } from "@/components/TopBar";
+import { SideNav } from "@/presentation/components/SideNav";
+import { StatusBar } from "@/presentation/components/StatusBar";
+import { TopBar } from "@/presentation/components/TopBar";
 import { useUiStore } from "@/stores/uiStore";
 
 export function AppShell({ children }: { children: ReactNode }) {

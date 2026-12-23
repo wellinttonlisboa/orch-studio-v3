@@ -2,10 +2,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { GatewaysProvider } from "@/app/composition";
 import "@/i18n";
 import "@/styles/global.css";
 import { routeTree } from "@/routeTree.gen";
-import { StudioProvider } from "@/stores/studioContext";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -32,9 +32,9 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <StudioProvider>
+      <GatewaysProvider>
         <RouterProvider router={router} />
-      </StudioProvider>
+      </GatewaysProvider>
     </QueryClientProvider>
   </StrictMode>,
 );
