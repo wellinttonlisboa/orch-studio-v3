@@ -9,7 +9,9 @@ pub mod board;
 pub mod doctor;
 pub mod git;
 pub mod knowledge;
+pub mod mcp;
 pub mod project;
+pub mod rag;
 pub mod sprints;
 pub mod terminal;
 
@@ -23,9 +25,16 @@ pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
     RuleSeverity,
 };
+pub use mcp::{
+    McpError, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId, McpServerScope,
+    McpToolSummary, McpTransport,
+};
 pub use project::{
     DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
     ProjectInitResult, ProjectPath,
+};
+pub use rag::{
+    RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind,
 };
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,

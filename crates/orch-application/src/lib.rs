@@ -11,7 +11,9 @@ pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
 pub mod knowledge;
+pub mod mcp;
 pub mod project;
+pub mod rag;
 pub mod shared;
 pub mod sprints;
 pub mod system;

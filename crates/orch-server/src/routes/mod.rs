@@ -8,7 +8,9 @@ mod doctor;
 mod git;
 mod health;
 mod knowledge;
+mod mcp;
 mod project_init;
+mod rag;
 mod projects;
 mod sprints;
 mod terminal;
@@ -33,6 +35,8 @@ pub fn router(state: AppState) -> Router {
         .merge(board::routes())
         .merge(sprints::routes())
         .merge(knowledge::routes())
+        .merge(rag::routes())
+        .merge(mcp::routes())
         .merge(terminal::routes())
         .layer(cors)
         .layer(TraceLayer::new_for_http())

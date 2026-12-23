@@ -7,6 +7,10 @@ use orch_application::board::ports::BoardRepository;
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
+use orch_application::mcp::ports::{
+    McpProbePort, McpRagExposureRepository, McpServerRepository,
+};
+use orch_application::rag::ports::{RagIndexPort, RagRepository};
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
@@ -18,6 +22,10 @@ use orch_infrastructure::board::FileBoardRepository;
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::git::CliGitRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
+use orch_infrastructure::mcp::{
+    FileMcpRagExposureRepository, FileMcpServerRepository, JsonRpcMcpClient,
+};
+use orch_infrastructure::rag::{FileRagRepository, LocalRagIndex};
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
@@ -42,6 +50,11 @@ pub struct OrchRuntime {
     adrs: Arc<dyn AdrRepository>,
     rules: Arc<dyn ProjectRuleRepository>,
     memories: Arc<dyn MemoryRepository>,
+    rag: Arc<dyn RagRepository>,
+    rag_index: Arc<dyn RagIndexPort>,
+    mcp_servers: Arc<dyn McpServerRepository>,
+    mcp_probe: Arc<dyn McpProbePort>,
+    mcp_rag_exposure: Arc<dyn McpRagExposureRepository>,
 }
 
 impl OrchRuntime {
@@ -60,6 +73,16 @@ impl OrchRuntime {
             Arc::new(FileRuleRepository::new(Arc::clone(&projects)));
         let memories: Arc<dyn MemoryRepository> =
             Arc::new(FileMemoryRepository::new(Arc::clone(&projects)));
+        let rag: Arc<dyn RagRepository> = Arc::new(FileRagRepository::new(Arc::clone(&projects)));
+        let rag_index: Arc<dyn RagIndexPort> = Arc::new(LocalRagIndex::new(
+            Arc::clone(&projects),
+            Arc::clone(&rag),
+        ));
+        let mcp_servers: Arc<dyn McpServerRepository> =
+            Arc::new(FileMcpServerRepository::new(Arc::clone(&projects)));
+        let mcp_probe: Arc<dyn McpProbePort> = Arc::new(JsonRpcMcpClient);
+        let mcp_rag_exposure: Arc<dyn McpRagExposureRepository> =
+            Arc::new(FileMcpRagExposureRepository::new(Arc::clone(&projects)));
         Ok(Self {
             agents: Arc::new(BuiltinAgentRegistry::new()),
             projects,
@@ -75,6 +98,11 @@ impl OrchRuntime {
             adrs,
             rules,
             memories,
+            rag,
+            rag_index,
+            mcp_servers,
+            mcp_probe,
+            mcp_rag_exposure,
         })
     }
 
@@ -166,5 +194,35 @@ impl OrchRuntime {
     #[must_use]
     pub fn memories(&self) -> &dyn MemoryRepository {
         self.memories.as_ref()
+    }
+
+    /// RAG configuration repository.
+    #[must_use]
+    pub fn rag(&self) -> &dyn RagRepository {
+        self.rag.as_ref()
+    }
+
+    /// RAG FTS index port.
+    #[must_use]
+    pub fn rag_index(&self) -> &dyn RagIndexPort {
+        self.rag_index.as_ref()
+    }
+
+    /// MCP server definitions repository.
+    #[must_use]
+    pub fn mcp_servers(&self) -> &dyn McpServerRepository {
+        self.mcp_servers.as_ref()
+    }
+
+    /// MCP transport probe port.
+    #[must_use]
+    pub fn mcp_probe(&self) -> &dyn McpProbePort {
+        self.mcp_probe.as_ref()
+    }
+
+    /// MCP RAG exposure policy repository.
+    #[must_use]
+    pub fn mcp_rag_exposure(&self) -> &dyn McpRagExposureRepository {
+        self.mcp_rag_exposure.as_ref()
     }
 }

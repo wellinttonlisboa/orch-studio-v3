@@ -9,8 +9,12 @@ pub mod doctor;
 #[allow(missing_docs)]
 pub mod git;
 pub mod knowledge;
+/// MCP server DTOs.
+pub mod mcp;
 /// Project DTOs.
 pub mod project;
+/// RAG DTOs.
+pub mod rag;
 pub mod sprints;
 /// System health DTOs.
 pub mod system;
