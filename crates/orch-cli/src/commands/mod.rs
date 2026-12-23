@@ -10,6 +10,8 @@ pub mod board_add_card;
 pub mod board_cli;
 pub mod board_get;
 pub mod board_move_card;
+pub mod devices_cli;
+pub mod devices_commands;
 pub mod doctor_cli;
 pub mod flow_check;
 pub mod flow_cli;
@@ -17,12 +19,16 @@ pub mod git_cli;
 pub mod git_commit;
 pub mod git_status;
 pub mod health;
+pub mod index_cli;
+pub mod index_commands;
 pub mod init_cli;
 pub mod knowledge_cli;
 pub mod knowledge_commands;
 pub mod mcp_cli;
 pub mod mcp_commands;
 pub mod mcp_serve;
+pub mod notifications_cli;
+pub mod notifications_commands;
 pub mod projects_add;
 pub mod projects_cli;
 pub mod projects_list;
@@ -33,6 +39,7 @@ pub mod questions_cli;
 pub mod questions_commands;
 pub mod rag_cli;
 pub mod rag_commands;
+pub mod search_cli;
 pub mod serve;
 pub mod settings_cli;
 pub mod settings_commands;
@@ -52,10 +59,13 @@ use orch_bootstrap::OrchRuntime;
 pub use self::agents_cli::{AgentHooksCommands, AgentsCommands};
 pub use self::approvals_cli::ApprovalsCommands;
 pub use self::board_cli::BoardCommands;
+pub use self::devices_cli::DevicesCommands;
 pub use self::flow_cli::{FlowCliArgs, FlowCommands};
 pub use self::git_cli::GitCommands;
+pub use self::index_cli::IndexCommands;
 pub use self::knowledge_cli::KnowledgeCommands;
 pub use self::mcp_cli::McpCommands;
+pub use self::notifications_cli::NotificationsCommands;
 pub use self::projects_cli::ProjectsCommands;
 pub use self::quality_cli::QualityCommands;
 pub use self::questions_cli::QuestionsCommands;
@@ -178,11 +188,37 @@ pub enum Commands {
         #[command(subcommand)]
         command: WorktreesCommands,
     },
+    /// Workspace SQLite read model.
+    Index {
+        #[command(subcommand)]
+        command: IndexCommands,
+    },
+    /// Fast workspace search.
+    Search {
+        query: String,
+        #[arg(long)]
+        project: Option<String>,
+        #[arg(long)]
+        json: bool,
+    },
+    /// Paired devices and pairing codes.
+    Devices {
+        #[command(subcommand)]
+        command: DevicesCommands,
+    },
+    /// Attention feed and push subscriptions.
+    Notifications {
+        #[command(subcommand)]
+        command: NotificationsCommands,
+    },
     /// Start HTTP API.
     Serve {
         /// Listen address.
         #[arg(long, default_value = "127.0.0.1:9470")]
         bind: SocketAddr,
+        /// Require bearer tokens from paired devices (defaults to on for non-loopback binds).
+        #[arg(long)]
+        device_auth: Option<bool>,
     },
 }
 

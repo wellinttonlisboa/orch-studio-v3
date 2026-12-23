@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 const STAGES: WorkflowStage[] = ["plan", "implement", "review"];
@@ -242,6 +243,8 @@ export function SettingsFeature() {
       ) : (
         <p className="text-sm text-text-secondary">{t("settings.agents.project.empty")}</p>
       )}
+
+      <SettingsDevicesNotificationsSection />
     </section>
   );
 }

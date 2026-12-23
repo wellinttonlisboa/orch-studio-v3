@@ -32,4 +32,8 @@ pub enum PortError {
     /// PTY / terminal adapter failure.
     #[error("terminal: {0}")]
     Terminal(String),
+
+    /// Missing or invalid authentication credentials.
+    #[error("unauthorized: {0}")]
+    Unauthorized(String),
 }

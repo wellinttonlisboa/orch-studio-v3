@@ -52,6 +52,18 @@ export const commands = {
 	updateAppSettings: (settings: AppSettingsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("update_app_settings", { settings }, options),
 	getProjectAgentDefaults: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("get_project_agent_defaults", { projectId }, options),
 	updateProjectAgentDefaults: (projectId: string, defaults: ProjectAgentDefaultsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("update_project_agent_defaults", { projectId, defaults }, options),
+	getReadModelStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto>("get_read_model_status", undefined, options),
+	rebuildReadModel: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto>("rebuild_read_model", { projectId }, options),
+	searchWorkspace: (query: string, projectId: string | null, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<WorkspaceSearchHitDto[]>("search_workspace", { query, projectId, limit }, options),
+	createPairingCode: (options?: InvokeOptions) => __TAURI_INVOKE<PairingChallengeDto>("create_pairing_code", undefined, options),
+	completeDevicePairing: (body: CompleteDevicePairingBody, options?: InvokeOptions) => __TAURI_INVOKE<CompleteDevicePairingResultDto>("complete_device_pairing", { body }, options),
+	listDevices: (options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto[]>("list_devices", undefined, options),
+	revokeDevice: (deviceId: string, options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto>("revoke_device", { deviceId }, options),
+	listAttentionFeed: (options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto[]>("list_attention_feed", undefined, options),
+	acknowledgeAttentionItem: (itemId: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("acknowledge_attention_item", { itemId }, options),
+	listPushSubscriptions: (options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto[]>("list_push_subscriptions", undefined, options),
+	registerPushSubscription: (body: RegisterPushSubscriptionBody, options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto>("register_push_subscription", { body }, options),
+	removePushSubscription: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_push_subscription", { subscriptionId }, options),
 	listSkills: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto[]>("list_skills", { projectId }, options),
 	getSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("get_skill", { projectId, slug }, options),
 	saveSkill: (projectId: string, skill: SkillDto, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("save_skill", { projectId, skill }, options),
@@ -1532,6 +1544,76 @@ export type UpdateSprintInputDto_Serialize = {
 	end_date_unix_ms: number | null,
 	/**  Optional lifecycle status token. */
 	status: string | null,
+};
+
+export type ReadModelStatusDto = {
+	schema_version: number,
+	last_rebuilt_unix_ms: number | null,
+	project_count: number,
+	card_count: number,
+	sprint_count: number,
+	knowledge_count: number,
+	skill_count: number,
+};
+
+export type WorkspaceSearchHitDto = {
+	project_id: string,
+	entity_id: string,
+	kind: string,
+	title: string,
+	snippet: string,
+	updated_at_unix_ms: number,
+};
+
+export type PairingChallengeDto = {
+	code: string,
+	expires_at_unix_ms: number,
+};
+
+export type DeviceRecordDto = {
+	id: string,
+	name: string,
+	platform: string,
+	created_at_unix_ms: number,
+	last_seen_at_unix_ms: number | null,
+	revoked_at_unix_ms: number | null,
+};
+
+export type CompleteDevicePairingBody = {
+	code: string,
+	name: string,
+	platform: string,
+};
+
+export type CompleteDevicePairingResultDto = {
+	device: DeviceRecordDto,
+	bearer_token: string,
+};
+
+export type AttentionItemDto = {
+	id: string,
+	project_id: string,
+	card_id: string | null,
+	kind: string,
+	title: string,
+	created_at_unix_ms: number,
+	acknowledged_at_unix_ms: number | null,
+};
+
+export type PushSubscriptionDto = {
+	id: string,
+	device_id: string | null,
+	endpoint: string,
+	p256dh: string,
+	auth_secret: string,
+	created_at_unix_ms: number,
+};
+
+export type RegisterPushSubscriptionBody = {
+	endpoint: string,
+	p256dh: string,
+	auth_secret: string,
+	device_id: string | null,
 };
 
 /* Tauri Specta runtime */

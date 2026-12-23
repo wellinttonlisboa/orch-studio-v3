@@ -28,6 +28,7 @@ export function SkillsFeature() {
   const [filter, setFilter] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [editor, setEditor] = useState<Skill>(emptySkill);
+  const [tagsText, setTagsText] = useState("");
 
   const listQuery = useQuery({
     queryKey: ["skills", activeProjectId, skills.kind],
@@ -52,6 +53,7 @@ export function SkillsFeature() {
     onSuccess: (saved) => {
       setSelectedSlug(saved.slug);
       setEditor(saved);
+      setTagsText(saved.tags.join(", "));
       void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
     },
   });
@@ -61,6 +63,7 @@ export function SkillsFeature() {
     onSuccess: () => {
       setSelectedSlug(null);
       setEditor(emptySkill());
+      setTagsText("");
       void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
     },
   });
@@ -68,17 +71,14 @@ export function SkillsFeature() {
   const openSkill = (skill: Skill) => {
     setSelectedSlug(skill.slug);
     setEditor(skill);
+    setTagsText(skill.tags.join(", "));
   };
 
-  const tagsFieldValue = editor.tags.join(", ");
-
-  const setTagsFromField = (raw: string) => {
-    const tags = raw
+  const parseTagsForSave = (raw: string): string[] =>
+    raw
       .split(",")
       .map((tag) => tag.trim())
       .filter((tag) => tag.length > 0);
-    setEditor({ ...editor, tags });
-  };
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
@@ -100,6 +100,7 @@ export function SkillsFeature() {
               onClick={() => {
                 setSelectedSlug(null);
                 setEditor(emptySkill());
+                setTagsText("");
               }}
             >
               {t("skills.new")}
@@ -143,8 +144,8 @@ export function SkillsFeature() {
               <Label htmlFor="skill-tags">{t("skills.editor.tags.label")}</Label>
               <Input
                 id="skill-tags"
-                value={tagsFieldValue}
-                onChange={(e) => setTagsFromField(e.target.value)}
+                value={tagsText}
+                onChange={(e) => setTagsText(e.target.value)}
                 placeholder={t("skills.editor.tags.placeholder")}
                 aria-label={t("skills.editor.tags.label")}
               />
@@ -159,7 +160,7 @@ export function SkillsFeature() {
             <div className="flex gap-2">
               <Button
                 animatedIcon="check"
-                onClick={() => saveMutation.mutate(editor)}
+                onClick={() => saveMutation.mutate({ ...editor, tags: parseTagsForSave(tagsText) })}
                 disabled={saveMutation.isPending || !editor.slug.trim() || !editor.name.trim()}
               >
                 {t("skills.save")}

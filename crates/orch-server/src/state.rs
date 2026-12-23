@@ -9,4 +9,6 @@ use orch_bootstrap::OrchRuntime;
 pub struct AppState {
     /// Composition root.
     pub runtime: Arc<OrchRuntime>,
+    /// When true, HTTP routes require a paired device bearer token (with public exceptions).
+    pub device_auth_enabled: bool,
 }

@@ -5,17 +5,23 @@ use std::sync::Arc;
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use orch_application::board::ports::BoardRepository;
 use orch_application::board::use_cases::move_card::MoveCardHandler;
+use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::git::ports::GitRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
+use orch_application::notifications::ports::{
+    AttentionAcknowledgementRepository, PushSubscriptionRepository,
+};
+use orch_application::notifications::use_cases::ListAttentionFeedHandler;
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
+use orch_application::read_model::ports::ReadModelIndex;
 use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefaultsRepository};
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::SkillRepository;
@@ -28,6 +34,9 @@ use orch_infrastructure::agent::{
     SearchPathResolver,
 };
 use orch_infrastructure::board::FileBoardRepository;
+use orch_infrastructure::devices::{
+    FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
+};
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
 use orch_infrastructure::git::CliGitRepository;
@@ -35,12 +44,16 @@ use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, Fi
 use orch_infrastructure::mcp::{
     FileMcpRagExposureRepository, FileMcpServerRepository, JsonRpcMcpClient,
 };
+use orch_infrastructure::notifications::{
+    FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
+};
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
 use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
+use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
 };
@@ -83,13 +96,20 @@ pub struct OrchRuntime {
     project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository>,
     skills: Arc<dyn SkillRepository>,
     session_metrics: Arc<dyn SessionMetricRepository>,
+    read_model_index: Arc<dyn ReadModelIndex>,
+    device_registry: Arc<dyn DeviceRegistry>,
+    device_entropy: Arc<dyn DeviceEntropy>,
+    bearer_token_hasher: Arc<dyn BearerTokenHasher>,
+    push_subscriptions: Arc<dyn PushSubscriptionRepository>,
+    attention_acks: Arc<dyn AttentionAcknowledgementRepository>,
 }
 
 impl OrchRuntime {
     /// Production bootstrap.
     pub async fn bootstrap() -> Result<Self, PortError> {
-        Self::bootstrap_with_config_dir(
+        Self::bootstrap_internal(
             FileProjectRepository::default_config().config_dir().to_path_buf(),
+            false,
         )
         .await
     }
@@ -97,6 +117,13 @@ impl OrchRuntime {
     /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
+        Self::bootstrap_internal(config_dir, true).await
+    }
+
+    async fn bootstrap_internal(
+        config_dir: PathBuf,
+        colocate_device_store: bool,
+    ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
         let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
@@ -151,6 +178,28 @@ impl OrchRuntime {
             Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
         let session_metrics: Arc<dyn SessionMetricRepository> =
             Arc::new(FileSessionMetricRepository::new(Arc::clone(&projects)));
+        let read_model_index: Arc<dyn ReadModelIndex> =
+            Arc::new(SqliteWorkspaceReadModel::new(ReadModelSources {
+                projects: Arc::clone(&projects),
+                boards: Arc::clone(&boards),
+                sprints: Arc::clone(&sprints),
+                skills: Arc::clone(&skills),
+                adrs: Arc::clone(&adrs),
+                memories: Arc::clone(&memories),
+                rules: Arc::clone(&rules),
+                metrics: Arc::clone(&session_metrics),
+            }));
+        let device_registry: Arc<dyn DeviceRegistry> = Arc::new(if colocate_device_store {
+            FileDeviceRegistry::with_path(config_dir.join("devices.json"))
+        } else {
+            FileDeviceRegistry::new()
+        });
+        let device_entropy: Arc<dyn DeviceEntropy> = Arc::new(SecureDeviceEntropy);
+        let bearer_token_hasher: Arc<dyn BearerTokenHasher> = Arc::new(Sha256BearerTokenHasher);
+        let push_subscriptions: Arc<dyn PushSubscriptionRepository> =
+            Arc::new(FilePushSubscriptionRepository::new());
+        let attention_acks: Arc<dyn AttentionAcknowledgementRepository> =
+            Arc::new(FileAttentionAcknowledgementRepository::new());
         Ok(Self {
             agents,
             agent_store,
@@ -182,6 +231,12 @@ impl OrchRuntime {
             project_agent_defaults,
             skills,
             session_metrics,
+            read_model_index,
+            device_registry,
+            device_entropy,
+            bearer_token_hasher,
+            push_subscriptions,
+            attention_acks,
         })
     }
 
@@ -369,6 +424,56 @@ impl OrchRuntime {
     #[must_use]
     pub fn session_metrics(&self) -> &dyn SessionMetricRepository {
         self.session_metrics.as_ref()
+    }
+
+    /// Workspace SQLite read-model index.
+    #[must_use]
+    pub fn read_model_index(&self) -> &dyn ReadModelIndex {
+        self.read_model_index.as_ref()
+    }
+
+    /// Paired device registry.
+    #[must_use]
+    pub fn device_registry(&self) -> &dyn DeviceRegistry {
+        self.device_registry.as_ref()
+    }
+
+    /// Cryptographic id/token generator for devices and push subscriptions.
+    #[must_use]
+    pub fn device_entropy(&self) -> &dyn DeviceEntropy {
+        self.device_entropy.as_ref()
+    }
+
+    /// Bearer token hasher and verifier.
+    #[must_use]
+    pub fn bearer_token_hasher(&self) -> &dyn BearerTokenHasher {
+        self.bearer_token_hasher.as_ref()
+    }
+
+    /// Web push subscription store.
+    #[must_use]
+    pub fn push_subscriptions(&self) -> &dyn PushSubscriptionRepository {
+        self.push_subscriptions.as_ref()
+    }
+
+    /// Attention feed acknowledgement store.
+    #[must_use]
+    pub fn attention_acks(&self) -> &dyn AttentionAcknowledgementRepository {
+        self.attention_acks.as_ref()
+    }
+
+    /// Attention feed aggregator across projects.
+    #[must_use]
+    pub fn list_attention_feed_handler(&self) -> ListAttentionFeedHandler<'_> {
+        ListAttentionFeedHandler::new(
+            self.projects(),
+            self.boards(),
+            self.approvals(),
+            self.agent_questions(),
+            self.evaluate_card_gates_handler(),
+            self.attention_acks(),
+            self.clock(),
+        )
     }
 
     /// Gate evaluation handler wired with flow dependencies.

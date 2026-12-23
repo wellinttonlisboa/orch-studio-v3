@@ -2,6 +2,20 @@
 
 All notable changes to Orch Studio v3 are documented here in English.
 
+## [3.0.0-alpha.0] — Wave 8
+
+### Added
+
+- **Workspace SQLite read model:** rebuildable `~/.orch-v3/index.db` (`schema_version = 1`) indexing projects, cards, sprints, knowledge, skills, and quality summaries with `RebuildReadModel`, `SearchWorkspace`, and `GetReadModelStatus` use cases; `spawn_blocking` SQLite I/O, symlink guard, and parameterized queries only.
+- **Device pairing & bearer auth:** pairing challenges, SHA-256 token hashes with constant-time verification, file-backed device registry, HTTP middleware protecting remote API routes (public `/api/health` and `POST /api/devices/pair/complete`), plus integration tests.
+- **Push subscriptions & attention feed:** web push subscription CRUD, cross-project attention feed (pending approvals, blocking questions, blocked gates) with acknowledgements; REST, CLI, Tauri IPC, and desktop Settings UI.
+- **Transports:** `/api/index/*`, `/api/search`, `/api/devices/*`, `/api/notifications/*`; CLI `orch index`, `orch search`, `orch devices`, `orch notifications`; Command Palette workspace search.
+
+### Fixed
+
+- Skills tag editor keeps a raw `tagsText` string while typing so trailing commas are not stripped before save.
+- Persistence guards reject dangling symlinks before I/O; FTS quote-only queries return empty results instead of SQLite syntax errors; device pairing validates name/platform before consuming single-use codes; constant-time pairing code comparison; workspace search race guard in the command palette.
+
 ## [3.0.0-alpha.0] — Wave 7
 
 ### Added

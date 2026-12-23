@@ -5,6 +5,7 @@ pub mod agent;
 #[allow(missing_docs)]
 pub mod board;
 /// Doctor DTOs.
+pub mod devices;
 pub mod doctor;
 pub mod flow;
 #[allow(missing_docs)]
@@ -12,12 +13,16 @@ pub mod git;
 pub mod knowledge;
 /// MCP server DTOs.
 pub mod mcp;
+/// Push subscriptions and attention feed DTOs.
+pub mod notifications;
 /// Project DTOs.
 pub mod project;
 /// Quality metrics DTOs.
 pub mod quality;
 /// RAG DTOs.
 pub mod rag;
+/// Workspace SQLite read-model DTOs.
+pub mod read_model;
 /// Settings DTOs.
 pub mod settings;
 /// Skills DTOs.
