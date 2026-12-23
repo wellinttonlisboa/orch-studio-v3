@@ -75,7 +75,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         }
         Some(Commands::Knowledge { command }) => {
             let rt = commands::runtime().await;
-            commands::knowledge_commands::run(&rt, command).await;
+            commands::knowledge_commands::run(&rt, *command).await;
         }
         Some(Commands::Serve { bind }) => commands::serve::run(bind).await?,
     }

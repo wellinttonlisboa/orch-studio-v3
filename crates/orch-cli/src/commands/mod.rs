@@ -100,7 +100,7 @@ pub enum Commands {
     /// Project knowledge (ADR, rules, memories).
     Knowledge {
         #[command(subcommand)]
-        command: KnowledgeCommands,
+        command: Box<KnowledgeCommands>,
     },
     /// Start HTTP API.
     Serve {

@@ -12,8 +12,9 @@ use orch_contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
 use super::knowledge_cli::{KnowledgeCommands, KnowledgeEntityCommands};
 
 fn parse_tags(raw: Option<String>) -> Vec<String> {
-    raw.map(|s| s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect())
-        .unwrap_or_default()
+    raw.map_or_default(|s| {
+        s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect()
+    })
 }
 
 pub async fn run(rt: &OrchRuntime, command: KnowledgeCommands) {
@@ -295,8 +296,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     title: title.unwrap_or_else(|| existing.title().to_owned()),
                     content: content.unwrap_or_else(|| existing.content().to_owned()),
                     tags: tags
-                        .map(|raw| parse_tags(Some(raw)))
-                        .unwrap_or_else(|| existing.tags().to_vec()),
+                        .map_or_else(|| existing.tags().to_vec(), |raw| parse_tags(Some(raw))),
                     source: source.unwrap_or_else(|| existing.source().to_owned()),
                     kind: kind.unwrap_or_else(|| existing.kind().to_owned()),
                 })
