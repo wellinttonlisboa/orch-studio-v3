@@ -1,4 +1,5 @@
 //! Terminal IPC commands.
+#![allow(missing_docs)]
 
 use orch_application::terminal::use_cases::resize_terminal::{
     ResizeTerminalHandler, ResizeTerminalQuery,

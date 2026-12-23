@@ -1,4 +1,5 @@
 //! Board IPC commands.
+#![allow(missing_docs)]
 
 use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use orch_application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
