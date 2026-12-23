@@ -11,17 +11,11 @@ import { CARD_STATUS_ORDER, type CardStatus } from "@/domain/board/cardStatus";
 import { BoardCard } from "@/presentation/components/ui/board-card";
 import { BoardColumn } from "@/presentation/components/ui/board-column";
 import { Button } from "@/presentation/components/ui/button";
-import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { Card } from "@/presentation/components/ui/card";
+import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Input } from "@/presentation/components/ui/input";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
-import {
-  TabNavIndicator,
-  Tabs,
-  TabsContent,
-  TabsListMotion,
-  TabsTrigger,
-} from "@/presentation/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 
 const statusI18nKey: Record<CardStatus, string> = {
   backlog: "board.status.backlog",
@@ -51,7 +45,13 @@ export function BoardKanban() {
   }, [boardQuery.data?.cards]);
 
   if (!activeProjectId) {
-    return <EmptyState title={t("projects.noneActive")} className="max-w-md" />;
+    return (
+      <Empty className="max-w-md">
+        <EmptyHeader>
+          <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    );
   }
 
   const onCreate = async () => {
@@ -98,16 +98,10 @@ export function BoardKanban() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t("board.section.title")}</h2>
         <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as "kanban" | "list")}>
-          <TabsListMotion layoutId="board-view-tabs">
-            <TabsTrigger value="kanban" className="relative">
-              <TabNavIndicator layoutId="board-view-tabs" active={viewMode === "kanban"} />
-              <span className="relative z-10">{t("board.view.kanban")}</span>
-            </TabsTrigger>
-            <TabsTrigger value="list" className="relative">
-              <TabNavIndicator layoutId="board-view-tabs" active={viewMode === "list"} />
-              <span className="relative z-10">{t("board.view.list")}</span>
-            </TabsTrigger>
-          </TabsListMotion>
+          <TabsList>
+            <TabsTrigger value="kanban">{t("board.view.kanban")}</TabsTrigger>
+            <TabsTrigger value="list">{t("board.view.list")}</TabsTrigger>
+          </TabsList>
         </Tabs>
       </div>
 
@@ -156,7 +150,7 @@ export function BoardKanban() {
           </div>
         </TabsContent>
         <TabsContent value="list" className="mt-0">
-          <SurfaceCard variant="outline" padding="none">
+          <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
             <ul className="divide-y divide-[var(--color-border-hairline)]">
               {boardQuery.data?.cards.map((card) => (
                 <li key={card.id} className="flex items-center justify-between gap-3 px-4 py-3">
@@ -170,7 +164,7 @@ export function BoardKanban() {
                 </li>
               ) : null}
             </ul>
-          </SurfaceCard>
+          </Card>
         </TabsContent>
       </Tabs>
     </div>

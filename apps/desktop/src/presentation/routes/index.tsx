@@ -4,12 +4,12 @@ import { useGateways } from "@/app/composition";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 import { AgentsPanel } from "@/presentation/components/AgentsPanel";
 import {
+  Card,
   CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
 } from "@/presentation/components/ui/card";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 
 export const Route = createFileRoute("/")({
   component: OverviewPage,
@@ -22,7 +22,7 @@ function OverviewPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8">
-      <SurfaceCard>
+      <Card className="border-border/50 bg-card shadow-sm">
         <CardHeader>
           <CardTitle className="text-2xl">{t("nav.home")}</CardTitle>
           <CardDescription>
@@ -41,7 +41,7 @@ function OverviewPage() {
             </dl>
           </CardContent>
         ) : null}
-      </SurfaceCard>
+      </Card>
       <AgentsPanel />
     </div>
   );
@@ -50,10 +50,10 @@ function OverviewPage() {
 function HealthDatum({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <SurfaceCard variant="outline" padding="sm" className="h-full">
+      <Card className="h-full gap-4 border-border bg-card/80 px-4 py-4 shadow-xs">
         <p className="text-xs text-[var(--color-text-secondary)]">{label}</p>
         <p className="mt-1 font-medium">{value}</p>
-      </SurfaceCard>
+      </Card>
     </div>
   );
 }

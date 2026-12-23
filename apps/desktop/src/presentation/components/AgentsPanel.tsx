@@ -2,8 +2,7 @@ import { useTranslation } from "react-i18next";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import { Badge } from "@/presentation/components/ui/badge";
-import { CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
 
 const capabilityKeys = [
   "hooks",
@@ -48,7 +47,7 @@ export function AgentsPanel() {
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {query.data?.map((agent) => (
           <li key={agent.kind}>
-            <SurfaceCard variant="outline">
+            <Card className="border-border bg-card/80 shadow-xs">
               <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                 <div>
                   <CardTitle className="text-base">{agent.displayName}</CardTitle>
@@ -78,7 +77,7 @@ export function AgentsPanel() {
                   </div>
                 </div>
               </CardContent>
-            </SurfaceCard>
+            </Card>
           </li>
         ))}
       </ul>

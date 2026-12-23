@@ -1,8 +1,6 @@
 import { cva, type VariantProps } from "class-variance-authority";
-import { LayoutGroup, motion } from "motion/react";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
-import type { ComponentProps } from "react";
 import { cn } from "@/presentation/lib/cn";
 
 function Tabs({
@@ -77,29 +75,4 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
   );
 }
 
-export function TabNavIndicator({ layoutId, active }: { layoutId: string; active: boolean }) {
-  if (!active) {
-    return null;
-  }
-  return (
-    <motion.span
-      layoutId={layoutId}
-      className="absolute inset-0 -z-10 rounded-md bg-accent"
-      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-    />
-  );
-}
-
-function TabsListMotion({
-  layoutId = "tabs-pill",
-  children,
-  ...props
-}: ComponentProps<typeof TabsList> & { layoutId?: string }) {
-  return (
-    <LayoutGroup id={layoutId}>
-      <TabsList {...props}>{children}</TabsList>
-    </LayoutGroup>
-  );
-}
-
-export { Tabs, TabsContent, TabsList, TabsListMotion, TabsTrigger, tabsListVariants };
+export { Tabs, TabsContent, TabsList, TabsTrigger, tabsListVariants };

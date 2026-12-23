@@ -7,10 +7,10 @@ import type { CheckCategory } from "@/domain/doctor/checkCategory";
 import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Progress } from "@/presentation/components/ui/progress";
 import { Separator } from "@/presentation/components/ui/separator";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 
 export const Route = createFileRoute("/doctor")({
   component: DoctorPage,
@@ -120,19 +120,19 @@ function DoctorPage() {
 
 function StatCard({ label, value }: { label: string; value: number }) {
   return (
-    <SurfaceCard variant="surface" padding="sm">
+    <Card className="gap-4 border-border/50 bg-card px-4 py-4 shadow-sm">
       <p className="text-xs text-muted-foreground">{label}</p>
       <p className="text-2xl font-semibold tabular-nums">{value}</p>
-    </SurfaceCard>
+    </Card>
   );
 }
 
 function CategoryBlock({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <SurfaceCard variant="outline" padding="sm" className="space-y-3">
+    <Card className="space-y-3 border-border bg-card/80 px-4 py-4 shadow-xs">
       <h3 className="text-sm font-semibold">{title}</h3>
       <Separator />
       {children}
-    </SurfaceCard>
+    </Card>
   );
 }
