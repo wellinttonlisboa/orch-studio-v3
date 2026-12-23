@@ -1,7 +1,7 @@
 //! Text chunking for RAG indexing.
 
 /// Splits `text` into overlapping character chunks.
-pub(crate) fn chunk_text(text: &str, chunk_size: u32, chunk_overlap: u32) -> Vec<String> {
+pub fn chunk_text(text: &str, chunk_size: u32, chunk_overlap: u32) -> Vec<String> {
     let size = usize::try_from(chunk_size).unwrap_or(800);
     let overlap = usize::try_from(chunk_overlap).unwrap_or(0);
     if text.is_empty() {

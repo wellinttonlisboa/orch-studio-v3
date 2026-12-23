@@ -15,6 +15,7 @@ import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
+import { Route as McpRouteImport } from './presentation/routes/mcp'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as TerminalRouteImport } from './presentation/routes/terminal'
@@ -49,6 +50,11 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
   path: '/knowledge',
   getParentRoute: () => rootRouteImport,
 } as any)
+const McpRoute = McpRouteImport.update({
+  id: '/mcp',
+  path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
@@ -72,6 +78,7 @@ export interface FileRoutesByFullPath {
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
+  '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
@@ -83,6 +90,7 @@ export interface FileRoutesByTo {
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
+  '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
@@ -95,6 +103,7 @@ export interface FileRoutesById {
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
+  '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
@@ -108,6 +117,7 @@ export interface FileRouteTypes {
     | '/doctor'
     | '/git'
     | '/knowledge'
+    | '/mcp'
     | '/projects'
     | '/sprints'
     | '/terminal'
@@ -119,6 +129,7 @@ export interface FileRouteTypes {
     | '/doctor'
     | '/git'
     | '/knowledge'
+    | '/mcp'
     | '/projects'
     | '/sprints'
     | '/terminal'
@@ -130,6 +141,7 @@ export interface FileRouteTypes {
     | '/doctor'
     | '/git'
     | '/knowledge'
+    | '/mcp'
     | '/projects'
     | '/sprints'
     | '/terminal'
@@ -142,6 +154,7 @@ export interface RootRouteChildren {
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
   KnowledgeRoute: typeof KnowledgeRoute
+  McpRoute: typeof McpRoute
   ProjectsRoute: typeof ProjectsRoute
   SprintsRoute: typeof SprintsRoute
   TerminalRoute: typeof TerminalRoute
@@ -191,6 +204,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof KnowledgeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/mcp': {
+      id: '/mcp'
+      path: '/mcp'
+      fullPath: '/mcp'
+      preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects': {
       id: '/projects'
       path: '/projects'
@@ -222,6 +242,7 @@ const rootRouteChildren: RootRouteChildren = {
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
   KnowledgeRoute: KnowledgeRoute,
+  McpRoute: McpRoute,
   ProjectsRoute: ProjectsRoute,
   SprintsRoute: SprintsRoute,
   TerminalRoute: TerminalRoute,

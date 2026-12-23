@@ -66,7 +66,7 @@ impl RagIndexPort for LocalRagIndex {
     }
 }
 
-pub(crate) fn read_index_meta(root: &Path) -> Result<RagIndexMeta, PortError> {
+pub fn read_index_meta(root: &Path) -> Result<RagIndexMeta, PortError> {
     let path = rag_dir(root).join("index_meta.json");
     if !path.exists() {
         return Ok(RagIndexMeta::default());
@@ -392,7 +392,7 @@ mod tests {
         reindex_blocking(root, &config).expect("reindex");
         assert!(rag_dir(root).join("index.sqlite").exists());
         let hits = search_blocking(root, &escape_fts_query("orchestration"), 5).expect("search");
-        assert!(!hits.is_empty());
+        assert_ne!(hits.len(), 0);
     }
 
     #[test]

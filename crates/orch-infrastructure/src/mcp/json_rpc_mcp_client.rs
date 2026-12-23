@@ -91,10 +91,7 @@ async fn probe_stdio(
     })
     .await;
 
-    match result {
-        Ok(inner) => inner,
-        Err(_) => Ok(McpProbeResult::failure("probe timed out")),
-    }
+    result.unwrap_or_else(|_| Ok(McpProbeResult::failure("probe timed out")))
 }
 
 async fn probe_http(url: &str, headers: &[String]) -> Result<McpProbeResult, PortError> {
