@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct StoredAdr {
+pub struct StoredAdr {
     pub id: String,
     pub title: String,
     pub context: String,
@@ -13,7 +13,7 @@ pub(crate) struct StoredAdr {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct StoredRule {
+pub struct StoredRule {
     pub id: String,
     pub name: String,
     pub description: String,
@@ -25,7 +25,7 @@ pub(crate) struct StoredRule {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct StoredMemory {
+pub struct StoredMemory {
     pub id: String,
     pub title: String,
     pub content: String,

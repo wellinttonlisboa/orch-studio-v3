@@ -6,7 +6,7 @@ use std::sync::Arc;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_application::sprints::ports::SprintRepository;
-use orch_domain::{CardId, ProjectId, Sprint, SprintCardLink, SprintId, SprintScope, SprintStatus};
+use orch_domain::{ProjectId, Sprint, SprintCardLink, SprintId, SprintScope, SprintStatus};
 use tracing::warn;
 
 use super::sprint_file_schema::StoredSprint;

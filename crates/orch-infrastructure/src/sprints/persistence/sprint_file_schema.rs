@@ -3,7 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub(crate) struct StoredSprint {
+pub struct StoredSprint {
     pub id: String,
     pub scope_kind: String,
     pub project_id: Option<String>,
