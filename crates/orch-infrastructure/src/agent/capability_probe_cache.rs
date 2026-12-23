@@ -51,7 +51,12 @@ impl CapabilityProbeCache {
 
     /// Returns a cached profile when the key still matches.
     pub async fn get(&self, key: &CapabilityProbeKey) -> Option<AgentCapabilityProfile> {
-        self.memory.read().await.get(key).cloned()
+        self.memory
+            .read()
+            .await
+            .get(key)
+            .cloned()
+            .filter(|profile| profile.source() == CapabilitySource::Probed)
     }
 
     /// Stores a probed profile and persists the cache file.
@@ -61,8 +66,14 @@ impl CapabilityProbeCache {
         profile: AgentCapabilityProfile,
         probed_at: String,
     ) {
-        let stored =
-            AgentCapabilityProfile::new(profile.capabilities(), profile.source(), Some(probed_at));
+        if profile.source() != CapabilitySource::Probed {
+            return;
+        }
+        let stored = AgentCapabilityProfile::new(
+            profile.capabilities(),
+            CapabilitySource::Probed,
+            Some(probed_at),
+        );
         self.memory.write().await.insert(key, stored);
         self.persist().await;
     }
@@ -91,6 +102,26 @@ mod tests {
     use orch_domain::{AgentCapabilities, AgentCapabilityProfile, CapabilitySource};
     use std::io::Write;
     use tempfile::TempDir;
+
+    #[tokio::test]
+    async fn fallback_profile_is_not_stored() {
+        let dir = TempDir::new().expect("tempdir");
+        let cache = CapabilityProbeCache::with_config_dir(dir.path().to_path_buf());
+        let key = CapabilityProbeKey {
+            canonical_path: "/bin/x".to_owned(),
+            mtime_unix: 1,
+            size_bytes: 1,
+            version_label: None,
+        };
+        cache
+            .put(
+                key.clone(),
+                AgentCapabilityProfile::declared_fallback(AgentCapabilities::HEADLESS),
+                "2020-01-01T00:00:00Z".to_owned(),
+            )
+            .await;
+        assert!(cache.get(&key).await.is_none());
+    }
 
     #[tokio::test]
     async fn cache_misses_when_mtime_changes() {

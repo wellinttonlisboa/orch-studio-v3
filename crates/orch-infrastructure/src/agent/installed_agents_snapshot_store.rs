@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::agent::SearchPathResolver;
 use async_trait::async_trait;
 use futures::future::join_all;
 use orch_application::agent::ports::{AgentRegistry, InstalledAgentsStore};
@@ -12,6 +13,7 @@ use tokio::sync::{Mutex, RwLock};
 /// Cached agent detection with single-flight scanning.
 pub struct CachedInstalledAgentsStore {
     registry: Arc<dyn AgentRegistry>,
+    search_path: Arc<SearchPathResolver>,
     clock: Arc<dyn Clock>,
     snapshot: RwLock<Option<InstalledAgentsSnapshot>>,
     scan_mutex: Mutex<()>,
@@ -19,8 +21,18 @@ pub struct CachedInstalledAgentsStore {
 
 impl CachedInstalledAgentsStore {
     /// Constructs the store.
-    pub fn new(registry: Arc<dyn AgentRegistry>, clock: Arc<dyn Clock>) -> Self {
-        Self { registry, clock, snapshot: RwLock::new(None), scan_mutex: Mutex::new(()) }
+    pub fn new(
+        registry: Arc<dyn AgentRegistry>,
+        search_path: Arc<SearchPathResolver>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self {
+            registry,
+            search_path,
+            clock,
+            snapshot: RwLock::new(None),
+            scan_mutex: Mutex::new(()),
+        }
     }
 
     async fn scan_all_providers(&self) -> Result<Vec<DetectedAgent>, PortError> {
@@ -49,6 +61,10 @@ impl CachedInstalledAgentsStore {
 
         if !force && let Some(cached) = self.read_cached_snapshot().await {
             return Ok(cached);
+        }
+
+        if force {
+            self.search_path.prepare_for_rescan();
         }
 
         let agents = self.scan_all_providers().await?;
@@ -115,8 +131,9 @@ mod tests {
             )),
             clock: Arc::new(SystemClock),
         });
-        let registry = Arc::new(BuiltinAgentRegistry::new(services));
-        let store = CachedInstalledAgentsStore::new(registry, clock);
+        let search_path = Arc::new(SearchPathResolver::new());
+        let registry = Arc::new(BuiltinAgentRegistry::new(Arc::clone(&services)));
+        let store = CachedInstalledAgentsStore::new(registry, search_path, clock);
         let snapshot = store.rescan_installed().await.expect("rescan");
         assert_ne!(snapshot.detected_at(), "");
         assert!(snapshot.agents().len() > 1);

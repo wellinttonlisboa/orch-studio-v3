@@ -55,4 +55,15 @@ impl DetectedAgent {
     pub const fn capability_profile(&self) -> &AgentCapabilityProfile {
         &self.capability_profile
     }
+
+    /// Whether installation-relevant fields match another probe (ignores probe timestamps).
+    #[must_use]
+    pub fn materially_same_as(&self, other: &Self) -> bool {
+        self.kind == other.kind
+            && self.installed == other.installed
+            && self.executable_path == other.executable_path
+            && self.version_label == other.version_label
+            && self.capability_profile.capabilities() == other.capability_profile.capabilities()
+            && self.capability_profile.source() == other.capability_profile.source()
+    }
 }

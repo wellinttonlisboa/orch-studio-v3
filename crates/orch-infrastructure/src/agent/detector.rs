@@ -6,7 +6,7 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use orch_application::shared::ports::PortError;
-use orch_domain::{AgentCapabilities, AgentCapabilityProfile, AgentKindSlug};
+use orch_domain::{AgentCapabilities, AgentCapabilityProfile, AgentKindSlug, CapabilitySource};
 use tokio::process::Command;
 use tracing::debug;
 
@@ -52,16 +52,22 @@ pub(super) async fn detect_binary(
             if !seen_canonical.insert(canonical.clone()) {
                 continue;
             }
-            if !validate_identity(slug, name, &canonical).await {
+            let Some(version_label) = probe_version(&canonical).await else {
+                if slug.as_str() == "generic" {
+                    continue;
+                }
+                debug!(?canonical, name, slug = slug.as_str(), "missing version output");
+                continue;
+            };
+            if !version_output_matches(slug, &version_label, name) {
                 debug!(?canonical, name, slug = slug.as_str(), "identity validation failed");
                 continue;
             }
-            let version_label = probe_version(&canonical).await;
             let capability_profile = resolve_capabilities(
                 services,
                 slug,
                 &canonical,
-                version_label.as_deref(),
+                Some(version_label.as_str()),
                 declared,
                 probed_at.clone(),
             )
@@ -69,7 +75,7 @@ pub(super) async fn detect_binary(
             debug!(?canonical, installed = true, slug = slug.as_str(), "agent probe hit");
             return Ok(BinaryProbe {
                 executable_path: Some(canonical),
-                version_label,
+                version_label: Some(version_label),
                 installed: true,
                 capability_profile,
             });
@@ -83,13 +89,6 @@ pub(super) async fn detect_binary(
         installed: false,
         capability_profile: AgentCapabilityProfile::declared_fallback(declared),
     })
-}
-
-async fn validate_identity(slug: &AgentKindSlug, binary_name: &str, executable: &Path) -> bool {
-    let Some(version_line) = probe_version(executable).await else {
-        return slug.as_str() == "generic";
-    };
-    version_output_matches(slug, &version_line, binary_name)
 }
 
 pub(super) async fn probe_version(executable: &Path) -> Option<String> {
@@ -133,7 +132,9 @@ async fn resolve_capabilities(
         let profile =
             CapabilityProber::probe(&executable.to_path_buf(), slug, declared, probed_at.clone())
                 .await?;
-        services.capability_cache.put(key, profile.clone(), probed_at).await;
+        if profile.source() == CapabilitySource::Probed {
+            services.capability_cache.put(key, profile.clone(), probed_at).await;
+        }
         return Ok(profile);
     }
     CapabilityProber::probe(&executable.to_path_buf(), slug, declared, probed_at).await

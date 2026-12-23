@@ -105,8 +105,11 @@ impl OrchRuntime {
         });
         let agents: Arc<dyn AgentRegistry> =
             Arc::new(BuiltinAgentRegistry::new(Arc::clone(&detection_services)));
-        let agent_store: Arc<dyn InstalledAgentsStore> =
-            Arc::new(CachedInstalledAgentsStore::new(Arc::clone(&agents), Arc::clone(&clock)));
+        let agent_store: Arc<dyn InstalledAgentsStore> = Arc::new(CachedInstalledAgentsStore::new(
+            Arc::clone(&agents),
+            Arc::clone(&detection_services.search_path),
+            Arc::clone(&clock),
+        ));
         Ok(Self {
             agents,
             agent_store,

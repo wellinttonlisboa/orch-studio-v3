@@ -36,6 +36,7 @@
   "agents.capability.source.fallback": "Padrões declarados",
   "agents.rescan": "Reescanear",
   "agents.rescan.error": "Falha ao escanear agentes. Tente novamente.",
+  "agents.refresh.failed_banner": "Não foi possível atualizar os agentes em segundo plano. Exibindo a última varredura bem-sucedida.",
   "agents.last_checked": "Última verificação {{time}}",
   "projects.section.title": "Projetos",
   "projects.empty": "Nenhum projeto registrado ainda. Adicione uma pasta de workspace para começar.",

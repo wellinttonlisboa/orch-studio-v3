@@ -59,12 +59,16 @@ impl CapabilityProber {
             debug!(slug = slug.as_str(), "capability probe timed out; using defaults");
             return Ok(AgentCapabilityProfile::declared_fallback(declared));
         };
+        let Some(help) = help else {
+            debug!(slug = slug.as_str(), "capability probe failed; using defaults");
+            return Ok(AgentCapabilityProfile::declared_fallback(declared));
+        };
         let inferred = infer_from_help(&help, declared);
         Ok(AgentCapabilityProfile::new(inferred, CapabilitySource::Probed, Some(probed_at)))
     }
 }
 
-async fn fetch_help(executable: &PathBuf) -> std::io::Result<String> {
+async fn fetch_help(executable: &PathBuf) -> std::io::Result<Option<String>> {
     let output = Command::new(executable)
         .arg("--help")
         .stdin(Stdio::null())
@@ -73,11 +77,17 @@ async fn fetch_help(executable: &PathBuf) -> std::io::Result<String> {
         .kill_on_drop(true)
         .output()
         .await?;
+    if !output.status.success() {
+        return Ok(None);
+    }
     let mut text = String::from_utf8_lossy(&output.stdout).into_owned();
     if text.trim().is_empty() {
         text = String::from_utf8_lossy(&output.stderr).into_owned();
     }
-    Ok(text)
+    if text.trim().is_empty() {
+        return Ok(None);
+    }
+    Ok(Some(text))
 }
 
 fn infer_from_help(help: &str, declared: AgentCapabilities) -> AgentCapabilities {
@@ -110,8 +120,10 @@ fn mentions(haystack: &str, needles: &[&str]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::infer_from_help;
-    use orch_domain::AgentCapabilities;
+    use super::{CapabilityProber, fetch_help, infer_from_help};
+    use orch_domain::{AgentCapabilities, AgentKindSlug, CapabilitySource};
+    use std::os::unix::fs::PermissionsExt;
+    use tempfile::TempDir;
 
     #[test]
     fn infers_flags_from_help_text() {
@@ -119,5 +131,27 @@ mod tests {
             infer_from_help("Run with --json and --mcp support", AgentCapabilities::HEADLESS);
         assert!(caps.contains(AgentCapabilities::TOKEN_STREAM));
         assert!(caps.contains(AgentCapabilities::MCP));
+    }
+
+    #[tokio::test]
+    async fn failed_help_exit_yields_fallback_without_caching() {
+        let dir = TempDir::new().expect("tempdir");
+        let path = dir.path().join("fail-help");
+        std::fs::write(&path, "#!/bin/sh\nexit 1\n").expect("write");
+        let mut perms = std::fs::metadata(&path).expect("meta").permissions();
+        perms.set_mode(0o755);
+        std::fs::set_permissions(&path, perms).expect("chmod");
+        let help = fetch_help(&path).await.expect("run");
+        assert!(help.is_none());
+        let slug = AgentKindSlug::new("codex_cli").expect("slug");
+        let profile = CapabilityProber::probe(
+            &path,
+            &slug,
+            AgentCapabilities::HEADLESS,
+            "2020-01-01T00:00:00Z".to_owned(),
+        )
+        .await
+        .expect("probe");
+        assert_eq!(profile.source(), CapabilitySource::DeclaredFallback);
     }
 }

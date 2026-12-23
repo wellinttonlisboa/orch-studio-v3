@@ -36,6 +36,7 @@
   "agents.capability.source.fallback": "Valores declarados",
   "agents.rescan": "Reescanear",
   "agents.rescan.error": "Error al escanear agentes. Inténtalo de nuevo.",
+  "agents.refresh.failed_banner": "No se pudo actualizar los agentes en segundo plano. Se muestra el último escaneo correcto.",
   "agents.last_checked": "Última comprobación {{time}}",
   "projects.section.title": "Proyectos",
   "projects.empty": "Aún no hay proyectos registrados. Agrega una carpeta de workspace para empezar.",

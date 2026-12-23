@@ -48,11 +48,19 @@ export function AgentsPanel() {
   const query = useDetectedAgents();
   const rescan = useRescanAgents();
 
-  if (query.isLoading) {
+  const snapshot = query.data;
+  const agents = snapshot?.agents ?? [];
+
+  if (query.isLoading && !snapshot) {
     return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
   }
 
-  const scanError = query.isError || rescan.isError;
+  if (query.isError && !snapshot) {
+    return <p className="text-sm text-destructive">{t("agents.rescan.error")}</p>;
+  }
+
+  const backgroundRefreshFailed = query.isError && snapshot !== undefined;
+  const rescanFailed = rescan.isError;
 
   return (
     <section className="space-y-4">
@@ -60,10 +68,10 @@ export function AgentsPanel() {
         <div>
           <h2 className="text-lg font-semibold">{t("agents.section.title")}</h2>
           <p className="text-sm text-text-secondary">{t("agents.section.subtitle")}</p>
-          {query.data?.detectedAt ? (
+          {snapshot?.detectedAt ? (
             <p className="mt-1 text-xs text-text-secondary">
               {t("agents.last_checked", {
-                time: formatDetectedAt(query.data.detectedAt, i18n.language),
+                time: formatDetectedAt(snapshot.detectedAt, i18n.language),
               })}
             </p>
           ) : null}
@@ -83,9 +91,18 @@ export function AgentsPanel() {
           {t("agents.rescan")}
         </Button>
       </header>
-      {scanError ? <p className="text-sm text-destructive">{t("agents.rescan.error")}</p> : null}
+      {backgroundRefreshFailed ? (
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {t("agents.refresh.failed_banner")}
+        </p>
+      ) : null}
+      {rescanFailed ? (
+        <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+          {t("agents.rescan.error")}
+        </p>
+      ) : null}
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {query.data?.agents.map((agent) => (
+        {agents.map((agent) => (
           <li key={agent.kind}>
             <Card className="border-border bg-card/80 shadow-xs">
               <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">

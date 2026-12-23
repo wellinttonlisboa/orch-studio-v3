@@ -3,33 +3,27 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use tokio::sync::RwLock;
-
-use super::login_shell_path::login_shell_path_entries;
+use super::login_shell_path::{invalidate_login_shell_path_cache, login_shell_path_entries};
 use super::well_known_dirs::well_known_install_directories;
 
-/// Cached search path used for binary resolution.
-pub struct SearchPathResolver {
-    cache: RwLock<Option<Vec<PathBuf>>>,
-}
+/// Resolves search directories for binary discovery.
+pub struct SearchPathResolver;
 
 impl SearchPathResolver {
-    /// Creates a resolver without a warmed cache.
+    /// Creates a resolver.
     #[must_use]
     pub fn new() -> Self {
-        Self { cache: RwLock::new(None) }
+        Self
     }
 
     /// Returns deduplicated search directories (process env + login shell + well-known).
     pub async fn search_directories(&self) -> Arc<[PathBuf]> {
-        let cached_dirs = self.cache.read().await.clone();
-        if let Some(cached) = cached_dirs {
-            return cached.into();
-        }
-        let merged = self.build_search_directories().await;
-        let arc: Arc<[PathBuf]> = merged.into();
-        *self.cache.write().await = Some(arc.to_vec());
-        arc
+        self.build_search_directories().await.into()
+    }
+
+    /// Refreshes login-shell PATH and well-known dirs on the next lookup (used before rescan).
+    pub fn prepare_for_rescan(&self) {
+        invalidate_login_shell_path_cache();
     }
 
     async fn build_search_directories(&self) -> Vec<PathBuf> {

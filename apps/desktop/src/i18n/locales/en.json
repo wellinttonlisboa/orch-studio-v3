@@ -36,6 +36,7 @@
   "agents.capability.source.fallback": "Declared defaults",
   "agents.rescan": "Rescan",
   "agents.rescan.error": "Agent scan failed. Try again.",
+  "agents.refresh.failed_banner": "Could not refresh agents in the background. Showing the last successful scan.",
   "agents.last_checked": "Last checked {{time}}",
   "projects.section.title": "Projects",
   "projects.empty": "No projects registered yet. Add a workspace folder to get started.",
