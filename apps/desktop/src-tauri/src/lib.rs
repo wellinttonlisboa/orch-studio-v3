@@ -5,6 +5,8 @@ pub mod commands;
 mod agent_background_scan;
 pub mod ipc_builder;
 mod runtime;
+#[cfg(desktop)]
+mod updater_plugin;
 
 use std::sync::Arc;
 
@@ -33,8 +35,14 @@ pub fn run() {
         )
         .expect("failed to export TypeScript IPC bindings");
 
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
+    let mut tauri_builder = tauri::Builder::default().plugin(tauri_plugin_dialog::init());
+    #[cfg(desktop)]
+    {
+        tauri_builder = tauri_builder
+            .plugin(tauri_plugin_process::init())
+            .plugin(updater_plugin::updater_plugin());
+    }
+    tauri_builder
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             let handle = app.handle().clone();

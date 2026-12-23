@@ -48,6 +48,33 @@ jobs:
           sudo apt-get update
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y \
             libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+      - name: Configure updater artifacts
+        shell: bash
+        working-directory: apps/desktop/src-tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_UPDATER_PUBKEY: ${{ secrets.TAURI_UPDATER_PUBKEY }}
+        run: |
+          set -euo pipefail
+          if [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ]; then
+            trimmed_pubkey="$(printf '%s' "${TAURI_UPDATER_PUBKEY:-}" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
+            if [ -z "$trimmed_pubkey" ]; then
+              echo "::error::TAURI_UPDATER_PUBKEY must be set (non-empty) when TAURI_SIGNING_PRIVATE_KEY is configured."
+              exit 1
+            fi
+            {
+              echo "TAURI_UPDATER_PUBKEY<<EOF"
+              printf '%s' "$trimmed_pubkey"
+              echo
+              echo "EOF"
+            } >> "$GITHUB_ENV"
+            tmp="$(mktemp)"
+            jq '.bundle.createUpdaterArtifacts = true' tauri.conf.json > "$tmp"
+            mv "$tmp" tauri.conf.json
+            echo "Updater artifacts enabled (signing key present)."
+          else
+            echo "No TAURI_SIGNING_PRIVATE_KEY — unsigned bundles, no updater artifacts."
+          fi
       - name: Frontend install & build
         working-directory: apps/desktop
         run: |
@@ -86,6 +113,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+          TAURI_UPDATER_PUBKEY: ${{ env.TAURI_UPDATER_PUBKEY }}
         with:
           projectPath: apps/desktop/src-tauri
           args: ${{ matrix.args }}
