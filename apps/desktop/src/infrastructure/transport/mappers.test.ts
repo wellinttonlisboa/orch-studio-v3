@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseCardStatus } from "@/domain/board/cardStatus";
 import { mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
+import { mapDoctorReport } from "@/infrastructure/transport/mappers/doctorMapper";
 import { mapGitChangedFile } from "@/infrastructure/transport/mappers/gitMapper";
 
 describe("parseCardStatus", () => {
@@ -18,6 +19,36 @@ describe("mapBoardCard", () => {
   it("maps DTO fields to domain card", () => {
     const card = mapBoardCard({ id: "c1", title: "Ship slice", status: "blocked" });
     expect(card).toEqual({ id: "c1", title: "Ship slice", status: "blocked" });
+  });
+});
+
+describe("mapDoctorReport", () => {
+  it("maps agent installed checks with display name and subtitle", () => {
+    const report = mapDoctorReport({
+      project_id: null,
+      overall_status: "healthy",
+      pass_count: 1,
+      warn_count: 0,
+      fail_count: 0,
+      checked_at_epoch_ms: 1,
+      checks: [
+        {
+          id: "agent_cursor_cli",
+          category: "agents",
+          severity: "pass",
+          title_key: "doctor.agent_installed.title",
+          detail: "Cursor CLI",
+          subtitle: "2025.1 · /usr/bin/cursor",
+          remediation_key: null,
+        },
+      ],
+    });
+
+    expect(report.checks[0]).toMatchObject({
+      titleKey: "doctor.agent_installed.title",
+      detail: "Cursor CLI",
+      subtitle: "2025.1 · /usr/bin/cursor",
+    });
   });
 });
 

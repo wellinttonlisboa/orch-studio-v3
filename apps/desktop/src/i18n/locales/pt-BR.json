@@ -117,7 +117,7 @@
   "doctor.git_cli.remediation": "Instale o Git e garanta que `git` esteja no PATH.",
   "doctor.workspace_writable.title": "Workspace gravável",
   "doctor.workspace_writable.remediation": "Corrija permissões do diretório temporário do sistema.",
-  "doctor.agent_installed.title": "CLI de agente detectada",
+  "doctor.agent_installed.title": "CLI de agente detectada ({{detail}})",
   "doctor.agent_missing.title": "CLI de agente não encontrada ({{detail}})",
   "doctor.agent_missing.remediation": "Instale o CLI do agente ou ajuste o PATH.",
   "doctor.project_registered.title": "Projeto registrado no Orch",

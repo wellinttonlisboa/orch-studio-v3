@@ -20,6 +20,8 @@ pub struct DoctorCheckDto {
     pub title_key: String,
     /// Optional detail text.
     pub detail: Option<String>,
+    /// Optional secondary line (for example version or binary path).
+    pub subtitle: Option<String>,
     /// Optional remediation i18n key.
     pub remediation_key: Option<String>,
 }
@@ -32,6 +34,7 @@ impl From<DoctorCheck> for DoctorCheckDto {
             severity: value.severity().into(),
             title_key: value.title_key().to_owned(),
             detail: value.detail().map(str::to_owned),
+            subtitle: value.subtitle().map(str::to_owned),
             remediation_key: value.remediation_key().map(str::to_owned),
         }
     }

@@ -12,6 +12,7 @@ pub struct DoctorCheck {
     severity: CheckSeverity,
     title_key: String,
     detail: Option<String>,
+    subtitle: Option<String>,
     remediation_key: Option<String>,
 }
 
@@ -24,9 +25,18 @@ impl DoctorCheck {
         severity: CheckSeverity,
         title_key: impl Into<String>,
         detail: Option<String>,
+        subtitle: Option<String>,
         remediation_key: Option<String>,
     ) -> Self {
-        Self { id, category, severity, title_key: title_key.into(), detail, remediation_key }
+        Self {
+            id,
+            category,
+            severity,
+            title_key: title_key.into(),
+            detail,
+            subtitle,
+            remediation_key,
+        }
     }
 
     /// Stable check slug.
@@ -57,6 +67,12 @@ impl DoctorCheck {
     #[must_use]
     pub fn detail(&self) -> Option<&str> {
         self.detail.as_deref()
+    }
+
+    /// Optional secondary line (for example version or binary path).
+    #[must_use]
+    pub fn subtitle(&self) -> Option<&str> {
+        self.subtitle.as_deref()
     }
 
     /// Optional i18n remediation hint key.
