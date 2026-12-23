@@ -1,0 +1,48 @@
+# Orch Studio v3 — Agent Design Rules
+
+Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compatibility shims, catch-all HTTP proxies, or migration layers.
+
+## Vertical slices (required)
+
+- Organize by **Bounded Context → Aggregate / Use Case → single concept per file**.
+- **Forbidden horizontal buckets** that mix unrelated concepts: `ids.rs`, `dto.rs`, `ports.rs`, `error.rs`, `use_cases.rs`, `handlers.rs`, `providers.rs`, `routes.rs`, `commands.rs`.
+- Prefer `project/project_id.rs` over a shared `ids.rs`.
+
+## Clean Architecture dependency rule
+
+| Crate | May depend on | Must not |
+| --- | --- | --- |
+| `orch-domain` | std, `thiserror`, `bitflags` | I/O, async, `serde`, `specta`, `chrono`, HTTP/Tauri/SQL |
+| `orch-application` | `orch-domain`, `thiserror`, `async-trait` | `serde`, `specta`, `chrono`, infrastructure, frameworks |
+| `orch-infrastructure` | `orch-application`, `orch-domain`, I/O crates | Composition root (use `orch-bootstrap`) |
+| `orch-contracts` | `orch-domain`, `orch-application`, `serde`, `specta` | Domain logic; only transport DTOs + mappers |
+| `orch-bootstrap` | Wires adapters to ports | Business rules |
+| Edge (`orch-server`, `orch-cli`, `orch-desktop`) | `orch-application`, `orch-contracts`, `orch-bootstrap` | Skip application layer |
+
+- **Outbound ports** return **domain types** (`Project`, `DetectedAgent`, …).
+- **DTO mapping** happens only at driving adapters (`orch-server`, `orch-cli`, `orch-desktop`).
+- Inject **time** via `Clock` port — never call `chrono` from `orch-application`.
+
+## Frontend hexagon (`apps/desktop/src`)
+
+- `domain/` — pure TypeScript models (no Tauri, no generated bindings).
+- `application/` — ports + use-case hooks (domain types only).
+- `presentation/` — React UI.
+- `infrastructure/` — `generated/bindings.ts`, HTTP/Tauri adapters, mappers.
+- `app/composition.ts` — gateway wiring and transport selection.
+- Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `@tauri-apps/*`.
+
+## Toolchain
+
+- Rust **1.100.1**, edition **2024**
+- Tauri **v2**, React **19**
+- No deprecated crates or npm packages in the workspace
+
+## Verification before PR
+
+```bash
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets -- -D warnings
+cargo test --workspace
+cd apps/desktop && pnpm run check && pnpm run typecheck && pnpm test && pnpm run build
+```

@@ -2,19 +2,12 @@
 #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic)]
 #![cfg_attr(test, allow(clippy::unwrap_used, clippy::expect_used))]
 
-//! # Orch Domain
-//!
-//! Core domain model for Orch Studio. This crate performs **no I/O**, has **no async runtime**,
-//! and depends only on standard library plus lightweight pure-Rust utilities.
+//! Pure domain model for Orch Studio v3 (zero I/O).
 
-mod agent;
-mod card;
-mod error;
-mod ids;
-mod project;
+pub mod agent;
+pub mod board;
+pub mod project;
 
-pub use agent::{AgentCapabilities, AgentKind};
-pub use card::{Card, CardStatus};
-pub use error::DomainError;
-pub use ids::{CardId, ProjectId};
-pub use project::{Project, ProjectPath};
+pub use agent::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
+pub use board::{Board, Card, CardId, CardStatus};
+pub use project::{DisplayName, Project, ProjectId, ProjectPath};

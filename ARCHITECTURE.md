@@ -1,98 +1,102 @@
 # Orch Studio v3 — Architecture
 
-Phase 0 establishes a **clean-slate** workspace: one application core, multiple adapters, one React shell with two transports. There are **no** legacy compatibility routes, v2 config readers, or catch-all HTTP gateways.
+Clean-slate **DDD + Hexagonal (Ports & Adapters)** workspace. See [AGENTS.md](./AGENTS.md) for standing rules.
 
-## Workspace diagram
+## Layer diagram
 
 ```mermaid
 flowchart TB
-  subgraph clients [Clients Phase 0]
-    UI[apps/desktop React]
+  subgraph edge [Driving adapters]
+    UI[presentation/ React]
     CLI[orch-cli]
-    HTTP[Browser / Vite dev]
+    HTTP[orch-server]
+    IPC[orch-desktop]
   end
 
-  subgraph adapters [Adapters]
-    Tauri[orch-desktop Tauri IPC]
-    Axum[orch-server axum HTTP+SSE]
+  subgraph contracts [orch-contracts]
+    DTO[serde / specta DTOs]
   end
 
-  subgraph app [Application]
-    UC[orch-application use cases]
-    Ports[Ports: ProjectRepository AgentRegistry]
-    DTO[DTOs + specta types]
+  subgraph app [orch-application]
+    UC[Use case handlers per slice]
+    Out[Outbound ports]
   end
 
-  subgraph domain [Domain]
-    DOM[orch-domain]
+  subgraph domain [orch-domain]
+    BC[project / board / agent contexts]
   end
 
-  subgraph infra [Infrastructure]
-    INF[orch-infrastructure]
+  subgraph infra [orch-infrastructure]
+    Adapters[Per-adapter files]
   end
 
-  UI -->|tauri_ipc| Tauri
-  UI -->|http| Axum
+  subgraph root [orch-bootstrap]
+    DI[Composition root]
+  end
+
+  UI --> app
   CLI --> UC
-  HTTP --> Axum
-  Tauri --> UC
-  Axum --> UC
-  UC --> Ports
-  UC --> DTO
-  UC --> DOM
-  Ports -.-> INF
-  INF --> DOM
+  HTTP --> UC
+  IPC --> UC
+  edge --> DTO
+  DTO --> UC
+  UC --> Out
+  UC --> domain
+  Out --> Adapters
+  Adapters --> domain
+  DI --> Adapters
+  DI --> Out
 ```
 
-## Crate dependency rules
+## Crate layout (vertical slices)
 
 ```
-orch-domain          (no orch crates, no async/http/tauri)
-       ↑
-orch-application     (only orch-domain + serde/specta for DTO typing)
-       ↑
-orch-infrastructure  (implements ports; tokio/which/filesystem)
-       ↑
-orch-server | orch-cli | orch-desktop
+orch-domain/
+  project/   project_id.rs, project_path.rs, display_name.rs, project.rs, error.rs
+  board/     board.rs, card.rs, card_id.rs, card_status.rs, error.rs
+  agent/     agent_kind.rs, capabilities.rs, detected_agent.rs, error.rs
+
+orch-application/
+  shared/ports/clock.rs, port_error.rs
+  project/ports/project_repository.rs
+  project/use_cases/list_projects/{query,handler,output}.rs
+  agent/ports/{agent_provider,agent_registry}.rs
+  agent/use_cases/detect_installed_agents/{...}.rs
+  system/use_cases/get_system_health/{...}.rs
+
+orch-infrastructure/
+  agent/adapters/{claude_code,codex_cli,...}.rs
+  agent/registry.rs
+  project/persistence/{file_project_repository,projects_file_schema}.rs
+  system/system_clock.rs
+
+orch-contracts/
+  system/system_health_dto.rs
+  agent/detected_agent_dto.rs
+  project/project_dto.rs
+
+orch-bootstrap/   OrchRuntime + build_runtime()
+orch-server/routes/{health,agents,projects}.rs
+orch-cli/commands/{health,agents_detect}.rs
+orch-desktop/commands/{health,agents,projects}.rs
 ```
 
-**Forbidden**
+## v3 API contracts (only these)
 
-- `orch-domain` → I/O crates, `tokio`, `axum`, `tauri`, SQL, HTTP clients
-- `orch-application` → infrastructure or framework crates
-- Hidden “compat” modules or alternate API versions
+| Transport | Endpoints / commands |
+| --- | --- |
+| HTTP | `GET /api/health`, `GET /api/agents/detected`, `GET /api/projects`, `GET /api/events/health` |
+| IPC | `get_system_health`, `detect_installed_agents`, `list_projects` |
+| CLI | `orch health`, `orch agents detect`, `orch serve` |
 
-## Use cases (Phase 0)
+## Agent extensibility (OCP)
 
-| Use case | Port(s) | Output DTO |
-| --- | --- | --- |
-| `GetSystemHealth` | none | `SystemHealthDto` |
-| `DetectInstalledAgents` | `AgentRegistry` | `Vec<DetectedAgentDto>` |
-| `ListProjects` | `ProjectRepository` | `Vec<ProjectDto>` |
+Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.
 
-## Agent adapters
-
-Infrastructure registers seven providers: **Claude Code**, **Codex CLI**, **Cursor CLI**, **OpenCode**, **Gemini CLI**, **Kiro**, and **Generic Fallback**. Each declares `AgentCapabilities` (hooks, token stream, terminal, rule sync, MCP, headless). Optional capability traits (`SupportsHooks`, etc.) live on adapters only so CLI-specific strengths never leak into core ports.
-
-Detection uses PATH resolution (`which`) and a `--version` / `version` probe.
-
-## Frontend hexagon
+## Frontend
 
 ```
-src/application/ports.ts     StudioTransport (port)
-src/adapters/tauriTransport.ts
-src/adapters/httpTransport.ts
-src/adapters/selectTransport.ts   picks IPC vs HTTP at runtime
+domain/ → application/ports + useCases → presentation/
+infrastructure/transport/{http,tauri}/ → maps bindings → domain
+app/composition.ts selects transport + provides gateways
 ```
-
-User-visible strings use **i18next** (`en`, `pt-BR`, `es`) with dotted keys; Vitest asserts key parity across locale files.
-
-## Configuration (v3 only)
-
-Projects are stored in `~/.config/orch-studio/projects.json` (scaffold). Invalid stored rows are skipped with a log line — there is no import path from older Orch versions.
-
-## Toolchain
-
-- Rust **1.100.1**, edition **2024**
-- Tauri **2.x** + **tauri-specta** `2.0.0-rc.30`
-- React **19**, Vite **7**, Tailwind **4**, TanStack Router / Query **v5**, Zustand **5**, Biome, Vitest

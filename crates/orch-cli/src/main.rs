@@ -1,41 +1,15 @@
-//! `orch` — Orch Studio v3 CLI.
+//! `orch` CLI entrypoint.
 
-use std::net::SocketAddr;
+mod commands;
 
-use clap::{Parser, Subcommand};
-use orch_application::use_cases::{APPLICATION_VERSION, DetectInstalledAgents, GetSystemHealth};
-use orch_infrastructure::OrchRuntime;
+use std::sync::Arc;
+
+use clap::Parser;
+use commands::{AgentsCommands, Cli, Commands};
+use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
+use orch_bootstrap::build_runtime;
+use orch_server::serve;
 use tracing_subscriber::EnvFilter;
-
-#[derive(Parser)]
-#[command(name = "orch", version = APPLICATION_VERSION, about = "Orch Studio v3")]
-struct Cli {
-    #[command(subcommand)]
-    command: Option<Commands>,
-}
-
-#[derive(Subcommand)]
-enum Commands {
-    /// Print backend health as JSON.
-    Health,
-    /// Agent discovery commands.
-    Agents {
-        #[command(subcommand)]
-        command: AgentsCommands,
-    },
-    /// Start the HTTP API server.
-    Serve {
-        /// Listen address (default 127.0.0.1:9470).
-        #[arg(long, default_value = "127.0.0.1:9470")]
-        bind: SocketAddr,
-    },
-}
-
-#[derive(Subcommand)]
-enum AgentsCommands {
-    /// Detect installed agent CLIs on this machine.
-    Detect,
-}
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
@@ -44,20 +18,18 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let cli = Cli::parse();
 
     match cli.command {
-        None | Some(Commands::Health) => {
-            let health = GetSystemHealth::execute();
-            println!("{}", serde_json::to_string_pretty(&health)?);
-        }
-        Some(Commands::Agents { command: AgentsCommands::Detect }) => {
-            let runtime = OrchRuntime::bootstrap().await?;
-            let uc = DetectInstalledAgents::new(runtime.agents.as_ref());
-            let agents = uc.execute().await?;
-            println!("{}", serde_json::to_string_pretty(&agents)?);
-        }
+        None | Some(Commands::Health) => commands::health::run().await?,
+        Some(Commands::Agents { command }) => match command {
+            AgentsCommands::Detect => commands::agents_detect::run().await?,
+        },
         Some(Commands::Serve { bind }) => {
-            orch_server::serve(bind).await?;
+            let runtime = Arc::new(build_runtime().await?);
+            serve(bind, runtime).await?;
         }
     }
 
     Ok(())
 }
+
+#[expect(dead_code)]
+const VERSION: &str = WORKSPACE_VERSION;

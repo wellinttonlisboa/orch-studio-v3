@@ -1,9 +1,7 @@
-//! Infrastructure adapters implementing application ports.
+//! Outbound adapters (composition root in `orch-bootstrap`).
 
-mod agents;
-mod composition;
-mod projects;
+#![allow(missing_docs)]
 
-pub use agents::{CompositeAgentRegistry, StaticAgentRegistry};
-pub use composition::OrchRuntime;
-pub use projects::FileProjectRepository;
+pub mod agent;
+pub mod project;
+pub mod system;

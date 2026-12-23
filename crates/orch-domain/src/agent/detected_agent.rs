@@ -1,0 +1,58 @@
+//! [`DetectedAgent`] probe result.
+
+use super::agent_kind::AgentKind;
+use super::capabilities::AgentCapabilities;
+
+/// Host probe result for one agent kind.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DetectedAgent {
+    kind: AgentKind,
+    installed: bool,
+    executable_path: Option<String>,
+    version_label: Option<String>,
+    capabilities: AgentCapabilities,
+}
+
+impl DetectedAgent {
+    /// Full probe snapshot.
+    #[must_use]
+    pub const fn new(
+        kind: AgentKind,
+        installed: bool,
+        executable_path: Option<String>,
+        version_label: Option<String>,
+        capabilities: AgentCapabilities,
+    ) -> Self {
+        Self { kind, installed, executable_path, version_label, capabilities }
+    }
+
+    /// Kind metadata (includes ordering).
+    #[must_use]
+    pub fn kind(&self) -> &AgentKind {
+        &self.kind
+    }
+
+    /// Whether the executable exists on PATH.
+    #[must_use]
+    pub const fn installed(&self) -> bool {
+        self.installed
+    }
+
+    /// Resolved binary path when installed.
+    #[must_use]
+    pub fn executable_path(&self) -> Option<&str> {
+        self.executable_path.as_deref()
+    }
+
+    /// Parsed version string when probing succeeded.
+    #[must_use]
+    pub fn version_label(&self) -> Option<&str> {
+        self.version_label.as_deref()
+    }
+
+    /// Declared capabilities.
+    #[must_use]
+    pub const fn capabilities(&self) -> AgentCapabilities {
+        self.capabilities
+    }
+}

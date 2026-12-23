@@ -2236,13 +2236,17 @@ name = "orch-application"
 version = "3.0.0-alpha.0"
 dependencies = [
  "async-trait",
- "chrono",
  "orch-domain",
- "serde",
- "serde_json",
- "specta",
  "thiserror 2.0.21",
  "tokio",
+]
+
+[[package]]
+name = "orch-bootstrap"
+version = "3.0.0-alpha.0"
+dependencies = [
+ "orch-application",
+ "orch-infrastructure",
 ]
 
 [[package]]
@@ -2251,7 +2255,8 @@ version = "3.0.0-alpha.0"
 dependencies = [
  "clap",
  "orch-application",
- "orch-infrastructure",
+ "orch-bootstrap",
+ "orch-contracts",
  "orch-server",
  "serde_json",
  "tokio",
@@ -2260,17 +2265,29 @@ dependencies = [
 ]
 
 [[package]]
+name = "orch-contracts"
+version = "3.0.0-alpha.0"
+dependencies = [
+ "orch-application",
+ "orch-domain",
+ "serde",
+ "specta",
+]
+
+[[package]]
 name = "orch-desktop"
 version = "3.0.0-alpha.0"
 dependencies = [
  "orch-application",
- "orch-infrastructure",
+ "orch-bootstrap",
+ "orch-contracts",
  "serde",
  "specta",
  "specta-typescript",
  "tauri",
  "tauri-build",
  "tauri-specta",
+ "thiserror 2.0.21",
  "tokio",
  "tracing",
  "tracing-subscriber",
@@ -2289,6 +2306,7 @@ name = "orch-infrastructure"
 version = "3.0.0-alpha.0"
 dependencies = [
  "async-trait",
+ "chrono",
  "dirs 6.0.0",
  "orch-application",
  "orch-domain",
@@ -2305,14 +2323,13 @@ version = "3.0.0-alpha.0"
 dependencies = [
  "axum",
  "orch-application",
- "orch-infrastructure",
- "serde",
+ "orch-bootstrap",
+ "orch-contracts",
  "serde_json",
  "tokio",
  "tokio-stream",
  "tower-http",
  "tracing",
- "tracing-subscriber",
 ]
 
 [[package]]

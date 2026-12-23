@@ -1,0 +1,74 @@
+//! [`ListProjectsHandler`] driving use case.
+
+use super::output::ListProjectsOutput;
+use super::query::ListProjectsQuery;
+use crate::project::ports::ProjectRepository;
+use crate::shared::ports::PortError;
+
+/// Loads projects through the repository port.
+pub struct ListProjectsHandler<'a> {
+    repository: &'a dyn ProjectRepository,
+}
+
+impl<'a> ListProjectsHandler<'a> {
+    /// Creates the handler with an injected repository.
+    #[must_use]
+    pub const fn new(repository: &'a dyn ProjectRepository) -> Self {
+        Self { repository }
+    }
+
+    /// Executes the query.
+    pub async fn handle(&self, _query: ListProjectsQuery) -> Result<ListProjectsOutput, PortError> {
+        let projects = self.repository.list().await?;
+        Ok(ListProjectsOutput { projects })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+
+    use super::*;
+    use crate::project::ports::ProjectRepository;
+    use async_trait::async_trait;
+
+    struct EmptyRepo;
+
+    #[async_trait]
+    impl ProjectRepository for EmptyRepo {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            Ok(vec![])
+        }
+    }
+
+    #[tokio::test]
+    async fn empty_list() {
+        let repo = EmptyRepo;
+        let handler = ListProjectsHandler::new(&repo);
+        let out = handler.handle(ListProjectsQuery).await.expect("ok");
+        assert_eq!(out.projects.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn returns_domain_projects() {
+        struct OneRepo;
+
+        #[async_trait]
+        impl ProjectRepository for OneRepo {
+            async fn list(&self) -> Result<Vec<Project>, PortError> {
+                Ok(vec![
+                    Project::new(
+                        ProjectId::new("demo").expect("id"),
+                        DisplayName::new("Demo").expect("name"),
+                        ProjectPath::new("/tmp/demo").expect("path"),
+                    )
+                    .expect("project"),
+                ])
+            }
+        }
+
+        let handler = ListProjectsHandler::new(&OneRepo);
+        let out = handler.handle(ListProjectsQuery).await.expect("ok");
+        assert_eq!(out.projects.len(), 1);
+    }
+}

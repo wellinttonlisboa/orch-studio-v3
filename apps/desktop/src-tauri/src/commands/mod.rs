@@ -1,3 +1,5 @@
+//! Tauri IPC commands by bounded context.
+
 mod error;
 
 pub mod agents;

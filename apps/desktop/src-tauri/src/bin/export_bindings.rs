@@ -2,7 +2,7 @@
 
 use orch_desktop_lib::commands;
 use specta_typescript::Typescript;
-use tauri_specta::{collect_commands, Builder};
+use tauri_specta::{Builder, collect_commands};
 
 fn main() {
     let out = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -15,7 +15,5 @@ fn main() {
         commands::projects::list_projects,
     ]);
 
-    builder
-        .export(Typescript::default(), &out)
-        .expect("export TypeScript bindings");
+    builder.export(Typescript::default(), &out).expect("export TypeScript bindings");
 }

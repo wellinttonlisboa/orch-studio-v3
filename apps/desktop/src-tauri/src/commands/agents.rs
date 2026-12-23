@@ -12,9 +12,6 @@ pub async fn detect_installed_agents(
     state: tauri::State<'_, AppRuntime>,
 ) -> Result<Vec<DetectedAgentDto>, CommandError> {
     let handler = DetectInstalledAgentsHandler::new(state.0.agents());
-    let out = handler
-        .handle(DetectInstalledAgentsQuery)
-        .await
-        .map_err(CommandError::port)?;
+    let out = handler.handle(DetectInstalledAgentsQuery).await.map_err(CommandError::port)?;
     Ok(out.agents.into_iter().map(Into::into).collect())
 }

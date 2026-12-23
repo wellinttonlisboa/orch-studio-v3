@@ -17,8 +17,6 @@ impl CommandError {
     /// Maps a port error.
     #[must_use]
     pub fn port(err: orch_application::shared::ports::PortError) -> Self {
-        Self::Port {
-            message: err.to_string(),
-        }
+        Self::Port { message: err.to_string() }
     }
 }

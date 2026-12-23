@@ -10,9 +10,6 @@ pub async fn list_projects(
     state: tauri::State<'_, AppRuntime>,
 ) -> Result<Vec<ProjectDto>, CommandError> {
     let handler = ListProjectsHandler::new(state.0.projects());
-    let out = handler
-        .handle(ListProjectsQuery)
-        .await
-        .map_err(CommandError::port)?;
+    let out = handler.handle(ListProjectsQuery).await.map_err(CommandError::port)?;
     Ok(out.projects.into_iter().map(Into::into).collect())
 }

@@ -1,6 +1,6 @@
 [package]
 name = "orch-application"
-description = "Orch Studio application layer — use cases and ports"
+description = "Orch Studio application layer — use cases and ports (pure)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,12 +13,8 @@ workspace = true
 
 [dependencies]
 orch-domain.workspace = true
-serde.workspace = true
 thiserror.workspace = true
-specta.workspace = true
-chrono.workspace = true
 async-trait.workspace = true
 
 [dev-dependencies]
-serde_json.workspace = true
 tokio = { workspace = true, features = ["rt", "macros"] }

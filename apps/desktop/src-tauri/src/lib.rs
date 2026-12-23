@@ -10,7 +10,7 @@ use commands::AppRuntime;
 use runtime::init_runtime;
 use specta_typescript::Typescript;
 use tauri::Manager;
-use tauri_specta::{collect_commands, Builder};
+use tauri_specta::{Builder, collect_commands};
 
 /// Starts the Orch Studio desktop shell.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

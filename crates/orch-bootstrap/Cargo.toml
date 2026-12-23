@@ -1,0 +1,16 @@
+[package]
+name = "orch-bootstrap"
+description = "Composition root for Orch Studio v3"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-application.workspace = true
+orch-infrastructure.workspace = true

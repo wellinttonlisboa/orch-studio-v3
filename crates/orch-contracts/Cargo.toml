@@ -1,0 +1,18 @@
+[package]
+name = "orch-contracts"
+description = "Transport contracts (serde/specta) — edge layer only"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-domain.workspace = true
+orch-application.workspace = true
+serde.workspace = true
+specta.workspace = true

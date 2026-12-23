@@ -4,6 +4,8 @@ members = [
     "crates/orch-domain",
     "crates/orch-application",
     "crates/orch-infrastructure",
+    "crates/orch-contracts",
+    "crates/orch-bootstrap",
     "crates/orch-server",
     "crates/orch-cli",
     "apps/desktop/src-tauri",
@@ -49,6 +51,8 @@ multiple_crate_versions = "allow"
 orch-domain = { path = "crates/orch-domain", version = "3.0.0-alpha.0" }
 orch-application = { path = "crates/orch-application", version = "3.0.0-alpha.0" }
 orch-infrastructure = { path = "crates/orch-infrastructure", version = "3.0.0-alpha.0" }
+orch-contracts = { path = "crates/orch-contracts", version = "3.0.0-alpha.0" }
+orch-bootstrap = { path = "crates/orch-bootstrap", version = "3.0.0-alpha.0" }
 
 thiserror = "2.0.21"
 serde = { version = "1.0.228", features = ["derive"] }
