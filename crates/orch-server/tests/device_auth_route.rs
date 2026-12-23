@@ -49,7 +49,10 @@ async fn health_stays_public_when_auth_enabled() {
 async fn valid_paired_token_returns_200() {
     let dir = TempDir::new().expect("tempdir");
     let home = dir.path().join("home");
-    std::env::set_var("HOME", &home);
+    // SAFETY: test-only isolation of config under a temp home directory.
+    unsafe {
+        std::env::set_var("HOME", &home);
+    }
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().join("cfg")).await.expect("bootstrap"),
     );

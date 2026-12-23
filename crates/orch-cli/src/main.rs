@@ -256,7 +256,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             commands::notifications_commands::run(&rt, command).await;
         }
         Some(Commands::Serve { bind, device_auth }) => {
-            commands::serve::run(bind, device_auth).await?
+            commands::serve::run(bind, device_auth).await?;
         }
     }
 
