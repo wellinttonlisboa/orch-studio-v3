@@ -15,7 +15,10 @@ pub mod rag;
 pub mod sprints;
 pub mod terminal;
 
-pub use agent::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
+pub use agent::{
+    AgentCapabilities, AgentCapabilityProfile, AgentKind, AgentKindSlug, CapabilitySource,
+    DetectedAgent, InstalledAgentsSnapshot,
+};
 pub use board::{Board, Card, CardId, CardStatus};
 pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,

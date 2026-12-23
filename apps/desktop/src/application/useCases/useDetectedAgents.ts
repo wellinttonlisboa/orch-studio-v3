@@ -1,10 +1,36 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
 import { useGateways } from "@/app/composition";
+
+const queryKey = (transport: string) => ["agents-detected", transport] as const;
 
 export function useDetectedAgents() {
   const { agent } = useGateways();
+  const client = useQueryClient();
+  const key = queryKey(agent.kind);
+
+  useEffect(() => {
+    const unsubscribe = agent.subscribeAgentsChanged(() => {
+      void client.invalidateQueries({ queryKey: key });
+    });
+    return unsubscribe;
+  }, [agent, client, key]);
+
   return useQuery({
-    queryKey: ["agents-detected", agent.kind],
+    queryKey: key,
     queryFn: () => agent.detectInstalledAgents(),
+  });
+}
+
+export function useRescanAgents() {
+  const { agent } = useGateways();
+  const client = useQueryClient();
+  const key = queryKey(agent.kind);
+
+  return useMutation({
+    mutationFn: () => agent.rescanInstalledAgents(),
+    onSuccess: (snapshot) => {
+      client.setQueryData(key, snapshot);
+    },
   });
 }

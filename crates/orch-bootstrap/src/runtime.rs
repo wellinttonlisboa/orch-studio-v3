@@ -2,7 +2,7 @@
 
 use std::sync::Arc;
 
-use orch_application::agent::ports::AgentRegistry;
+use orch_application::agent::ports::{AgentRegistry, InstalledAgentsStore};
 use orch_application::board::ports::BoardRepository;
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::git::ports::GitRepository;
@@ -15,7 +15,10 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
-use orch_infrastructure::agent::BuiltinAgentRegistry;
+use orch_infrastructure::agent::{
+    BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
+    SearchPathResolver,
+};
 use orch_infrastructure::board::FileBoardRepository;
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::git::CliGitRepository;
@@ -36,6 +39,7 @@ use std::path::PathBuf;
 /// DI-assembled dependencies for adapters and binaries.
 pub struct OrchRuntime {
     agents: Arc<dyn AgentRegistry>,
+    agent_store: Arc<dyn InstalledAgentsStore>,
     projects: Arc<dyn ProjectRepository>,
     workspace: Arc<dyn ProjectWorkspace>,
     environment: Arc<dyn EnvironmentProbe>,
@@ -75,7 +79,7 @@ impl OrchRuntime {
         let boards: Arc<dyn BoardRepository> =
             Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
         let sprints: Arc<dyn SprintRepository> =
-            Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir));
+            Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir.clone()));
         let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
         let rules: Arc<dyn ProjectRuleRepository> =
             Arc::new(FileRuleRepository::new(Arc::clone(&projects)));
@@ -91,8 +95,21 @@ impl OrchRuntime {
             Arc::new(FileMcpRagExposureRepository::new(Arc::clone(&projects)));
         let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
             Arc::new(FsStandaloneRagProjectWorkspace);
+        let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let capability_cache = Arc::new(CapabilityProbeCache::with_config_dir(config_dir.clone()));
+        capability_cache.warm_from_disk().await;
+        let detection_services = Arc::new(DetectionServices {
+            search_path: Arc::new(SearchPathResolver::new()),
+            capability_cache,
+            clock: Arc::clone(&clock),
+        });
+        let agents: Arc<dyn AgentRegistry> =
+            Arc::new(BuiltinAgentRegistry::new(Arc::clone(&detection_services)));
+        let agent_store: Arc<dyn InstalledAgentsStore> =
+            Arc::new(CachedInstalledAgentsStore::new(Arc::clone(&agents), Arc::clone(&clock)));
         Ok(Self {
-            agents: Arc::new(BuiltinAgentRegistry::new()),
+            agents,
+            agent_store,
             projects,
             workspace: Arc::new(LocalProjectWorkspace),
             environment: Arc::new(OsEnvironmentProbe),
@@ -101,7 +118,7 @@ impl OrchRuntime {
             boards,
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
-            clock: Arc::new(SystemClock),
+            clock,
             sprints,
             adrs,
             rules,
@@ -119,6 +136,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn agents(&self) -> &dyn AgentRegistry {
         self.agents.as_ref()
+    }
+
+    /// Cached installed agents snapshot store.
+    #[must_use]
+    pub fn agent_store(&self) -> &dyn InstalledAgentsStore {
+        self.agent_store.as_ref()
     }
 
     /// Project repository port.

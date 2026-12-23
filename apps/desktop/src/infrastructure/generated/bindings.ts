@@ -9,7 +9,9 @@ export const commands = {
 	/** `GET /api/health` equivalent over IPC. */
 	getSystemHealth: (options?: InvokeOptions) => __TAURI_INVOKE<SystemHealthDto>("get_system_health", undefined, options),
 	/** `GET /api/agents/detected` equivalent over IPC. */
-	detectInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<DetectedAgentDto_Serialize[]>("detect_installed_agents", undefined, options),
+	detectInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("detect_installed_agents", undefined, options),
+	/** Forces a fresh agent scan. */
+	rescanInstalledAgents: (options?: InvokeOptions) => __TAURI_INVOKE<InstalledAgentsSnapshotDto_Serialize>("rescan_installed_agents", undefined, options),
 	/** Lists registered projects. */
 	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
 	/** Registers a workspace directory. */
@@ -83,6 +85,7 @@ export const commands = {
 
 /** Events */
 export const events = {
+	agentsChanged: makeEvent<AgentsChangedEvent, AgentsChangedEvent>("agents:changed"),
 	terminalOutput: makeEvent<TerminalOutputEventDto, TerminalOutputEventDto>("terminal-output"),
 };
 
@@ -157,6 +160,35 @@ export type AgentCapabilitiesDto = {
 	mcp: boolean,
 	/**  Headless. */
 	headless: boolean,
+};
+
+/**  Capability flags and probe metadata on the wire. */
+export type AgentCapabilityProfileDto = AgentCapabilityProfileDto_Serialize | AgentCapabilityProfileDto_Deserialize;
+
+/**  Capability flags and probe metadata on the wire. */
+export type AgentCapabilityProfileDto_Deserialize = {
+	/**  Capability flags. */
+	capabilities: AgentCapabilitiesDto,
+	/**  `probed` or `declared_fallback`. */
+	source: string,
+	/**  RFC3339 probe instant when source is probed. */
+	probed_at?: string | null,
+};
+
+/**  Capability flags and probe metadata on the wire. */
+export type AgentCapabilityProfileDto_Serialize = {
+	/**  Capability flags. */
+	capabilities: AgentCapabilitiesDto,
+	/**  `probed` or `declared_fallback`. */
+	source: string,
+	/**  RFC3339 probe instant when source is probed. */
+	probed_at: string | null,
+};
+
+/**  Emitted on the `agents:changed` channel. */
+export type AgentsChangedEvent = {
+	/**  RFC3339 instant of the new snapshot. */
+	detected_at: string,
 };
 
 /**  Kanban board on the wire. */
@@ -257,8 +289,8 @@ export type DetectedAgentDto_Deserialize = {
 	version?: string | null,
 	/**  Installed flag. */
 	installed: boolean,
-	/**  Capability flags. */
-	capabilities: AgentCapabilitiesDto,
+	/**  Capability profile. */
+	capability_profile: AgentCapabilityProfileDto_Deserialize,
 };
 
 /**  Detected agent on the wire. */
@@ -273,8 +305,8 @@ export type DetectedAgentDto_Serialize = {
 	version: string | null,
 	/**  Installed flag. */
 	installed: boolean,
-	/**  Capability flags. */
-	capabilities: AgentCapabilitiesDto,
+	/**  Capability profile. */
+	capability_profile: AgentCapabilityProfileDto_Serialize,
 };
 
 /**  Detected stack on the wire. */
@@ -417,6 +449,25 @@ export type HealthStatusDto =
 "degraded" | 
 /**  Unhealthy. */
 "unhealthy";
+
+/**  Detection snapshot for clients. */
+export type InstalledAgentsSnapshotDto = InstalledAgentsSnapshotDto_Serialize | InstalledAgentsSnapshotDto_Deserialize;
+
+/**  Detection snapshot for clients. */
+export type InstalledAgentsSnapshotDto_Deserialize = {
+	/**  RFC3339 detection instant. */
+	detected_at: string,
+	/**  Detected agents. */
+	agents: DetectedAgentDto_Deserialize[],
+};
+
+/**  Detection snapshot for clients. */
+export type InstalledAgentsSnapshotDto_Serialize = {
+	/**  RFC3339 detection instant. */
+	detected_at: string,
+	/**  Detected agents. */
+	agents: DetectedAgentDto_Serialize[],
+};
 
 /**  MCP probe response. */
 export type McpProbeResultDto = McpProbeResultDto_Serialize | McpProbeResultDto_Deserialize;

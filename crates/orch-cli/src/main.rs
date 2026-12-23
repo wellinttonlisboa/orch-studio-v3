@@ -31,7 +31,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             commands::init_cli::run(&rt, path, name, git, json).await;
         }
         Some(Commands::Agents { command }) => match command {
-            AgentsCommands::Detect => commands::agents_detect::run().await?,
+            AgentsCommands::Detect { json } => commands::agents_detect::run(json).await?,
+            AgentsCommands::Rescan { json } => commands::agents_rescan::run(json).await?,
         },
         Some(Commands::Projects { command }) => {
             let rt = commands::runtime().await;

@@ -2,6 +2,7 @@
 
 pub mod commands;
 
+mod agent_background_scan;
 pub mod ipc_builder;
 mod runtime;
 
@@ -39,6 +40,10 @@ pub fn run() {
             let handle = app.handle().clone();
             tauri::async_runtime::block_on(async {
                 let runtime = Arc::new(init_runtime().await?);
+                agent_background_scan::spawn_agent_background_scan(
+                    handle.clone(),
+                    Arc::clone(&runtime),
+                );
                 handle.manage(AppRuntime(runtime));
                 Ok::<(), orch_application::shared::ports::PortError>(())
             })

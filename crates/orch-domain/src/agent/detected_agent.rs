@@ -1,7 +1,7 @@
 //! [`DetectedAgent`] probe result.
 
+use super::agent_capability_profile::AgentCapabilityProfile;
 use super::agent_kind::AgentKind;
-use super::capabilities::AgentCapabilities;
 
 /// Host probe result for one agent kind.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,7 +10,7 @@ pub struct DetectedAgent {
     installed: bool,
     executable_path: Option<String>,
     version_label: Option<String>,
-    capabilities: AgentCapabilities,
+    capability_profile: AgentCapabilityProfile,
 }
 
 impl DetectedAgent {
@@ -21,9 +21,9 @@ impl DetectedAgent {
         installed: bool,
         executable_path: Option<String>,
         version_label: Option<String>,
-        capabilities: AgentCapabilities,
+        capability_profile: AgentCapabilityProfile,
     ) -> Self {
-        Self { kind, installed, executable_path, version_label, capabilities }
+        Self { kind, installed, executable_path, version_label, capability_profile }
     }
 
     /// Kind metadata (includes ordering).
@@ -50,9 +50,9 @@ impl DetectedAgent {
         self.version_label.as_deref()
     }
 
-    /// Declared capabilities.
+    /// Capability profile (probed or fallback).
     #[must_use]
-    pub const fn capabilities(&self) -> AgentCapabilities {
-        self.capabilities
+    pub const fn capability_profile(&self) -> &AgentCapabilityProfile {
+        &self.capability_profile
     }
 }
