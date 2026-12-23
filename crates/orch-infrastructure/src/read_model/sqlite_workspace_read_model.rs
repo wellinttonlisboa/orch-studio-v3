@@ -645,7 +645,7 @@ mod tests {
         let dir = TempDir::new().expect("dir");
         let path = dir.path().join("missing.db");
         let hits = search_blocking(&path, "", None, 10).expect("search");
-        assert!(hits.is_empty());
+        assert_eq!(hits.len(), 0);
     }
 
     #[cfg(unix)]

@@ -51,13 +51,13 @@ pub fn guard_persistence_file_path(path: &Path, label: &str) -> Result<(), PortE
     if path_is_symlink(path) {
         return Err(PortError::Repository(format!("refusing symlink {label}: {}", path.display())));
     }
-    if let Some(parent) = path.parent() {
-        if path_is_symlink(parent) {
-            return Err(PortError::Repository(format!(
-                "refusing parent symlink: {}",
-                parent.display()
-            )));
-        }
+    if let Some(parent) = path.parent()
+        && path_is_symlink(parent)
+    {
+        return Err(PortError::Repository(format!(
+            "refusing parent symlink: {}",
+            parent.display()
+        )));
     }
     Ok(())
 }

@@ -14,6 +14,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 ### Fixed
 
 - Skills tag editor keeps a raw `tagsText` string while typing so trailing commas are not stripped before save.
+- Persistence guards reject dangling symlinks before I/O; FTS quote-only queries return empty results instead of SQLite syntax errors; device pairing validates name/platform before consuming single-use codes; constant-time pairing code comparison; workspace search race guard in the command palette.
 
 ## [3.0.0-alpha.0] — Wave 7
 
