@@ -79,6 +79,7 @@ impl RagConfig {
     }
 
     /// Returns a copy with the enabled flag toggled.
+    #[must_use]
     pub fn with_enabled(self, enabled: bool) -> Self {
         Self { enabled, ..self }
     }
