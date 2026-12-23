@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import type { CardStatus } from "@/domain/board/cardStatus";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
+import { Card } from "@/presentation/components/ui/card";
 import { cn } from "@/presentation/lib/cn";
 
 const boardColumnVariants = cva("min-h-48 gap-2", {
@@ -15,19 +15,21 @@ const boardColumnVariants = cva("min-h-48 gap-2", {
   },
 });
 
-type BoardColumnProps = ComponentProps<typeof SurfaceCard> &
+type BoardColumnProps = ComponentProps<typeof Card> &
   VariantProps<typeof boardColumnVariants> & {
     status: CardStatus;
   };
 
-/** Kanban column composed from shadcn-derived `SurfaceCard`. */
+/** Kanban column derived from official shadcn/ui `Card`. */
 function BoardColumn({ className, status, ...props }: BoardColumnProps) {
   return (
-    <SurfaceCard
+    <Card
       data-slot="board-column"
-      variant="surface"
-      padding="sm"
-      className={cn("flex flex-col", boardColumnVariants({ status }), className)}
+      className={cn(
+        "flex flex-col gap-4 border-border/50 bg-card px-4 py-4 shadow-sm",
+        boardColumnVariants({ status }),
+        className,
+      )}
       {...props}
     />
   );

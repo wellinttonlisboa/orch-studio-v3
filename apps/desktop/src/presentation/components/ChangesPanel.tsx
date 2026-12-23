@@ -8,10 +8,10 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { isGitPathStaged } from "@/domain/git/gitStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
-import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Label } from "@/presentation/components/ui/label";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import { Textarea } from "@/presentation/components/ui/textarea";
 
 export function ChangesPanel() {
@@ -24,7 +24,13 @@ export function ChangesPanel() {
   const [message, setMessage] = useState("");
 
   if (!activeProjectId) {
-    return <EmptyState title={t("projects.noneActive")} className="max-w-md" />;
+    return (
+      <Empty className="max-w-md border border-dashed">
+        <EmptyHeader>
+          <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
+        </EmptyHeader>
+      </Empty>
+    );
   }
 
   const toggleStage = async (path: string, staged: boolean) => {
@@ -69,7 +75,7 @@ export function ChangesPanel() {
               ? t("git.clean")
               : t("git.summary", { ahead: status.ahead, behind: status.behind })}
           </p>
-          <SurfaceCard variant="outline" padding="none">
+          <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
             <ul className="divide-y divide-[var(--color-border-hairline)]">
               {status.files.map((file) => {
                 const staged = isGitPathStaged(file.kind);
@@ -93,7 +99,7 @@ export function ChangesPanel() {
                 </li>
               ) : null}
             </ul>
-          </SurfaceCard>
+          </Card>
           <div className="space-y-2">
             <Label htmlFor="commit-message">{t("git.commit.messageLabel")}</Label>
             <Textarea

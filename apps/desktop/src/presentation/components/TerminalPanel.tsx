@@ -10,10 +10,10 @@ import { useWriteTerminalInput } from "@/application/useCases/terminal/useWriteT
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { Button } from "@/presentation/components/ui/button";
-import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { Card } from "@/presentation/components/ui/card";
+import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
+import { Label } from "@/presentation/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/native-select";
-import { SectionLabel } from "@/presentation/components/ui/section-label";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import "@xterm/xterm/css/xterm.css";
 
 export function TerminalPanel() {
@@ -130,7 +130,9 @@ export function TerminalPanel() {
     <div className="flex h-full min-h-[20rem] flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <SectionLabel htmlFor="terminal-agent">{t("terminal.agentLabel")}</SectionLabel>
+          <Label htmlFor="terminal-agent" className="text-xs font-medium text-muted-foreground">
+            {t("terminal.agentLabel")}
+          </Label>
           <NativeSelect
             id="terminal-agent"
             size="sm"
@@ -161,15 +163,19 @@ export function TerminalPanel() {
         ) : null}
       </div>
       {!activeProjectId ? (
-        <EmptyState title={t("projects.noneActive")} className="max-w-md" />
+        <Empty className="max-w-md flex-none border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
       ) : (
-        <SurfaceCard variant="surface" padding="sm" className="min-h-0 flex-1 overflow-hidden">
+        <Card className="min-h-0 flex-1 gap-4 overflow-hidden border-border/50 bg-card px-4 py-4 shadow-sm">
           <section
             ref={containerRef}
             className="h-full min-h-[16rem] overflow-hidden font-mono text-sm"
             aria-label={t("terminal.panelLabel")}
           />
-        </SurfaceCard>
+        </Card>
       )}
     </div>
   );

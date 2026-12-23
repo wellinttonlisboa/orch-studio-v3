@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { Label } from "@/presentation/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/native-select";
 
 export function ProjectSwitcher() {
@@ -19,7 +20,7 @@ export function ProjectSwitcher() {
   }
 
   return (
-    <label htmlFor="active-project-select" className="flex items-center gap-2 text-xs">
+    <Label htmlFor="active-project-select" className="text-xs font-normal">
       <span className="text-[var(--color-text-secondary)]">{t("projects.activeLabel")}</span>
       <NativeSelect
         id="active-project-select"
@@ -35,6 +36,6 @@ export function ProjectSwitcher() {
           </NativeSelectOption>
         ))}
       </NativeSelect>
-    </label>
+    </Label>
   );
 }

@@ -6,8 +6,8 @@ import { useRemoveProject } from "@/application/useCases/useRemoveProject";
 import { RegisterProjectDialog } from "@/presentation/components/RegisterProjectDialog";
 import { StartProjectDialog } from "@/presentation/components/StartProjectDialog";
 import { Button } from "@/presentation/components/ui/button";
-import { EmptyState } from "@/presentation/components/ui/empty-state";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
+import { Card } from "@/presentation/components/ui/card";
+import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 
 export const Route = createFileRoute("/projects")({
   component: ProjectsPage,
@@ -40,17 +40,19 @@ function ProjectsPage() {
         <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
       ) : null}
       {query.data && query.data.length === 0 ? (
-        <EmptyState
-          title={t("projects.empty")}
-          action={
+        <Empty className="w-full border border-dashed">
+          <EmptyHeader>
+            <EmptyTitle>{t("projects.empty")}</EmptyTitle>
+          </EmptyHeader>
+          <EmptyContent>
             <Button animatedIcon="plus" size="sm" onClick={() => setRegisterOpen(true)}>
               {t("projects.register.open")}
             </Button>
-          }
-        />
+          </EmptyContent>
+        </Empty>
       ) : null}
       {query.data && query.data.length > 0 ? (
-        <SurfaceCard variant="outline" padding="none">
+        <Card className="gap-0 border-border bg-card/80 py-0 shadow-xs">
           <ul className="divide-y divide-[var(--color-border-hairline)]">
             {query.data.map((project) => (
               <li
@@ -82,7 +84,7 @@ function ProjectsPage() {
               </li>
             ))}
           </ul>
-        </SurfaceCard>
+        </Card>
       ) : null}
       <RegisterProjectDialog open={registerOpen} onClose={() => setRegisterOpen(false)} />
       <StartProjectDialog open={startOpen} onClose={() => setStartOpen(false)} />

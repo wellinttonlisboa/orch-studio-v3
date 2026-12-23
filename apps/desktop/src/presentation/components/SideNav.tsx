@@ -4,12 +4,7 @@ import { LayoutGroup, motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { AnimatedIcon, type AnimatedIconName } from "@/presentation/components/ui/animated-icon";
 import { Button } from "@/presentation/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -94,38 +89,36 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
   const setNavCollapsed = useUiStore((s) => s.setNavCollapsed);
 
   return (
-    <TooltipProvider>
-      <nav
-        className={cn(
-          "flex shrink-0 flex-col border-r border-[var(--color-border-hairline)] bg-[var(--color-surface-2)] transition-[width] duration-[var(--duration-motion-normal)] motion-reduce:transition-none",
-          collapsed ? "w-14" : "w-52",
-        )}
-        aria-label={t("app.title")}
+    <nav
+      className={cn(
+        "flex shrink-0 flex-col border-r border-[var(--color-border-hairline)] bg-[var(--color-surface-2)] transition-[width] duration-[var(--duration-motion-normal)] motion-reduce:transition-none",
+        collapsed ? "w-14" : "w-52",
+      )}
+      aria-label={t("app.title")}
+    >
+      <LayoutGroup id="side-nav">
+        <div className="flex flex-1 flex-col gap-1 p-2">
+          {links.map((item) => (
+            <SideNavLink
+              key={item.to}
+              to={item.to}
+              icon={item.icon}
+              label={t(item.key)}
+              collapsed={collapsed}
+            />
+          ))}
+        </div>
+      </LayoutGroup>
+      <Button
+        variant="outline"
+        size="xs"
+        animatedIcon="menu"
+        className="m-2"
+        aria-expanded={!collapsed}
+        onClick={() => setNavCollapsed(!collapsed)}
       >
-        <LayoutGroup id="side-nav">
-          <div className="flex flex-1 flex-col gap-1 p-2">
-            {links.map((item) => (
-              <SideNavLink
-                key={item.to}
-                to={item.to}
-                icon={item.icon}
-                label={t(item.key)}
-                collapsed={collapsed}
-              />
-            ))}
-          </div>
-        </LayoutGroup>
-        <Button
-          variant="outline"
-          size="xs"
-          animatedIcon="menu"
-          className="m-2"
-          aria-expanded={!collapsed}
-          onClick={() => setNavCollapsed(!collapsed)}
-        >
-          {collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
-        </Button>
-      </nav>
-    </TooltipProvider>
+        {collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
+      </Button>
+    </nav>
   );
 }

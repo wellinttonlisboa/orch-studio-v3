@@ -6,6 +6,7 @@ import { usePickProjectDirectory } from "@/application/useCases/usePickProjectDi
 import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import {
   Dialog,
@@ -17,7 +18,6 @@ import {
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Separator } from "@/presentation/components/ui/separator";
-import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import { useUiStore } from "@/stores/uiStore";
 
 type Props = {
@@ -155,11 +155,7 @@ export function StartProjectDialog({ open, onClose }: Props) {
             </Button>
           </div>
           {analysis ? (
-            <SurfaceCard
-              variant="outline"
-              padding="sm"
-              className="w-full space-y-2 text-left text-sm"
-            >
+            <Card className="w-full gap-2 border-border bg-card/80 px-4 py-4 text-left text-sm shadow-xs">
               <p className="font-medium">{t("projects.start.analysisTitle")}</p>
               <Separator />
               <ul className="space-y-1 text-muted-foreground">
@@ -213,7 +209,7 @@ export function StartProjectDialog({ open, onClose }: Props) {
                   </li>
                 ) : null}
               </ul>
-            </SurfaceCard>
+            </Card>
           ) : null}
           {analysis && !analysis.isGitRepo ? (
             <div className="flex items-center gap-2 text-sm">
