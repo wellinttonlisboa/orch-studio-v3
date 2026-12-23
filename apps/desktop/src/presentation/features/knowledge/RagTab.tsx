@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useRagStatus } from "@/application/useCases/rag/useRagStatus";
-import type { RagSearchHit } from "@/domain/rag/rag";
 import { useReindexRag } from "@/application/useCases/rag/useReindexRag";
 import { useSearchRag } from "@/application/useCases/rag/useSearchRag";
 import { useUpdateRagConfig } from "@/application/useCases/rag/useUpdateRagConfig";
+import type { RagSearchHit } from "@/domain/rag/rag";
 import { Button } from "@/presentation/components/ui/button";
 import { RagConfigPanel } from "@/presentation/features/knowledge/RagConfigPanel";
 import { RagSearchPanel } from "@/presentation/features/knowledge/RagSearchPanel";
