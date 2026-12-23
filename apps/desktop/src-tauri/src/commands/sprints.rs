@@ -197,11 +197,7 @@ pub async fn delete_global_sprint(
 ) -> Result<(), CommandError> {
     let handler = DeleteSprintHandler::new(state.0.sprints());
     handler
-        .handle(DeleteSprintQuery {
-            scope_kind: "global".into(),
-            project_id: None,
-            sprint_id,
-        })
+        .handle(DeleteSprintQuery { scope_kind: "global".into(), project_id: None, sprint_id })
         .await
         .map_err(CommandError::port)
 }
