@@ -6,6 +6,9 @@ const links = [
   { to: "/", key: "nav.home" as const },
   { to: "/agents", key: "nav.agents" as const },
   { to: "/projects", key: "nav.projects" as const },
+  { to: "/board", key: "nav.board" as const },
+  { to: "/git", key: "nav.git" as const },
+  { to: "/terminal", key: "nav.terminal" as const },
 ];
 
 export function SideNav({ collapsed }: { collapsed: boolean }) {

@@ -25,4 +25,8 @@ pub enum BoardError {
     /// Duplicate card id on the same board.
     #[error("duplicate card id on board: {0}")]
     DuplicateCardId(String),
+
+    /// Card id not present on the board.
+    #[error("card not found: {0}")]
+    CardNotFound(String),
 }

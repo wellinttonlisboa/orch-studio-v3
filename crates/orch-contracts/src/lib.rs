@@ -1,10 +1,14 @@
 //! Serializable v3 API / IPC contracts and domain mappers.
 
-//! Transport contracts (edge layer).
-
 /// Agent detection DTOs.
 pub mod agent;
+#[allow(missing_docs)]
+pub mod board;
+#[allow(missing_docs)]
+pub mod git;
 /// Project DTOs.
 pub mod project;
 /// System health DTOs.
 pub mod system;
+#[allow(missing_docs)]
+pub mod terminal;

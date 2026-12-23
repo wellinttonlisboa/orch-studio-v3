@@ -3,5 +3,8 @@
 #![allow(missing_docs)]
 
 pub mod agent;
+pub mod board;
+pub mod git;
 pub mod project;
 pub mod system;
+pub mod terminal;

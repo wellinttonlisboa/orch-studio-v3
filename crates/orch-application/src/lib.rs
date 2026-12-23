@@ -5,6 +5,12 @@
 //! Application services, inbound use cases, and outbound ports.
 
 pub mod agent;
+#[allow(missing_docs)]
+pub mod board;
+#[allow(missing_docs)]
+pub mod git;
 pub mod project;
 pub mod shared;
 pub mod system;
+#[allow(missing_docs)]
+pub mod terminal;

@@ -39,6 +39,21 @@ mod tests {
         async fn list(&self) -> Result<Vec<Project>, PortError> {
             Ok(vec![])
         }
+
+        async fn find_by_id(
+            &self,
+            _id: &orch_domain::ProjectId,
+        ) -> Result<Option<Project>, PortError> {
+            Ok(None)
+        }
+
+        async fn save(&self, _project: &Project) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn remove(&self, _id: &orch_domain::ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
     }
 
     #[tokio::test]
@@ -64,6 +79,18 @@ mod tests {
                     )
                     .expect("project"),
                 ])
+            }
+
+            async fn find_by_id(&self, _id: &ProjectId) -> Result<Option<Project>, PortError> {
+                Ok(None)
+            }
+
+            async fn save(&self, _project: &Project) -> Result<(), PortError> {
+                Ok(())
+            }
+
+            async fn remove(&self, _id: &ProjectId) -> Result<(), PortError> {
+                Ok(())
             }
         }
 

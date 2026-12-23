@@ -24,4 +24,15 @@ impl CardStatus {
             Self::Done => "done",
         }
     }
+
+    /// Parses a stable API token.
+    pub fn from_str_token(raw: &str) -> Option<Self> {
+        match raw {
+            "backlog" => Some(Self::Backlog),
+            "in_progress" => Some(Self::InProgress),
+            "blocked" => Some(Self::Blocked),
+            "done" => Some(Self::Done),
+            _ => None,
+        }
+    }
 }

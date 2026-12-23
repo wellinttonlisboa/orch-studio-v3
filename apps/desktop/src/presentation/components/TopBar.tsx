@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
+import { ProjectSwitcher } from "@/presentation/components/ProjectSwitcher";
 import { ThemeToggle } from "@/presentation/components/ThemeToggle";
 
 export function TopBar() {
@@ -17,7 +18,8 @@ export function TopBar() {
           v3
         </span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-3">
+        <ProjectSwitcher />
         <LanguageSwitcher />
         <ThemeToggle />
       </div>

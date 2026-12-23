@@ -35,3 +35,4 @@ tauri-specta.workspace = true
 tokio = { workspace = true, features = ["rt-multi-thread", "macros"] }
 tracing.workspace = true
 tracing-subscriber.workspace = true
+tauri-plugin-dialog = "2.6.0"

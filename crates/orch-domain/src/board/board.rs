@@ -45,4 +45,14 @@ impl Board {
     pub fn card_mut(&mut self, id: &CardId) -> Option<&mut Card> {
         self.cards.iter_mut().find(|c| c.id() == id)
     }
+
+    /// Removes a card when present.
+    pub fn remove_card(&mut self, id: &CardId) -> Result<(), BoardError> {
+        let len_before = self.cards.len();
+        self.cards.retain(|c| c.id() != id);
+        if self.cards.len() == len_before {
+            return Err(BoardError::CardNotFound(id.as_str().to_owned()));
+        }
+        Ok(())
+    }
 }

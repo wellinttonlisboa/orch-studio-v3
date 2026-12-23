@@ -85,9 +85,9 @@ orch-desktop/commands/{health,agents,projects}.rs
 
 | Transport | Endpoints / commands |
 | --- | --- |
-| HTTP | `GET /api/health`, `GET /api/agents/detected`, `GET /api/projects`, `GET /api/events/health` |
-| IPC | `get_system_health`, `detect_installed_agents`, `list_projects` |
-| CLI | `orch health`, `orch agents detect`, `orch serve` |
+| HTTP | Phase 0 health/agents/projects/SSE + Phase 1 project CRUD, git, board, terminal session/stream |
+| IPC | Phase 0 commands + `register_project`, `pick_project_directory`, git/board/terminal commands, `terminal-output` events |
+| CLI | `orch health`, `orch agents detect`, `orch projects …`, `orch board …`, `orch git …`, `orch serve` |
 
 ## Agent extensibility (OCP)
 

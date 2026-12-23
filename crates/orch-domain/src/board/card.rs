@@ -40,6 +40,16 @@ impl Card {
         self.status
     }
 
+    /// Renames the card title.
+    pub fn rename(&mut self, title: impl Into<String>) -> Result<(), BoardError> {
+        let title = title.into();
+        if title.trim().is_empty() {
+            return Err(BoardError::InvalidCardTitle(title));
+        }
+        self.title = title;
+        Ok(())
+    }
+
     /// Applies an allowed transition.
     pub fn transition_to(&mut self, next: CardStatus) -> Result<(), BoardError> {
         if self.status == CardStatus::Done {

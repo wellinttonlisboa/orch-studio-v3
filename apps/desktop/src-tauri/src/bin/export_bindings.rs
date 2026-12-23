@@ -13,6 +13,22 @@ fn main() {
         commands::health::get_system_health,
         commands::agents::detect_installed_agents,
         commands::projects::list_projects,
+        commands::projects::register_project,
+        commands::projects::remove_project,
+        commands::projects::pick_project_directory,
+        commands::git::get_project_git_status,
+        commands::git::stage_files,
+        commands::git::unstage_files,
+        commands::git::commit_changes,
+        commands::board::get_board,
+        commands::board::create_card,
+        commands::board::update_card,
+        commands::board::move_card,
+        commands::board::delete_card,
+        commands::terminal::start_terminal_session,
+        commands::terminal::write_terminal_input,
+        commands::terminal::resize_terminal,
+        commands::terminal::stop_terminal_session,
     ]);
 
     builder.export(Typescript::default(), &out).expect("export TypeScript bindings");

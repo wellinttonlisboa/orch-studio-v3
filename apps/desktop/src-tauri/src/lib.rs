@@ -23,6 +23,22 @@ pub fn run() {
         commands::health::get_system_health,
         commands::agents::detect_installed_agents,
         commands::projects::list_projects,
+        commands::projects::register_project,
+        commands::projects::remove_project,
+        commands::projects::pick_project_directory,
+        commands::git::get_project_git_status,
+        commands::git::stage_files,
+        commands::git::unstage_files,
+        commands::git::commit_changes,
+        commands::board::get_board,
+        commands::board::create_card,
+        commands::board::update_card,
+        commands::board::move_card,
+        commands::board::delete_card,
+        commands::terminal::start_terminal_session,
+        commands::terminal::write_terminal_input,
+        commands::terminal::resize_terminal,
+        commands::terminal::stop_terminal_session,
     ]);
 
     #[cfg(debug_assertions)]
@@ -35,6 +51,7 @@ pub fn run() {
         .expect("failed to export TypeScript IPC bindings");
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .invoke_handler(builder.invoke_handler())
         .setup(move |app| {
             let handle = app.handle().clone();

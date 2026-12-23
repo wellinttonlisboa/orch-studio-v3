@@ -36,6 +36,77 @@
     @apply bg-[var(--color-surface-0)] text-[var(--color-text-primary)] font-sans antialiased;
   }
 
+  .board-surface {
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border-subtle);
+    background: linear-gradient(
+      165deg,
+      color-mix(in oklch, var(--color-surface-2) 92%, var(--color-accent-muted)),
+      var(--color-surface-1)
+    );
+    box-shadow:
+      0 1px 0 color-mix(in oklch, white 8%, transparent),
+      0 12px 32px color-mix(in oklch, black 12%, transparent);
+  }
+
+  .board-column {
+    @apply flex min-h-[12rem] flex-col gap-2 p-3;
+    border-radius: 0.75rem;
+    border: 1px solid var(--color-border-subtle);
+    background: linear-gradient(
+      165deg,
+      color-mix(in oklch, var(--color-surface-2) 92%, var(--color-accent-muted)),
+      var(--color-surface-1)
+    );
+  }
+
+  .board-column-title {
+    @apply text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)];
+  }
+
+  .board-column--backlog {
+    border-top: 3px solid oklch(0.62 0.04 260);
+  }
+
+  .board-column--in_progress {
+    border-top: 3px solid oklch(0.62 0.16 250);
+  }
+
+  .board-column--blocked {
+    border-top: 3px solid oklch(0.65 0.18 35);
+  }
+
+  .board-column--done {
+    border-top: 3px solid oklch(0.68 0.14 145);
+  }
+
+  .board-card {
+    @apply rounded-md border border-[var(--color-border-subtle)] p-3;
+    background: linear-gradient(
+      180deg,
+      color-mix(in oklch, var(--color-surface-3) 70%, transparent),
+      var(--color-surface-2)
+    );
+  }
+
+  .board-card--in_progress {
+    border-left: 3px solid oklch(0.62 0.16 250);
+  }
+
+  .board-card--blocked {
+    border-left: 3px solid oklch(0.65 0.18 35);
+  }
+
+  .board-card--done {
+    border-left: 3px solid oklch(0.68 0.14 145);
+    opacity: 0.85;
+  }
+
+  .board-status-badge {
+    @apply rounded px-2 py-0.5 text-[10px] uppercase tracking-wide;
+    background: var(--color-accent-muted);
+  }
+
   @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
