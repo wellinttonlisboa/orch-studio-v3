@@ -294,7 +294,9 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     memory_id: id,
                     title: title.unwrap_or_else(|| existing.title().to_owned()),
                     content: content.unwrap_or_else(|| existing.content().to_owned()),
-                    tags: tags.map(parse_tags).unwrap_or_else(|| existing.tags().to_vec()),
+                    tags: tags
+                        .map(|raw| parse_tags(Some(raw)))
+                        .unwrap_or_else(|| existing.tags().to_vec()),
                     source: source.unwrap_or_else(|| existing.source().to_owned()),
                     kind: kind.unwrap_or_else(|| existing.kind().to_owned()),
                 })

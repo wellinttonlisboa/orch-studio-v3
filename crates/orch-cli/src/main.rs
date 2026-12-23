@@ -3,10 +3,7 @@
 mod commands;
 
 use clap::Parser;
-use commands::{
-    AgentsCommands, BoardCommands, Cli, Commands, GitCommands, KnowledgeCommands, ProjectsCommands,
-    SprintCommands,
-};
+use commands::{AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use tracing_subscriber::EnvFilter;
 
