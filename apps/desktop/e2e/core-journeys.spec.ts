@@ -1,0 +1,107 @@
+import { expect, test } from "@playwright/test";
+import { loadE2EEnv, type E2EEnv } from "./env";
+
+let env: E2EEnv;
+
+test.beforeAll(async ({ request }) => {
+  env = loadE2EEnv();
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    const health = await request.get(`${env.apiUrl}/api/health`);
+    const projects = await request.get(`${env.apiUrl}/api/projects`);
+    if (health.ok() && projects.ok()) {
+      const list = (await projects.json()) as { id: string }[];
+      if (list.some((project) => project.id === env.projectId)) {
+        return;
+      }
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+  }
+  throw new Error("orch-server E2E seed did not become ready in time");
+});
+
+async function activateSampleProject(page: import("@playwright/test").Page) {
+  await page.goto("/projects");
+  await expect(page.getByRole("button", { name: "Set active" })).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: "Set active" }).click();
+}
+
+test.describe("Orch Studio core journeys", () => {
+  test("loads workspace overview over HTTP transport", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("main").getByText("Overview")).toBeVisible();
+    await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
+  });
+
+  test("board card persists after creation flow", async ({ page, request }) => {
+    const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
+    expect(board.ok()).toBeTruthy();
+    const body = (await board.json()) as { cards: { title: string }[] };
+    expect(body.cards.some((card) => card.title.includes(env.cardTitleFragment))).toBeTruthy();
+
+    await activateSampleProject(page);
+    await page.goto("/board");
+    await expect(page.getByText(env.cardTitleFragment)).toBeVisible();
+
+    const uniqueTitle = `E2E card ${Date.now()}`;
+    await page.getByPlaceholder("New card title").fill(uniqueTitle);
+    await page.getByRole("button", { name: "Add card" }).click();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+  });
+
+  test("command palette search handles quotes without crashing", async ({ page }) => {
+    await activateSampleProject(page);
+    await page.goto("/");
+    await page.getByRole("button", { name: /Open command palette/i }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toBeVisible();
+    await dialog.getByRole("textbox").fill('"FTS`probe`"');
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await page.waitForTimeout(400);
+    await expect(dialog.getByRole("alert")).toHaveCount(0);
+  });
+
+  test("settings sections render", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Developer profile" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Devices & notifications" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
+    await expect(page.getByText("Installed version")).toBeVisible();
+    await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
+    await expect(
+      page.getByText("Auto-update is not available in browser or dev runtimes."),
+    ).toBeVisible();
+  });
+
+  test("skills and quality views render", async ({ page }) => {
+    await activateSampleProject(page);
+    await page.goto("/skills");
+    await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+    await page.goto("/quality");
+    await expect(page.getByRole("heading", { name: "Quality & cost" })).toBeVisible();
+  });
+
+  test("language switching updates visible labels", async ({ page }) => {
+    await page.goto("/settings");
+    await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({
+      timeout: 20_000,
+    });
+    await page.getByRole("main").getByRole("combobox", { name: "Language" }).click();
+    await page.getByRole("listbox").getByRole("option", { name: "Portuguese (Brazil)" }).click();
+    await page.getByRole("button", { name: "Save settings" }).click();
+    await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible({
+      timeout: 15_000,
+    });
+    await page.goto("/");
+    await expect(page.getByRole("main").getByText("Visão geral")).toBeVisible();
+    const bodyText = await page.locator("body").innerText();
+    expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
+    expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);
+  });
+});

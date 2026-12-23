@@ -1,0 +1,7 @@
+node_modules
+dist
+e2e/.data
+e2e/env.json
+test-results
+playwright-report
+blob-report

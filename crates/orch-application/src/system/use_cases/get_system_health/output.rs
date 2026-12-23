@@ -1,7 +1,7 @@
 //! Outbound read model.
 
 /// Workspace semantic version (application constant).
-pub const WORKSPACE_VERSION: &str = "3.0.0-alpha.0";
+pub const WORKSPACE_VERSION: &str = "3.0.0";
 
 /// Coarse health classification.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

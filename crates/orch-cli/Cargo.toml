@@ -19,7 +19,7 @@ workspace = true
 orch-application.workspace = true
 orch-bootstrap.workspace = true
 orch-domain.workspace = true
-orch-server = { path = "../orch-server", version = "3.0.0-alpha.0" }
+orch-server = { path = "../orch-server", version = "3.0.0" }
 orch-contracts.workspace = true
 clap.workspace = true
 serde.workspace = true

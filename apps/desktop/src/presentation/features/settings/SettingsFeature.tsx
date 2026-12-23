@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
+import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 const STAGES: WorkflowStage[] = ["plan", "implement", "review"];
@@ -245,6 +246,7 @@ export function SettingsFeature() {
       )}
 
       <SettingsDevicesNotificationsSection />
+      <SettingsUpdatesSection />
     </section>
   );
 }
