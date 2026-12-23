@@ -15,7 +15,8 @@ use orch_application::terminal::use_cases::write_terminal_input::{
 };
 use orch_contracts::terminal::{TerminalOutputEventDto, TerminalSessionDto};
 use orch_domain::TerminalSessionId;
-use tauri::{AppHandle, Emitter};
+use tauri::AppHandle;
+use tauri_specta::Event;
 
 use super::{AppRuntime, CommandError};
 
@@ -50,7 +51,7 @@ pub async fn start_terminal_session(
         while let Some(bytes) = output.recv().await {
             let data = String::from_utf8_lossy(&bytes).into_owned();
             let event = TerminalOutputEventDto { session_id: session_id.clone(), data };
-            let _ = app_clone.emit("terminal-output", &event);
+            let _ = event.emit(&app_clone);
         }
     });
     Ok(dto)

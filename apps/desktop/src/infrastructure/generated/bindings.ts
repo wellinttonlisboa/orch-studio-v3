@@ -45,6 +45,11 @@ export const commands = {
 	stopTerminalSession: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", { sessionId }, options),
 };
 
+/** Events */
+export const events = {
+	terminalOutput: makeEvent<TerminalOutputEventDto, TerminalOutputEventDto>("terminal-output"),
+};
+
 /** Built-in Tauri events */
 export const tauriEvents = {
 	/** A window was resized. Payload: the new inner size, in physical pixels. */
@@ -395,6 +400,14 @@ export type SystemHealthDto = {
 	status: HealthStatusDto,
 	/**  RFC3339 timestamp. */
 	checked_at: string,
+};
+
+/**  Payload for terminal output events (Tauri `emit` / frontend listeners). */
+export type TerminalOutputEventDto = {
+	/**  Active PTY session id. */
+	session_id: string,
+	/**  UTF-8 terminal output chunk. */
+	data: string,
 };
 
 /**  Interactive PTY session on the wire. */

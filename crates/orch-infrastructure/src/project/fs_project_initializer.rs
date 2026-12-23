@@ -25,13 +25,19 @@ struct ProjectFileSchema {
 }
 
 impl FsProjectInitializer {
+    async fn path_exists(path: &Path) -> Result<bool, PortError> {
+        tokio::fs::try_exists(path)
+            .await
+            .map_err(|e| PortError::Io(format!("stat {}: {e}", path.display())))
+    }
+
     async fn write_if_missing(
         path: &Path,
         contents: &[u8],
         created: &mut Vec<String>,
         skipped: &mut Vec<String>,
     ) -> Result<(), PortError> {
-        if path.exists() {
+        if Self::path_exists(path).await? {
             skipped.push(path.display().to_string());
             return Ok(());
         }
@@ -58,8 +64,11 @@ impl ProjectInitializer for FsProjectInitializer {
         &self,
         request: &InitProjectRequest,
     ) -> Result<ProjectInitBootstrap, PortError> {
-        let root = Path::new(request.path());
-        if !root.is_dir() {
+        let root = Path::new(request.path().as_str());
+        let meta = tokio::fs::metadata(root)
+            .await
+            .map_err(|e| PortError::Validation(format!("path is not a directory: {e}")))?;
+        if !meta.is_dir() {
             return Err(PortError::Validation("path is not a directory".to_owned()));
         }
 
@@ -101,18 +110,22 @@ impl ProjectInitializer for FsProjectInitializer {
         .await?;
 
         let mut git_initialized = false;
-        let has_git = root.join(".git").exists();
+        let has_git = Self::path_exists(&root.join(".git")).await?;
         if request.init_git() && !has_git {
             let root_buf = root.to_path_buf();
-            let status = Command::new("git")
+            let output = Command::new("git")
                 .arg("init")
                 .current_dir(&root_buf)
                 .stdout(Stdio::null())
                 .stderr(Stdio::piped())
-                .status()
+                .output()
                 .await
                 .map_err(|e| PortError::Git(format!("git init: {e}")))?;
-            git_initialized = status.success();
+            if !output.status.success() {
+                let stderr = String::from_utf8_lossy(&output.stderr);
+                return Err(PortError::Git(format!("git init failed: {stderr}")));
+            }
+            git_initialized = true;
         }
 
         Ok(ProjectInitBootstrap { created_files, skipped_files, git_initialized })

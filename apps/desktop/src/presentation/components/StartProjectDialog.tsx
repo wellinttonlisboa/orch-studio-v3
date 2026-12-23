@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAnalyzeProject } from "@/application/useCases/projects/useAnalyzeProject";
 import { useInitializeProject } from "@/application/useCases/projects/useInitializeProject";
 import { usePickProjectDirectory } from "@/application/useCases/usePickProjectDirectory";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
@@ -16,6 +17,7 @@ import {
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Separator } from "@/presentation/components/ui/separator";
+import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import { useUiStore } from "@/stores/uiStore";
 
 type Props = {
@@ -33,6 +35,13 @@ export function StartProjectDialog({ open, onClose }: Props) {
   const [displayName, setDisplayName] = useState("");
   const [initGit, setInitGit] = useState(false);
   const analysis = analyze.data;
+
+  const onPathChange = (value: string) => {
+    setPath(value);
+    if (analyze.data) {
+      analyze.reset();
+    }
+  };
 
   const onAnalyze = async () => {
     const trimmed = path.trim();
@@ -65,9 +74,14 @@ export function StartProjectDialog({ open, onClose }: Props) {
   const onBrowse = async () => {
     const picked = await pickDirectory();
     if (picked) {
-      setPath(picked);
+      onPathChange(picked);
     }
   };
+
+  const analyzeError =
+    analyze.isError && analyze.error instanceof Error ? analyze.error.message : null;
+  const initError =
+    initialize.isError && initialize.error instanceof Error ? initialize.error.message : null;
 
   return (
     <Dialog
@@ -83,6 +97,18 @@ export function StartProjectDialog({ open, onClose }: Props) {
           <DialogHeader>
             <DialogTitle>{t("projects.start.title")}</DialogTitle>
           </DialogHeader>
+          {analyzeError ? (
+            <Alert variant="destructive">
+              <AlertTitle>{t("projects.start.analyzeErrorTitle")}</AlertTitle>
+              <AlertDescription>{analyzeError}</AlertDescription>
+            </Alert>
+          ) : null}
+          {initError ? (
+            <Alert variant="destructive">
+              <AlertTitle>{t("projects.start.initErrorTitle")}</AlertTitle>
+              <AlertDescription>{initError}</AlertDescription>
+            </Alert>
+          ) : null}
           <div className="space-y-2">
             <Label htmlFor="start-project-path">{t("projects.start.pathLabel")}</Label>
             <div className="flex gap-2">
@@ -90,7 +116,7 @@ export function StartProjectDialog({ open, onClose }: Props) {
                 id="start-project-path"
                 className="min-w-0 flex-1"
                 value={path}
-                onChange={(event) => setPath(event.target.value)}
+                onChange={(event) => onPathChange(event.target.value)}
                 placeholder={t("projects.register.pathPlaceholder")}
                 required
               />
@@ -129,10 +155,28 @@ export function StartProjectDialog({ open, onClose }: Props) {
             </Button>
           </div>
           {analysis ? (
-            <div className="w-full rounded-lg border border-border bg-muted/30 p-3 text-left text-sm">
+            <SurfaceCard
+              variant="outline"
+              padding="sm"
+              className="w-full space-y-2 text-left text-sm"
+            >
               <p className="font-medium">{t("projects.start.analysisTitle")}</p>
-              <Separator className="my-2" />
+              <Separator />
               <ul className="space-y-1 text-muted-foreground">
+                {!analysis.directoryExists ? (
+                  <li>
+                    {t("projects.start.flag.directory")}:{" "}
+                    <Badge variant="destructive" className="normal-case">
+                      {t("projects.start.directoryMissing")}
+                    </Badge>
+                  </li>
+                ) : null}
+                <li>
+                  {t("projects.start.flag.agents")}:{" "}
+                  <Badge variant="outline" className="normal-case">
+                    {t("projects.start.agentsCount", { count: analysis.detectedAgentsCount })}
+                  </Badge>
+                </li>
                 <li>
                   {t("projects.start.flag.git")}:{" "}
                   <Badge variant="outline" className="normal-case">
@@ -169,7 +213,7 @@ export function StartProjectDialog({ open, onClose }: Props) {
                   </li>
                 ) : null}
               </ul>
-            </div>
+            </SurfaceCard>
           ) : null}
           {analysis && !analysis.isGitRepo ? (
             <div className="flex items-center gap-2 text-sm">

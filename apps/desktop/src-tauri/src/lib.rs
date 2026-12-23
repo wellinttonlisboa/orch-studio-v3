@@ -7,10 +7,11 @@ mod runtime;
 use std::sync::Arc;
 
 use commands::AppRuntime;
+use orch_contracts::terminal::TerminalOutputEventDto;
 use runtime::init_runtime;
 use specta_typescript::Typescript;
 use tauri::Manager;
-use tauri_specta::{Builder, collect_commands};
+use tauri_specta::{Builder, collect_commands, collect_events};
 
 /// Starts the Orch Studio desktop shell.
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -19,31 +20,33 @@ pub fn run() {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
 
-    let builder = Builder::<tauri::Wry>::new().commands(collect_commands![
-        commands::health::get_system_health,
-        commands::agents::detect_installed_agents,
-        commands::projects::list_projects,
-        commands::projects::register_project,
-        commands::projects::remove_project,
-        commands::projects::pick_project_directory,
-        commands::doctor::run_doctor,
-        commands::doctor::run_project_doctor,
-        commands::project_init::analyze_project,
-        commands::project_init::initialize_project,
-        commands::git::get_project_git_status,
-        commands::git::stage_files,
-        commands::git::unstage_files,
-        commands::git::commit_changes,
-        commands::board::get_board,
-        commands::board::create_card,
-        commands::board::update_card,
-        commands::board::move_card,
-        commands::board::delete_card,
-        commands::terminal::start_terminal_session,
-        commands::terminal::write_terminal_input,
-        commands::terminal::resize_terminal,
-        commands::terminal::stop_terminal_session,
-    ]);
+    let builder = Builder::<tauri::Wry>::new()
+        .commands(collect_commands![
+            commands::health::get_system_health,
+            commands::agents::detect_installed_agents,
+            commands::projects::list_projects,
+            commands::projects::register_project,
+            commands::projects::remove_project,
+            commands::projects::pick_project_directory,
+            commands::doctor::run_doctor,
+            commands::doctor::run_project_doctor,
+            commands::project_init::analyze_project,
+            commands::project_init::initialize_project,
+            commands::git::get_project_git_status,
+            commands::git::stage_files,
+            commands::git::unstage_files,
+            commands::git::commit_changes,
+            commands::board::get_board,
+            commands::board::create_card,
+            commands::board::update_card,
+            commands::board::move_card,
+            commands::board::delete_card,
+            commands::terminal::start_terminal_session,
+            commands::terminal::write_terminal_input,
+            commands::terminal::resize_terminal,
+            commands::terminal::stop_terminal_session,
+        ])
+        .events(collect_events![TerminalOutputEventDto]);
 
     #[cfg(debug_assertions)]
     builder

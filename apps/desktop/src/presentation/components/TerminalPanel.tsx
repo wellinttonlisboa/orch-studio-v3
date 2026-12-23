@@ -11,7 +11,8 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { Button } from "@/presentation/components/ui/button";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
-import { NativeSelect } from "@/presentation/components/ui/native-select";
+import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/native-select";
+import { SectionLabel } from "@/presentation/components/ui/section-label";
 import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import "@xterm/xterm/css/xterm.css";
 
@@ -129,24 +130,19 @@ export function TerminalPanel() {
     <div className="flex h-full min-h-[20rem] flex-col gap-3">
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <label
-            className="block text-xs text-[var(--color-text-secondary)]"
-            htmlFor="terminal-agent"
-          >
-            {t("terminal.agentLabel")}
-          </label>
+          <SectionLabel htmlFor="terminal-agent">{t("terminal.agentLabel")}</SectionLabel>
           <NativeSelect
             id="terminal-agent"
-            controlSize="sm"
+            size="sm"
             className="min-w-[12rem]"
             value={agentSlug}
             onChange={(event) => setAgentSlug(event.target.value)}
           >
-            <option value="">{t("terminal.agentDefault")}</option>
+            <NativeSelectOption value="">{t("terminal.agentDefault")}</NativeSelectOption>
             {installedAgents.map((agent) => (
-              <option key={agent.kind} value={agent.kind}>
+              <NativeSelectOption key={agent.kind} value={agent.kind}>
                 {agent.displayName}
-              </option>
+              </NativeSelectOption>
             ))}
           </NativeSelect>
         </div>

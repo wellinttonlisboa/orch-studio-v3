@@ -11,6 +11,7 @@ import {
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
 import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
 import { useUiStore } from "@/stores/uiStore";
 
 type Props = {
@@ -64,12 +65,7 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
             <DialogTitle id="register-project-title">{t("projects.register.title")}</DialogTitle>
           </DialogHeader>
           <div className="space-y-2">
-            <label
-              className="block text-xs text-[var(--color-text-secondary)]"
-              htmlFor="project-path"
-            >
-              {t("projects.register.pathLabel")}
-            </label>
+            <Label htmlFor="project-path">{t("projects.register.pathLabel")}</Label>
             <div className="flex gap-2">
               <Input
                 id="project-path"
@@ -93,12 +89,7 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
             </div>
           </div>
           <div className="space-y-2">
-            <label
-              className="block text-xs text-[var(--color-text-secondary)]"
-              htmlFor="project-display-name"
-            >
-              {t("projects.register.displayNameLabel")}
-            </label>
+            <Label htmlFor="project-display-name">{t("projects.register.displayNameLabel")}</Label>
             <Input
               id="project-display-name"
               value={displayName}

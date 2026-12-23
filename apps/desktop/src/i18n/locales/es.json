@@ -106,7 +106,7 @@
   "doctor.git_cli.title": "CLI de Git disponible",
   "doctor.git_cli.remediation": "Instala Git y asegúrate de que `git` esté en el PATH.",
   "doctor.workspace_writable.title": "Workspace con escritura",
-  "doctor.workspace_writable.remediation": "Corrige permisos del directorio temporal y del directorio de trabajo.",
+  "doctor.workspace_writable.remediation": "Corrige permisos del directorio temporal del sistema.",
   "doctor.agent_installed.title": "CLI de agente detectada",
   "doctor.agent_missing.title": "CLI de agente no encontrada ({{detail}})",
   "doctor.agent_missing.remediation": "Instala el CLI del agente o ajusta el PATH.",
@@ -134,5 +134,11 @@
   "projects.start.flag.orch": "Orch v3",
   "projects.start.flag.agentsMd": "AGENTS.md",
   "projects.start.gitYes": "Repositorio",
-  "projects.start.gitNo": "No es un repositorio"
+  "projects.start.gitNo": "No es un repositorio",
+  "projects.start.flag.directory": "Directorio",
+  "projects.start.directoryMissing": "La ruta no existe o no es una carpeta",
+  "projects.start.flag.agents": "Agentes detectados",
+  "projects.start.agentsCount": "{{count}}",
+  "projects.start.analyzeErrorTitle": "Falló el análisis",
+  "projects.start.initErrorTitle": "Falló la inicialización"
 }

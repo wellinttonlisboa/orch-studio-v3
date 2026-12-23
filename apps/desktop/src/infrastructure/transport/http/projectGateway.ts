@@ -13,10 +13,10 @@ import {
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
+  mapProject,
   mapProjectAnalysis,
   mapProjectInitResult,
-} from "@/infrastructure/transport/mappers/doctorMapper";
-import { mapProject } from "@/infrastructure/transport/mappers/projectMapper";
+} from "@/infrastructure/transport/mappers/projectMapper";
 
 export function createHttpProjectGateway(
   kind: TransportKind,

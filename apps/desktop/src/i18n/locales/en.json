@@ -106,7 +106,7 @@
   "doctor.git_cli.title": "Git CLI available",
   "doctor.git_cli.remediation": "Install Git and ensure `git` is on your PATH.",
   "doctor.workspace_writable.title": "Workspace writable",
-  "doctor.workspace_writable.remediation": "Fix permissions on the temp directory and current working directory.",
+  "doctor.workspace_writable.remediation": "Fix permissions on the system temp directory.",
   "doctor.agent_installed.title": "Agent CLI detected",
   "doctor.agent_missing.title": "Agent CLI not found ({{detail}})",
   "doctor.agent_missing.remediation": "Install the agent CLI or adjust PATH to include it.",
@@ -134,5 +134,11 @@
   "projects.start.flag.orch": "Orch v3",
   "projects.start.flag.agentsMd": "AGENTS.md",
   "projects.start.gitYes": "Repository",
-  "projects.start.gitNo": "Not a repository"
+  "projects.start.gitNo": "Not a repository",
+  "projects.start.flag.directory": "Directory",
+  "projects.start.directoryMissing": "Path does not exist or is not a folder",
+  "projects.start.flag.agents": "Detected agents",
+  "projects.start.agentsCount": "{{count}}",
+  "projects.start.analyzeErrorTitle": "Analysis failed",
+  "projects.start.initErrorTitle": "Initialize failed"
 }

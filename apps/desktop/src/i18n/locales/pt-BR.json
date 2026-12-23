@@ -106,7 +106,7 @@
   "doctor.git_cli.title": "CLI do Git disponível",
   "doctor.git_cli.remediation": "Instale o Git e garanta que `git` esteja no PATH.",
   "doctor.workspace_writable.title": "Workspace gravável",
-  "doctor.workspace_writable.remediation": "Corrija permissões do diretório temporário e do diretório de trabalho.",
+  "doctor.workspace_writable.remediation": "Corrija permissões do diretório temporário do sistema.",
   "doctor.agent_installed.title": "CLI de agente detectada",
   "doctor.agent_missing.title": "CLI de agente não encontrada ({{detail}})",
   "doctor.agent_missing.remediation": "Instale o CLI do agente ou ajuste o PATH.",
@@ -134,5 +134,11 @@
   "projects.start.flag.orch": "Orch v3",
   "projects.start.flag.agentsMd": "AGENTS.md",
   "projects.start.gitYes": "Repositório",
-  "projects.start.gitNo": "Não é repositório"
+  "projects.start.gitNo": "Não é repositório",
+  "projects.start.flag.directory": "Diretório",
+  "projects.start.directoryMissing": "O caminho não existe ou não é uma pasta",
+  "projects.start.flag.agents": "Agentes detectados",
+  "projects.start.agentsCount": "{{count}}",
+  "projects.start.analyzeErrorTitle": "Falha na análise",
+  "projects.start.initErrorTitle": "Falha ao inicializar"
 }

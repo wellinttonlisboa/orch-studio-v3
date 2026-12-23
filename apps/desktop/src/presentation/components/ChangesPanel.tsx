@@ -10,6 +10,7 @@ import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { Label } from "@/presentation/components/ui/label";
 import { SurfaceCard } from "@/presentation/components/ui/surface-card";
 import { Textarea } from "@/presentation/components/ui/textarea";
 
@@ -94,12 +95,7 @@ export function ChangesPanel() {
             </ul>
           </SurfaceCard>
           <div className="space-y-2">
-            <label
-              className="block text-xs text-[var(--color-text-secondary)]"
-              htmlFor="commit-message"
-            >
-              {t("git.commit.messageLabel")}
-            </label>
+            <Label htmlFor="commit-message">{t("git.commit.messageLabel")}</Label>
             <Textarea
               id="commit-message"
               value={message}

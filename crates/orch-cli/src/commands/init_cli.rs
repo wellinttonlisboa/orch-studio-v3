@@ -1,27 +1,10 @@
-use orch_application::project::use_cases::analyze_project::{
-    AnalyzeProjectHandler, AnalyzeProjectQuery,
-};
 use orch_application::project::use_cases::initialize_project::{
     InitializeProjectHandler, InitializeProjectQuery,
 };
 use orch_bootstrap::OrchRuntime;
-use orch_contracts::project::{ProjectAnalysisDto, ProjectInitResultDto};
+use orch_contracts::project::ProjectInitResultDto;
 
-pub async fn run_analyze(runtime: &OrchRuntime, path: String, json: bool) {
-    let handler = AnalyzeProjectHandler::new(runtime.workspace_inspector(), runtime.agents());
-    match handler.handle(AnalyzeProjectQuery { path }).await {
-        Ok(out) => {
-            let dto = ProjectAnalysisDto::from(out);
-            print_json(&dto, json);
-        }
-        Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
-        }
-    }
-}
-
-pub async fn run_init(
+pub async fn run(
     runtime: &OrchRuntime,
     path: String,
     name: Option<String>,

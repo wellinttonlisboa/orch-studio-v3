@@ -45,17 +45,19 @@ impl<'a> InitializeProjectHandler<'a> {
             )));
         }
 
-        let init_request = InitProjectRequest::new(
-            path.as_str().to_owned(),
-            query.display_name.clone(),
-            query.init_git,
-            slug,
-        );
+        let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
+
+        let init_display = query
+            .display_name
+            .as_deref()
+            .map(DisplayName::new)
+            .transpose()
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+
+        let init_request =
+            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug);
         let bootstrap = self.initializer.initialize(&init_request).await?;
 
-        let label = query.display_name.unwrap_or_else(|| folder_label(path.as_str()));
-        let display_name =
-            DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
         let project = Project::new(id, display_name, path)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;
@@ -63,6 +65,11 @@ impl<'a> InitializeProjectHandler<'a> {
         let result = bootstrap.into_result(project);
         Ok(InitializeProjectOutput { result })
     }
+}
+
+fn resolve_display_name(path: &str, override_name: Option<&str>) -> Result<DisplayName, PortError> {
+    let label = override_name.map_or_else(|| folder_label(path), str::to_owned);
+    DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))
 }
 
 fn folder_label(path: &str) -> String {
@@ -81,4 +88,80 @@ fn slug_from_path(path: &str) -> String {
     }
     let trimmed = out.trim_matches('_');
     if trimmed.is_empty() { "project".to_owned() } else { trimmed.to_owned() }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    use async_trait::async_trait;
+    use orch_domain::InitProjectRequest;
+
+    use super::*;
+    use crate::project::ports::{ProjectInitBootstrap, ProjectInitializer};
+
+    struct DirWorkspace;
+
+    #[async_trait]
+    impl ProjectWorkspace for DirWorkspace {
+        async fn is_directory(&self, _path: &ProjectPath) -> Result<bool, PortError> {
+            Ok(true)
+        }
+    }
+
+    struct EmptyRepo;
+
+    #[async_trait]
+    impl ProjectRepository for EmptyRepo {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            Ok(vec![])
+        }
+
+        async fn find_by_id(&self, _id: &ProjectId) -> Result<Option<Project>, PortError> {
+            Ok(None)
+        }
+
+        async fn save(&self, _project: &Project) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn remove(&self, _id: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct TrackingInitializer {
+        called: AtomicBool,
+    }
+
+    #[async_trait]
+    impl ProjectInitializer for TrackingInitializer {
+        async fn initialize(
+            &self,
+            _request: &InitProjectRequest,
+        ) -> Result<ProjectInitBootstrap, PortError> {
+            self.called.store(true, Ordering::SeqCst);
+            Ok(ProjectInitBootstrap {
+                created_files: vec![],
+                skipped_files: vec![],
+                git_initialized: false,
+            })
+        }
+    }
+
+    #[tokio::test]
+    async fn rejects_blank_display_name_before_bootstrap() {
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&EmptyRepo, &DirWorkspace, &initializer);
+        let err = handler
+            .handle(InitializeProjectQuery {
+                path: "/tmp/orch-init-test".to_owned(),
+                display_name: Some("   ".to_owned()),
+                init_git: false,
+            })
+            .await
+            .expect_err("validation");
+        assert!(matches!(err, PortError::Validation(_)));
+        assert!(!initializer.called.load(Ordering::SeqCst));
+    }
 }

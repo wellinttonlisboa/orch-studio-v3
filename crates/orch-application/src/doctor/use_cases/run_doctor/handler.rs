@@ -1,8 +1,6 @@
 //! [`RunDoctorHandler`].
 
-use orch_domain::{
-    CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorReport, ProjectId, ProjectPath,
-};
+use orch_domain::{CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorReport, ProjectId};
 
 use super::output::RunDoctorOutput;
 use super::query::RunDoctorQuery;
@@ -74,9 +72,7 @@ impl<'a> RunDoctorHandler<'a> {
         });
 
         let temp_ok = self.environment.probe_temp_writable().await?;
-        let cwd_ok = self.environment.probe_cwd_writable().await?;
-        let workspace_ok = temp_ok && cwd_ok;
-        checks.push(if workspace_ok {
+        checks.push(if temp_ok {
             check(
                 "workspace_writable",
                 CheckCategory::Environment,
@@ -91,7 +87,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Environment,
                 CheckSeverity::Fail,
                 "doctor.workspace_writable.title",
-                Some(format!("temp={temp_ok}, cwd={cwd_ok}")),
+                Some("temp directory not writable".to_owned()),
                 Some("doctor.workspace_writable.remediation"),
             )?
         });
@@ -254,7 +250,6 @@ impl<'a> RunDoctorHandler<'a> {
             )?
         });
 
-        let _ = ProjectPath::new(path);
         Ok(checks)
     }
 }

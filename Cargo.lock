@@ -2349,6 +2349,7 @@ dependencies = [
  "orch-domain",
  "serde",
  "specta",
+ "tauri-specta",
 ]
 
 [[package]]

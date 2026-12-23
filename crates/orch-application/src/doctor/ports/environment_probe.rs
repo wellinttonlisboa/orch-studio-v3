@@ -21,7 +21,4 @@ pub trait EnvironmentProbe: Send + Sync {
 
     /// Whether a scratch write succeeds in the temp directory.
     async fn probe_temp_writable(&self) -> Result<bool, PortError>;
-
-    /// Whether the process cwd is writable.
-    async fn probe_cwd_writable(&self) -> Result<bool, PortError>;
 }
