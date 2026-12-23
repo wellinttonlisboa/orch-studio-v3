@@ -1,3 +1,5 @@
+//! [`ListAttentionFeedHandler`].
+
 use orch_domain::{
     AgentQuestionStatus, ApprovalStatus, AttentionItem, AttentionItemId, AttentionKind, CardStatus,
     ProjectId,
@@ -133,7 +135,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                 items.push(item);
             }
         }
-        items.sort_by_key(|item| item.created_at_unix_ms());
+        items.sort_by_key(AttentionItem::created_at_unix_ms);
         Ok(ListAttentionFeedOutput { items })
     }
 

@@ -1,5 +1,9 @@
 //! Read-model use cases.
 
-pub mod get_read_model_status;
-pub mod rebuild_read_model;
-pub mod search_workspace;
+mod get_read_model_status;
+mod rebuild_read_model;
+mod search_workspace;
+
+pub use get_read_model_status::*;
+pub use rebuild_read_model::*;
+pub use search_workspace::*;

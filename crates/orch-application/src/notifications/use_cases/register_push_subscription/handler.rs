@@ -1,3 +1,5 @@
+//! [`RegisterPushSubscriptionHandler`].
+
 use orch_domain::{DeviceId, PushSubscription, SubscriptionId};
 
 use super::output::RegisterPushSubscriptionOutput;
@@ -6,6 +8,7 @@ use crate::devices::ports::DeviceEntropy;
 use crate::notifications::ports::PushSubscriptionRepository;
 use crate::shared::ports::{Clock, PortError};
 
+/// Registers a web push subscription.
 pub struct RegisterPushSubscriptionHandler<'a> {
     repo: &'a dyn PushSubscriptionRepository,
     entropy: &'a dyn DeviceEntropy,
@@ -13,6 +16,8 @@ pub struct RegisterPushSubscriptionHandler<'a> {
 }
 
 impl<'a> RegisterPushSubscriptionHandler<'a> {
+    /// Creates the handler.
+    #[must_use]
     pub const fn new(
         repo: &'a dyn PushSubscriptionRepository,
         entropy: &'a dyn DeviceEntropy,
@@ -21,6 +26,7 @@ impl<'a> RegisterPushSubscriptionHandler<'a> {
         Self { repo, entropy, clock }
     }
 
+    /// Persists a new subscription with a generated id.
     pub async fn handle(
         &self,
         query: RegisterPushSubscriptionQuery,

@@ -1,3 +1,5 @@
+//! [`AcknowledgeAttentionItemHandler`].
+
 use orch_domain::AttentionItemId;
 
 use super::output::AcknowledgeAttentionItemOutput;
@@ -5,12 +7,14 @@ use super::query::AcknowledgeAttentionItemQuery;
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::shared::ports::{Clock, PortError};
 
+/// Persists an acknowledgement for one attention item.
 pub struct AcknowledgeAttentionItemHandler<'a> {
     acknowledgements: &'a dyn AttentionAcknowledgementRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> AcknowledgeAttentionItemHandler<'a> {
+    /// Creates the handler.
     pub const fn new(
         acknowledgements: &'a dyn AttentionAcknowledgementRepository,
         clock: &'a dyn Clock,
@@ -18,6 +22,7 @@ impl<'a> AcknowledgeAttentionItemHandler<'a> {
         Self { acknowledgements, clock }
     }
 
+    /// Records the acknowledgement timestamp.
     pub async fn handle(
         &self,
         query: AcknowledgeAttentionItemQuery,

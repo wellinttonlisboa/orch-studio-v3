@@ -4,6 +4,7 @@ use orch_domain::AttentionItemId;
 
 use crate::shared::ports::PortError;
 
+/// Stores user dismissals for attention feed rows.
 #[async_trait::async_trait]
 pub trait AttentionAcknowledgementRepository: Send + Sync {
     /// Unix ms when the item was acknowledged, if ever.

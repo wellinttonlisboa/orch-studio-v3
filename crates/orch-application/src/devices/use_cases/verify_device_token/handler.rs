@@ -5,6 +5,7 @@ use super::query::VerifyDeviceTokenQuery;
 use crate::devices::ports::{BearerTokenHasher, DeviceRegistry};
 use crate::shared::ports::{Clock, PortError};
 
+/// Validates a bearer token against paired devices.
 pub struct VerifyDeviceTokenHandler<'a> {
     registry: &'a dyn DeviceRegistry,
     hasher: &'a dyn BearerTokenHasher,
@@ -12,6 +13,7 @@ pub struct VerifyDeviceTokenHandler<'a> {
 }
 
 impl<'a> VerifyDeviceTokenHandler<'a> {
+    /// Creates the handler.
     pub const fn new(
         registry: &'a dyn DeviceRegistry,
         hasher: &'a dyn BearerTokenHasher,
@@ -20,6 +22,7 @@ impl<'a> VerifyDeviceTokenHandler<'a> {
         Self { registry, hasher, clock }
     }
 
+    /// Returns the matching active device or unauthorized.
     pub async fn handle(
         &self,
         query: VerifyDeviceTokenQuery,

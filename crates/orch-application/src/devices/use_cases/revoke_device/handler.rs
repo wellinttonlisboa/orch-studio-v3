@@ -7,16 +7,19 @@ use super::query::RevokeDeviceQuery;
 use crate::devices::ports::DeviceRegistry;
 use crate::shared::ports::{Clock, PortError};
 
+/// Revokes a paired device by id.
 pub struct RevokeDeviceHandler<'a> {
     registry: &'a dyn DeviceRegistry,
     clock: &'a dyn Clock,
 }
 
 impl<'a> RevokeDeviceHandler<'a> {
+    /// Creates the handler.
     pub const fn new(registry: &'a dyn DeviceRegistry, clock: &'a dyn Clock) -> Self {
         Self { registry, clock }
     }
 
+    /// Marks the device revoked and persists it.
     pub async fn handle(&self, query: RevokeDeviceQuery) -> Result<RevokeDeviceOutput, PortError> {
         let id =
             DeviceId::new(query.device_id).map_err(|e| PortError::Validation(e.to_string()))?;
