@@ -136,7 +136,10 @@ export function AgentsPanel() {
               size="sm"
               disabled={syncRules.isPending}
               onClick={() =>
-                void syncRules.mutateAsync({ projectId: activeProjectId }).then(setLastSync)
+                syncRules.mutate(
+                  { projectId: activeProjectId },
+                  { onSuccess: (report) => setLastSync(report) },
+                )
               }
             >
               {syncRules.isPending ? (

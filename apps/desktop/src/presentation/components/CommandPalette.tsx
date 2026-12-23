@@ -51,14 +51,18 @@ export function CommandPalette() {
         id: "agents-rescan",
         label: t("commandPalette.action.rescanAgents"),
         hint: t("commandPalette.shortcut.hint"),
-        run: () => void rescan.mutateAsync(),
+        run: () => {
+          rescan.mutate();
+        },
       },
     ];
     if (activeProjectId) {
       actions.push({
         id: "agents-sync-rules",
         label: t("commandPalette.action.syncRules"),
-        run: () => void syncRules.mutateAsync({ projectId: activeProjectId }),
+        run: () => {
+          syncRules.mutate({ projectId: activeProjectId });
+        },
       });
     }
     const themes: PaletteItem[] = (["light", "dark", "system"] as ThemePreference[]).map(
@@ -84,21 +88,28 @@ export function CommandPalette() {
     return items.filter((item) => item.label.toLowerCase().includes(q));
   }, [items, query]);
 
-  const runSelected = useCallback(() => {
-    const item = filtered[selected];
-    if (!item) {
-      return;
-    }
-    item.run();
-    setOpen(false);
-    setQuery("");
-    setSelected(0);
-  }, [filtered, selected]);
+  const runItem = useCallback(
+    (index: number) => {
+      const item = filtered[index];
+      if (!item) {
+        return;
+      }
+      item.run();
+      setOpen(false);
+      setQuery("");
+      setSelected(0);
+    },
+    [filtered],
+  );
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
       if (mod && event.key.toLowerCase() === "k") {
+        const target = event.target;
+        if (!event.metaKey && target instanceof Element && target.closest(".xterm") !== null) {
+          return;
+        }
         event.preventDefault();
         setOpen((value) => !value);
         return;
@@ -121,12 +132,12 @@ export function CommandPalette() {
       }
       if (event.key === "Enter") {
         event.preventDefault();
-        runSelected();
+        runItem(selected);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [filtered.length, open, runSelected]);
+  }, [filtered.length, open, runItem, selected]);
 
   const shortcutLabel =
     typeof navigator !== "undefined" && /Mac/i.test(navigator.platform) ? "⌘K" : "Ctrl+K";
@@ -175,8 +186,7 @@ export function CommandPalette() {
                 )}
                 onMouseEnter={() => setSelected(index)}
                 onClick={() => {
-                  setSelected(index);
-                  runSelected();
+                  runItem(index);
                 }}
               >
                 <span>{item.label}</span>

@@ -36,10 +36,13 @@ impl CanonicalRulesLoader for FsCanonicalRulesLoader {
             let content = std::fs::read_to_string(&agents_md)
                 .map_err(|e| PortError::Io(format!("read AGENTS.md: {e}")))?;
             body.push_str(&content);
-        } else {
-            return Err(PortError::Validation("AGENTS.md is required for rule sync".to_owned()));
         }
         append_rule_files(root, &mut body)?;
+        if body.trim().is_empty() {
+            return Err(PortError::Validation(
+                "AGENTS.md or .orch-v3/knowledge/rules/*.md is required for rule sync".to_owned(),
+            ));
+        }
         Ok(CanonicalProjectRules::new(body))
     }
 }
@@ -97,6 +100,24 @@ mod tests {
         async fn remove(&self, _id: &ProjectId) -> Result<(), PortError> {
             Ok(())
         }
+    }
+
+    #[tokio::test]
+    async fn loads_rules_only_without_agents_md() {
+        let dir = TempDir::new().expect("tempdir");
+        let rules = dir.path().join(".orch-v3/knowledge/rules");
+        std::fs::create_dir_all(&rules).expect("mkdir");
+        std::fs::write(rules.join("only.md"), "Rules only body").expect("write");
+        let id = ProjectId::new("proj").expect("id");
+        let project = Project::new(
+            id.clone(),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path"),
+        )
+        .expect("project");
+        let loader = FsCanonicalRulesLoader::new(std::sync::Arc::new(StubProjects { project }));
+        let loaded = loader.load(&id).await.expect("load");
+        assert!(loaded.body().contains("Rules only body"));
     }
 
     #[tokio::test]

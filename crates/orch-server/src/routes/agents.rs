@@ -47,15 +47,15 @@ struct SyncRulesBody {
 async fn sync_agent_rules(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Json(body): Json<SyncRulesBody>,
+    body: Option<Json<SyncRulesBody>>,
 ) -> Result<Json<RuleSyncReportDto>, ApiError> {
+    let agent_kind = body.and_then(|Json(body)| body.agent_kind);
     let handler = SyncAgentRulesHandler::new(
         state.runtime.projects(),
         state.runtime.agents(),
         state.runtime.agent_store(),
         state.runtime.canonical_rules(),
     );
-    let out =
-        handler.handle(SyncAgentRulesQuery { project_id: id, agent_kind: body.agent_kind }).await?;
+    let out = handler.handle(SyncAgentRulesQuery { project_id: id, agent_kind }).await?;
     Ok(Json(RuleSyncReportDto::from(out.report)))
 }

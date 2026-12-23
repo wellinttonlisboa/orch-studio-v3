@@ -35,10 +35,13 @@ impl AgentTelemetryParser for CursorCliTelemetryParser {
     }
 
     fn parse_line(&self, line: &str) -> Result<Vec<AgentTelemetryEvent>, PortError> {
-        let value = parse_json_line(line)?;
-        if value.is_null() {
-            return Ok(Vec::new());
-        }
+        let Some(value) = parse_json_line(line) else {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                return Ok(Vec::new());
+            }
+            return Ok(plain_line(line));
+        };
         let event_type =
             str_field(&value, "type").or_else(|| str_field(&value, "event")).unwrap_or_default();
         let mut out = Vec::new();

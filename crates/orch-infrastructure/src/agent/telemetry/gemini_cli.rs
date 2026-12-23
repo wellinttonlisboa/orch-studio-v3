@@ -35,10 +35,13 @@ impl AgentTelemetryParser for GeminiCliTelemetryParser {
     }
 
     fn parse_line(&self, line: &str) -> Result<Vec<AgentTelemetryEvent>, PortError> {
-        let value = parse_json_line(line)?;
-        if value.is_null() {
-            return Ok(Vec::new());
-        }
+        let Some(value) = parse_json_line(line) else {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                return Ok(Vec::new());
+            }
+            return Ok(plain_line(line));
+        };
         let mut out = Vec::new();
         if let Some(response) = value.get("response")
             && let Some(text) = response.get("text").and_then(Value::as_str)

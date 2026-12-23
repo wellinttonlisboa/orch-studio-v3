@@ -16,6 +16,7 @@ struct CachedProbeEntry {
     key: CapabilityProbeKey,
     capabilities_bits: u32,
     version_label: Option<String>,
+    probed_at: Option<String>,
 }
 
 /// Capability probe cache.
@@ -44,7 +45,7 @@ impl CapabilityProbeCache {
             let caps = AgentCapabilities::from_bits_truncate(entry.capabilities_bits);
             guard.insert(
                 entry.key,
-                AgentCapabilityProfile::new(caps, CapabilitySource::Probed, None),
+                AgentCapabilityProfile::new(caps, CapabilitySource::Probed, entry.probed_at),
             );
         }
     }
@@ -86,6 +87,7 @@ impl CapabilityProbeCache {
                 key: key.clone(),
                 capabilities_bits: profile.capabilities().bits(),
                 version_label: key.version_label.clone(),
+                probed_at: profile.probed_at().map(str::to_owned),
             })
             .collect();
         drop(guard);
@@ -121,6 +123,30 @@ mod tests {
             )
             .await;
         assert!(cache.get(&key).await.is_none());
+    }
+
+    #[tokio::test]
+    async fn probed_at_survives_save_and_reload() {
+        let dir = TempDir::new().expect("tempdir");
+        let cache = CapabilityProbeCache::with_config_dir(dir.path().to_path_buf());
+        let key = CapabilityProbeKey {
+            canonical_path: "/bin/probe".to_owned(),
+            mtime_unix: 42,
+            size_bytes: 7,
+            version_label: Some("9".to_owned()),
+        };
+        let probed_at = "2030-06-01T12:00:00Z".to_owned();
+        let profile = AgentCapabilityProfile::new(
+            AgentCapabilities::MCP | AgentCapabilities::RULE_SYNC,
+            CapabilitySource::Probed,
+            Some(probed_at.clone()),
+        );
+        cache.put(key.clone(), profile, probed_at.clone()).await;
+
+        let reloaded = CapabilityProbeCache::with_config_dir(dir.path().to_path_buf());
+        reloaded.warm_from_disk().await;
+        let stored = reloaded.get(&key).await.expect("cached profile");
+        assert_eq!(stored.probed_at().as_deref(), Some(probed_at.as_str()));
     }
 
     #[tokio::test]

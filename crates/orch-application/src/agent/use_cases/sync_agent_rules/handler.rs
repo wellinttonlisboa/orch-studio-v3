@@ -45,7 +45,10 @@ impl<'a> SyncAgentRulesHandler<'a> {
             .await?
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
         let canonical = self.rules_loader.load(&project_id).await?;
-        let snapshot = self.agent_store.list_installed().await?;
+        let mut snapshot = self.agent_store.list_installed().await?;
+        if snapshot.agents().is_empty() {
+            snapshot = self.agent_store.rescan_installed().await?;
+        }
         let filter_slug = query
             .agent_kind
             .as_deref()

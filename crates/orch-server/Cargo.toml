@@ -23,3 +23,12 @@ tokio.workspace = true
 tower-http.workspace = true
 tracing.workspace = true
 tokio-stream = { version = "0.1.17", features = ["sync"] }
+
+[dev-dependencies]
+http = "1.2.0"
+http-body-util = "0.1.2"
+orch-bootstrap.workspace = true
+orch-domain.workspace = true
+orch-infrastructure.workspace = true
+tempfile = "3.14.0"
+tower = { version = "0.5.2", features = ["util"] }

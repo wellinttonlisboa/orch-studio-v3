@@ -1,16 +1,15 @@
 //! JSON helpers for telemetry parsers.
 
-use orch_application::shared::ports::PortError;
 use orch_domain::{AgentTelemetryEvent, TokenUsage};
 use serde_json::Value;
 
-pub(super) fn parse_json_line(line: &str) -> Result<Value, PortError> {
+/// Parses a JSON line when valid; returns `None` for empty or non-JSON lines.
+pub(super) fn parse_json_line(line: &str) -> Option<Value> {
     let trimmed = line.trim();
     if trimmed.is_empty() {
-        return Ok(Value::Null);
+        return None;
     }
-    serde_json::from_str(trimmed)
-        .map_err(|e| PortError::Agent(format!("telemetry json parse: {e}")))
+    serde_json::from_str(trimmed).ok()
 }
 
 pub(super) fn token_usage_from_object(obj: &Value) -> Option<TokenUsage> {
@@ -41,4 +40,14 @@ pub(super) fn plain_line(line: &str) -> Vec<AgentTelemetryEvent> {
 
 pub(super) fn str_field(value: &Value, key: &str) -> Option<String> {
     value.get(key).and_then(Value::as_str).map(str::to_owned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse_json_line;
+
+    #[test]
+    fn non_json_line_returns_none() {
+        assert!(parse_json_line("Not JSON banner").is_none());
+    }
 }

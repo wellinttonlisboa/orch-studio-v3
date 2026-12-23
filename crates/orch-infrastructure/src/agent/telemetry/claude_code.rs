@@ -39,10 +39,13 @@ impl AgentTelemetryParser for ClaudeCodeTelemetryParser {
     }
 
     fn parse_line(&self, line: &str) -> Result<Vec<AgentTelemetryEvent>, PortError> {
-        let value = parse_json_line(line)?;
-        if value.is_null() {
-            return Ok(Vec::new());
-        }
+        let Some(value) = parse_json_line(line) else {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                return Ok(Vec::new());
+            }
+            return Ok(plain_line(line));
+        };
         let Some(event_type) = str_field(&value, "type") else {
             return Ok(plain_line(line));
         };
@@ -66,19 +69,27 @@ impl AgentTelemetryParser for ClaudeCodeTelemetryParser {
                 }
             }
             "content_block_stop" if value.get("content_block").is_some() => {}
-            "user" | "assistant" => {
+            "system" | "init" => {
                 if let Some(session_id) = str_field(&value, "session_id") {
                     out.push(AgentTelemetryEvent::SessionStarted { session_id });
                 }
             }
             "result" => {
                 if let Some(usage_obj) = value.get("usage")
-                    && let Some(usage) = token_usage_from_object(usage_obj)
+                    && let Some(mut usage) = token_usage_from_object(usage_obj)
                 {
+                    if usage.cost_usd().is_none()
+                        && let Some(cost) = value.get("cost_usd").and_then(Value::as_f64)
+                    {
+                        usage = orch_domain::TokenUsage::new(
+                            usage.input_tokens(),
+                            usage.output_tokens(),
+                            usage.cache_read_tokens(),
+                            usage.cache_write_tokens(),
+                            Some(cost),
+                        );
+                    }
                     out.push(AgentTelemetryEvent::TurnCompleted { usage: Some(usage) });
-                }
-                if let Some(cost) = value.get("cost_usd").and_then(Value::as_f64) {
-                    let _ = cost;
                 }
             }
             "message_delta" => {
@@ -99,11 +110,6 @@ impl AgentTelemetryParser for ClaudeCodeTelemetryParser {
                 out.push(AgentTelemetryEvent::Error { message });
             }
             _ => {}
-        }
-        if out.is_empty()
-            && let Some(session_id) = str_field(&value, "session_id")
-        {
-            out.push(AgentTelemetryEvent::SessionStarted { session_id });
         }
         Ok(out)
     }
@@ -144,5 +150,20 @@ mod tests {
         let result_line = FIXTURE_RESULT.lines().next().expect("line");
         let turn = parser.parse_line(result_line).expect("parse");
         assert!(turn.iter().any(|e| matches!(e, AgentTelemetryEvent::TurnCompleted { .. })));
+        let usage = turn.iter().find_map(|e| {
+            if let AgentTelemetryEvent::TurnCompleted { usage: Some(u) } = e {
+                Some(*u)
+            } else {
+                None
+            }
+        });
+        assert_eq!(usage.and_then(|u| u.cost_usd()), Some(0.01));
+    }
+
+    #[test]
+    fn non_json_line_is_plain_text() {
+        let parser = ClaudeCodeTelemetryParser::new();
+        let events = parser.parse_line("banner line").expect("parse");
+        assert!(matches!(events.as_slice(), [AgentTelemetryEvent::PlainLine { .. }]));
     }
 }

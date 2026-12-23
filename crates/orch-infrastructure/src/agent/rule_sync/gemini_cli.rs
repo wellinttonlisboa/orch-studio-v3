@@ -3,11 +3,9 @@
 use async_trait::async_trait;
 use orch_application::agent::ports::AgentRuleSynchronizer;
 use orch_application::shared::ports::PortError;
-use orch_domain::{
-    AgentKind, AgentKindSlug, CanonicalProjectRules, ProjectPath, SyncedRuleAction, SyncedRuleFile,
-};
+use orch_domain::{AgentKind, AgentKindSlug, CanonicalProjectRules, ProjectPath, SyncedRuleFile};
 
-use super::managed_file::{upsert_marked_section, write_managed_markdown};
+use super::managed_file::{write_gemini_marked_section, write_managed_markdown};
 
 /// Writes `.gemini/orch-studio.md` and updates `GEMINI.md` section.
 pub struct GeminiCliRuleSynchronizer {
@@ -48,31 +46,12 @@ impl AgentRuleSynchronizer for GeminiCliRuleSynchronizer {
             "# Orch Studio (managed)",
             canonical.body(),
         )?;
-        let root = sync_gemini_root(project_root, canonical.body())?;
+        let root = write_gemini_marked_section(
+            std::path::Path::new(project_root.as_str()),
+            canonical.body(),
+        )?;
         Ok(vec![managed, root])
     }
-}
-
-fn sync_gemini_root(project_root: &ProjectPath, body: &str) -> Result<SyncedRuleFile, PortError> {
-    use super::managed_file::{ORCH_BEGIN, ORCH_END};
-    let path = std::path::Path::new(project_root.as_str()).join("GEMINI.md");
-    let relative = "GEMINI.md".to_owned();
-    let existing = if path.is_file() {
-        std::fs::read_to_string(&path).map_err(|e| PortError::Io(format!("read GEMINI.md: {e}")))?
-    } else {
-        String::new()
-    };
-    let desired = upsert_marked_section(&existing, body);
-    if path.is_file() && existing == desired {
-        return Ok(SyncedRuleFile::new(relative, SyncedRuleAction::Unchanged));
-    }
-    if !desired.contains(ORCH_BEGIN) || !desired.contains(ORCH_END) {
-        return Err(PortError::Io("failed to build GEMINI managed section".to_owned()));
-    }
-    std::fs::write(&path, &desired).map_err(|e| PortError::Io(format!("write GEMINI.md: {e}")))?;
-    let action =
-        if existing == desired { SyncedRuleAction::Unchanged } else { SyncedRuleAction::Written };
-    Ok(SyncedRuleFile::new(relative, action))
 }
 
 #[cfg(test)]

@@ -34,10 +34,13 @@ impl AgentTelemetryParser for OpenCodeTelemetryParser {
     }
 
     fn parse_line(&self, line: &str) -> Result<Vec<AgentTelemetryEvent>, PortError> {
-        let value = parse_json_line(line)?;
-        if value.is_null() {
-            return Ok(Vec::new());
-        }
+        let Some(value) = parse_json_line(line) else {
+            let trimmed = line.trim();
+            if trimmed.is_empty() {
+                return Ok(Vec::new());
+            }
+            return Ok(plain_line(line));
+        };
         let Some(event_type) = str_field(&value, "event") else {
             return Ok(plain_line(line));
         };
@@ -62,7 +65,9 @@ impl AgentTelemetryParser for OpenCodeTelemetryParser {
             "tool_result" => {
                 let id = str_field(&value, "id").unwrap_or_default();
                 let output = str_field(&value, "output").unwrap_or_default();
-                out.push(AgentTelemetryEvent::ToolResult { id, output, is_error: false });
+                let is_error =
+                    value.get("is_error").and_then(serde_json::Value::as_bool).unwrap_or(false);
+                out.push(AgentTelemetryEvent::ToolResult { id, output, is_error });
             }
             "usage" => {
                 if let Some(usage) = token_usage_from_object(&value) {
@@ -91,6 +96,17 @@ mod tests {
     use orch_domain::AgentTelemetryEvent;
 
     const FIXTURE: &str = include_str!("fixtures/open_code/text.jsonl");
+
+    #[test]
+    fn parses_tool_result_is_error_flag() {
+        let parser = OpenCodeTelemetryParser::new();
+        let line = r#"{"event":"tool_result","id":"t1","output":"fail","is_error":true}"#;
+        let events = parser.parse_line(line).expect("parse");
+        assert!(matches!(
+            events.as_slice(),
+            [AgentTelemetryEvent::ToolResult { is_error: true, .. }]
+        ));
+    }
 
     #[test]
     fn parses_opencode_text_fixture() {
