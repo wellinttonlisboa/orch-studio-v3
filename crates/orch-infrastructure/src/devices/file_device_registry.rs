@@ -164,8 +164,8 @@ impl DeviceRegistry for FileDeviceRegistry {
 #[cfg(test)]
 mod tests {
     use super::FileDeviceRegistry;
-    use orch_application::devices::ports::DeviceRegistry;
     use crate::shared::safe_project_path::guard_persistence_file_path;
+    use orch_application::devices::ports::DeviceRegistry;
     use tempfile::TempDir;
 
     #[cfg(unix)]
