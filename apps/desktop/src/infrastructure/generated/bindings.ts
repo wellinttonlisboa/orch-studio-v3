@@ -39,6 +39,21 @@ export const commands = {
 	updateCard: (projectId: string, cardId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
+	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto[]>("list_project_sprints", { projectId }, options),
+	createProjectSprint: (projectId: string, name: string, goal: string, startDateUnixMs: number, endDateUnixMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto>("create_project_sprint", { projectId, name, goal, startDateUnixMs, endDateUnixMs }, options),
+	getProjectSprint: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto>("get_project_sprint", { projectId, sprintId }, options),
+	updateProjectSprint: (projectId: string, sprintId: string, name: string, goal: string, startDateUnixMs: number, endDateUnixMs: number | null, status: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_project_sprint", { projectId, sprintId, name, goal, startDateUnixMs, endDateUnixMs, status }, options),
+	deleteProjectSprint: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_project_sprint", { projectId, sprintId }, options),
+	projectSprintReport: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintReportDto>("project_sprint_report", { projectId, sprintId }, options),
+	listAdrs: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<AdrDto[]>("list_adrs", { projectId }, options),
+	createAdr: (projectId: string, title: string, context: string, decision: string, consequences: string, options?: InvokeOptions) => __TAURI_INVOKE<AdrDto>("create_adr", { projectId, title, context, decision, consequences }, options),
+	getAdr: (projectId: string, adrId: string, options?: InvokeOptions) => __TAURI_INVOKE<AdrDto>("get_adr", { projectId, adrId }, options),
+	updateAdr: (projectId: string, adrId: string, title: string, context: string, decision: string, consequences: string, status: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_adr", { projectId, adrId, title, context, decision, consequences, status }, options),
+	deleteAdr: (projectId: string, adrId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_adr", { projectId, adrId }, options),
+	listRules: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<RuleDto[]>("list_rules", { projectId }, options),
+	createRule: (projectId: string, name: string, description: string, severity: string, scope: string, pattern: string, options?: InvokeOptions) => __TAURI_INVOKE<RuleDto>("create_rule", { projectId, name, description, severity, scope, pattern }, options),
+	listMemories: (projectId: string, tag: string | null, options?: InvokeOptions) => __TAURI_INVOKE<MemoryDto[]>("list_memories", { projectId, tag }, options),
+	createMemory: (projectId: string, title: string, content: string, tags: string[], source: string, kind: string, options?: InvokeOptions) => __TAURI_INVOKE<MemoryDto>("create_memory", { projectId, title, content, tags, source, kind }, options),
 	startTerminalSession: (projectId: string, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, agentSlug }, options),
 	writeTerminalInput: (sessionId: string, data: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", { sessionId, data }, options),
 	resizeTerminal: (sessionId: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", { sessionId, rows, cols }, options),
@@ -421,6 +436,67 @@ export type TerminalSessionDto_Deserialize = {
 	agent_slug?: string | null,
 	/**  Lifecycle state token. */
 	state: string,
+};
+
+/**  Sprint on the wire. */
+export type SprintDto = {
+	id: string,
+	scope_kind: string,
+	project_id: string | null,
+	name: string,
+	goal: string,
+	start_date_unix_ms: number,
+	end_date_unix_ms: number | null,
+	status: string,
+	linked_card_links: string[],
+	linked_project_ids: string[],
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+/**  Sprint completion report on the wire. */
+export type SprintReportDto = {
+	sprint_id: string,
+	total_linked_cards: number,
+	cards_by_status: Record<string, number>,
+	done_count: number,
+	completion_ratio: number,
+};
+
+/**  Architecture decision record on the wire. */
+export type AdrDto = {
+	id: string,
+	title: string,
+	context: string,
+	decision: string,
+	consequences: string,
+	status: string,
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+/**  Project rule on the wire. */
+export type RuleDto = {
+	id: string,
+	name: string,
+	description: string,
+	severity: string,
+	scope: string,
+	pattern: string,
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+/**  Project memory on the wire. */
+export type MemoryDto = {
+	id: string,
+	title: string,
+	content: string,
+	tags: string[],
+	source: string,
+	kind: string,
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
 };
 
 /**  Interactive PTY session on the wire. */

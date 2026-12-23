@@ -3,21 +3,27 @@ import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
+import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
+import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
+import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
+import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
 import { createTauriAgentGateway } from "@/infrastructure/transport/tauri/agentGateway";
 import { createTauriBoardGateway } from "@/infrastructure/transport/tauri/boardGateway";
 import { createTauriDoctorGateway } from "@/infrastructure/transport/tauri/doctorGateway";
 import { createTauriGitGateway } from "@/infrastructure/transport/tauri/gitGateway";
+import { createTauriKnowledgeGateway } from "@/infrastructure/transport/tauri/knowledgeGateway";
 import { createTauriProjectGateway } from "@/infrastructure/transport/tauri/projectGateway";
+import { createTauriSprintGateway } from "@/infrastructure/transport/tauri/sprintGateway";
 import { createTauriSystemGateway } from "@/infrastructure/transport/tauri/systemGateway";
 import { createTauriTerminalGateway } from "@/infrastructure/transport/tauri/terminalGateway";
 
@@ -29,6 +35,8 @@ export type Gateways = {
   board: BoardGateway;
   git: GitGateway;
   terminal: TerminalGateway;
+  sprint: SprintGateway;
+  knowledge: KnowledgeGateway;
 };
 
 /** True when running inside the Tauri webview. */
@@ -54,6 +62,8 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
       board: createTauriBoardGateway(kind),
       git: createTauriGitGateway(kind),
       terminal: createTauriTerminalGateway(kind),
+      sprint: createTauriSprintGateway(kind),
+      knowledge: createTauriKnowledgeGateway(kind),
     };
   }
   return {
@@ -64,6 +74,8 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
     board: createHttpBoardGateway(kind),
     git: createHttpGitGateway(kind),
     terminal: createHttpTerminalGateway(kind),
+    sprint: createHttpSprintGateway(kind),
+    knowledge: createHttpKnowledgeGateway(kind),
   };
 }
 

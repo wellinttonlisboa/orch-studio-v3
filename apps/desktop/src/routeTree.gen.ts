@@ -14,7 +14,9 @@ import { Route as AgentsRouteImport } from './presentation/routes/agents'
 import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
+import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
+import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as TerminalRouteImport } from './presentation/routes/terminal'
 
 const IndexRoute = IndexRouteImport.update({
@@ -42,9 +44,19 @@ const GitRoute = GitRouteImport.update({
   path: '/git',
   getParentRoute: () => rootRouteImport,
 } as any)
+const KnowledgeRoute = KnowledgeRouteImport.update({
+  id: '/knowledge',
+  path: '/knowledge',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProjectsRoute = ProjectsRouteImport.update({
   id: '/projects',
   path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SprintsRoute = SprintsRouteImport.update({
+  id: '/sprints',
+  path: '/sprints',
   getParentRoute: () => rootRouteImport,
 } as any)
 const TerminalRoute = TerminalRouteImport.update({
@@ -59,7 +71,9 @@ export interface FileRoutesByFullPath {
   '/board': typeof BoardRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/knowledge': typeof KnowledgeRoute
   '/projects': typeof ProjectsRoute
+  '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
 export interface FileRoutesByTo {
@@ -68,7 +82,9 @@ export interface FileRoutesByTo {
   '/board': typeof BoardRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/knowledge': typeof KnowledgeRoute
   '/projects': typeof ProjectsRoute
+  '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
 export interface FileRoutesById {
@@ -78,16 +94,34 @@ export interface FileRoutesById {
   '/board': typeof BoardRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/knowledge': typeof KnowledgeRoute
   '/projects': typeof ProjectsRoute
+  '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/agents' | '/board' | '/doctor' | '/git' | '/projects' | '/terminal'
+    | '/'
+    | '/agents'
+    | '/board'
+    | '/doctor'
+    | '/git'
+    | '/knowledge'
+    | '/projects'
+    | '/sprints'
+    | '/terminal'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/agents' | '/board' | '/doctor' | '/git' | '/projects' | '/terminal'
+    | '/'
+    | '/agents'
+    | '/board'
+    | '/doctor'
+    | '/git'
+    | '/knowledge'
+    | '/projects'
+    | '/sprints'
+    | '/terminal'
   id:
     | '__root__'
     | '/'
@@ -95,7 +129,9 @@ export interface FileRouteTypes {
     | '/board'
     | '/doctor'
     | '/git'
+    | '/knowledge'
     | '/projects'
+    | '/sprints'
     | '/terminal'
   fileRoutesById: FileRoutesById
 }
@@ -105,7 +141,9 @@ export interface RootRouteChildren {
   BoardRoute: typeof BoardRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
+  KnowledgeRoute: typeof KnowledgeRoute
   ProjectsRoute: typeof ProjectsRoute
+  SprintsRoute: typeof SprintsRoute
   TerminalRoute: typeof TerminalRoute
 }
 
@@ -146,11 +184,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof GitRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/knowledge': {
+      id: '/knowledge'
+      path: '/knowledge'
+      fullPath: '/knowledge'
+      preLoaderRoute: typeof KnowledgeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/projects': {
       id: '/projects'
       path: '/projects'
       fullPath: '/projects'
       preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sprints': {
+      id: '/sprints'
+      path: '/sprints'
+      fullPath: '/sprints'
+      preLoaderRoute: typeof SprintsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/terminal': {
@@ -169,7 +221,9 @@ const rootRouteChildren: RootRouteChildren = {
   BoardRoute: BoardRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
+  KnowledgeRoute: KnowledgeRoute,
   ProjectsRoute: ProjectsRoute,
+  SprintsRoute: SprintsRoute,
   TerminalRoute: TerminalRoute,
 }
 export const routeTree = rootRouteImport
