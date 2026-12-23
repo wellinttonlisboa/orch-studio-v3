@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { type SupportedLocale, supportedLocales } from "@/i18n";
+import { NativeSelect } from "@/presentation/components/ui/select";
 import { useUiStore } from "@/stores/uiStore";
 
 export function LanguageSwitcher() {
@@ -8,10 +9,15 @@ export function LanguageSwitcher() {
   const setLocale = useUiStore((s) => s.setLocale);
 
   return (
-    <label className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]">
+    <label
+      htmlFor="language-select"
+      className="flex items-center gap-1.5 text-xs text-[var(--color-text-secondary)]"
+    >
       <span className="sr-only">{t("language.label")}</span>
-      <select
-        className="rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] px-2 py-1 text-xs text-[var(--color-text-primary)]"
+      <NativeSelect
+        id="language-select"
+        controlSize="sm"
+        className="max-w-[5.5rem]"
         value={locale}
         onChange={(e) => setLocale(e.target.value as SupportedLocale)}
         aria-label={t("language.label")}
@@ -21,7 +27,7 @@ export function LanguageSwitcher() {
             {code}
           </option>
         ))}
-      </select>
+      </NativeSelect>
     </label>
   );
 }

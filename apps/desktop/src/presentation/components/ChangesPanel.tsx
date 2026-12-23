@@ -8,6 +8,13 @@ import {
   useUnstageFiles,
 } from "@/application/useCases/useGitStatus";
 import { isGitPathStaged } from "@/domain/git/gitStatus";
+import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
+import { EmptyState } from "@/presentation/components/ui/empty-state";
+import { fieldControlClass } from "@/presentation/components/ui/input";
+import { Textarea } from "@/presentation/components/ui/textarea";
+import { cn } from "@/presentation/lib/cn";
 
 export function ChangesPanel() {
   const { t } = useTranslation();
@@ -19,7 +26,7 @@ export function ChangesPanel() {
   const [message, setMessage] = useState("");
 
   if (!activeProjectId) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">{t("projects.noneActive")}</p>;
+    return <EmptyState title={t("projects.noneActive")} className="max-w-md" />;
   }
 
   const toggleStage = async (path: string, staged: boolean) => {
@@ -46,14 +53,16 @@ export function ChangesPanel() {
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="text-lg font-semibold">{t("git.section.title")}</h2>
         {status?.branch ? (
-          <span className="text-xs text-[var(--color-text-secondary)]">
+          <Badge variant="outline" className="gap-1 normal-case tracking-normal">
             {t("git.branch", { branch: status.branch })}
-          </span>
+          </Badge>
         ) : null}
       </div>
 
       {statusQuery.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
-      {statusQuery.isError ? <p className="text-sm text-red-500">{t("state.error")}</p> : null}
+      {statusQuery.isError ? (
+        <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>
+      ) : null}
 
       {status ? (
         <>
@@ -62,30 +71,33 @@ export function ChangesPanel() {
               ? t("git.clean")
               : t("git.summary", { ahead: status.ahead, behind: status.behind })}
           </p>
-          <ul className="divide-y divide-[var(--color-border-subtle)] rounded-lg border border-[var(--color-border-subtle)]">
-            {status.files.map((file) => {
-              const staged = isGitPathStaged(file.kind);
-              return (
-                <li key={file.path} className="flex items-center gap-3 px-4 py-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={staged}
-                    onChange={() => void toggleStage(file.path, staged)}
-                    aria-label={t("git.stageToggle", { path: file.path })}
-                  />
-                  <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
-                  <span className="text-[10px] uppercase tracking-wide text-[var(--color-text-secondary)]">
-                    {t(`git.kind.${file.kind}`)}
-                  </span>
+          <Card variant="outline" padding="none">
+            <ul className="divide-y divide-[var(--color-border-hairline)]">
+              {status.files.map((file) => {
+                const staged = isGitPathStaged(file.kind);
+                return (
+                  <li key={file.path} className="flex items-center gap-3 px-4 py-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className={cn(fieldControlClass, "size-4 shrink-0 p-0")}
+                      checked={staged}
+                      onChange={() => void toggleStage(file.path, staged)}
+                      aria-label={t("git.stageToggle", { path: file.path })}
+                    />
+                    <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>
+                    <Badge variant="muted" className="font-mono normal-case">
+                      {t(`git.kind.${file.kind}`)}
+                    </Badge>
+                  </li>
+                );
+              })}
+              {status.files.length === 0 ? (
+                <li className="px-4 py-6 text-center text-sm text-[var(--color-text-secondary)]">
+                  {t("git.noChanges")}
                 </li>
-              );
-            })}
-            {status.files.length === 0 ? (
-              <li className="px-4 py-6 text-center text-sm text-[var(--color-text-secondary)]">
-                {t("git.noChanges")}
-              </li>
-            ) : null}
-          </ul>
+              ) : null}
+            </ul>
+          </Card>
           <div className="space-y-2">
             <label
               className="block text-xs text-[var(--color-text-secondary)]"
@@ -93,21 +105,19 @@ export function ChangesPanel() {
             >
               {t("git.commit.messageLabel")}
             </label>
-            <textarea
+            <Textarea
               id="commit-message"
-              className="min-h-20 w-full rounded border border-[var(--color-border-subtle)] bg-[var(--color-surface-1)] px-2 py-1.5 text-sm"
               value={message}
               onChange={(event) => setMessage(event.target.value)}
               placeholder={t("git.commit.messagePlaceholder")}
             />
-            <button
-              type="button"
-              className="rounded bg-[var(--color-accent)] px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            <Button
+              animatedIcon="check"
               onClick={() => void onCommit()}
               disabled={commit.isPending || !message.trim()}
             >
               {commit.isPending ? t("state.loading") : t("git.commit.submit")}
-            </button>
+            </Button>
           </div>
         </>
       ) : null}

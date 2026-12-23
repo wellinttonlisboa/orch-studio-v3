@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { IconButton } from "@/presentation/components/ui/icon-button";
 import { useUiStore } from "@/stores/uiStore";
 
 export function ThemeToggle() {
@@ -7,13 +8,12 @@ export function ThemeToggle() {
   const toggleTheme = useUiStore((s) => s.toggleTheme);
 
   return (
-    <button
-      type="button"
+    <IconButton
+      icon="settings"
+      variant="outline"
+      size="sm"
+      label={theme === "dark" ? t("theme.light") : t("theme.dark")}
       onClick={toggleTheme}
-      className="rounded border border-[var(--color-border-subtle)] px-2 py-1 text-xs text-[var(--color-text-secondary)] hover:bg-[var(--color-surface-3)]"
-      aria-label={theme === "dark" ? t("theme.light") : t("theme.dark")}
-    >
-      {theme === "dark" ? "☀" : "☾"}
-    </button>
+    />
   );
 }

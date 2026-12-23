@@ -1,28 +1,74 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
   --color-surface-0: oklch(0.98 0.01 260);
   --color-surface-1: oklch(0.96 0.012 260);
   --color-surface-2: oklch(0.93 0.014 260);
-  --color-surface-3: oklch(0.88 0.016 260);
+  --color-surface-elevated: oklch(0.99 0.008 260);
+
+  --color-border-hairline: oklch(0.85 0.02 260 / 0.45);
   --color-border-subtle: oklch(0.85 0.02 260 / 0.55);
+
   --color-accent: oklch(0.58 0.19 264);
   --color-accent-muted: oklch(0.58 0.19 264 / 0.15);
+  --color-accent-foreground: oklch(0.99 0.01 264);
+
   --color-text-primary: oklch(0.22 0.03 260);
   --color-text-secondary: oklch(0.45 0.03 260);
+  --color-text-muted: oklch(0.55 0.025 260);
+
+  --color-state-active-from: oklch(0.62 0.16 264 / 0.22);
+  --color-state-working-from: oklch(0.62 0.16 250 / 0.22);
+  --color-state-waiting-from: oklch(0.62 0.04 260 / 0.35);
+  --color-state-error-from: oklch(0.65 0.18 35 / 0.25);
+  --color-state-success-from: oklch(0.68 0.14 145 / 0.22);
+
+  --color-destructive: oklch(0.55 0.22 25);
+  --color-destructive-muted: oklch(0.55 0.22 25 / 0.15);
+  --color-focus-ring: oklch(0.58 0.19 264 / 0.45);
+
+  --spacing-titlebar: 2.75rem;
+  --spacing-statusbar: 2rem;
+
+  --duration-motion-fast: 140ms;
+  --duration-motion-normal: 200ms;
+  --duration-motion-slow: 280ms;
+  --ease-motion-standard: cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-motion-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
 }
 
 .dark {
-  --color-surface-0: oklch(0.17 0.02 260);
-  --color-surface-1: oklch(0.2 0.022 260);
-  --color-surface-2: oklch(0.24 0.024 260);
-  --color-surface-3: oklch(0.3 0.026 260);
+  --color-surface-0: oklch(0.14 0.02 260);
+  --color-surface-1: oklch(0.17 0.022 260);
+  --color-surface-2: oklch(0.21 0.024 260);
+  --color-surface-elevated: oklch(0.24 0.026 260 / 0.92);
+
+  --color-border-hairline: oklch(0.42 0.03 260 / 0.35);
   --color-border-subtle: oklch(0.42 0.03 260 / 0.45);
+
   --color-text-primary: oklch(0.93 0.02 260);
   --color-text-secondary: oklch(0.72 0.03 260);
+  --color-text-muted: oklch(0.58 0.03 260);
+
+  --color-accent: oklch(0.68 0.17 264);
+  --color-accent-muted: oklch(0.68 0.17 264 / 0.18);
+  --color-accent-foreground: oklch(0.16 0.02 264);
+
+  --color-state-active-from: oklch(0.68 0.17 264 / 0.28);
+  --color-state-working-from: oklch(0.65 0.16 250 / 0.28);
+  --color-state-waiting-from: oklch(0.55 0.04 260 / 0.4);
+  --color-state-error-from: oklch(0.62 0.18 35 / 0.32);
+  --color-state-success-from: oklch(0.7 0.14 145 / 0.28);
+
+  --color-destructive: oklch(0.65 0.2 25);
+  --color-destructive-muted: oklch(0.65 0.2 25 / 0.18);
+  --color-focus-ring: oklch(0.68 0.17 264 / 0.5);
 }
 
 @layer base {
@@ -33,88 +79,13 @@
   }
 
   body {
-    @apply bg-[var(--color-surface-0)] text-[var(--color-text-primary)] font-sans antialiased;
+    @apply font-sans antialiased;
+    background-color: var(--color-surface-0);
+    color: var(--color-text-primary);
   }
 
-  .board-surface {
-    border-radius: 0.75rem;
-    border: 1px solid var(--color-border-subtle);
-    background: linear-gradient(
-      165deg,
-      color-mix(in oklch, var(--color-surface-2) 92%, var(--color-accent-muted)),
-      var(--color-surface-1)
-    );
-    box-shadow:
-      0 1px 0 color-mix(in oklch, white 8%, transparent),
-      0 12px 32px color-mix(in oklch, black 12%, transparent);
-  }
-
-  .board-column {
-    @apply flex min-h-[12rem] flex-col gap-2 p-3;
-    border-radius: 0.75rem;
-    border: 1px solid var(--color-border-subtle);
-    background: linear-gradient(
-      165deg,
-      color-mix(in oklch, var(--color-surface-2) 92%, var(--color-accent-muted)),
-      var(--color-surface-1)
-    );
-  }
-
-  .board-column-title {
-    @apply text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)];
-  }
-
-  .board-column--backlog {
-    border-top: 3px solid oklch(0.62 0.04 260);
-  }
-
-  .board-column--in_progress {
-    border-top: 3px solid oklch(0.62 0.16 250);
-  }
-
-  .board-column--blocked {
-    border-top: 3px solid oklch(0.65 0.18 35);
-  }
-
-  .board-column--done {
-    border-top: 3px solid oklch(0.68 0.14 145);
-  }
-
-  .board-card {
-    @apply rounded-md border border-[var(--color-border-subtle)] p-3;
-    background: linear-gradient(
-      180deg,
-      color-mix(in oklch, var(--color-surface-3) 70%, transparent),
-      var(--color-surface-2)
-    );
-  }
-
-  .board-card--in_progress {
-    border-left: 3px solid oklch(0.62 0.16 250);
-  }
-
-  .board-card--blocked {
-    border-left: 3px solid oklch(0.65 0.18 35);
-  }
-
-  .board-card--done {
-    border-left: 3px solid oklch(0.68 0.14 145);
-    opacity: 0.85;
-  }
-
-  .board-status-badge {
-    @apply rounded px-2 py-0.5 text-[10px] uppercase tracking-wide;
-    background: var(--color-accent-muted);
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    *,
-    *::before,
-    *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
-    }
+  :focus-visible {
+    outline: 2px solid var(--color-focus-ring);
+    outline-offset: 2px;
   }
 }

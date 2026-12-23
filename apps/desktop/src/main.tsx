@@ -4,6 +4,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { GatewaysProvider } from "@/app/composition";
 import "@/i18n";
+import { PresentationMotionProvider } from "@/presentation/providers/PresentationMotionProvider";
 import "@/styles/global.css";
 import { routeTree } from "@/routeTree.gen";
 
@@ -32,9 +33,11 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
-      <GatewaysProvider>
-        <RouterProvider router={router} />
-      </GatewaysProvider>
+      <PresentationMotionProvider>
+        <GatewaysProvider>
+          <RouterProvider router={router} />
+        </GatewaysProvider>
+      </PresentationMotionProvider>
     </QueryClientProvider>
   </StrictMode>,
 );

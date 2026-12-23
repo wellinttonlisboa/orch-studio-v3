@@ -20,7 +20,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [i18n, locale]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-[var(--color-surface-0)]">
       <TopBar />
       <div className="flex min-h-0 flex-1">
         <SideNav collapsed={navCollapsed} />
