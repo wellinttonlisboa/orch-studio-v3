@@ -15,7 +15,7 @@ use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpSe
 use orch_application::notifications::ports::{
     AttentionAcknowledgementRepository, PushSubscriptionRepository,
 };
-use orch_application::notifications::use_cases::list_attention_feed::ListAttentionFeedHandler;
+use orch_application::notifications::use_cases::ListAttentionFeedHandler;
 use orch_application::project::ports::{
     ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
 };
