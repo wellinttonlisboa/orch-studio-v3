@@ -25,7 +25,7 @@ pub struct SprintDto {
 
 impl From<Sprint> for SprintDto {
     fn from(value: Sprint) -> Self {
-        Self::from_ref(&value)
+        Self::from(&value)
     }
 }
 
