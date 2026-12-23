@@ -1,0 +1,24 @@
+[package]
+name = "orch-server"
+description = "Orch Studio HTTP + SSE API (axum)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+orch-application.workspace = true
+orch-infrastructure.workspace = true
+axum.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+tower-http.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+tokio-stream = { version = "0.1.17", features = ["sync"] }
