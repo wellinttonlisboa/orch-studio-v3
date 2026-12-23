@@ -1,3 +1,5 @@
+//! Knowledge outbound ports.
+
 mod adr_repository;
 mod memory_repository;
 mod rule_repository;

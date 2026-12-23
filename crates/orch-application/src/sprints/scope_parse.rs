@@ -4,6 +4,7 @@ use orch_domain::SprintScope;
 
 use crate::shared::ports::PortError;
 
+/// Maps API scope tokens to a [`SprintScope`].
 pub fn parse_scope(kind: &str, project_id: Option<String>) -> Result<SprintScope, PortError> {
     match kind {
         "global" => Ok(SprintScope::Global),

@@ -1,6 +1,7 @@
 //! [`ProjectRule`] entity.
 
 use super::error::KnowledgeError;
+use super::project_rule_record::ProjectRuleRecord;
 use super::rule_id::RuleId;
 use super::rule_scope::RuleScope;
 use super::rule_severity::RuleSeverity;
@@ -44,29 +45,19 @@ impl ProjectRule {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn restore(
-        id: RuleId,
-        name: String,
-        description: String,
-        severity: RuleSeverity,
-        scope: RuleScope,
-        pattern: String,
-        created_at_unix_ms: i64,
-        updated_at_unix_ms: i64,
-    ) -> Result<Self, KnowledgeError> {
-        if name.trim().is_empty() {
-            return Err(KnowledgeError::InvalidTitle(name));
+    pub fn restore(record: ProjectRuleRecord) -> Result<Self, KnowledgeError> {
+        if record.name.trim().is_empty() {
+            return Err(KnowledgeError::InvalidTitle(record.name));
         }
         Ok(Self {
-            id,
-            name,
-            description,
-            severity,
-            scope,
-            pattern,
-            created_at_unix_ms,
-            updated_at_unix_ms,
+            id: record.id,
+            name: record.name,
+            description: record.description,
+            severity: record.severity,
+            scope: record.scope,
+            pattern: record.pattern,
+            created_at_unix_ms: record.created_at_unix_ms,
+            updated_at_unix_ms: record.updated_at_unix_ms,
         })
     }
 

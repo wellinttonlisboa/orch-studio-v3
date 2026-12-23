@@ -1,3 +1,4 @@
+//! Sprint Tauri IPC commands.
 #![allow(missing_docs)]
 
 use orch_application::sprints::use_cases::{
@@ -5,7 +6,7 @@ use orch_application::sprints::use_cases::{
     DeleteSprintHandler, DeleteSprintQuery, GetSprintHandler, GetSprintQuery, ListSprintsHandler,
     ListSprintsQuery, UpdateSprintHandler, UpdateSprintQuery,
 };
-use orch_contracts::sprints::{SprintDto, SprintReportDto};
+use orch_contracts::sprints::{SprintDto, SprintReportDto, UpdateSprintInputDto};
 
 use super::{AppRuntime, CommandError};
 
@@ -28,8 +29,8 @@ pub async fn create_project_sprint(
     project_id: String,
     name: String,
     goal: String,
-    start_date_unix_ms: i64,
-    end_date_unix_ms: Option<i64>,
+    start_date_unix_ms: f64,
+    end_date_unix_ms: Option<f64>,
 ) -> Result<SprintDto, CommandError> {
     let handler = CreateSprintHandler::new(state.0.projects(), state.0.sprints(), state.0.clock());
     let out = handler
@@ -38,8 +39,8 @@ pub async fn create_project_sprint(
             project_id: Some(project_id),
             name,
             goal,
-            start_date_unix_ms,
-            end_date_unix_ms,
+            start_date_unix_ms: start_date_unix_ms as i64,
+            end_date_unix_ms: end_date_unix_ms.map(|v| v as i64),
         })
         .await
         .map_err(CommandError::port)?;
@@ -65,16 +66,11 @@ pub async fn get_project_sprint(
 }
 
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
 pub async fn update_project_sprint(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
     sprint_id: String,
-    name: String,
-    goal: String,
-    start_date_unix_ms: i64,
-    end_date_unix_ms: Option<i64>,
-    status: Option<String>,
+    input: UpdateSprintInputDto,
 ) -> Result<(), CommandError> {
     let handler = UpdateSprintHandler::new(state.0.sprints(), state.0.clock());
     handler
@@ -82,11 +78,11 @@ pub async fn update_project_sprint(
             scope_kind: "project".into(),
             project_id: Some(project_id),
             sprint_id,
-            name,
-            goal,
-            start_date_unix_ms,
-            end_date_unix_ms,
-            status,
+            name: input.name,
+            goal: input.goal,
+            start_date_unix_ms: input.start_date_unix_ms,
+            end_date_unix_ms: input.end_date_unix_ms,
+            status: input.status,
         })
         .await
         .map_err(CommandError::port)
@@ -144,8 +140,8 @@ pub async fn create_global_sprint(
     state: tauri::State<'_, AppRuntime>,
     name: String,
     goal: String,
-    start_date_unix_ms: i64,
-    end_date_unix_ms: Option<i64>,
+    start_date_unix_ms: f64,
+    end_date_unix_ms: Option<f64>,
 ) -> Result<SprintDto, CommandError> {
     let handler = CreateSprintHandler::new(state.0.projects(), state.0.sprints(), state.0.clock());
     let out = handler
@@ -154,8 +150,8 @@ pub async fn create_global_sprint(
             project_id: None,
             name,
             goal,
-            start_date_unix_ms,
-            end_date_unix_ms,
+            start_date_unix_ms: start_date_unix_ms as i64,
+            end_date_unix_ms: end_date_unix_ms.map(|v| v as i64),
         })
         .await
         .map_err(CommandError::port)?;
@@ -166,11 +162,7 @@ pub async fn create_global_sprint(
 pub async fn update_global_sprint(
     state: tauri::State<'_, AppRuntime>,
     sprint_id: String,
-    name: String,
-    goal: String,
-    start_date_unix_ms: i64,
-    end_date_unix_ms: Option<i64>,
-    status: Option<String>,
+    input: UpdateSprintInputDto,
 ) -> Result<(), CommandError> {
     let handler = UpdateSprintHandler::new(state.0.sprints(), state.0.clock());
     handler
@@ -178,11 +170,11 @@ pub async fn update_global_sprint(
             scope_kind: "global".into(),
             project_id: None,
             sprint_id,
-            name,
-            goal,
-            start_date_unix_ms,
-            end_date_unix_ms,
-            status,
+            name: input.name,
+            goal: input.goal,
+            start_date_unix_ms: input.start_date_unix_ms,
+            end_date_unix_ms: input.end_date_unix_ms,
+            status: input.status,
         })
         .await
         .map_err(CommandError::port)

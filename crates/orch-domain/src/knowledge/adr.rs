@@ -1,6 +1,7 @@
 //! [`Adr`] entity.
 
 use super::adr_id::AdrId;
+use super::adr_record::AdrRecord;
 use super::adr_status::AdrStatus;
 use super::error::KnowledgeError;
 
@@ -42,29 +43,19 @@ impl Adr {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn restore(
-        id: AdrId,
-        title: String,
-        context: String,
-        decision: String,
-        consequences: String,
-        status: AdrStatus,
-        created_at_unix_ms: i64,
-        updated_at_unix_ms: i64,
-    ) -> Result<Self, KnowledgeError> {
-        if title.trim().is_empty() {
-            return Err(KnowledgeError::InvalidTitle(title));
+    pub fn restore(record: AdrRecord) -> Result<Self, KnowledgeError> {
+        if record.title.trim().is_empty() {
+            return Err(KnowledgeError::InvalidTitle(record.title));
         }
         Ok(Self {
-            id,
-            title,
-            context,
-            decision,
-            consequences,
-            status,
-            created_at_unix_ms,
-            updated_at_unix_ms,
+            id: record.id,
+            title: record.title,
+            context: record.context,
+            decision: record.decision,
+            consequences: record.consequences,
+            status: record.status,
+            created_at_unix_ms: record.created_at_unix_ms,
+            updated_at_unix_ms: record.updated_at_unix_ms,
         })
     }
 

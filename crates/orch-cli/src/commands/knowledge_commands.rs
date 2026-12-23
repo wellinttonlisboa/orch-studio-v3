@@ -11,6 +11,11 @@ use orch_contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
 
 use super::knowledge_cli::{KnowledgeCommands, KnowledgeEntityCommands};
 
+fn cli_fail(err: impl std::fmt::Display) -> ! {
+    eprintln!("{err}");
+    std::process::exit(1);
+}
+
 fn parse_tags(raw: Option<String>) -> Vec<String> {
     raw.map_or_default(|s| {
         s.split(',').map(str::trim).filter(|t| !t.is_empty()).map(str::to_owned).collect()
@@ -34,7 +39,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     let dtos: Vec<AdrDto> = out.items.into_iter().map(AdrDto::from).collect();
                     println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
                 }
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Create {
@@ -60,7 +65,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&AdrDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Show { project_id, id } => {
@@ -70,7 +75,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&AdrDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Update {
@@ -88,10 +93,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(o) => o.item,
-                Err(e) => {
-                    eprintln!("{e}");
-                    return;
-                }
+                Err(e) => cli_fail(e),
             };
             let handler = UpdateAdrHandler::new(rt.adrs(), rt.clock());
             match handler
@@ -108,7 +110,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Delete { project_id, id } => {
@@ -117,7 +119,7 @@ async fn run_adr(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
     }
@@ -132,7 +134,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     let dtos: Vec<RuleDto> = out.items.into_iter().map(RuleDto::from).collect();
                     println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
                 }
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Create {
@@ -160,7 +162,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&RuleDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Show { project_id, id } => {
@@ -172,7 +174,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&RuleDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Update {
@@ -190,10 +192,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(o) => o.item,
-                Err(e) => {
-                    eprintln!("{e}");
-                    return;
-                }
+                Err(e) => cli_fail(e),
             };
             match UpdateRuleHandler::new(rt.rules(), rt.clock())
                 .handle(UpdateRuleQuery {
@@ -208,7 +207,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Delete { project_id, id } => {
@@ -217,7 +216,7 @@ async fn run_rule(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
     }
@@ -232,7 +231,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     let dtos: Vec<MemoryDto> = out.items.into_iter().map(MemoryDto::from).collect();
                     println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
                 }
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Create {
@@ -254,7 +253,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&MemoryDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Show { project_id, id } => {
@@ -266,7 +265,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                     "{}",
                     serde_json::to_string_pretty(&MemoryDto::from(out.item)).unwrap_or_default()
                 ),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Update {
@@ -284,10 +283,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(o) => o.item,
-                Err(e) => {
-                    eprintln!("{e}");
-                    return;
-                }
+                Err(e) => cli_fail(e),
             };
             match UpdateMemoryHandler::new(rt.memories(), rt.clock())
                 .handle(UpdateMemoryQuery {
@@ -303,7 +299,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
         KnowledgeEntityCommands::Delete { project_id, id } => {
@@ -312,7 +308,7 @@ async fn run_memory(rt: &OrchRuntime, command: KnowledgeEntityCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(e) => eprintln!("{e}"),
+                Err(e) => cli_fail(e),
             }
         }
     }

@@ -1,11 +1,21 @@
+//! Sprint driving use cases.
+
+#[allow(missing_docs)]
 pub mod archive_sprint;
 pub mod compute_sprint_report;
+#[allow(missing_docs)]
 pub mod create_sprint;
+#[allow(missing_docs)]
 pub mod delete_sprint;
+#[allow(missing_docs)]
 pub mod get_sprint;
+#[allow(missing_docs)]
 pub mod link_sprint_card;
+#[allow(missing_docs)]
 pub mod list_sprints;
+#[allow(missing_docs)]
 pub mod unlink_sprint_card;
+#[allow(missing_docs)]
 pub mod update_sprint;
 
 pub use archive_sprint::{ArchiveSprintHandler, ArchiveSprintQuery};

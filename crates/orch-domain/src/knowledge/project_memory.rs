@@ -2,6 +2,7 @@
 
 use super::error::KnowledgeError;
 use super::memory_id::MemoryId;
+use super::project_memory_record::ProjectMemoryRecord;
 
 /// Durable note or agent memory for a project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -42,21 +43,20 @@ impl ProjectMemory {
         })
     }
 
-    #[allow(clippy::too_many_arguments)]
-    pub fn restore(
-        id: MemoryId,
-        title: String,
-        content: String,
-        tags: Vec<String>,
-        source: String,
-        kind: String,
-        created_at_unix_ms: i64,
-        updated_at_unix_ms: i64,
-    ) -> Result<Self, KnowledgeError> {
-        if title.trim().is_empty() {
-            return Err(KnowledgeError::InvalidTitle(title));
+    pub fn restore(record: ProjectMemoryRecord) -> Result<Self, KnowledgeError> {
+        if record.title.trim().is_empty() {
+            return Err(KnowledgeError::InvalidTitle(record.title));
         }
-        Ok(Self { id, title, content, tags, source, kind, created_at_unix_ms, updated_at_unix_ms })
+        Ok(Self {
+            id: record.id,
+            title: record.title,
+            content: record.content,
+            tags: record.tags,
+            source: record.source,
+            kind: record.kind,
+            created_at_unix_ms: record.created_at_unix_ms,
+            updated_at_unix_ms: record.updated_at_unix_ms,
+        })
     }
 
     #[must_use]

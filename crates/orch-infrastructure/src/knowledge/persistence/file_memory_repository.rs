@@ -1,11 +1,13 @@
 //! File-backed [`MemoryRepository`].
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orch_application::knowledge::ports::MemoryRepository;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
+use orch_domain::knowledge::ProjectMemoryRecord;
 use orch_domain::{MemoryId, ProjectId, ProjectMemory};
 
 use super::knowledge_file_schema::StoredMemory;
@@ -26,13 +28,17 @@ impl FileMemoryRepository {
         project_root.join(ORCH_DIR).join("knowledge").join("memories")
     }
 
-    async fn dir_for(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
+    async fn resolve_storage_dir(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
         let project = self
             .projects
             .find_by_id(project_id)
             .await?
             .ok_or_else(|| PortError::Repository("project not found".into()))?;
-        let dir = Self::storage_dir(Path::new(project.path().as_str()));
+        Ok(Self::storage_dir(Path::new(project.path().as_str())))
+    }
+
+    async fn ensure_storage_dir(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
+        let dir = self.resolve_storage_dir(project_id).await?;
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
@@ -41,16 +47,16 @@ impl FileMemoryRepository {
 
     fn from_row(row: StoredMemory) -> Result<ProjectMemory, PortError> {
         let id = MemoryId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-        ProjectMemory::restore(
+        ProjectMemory::restore(ProjectMemoryRecord {
             id,
-            row.title,
-            row.content,
-            row.tags,
-            row.source,
-            row.kind,
-            row.created_at_unix_ms,
-            row.updated_at_unix_ms,
-        )
+            title: row.title,
+            content: row.content,
+            tags: row.tags,
+            source: row.source,
+            kind: row.kind,
+            created_at_unix_ms: row.created_at_unix_ms,
+            updated_at_unix_ms: row.updated_at_unix_ms,
+        })
         .map_err(|e| PortError::Repository(e.to_string()))
     }
 }
@@ -58,9 +64,12 @@ impl FileMemoryRepository {
 #[async_trait::async_trait]
 impl MemoryRepository for FileMemoryRepository {
     async fn list(&self, project_id: &ProjectId) -> Result<Vec<ProjectMemory>, PortError> {
-        let dir = self.dir_for(project_id).await?;
-        let mut entries =
-            tokio::fs::read_dir(&dir).await.map_err(|e| PortError::Repository(e.to_string()))?;
+        let dir = self.resolve_storage_dir(project_id).await?;
+        let mut entries = match tokio::fs::read_dir(&dir).await {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
+            Err(err) => return Err(PortError::Repository(err.to_string())),
+        };
         let mut out = Vec::new();
         while let Some(entry) =
             entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
@@ -83,7 +92,7 @@ impl MemoryRepository for FileMemoryRepository {
         project_id: &ProjectId,
         id: &MemoryId,
     ) -> Result<Option<ProjectMemory>, PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.resolve_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if !path.exists() {
             return Ok(None);
@@ -96,7 +105,7 @@ impl MemoryRepository for FileMemoryRepository {
     }
 
     async fn save(&self, project_id: &ProjectId, item: &ProjectMemory) -> Result<(), PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.ensure_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", item.id().as_str()));
         let row = StoredMemory {
             id: item.id().as_str().to_owned(),
@@ -114,7 +123,7 @@ impl MemoryRepository for FileMemoryRepository {
     }
 
     async fn delete(&self, project_id: &ProjectId, id: &MemoryId) -> Result<(), PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.resolve_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if path.exists() {
             tokio::fs::remove_file(&path)
@@ -122,5 +131,32 @@ impl MemoryRepository for FileMemoryRepository {
                 .map_err(|e| PortError::Repository(e.to_string()))?;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::{DisplayName, Project, ProjectPath};
+
+    use super::*;
+    use crate::project::persistence::FileProjectRepository;
+
+    #[tokio::test]
+    async fn list_returns_empty_when_storage_dir_missing() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        let ws = dir.path().join("ws");
+        tokio::fs::create_dir_all(&ws).await.expect("ws");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let project = Project::new(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(ws.to_string_lossy()).expect("path"),
+        )
+        .expect("project");
+        projects.save(&project).await.expect("save");
+        let repo = FileMemoryRepository::new(projects);
+        let list = repo.list(project.id()).await.expect("list");
+        assert_eq!(list.len(), 0);
     }
 }

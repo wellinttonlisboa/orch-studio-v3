@@ -7,19 +7,36 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 use utoipa::ToSchema;
 
+/// Sprint aggregate on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
 pub struct SprintDto {
+    /// Stable sprint id.
     pub id: String,
+    /// `"global"` or `"project"`.
     pub scope_kind: String,
+    /// Owning project when scope is project.
     pub project_id: Option<String>,
+    /// Display name.
     pub name: String,
+    /// Sprint objective text.
     pub goal: String,
+    /// Start instant (Unix ms).
+    #[specta(type = f64)]
     pub start_date_unix_ms: i64,
+    /// Optional end instant (Unix ms).
+    #[specta(type = Option<f64>)]
     pub end_date_unix_ms: Option<i64>,
+    /// Status token.
     pub status: String,
+    /// Linked board cards as `project_id:card_id` tokens.
     pub linked_card_links: Vec<String>,
+    /// Additional linked project ids.
     pub linked_project_ids: Vec<String>,
+    /// Created at (Unix ms).
+    #[specta(type = f64)]
     pub created_at_unix_ms: i64,
+    /// Last updated at (Unix ms).
+    #[specta(type = f64)]
     pub updated_at_unix_ms: i64,
 }
 
@@ -62,12 +79,18 @@ impl From<&Sprint> for SprintDto {
     }
 }
 
+/// Linked card status histogram for a sprint.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
 pub struct SprintReportDto {
+    /// Sprint the report describes.
     pub sprint_id: String,
+    /// Total linked cards counted.
     pub total_linked_cards: u32,
+    /// Counts keyed by card status token (includes `"missing"`).
     pub cards_by_status: BTreeMap<String, u32>,
+    /// Cards in the done column.
     pub done_count: u32,
+    /// Ratio of done to total linked (0.0–1.0).
     pub completion_ratio: f64,
 }
 

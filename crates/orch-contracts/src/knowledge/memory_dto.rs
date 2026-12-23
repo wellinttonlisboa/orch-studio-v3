@@ -1,17 +1,30 @@
+//! Project memory transport contract.
+
 use orch_domain::ProjectMemory;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use utoipa::ToSchema;
 
+/// Durable project memory on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
 pub struct MemoryDto {
+    /// Stable memory id.
     pub id: String,
+    /// Title.
     pub title: String,
+    /// Body content.
     pub content: String,
+    /// Tags for filtering.
     pub tags: Vec<String>,
+    /// Provenance label.
     pub source: String,
+    /// Kind label.
     pub kind: String,
+    /// Created at (Unix ms).
+    #[specta(type = f64)]
     pub created_at_unix_ms: i64,
+    /// Last updated at (Unix ms).
+    #[specta(type = f64)]
     pub updated_at_unix_ms: i64,
 }
 

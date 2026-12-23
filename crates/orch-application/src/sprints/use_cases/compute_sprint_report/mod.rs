@@ -1,3 +1,5 @@
+//! Computes card status histograms for a sprint's linked board cards.
+
 mod handler;
 mod output;
 mod query;

@@ -1,11 +1,13 @@
 //! File-backed [`SprintRepository`].
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_application::sprints::ports::SprintRepository;
+use orch_domain::sprints::SprintRecord;
 use orch_domain::{ProjectId, Sprint, SprintCardLink, SprintId, SprintScope, SprintStatus};
 use tracing::warn;
 
@@ -40,28 +42,26 @@ impl FileSprintRepository {
         project_root.join(ORCH_DIR).join(SPRINTS_DIR)
     }
 
-    async fn sprint_dir(&self, scope: &SprintScope) -> Result<PathBuf, PortError> {
+    async fn resolve_sprint_dir(&self, scope: &SprintScope) -> Result<PathBuf, PortError> {
         match scope {
-            SprintScope::Global => {
-                let dir = self.global_dir();
-                tokio::fs::create_dir_all(&dir)
-                    .await
-                    .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
-                Ok(dir)
-            }
+            SprintScope::Global => Ok(self.global_dir()),
             SprintScope::Project(project_id) => {
                 let project = self
                     .projects
                     .find_by_id(project_id)
                     .await?
                     .ok_or_else(|| PortError::Repository("project not found".into()))?;
-                let dir = Self::project_sprints_dir(Path::new(project.path().as_str()));
-                tokio::fs::create_dir_all(&dir)
-                    .await
-                    .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
-                Ok(dir)
+                Ok(Self::project_sprints_dir(Path::new(project.path().as_str())))
             }
         }
+    }
+
+    async fn ensure_sprint_dir(&self, scope: &SprintScope) -> Result<PathBuf, PortError> {
+        let dir = self.resolve_sprint_dir(scope).await?;
+        tokio::fs::create_dir_all(&dir)
+            .await
+            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
+        Ok(dir)
     }
 
     fn to_stored(sprint: &Sprint) -> StoredSprint {
@@ -107,7 +107,9 @@ impl FileSprintRepository {
             other => return Err(PortError::Repository(format!("unknown scope: {other}"))),
         };
         let id = SprintId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-        let status = SprintStatus::from_str_token(&row.status).unwrap_or(SprintStatus::Planned);
+        let status = SprintStatus::from_str_token(&row.status).ok_or_else(|| {
+            PortError::Repository(format!("invalid sprint status: {}", row.status))
+        })?;
         let mut links = Vec::new();
         for token in row.linked_card_links {
             match SprintCardLink::parse(&token) {
@@ -122,19 +124,19 @@ impl FileSprintRepository {
                 Err(err) => warn!(error = %err, "skip invalid project link"),
             }
         }
-        Sprint::restore(
+        Sprint::restore(SprintRecord {
             id,
             scope,
-            row.name,
-            row.goal,
-            row.start_date_unix_ms,
-            row.end_date_unix_ms,
+            name: row.name,
+            goal: row.goal,
+            start_date_unix_ms: row.start_date_unix_ms,
+            end_date_unix_ms: row.end_date_unix_ms,
             status,
-            links,
-            project_ids,
-            row.created_at_unix_ms,
-            row.updated_at_unix_ms,
-        )
+            linked_card_links: links,
+            linked_project_ids: project_ids,
+            created_at_unix_ms: row.created_at_unix_ms,
+            updated_at_unix_ms: row.updated_at_unix_ms,
+        })
         .map_err(|e| PortError::Repository(e.to_string()))
     }
 }
@@ -142,10 +144,14 @@ impl FileSprintRepository {
 #[async_trait::async_trait]
 impl SprintRepository for FileSprintRepository {
     async fn list_by_scope(&self, scope: &SprintScope) -> Result<Vec<Sprint>, PortError> {
-        let dir = self.sprint_dir(scope).await?;
-        let mut entries = tokio::fs::read_dir(&dir)
-            .await
-            .map_err(|e| PortError::Repository(format!("read dir {}: {e}", dir.display())))?;
+        let dir = self.resolve_sprint_dir(scope).await?;
+        let mut entries = match tokio::fs::read_dir(&dir).await {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
+            Err(err) => {
+                return Err(PortError::Repository(format!("read dir {}: {err}", dir.display())));
+            }
+        };
         let mut out = Vec::new();
         while let Some(entry) =
             entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
@@ -170,7 +176,7 @@ impl SprintRepository for FileSprintRepository {
         scope: &SprintScope,
         id: &SprintId,
     ) -> Result<Option<Sprint>, PortError> {
-        let dir = self.sprint_dir(scope).await?;
+        let dir = self.resolve_sprint_dir(scope).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if !path.exists() {
             return Ok(None);
@@ -184,7 +190,7 @@ impl SprintRepository for FileSprintRepository {
     }
 
     async fn save(&self, sprint: &Sprint) -> Result<(), PortError> {
-        let dir = self.sprint_dir(sprint.scope()).await?;
+        let dir = self.ensure_sprint_dir(sprint.scope()).await?;
         let path = dir.join(format!("{}.json", sprint.id().as_str()));
         let row = Self::to_stored(sprint);
         let bytes = serde_json::to_vec_pretty(&row)
@@ -195,7 +201,7 @@ impl SprintRepository for FileSprintRepository {
     }
 
     async fn delete(&self, scope: &SprintScope, id: &SprintId) -> Result<(), PortError> {
-        let dir = self.sprint_dir(scope).await?;
+        let dir = self.resolve_sprint_dir(scope).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if path.exists() {
             tokio::fs::remove_file(&path)
@@ -243,5 +249,42 @@ mod tests {
         let listed =
             repo.list_by_scope(&SprintScope::Project(project.id().clone())).await.expect("list");
         assert_eq!(listed.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn list_returns_empty_when_storage_dir_missing() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config.clone()));
+        let repo = FileSprintRepository::new(projects, config);
+        let listed = repo.list_by_scope(&SprintScope::Global).await.expect("list");
+        assert_eq!(listed.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn corrupt_status_token_fails_list() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        tokio::fs::create_dir_all(config.join(SPRINTS_DIR)).await.expect("mkdir");
+        let bad = config.join(SPRINTS_DIR).join("sp-bad.json");
+        let json = r#"{
+            "id": "sp-bad",
+            "scope_kind": "global",
+            "project_id": null,
+            "name": "Bad",
+            "goal": "",
+            "start_date_unix_ms": 1,
+            "end_date_unix_ms": null,
+            "status": "not-a-status",
+            "linked_card_links": [],
+            "linked_project_ids": [],
+            "created_at_unix_ms": 1,
+            "updated_at_unix_ms": 1
+        }"#;
+        tokio::fs::write(&bad, json).await.expect("write");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config.clone()));
+        let repo = FileSprintRepository::new(projects, config);
+        let err = repo.list_by_scope(&SprintScope::Global).await.unwrap_err();
+        assert!(matches!(err, PortError::Repository(_)));
     }
 }

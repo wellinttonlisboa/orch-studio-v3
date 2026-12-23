@@ -1,11 +1,13 @@
 //! File-backed [`AdrRepository`].
 
+use std::io::ErrorKind;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orch_application::knowledge::ports::AdrRepository;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
+use orch_domain::knowledge::AdrRecord;
 use orch_domain::{Adr, AdrId, AdrStatus, ProjectId};
 
 use super::knowledge_file_schema::StoredAdr;
@@ -27,13 +29,17 @@ impl FileAdrRepository {
         project_root.join(ORCH_DIR).join("knowledge").join(SUBDIR)
     }
 
-    async fn dir_for(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
+    async fn resolve_storage_dir(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
         let project = self
             .projects
             .find_by_id(project_id)
             .await?
             .ok_or_else(|| PortError::Repository("project not found".into()))?;
-        let dir = Self::storage_dir(Path::new(project.path().as_str()));
+        Ok(Self::storage_dir(Path::new(project.path().as_str())))
+    }
+
+    async fn ensure_storage_dir(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
+        let dir = self.resolve_storage_dir(project_id).await?;
         tokio::fs::create_dir_all(&dir)
             .await
             .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
@@ -42,17 +48,18 @@ impl FileAdrRepository {
 
     fn from_row(row: StoredAdr) -> Result<Adr, PortError> {
         let id = AdrId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-        let status = AdrStatus::from_str_token(&row.status).unwrap_or(AdrStatus::Proposed);
-        Adr::restore(
+        let status = AdrStatus::from_str_token(&row.status)
+            .ok_or_else(|| PortError::Repository(format!("invalid adr status: {}", row.status)))?;
+        Adr::restore(AdrRecord {
             id,
-            row.title,
-            row.context,
-            row.decision,
-            row.consequences,
+            title: row.title,
+            context: row.context,
+            decision: row.decision,
+            consequences: row.consequences,
             status,
-            row.created_at_unix_ms,
-            row.updated_at_unix_ms,
-        )
+            created_at_unix_ms: row.created_at_unix_ms,
+            updated_at_unix_ms: row.updated_at_unix_ms,
+        })
         .map_err(|e| PortError::Repository(e.to_string()))
     }
 
@@ -73,9 +80,12 @@ impl FileAdrRepository {
 #[async_trait::async_trait]
 impl AdrRepository for FileAdrRepository {
     async fn list(&self, project_id: &ProjectId) -> Result<Vec<Adr>, PortError> {
-        let dir = self.dir_for(project_id).await?;
-        let mut entries =
-            tokio::fs::read_dir(&dir).await.map_err(|e| PortError::Repository(e.to_string()))?;
+        let dir = self.resolve_storage_dir(project_id).await?;
+        let mut entries = match tokio::fs::read_dir(&dir).await {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
+            Err(err) => return Err(PortError::Repository(err.to_string())),
+        };
         let mut out = Vec::new();
         while let Some(entry) =
             entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
@@ -98,7 +108,7 @@ impl AdrRepository for FileAdrRepository {
         project_id: &ProjectId,
         id: &AdrId,
     ) -> Result<Option<Adr>, PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.resolve_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if !path.exists() {
             return Ok(None);
@@ -111,7 +121,7 @@ impl AdrRepository for FileAdrRepository {
     }
 
     async fn save(&self, project_id: &ProjectId, item: &Adr) -> Result<(), PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.ensure_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", item.id().as_str()));
         let bytes = serde_json::to_vec_pretty(&Self::to_row(item))
             .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -119,7 +129,7 @@ impl AdrRepository for FileAdrRepository {
     }
 
     async fn delete(&self, project_id: &ProjectId, id: &AdrId) -> Result<(), PortError> {
-        let dir = self.dir_for(project_id).await?;
+        let dir = self.resolve_storage_dir(project_id).await?;
         let path = dir.join(format!("{}.json", id.as_str()));
         if path.exists() {
             tokio::fs::remove_file(&path)
@@ -157,5 +167,57 @@ mod tests {
         repo.save(project.id(), &adr).await.expect("save");
         let list = repo.list(project.id()).await.expect("list");
         assert_eq!(list.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn list_returns_empty_when_storage_dir_missing() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        let ws = dir.path().join("ws");
+        tokio::fs::create_dir_all(&ws).await.expect("ws");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let project = Project::new(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(ws.to_string_lossy()).expect("path"),
+        )
+        .expect("project");
+        projects.save(&project).await.expect("save");
+        let repo = FileAdrRepository::new(projects);
+        let list = repo.list(project.id()).await.expect("list");
+        assert_eq!(list.len(), 0);
+    }
+
+    #[tokio::test]
+    async fn corrupt_status_token_fails_list() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        let ws = dir.path().join("ws");
+        tokio::fs::create_dir_all(&ws).await.expect("ws");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let project = Project::new(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(ws.to_string_lossy()).expect("path"),
+        )
+        .expect("project");
+        projects.save(&project).await.expect("save");
+        let storage = FileAdrRepository::storage_dir(Path::new(project.path().as_str()));
+        tokio::fs::create_dir_all(&storage).await.expect("mkdir");
+        let bad = storage.join("adr-bad.json");
+        let json = r#"{
+            "id": "adr-bad",
+            "title": "T",
+            "context": "",
+            "decision": "",
+            "consequences": "",
+            "status": "bogus",
+            "created_at_unix_ms": 1,
+            "updated_at_unix_ms": 1
+        }"#;
+        tokio::fs::write(&bad, json).await.expect("write");
+        let repo = FileAdrRepository::new(projects);
+        let err = repo.list(project.id()).await.unwrap_err();
+        assert!(matches!(err, PortError::Repository(_)));
     }
 }

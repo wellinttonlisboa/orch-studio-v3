@@ -2,7 +2,11 @@ import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { SprintScope } from "@/domain/sprints/sprintScope";
 import { commands } from "@/infrastructure/generated/bindings";
-import { mapSprint, mapSprintReport } from "@/infrastructure/transport/mappers/sprintMapper";
+import {
+  mapSprint,
+  mapSprintReport,
+  toUpdateSprintInput,
+} from "@/infrastructure/transport/mappers/sprintMapper";
 
 function ensureProjectId(scope: SprintScope, projectId: string | null): string {
   if (scope !== "project" || !projectId) {
@@ -44,27 +48,13 @@ export function createTauriSprintGateway(kind: TransportKind): SprintGateway {
       return mapSprint(dto);
     },
     async updateSprint(scope, projectId, sprintId, input) {
+      const payload = toUpdateSprintInput(input);
       if (scope === "global") {
-        await commands.updateGlobalSprint(
-          sprintId,
-          input.name,
-          input.goal,
-          input.startDateUnixMs,
-          input.endDateUnixMs,
-          input.status ?? null,
-        );
+        await commands.updateGlobalSprint(sprintId, payload);
         return;
       }
       const id = ensureProjectId(scope, projectId);
-      await commands.updateProjectSprint(
-        id,
-        sprintId,
-        input.name,
-        input.goal,
-        input.startDateUnixMs,
-        input.endDateUnixMs,
-        input.status ?? null,
-      );
+      await commands.updateProjectSprint(id, sprintId, payload);
     },
     async deleteSprint(scope, projectId, sprintId) {
       if (scope === "global") {

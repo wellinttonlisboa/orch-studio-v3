@@ -5,6 +5,7 @@ use crate::project::ProjectId;
 use super::error::SprintError;
 use super::sprint_card_link::SprintCardLink;
 use super::sprint_id::SprintId;
+use super::sprint_record::SprintRecord;
 use super::sprint_scope::SprintScope;
 use super::sprint_status::SprintStatus;
 
@@ -60,40 +61,27 @@ impl Sprint {
     }
 
     /// Rehydrates from persistence.
-    #[allow(clippy::too_many_arguments)]
-    pub fn restore(
-        id: SprintId,
-        scope: SprintScope,
-        name: String,
-        goal: String,
-        start_date_unix_ms: i64,
-        end_date_unix_ms: Option<i64>,
-        status: SprintStatus,
-        linked_card_links: Vec<SprintCardLink>,
-        linked_project_ids: Vec<ProjectId>,
-        created_at_unix_ms: i64,
-        updated_at_unix_ms: i64,
-    ) -> Result<Self, SprintError> {
-        if name.trim().is_empty() {
-            return Err(SprintError::InvalidSprintName(name));
+    pub fn restore(record: SprintRecord) -> Result<Self, SprintError> {
+        if record.name.trim().is_empty() {
+            return Err(SprintError::InvalidSprintName(record.name));
         }
-        if let Some(end) = end_date_unix_ms
-            && end < start_date_unix_ms
+        if let Some(end) = record.end_date_unix_ms
+            && end < record.start_date_unix_ms
         {
             return Err(SprintError::InvalidDateRange);
         }
         Ok(Self {
-            id,
-            scope,
-            name,
-            goal,
-            start_date_unix_ms,
-            end_date_unix_ms,
-            status,
-            linked_card_links,
-            linked_project_ids,
-            created_at_unix_ms,
-            updated_at_unix_ms,
+            id: record.id,
+            scope: record.scope,
+            name: record.name,
+            goal: record.goal,
+            start_date_unix_ms: record.start_date_unix_ms,
+            end_date_unix_ms: record.end_date_unix_ms,
+            status: record.status,
+            linked_card_links: record.linked_card_links,
+            linked_project_ids: record.linked_project_ids,
+            created_at_unix_ms: record.created_at_unix_ms,
+            updated_at_unix_ms: record.updated_at_unix_ms,
         })
     }
 

@@ -1,17 +1,30 @@
+//! ADR transport contract.
+
 use orch_domain::Adr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use utoipa::ToSchema;
 
+/// Architecture decision record on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
 pub struct AdrDto {
+    /// Stable ADR id.
     pub id: String,
+    /// Short title.
     pub title: String,
+    /// Background context.
     pub context: String,
+    /// Decision text.
     pub decision: String,
+    /// Consequences text.
     pub consequences: String,
+    /// Status token.
     pub status: String,
+    /// Created at (Unix ms).
+    #[specta(type = f64)]
     pub created_at_unix_ms: i64,
+    /// Last updated at (Unix ms).
+    #[specta(type = f64)]
     pub updated_at_unix_ms: i64,
 }
 

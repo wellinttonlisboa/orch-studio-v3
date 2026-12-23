@@ -1,12 +1,16 @@
+//! Knowledge Tauri IPC commands.
 #![allow(missing_docs)]
 
 use orch_application::knowledge::use_cases::{
     CreateAdrHandler, CreateAdrQuery, CreateMemoryHandler, CreateMemoryQuery, CreateRuleHandler,
-    CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, GetAdrHandler, GetAdrQuery, ListAdrsHandler,
-    ListAdrsQuery, ListMemoriesHandler, ListMemoriesQuery, ListRulesHandler, ListRulesQuery,
-    UpdateAdrHandler, UpdateAdrQuery,
+    CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteMemoryQuery,
+    DeleteRuleHandler, DeleteRuleQuery, GetAdrHandler, GetAdrQuery, ListAdrsHandler, ListAdrsQuery,
+    ListMemoriesHandler, ListMemoriesQuery, ListRulesHandler, ListRulesQuery, UpdateAdrHandler,
+    UpdateAdrQuery, UpdateMemoryHandler, UpdateMemoryQuery, UpdateRuleHandler, UpdateRuleQuery,
 };
-use orch_contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
+use orch_contracts::knowledge::{
+    AdrDto, MemoryDto, RuleDto, UpdateAdrInputDto, UpdateMemoryInputDto, UpdateRuleInputDto,
+};
 
 use super::{AppRuntime, CommandError};
 
@@ -38,6 +42,52 @@ pub async fn create_adr(
 }
 
 #[tauri::command]
+pub async fn get_adr(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    adr_id: String,
+) -> Result<AdrDto, CommandError> {
+    let out = GetAdrHandler::new(state.0.adrs())
+        .handle(GetAdrQuery { project_id, adr_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(AdrDto::from(out.item))
+}
+
+#[tauri::command]
+pub async fn update_adr(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    adr_id: String,
+    input: UpdateAdrInputDto,
+) -> Result<(), CommandError> {
+    UpdateAdrHandler::new(state.0.adrs(), state.0.clock())
+        .handle(UpdateAdrQuery {
+            project_id,
+            adr_id,
+            title: input.title,
+            context: input.context,
+            decision: input.decision,
+            consequences: input.consequences,
+            status: input.status,
+        })
+        .await
+        .map_err(CommandError::port)
+}
+
+#[tauri::command]
+pub async fn delete_adr(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    adr_id: String,
+) -> Result<(), CommandError> {
+    DeleteAdrHandler::new(state.0.adrs())
+        .handle(DeleteAdrQuery { project_id, adr_id })
+        .await
+        .map_err(CommandError::port)
+}
+
+#[tauri::command]
 pub async fn list_rules(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
@@ -63,6 +113,39 @@ pub async fn create_rule(
         .await
         .map_err(CommandError::port)?;
     Ok(RuleDto::from(out.item))
+}
+
+#[tauri::command]
+pub async fn update_rule(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    rule_id: String,
+    input: UpdateRuleInputDto,
+) -> Result<(), CommandError> {
+    UpdateRuleHandler::new(state.0.rules(), state.0.clock())
+        .handle(UpdateRuleQuery {
+            project_id,
+            rule_id,
+            name: input.name,
+            description: input.description,
+            severity: input.severity,
+            scope: input.scope,
+            pattern: input.pattern,
+        })
+        .await
+        .map_err(CommandError::port)
+}
+
+#[tauri::command]
+pub async fn delete_rule(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    rule_id: String,
+) -> Result<(), CommandError> {
+    DeleteRuleHandler::new(state.0.rules())
+        .handle(DeleteRuleQuery { project_id, rule_id })
+        .await
+        .map_err(CommandError::port)
 }
 
 #[tauri::command]
@@ -96,52 +179,34 @@ pub async fn create_memory(
 }
 
 #[tauri::command]
-#[allow(clippy::too_many_arguments)]
-pub async fn update_adr(
+pub async fn update_memory(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
-    adr_id: String,
-    title: String,
-    context: String,
-    decision: String,
-    consequences: String,
-    status: Option<String>,
+    memory_id: String,
+    input: UpdateMemoryInputDto,
 ) -> Result<(), CommandError> {
-    UpdateAdrHandler::new(state.0.adrs(), state.0.clock())
-        .handle(UpdateAdrQuery {
+    UpdateMemoryHandler::new(state.0.memories(), state.0.clock())
+        .handle(UpdateMemoryQuery {
             project_id,
-            adr_id,
-            title,
-            context,
-            decision,
-            consequences,
-            status,
+            memory_id,
+            title: input.title,
+            content: input.content,
+            tags: input.tags,
+            source: input.source,
+            kind: input.kind,
         })
         .await
         .map_err(CommandError::port)
 }
 
 #[tauri::command]
-pub async fn delete_adr(
+pub async fn delete_memory(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
-    adr_id: String,
+    memory_id: String,
 ) -> Result<(), CommandError> {
-    DeleteAdrHandler::new(state.0.adrs())
-        .handle(DeleteAdrQuery { project_id, adr_id })
+    DeleteMemoryHandler::new(state.0.memories())
+        .handle(DeleteMemoryQuery { project_id, memory_id })
         .await
         .map_err(CommandError::port)
-}
-
-#[tauri::command]
-pub async fn get_adr(
-    state: tauri::State<'_, AppRuntime>,
-    project_id: String,
-    adr_id: String,
-) -> Result<AdrDto, CommandError> {
-    let out = GetAdrHandler::new(state.0.adrs())
-        .handle(GetAdrQuery { project_id, adr_id })
-        .await
-        .map_err(CommandError::port)?;
-    Ok(AdrDto::from(out.item))
 }
