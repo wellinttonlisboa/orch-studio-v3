@@ -3,10 +3,11 @@
 use super::output::AddMcpServerOutput;
 use super::query::AddMcpServerQuery;
 use crate::mcp::ports::McpServerRepository;
+use crate::mcp::use_cases::mcp_scope_input::validate_project_for_scope;
 use crate::mcp::use_cases::transport_from_input::transport_from_input;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use orch_domain::{McpServerConfig, McpServerId, McpServerScope};
+use orch_domain::{McpServerConfig, McpServerId};
 
 /// Persists a new MCP server.
 pub struct AddMcpServerHandler<'a> {
@@ -26,11 +27,7 @@ impl<'a> AddMcpServerHandler<'a> {
     /// Inserts a server when the id is unused in the scope.
     pub async fn handle(&self, query: AddMcpServerQuery) -> Result<AddMcpServerOutput, PortError> {
         let scope = query.scope.resolve()?;
-        if let McpServerScope::Project(ref id) = scope {
-            if self.projects.find_by_id(id).await?.is_none() {
-                return Err(PortError::Validation("project not found".into()));
-            }
-        }
+        validate_project_for_scope(self.projects, &scope).await?;
         let server_id =
             McpServerId::new(query.server_id).map_err(|e| PortError::Validation(e.to_string()))?;
         if self.repo.get(&scope, &server_id).await?.is_some() {

@@ -1,5 +1,6 @@
 //! Shared scope resolution for MCP commands.
 
+use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use orch_domain::{McpServerScope, ProjectId};
 
@@ -20,5 +21,19 @@ impl McpScopeInput {
                 Ok(McpServerScope::Project(id))
             }
         }
+    }
+}
+
+/// Ensures the project exists when the scope is project-scoped.
+pub async fn validate_project_for_scope(
+    projects: &dyn ProjectRepository,
+    scope: &McpServerScope,
+) -> Result<(), PortError> {
+    match scope {
+        McpServerScope::Global => Ok(()),
+        McpServerScope::Project(id) => match projects.find_by_id(id).await? {
+            None => Err(PortError::Validation("project not found".into())),
+            Some(_) => Ok(()),
+        },
     }
 }
