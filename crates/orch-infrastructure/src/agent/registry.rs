@@ -1,11 +1,14 @@
 //! Built-in agent registry.
 
+use std::sync::Arc;
+
 use orch_application::agent::ports::{AgentProvider, AgentRegistry};
 
 use super::adapters::{
     ClaudeCodeAdapter, CodexCliAdapter, CursorCliAdapter, GeminiCliAdapter, GenericAdapter,
     KiroAdapter, OpenCodeAdapter,
 };
+use super::detection_services::DetectionServices;
 
 /// Registry wiring all first-party CLI adapters.
 pub struct BuiltinAgentRegistry {
@@ -15,24 +18,18 @@ pub struct BuiltinAgentRegistry {
 impl BuiltinAgentRegistry {
     /// Constructs the default adapter set.
     #[must_use]
-    pub fn new() -> Self {
+    pub fn new(services: Arc<DetectionServices>) -> Self {
         Self {
             providers: vec![
-                Box::new(ClaudeCodeAdapter::default()),
-                Box::new(CodexCliAdapter::default()),
-                Box::new(CursorCliAdapter::default()),
-                Box::new(OpenCodeAdapter::default()),
-                Box::new(GeminiCliAdapter::default()),
-                Box::new(KiroAdapter::default()),
-                Box::new(GenericAdapter::default()),
+                Box::new(ClaudeCodeAdapter::new(Arc::clone(&services))),
+                Box::new(CodexCliAdapter::new(Arc::clone(&services))),
+                Box::new(CursorCliAdapter::new(Arc::clone(&services))),
+                Box::new(OpenCodeAdapter::new(Arc::clone(&services))),
+                Box::new(GeminiCliAdapter::new(Arc::clone(&services))),
+                Box::new(KiroAdapter::new(Arc::clone(&services))),
+                Box::new(GenericAdapter::new(services)),
             ],
         }
-    }
-}
-
-impl Default for BuiltinAgentRegistry {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

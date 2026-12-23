@@ -1,8 +1,11 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { DetectedAgent } from "@/domain/agent/detectedAgent";
+import type { InstalledAgentsSnapshot } from "@/domain/agent/installedAgentsSnapshot";
 
 /** Port for agent discovery. */
 export interface AgentGateway {
   readonly kind: TransportKind;
-  detectInstalledAgents(): Promise<DetectedAgent[]>;
+  detectInstalledAgents(): Promise<InstalledAgentsSnapshot>;
+  rescanInstalledAgents(): Promise<InstalledAgentsSnapshot>;
+  /** Desktop transport emits when background scans detect changes. */
+  subscribeAgentsChanged(onChange: () => void): () => void;
 }

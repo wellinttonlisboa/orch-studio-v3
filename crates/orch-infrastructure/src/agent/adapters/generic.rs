@@ -1,23 +1,29 @@
+use std::sync::Arc;
+
 use async_trait::async_trait;
 use orch_application::agent::ports::AgentProvider;
 use orch_application::shared::ports::PortError;
 use orch_domain::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
 
+use crate::agent::detection_services::DetectionServices;
 use crate::agent::detector::detect_binary;
 
 pub struct GenericAdapter {
     kind: AgentKind,
+    services: Arc<DetectionServices>,
 }
 
-impl Default for GenericAdapter {
-    fn default() -> Self {
+impl GenericAdapter {
+    #[must_use]
+    pub fn new(services: Arc<DetectionServices>) -> Self {
         Self {
             kind: AgentKind::new(
                 AgentKindSlug::new("generic").expect("slug"),
-                "Generic Fallback",
-                1000,
+                "Generic Agent",
+                100,
             )
             .expect("kind"),
+            services,
         }
     }
 }
@@ -33,13 +39,21 @@ impl AgentProvider for GenericAdapter {
     }
 
     async fn detect(&self) -> Result<DetectedAgent, PortError> {
-        let probe = detect_binary(&["orch-generic-agent"]).await?;
+        let probed_at = self.services.clock.now_rfc3339();
+        let probe = detect_binary(
+            &self.services,
+            self.kind.slug(),
+            &["orch-generic-agent"],
+            self.declared_capabilities(),
+            probed_at,
+        )
+        .await?;
         Ok(DetectedAgent::new(
             self.kind.clone(),
             probe.installed,
             probe.executable_path.map(|p| p.display().to_string()),
             probe.version_label,
-            self.declared_capabilities(),
+            probe.capability_profile,
         ))
     }
 }

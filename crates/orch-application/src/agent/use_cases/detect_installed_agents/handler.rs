@@ -1,34 +1,31 @@
 //! [`DetectInstalledAgentsHandler`].
 
-use orch_domain::DetectedAgent;
-
 use super::output::DetectInstalledAgentsOutput;
 use super::query::DetectInstalledAgentsQuery;
-use crate::agent::ports::AgentRegistry;
+use crate::agent::ports::InstalledAgentsStore;
 use crate::shared::ports::PortError;
 
-/// Runs detection across the registry.
+/// Returns the cached installed-agents snapshot (legacy alias).
 pub struct DetectInstalledAgentsHandler<'a> {
-    registry: &'a dyn AgentRegistry,
+    store: &'a dyn InstalledAgentsStore,
 }
 
 impl<'a> DetectInstalledAgentsHandler<'a> {
     /// Creates the handler.
     #[must_use]
-    pub const fn new(registry: &'a dyn AgentRegistry) -> Self {
-        Self { registry }
+    pub const fn new(store: &'a dyn InstalledAgentsStore) -> Self {
+        Self { store }
     }
 
-    /// Executes detection for each provider.
+    /// Loads the latest snapshot.
     pub async fn handle(
         &self,
         _query: DetectInstalledAgentsQuery,
     ) -> Result<DetectInstalledAgentsOutput, PortError> {
-        let mut agents: Vec<DetectedAgent> = Vec::with_capacity(self.registry.providers().len());
-        for provider in self.registry.providers() {
-            agents.push(provider.detect().await?);
-        }
-        agents.sort_by_key(|a| a.kind().ordinal());
-        Ok(DetectInstalledAgentsOutput { agents })
+        let snapshot = self.store.list_installed().await?;
+        Ok(DetectInstalledAgentsOutput {
+            detected_at: snapshot.detected_at().to_owned(),
+            agents: snapshot.agents().to_vec(),
+        })
     }
 }

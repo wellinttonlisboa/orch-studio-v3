@@ -4,7 +4,7 @@ use orch_domain::DetectedAgent;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::agent_capabilities_dto::AgentCapabilitiesDto;
+use super::agent_capability_profile_dto::AgentCapabilityProfileDto;
 
 /// Detected agent on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -19,8 +19,8 @@ pub struct DetectedAgentDto {
     pub version: Option<String>,
     /// Installed flag.
     pub installed: bool,
-    /// Capability flags.
-    pub capabilities: AgentCapabilitiesDto,
+    /// Capability profile.
+    pub capability_profile: AgentCapabilityProfileDto,
 }
 
 impl From<DetectedAgent> for DetectedAgentDto {
@@ -31,7 +31,7 @@ impl From<DetectedAgent> for DetectedAgentDto {
             executable_path: value.executable_path().map(str::to_owned),
             version: value.version_label().map(str::to_owned),
             installed: value.installed(),
-            capabilities: AgentCapabilitiesDto::from(value.capabilities()),
+            capability_profile: AgentCapabilityProfileDto::from(value.capability_profile().clone()),
         }
     }
 }

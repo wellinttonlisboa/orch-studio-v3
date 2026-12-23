@@ -1,8 +1,13 @@
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { DetectedAgentDto_Serialize } from "@/infrastructure/generated/bindings";
-import { apiUrl, getJson, resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
-import { mapDetectedAgent } from "@/infrastructure/transport/mappers/agentMapper";
+import type { InstalledAgentsSnapshotDto_Serialize } from "@/infrastructure/generated/bindings";
+import {
+  apiUrl,
+  getJson,
+  postJson,
+  resolveApiBaseUrl,
+} from "@/infrastructure/transport/http/client";
+import { mapInstalledAgentsSnapshot } from "@/infrastructure/transport/mappers/agentMapper";
 
 export function createHttpAgentGateway(
   kind: TransportKind,
@@ -11,10 +16,20 @@ export function createHttpAgentGateway(
   return {
     kind,
     async detectInstalledAgents() {
-      const agents = await getJson<DetectedAgentDto_Serialize[]>(
+      const snapshot = await getJson<InstalledAgentsSnapshotDto_Serialize>(
         apiUrl("/api/agents/detected", baseUrl),
       );
-      return agents.map(mapDetectedAgent);
+      return mapInstalledAgentsSnapshot(snapshot);
+    },
+    async rescanInstalledAgents() {
+      const snapshot = await postJson<InstalledAgentsSnapshotDto_Serialize>(
+        apiUrl("/api/agents/rescan", baseUrl),
+        {},
+      );
+      return mapInstalledAgentsSnapshot(snapshot);
+    },
+    subscribeAgentsChanged(_onChange) {
+      return () => {};
     },
   };
 }

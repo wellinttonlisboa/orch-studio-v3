@@ -64,7 +64,6 @@ tokio = { version = "1.48.0", features = ["rt-multi-thread", "macros", "signal",
 axum = { version = "0.8.9", features = ["json", "macros"] }
 tower-http = { version = "0.6.8", features = ["cors", "trace"] }
 clap = { version = "4.5.53", features = ["derive", "env"] }
-which = "8.0.0"
 async-trait = "0.1.89"
 specta = { version = "2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "0.0.16"
@@ -78,4 +77,5 @@ utoipa = { version = "5.4.0", features = ["chrono"] }
 rusqlite = { version = "0.37.0", features = ["bundled"] }
 globset = "0.4.18"
 sha2 = "0.10.9"
+futures = "0.3.31"
 reqwest = { version = "0.12.24", default-features = false, features = ["json", "rustls-tls"] }

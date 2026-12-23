@@ -32,7 +32,7 @@ export function TerminalPanel() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [agentSlug, setAgentSlug] = useState<string>("");
 
-  const installedAgents = (agentsQuery.data ?? []).filter((agent) => agent.installed);
+  const installedAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.installed);
 
   useEffect(() => {
     sessionIdRef.current = sessionId;

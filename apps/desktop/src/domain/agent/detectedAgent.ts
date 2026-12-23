@@ -1,4 +1,4 @@
-import type { AgentCapabilities } from "@/domain/agent/capabilities";
+import type { AgentCapabilityProfile } from "@/domain/agent/capabilityProfile";
 
 /** A detected agent CLI installation. */
 export interface DetectedAgent {
@@ -12,6 +12,6 @@ export interface DetectedAgent {
   version: string | null;
   /** Whether the binary was found. */
   installed: boolean;
-  /** Declared capabilities for this adapter. */
-  capabilities: AgentCapabilities;
+  /** Probed or fallback capability profile. */
+  capabilityProfile: AgentCapabilityProfile;
 }

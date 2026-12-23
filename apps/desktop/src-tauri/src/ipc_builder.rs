@@ -1,5 +1,6 @@
 //! Shared Tauri Specta IPC registry for the desktop shell and bindings export.
 
+use orch_contracts::agent::AgentsChangedEvent;
 use orch_contracts::terminal::TerminalOutputEventDto;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
@@ -11,6 +12,7 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
         .commands(collect_commands![
             commands::health::get_system_health,
             commands::agents::detect_installed_agents,
+            commands::agents::rescan_installed_agents,
             commands::projects::list_projects,
             commands::projects::register_project,
             commands::projects::remove_project,
@@ -69,5 +71,5 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::terminal::resize_terminal,
             commands::terminal::stop_terminal_session,
         ])
-        .events(collect_events![TerminalOutputEventDto])
+        .events(collect_events![TerminalOutputEventDto, AgentsChangedEvent])
 }
