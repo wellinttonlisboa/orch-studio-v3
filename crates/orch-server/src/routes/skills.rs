@@ -39,7 +39,7 @@ async fn get_skill(
     State(state): State<AppState>,
     Path((id, slug)): Path<(String, String)>,
 ) -> Result<Json<SkillDto>, ApiError> {
-    let handler = GetSkillHandler::new(state.runtime.skills());
+    let handler = GetSkillHandler::new(state.runtime.projects(), state.runtime.skills());
     let out = handler.handle(GetSkillQuery { project_id: id, slug }).await?;
     Ok(Json(SkillDto::from(out.item)))
 }

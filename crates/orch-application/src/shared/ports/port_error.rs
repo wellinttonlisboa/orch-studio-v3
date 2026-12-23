@@ -21,6 +21,10 @@ pub enum PortError {
     #[error("validation: {0}")]
     Validation(String),
 
+    /// Missing project, skill, or other resource.
+    #[error("not found: {0}")]
+    NotFound(String),
+
     /// Git adapter failure.
     #[error("git: {0}")]
     Git(String),

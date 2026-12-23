@@ -9,4 +9,10 @@ pub enum QualityError {
     /// Invalid gate verdict token.
     #[error("invalid gate verdict: {0}")]
     InvalidGateVerdict(String),
+    /// Agent kind slug is missing or invalid.
+    #[error("invalid agent kind slug: {0}")]
+    InvalidAgentKindSlug(String),
+    /// Cost must be finite and non-negative.
+    #[error("invalid cost_usd: {0}")]
+    InvalidCostUsd(String),
 }

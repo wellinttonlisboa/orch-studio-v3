@@ -9,6 +9,7 @@ use super::query::RecordSessionMetricQuery;
 use crate::project::ports::ProjectRepository;
 use crate::quality::ports::SessionMetricRepository;
 use crate::shared::ports::{Clock, PortError};
+use crate::shared::unique_entity_id::session_metric_id;
 
 /// Appends a session economics metric.
 pub struct RecordSessionMetricHandler<'a> {
@@ -35,7 +36,7 @@ impl<'a> RecordSessionMetricHandler<'a> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::NotFound("project not found".into()));
         }
         let card_id = match query.card_id {
             None => None,
@@ -45,10 +46,10 @@ impl<'a> RecordSessionMetricHandler<'a> {
         let gate_verdict = MetricGateVerdict::from_str_token(&query.gate_verdict)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let millis = self.clock.unix_millis();
-        let id = SessionMetricId::new(format!("m-{millis}-{rand}", rand = millis % 10_000))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
         let recorded_at_unix_ms = i64::try_from(millis)
             .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let id = SessionMetricId::new(session_metric_id(recorded_at_unix_ms))
+            .map_err(|e| PortError::Validation(e.to_string()))?;
         let draft = SessionMetricDraft {
             id,
             card_id,

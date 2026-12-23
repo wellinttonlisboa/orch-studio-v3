@@ -29,7 +29,7 @@ impl<'a> SaveSkillHandler<'a> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::NotFound("project not found".into()));
         }
         let slug = SkillSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
         let now = i64::try_from(self.clock.unix_millis())

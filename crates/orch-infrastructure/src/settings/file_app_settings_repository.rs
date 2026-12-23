@@ -11,7 +11,7 @@ use orch_domain::{
 
 use super::settings_file_schema::StoredAppSettings;
 use crate::project::persistence::ensure_config_dir;
-use crate::shared::safe_project_path::atomic_write;
+use crate::shared::safe_project_path::{atomic_write, path_is_symlink};
 
 const SETTINGS_FILE: &str = "settings.json";
 
@@ -93,6 +93,12 @@ impl AppSettingsRepository for FileAppSettingsRepository {
         if !path.exists() {
             return Ok(AppSettings::default_values());
         }
+        if path_is_symlink(&path) {
+            return Err(PortError::Validation(format!(
+                "refusing symlink settings file: {}",
+                path.display()
+            )));
+        }
         let bytes = tokio::fs::read(&path)
             .await
             .map_err(|e| PortError::Repository(format!("read {}: {e}", path.display())))?;
@@ -104,9 +110,61 @@ impl AppSettingsRepository for FileAppSettingsRepository {
     async fn save(&self, settings: &AppSettings) -> Result<(), PortError> {
         ensure_config_dir(&self.config_dir).await?;
         let path = self.settings_path();
+        if path.exists() && path_is_symlink(&path) {
+            return Err(PortError::Validation(format!(
+                "refusing symlink settings file: {}",
+                path.display()
+            )));
+        }
         let raw = Self::to_stored(settings);
         let bytes = serde_json::to_vec_pretty(&raw)
             .map_err(|e| PortError::Repository(format!("encode settings: {e}")))?;
         atomic_write(Path::new(&path), &bytes).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::AppSettings;
+    #[cfg(unix)]
+    use std::os::unix::fs::symlink;
+
+    use super::*;
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn load_rejects_symlinked_settings_file() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        tokio::fs::create_dir_all(&config).await.expect("cfg");
+        let target = dir.path().join("real-settings.json");
+        let sample = serde_json::json!({
+            "theme": "system",
+            "language": "en",
+            "developer_name": null,
+            "developer_email": null,
+            "developer_handle": null,
+            "global_agent_kind": null,
+            "stage_agent_kinds": {}
+        });
+        tokio::fs::write(&target, serde_json::to_vec(&sample).expect("json")).await.expect("write");
+        symlink(&target, config.join(SETTINGS_FILE)).expect("symlink");
+        let repo = FileAppSettingsRepository::new(config);
+        let err = repo.load().await.expect_err("symlink");
+        assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn save_rejects_symlinked_settings_file() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        tokio::fs::create_dir_all(&config).await.expect("cfg");
+        let target = dir.path().join("real-settings.json");
+        tokio::fs::write(&target, b"{}").await.expect("write");
+        symlink(&target, config.join(SETTINGS_FILE)).expect("symlink");
+        let repo = FileAppSettingsRepository::new(config);
+        let err = repo.save(&AppSettings::default_values()).await.expect_err("symlink");
+        assert!(matches!(err, PortError::Validation(_)));
     }
 }

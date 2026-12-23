@@ -26,10 +26,10 @@ impl SessionMetricRecord {
     /// Creates a validated metric row from a draft bundle.
     pub fn from_draft(draft: SessionMetricDraft) -> Result<Self, QualityError> {
         if draft.agent_kind_slug.trim().is_empty() {
-            return Err(QualityError::InvalidMetricId("empty agent kind".into()));
+            return Err(QualityError::InvalidAgentKindSlug("empty agent kind".into()));
         }
         if !draft.cost_usd.is_finite() || draft.cost_usd < 0.0 {
-            return Err(QualityError::InvalidMetricId(format!("invalid cost: {}", draft.cost_usd)));
+            return Err(QualityError::InvalidCostUsd(draft.cost_usd.to_string()));
         }
         Ok(Self {
             id: draft.id,
@@ -109,5 +109,41 @@ impl SessionMetricRecord {
     /// Returns `total_tokens`.
     pub fn total_tokens(&self) -> u64 {
         self.input_tokens.saturating_add(self.output_tokens).saturating_add(self.cache_read_tokens)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::super::error::QualityError;
+    use super::super::metric_gate_verdict::MetricGateVerdict;
+    use super::super::session_metric_draft::SessionMetricDraft;
+    use super::super::session_metric_id::SessionMetricId;
+    use super::*;
+
+    fn minimal_draft(agent_kind: &str, cost: f64) -> SessionMetricDraft {
+        SessionMetricDraft {
+            id: SessionMetricId::new("m-1-0").expect("id"),
+            card_id: None,
+            agent_kind_slug: agent_kind.to_owned(),
+            input_tokens: 0,
+            output_tokens: 0,
+            cache_read_tokens: 0,
+            cost_usd: cost,
+            gate_verdict: MetricGateVerdict::Pass,
+            duration_ms: 0,
+            recorded_at_unix_ms: 0,
+        }
+    }
+
+    #[test]
+    fn rejects_empty_agent_kind_slug() {
+        let err = SessionMetricRecord::from_draft(minimal_draft("  ", 0.0)).unwrap_err();
+        assert!(matches!(err, QualityError::InvalidAgentKindSlug(_)));
+    }
+
+    #[test]
+    fn rejects_invalid_cost() {
+        let err = SessionMetricRecord::from_draft(minimal_draft("cursor", -1.0)).unwrap_err();
+        assert!(matches!(err, QualityError::InvalidCostUsd(_)));
     }
 }

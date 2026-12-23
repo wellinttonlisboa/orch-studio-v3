@@ -52,6 +52,11 @@ export function SettingsFeature() {
   }, [appQuery.data]);
 
   useEffect(() => {
+    void activeProjectId;
+    setProjectDraft(null);
+  }, [activeProjectId]);
+
+  useEffect(() => {
     if (projectDefaultsQuery.data) setProjectDraft(projectDefaultsQuery.data);
   }, [projectDefaultsQuery.data]);
 
@@ -197,6 +202,11 @@ export function SettingsFeature() {
       >
         {t("settings.save")}
       </Button>
+      {saveApp.isError && saveApp.error instanceof Error ? (
+        <p className="text-sm text-destructive" role="alert">
+          {saveApp.error.message}
+        </p>
+      ) : null}
 
       {activeProjectId && projectDraft ? (
         <>
@@ -223,6 +233,11 @@ export function SettingsFeature() {
           >
             {t("settings.agents.project.save")}
           </Button>
+          {saveProject.isError && saveProject.error instanceof Error ? (
+            <p className="text-sm text-destructive" role="alert">
+              {saveProject.error.message}
+            </p>
+          ) : null}
         </>
       ) : (
         <p className="text-sm text-text-secondary">{t("settings.agents.project.empty")}</p>

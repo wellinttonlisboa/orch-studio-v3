@@ -35,13 +35,7 @@ export function createHttpSkillsGateway(
     },
     async saveSkill(projectId, skill) {
       const path = base(projectId, baseUrl);
-      await putJson(path, { ...toSkillDto(skill) });
-      const dto = await getJson<SkillDto>(
-        apiUrl(
-          `/api/projects/${encodeURIComponent(projectId)}/skills/${encodeURIComponent(skill.slug)}`,
-          baseUrl,
-        ),
-      );
+      const dto = await putJson<SkillDto>(path, { ...toSkillDto(skill) });
       return mapSkill(dto);
     },
     async deleteSkill(projectId, slug) {

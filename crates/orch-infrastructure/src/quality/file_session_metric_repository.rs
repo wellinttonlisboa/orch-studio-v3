@@ -92,9 +92,12 @@ impl FileSessionMetricRepository {
             if line.trim().is_empty() {
                 continue;
             }
-            let row: StoredSessionMetric = serde_json::from_str(line)
-                .map_err(|e| PortError::Repository(format!("parse metrics line: {e}")))?;
-            out.push(Self::from_row(row)?);
+            let Ok(row) = serde_json::from_str::<StoredSessionMetric>(line) else {
+                continue;
+            };
+            if let Ok(record) = Self::from_row(row) {
+                out.push(record);
+            }
         }
         Ok(out)
     }
@@ -124,5 +127,85 @@ impl SessionMetricRepository for FileSessionMetricRepository {
     async fn list(&self, project_id: &ProjectId) -> Result<Vec<SessionMetricRecord>, PortError> {
         let path = self.resolve_metrics_path(project_id).await?;
         self.read_all(&path).await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::{
+        DisplayName, MetricGateVerdict, Project, ProjectId, ProjectPath, SessionMetricDraft,
+        SessionMetricId, SessionMetricRecord,
+    };
+
+    use super::*;
+    use crate::project::persistence::FileProjectRepository;
+
+    async fn demo_project(dir: &tempfile::TempDir) -> (Arc<FileProjectRepository>, Project) {
+        let config = dir.path().join("cfg");
+        let ws = dir.path().join("ws");
+        tokio::fs::create_dir_all(&ws).await.expect("ws");
+        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let project = Project::new(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(ws.to_string_lossy()).expect("path"),
+        )
+        .expect("project");
+        projects.save(&project).await.expect("save");
+        (projects, project)
+    }
+
+    fn valid_row_json(id: &str) -> String {
+        format!(
+            r#"{{"id":"{id}","card_id":null,"agent_kind_slug":"cursor","input_tokens":1,"output_tokens":2,"cache_read_tokens":0,"cost_usd":0.01,"gate_verdict":"pass","duration_ms":5,"recorded_at_unix_ms":1}}"#
+        )
+    }
+
+    fn sample_record(id: &str) -> SessionMetricRecord {
+        let draft = SessionMetricDraft {
+            id: SessionMetricId::new(id).expect("id"),
+            card_id: None,
+            agent_kind_slug: "cursor".into(),
+            input_tokens: 1,
+            output_tokens: 2,
+            cache_read_tokens: 0,
+            cost_usd: 0.01,
+            gate_verdict: MetricGateVerdict::Pass,
+            duration_ms: 5,
+            recorded_at_unix_ms: 1,
+        };
+        SessionMetricRecord::from_draft(draft).expect("record")
+    }
+
+    #[tokio::test]
+    async fn read_all_skips_corrupt_jsonl_lines() {
+        let dir = tempfile::tempdir().expect("temp");
+        let (projects, project) = demo_project(&dir).await;
+        let repo = FileSessionMetricRepository::new(projects);
+        let path = repo.resolve_metrics_path(project.id()).await.expect("path");
+        tokio::fs::create_dir_all(path.parent().expect("parent")).await.expect("mkdir");
+        let contents =
+            format!("{}\n{{not json}}\n{}\n", valid_row_json("m-1"), valid_row_json("m-2"));
+        tokio::fs::write(&path, contents).await.expect("write");
+        let list = repo.list(project.id()).await.expect("list");
+        assert_eq!(list.len(), 2);
+        assert_eq!(list[0].id().as_str(), "m-1");
+        assert_eq!(list[1].id().as_str(), "m-2");
+    }
+
+    #[tokio::test]
+    async fn append_succeeds_when_store_has_corrupt_line() {
+        let dir = tempfile::tempdir().expect("temp");
+        let (projects, project) = demo_project(&dir).await;
+        let repo = FileSessionMetricRepository::new(projects);
+        let path = repo.resolve_metrics_path(project.id()).await.expect("path");
+        tokio::fs::create_dir_all(path.parent().expect("parent")).await.expect("mkdir");
+        tokio::fs::write(&path, format!("{}\nBROKEN\n", valid_row_json("m-1")))
+            .await
+            .expect("write");
+        repo.append(project.id(), &sample_record("m-2")).await.expect("append");
+        let list = repo.list(project.id()).await.expect("list");
+        assert_eq!(list.len(), 2);
+        assert!(list.iter().any(|r| r.id().as_str() == "m-2"));
     }
 }

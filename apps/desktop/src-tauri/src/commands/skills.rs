@@ -26,7 +26,7 @@ pub async fn get_skill(
     project_id: String,
     slug: String,
 ) -> Result<SkillDto, CommandError> {
-    let handler = GetSkillHandler::new(state.0.skills());
+    let handler = GetSkillHandler::new(state.0.projects(), state.0.skills());
     let out =
         handler.handle(GetSkillQuery { project_id, slug }).await.map_err(CommandError::port)?;
     Ok(SkillDto::from(out.item))

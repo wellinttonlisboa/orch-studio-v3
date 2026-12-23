@@ -24,7 +24,7 @@ impl<'a> ListSkillsHandler<'a> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::NotFound("project not found".into()));
         }
         let mut items = self.repo.list(&project_id).await?;
         items.sort_by(|a, b| a.slug().as_str().cmp(b.slug().as_str()));

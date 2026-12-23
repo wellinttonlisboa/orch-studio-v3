@@ -14,6 +14,11 @@ pub struct SkillFrontmatter {
     pub tags: Vec<String>,
 }
 
+const SKILLS_RELATIVE_ROOT: &str = ".orch-v3/skills";
+
+/// Relative skills root inside a project (for safe path resolution).
+pub const SKILLS_RELATIVE_DIR: &str = SKILLS_RELATIVE_ROOT;
+
 /// Splits YAML frontmatter and markdown body.
 pub fn parse_skill_markdown(
     slug: &SkillSlug,
@@ -28,28 +33,28 @@ pub fn parse_skill_markdown(
 
 /// Serializes a skill to SKILL.md contents.
 pub fn render_skill_markdown(skill: &Skill) -> String {
-    let tags = if skill.tags().is_empty() {
-        "[]".to_owned()
-    } else {
-        format!(
-            "[{}]",
-            skill.tags().iter().map(|tag| format!("\"{tag}\"")).collect::<Vec<_>>().join(", ")
-        )
-    };
+    let tags_json = serde_json::to_string(skill.tags()).expect("tags encode as json");
     format!(
-        "---\nname: {}\ndescription: {}\ntags: {tags}\n---\n\n{}",
-        escape_yaml_scalar(skill.name()),
-        escape_yaml_scalar(skill.description()),
+        "---\nname: {}\ndescription: {}\ntags: {tags_json}\n---\n\n{}",
+        json_yaml_scalar(skill.name()),
+        json_yaml_scalar(skill.description()),
         skill.body_markdown()
     )
 }
 
-fn escape_yaml_scalar(value: &str) -> String {
-    if value.contains(':') || value.contains('\n') {
-        format!("\"{}\"", value.replace('"', "\\\""))
-    } else {
-        value.to_owned()
-    }
+/// JSON-encoded scalar valid as a YAML 1.2 double-quoted flow scalar.
+fn json_yaml_scalar(value: &str) -> String {
+    serde_json::to_string(value).expect("string encodes as json")
+}
+
+fn decode_json_yaml_scalar(raw: &str) -> Result<String, PortError> {
+    serde_json::from_str(raw.trim())
+        .map_err(|e| PortError::Repository(format!("frontmatter scalar: {e}")))
+}
+
+fn decode_json_yaml_tags(raw: &str) -> Result<Vec<String>, PortError> {
+    serde_json::from_str(raw.trim())
+        .map_err(|e| PortError::Repository(format!("frontmatter tags: {e}")))
 }
 
 fn split_frontmatter(text: &str) -> Result<(String, String), PortError> {
@@ -72,11 +77,11 @@ fn parse_frontmatter(raw: &str) -> Result<SkillFrontmatter, PortError> {
     for line in raw.lines() {
         let line = line.trim();
         if let Some(value) = line.strip_prefix("name:") {
-            name = Some(value.trim().trim_matches('"').to_owned());
+            name = Some(decode_json_yaml_scalar(value)?);
         } else if let Some(value) = line.strip_prefix("description:") {
-            description = Some(value.trim().trim_matches('"').to_owned());
+            description = Some(decode_json_yaml_scalar(value)?);
         } else if let Some(value) = line.strip_prefix("tags:") {
-            tags = parse_tags_line(value.trim());
+            tags = decode_json_yaml_tags(value)?;
         }
     }
     let name =
@@ -85,15 +90,51 @@ fn parse_frontmatter(raw: &str) -> Result<SkillFrontmatter, PortError> {
     Ok(SkillFrontmatter { name, description, tags })
 }
 
-fn parse_tags_line(raw: &str) -> Vec<String> {
-    let inner = raw.trim();
-    if !inner.starts_with('[') {
-        return Vec::new();
+#[cfg(test)]
+mod tests {
+    use orch_domain::SkillSlug;
+
+    use super::*;
+
+    fn sample_skill() -> Skill {
+        let slug = SkillSlug::new("demo-skill").expect("slug");
+        Skill::new(
+            slug,
+            String::from("Name \"quoted\""),
+            String::from("Line one\nLine two: with colon \\ backslash"),
+            String::from("Body **markdown**"),
+            vec![String::from("tag,comma"), String::from("quote\"inside"), String::from("plain")],
+            42,
+        )
+        .expect("skill")
     }
-    let inner = inner.trim_start_matches('[').trim_end_matches(']');
-    inner
-        .split(',')
-        .map(|part| part.trim().trim_matches('"').to_owned())
-        .filter(|part| !part.is_empty())
-        .collect()
+
+    #[test]
+    fn round_trip_preserves_special_characters() {
+        let skill = sample_skill();
+        let markdown = render_skill_markdown(&skill);
+        let parsed = parse_skill_markdown(skill.slug(), &markdown, 99).expect("parse");
+        assert_eq!(parsed.name(), skill.name());
+        assert_eq!(parsed.description(), skill.description());
+        assert_eq!(parsed.body_markdown(), skill.body_markdown());
+        assert_eq!(parsed.tags(), skill.tags());
+    }
+
+    #[test]
+    fn round_trip_empty_tags_and_multiline_description() {
+        let slug = SkillSlug::new("empty-tags").expect("slug");
+        let skill = Skill::new(
+            slug.clone(),
+            String::from("T"),
+            String::from("multi\nline"),
+            String::new(),
+            vec![],
+            0,
+        )
+        .expect("skill");
+        let markdown = render_skill_markdown(&skill);
+        let parsed = parse_skill_markdown(&slug, &markdown, 0).expect("parse");
+        assert_eq!(parsed.tags().len(), 0);
+        assert_eq!(parsed.description(), "multi\nline");
+    }
 }

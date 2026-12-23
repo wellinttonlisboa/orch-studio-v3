@@ -6,6 +6,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { Skill } from "@/domain/skills/skill";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
@@ -69,6 +70,16 @@ export function SkillsFeature() {
     setEditor(skill);
   };
 
+  const tagsFieldValue = editor.tags.join(", ");
+
+  const setTagsFromField = (raw: string) => {
+    const tags = raw
+      .split(",")
+      .map((tag) => tag.trim())
+      .filter((tag) => tag.length > 0);
+    setEditor({ ...editor, tags });
+  };
+
   return (
     <section className="mx-auto max-w-6xl space-y-6">
       <PanelHeader title={t("skills.section.title")} description={t("skills.section.subtitle")} />
@@ -128,6 +139,16 @@ export function SkillsFeature() {
               placeholder={t("skills.editor.description.placeholder")}
               aria-label={t("skills.editor.description.label")}
             />
+            <div className="space-y-2">
+              <Label htmlFor="skill-tags">{t("skills.editor.tags.label")}</Label>
+              <Input
+                id="skill-tags"
+                value={tagsFieldValue}
+                onChange={(e) => setTagsFromField(e.target.value)}
+                placeholder={t("skills.editor.tags.placeholder")}
+                aria-label={t("skills.editor.tags.label")}
+              />
+            </div>
             <Textarea
               value={editor.bodyMarkdown}
               onChange={(e) => setEditor({ ...editor, bodyMarkdown: e.target.value })}
@@ -154,6 +175,16 @@ export function SkillsFeature() {
                 </Button>
               ) : null}
             </div>
+            {saveMutation.isError && saveMutation.error instanceof Error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {saveMutation.error.message}
+              </p>
+            ) : null}
+            {deleteMutation.isError && deleteMutation.error instanceof Error ? (
+              <p className="text-sm text-destructive" role="alert">
+                {deleteMutation.error.message}
+              </p>
+            ) : null}
             {editor.bodyMarkdown ? (
               <article className="prose prose-sm dark:prose-invert max-w-none rounded-md border border-border-hairline p-3">
                 <pre className="whitespace-pre-wrap text-xs">{editor.bodyMarkdown}</pre>

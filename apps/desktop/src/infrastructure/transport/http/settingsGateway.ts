@@ -25,8 +25,10 @@ export function createHttpSettingsGateway(
       return mapAppSettings(dto);
     },
     async updateAppSettings(settings) {
-      await putJson(apiUrl("/api/settings", baseUrl), toAppSettingsDto(settings));
-      const dto = await getJson<AppSettingsDto>(apiUrl("/api/settings", baseUrl));
+      const dto = await putJson<AppSettingsDto>(
+        apiUrl("/api/settings", baseUrl),
+        toAppSettingsDto(settings),
+      );
       return mapAppSettings(dto);
     },
     async getProjectAgentDefaults(projectId) {
@@ -40,8 +42,7 @@ export function createHttpSettingsGateway(
         `/api/projects/${encodeURIComponent(projectId)}/settings/agents`,
         baseUrl,
       );
-      await putJson(path, toProjectAgentDefaultsDto(defaults));
-      const dto = await getJson<ProjectAgentDefaultsDto>(path);
+      const dto = await putJson<ProjectAgentDefaultsDto>(path, toProjectAgentDefaultsDto(defaults));
       return mapProjectAgentDefaults(dto);
     },
   };

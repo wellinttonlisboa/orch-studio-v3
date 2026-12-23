@@ -50,7 +50,7 @@ pub async fn run_list(rt: &OrchRuntime, project: String, json: bool) {
 }
 
 pub async fn run_show(rt: &OrchRuntime, project: String, slug: String, json: bool) {
-    let handler = GetSkillHandler::new(rt.skills());
+    let handler = GetSkillHandler::new(rt.projects(), rt.skills());
     match handler.handle(GetSkillQuery { project_id: project, slug }).await {
         Ok(out) => {
             let dto = SkillDto::from(out.item);

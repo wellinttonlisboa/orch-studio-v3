@@ -15,6 +15,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 ### Fixed
 
 - Board flow invalidation now refetches all `["flow", …]` queries after approvals, questions, and worktree mutations (sidebar **Needs you** counts update without refocus).
+- Pre-merge hardening: monotonic session metric ids, lossless skill frontmatter encoding, safe skills directory listing, resilient metrics JSONL reads, symlink guard on global settings, `404` for missing skills/projects, desktop settings hydration on startup, and surfaced settings/skills save errors.
 
 ## [3.0.0-alpha.0] — Wave 6
 
