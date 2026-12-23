@@ -1,12 +1,12 @@
-mod archive_sprint;
-mod compute_sprint_report;
-mod create_sprint;
-mod delete_sprint;
-mod get_sprint;
-mod link_sprint_card;
-mod list_sprints;
-mod unlink_sprint_card;
-mod update_sprint;
+pub mod archive_sprint;
+pub mod compute_sprint_report;
+pub mod create_sprint;
+pub mod delete_sprint;
+pub mod get_sprint;
+pub mod link_sprint_card;
+pub mod list_sprints;
+pub mod unlink_sprint_card;
+pub mod update_sprint;
 
 pub use archive_sprint::{ArchiveSprintHandler, ArchiveSprintQuery};
 pub use compute_sprint_report::{
