@@ -5,6 +5,7 @@ import { useGateways } from "@/app/composition";
 import { useMcpServers } from "@/application/useCases/mcp/useMcpServers";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { McpProbeResult, McpServer } from "@/domain/mcp/mcp";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
@@ -31,8 +32,29 @@ export function McpConnectedTab() {
     onSuccess: (result: McpProbeResult) => setProbe(result),
   });
 
+  const deleteError =
+    deleteMutation.isError && deleteMutation.error instanceof Error
+      ? deleteMutation.error.message
+      : null;
+  const probeMutationError =
+    probeMutation.isError && probeMutation.error instanceof Error
+      ? probeMutation.error.message
+      : null;
+
   return (
     <div className="space-y-4">
+      {deleteError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("mcp.mutation.deleteError")}</AlertTitle>
+          <AlertDescription>{deleteError}</AlertDescription>
+        </Alert>
+      ) : null}
+      {probeMutationError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("mcp.mutation.probeError")}</AlertTitle>
+          <AlertDescription>{probeMutationError}</AlertDescription>
+        </Alert>
+      ) : null}
       <div className="flex justify-end">
         <Button
           animatedIcon="plus"

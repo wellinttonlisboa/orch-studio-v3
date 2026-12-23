@@ -5,6 +5,7 @@ import { useReindexRag } from "@/application/useCases/rag/useReindexRag";
 import { useSearchRag } from "@/application/useCases/rag/useSearchRag";
 import { useUpdateRagConfig } from "@/application/useCases/rag/useUpdateRagConfig";
 import type { RagSearchHit } from "@/domain/rag/rag";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { RagConfigPanel } from "@/presentation/features/knowledge/RagConfigPanel";
 import { RagSearchPanel } from "@/presentation/features/knowledge/RagSearchPanel";
@@ -17,11 +18,34 @@ export function RagTab({ projectId }: { projectId: string }) {
   const reindex = useReindexRag(projectId);
   const search = useSearchRag(projectId);
   const [hits, setHits] = useState<RagSearchHit[]>([]);
+  const [searchError, setSearchError] = useState<string | null>(null);
 
   const status = statusQuery.data;
+  const reindexError =
+    reindex.isError && reindex.error instanceof Error ? reindex.error.message : null;
+  const configError =
+    updateConfig.isError && updateConfig.error instanceof Error ? updateConfig.error.message : null;
 
   return (
     <div className="space-y-4">
+      {reindexError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("rag.mutation.reindexError")}</AlertTitle>
+          <AlertDescription>{reindexError}</AlertDescription>
+        </Alert>
+      ) : null}
+      {configError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("rag.mutation.configError")}</AlertTitle>
+          <AlertDescription>{configError}</AlertDescription>
+        </Alert>
+      ) : null}
+      {searchError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("rag.mutation.searchError")}</AlertTitle>
+          <AlertDescription>{searchError}</AlertDescription>
+        </Alert>
+      ) : null}
       {statusQuery.isLoading ? (
         <p className="text-sm text-text-secondary">{t("state.loading")}</p>
       ) : null}
@@ -56,8 +80,13 @@ export function RagTab({ projectId }: { projectId: string }) {
             searching={search.isPending}
             hits={hits}
             onSearch={async (query) => {
-              const result = await search.mutateAsync({ query, limit: 10 });
-              setHits(result);
+              setSearchError(null);
+              try {
+                const result = await search.mutateAsync({ query, limit: 10 });
+                setHits(result);
+              } catch (err) {
+                setSearchError(err instanceof Error ? err.message : t("state.error"));
+              }
             }}
           />
         </div>

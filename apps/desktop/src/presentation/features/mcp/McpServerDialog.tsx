@@ -3,6 +3,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
 import type { McpServer, McpServerInput, McpTransport } from "@/domain/mcp/mcp";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import {
@@ -92,6 +93,9 @@ export function McpServerDialog({ open, server, projectId, onClose }: Props) {
     void saveMutation.mutateAsync();
   };
 
+  const saveError =
+    saveMutation.isError && saveMutation.error instanceof Error ? saveMutation.error.message : null;
+
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
       <DialogContent>
@@ -101,6 +105,12 @@ export function McpServerDialog({ open, server, projectId, onClose }: Props) {
               {server ? t("mcp.dialog.editTitle") : t("mcp.dialog.addTitle")}
             </DialogTitle>
           </DialogHeader>
+          {saveError ? (
+            <Alert variant="destructive">
+              <AlertTitle>{t("mcp.mutation.saveError")}</AlertTitle>
+              <AlertDescription>{saveError}</AlertDescription>
+            </Alert>
+          ) : null}
           <div className="space-y-3 py-2">
             <div className="space-y-2">
               <Label htmlFor="mcp-scope">{t("mcp.dialog.scope")}</Label>

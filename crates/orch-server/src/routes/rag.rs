@@ -42,6 +42,7 @@ async fn create_standalone(
     let handler = CreateStandaloneRagProjectHandler::new(
         state.runtime.projects(),
         state.runtime.workspace(),
+        state.runtime.standalone_rag_workspace(),
         state.runtime.project_initializer(),
         state.runtime.rag(),
     );

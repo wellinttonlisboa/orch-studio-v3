@@ -5,6 +5,7 @@ import {
 } from "@/application/useCases/mcp/useMcpRagExposure";
 import { useRagStatus } from "@/application/useCases/rag/useRagStatus";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { Label } from "@/presentation/components/ui/label";
@@ -39,9 +40,17 @@ export function McpExposeRagTab() {
 
   const ragEnabled = ragStatus.data?.config.enabled ?? false;
   const exposure = exposureQuery.data;
+  const exposeError =
+    setExposure.isError && setExposure.error instanceof Error ? setExposure.error.message : null;
 
   return (
     <div className="space-y-4">
+      {exposeError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("mcp.mutation.exposeError")}</AlertTitle>
+          <AlertDescription>{exposeError}</AlertDescription>
+        </Alert>
+      ) : null}
       {!ragEnabled ? (
         <p className="text-sm text-text-secondary" role="status">
           {t("mcp.expose.ragDisabledHint")}

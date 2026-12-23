@@ -1,6 +1,6 @@
 //! SQLite FTS5 [`RagIndexPort`] adapter.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -233,7 +233,10 @@ fn reindex_blocking(root: &Path, config: &orch_domain::RagConfig) -> Result<(), 
             old_manifest.entries.into_iter().map(|e| (e.path, e.sha256)).collect();
 
         let files = collect_files(root, config)?;
-        let unchanged = files.iter().all(|(rel, _)| {
+        let current_paths: HashSet<String> = files.iter().map(|(p, _)| p.clone()).collect();
+        let manifest_paths: HashSet<String> = old_hashes.keys().cloned().collect();
+        let paths_match_manifest = current_paths == manifest_paths;
+        let unchanged_hashes = files.iter().all(|(rel, _)| {
             let abs = root.join(rel);
             let Ok(bytes) = std::fs::read(&abs) else {
                 return false;
@@ -241,10 +244,19 @@ fn reindex_blocking(root: &Path, config: &orch_domain::RagConfig) -> Result<(), 
             let hash = hash_bytes(&bytes);
             old_hashes.get(rel) == Some(&hash)
         });
-        if unchanged && !files.is_empty() && index_db_path(root).exists() {
-            let meta = read_index_meta(root)?;
-            if meta.last_error.is_none() {
-                return Ok(());
+        if unchanged_hashes
+            && paths_match_manifest
+            && !files.is_empty()
+            && index_db_path(root).exists()
+        {
+            let conn = Connection::open(index_db_path(root))
+                .map_err(|e| PortError::Repository(format!("open fts: {e}")))?;
+            let indexed_paths = indexed_source_paths(&conn)?;
+            if indexed_paths == current_paths {
+                let meta = read_index_meta(root)?;
+                if meta.last_error.is_none() {
+                    return Ok(());
+                }
             }
         }
 
@@ -361,6 +373,20 @@ fn search_blocking(
     Ok(hits)
 }
 
+fn indexed_source_paths(conn: &Connection) -> Result<HashSet<String>, PortError> {
+    let mut stmt = conn
+        .prepare("SELECT DISTINCT source_path FROM chunks")
+        .map_err(|e| PortError::Repository(format!("prepare paths: {e}")))?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|e| PortError::Repository(format!("query paths: {e}")))?;
+    let mut out = HashSet::new();
+    for row in rows {
+        out.insert(row.map_err(|e| PortError::Repository(format!("path row: {e}")))?);
+    }
+    Ok(out)
+}
+
 fn escape_fts_query(raw: &str) -> String {
     raw.split_whitespace()
         .map(|token| format!("\"{}\"", token.replace('"', "\"\"")))
@@ -399,5 +425,25 @@ mod tests {
     fn chunking_unit() {
         let parts = chunk_text("abcd", 2, 0);
         assert_eq!(parts, vec!["ab", "cd"]);
+    }
+
+    #[test]
+    fn reindex_removes_deleted_file_from_search() {
+        let temp = tempfile::tempdir().expect("tempdir");
+        let root = temp.path();
+        let knowledge = root.join(".orch-v3/knowledge");
+        std::fs::create_dir_all(&knowledge).expect("knowledge");
+        let doc = knowledge.join("gone.md");
+        std::fs::write(&doc, "unique_removed_token_xyz").expect("write");
+        let config = RagConfig::default_disabled().with_enabled(true);
+        reindex_blocking(root, &config).expect("reindex");
+        let hits = search_blocking(root, &escape_fts_query("unique_removed_token_xyz"), 5)
+            .expect("search");
+        assert_eq!(hits.len(), 1);
+        std::fs::remove_file(&doc).expect("delete");
+        reindex_blocking(root, &config).expect("reindex after delete");
+        let hits = search_blocking(root, &escape_fts_query("unique_removed_token_xyz"), 5)
+            .expect("search after delete");
+        assert_eq!(hits.len(), 0);
     }
 }

@@ -21,6 +21,7 @@ pub async fn create_standalone_rag_project(
     let out = CreateStandaloneRagProjectHandler::new(
         state.0.projects(),
         state.0.workspace(),
+        state.0.standalone_rag_workspace(),
         state.0.project_initializer(),
         state.0.rag(),
     )

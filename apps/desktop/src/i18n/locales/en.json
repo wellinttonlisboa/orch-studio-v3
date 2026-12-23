@@ -223,6 +223,9 @@
   "rag.search.label": "Search index",
   "rag.search.placeholder": "Ask or enter keywords",
   "rag.search.run": "Search",
+  "rag.mutation.reindexError": "Re-index failed",
+  "rag.mutation.configError": "Could not save RAG configuration",
+  "rag.mutation.searchError": "Search failed",
   "mcp.section.title": "Model Context Protocol",
   "mcp.section.subtitle": "Connect external MCP servers and expose project RAG",
   "mcp.tab.connected": "Connected",
@@ -254,11 +257,16 @@
   "mcp.expose.toolKnowledge": "Expose knowledge_list",
   "mcp.expose.clientConfig": "Client configuration",
   "mcp.expose.copyConfig": "Copy JSON",
+  "mcp.mutation.saveError": "Could not save MCP server",
+  "mcp.mutation.deleteError": "Could not delete MCP server",
+  "mcp.mutation.probeError": "Probe failed",
+  "mcp.mutation.exposeError": "Could not update MCP exposure settings",
   "projects.standaloneRag.open": "Standalone RAG project",
   "projects.standaloneRag.title": "Create standalone RAG project",
   "projects.standaloneRag.parentPath": "Parent directory",
   "projects.standaloneRag.folderName": "Folder name",
   "projects.standaloneRag.displayName": "Display name (optional)",
   "projects.standaloneRag.initGit": "Initialize git repository",
-  "projects.standaloneRag.submit": "Create project"
+  "projects.standaloneRag.submit": "Create project",
+  "projects.standaloneRag.errorTitle": "Could not create standalone RAG project"
 }

@@ -2,6 +2,7 @@ import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCreateStandaloneRagProject } from "@/application/useCases/rag/useCreateStandaloneRagProject";
 import { usePickProjectDirectory } from "@/application/useCases/usePickProjectDirectory";
+import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import {
@@ -30,6 +31,8 @@ export function StandaloneRagProjectDialog({ open, onClose }: Props) {
   const [displayName, setDisplayName] = useState("");
   const [initGit, setInitGit] = useState(false);
 
+  const createError = create.isError && create.error instanceof Error ? create.error.message : null;
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const parent = parentPath.trim();
@@ -37,18 +40,22 @@ export function StandaloneRagProjectDialog({ open, onClose }: Props) {
     if (!parent || !folder) {
       return;
     }
-    const result = await create.mutateAsync({
-      parentPath: parent,
-      folderName: folder,
-      displayName: displayName.trim() || undefined,
-      initGit,
-    });
-    setActiveProjectId(result.projectId);
-    setParentPath("");
-    setFolderName("");
-    setDisplayName("");
-    setInitGit(false);
-    onClose();
+    try {
+      const result = await create.mutateAsync({
+        parentPath: parent,
+        folderName: folder,
+        displayName: displayName.trim() || undefined,
+        initGit,
+      });
+      setActiveProjectId(result.projectId);
+      setParentPath("");
+      setFolderName("");
+      setDisplayName("");
+      setInitGit(false);
+      onClose();
+    } catch {
+      // mutation error surfaced below
+    }
   };
 
   const onBrowse = async () => {
@@ -65,6 +72,12 @@ export function StandaloneRagProjectDialog({ open, onClose }: Props) {
           <DialogHeader>
             <DialogTitle>{t("projects.standaloneRag.title")}</DialogTitle>
           </DialogHeader>
+          {createError ? (
+            <Alert variant="destructive">
+              <AlertTitle>{t("projects.standaloneRag.errorTitle")}</AlertTitle>
+              <AlertDescription>{createError}</AlertDescription>
+            </Alert>
+          ) : null}
           <div className="space-y-3 py-2">
             <div className="space-y-2">
               <Label htmlFor="rag-parent-path">{t("projects.standaloneRag.parentPath")}</Label>

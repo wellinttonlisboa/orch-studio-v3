@@ -1,5 +1,6 @@
 //! Create standalone RAG project use case.
 
+mod folder_name;
 mod handler;
 mod output;
 mod query;

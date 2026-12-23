@@ -1,19 +1,19 @@
 //! [`CreateStandaloneRagProjectHandler`].
 
-use std::path::PathBuf;
+use orch_domain::{DisplayName, InitProjectRequest, Project, ProjectId, RagConfig};
 
-use orch_domain::{DisplayName, InitProjectRequest, Project, ProjectId, ProjectPath, RagConfig};
-
+use super::folder_name::validate_folder_name;
 use super::output::CreateStandaloneRagProjectOutput;
 use super::query::CreateStandaloneRagProjectQuery;
 use crate::project::ports::{ProjectInitializer, ProjectRepository, ProjectWorkspace};
-use crate::rag::ports::RagRepository;
+use crate::rag::ports::{RagRepository, StandaloneRagProjectWorkspace};
 use crate::shared::ports::PortError;
 
 /// Creates a dedicated RAG knowledge project.
 pub struct CreateStandaloneRagProjectHandler<'a> {
     repository: &'a dyn ProjectRepository,
     workspace: &'a dyn ProjectWorkspace,
+    standalone_workspace: &'a dyn StandaloneRagProjectWorkspace,
     initializer: &'a dyn ProjectInitializer,
     rag: &'a dyn RagRepository,
 }
@@ -23,34 +23,23 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
     pub const fn new(
         repository: &'a dyn ProjectRepository,
         workspace: &'a dyn ProjectWorkspace,
+        standalone_workspace: &'a dyn StandaloneRagProjectWorkspace,
         initializer: &'a dyn ProjectInitializer,
         rag: &'a dyn RagRepository,
     ) -> Self {
-        Self { repository, workspace, initializer, rag }
+        Self { repository, workspace, standalone_workspace, initializer, rag }
     }
 
-    /// Creates the directory tree, bootstraps, enables RAG, and registers.
+    /// Creates the directory tree, bootstraps, registers the project, then enables RAG.
     pub async fn handle(
         &self,
         query: CreateStandaloneRagProjectQuery,
     ) -> Result<CreateStandaloneRagProjectOutput, PortError> {
-        if query.folder_name.trim().is_empty() {
-            return Err(PortError::Validation("folder_name is empty".into()));
-        }
-        let parent = PathBuf::from(&query.parent_path);
-        if !parent.is_dir() {
-            return Err(PortError::Validation("parent_path is not a directory".into()));
-        }
-        let project_root = parent.join(&query.folder_name);
-        if project_root.exists() {
-            return Err(PortError::Validation("target directory already exists".into()));
-        }
-        tokio::fs::create_dir_all(&project_root)
-            .await
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", project_root.display())))?;
-
-        let path = ProjectPath::new(project_root.to_string_lossy().into_owned())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        validate_folder_name(&query.folder_name)?;
+        let path = self
+            .standalone_workspace
+            .prepare_directory(&query.parent_path, &query.folder_name)
+            .await?;
         if !self.workspace.is_directory(&path).await? {
             return Err(PortError::Validation("project path is not a directory".into()));
         }
@@ -72,12 +61,12 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             InitProjectRequest::new(path.clone(), Some(display_name.clone()), query.init_git, slug);
         self.initializer.initialize(&init_request).await?;
 
-        let rag_config = RagConfig::default_disabled().with_enabled(true);
-        self.rag.save_config(&id, &rag_config).await?;
-
-        let project = Project::new(id, display_name, path)
+        let project = Project::new(id.clone(), display_name, path)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;
+
+        let rag_config = RagConfig::default_disabled().with_enabled(true);
+        self.rag.save_config(&id, &rag_config).await?;
 
         Ok(CreateStandaloneRagProjectOutput { project, rag_config })
     }

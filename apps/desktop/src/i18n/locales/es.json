@@ -223,6 +223,9 @@
   "rag.search.label": "Buscar en el índice",
   "rag.search.placeholder": "Pregunta o escribe palabras clave",
   "rag.search.run": "Buscar",
+  "rag.mutation.reindexError": "Error al reindexar",
+  "rag.mutation.configError": "No se pudo guardar la configuración RAG",
+  "rag.mutation.searchError": "Error en la búsqueda",
   "mcp.section.title": "Model Context Protocol",
   "mcp.section.subtitle": "Conecta servidores MCP y expone el RAG del proyecto",
   "mcp.tab.connected": "Conectados",
@@ -254,11 +257,16 @@
   "mcp.expose.toolKnowledge": "Exponer knowledge_list",
   "mcp.expose.clientConfig": "Configuración del cliente",
   "mcp.expose.copyConfig": "Copiar JSON",
+  "mcp.mutation.saveError": "No se pudo guardar el servidor MCP",
+  "mcp.mutation.deleteError": "No se pudo eliminar el servidor MCP",
+  "mcp.mutation.probeError": "Error en la prueba de conexión",
+  "mcp.mutation.exposeError": "No se pudo actualizar la exposición MCP",
   "projects.standaloneRag.open": "Proyecto RAG independiente",
   "projects.standaloneRag.title": "Crear proyecto RAG independiente",
   "projects.standaloneRag.parentPath": "Directorio padre",
   "projects.standaloneRag.folderName": "Nombre de carpeta",
   "projects.standaloneRag.displayName": "Nombre visible (opcional)",
   "projects.standaloneRag.initGit": "Inicializar repositorio git",
-  "projects.standaloneRag.submit": "Crear proyecto"
+  "projects.standaloneRag.submit": "Crear proyecto",
+  "projects.standaloneRag.errorTitle": "No se pudo crear el proyecto RAG independiente"
 }

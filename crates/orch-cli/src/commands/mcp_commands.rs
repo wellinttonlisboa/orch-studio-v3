@@ -27,7 +27,7 @@ pub async fn run(rt: &OrchRuntime, command: McpCommands) {
             print_json_or_debug(json, out);
         }
         McpCommands::Serve(args) => {
-            if let Err(err) = mcp_serve::run_stdio(rt, &args) {
+            if let Err(err) = mcp_serve::run_stdio(rt, &args).await {
                 eprintln!("{err}");
                 std::process::exit(1);
             }
