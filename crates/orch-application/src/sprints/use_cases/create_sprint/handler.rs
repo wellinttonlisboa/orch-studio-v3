@@ -27,10 +27,10 @@ impl<'a> CreateSprintHandler<'a> {
 
     pub async fn handle(&self, query: CreateSprintQuery) -> Result<CreateSprintOutput, PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id.clone())?;
-        if let orch_domain::SprintScope::Project(ref pid) = scope {
-            if self.projects.find_by_id(pid).await?.is_none() {
-                return Err(PortError::Validation("project not found".into()));
-            }
+        if let orch_domain::SprintScope::Project(ref pid) = scope
+            && self.projects.find_by_id(pid).await?.is_none()
+        {
+            return Err(PortError::Validation("project not found".into()));
         }
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
         let id = SprintId::new(format!("sprint-{now}"))

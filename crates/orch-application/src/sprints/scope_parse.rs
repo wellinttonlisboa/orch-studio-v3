@@ -4,10 +4,7 @@ use orch_domain::SprintScope;
 
 use crate::shared::ports::PortError;
 
-pub(crate) fn parse_scope(
-    kind: &str,
-    project_id: Option<String>,
-) -> Result<SprintScope, PortError> {
+pub fn parse_scope(kind: &str, project_id: Option<String>) -> Result<SprintScope, PortError> {
     match kind {
         "global" => Ok(SprintScope::Global),
         "project" => {
