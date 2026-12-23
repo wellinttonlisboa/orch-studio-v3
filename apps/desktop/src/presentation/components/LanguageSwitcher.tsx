@@ -10,10 +10,7 @@ export function LanguageSwitcher() {
   const setLocale = useUiStore((s) => s.setLocale);
 
   return (
-    <Label
-      htmlFor="language-select"
-      className="gap-1.5 text-xs font-normal text-[var(--color-text-secondary)]"
-    >
+    <Label htmlFor="language-select" className="gap-1.5 text-xs font-normal text-text-secondary">
       <span className="sr-only">{t("language.label")}</span>
       <NativeSelect
         id="language-select"

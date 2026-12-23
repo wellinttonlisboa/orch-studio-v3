@@ -1,9 +1,34 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-const globalCss = readFileSync(join(dirname(fileURLToPath(import.meta.url)), "global.css"), "utf8");
+const stylesDir = dirname(fileURLToPath(import.meta.url));
+const srcRoot = join(stylesDir, "..");
+
+const globalCss = readFileSync(join(stylesDir, "global.css"), "utf8");
+
+const VAR_COLOR_REF = /var\(\s*--color-/;
+
+function listSourceFiles(dir: string): string[] {
+  const entries = readdirSync(dir);
+  const files: string[] = [];
+  for (const entry of entries) {
+    const path = join(dir, entry);
+    const info = statSync(path);
+    if (info.isDirectory()) {
+      files.push(...listSourceFiles(path));
+    } else if (
+      /\.(tsx?|css)$/.test(entry) &&
+      entry !== "global.css" &&
+      !entry.endsWith(".test.ts") &&
+      !entry.endsWith(".test.tsx")
+    ) {
+      files.push(path);
+    }
+  }
+  return files;
+}
 
 const SELF_REF_PATTERN = /--([\w-]+)\s*:\s*var\(\s*--\1\s*(?:\)|,)/g;
 
@@ -57,5 +82,16 @@ describe("global.css theme tokens", () => {
     expect(globalCss).toMatch(/:root\s*\{[\s\S]*--surface-0:/);
     expect(globalCss).toMatch(/\.dark\s*\{[\s\S]*--surface-0:/);
     expect(globalCss).toMatch(/:root\s*\{[\s\S]*--radius:\s*0\.5rem/);
+  });
+
+  it("does not reference var(--color-*) in apps/desktop/src source", () => {
+    const offenders: string[] = [];
+    for (const file of listSourceFiles(srcRoot)) {
+      const content = readFileSync(file, "utf8");
+      if (VAR_COLOR_REF.test(content)) {
+        offenders.push(relative(srcRoot, file));
+      }
+    }
+    expect(offenders, `use Tailwind utilities instead of ${offenders.join(", ")}`).toEqual([]);
   });
 });

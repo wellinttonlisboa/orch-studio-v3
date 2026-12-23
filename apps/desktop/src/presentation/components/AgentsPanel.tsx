@@ -31,18 +31,18 @@ export function AgentsPanel() {
   const query = useDetectedAgents();
 
   if (query.isLoading) {
-    return <p className="text-sm text-[var(--color-text-secondary)]">{t("state.loading")}</p>;
+    return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
   }
 
   if (query.isError) {
-    return <p className="text-sm text-[var(--color-destructive)]">{t("state.error")}</p>;
+    return <p className="text-sm text-destructive">{t("state.error")}</p>;
   }
 
   return (
     <section className="space-y-4">
       <header>
         <h2 className="text-lg font-semibold">{t("agents.section.title")}</h2>
-        <p className="text-sm text-[var(--color-text-secondary)]">{t("agents.section.subtitle")}</p>
+        <p className="text-sm text-text-secondary">{t("agents.section.subtitle")}</p>
       </header>
       <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
         {query.data?.map((agent) => (
@@ -51,7 +51,7 @@ export function AgentsPanel() {
               <CardHeader className="flex flex-row items-start justify-between gap-2 space-y-0">
                 <div>
                   <CardTitle className="text-base">{agent.displayName}</CardTitle>
-                  <p className="text-xs text-[var(--color-text-secondary)]">{agent.kind}</p>
+                  <p className="text-xs text-text-secondary">{agent.kind}</p>
                 </div>
                 <Badge
                   variant={agent.installed ? "default" : "secondary"}
@@ -62,10 +62,10 @@ export function AgentsPanel() {
               </CardHeader>
               <CardContent className="space-y-3">
                 {agent.version ? (
-                  <p className="text-xs text-[var(--color-text-secondary)]">{agent.version}</p>
+                  <p className="text-xs text-text-secondary">{agent.version}</p>
                 ) : null}
                 <div>
-                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
+                  <p className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
                     {t("agents.capabilities.title")}
                   </p>
                   <div className="flex flex-wrap gap-1">

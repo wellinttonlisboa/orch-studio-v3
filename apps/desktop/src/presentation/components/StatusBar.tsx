@@ -22,18 +22,18 @@ export function StatusBar() {
   const healthVariant = healthQuery.data?.status === "ok" ? "default" : "secondary";
 
   return (
-    <footer className="flex h-[var(--spacing-statusbar)] shrink-0 items-center gap-3 border-t border-[var(--color-border-hairline)] bg-[var(--color-surface-2)]/85 px-4 text-xs text-[var(--color-text-secondary)] backdrop-blur-md">
+    <footer className="flex h-statusbar shrink-0 items-center gap-3 border-t border-border-hairline bg-surface-2/85 px-4 text-xs text-text-secondary backdrop-blur-md">
       <span className="flex items-center gap-2">
         {t("shell.status.health")}
         <Badge variant={healthVariant}>{healthLabel}</Badge>
       </span>
       <span className="hidden sm:inline">
         {t("shell.status.transport")}:{" "}
-        <strong className="font-medium text-[var(--color-text-primary)]">{transportLabel}</strong>
+        <strong className="font-medium text-text-primary">{transportLabel}</strong>
       </span>
       <span className="ml-auto">
         {t("shell.status.version")}:{" "}
-        <strong className="font-medium text-[var(--color-text-primary)]">{version}</strong>
+        <strong className="font-medium text-text-primary">{version}</strong>
       </span>
     </footer>
   );

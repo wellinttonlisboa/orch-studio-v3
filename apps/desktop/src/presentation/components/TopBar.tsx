@@ -9,10 +9,10 @@ export function TopBar() {
   const { t } = useTranslation();
 
   return (
-    <header className="flex h-[var(--spacing-titlebar)] shrink-0 items-center justify-between border-b border-[var(--color-border-hairline)] bg-[var(--color-surface-2)]/90 px-4 backdrop-blur-md">
+    <header className="flex h-titlebar shrink-0 items-center justify-between border-b border-border-hairline bg-surface-2/90 px-4 backdrop-blur-md">
       <div className="flex items-center gap-3">
         <div
-          className="size-2 rounded-full bg-[var(--color-accent-brand)] shadow-[0_0_12px_var(--color-accent-muted)]"
+          className="size-2 rounded-full bg-accent-brand shadow-[0_0_12px_var(--accent-muted)]"
           aria-hidden
         />
         <span className="text-sm font-semibold tracking-tight">{t("app.title")}</span>

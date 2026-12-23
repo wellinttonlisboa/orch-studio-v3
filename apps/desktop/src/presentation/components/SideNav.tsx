@@ -52,8 +52,8 @@ function SideNavLink({
     <Link
       to={to}
       className={cn(
-        "group relative flex items-center gap-2 rounded-md px-3 py-2 text-sm text-[var(--color-text-secondary)] transition-colors duration-[var(--duration-motion-fast)] hover:text-[var(--color-text-primary)]",
-        active && "text-[var(--color-text-primary)]",
+        "group relative flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
+        active && "text-text-primary",
         collapsed && "justify-center px-2",
       )}
       activeProps={{ className: "active" }}
@@ -63,7 +63,7 @@ function SideNavLink({
       {active ? (
         <motion.span
           layoutId="side-nav-active"
-          className="absolute inset-0 rounded-md bg-[var(--color-accent-muted)]"
+          className="absolute inset-0 rounded-md bg-accent-muted"
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
@@ -95,7 +95,7 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
   return (
     <nav
       className={cn(
-        "flex shrink-0 flex-col border-r border-[var(--color-border-hairline)] bg-[var(--color-surface-2)] transition-[width] duration-[var(--duration-motion-normal)] motion-reduce:transition-none",
+        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-2 transition-[width] duration-motion-normal motion-reduce:transition-none",
         collapsed ? "w-14" : "w-52",
       )}
       aria-label={t("app.title")}

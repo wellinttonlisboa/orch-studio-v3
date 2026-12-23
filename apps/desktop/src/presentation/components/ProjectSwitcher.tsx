@@ -8,20 +8,18 @@ export function ProjectSwitcher() {
   const { projectsQuery, activeProjectId, setActiveProjectId } = useActiveProject();
 
   if (projectsQuery.isLoading) {
-    return <span className="text-xs text-[var(--color-text-secondary)]">{t("state.loading")}</span>;
+    return <span className="text-xs text-text-secondary">{t("state.loading")}</span>;
   }
 
   const projects = projectsQuery.data ?? [];
 
   if (projects.length === 0) {
-    return (
-      <span className="text-xs text-[var(--color-text-secondary)]">{t("projects.noneActive")}</span>
-    );
+    return <span className="text-xs text-text-secondary">{t("projects.noneActive")}</span>;
   }
 
   return (
     <Label htmlFor="active-project-select" className="text-xs font-normal">
-      <span className="text-[var(--color-text-secondary)]">{t("projects.activeLabel")}</span>
+      <span className="text-text-secondary">{t("projects.activeLabel")}</span>
       <NativeSelect
         id="active-project-select"
         size="sm"
