@@ -18,6 +18,7 @@ use orch_application::terminal::use_cases::write_terminal_input::{
     WriteTerminalInputHandler, WriteTerminalInputQuery,
 };
 use orch_contracts::terminal::TerminalSessionDto;
+use orch_domain::TerminalSessionId;
 use serde::Deserialize;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -63,10 +64,12 @@ async fn stream(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, ApiError> {
-    let receiver = state.runtime.pty_hub().subscribe_output_id(&id).await.ok_or_else(|| {
+    let session_id = TerminalSessionId::new(id)
+        .map_err(|e| orch_application::shared::ports::PortError::Validation(e.to_string()))?;
+    let output = state.runtime.pty().subscribe_output(&session_id).await.ok_or_else(|| {
         orch_application::shared::ports::PortError::Validation("session not found".to_owned())
     })?;
-    let stream = BroadcastStream::new(receiver).filter_map(|item| {
+    let stream = BroadcastStream::new(output.into_inner()).filter_map(|item| {
         item.ok().map(|bytes| {
             let data = String::from_utf8_lossy(&bytes).into_owned();
             Ok(Event::default().event("output").data(data))

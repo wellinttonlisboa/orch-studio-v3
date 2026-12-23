@@ -10,7 +10,7 @@ import {
   putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapBoard, mapBoardCard } from "@/infrastructure/transport/mappers";
+import { mapBoard, mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
 
 function projectPath(projectId: string, baseUrl: string, suffix: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);

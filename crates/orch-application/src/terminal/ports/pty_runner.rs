@@ -4,6 +4,7 @@ use async_trait::async_trait;
 use orch_domain::{TerminalSession, TerminalSessionId};
 
 use super::spawn_pty_request::SpawnPtyRequest;
+use super::terminal_output_receiver::TerminalOutputReceiver;
 use crate::shared::ports::PortError;
 
 /// Host PTY process control.
@@ -29,4 +30,10 @@ pub trait PtyRunner: Send + Sync {
 
     /// Terminates the session.
     async fn stop(&self, session_id: &TerminalSessionId) -> Result<(), PortError>;
+
+    /// Subscribes to streamed output for an active session.
+    async fn subscribe_output(
+        &self,
+        session_id: &TerminalSessionId,
+    ) -> Option<TerminalOutputReceiver>;
 }

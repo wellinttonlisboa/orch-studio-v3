@@ -79,5 +79,6 @@
   "theme.dark": "Tema oscuro",
   "language.label": "Idioma",
   "state.loading": "Cargando…",
-  "state.error": "No se pudo alcanzar el backend de Orch"
+  "state.error": "No se pudo alcanzar el backend de Orch",
+  "ui.dialog.close": "Cerrar"
 }

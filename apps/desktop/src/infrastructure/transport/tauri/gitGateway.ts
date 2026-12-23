@@ -1,7 +1,7 @@
 import type { GitGateway } from "@/application/ports/gitGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import { commands } from "@/infrastructure/generated/bindings";
-import { mapGitStatus } from "@/infrastructure/transport/mappers";
+import { mapGitStatus } from "@/infrastructure/transport/mappers/gitMapper";
 
 export function createTauriGitGateway(kind: TransportKind): GitGateway {
   return {

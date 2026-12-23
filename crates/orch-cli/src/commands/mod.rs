@@ -1,11 +1,15 @@
+pub mod agents_cli;
 pub mod agents_detect;
 pub mod board_add_card;
+pub mod board_cli;
 pub mod board_get;
 pub mod board_move_card;
+pub mod git_cli;
 pub mod git_commit;
 pub mod git_status;
 pub mod health;
 pub mod projects_add;
+pub mod projects_cli;
 pub mod projects_list;
 pub mod projects_remove;
 pub mod serve;
@@ -15,6 +19,11 @@ use std::net::SocketAddr;
 use clap::{Parser, Subcommand};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use orch_bootstrap::OrchRuntime;
+
+pub use self::agents_cli::AgentsCommands;
+pub use self::board_cli::BoardCommands;
+pub use self::git_cli::GitCommands;
+pub use self::projects_cli::ProjectsCommands;
 
 #[derive(Parser)]
 #[command(name = "orch", version = WORKSPACE_VERSION, about = "Orch Studio v3")]
@@ -53,46 +62,6 @@ pub enum Commands {
         #[arg(long, default_value = "127.0.0.1:9470")]
         bind: SocketAddr,
     },
-}
-
-#[derive(Subcommand)]
-pub enum AgentsCommands {
-    /// Detect installed CLIs.
-    Detect,
-}
-
-#[derive(Subcommand)]
-pub enum ProjectsCommands {
-    /// List registered projects.
-    List,
-    /// Register a workspace directory.
-    Add {
-        path: String,
-        #[arg(long)]
-        name: Option<String>,
-        #[arg(long)]
-        id: Option<String>,
-    },
-    /// Remove a registered project.
-    Remove { id: String },
-}
-
-#[derive(Subcommand)]
-pub enum BoardCommands {
-    /// Print the board JSON.
-    List { project_id: String },
-    /// Create a card.
-    Add { project_id: String, title: String },
-    /// Move a card to another column.
-    Move { project_id: String, card_id: String, status: String },
-}
-
-#[derive(Subcommand)]
-pub enum GitCommands {
-    /// Git status for a project.
-    Status { project_id: String },
-    /// Commit staged changes.
-    Commit { project_id: String, message: String },
 }
 
 pub async fn runtime() -> OrchRuntime {

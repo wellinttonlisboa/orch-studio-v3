@@ -1,20 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useCommitChanges } from "@/application/useCases/git/useCommitChanges";
+import { useGitStatus } from "@/application/useCases/git/useGitStatus";
+import { useStageFiles } from "@/application/useCases/git/useStageFiles";
+import { useUnstageFiles } from "@/application/useCases/git/useUnstageFiles";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import {
-  useCommitChanges,
-  useGitStatus,
-  useStageFiles,
-  useUnstageFiles,
-} from "@/application/useCases/useGitStatus";
 import { isGitPathStaged } from "@/domain/git/gitStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
+import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
-import { fieldControlClass } from "@/presentation/components/ui/input";
 import { Textarea } from "@/presentation/components/ui/textarea";
-import { cn } from "@/presentation/lib/cn";
 
 export function ChangesPanel() {
   const { t } = useTranslation();
@@ -77,11 +74,9 @@ export function ChangesPanel() {
                 const staged = isGitPathStaged(file.kind);
                 return (
                   <li key={file.path} className="flex items-center gap-3 px-4 py-2 text-sm">
-                    <input
-                      type="checkbox"
-                      className={cn(fieldControlClass, "size-4 shrink-0 p-0")}
+                    <Checkbox
                       checked={staged}
-                      onChange={() => void toggleStage(file.path, staged)}
+                      onCheckedChange={() => void toggleStage(file.path, staged)}
                       aria-label={t("git.stageToggle", { path: file.path })}
                     />
                     <span className="min-w-0 flex-1 truncate font-mono text-xs">{file.path}</span>

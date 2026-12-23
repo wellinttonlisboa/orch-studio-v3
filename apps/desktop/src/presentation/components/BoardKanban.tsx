@@ -1,24 +1,20 @@
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useBoard } from "@/application/useCases/board/useBoard";
+import { useCreateCard } from "@/application/useCases/board/useCreateCard";
+import { useDeleteCard } from "@/application/useCases/board/useDeleteCard";
+import { useMoveCard } from "@/application/useCases/board/useMoveCard";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import {
-  useBoard,
-  useCreateCard,
-  useDeleteCard,
-  useMoveCard,
-} from "@/application/useCases/useBoard";
-import type { BoardCard } from "@/domain/board/card";
+import type { BoardCard as BoardCardModel } from "@/domain/board/card";
 import { CARD_STATUS_ORDER, type CardStatus } from "@/domain/board/cardStatus";
+import { BoardCard } from "@/presentation/components/ui/board-card";
+import { BoardColumn } from "@/presentation/components/ui/board-column";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { EmptyState } from "@/presentation/components/ui/empty-state";
 import { Input } from "@/presentation/components/ui/input";
-import {
-  boardCardClass,
-  boardColumnClass,
-  StatusPill,
-} from "@/presentation/components/ui/status-pill";
+import { StatusPill } from "@/presentation/components/ui/status-pill";
 import {
   TabNavIndicator,
   Tabs,
@@ -26,7 +22,6 @@ import {
   TabsListMotion,
   TabsTrigger,
 } from "@/presentation/components/ui/tabs";
-import { cn } from "@/presentation/lib/cn";
 
 const statusI18nKey: Record<CardStatus, string> = {
   backlog: "board.status.backlog",
@@ -47,8 +42,8 @@ export function BoardKanban() {
 
   const cardsByStatus = useMemo(() => {
     const grouped = Object.fromEntries(
-      CARD_STATUS_ORDER.map((status) => [status, [] as BoardCard[]]),
-    ) as Record<CardStatus, BoardCard[]>;
+      CARD_STATUS_ORDER.map((status) => [status, [] as BoardCardModel[]]),
+    ) as Record<CardStatus, BoardCardModel[]>;
     for (const card of boardQuery.data?.cards ?? []) {
       grouped[card.status].push(card);
     }
@@ -68,16 +63,8 @@ export function BoardKanban() {
     setNewTitle("");
   };
 
-  const renderCard = (card: BoardCard) => (
-    <motion.article
-      key={card.id}
-      layout
-      initial={{ opacity: 0, y: 6 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, scale: 0.98 }}
-      transition={{ duration: 0.2 }}
-      className={cn(boardCardClass({ status: card.status }))}
-    >
+  const renderCard = (card: BoardCardModel) => (
+    <BoardCard key={card.id} status={card.status}>
       <p className="text-sm font-medium">{card.title}</p>
       <div className="mt-2 flex flex-wrap gap-1">
         {CARD_STATUS_ORDER.filter((status) => status !== card.status).map((status) => (
@@ -103,7 +90,7 @@ export function BoardKanban() {
           {t("action.delete")}
         </Button>
       </div>
-    </motion.article>
+    </BoardCard>
   );
 
   return (
@@ -150,13 +137,7 @@ export function BoardKanban() {
         <TabsContent value="kanban" className="mt-0">
           <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
             {CARD_STATUS_ORDER.map((status) => (
-              <section
-                key={status}
-                className={cn(
-                  boardColumnClass({ status }),
-                  "border border-[var(--color-border-hairline)] bg-[linear-gradient(165deg,color-mix(in_oklch,var(--color-surface-2)_92%,var(--color-accent-muted)),var(--color-surface-1))]",
-                )}
-              >
+              <BoardColumn key={status} status={status}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-secondary)]">
                   {t(statusI18nKey[status])}
                 </h3>
@@ -170,7 +151,7 @@ export function BoardKanban() {
                     {t("board.emptyColumn")}
                   </p>
                 ) : null}
-              </section>
+              </BoardColumn>
             ))}
           </div>
         </TabsContent>

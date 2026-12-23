@@ -23,7 +23,7 @@ pub struct OrchRuntime {
     workspace: Arc<dyn ProjectWorkspace>,
     boards: Arc<dyn BoardRepository>,
     git: Arc<dyn GitRepository>,
-    pty: Arc<PortablePtyRunner>,
+    pty: Arc<dyn PtyRunner>,
     clock: Arc<dyn Clock>,
 }
 
@@ -41,7 +41,7 @@ impl OrchRuntime {
             workspace: Arc::new(LocalProjectWorkspace),
             boards,
             git: Arc::new(CliGitRepository),
-            pty: Arc::new(PortablePtyRunner::new()),
+            pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             clock: Arc::new(SystemClock),
         })
     }
@@ -82,9 +82,9 @@ impl OrchRuntime {
         self.pty.as_ref()
     }
 
-    /// Concrete PTY hub for output streaming at the edge.
+    /// Shared PTY runner handle for background streaming tasks.
     #[must_use]
-    pub fn pty_hub(&self) -> Arc<PortablePtyRunner> {
+    pub fn pty_arc(&self) -> Arc<dyn PtyRunner> {
         Arc::clone(&self.pty)
     }
 

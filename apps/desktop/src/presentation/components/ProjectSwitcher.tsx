@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { NativeSelect } from "@/presentation/components/ui/select";
+import { NativeSelect } from "@/presentation/components/ui/native-select";
 
 export function ProjectSwitcher() {
   const { t } = useTranslation();

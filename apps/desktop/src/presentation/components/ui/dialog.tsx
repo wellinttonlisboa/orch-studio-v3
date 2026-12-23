@@ -1,6 +1,7 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import type { ComponentProps } from "react";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/presentation/lib/cn";
 
@@ -37,8 +38,15 @@ function DialogContent({
   className,
   children,
   showClose = true,
+  closeLabel,
   ...props
-}: ComponentProps<typeof DialogPrimitive.Content> & { showClose?: boolean }) {
+}: ComponentProps<typeof DialogPrimitive.Content> & {
+  showClose?: boolean;
+  closeLabel?: string;
+}) {
+  const { t } = useTranslation();
+  const label = closeLabel ?? t("ui.dialog.close");
+
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -57,7 +65,7 @@ function DialogContent({
               variant="ghost"
               size="icon-sm"
               className="absolute top-3 right-3"
-              aria-label="Close"
+              aria-label={label}
             >
               <X className="size-4" />
             </Button>

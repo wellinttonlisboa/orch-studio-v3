@@ -26,6 +26,7 @@ tauri-build.workspace = true
 orch-application.workspace = true
 orch-bootstrap.workspace = true
 orch-contracts.workspace = true
+orch-domain.workspace = true
 serde.workspace = true
 specta.workspace = true
 specta-typescript.workspace = true

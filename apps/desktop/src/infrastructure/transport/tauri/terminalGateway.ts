@@ -1,7 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import { appEvents, commands } from "@/infrastructure/generated/bindings";
-import { mapTerminalSession } from "@/infrastructure/transport/mappers";
+import { mapTerminalSession } from "@/infrastructure/transport/mappers/terminalMapper";
 
 export function createTauriTerminalGateway(kind: TransportKind): TerminalGateway {
   return {

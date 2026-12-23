@@ -15,6 +15,7 @@ workspace = true
 orch-application.workspace = true
 orch-bootstrap.workspace = true
 orch-contracts.workspace = true
+orch-domain.workspace = true
 axum.workspace = true
 serde = { workspace = true }
 serde_json.workspace = true

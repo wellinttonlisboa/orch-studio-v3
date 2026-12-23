@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { type SupportedLocale, supportedLocales } from "@/i18n";
-import { NativeSelect } from "@/presentation/components/ui/select";
+import { NativeSelect } from "@/presentation/components/ui/native-select";
 import { useUiStore } from "@/stores/uiStore";
 
 export function LanguageSwitcher() {

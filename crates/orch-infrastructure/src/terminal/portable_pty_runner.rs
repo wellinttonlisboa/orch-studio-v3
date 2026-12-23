@@ -5,7 +5,7 @@ use std::io::{Read, Write};
 use std::sync::{Arc, Mutex};
 
 use orch_application::shared::ports::PortError;
-use orch_application::terminal::ports::{PtyRunner, SpawnPtyRequest};
+use orch_application::terminal::ports::{PtyRunner, SpawnPtyRequest, TerminalOutputReceiver};
 use orch_domain::{TerminalSession, TerminalSessionId};
 use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 
@@ -26,24 +26,6 @@ impl PortablePtyRunner {
     #[must_use]
     pub fn new() -> Self {
         Self { sessions: tokio::sync::Mutex::new(HashMap::new()) }
-    }
-
-    /// Subscribes to streamed stdout/stderr bytes for a session.
-    pub async fn subscribe_output(
-        &self,
-        id: &TerminalSessionId,
-    ) -> Option<tokio::sync::broadcast::Receiver<Vec<u8>>> {
-        let sessions = self.sessions.lock().await;
-        sessions.get(id.as_str()).map(|s| s.output.subscribe())
-    }
-
-    /// Subscribes using a raw session id string from the transport layer.
-    pub async fn subscribe_output_id(
-        &self,
-        id: &str,
-    ) -> Option<tokio::sync::broadcast::Receiver<Vec<u8>>> {
-        let sessions = self.sessions.lock().await;
-        sessions.get(id).map(|s| s.output.subscribe())
     }
 }
 
@@ -139,6 +121,16 @@ impl PtyRunner for PortablePtyRunner {
     async fn stop(&self, session_id: &TerminalSessionId) -> Result<(), PortError> {
         self.sessions.lock().await.remove(session_id.as_str());
         Ok(())
+    }
+
+    async fn subscribe_output(
+        &self,
+        session_id: &TerminalSessionId,
+    ) -> Option<TerminalOutputReceiver> {
+        let sessions = self.sessions.lock().await;
+        sessions
+            .get(session_id.as_str())
+            .map(|s| TerminalOutputReceiver::from_broadcast(s.output.subscribe()))
     }
 }
 

@@ -55,12 +55,3 @@ pub async fn commit_changes(
     let handler = CommitChangesHandler::new(state.0.projects(), state.0.git());
     handler.handle(CommitChangesQuery { project_id, message }).await.map_err(CommandError::port)
 }
-
-/// Payload for terminal streaming events.
-#[derive(Debug, Clone, serde::Serialize, specta::Type)]
-pub struct TerminalOutputEvent {
-    /// Active PTY session id.
-    pub session_id: String,
-    /// UTF-8 terminal output chunk.
-    pub data: String,
-}
