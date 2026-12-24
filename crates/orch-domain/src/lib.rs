@@ -35,10 +35,12 @@ pub use agent_run::{
     InvalidAgentRunId,
 };
 pub use board::{
-    ApprovedHumanGates, Board, Card, CardArtifactPresence, CardId, CardPhase,
-    CardReconciliationInput, CardReconciliationPlanner, CardSize, CardStatus, CardType,
-    CreateCardParams, FlowDefinition, FlowTrack, HumanGate, NextCardActivity, RestoreCardParams,
-    TrackDefinition, canonical_spec_dir,
+    ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, Card, CardArtifactPresence,
+    CardId, CardPhase, CardReconciliationInput, CardReconciliationPlanner,
+    CardReviewPlannerSnapshot, CardReviewReport, CardSize, CardStatus, CardType, CreateCardParams,
+    FileLayerDiffSummary, FlowDefinition, FlowTrack, HumanGate, NextCardActivity,
+    RestoreCardParams, ReviewFinding, ReviewFindingSeverity, ReviewVerdict, TestLevel,
+    TestLevelResult, TraceabilityRow, TrackDefinition, canonical_spec_dir,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{

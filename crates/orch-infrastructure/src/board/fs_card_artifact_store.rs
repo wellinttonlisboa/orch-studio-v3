@@ -59,6 +59,7 @@ impl CardArtifactStore for FsCardArtifactStore {
         let spec = Self::join_spec(&root, card, "spec.md")?;
         let plan = Self::join_spec(&root, card, "plan.md")?;
         let tasks = Self::join_spec(&root, card, "tasks.md")?;
+        let review = Self::join_spec(&root, card, "review.md")?;
         let prompts_dir = {
             let path = Self::join_spec(&root, card, "prompts")?;
             if path.is_dir() {
@@ -86,6 +87,7 @@ impl CardArtifactStore for FsCardArtifactStore {
             plan_md: Self::file_nonempty(&plan).await?,
             tasks_md: Self::file_nonempty(&tasks).await?,
             prompts_dir,
+            review_md: Self::file_nonempty(&review).await?,
         })
     }
 

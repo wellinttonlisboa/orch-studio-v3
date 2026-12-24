@@ -14,6 +14,12 @@ pub enum NextCardActivityDto {
     RunSkill { phase: String, skill_name: String, prompt_summary: String },
     /// Await human gate approval.
     AwaitHumanGate { gate: String },
+    /// Run automated tests and collect evidence.
+    TestRun,
+    /// Run static analysis / architecture scan.
+    CodeScan,
+    /// Start an auto-fix agent iteration.
+    TriggerAutoFix { reason: String },
     /// Ready for code review.
     ReadyForReview,
     /// Card flow complete.
@@ -32,6 +38,9 @@ impl From<NextCardActivity> for NextCardActivityDto {
             NextCardActivity::AwaitHumanGate { gate } => {
                 Self::AwaitHumanGate { gate: gate.as_str().to_owned() }
             }
+            NextCardActivity::TestRun => Self::TestRun,
+            NextCardActivity::CodeScan => Self::CodeScan,
+            NextCardActivity::TriggerAutoFix { reason } => Self::TriggerAutoFix { reason },
             NextCardActivity::ReadyForReview => Self::ReadyForReview,
             NextCardActivity::Complete => Self::Complete,
             NextCardActivity::WaitForAgentSlot => Self::WaitForAgentSlot,

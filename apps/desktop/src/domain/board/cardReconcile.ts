@@ -3,6 +3,9 @@ export type NextCardActivity =
   | { kind: "scaffold_spec" }
   | { kind: "run_skill"; phase: string; skillName: string; promptSummary: string }
   | { kind: "await_human_gate"; gate: string }
+  | { kind: "test_run" }
+  | { kind: "code_scan" }
+  | { kind: "trigger_auto_fix"; reason: string }
   | { kind: "ready_for_review" }
   | { kind: "complete" }
   | { kind: "wait_for_agent_slot" };

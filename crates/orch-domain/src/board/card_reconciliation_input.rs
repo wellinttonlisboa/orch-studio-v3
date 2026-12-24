@@ -3,6 +3,7 @@
 use super::approved_human_gates::ApprovedHumanGates;
 use super::card::Card;
 use super::card_artifact_presence::CardArtifactPresence;
+use super::card_review_planner_snapshot::CardReviewPlannerSnapshot;
 use crate::agent_run::AgentRunStatus;
 
 /// Snapshot passed to the reconciliation planner.
@@ -11,6 +12,7 @@ pub struct CardReconciliationInput<'a> {
     card: &'a Card,
     artifacts: CardArtifactPresence,
     active_run: Option<AgentRunStatus>,
+    review: CardReviewPlannerSnapshot,
 }
 
 impl<'a> CardReconciliationInput<'a> {
@@ -20,8 +22,9 @@ impl<'a> CardReconciliationInput<'a> {
         card: &'a Card,
         artifacts: CardArtifactPresence,
         active_run: Option<AgentRunStatus>,
+        review: CardReviewPlannerSnapshot,
     ) -> Self {
-        Self { card, artifacts, active_run }
+        Self { card, artifacts, active_run, review }
     }
 
     /// Card under planning.
@@ -46,5 +49,11 @@ impl<'a> CardReconciliationInput<'a> {
     #[must_use]
     pub fn approved_gates(&self) -> &ApprovedHumanGates {
         self.card.approved_gates()
+    }
+
+    /// Guided review snapshot for Gate 4 planning.
+    #[must_use]
+    pub fn review(&self) -> &CardReviewPlannerSnapshot {
+        &self.review
     }
 }

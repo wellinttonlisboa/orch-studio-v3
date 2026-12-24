@@ -10,6 +10,9 @@ use orch_application::board::use_cases::approve_card_gate::{
 use orch_application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
+use orch_application::board::use_cases::get_card_review_report::{
+    GetCardReviewReportHandler, GetCardReviewReportQuery,
+};
 use orch_application::board::use_cases::get_card_run_snapshot::{
     GetCardRunSnapshotHandler, GetCardRunSnapshotQuery,
 };
@@ -18,6 +21,9 @@ use orch_application::board::use_cases::read_card_artifact::{
 };
 use orch_application::board::use_cases::reconcile_card::{
     ReconcileCardHandler, ReconcileCardQuery,
+};
+use orch_application::board::use_cases::run_card_review_checks::{
+    RunCardReviewChecksHandler, RunCardReviewChecksQuery,
 };
 use orch_application::board::use_cases::save_card_artifact::{
     SaveCardArtifactHandler, SaveCardArtifactQuery,
@@ -28,12 +34,19 @@ use orch_application::board::use_cases::start_card_phase_run::{
 use orch_application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
+use orch_application::board::use_cases::submit_card_verdict::{
+    SubmitCardVerdictHandler, SubmitCardVerdictQuery,
+};
 use orch_application::board::use_cases::subscribe_card_run_events::{
     SubscribeCardRunEventsHandler, SubscribeCardRunEventsQuery,
 };
+use orch_application::board::use_cases::trigger_card_auto_fix::{
+    TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
+};
 use orch_contracts::board::{
     AgentRunEventDto, AgentRunSnapshotDto, ApproveGateBody, CardArtifactDto, CardDto,
-    CardReconcileDto, CardReconcileParts,
+    CardReconcileDto, CardReconcileParts, CardReviewReportDto, CardReviewReportParts,
+    SubmitCardVerdictBody,
 };
 use serde::Deserialize;
 use tokio_stream::StreamExt;
@@ -54,6 +67,10 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board/cards/{card_id}/runs/stop", post(stop_run))
         .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
+        .route("/api/projects/{id}/board/cards/{card_id}/review", get(review_report))
+        .route("/api/projects/{id}/board/cards/{card_id}/review/checks", post(run_review_checks))
+        .route("/api/projects/{id}/board/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
+        .route("/api/projects/{id}/board/cards/{card_id}/review/verdict", post(submit_verdict))
 }
 
 async fn reconcile(
@@ -63,6 +80,7 @@ async fn reconcile(
     let handler = ReconcileCardHandler::new(
         state.runtime.boards(),
         state.runtime.card_artifacts(),
+        state.runtime.card_review_reports(),
         state.runtime.agent_run_registry(),
     );
     let out = handler.handle(ReconcileCardQuery { project_id, card_id }).await?;
@@ -205,4 +223,82 @@ async fn stream_run(
         })
     });
     Ok(Sse::new(stream))
+}
+
+async fn review_report(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardReviewReportDto>, ApiError> {
+    let handler = GetCardReviewReportHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_artifacts(),
+        state.runtime.card_review_reports(),
+    );
+    let out = handler.handle(GetCardReviewReportQuery { project_id, card_id }).await?;
+    Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
+        report: out.report,
+        has_review_markdown: out.has_review_markdown,
+        gate4_approved: out.gate4_approved,
+    })))
+}
+
+async fn run_review_checks(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardReviewReportDto>, ApiError> {
+    let handler = RunCardReviewChecksHandler::new(
+        state.runtime.projects(),
+        state.runtime.boards(),
+        state.runtime.worktrees(),
+        state.runtime.card_review_checks(),
+        state.runtime.card_review_git_diff(),
+        state.runtime.card_review_reports(),
+    );
+    let out = handler.handle(RunCardReviewChecksQuery { project_id, card_id }).await?;
+    Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
+        report: out.report,
+        has_review_markdown: out.has_review_markdown,
+        gate4_approved: out.gate4_approved,
+    })))
+}
+
+#[derive(Deserialize)]
+struct AutoFixBody {
+    provider_slug: String,
+}
+
+async fn trigger_auto_fix(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<AutoFixBody>,
+) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
+    let handler = TriggerCardAutoFixHandler::new(
+        state.runtime.projects(),
+        state.runtime.boards(),
+        state.runtime.card_review_reports(),
+        state.runtime.agent_run_executor(),
+        state.runtime.agent_run_registry(),
+    );
+    let out = handler
+        .handle(TriggerCardAutoFixQuery { project_id, card_id, provider_slug: body.provider_slug })
+        .await?;
+    Ok(Json(AgentRunSnapshotDto::from(out.run)))
+}
+
+async fn submit_verdict(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<SubmitCardVerdictBody>,
+) -> Result<Json<CardDto>, ApiError> {
+    let handler =
+        SubmitCardVerdictHandler::new(state.runtime.boards(), state.runtime.card_review_reports());
+    let out = handler
+        .handle(SubmitCardVerdictQuery {
+            project_id,
+            card_id,
+            verdict: body.verdict,
+            notes: body.notes,
+        })
+        .await?;
+    Ok(Json(CardDto::from(out.card)))
 }

@@ -23,6 +23,10 @@ import {
   mapApprovedCard,
   mapCardReconcile,
 } from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
+import {
+  type CardReviewReportDto,
+  mapCardReviewReport,
+} from "@/infrastructure/transport/mappers/cardReviewMapper";
 
 function cardBase(projectId: string, cardId: string, baseUrl: string): string {
   return apiUrl(
@@ -105,6 +109,33 @@ export function createHttpCardOrchestrationGateway(
       return () => {
         source.close();
       };
+    },
+    async getReviewReport(projectId, cardId) {
+      const dto = await getJson<CardReviewReportDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/review`,
+      );
+      return mapCardReviewReport(dto);
+    },
+    async runReviewChecks(projectId, cardId) {
+      const dto = await postJson<CardReviewReportDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/review/checks`,
+        {},
+      );
+      return mapCardReviewReport(dto);
+    },
+    async triggerAutoFix(projectId, cardId, providerSlug) {
+      const dto = await postJson<AgentRunSnapshotDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/review/auto-fix`,
+        { provider_slug: providerSlug },
+      );
+      return mapAgentRunSnapshot(dto);
+    },
+    async submitVerdict(projectId, cardId, verdict, notes) {
+      const dto = await postJson<CardDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/review/verdict`,
+        { verdict, notes: notes ?? null },
+      );
+      return mapApprovedCard(dto);
     },
   };
 }

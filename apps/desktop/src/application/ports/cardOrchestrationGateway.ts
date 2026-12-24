@@ -2,6 +2,7 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type { AgentRunEvent, AgentRunSnapshot } from "@/domain/board/agentRun";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardReconcile } from "@/domain/board/cardReconcile";
+import type { CardReviewReport, ReviewVerdict } from "@/domain/board/cardReview";
 
 export type StartCardRunInput = {
   providerSlug: string;
@@ -34,4 +35,17 @@ export interface CardOrchestrationGateway {
     runId: string,
     onEvent: (event: AgentRunEvent) => void,
   ): () => void;
+  getReviewReport(projectId: string, cardId: string): Promise<CardReviewReport>;
+  runReviewChecks(projectId: string, cardId: string): Promise<CardReviewReport>;
+  triggerAutoFix(
+    projectId: string,
+    cardId: string,
+    providerSlug: string,
+  ): Promise<AgentRunSnapshot>;
+  submitVerdict(
+    projectId: string,
+    cardId: string,
+    verdict: ReviewVerdict,
+    notes?: string,
+  ): Promise<BoardCard>;
 }
