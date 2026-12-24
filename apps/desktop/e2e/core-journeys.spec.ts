@@ -168,10 +168,11 @@ test.describe("Orch Studio core journeys", () => {
     await page.getByRole("combobox", { name: "Size" }).click();
     await page.getByRole("option", { name: "Small" }).click();
     await page.getByRole("button", { name: "Add card" }).click();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
-    await expect(page.getByText("Hotfix")).toBeVisible();
-    await expect(page.getByText("Small")).toBeVisible();
-    await expect(page.getByText("Specify")).toBeVisible();
+    const card = page.locator("article").filter({ hasText: uniqueTitle });
+    await expect(card).toBeVisible();
+    await expect(card.getByText("Hotfix")).toBeVisible();
+    await expect(card.getByText("Small")).toBeVisible();
+    await expect(card.getByText("Specify")).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);
