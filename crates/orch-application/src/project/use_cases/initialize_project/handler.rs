@@ -46,7 +46,9 @@ impl<'a> InitializeProjectHandler<'a> {
             .transpose()
             .map_err(|e| PortError::Validation(e.to_string()))?;
 
-        if let Some(existing) = find_by_workspace_path(self.repository, &path).await? {
+        if let Some(existing) =
+            find_by_workspace_path(self.repository, self.workspace, &path).await?
+        {
             let init_request = InitProjectRequest::new(
                 path.clone(),
                 init_display,
@@ -91,22 +93,27 @@ fn folder_label(path: &str) -> String {
 
 async fn find_by_workspace_path(
     repository: &dyn ProjectRepository,
+    workspace: &dyn ProjectWorkspace,
     target: &ProjectPath,
 ) -> Result<Option<Project>, PortError> {
-    let target_canonical = canonicalize_path(target.as_str())?;
+    let target_raw = target.as_str();
+    let target_canonical = workspace.try_canonicalize(target).await;
+
     for project in repository.list().await? {
-        let stored_canonical = canonicalize_path(project.path().as_str())?;
-        if stored_canonical == target_canonical {
+        if project.path().as_str() == target_raw {
+            return Ok(Some(project));
+        }
+        let Some(stored_canonical) = workspace.try_canonicalize(project.path()).await else {
+            continue;
+        };
+        let Some(ref target_canonical) = target_canonical else {
+            continue;
+        };
+        if stored_canonical == *target_canonical {
             return Ok(Some(project));
         }
     }
     Ok(None)
-}
-
-fn canonicalize_path(raw: &str) -> Result<String, PortError> {
-    std::fs::canonicalize(raw)
-        .map(|path| path.to_string_lossy().into_owned())
-        .map_err(|error| PortError::Validation(format!("canonicalize path {raw}: {error}")))
 }
 
 fn slug_from_path(path: &str) -> String {
@@ -139,6 +146,10 @@ mod tests {
     impl ProjectWorkspace for DirWorkspace {
         async fn is_directory(&self, _path: &ProjectPath) -> Result<bool, PortError> {
             Ok(true)
+        }
+
+        async fn try_canonicalize(&self, _path: &ProjectPath) -> Option<String> {
+            None
         }
     }
 
@@ -267,6 +278,27 @@ mod tests {
             .await
             .expect("idempotent init by path");
         assert_eq!(out.result.project().id().as_str(), "custom-studio");
+        assert!(initializer.called.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn initializes_new_project_when_registry_has_missing_workspace_path() {
+        let stale = Project::new(
+            ProjectId::new("orphan").expect("id"),
+            DisplayName::new("Orphan").expect("name"),
+            ProjectPath::new("/tmp/orch-init-orphan-missing-directory").expect("path"),
+        )
+        .expect("project");
+        let new_path = temp_workspace_dir("fresh");
+        let expected_id = slug_from_path(&new_path);
+        let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![stale]) };
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let out = handler
+            .handle(InitializeProjectQuery { path: new_path, display_name: None, init_git: false })
+            .await
+            .expect("init despite stale registry row");
+        assert_eq!(out.result.project().id().as_str(), expected_id.as_str());
         assert!(initializer.called.load(Ordering::SeqCst));
     }
 
