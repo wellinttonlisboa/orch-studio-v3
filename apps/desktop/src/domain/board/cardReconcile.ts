@@ -7,6 +7,11 @@ export type NextCardActivity =
   | { kind: "code_scan" }
   | { kind: "trigger_auto_fix"; reason: string }
   | { kind: "ready_for_review" }
+  | { kind: "record_homolog_deployment" }
+  | { kind: "complete_homolog_validation" }
+  | { kind: "promote_to_production" }
+  | { kind: "record_production_deployment" }
+  | { kind: "complete_release" }
   | { kind: "complete" }
   | { kind: "wait_for_agent_slot" };
 

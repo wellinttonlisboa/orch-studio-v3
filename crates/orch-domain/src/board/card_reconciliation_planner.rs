@@ -3,6 +3,7 @@
 use super::card_phase::CardPhase;
 use super::card_reconciliation_input::CardReconciliationInput;
 use super::card_review_planner_snapshot::CardReviewPlannerSnapshot;
+use super::card_rollout_planner_snapshot::CardRolloutPlannerSnapshot;
 use super::human_gate::HumanGate;
 use super::next_card_activity::NextCardActivity;
 use super::review_verdict::ReviewVerdict;
@@ -25,6 +26,7 @@ impl CardReconciliationPlanner {
         let artifacts = input.artifacts();
         let approved = input.approved_gates();
         let review = input.review();
+        let rollout = input.rollout();
 
         if !artifacts.spec_md {
             return NextCardActivity::ScaffoldSpec;
@@ -88,6 +90,12 @@ impl CardReconciliationPlanner {
             return NextCardActivity::AwaitHumanGate { gate: HumanGate::Verdict };
         }
 
+        if approved.is_approved(HumanGate::Verdict)
+            && let Some(activity) = plan_rollout_activity(card, track, rollout, approved)
+        {
+            return activity;
+        }
+
         let current = card.phase();
         if track.is_phase_active(current) && artifacts.satisfies_phase(current, track) {
             if let Some(gate) = current.human_gate()
@@ -114,6 +122,59 @@ impl CardReconciliationPlanner {
 
         NextCardActivity::WaitForAgentSlot
     }
+}
+
+fn plan_rollout_activity(
+    card: &super::card::Card,
+    track: super::FlowTrack,
+    rollout: &CardRolloutPlannerSnapshot,
+    approved: &super::ApprovedHumanGates,
+) -> Option<NextCardActivity> {
+    if card.phase() == CardPhase::Homolog && track.is_phase_active(CardPhase::Homolog) {
+        if !rollout.homolog_deployment_recorded() {
+            return Some(NextCardActivity::RecordHomologDeployment);
+        }
+        if !rollout.homolog_promotion_ready() {
+            return Some(NextCardActivity::CompleteHomologValidation);
+        }
+        if !rollout.homolog_gate_actions_done() {
+            return Some(NextCardActivity::PromoteToProduction);
+        }
+        if !approved.is_approved(HumanGate::HomologDeployValidate) {
+            return Some(NextCardActivity::AwaitHumanGate {
+                gate: HumanGate::HomologDeployValidate,
+            });
+        }
+        if card.phase() == CardPhase::Homolog {
+            return Some(skill_for_phase(CardPhase::Production));
+        }
+    }
+
+    if card.phase() == CardPhase::Production {
+        if !rollout.production_deployment_recorded() {
+            return Some(NextCardActivity::RecordProductionDeployment);
+        }
+        if !rollout.release_notes_generated() {
+            return Some(NextCardActivity::CompleteRelease);
+        }
+        if !approved.is_approved(HumanGate::ProductionDeploy) {
+            return Some(NextCardActivity::AwaitHumanGate { gate: HumanGate::ProductionDeploy });
+        }
+        if card.status() != super::CardStatus::Done {
+            return Some(NextCardActivity::CompleteRelease);
+        }
+    }
+
+    if !track.is_phase_active(CardPhase::Homolog)
+        && approved.is_approved(HumanGate::Verdict)
+        && matches!(card.phase(), CardPhase::Verdict | CardPhase::Review | CardPhase::Implement)
+        && track.is_phase_active(CardPhase::Production)
+        && !rollout.production_deployment_recorded()
+    {
+        return Some(NextCardActivity::RecordProductionDeployment);
+    }
+
+    None
 }
 
 fn review_gate_satisfied(

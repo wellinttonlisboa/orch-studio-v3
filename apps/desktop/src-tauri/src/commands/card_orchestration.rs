@@ -3,17 +3,29 @@
 use orch_application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
+use orch_application::board::use_cases::complete_card_release::{
+    CompleteCardReleaseHandler, CompleteCardReleaseQuery,
+};
 use orch_application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
 use orch_application::board::use_cases::get_card_review_report::{
     GetCardReviewReportHandler, GetCardReviewReportQuery,
 };
+use orch_application::board::use_cases::get_card_rollout::{
+    GetCardRolloutHandler, GetCardRolloutQuery,
+};
+use orch_application::board::use_cases::promote_card_to_production::{
+    PromoteCardToProductionHandler, PromoteCardToProductionQuery,
+};
 use orch_application::board::use_cases::read_card_artifact::{
     ReadCardArtifactHandler, ReadCardArtifactQuery,
 };
 use orch_application::board::use_cases::reconcile_card::{
     ReconcileCardHandler, ReconcileCardQuery,
+};
+use orch_application::board::use_cases::record_card_deployment::{
+    RecordCardDeploymentHandler, RecordCardDeploymentQuery,
 };
 use orch_application::board::use_cases::run_card_review_checks::{
     RunCardReviewChecksHandler, RunCardReviewChecksQuery,
@@ -36,9 +48,14 @@ use orch_application::board::use_cases::subscribe_card_run_events::{
 use orch_application::board::use_cases::trigger_card_auto_fix::{
     TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
 };
+use orch_application::board::use_cases::update_card_rollout_validation::{
+    UpdateCardRolloutValidationHandler, UpdateCardRolloutValidationQuery,
+};
 use orch_contracts::board::{
     AgentRunSnapshotDto, CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts,
-    CardReviewReportDto, CardReviewReportParts,
+    CardReviewReportDto, CardReviewReportParts, CardRolloutDto, CardRolloutParts,
+    CardRolloutRecordDto, CompleteCardReleaseBody, CompleteCardReleaseDto,
+    PromoteCardToProductionDto, RecordCardDeploymentBody, UpdateCardRolloutValidationBody,
 };
 use tauri::AppHandle;
 
@@ -55,6 +72,7 @@ pub async fn reconcile_card(
         state.0.boards(),
         state.0.card_artifacts(),
         state.0.card_review_reports(),
+        state.0.card_rollouts(),
         state.0.agent_run_registry(),
     );
     let out = handler
@@ -291,6 +309,121 @@ pub async fn submit_card_verdict(
         .await
         .map_err(CommandError::port)?;
     Ok(CardDto::from(out.card))
+}
+
+/// Returns rollout state for homolog and production.
+#[tauri::command]
+pub async fn get_card_rollout(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+) -> Result<CardRolloutDto, CommandError> {
+    let handler = GetCardRolloutHandler::new(
+        state.0.boards(),
+        state.0.card_artifacts(),
+        state.0.card_rollouts(),
+    );
+    let out = handler
+        .handle(GetCardRolloutQuery { project_id, card_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardRolloutDto::from(CardRolloutParts {
+        record: out.record,
+        has_release_markdown: out.has_release_markdown,
+        has_postmortem_markdown: out.has_postmortem_markdown,
+        requires_postmortem: out.requires_postmortem,
+    }))
+}
+
+/// Records homolog or production deployment metadata.
+#[tauri::command]
+pub async fn record_card_deployment(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+    body: RecordCardDeploymentBody,
+) -> Result<CardRolloutRecordDto, CommandError> {
+    let handler = RecordCardDeploymentHandler::new(
+        state.0.boards(),
+        state.0.card_rollouts(),
+        state.0.clock(),
+    );
+    let out = handler
+        .handle(RecordCardDeploymentQuery {
+            project_id,
+            card_id,
+            environment: body.environment,
+            version: body.version,
+            feature_flag: body.feature_flag,
+            rollout_percentage: body.rollout_percentage,
+            pipeline_url: body.pipeline_url,
+            status: body.status,
+            notes: body.notes,
+        })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardRolloutRecordDto::from_record(out.record))
+}
+
+/// Updates a homolog validation checklist row.
+#[tauri::command]
+pub async fn update_card_rollout_validation(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+    body: UpdateCardRolloutValidationBody,
+) -> Result<CardRolloutRecordDto, CommandError> {
+    let handler =
+        UpdateCardRolloutValidationHandler::new(state.0.boards(), state.0.card_rollouts());
+    let out = handler
+        .handle(UpdateCardRolloutValidationQuery {
+            project_id,
+            card_id,
+            validation_id: body.validation_id,
+            kind: body.kind,
+            code: body.code,
+            label: body.label,
+            status: body.status,
+            evidence_note: body.evidence_note,
+        })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardRolloutRecordDto::from_record(out.record))
+}
+
+/// Promotes the card from homolog to production.
+#[tauri::command]
+pub async fn promote_card_to_production(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+) -> Result<PromoteCardToProductionDto, CommandError> {
+    let handler = PromoteCardToProductionHandler::new(state.0.boards(), state.0.card_rollouts());
+    let out = handler
+        .handle(PromoteCardToProductionQuery { project_id, card_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(PromoteCardToProductionDto::from_parts(out.card, out.record))
+}
+
+/// Generates release artifacts and closes the card.
+#[tauri::command]
+pub async fn complete_card_release(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+    body: CompleteCardReleaseBody,
+) -> Result<CompleteCardReleaseDto, CommandError> {
+    let handler = CompleteCardReleaseHandler::new(state.0.boards(), state.0.card_rollouts());
+    let out = handler
+        .handle(CompleteCardReleaseQuery {
+            project_id,
+            card_id,
+            postmortem_summary: body.postmortem_summary,
+        })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CompleteCardReleaseDto::from_parts(out.card, out.record))
 }
 
 /// Cancels background forwarding for a run id.

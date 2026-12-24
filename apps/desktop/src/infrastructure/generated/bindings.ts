@@ -150,6 +150,11 @@ export const commands = {
 	runCardReviewChecks: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReviewReportDto_Serialize>("run_card_review_checks", { projectId, cardId }, options),
 	triggerCardAutoFix: (projectId: string, cardId: string, providerSlug: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("trigger_card_auto_fix", { projectId, cardId, providerSlug }, options),
 	submitCardVerdict: (projectId: string, cardId: string, verdict: string, notes: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("submit_card_verdict", { projectId, cardId, verdict, notes }, options),
+	getCardRollout: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutDto_Serialize>("get_card_rollout", { projectId, cardId }, options),
+	recordCardDeployment: (projectId: string, cardId: string, body: RecordCardDeploymentBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutRecordDto_Serialize>("record_card_deployment", { projectId, cardId, body }, options),
+	updateCardRolloutValidation: (projectId: string, cardId: string, body: UpdateCardRolloutValidationBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutRecordDto_Serialize>("update_card_rollout_validation", { projectId, cardId, body }, options),
+	promoteCardToProduction: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<PromoteCardToProductionDto_Serialize>("promote_card_to_production", { projectId, cardId }, options),
+	completeCardRelease: (projectId: string, cardId: string, body: CompleteCardReleaseBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CompleteCardReleaseDto_Serialize>("complete_card_release", { projectId, cardId, body }, options),
 	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize[]>("list_project_sprints", { projectId }, options),
 	createProjectSprint: (projectId: string, name: string, goal: string, startDateUnixMs: number | null, endDateUnixMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("create_project_sprint", { projectId, name, goal, startDateUnixMs, endDateUnixMs }, options),
 	getProjectSprint: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("get_project_sprint", { projectId, sprintId }, options),
@@ -1343,10 +1348,93 @@ export type NextCardActivityDto =
 { kind: "trigger_auto_fix"; reason: string } | 
 /**  Ready for code review. */
 { kind: "ready_for_review" } | 
+/**  Record homolog deployment metadata. */
+{ kind: "record_homolog_deployment" } | 
+/**  Complete homolog validation checklist. */
+{ kind: "complete_homolog_validation" } | 
+/**  Promote card to production after homolog checks. */
+{ kind: "promote_to_production" } | 
+/**  Record production deployment metadata. */
+{ kind: "record_production_deployment" } | 
+/**  Generate release artifacts and close the card. */
+{ kind: "complete_release" } | 
 /**  Card flow complete. */
 { kind: "complete" } | 
 /**  Wait for agent capacity or external action. */
 { kind: "wait_for_agent_slot" };
+
+export type RolloutDeploymentDto = {
+	environment: string,
+	version: string,
+	feature_flag: string,
+	rollout_percentage: number,
+	pipeline_url: string | null,
+	status: string,
+	deployed_at: string | null,
+	notes: string,
+};
+
+export type RolloutValidationItemDto = {
+	id: string,
+	kind: string,
+	code: string,
+	label: string,
+	status: string,
+	evidence_note: string,
+};
+
+export type CardRolloutDto = {
+	card_id: string,
+	homolog: RolloutDeploymentDto | null,
+	production: RolloutDeploymentDto | null,
+	validations: RolloutValidationItemDto[],
+	release_notes_generated: boolean,
+	postmortem_generated: boolean,
+	has_release_markdown: boolean,
+	has_postmortem_markdown: boolean,
+	requires_postmortem: boolean,
+};
+
+export type CardRolloutDto_Serialize = CardRolloutDto;
+
+export type CardRolloutRecordDto = {
+	record: CardRolloutDto,
+};
+
+export type CardRolloutRecordDto_Serialize = CardRolloutRecordDto;
+
+export type RecordCardDeploymentBody_Deserialize = {
+	environment: string,
+	version: string,
+	feature_flag: string,
+	rollout_percentage: number,
+	pipeline_url: string | null,
+	status: string,
+	notes: string,
+};
+
+export type UpdateCardRolloutValidationBody_Deserialize = {
+	validation_id: string | null,
+	kind: string | null,
+	code: string | null,
+	label: string | null,
+	status: string,
+	evidence_note: string,
+};
+
+export type CompleteCardReleaseBody_Deserialize = {
+	postmortem_summary: string | null,
+};
+
+export type PromoteCardToProductionDto_Serialize = {
+	card: CardDto_Serialize,
+	rollout: CardRolloutRecordDto_Serialize,
+};
+
+export type CompleteCardReleaseDto_Serialize = {
+	card: CardDto_Serialize,
+	rollout: CardRolloutRecordDto_Serialize,
+};
 
 export type CardReviewReportDto_Serialize = {
 	verdict: string,

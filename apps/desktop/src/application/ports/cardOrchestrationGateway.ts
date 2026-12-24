@@ -3,6 +3,11 @@ import type { AgentRunEvent, AgentRunSnapshot } from "@/domain/board/agentRun";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardReconcile } from "@/domain/board/cardReconcile";
 import type { CardReviewReport, ReviewVerdict } from "@/domain/board/cardReview";
+import type {
+  CardRollout,
+  RecordCardDeploymentInput,
+  UpdateRolloutValidationInput,
+} from "@/domain/board/cardRollout";
 
 export type StartCardRunInput = {
   providerSlug: string;
@@ -48,4 +53,24 @@ export interface CardOrchestrationGateway {
     verdict: ReviewVerdict,
     notes?: string,
   ): Promise<BoardCard>;
+  getRollout(projectId: string, cardId: string): Promise<CardRollout>;
+  recordDeployment(
+    projectId: string,
+    cardId: string,
+    input: RecordCardDeploymentInput,
+  ): Promise<CardRollout>;
+  updateRolloutValidation(
+    projectId: string,
+    cardId: string,
+    input: UpdateRolloutValidationInput,
+  ): Promise<CardRollout>;
+  promoteToProduction(
+    projectId: string,
+    cardId: string,
+  ): Promise<{ card: BoardCard; rollout: CardRollout }>;
+  completeRelease(
+    projectId: string,
+    cardId: string,
+    postmortemSummary?: string,
+  ): Promise<{ card: BoardCard; rollout: CardRollout }>;
 }

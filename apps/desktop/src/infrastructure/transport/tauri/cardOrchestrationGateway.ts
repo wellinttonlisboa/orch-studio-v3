@@ -11,6 +11,12 @@ import {
   mapCardReconcile,
 } from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
 import { mapCardReviewReport } from "@/infrastructure/transport/mappers/cardReviewMapper";
+import {
+  mapCardRollout,
+  mapCardRolloutRecord,
+  mapCompleteRelease,
+  mapPromoteRollout,
+} from "@/infrastructure/transport/mappers/cardRolloutMapper";
 
 export function createTauriCardOrchestrationGateway(kind: TransportKind): CardOrchestrationGateway {
   return {
@@ -80,6 +86,43 @@ export function createTauriCardOrchestrationGateway(kind: TransportKind): CardOr
     async submitVerdict(projectId, cardId, verdict, notes) {
       const dto = await commands.submitCardVerdict(projectId, cardId, verdict, notes ?? null);
       return mapApprovedCard(dto);
+    },
+    async getRollout(projectId, cardId) {
+      const dto = await commands.getCardRollout(projectId, cardId);
+      return mapCardRollout(dto);
+    },
+    async recordDeployment(projectId, cardId, input) {
+      const dto = await commands.recordCardDeployment(projectId, cardId, {
+        environment: input.environment,
+        version: input.version,
+        feature_flag: input.featureFlag,
+        rollout_percentage: input.rolloutPercentage,
+        pipeline_url: input.pipelineUrl ?? null,
+        status: input.status,
+        notes: input.notes,
+      });
+      return mapCardRolloutRecord(dto);
+    },
+    async updateRolloutValidation(projectId, cardId, input) {
+      const dto = await commands.updateCardRolloutValidation(projectId, cardId, {
+        validation_id: input.validationId,
+        kind: null,
+        code: null,
+        label: null,
+        status: input.status,
+        evidence_note: input.evidenceNote,
+      });
+      return mapCardRolloutRecord(dto);
+    },
+    async promoteToProduction(projectId, cardId) {
+      const dto = await commands.promoteCardToProduction(projectId, cardId);
+      return mapPromoteRollout(dto);
+    },
+    async completeRelease(projectId, cardId, postmortemSummary) {
+      const dto = await commands.completeCardRelease(projectId, cardId, {
+        postmortem_summary: postmortemSummary ?? null,
+      });
+      return mapCompleteRelease(dto);
     },
   };
 }

@@ -5,7 +5,7 @@ use std::sync::Arc;
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
-    CardReviewGitDiff, CardReviewReportStore, CardSpecScaffolder,
+    CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
@@ -40,7 +40,8 @@ use orch_infrastructure::agent::{
 };
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
-    FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, InMemoryAgentRunRegistry,
+    FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
+    InMemoryAgentRunRegistry,
 };
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
@@ -92,6 +93,7 @@ pub struct OrchRuntime {
     card_review_reports: Arc<dyn CardReviewReportStore>,
     card_review_checks: Arc<dyn CardReviewChecksRunner>,
     card_review_git_diff: Arc<dyn CardReviewGitDiff>,
+    card_rollouts: Arc<dyn CardRolloutStore>,
     agent_run_executor: Arc<dyn AgentRunExecutor>,
     agent_run_registry: Arc<dyn AgentRunRegistry>,
     git: Arc<dyn GitRepository>,
@@ -171,6 +173,8 @@ impl OrchRuntime {
         let card_review_checks: Arc<dyn CardReviewChecksRunner> = card_review_checks_override
             .unwrap_or_else(|| Arc::new(CliCardReviewChecksRunner::new()));
         let card_review_git_diff: Arc<dyn CardReviewGitDiff> = Arc::new(CliCardReviewGitDiff);
+        let card_rollouts: Arc<dyn CardRolloutStore> =
+            Arc::new(FsCardRolloutStore::new(Arc::clone(&card_artifacts)));
         let sprints: Arc<dyn SprintRepository> =
             Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir.clone()));
         let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
@@ -269,6 +273,7 @@ impl OrchRuntime {
             card_review_reports,
             card_review_checks,
             card_review_git_diff,
+            card_rollouts,
             agent_run_executor,
             agent_run_registry,
             git: Arc::new(CliGitRepository),
@@ -391,6 +396,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn card_review_git_diff(&self) -> &dyn CardReviewGitDiff {
         self.card_review_git_diff.as_ref()
+    }
+
+    /// Card rollout persistence (`rollout.json`, release artifacts).
+    #[must_use]
+    pub fn card_rollouts(&self) -> &dyn CardRolloutStore {
+        self.card_rollouts.as_ref()
     }
 
     /// Agent run executor port.

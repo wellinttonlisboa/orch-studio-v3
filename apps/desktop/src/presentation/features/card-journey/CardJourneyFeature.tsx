@@ -14,6 +14,7 @@ import { StepBar } from "@/presentation/components/ui/step-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
+import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 
 const statusI18nKey: Record<CardStatus, string> = {
@@ -143,8 +144,8 @@ export function CardJourneyFeature({ projectId, cardId }: CardJourneyFeatureProp
         <TabsContent value="review">
           <CardReviewPanel projectId={projectId} cardId={cardId} />
         </TabsContent>
-        <TabsContent value="rollout" className="text-sm text-text-secondary">
-          {t("cardJourney.placeholder.rollout")}
+        <TabsContent value="rollout">
+          <CardRolloutPanel projectId={projectId} cardId={cardId} />
         </TabsContent>
       </Tabs>
     </div>
