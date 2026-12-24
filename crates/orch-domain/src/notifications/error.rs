@@ -28,4 +28,12 @@ pub enum NotificationError {
     /// Attention title was empty.
     #[error("invalid attention title: {0}")]
     InvalidAttentionTitle(String),
+
+    /// Attention severity token was unknown.
+    #[error("invalid attention severity: {0}")]
+    InvalidAttentionSeverity(String),
+
+    /// Attention navigation target was invalid.
+    #[error("invalid attention target: {0}")]
+    InvalidAttentionTarget(String),
 }

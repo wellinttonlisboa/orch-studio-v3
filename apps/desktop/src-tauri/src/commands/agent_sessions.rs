@@ -9,6 +9,7 @@ use orch_application::agent_session::use_cases::{
 };
 use orch_contracts::agent_session::AgentSessionDto;
 
+/// Lists free-form agent sessions for a project.
 #[tauri::command]
 pub async fn list_agent_sessions(
     state: tauri::State<'_, AppRuntime>,
@@ -20,6 +21,7 @@ pub async fn list_agent_sessions(
     Ok(out.sessions.into_iter().map(Into::into).collect())
 }
 
+/// Creates a new agent session.
 #[tauri::command]
 pub async fn create_agent_session(
     state: tauri::State<'_, AppRuntime>,
@@ -39,6 +41,7 @@ pub async fn create_agent_session(
     Ok(AgentSessionDto::from(out.session))
 }
 
+/// Loads one agent session by id.
 #[tauri::command]
 pub async fn get_agent_session(
     state: tauri::State<'_, AppRuntime>,
@@ -53,6 +56,7 @@ pub async fn get_agent_session(
     Ok(AgentSessionDto::from(out.session))
 }
 
+/// Deletes an agent session.
 #[tauri::command]
 pub async fn delete_agent_session(
     state: tauri::State<'_, AppRuntime>,
@@ -66,6 +70,7 @@ pub async fn delete_agent_session(
         .map_err(CommandError::port)
 }
 
+/// Sends a user message and runs the agent turn.
 #[tauri::command]
 pub async fn send_agent_session_message(
     state: tauri::State<'_, AppRuntime>,
@@ -86,6 +91,7 @@ pub async fn send_agent_session_message(
     Ok(AgentSessionDto::from(out.session))
 }
 
+/// Stops an in-flight agent session turn.
 #[tauri::command]
 pub async fn stop_agent_session(
     state: tauri::State<'_, AppRuntime>,

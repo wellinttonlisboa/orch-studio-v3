@@ -1,8 +1,8 @@
 //! [`ListAttentionFeedHandler`].
 
 use orch_domain::{
-    AgentQuestionStatus, ApprovalStatus, AttentionItem, AttentionItemId, AttentionKind, CardStatus,
-    ProjectId,
+    AgentQuestionStatus, ApprovalStatus, AttentionItem, AttentionItemId, AttentionItemParams,
+    AttentionKind, AttentionSeverity, AttentionTarget, CardStatus, ProjectId,
 };
 
 use super::output::ListAttentionFeedOutput;
@@ -15,6 +15,7 @@ use crate::flow::use_cases::evaluate_card_gates::{
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
+use orch_domain::CardId;
 
 /// Builds the cross-project attention feed.
 pub struct ListAttentionFeedHandler<'a> {
@@ -63,15 +64,18 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     continue;
                 }
                 let title = format!("Approval: {}", approval.scope().label());
-                let item = AttentionItem::new(
-                    item_id,
-                    project_id.clone(),
-                    Some(approval.card_id().clone()),
-                    AttentionKind::PendingApproval,
+                let target = card_target(approval.card_id())?;
+                let item = AttentionItem::from_params(AttentionItemParams {
+                    id: item_id,
+                    project_id: project_id.clone(),
+                    card_id: Some(approval.card_id().clone()),
+                    kind: AttentionKind::PendingApproval,
+                    severity: AttentionSeverity::Warning,
+                    target,
                     title,
-                    approval.created_at_unix_ms(),
-                    None,
-                )
+                    created_at_unix_ms: approval.created_at_unix_ms(),
+                    acknowledged_at_unix_ms: None,
+                })
                 .map_err(|e| PortError::Validation(e.to_string()))?;
                 items.push(item);
             }
@@ -84,15 +88,18 @@ impl<'a> ListAttentionFeedHandler<'a> {
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
-                let item = AttentionItem::new(
-                    item_id,
-                    project_id.clone(),
-                    Some(question.card_id().clone()),
-                    AttentionKind::BlockingQuestion,
-                    question.prompt(),
-                    question.created_at_unix_ms(),
-                    None,
-                )
+                let target = card_target(question.card_id())?;
+                let item = AttentionItem::from_params(AttentionItemParams {
+                    id: item_id,
+                    project_id: project_id.clone(),
+                    card_id: Some(question.card_id().clone()),
+                    kind: AttentionKind::BlockingQuestion,
+                    severity: AttentionSeverity::Critical,
+                    target,
+                    title: question.prompt().to_owned(),
+                    created_at_unix_ms: question.created_at_unix_ms(),
+                    acknowledged_at_unix_ms: None,
+                })
                 .map_err(|e| PortError::Validation(e.to_string()))?;
                 items.push(item);
             }
@@ -122,15 +129,18 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     continue;
                 }
                 let title = format!("Gate blocked: {}", card.title());
-                let item = AttentionItem::new(
-                    item_id,
-                    project_id.clone(),
-                    Some(card.id().clone()),
-                    AttentionKind::BlockedGate,
+                let target = card_target(card.id())?;
+                let item = AttentionItem::from_params(AttentionItemParams {
+                    id: item_id,
+                    project_id: project_id.clone(),
+                    card_id: Some(card.id().clone()),
+                    kind: AttentionKind::BlockedGate,
+                    severity: AttentionSeverity::Critical,
+                    target,
                     title,
-                    feed_now,
-                    None,
-                )
+                    created_at_unix_ms: feed_now,
+                    acknowledged_at_unix_ms: None,
+                })
                 .map_err(|e| PortError::Validation(e.to_string()))?;
                 items.push(item);
             }
@@ -149,4 +159,9 @@ impl<'a> ListAttentionFeedHandler<'a> {
     ) -> Result<Vec<orch_domain::AgentQuestion>, PortError> {
         self.questions.list(project_id).await
     }
+}
+
+fn card_target(card_id: &CardId) -> Result<AttentionTarget, PortError> {
+    AttentionTarget::new(format!("/board/{}", card_id.as_str()), None)
+        .map_err(|e| PortError::Validation(e.to_string()))
 }

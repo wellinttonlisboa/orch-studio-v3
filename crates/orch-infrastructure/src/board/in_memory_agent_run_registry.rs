@@ -67,6 +67,24 @@ impl AgentRunRegistry for InMemoryAgentRunRegistry {
         Ok(store.by_run.get(&run_key(project_id, run_id)).cloned())
     }
 
+    async fn list_for_project(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<AgentRunSnapshot>, PortError> {
+        let pid = project_id.as_str();
+        let mut out: Vec<AgentRunSnapshot> = {
+            let store = self.inner.read().await;
+            store
+                .by_run
+                .iter()
+                .filter(|((project, _), _)| project == pid)
+                .map(|(_, snapshot)| snapshot.clone())
+                .collect()
+        };
+        out.sort_by_key(|s| std::cmp::Reverse(s.started_at_unix_ms()));
+        Ok(out)
+    }
+
     async fn upsert(
         &self,
         project_id: &ProjectId,
