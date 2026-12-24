@@ -1,4 +1,4 @@
-import type { BoardGateway } from "@/application/ports/boardGateway";
+import type { BoardGateway, CreateBoardCardInput } from "@/application/ports/boardGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { CardStatus } from "@/domain/board/cardStatus";
 import type { BoardDto, CardDto } from "@/infrastructure/generated/bindings";
@@ -26,9 +26,12 @@ export function createHttpBoardGateway(
       const dto = await getJson<BoardDto>(projectPath(projectId, baseUrl, "/board"));
       return mapBoard(dto);
     },
-    async createCard(projectId, title) {
+    async createCard(projectId, input: CreateBoardCardInput) {
       const dto = await postJson<CardDto>(projectPath(projectId, baseUrl, "/board/cards"), {
-        title,
+        title: input.title,
+        card_type: input.cardType ?? null,
+        card_size: input.cardSize ?? null,
+        sprint_id: input.sprintId ?? null,
       });
       return mapBoardCard(dto);
     },

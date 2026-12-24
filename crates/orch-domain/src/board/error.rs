@@ -29,4 +29,15 @@ pub enum BoardError {
     /// Card id not present on the board.
     #[error("card not found: {0}")]
     CardNotFound(String),
+
+    /// Target phase is skipped for this card's type and size.
+    #[error("inactive card phase {phase} for type {card_type} and size {card_size}")]
+    InactiveCardPhase {
+        /// Requested phase token.
+        phase: &'static str,
+        /// Card type token.
+        card_type: &'static str,
+        /// Card size token.
+        card_size: &'static str,
+    },
 }

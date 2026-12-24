@@ -42,8 +42,21 @@ describe("mapBoardCard", () => {
       title: "Ship slice",
       status: "blocked",
       description: "",
+      card_type: "feature",
+      card_size: "medium",
+      phase: "specify",
+      active_phases: ["specify", "analysis", "tasks"],
+      sprint_id: null,
+      spec_dir: ".orch-v3/specs/c1",
     });
-    expect(card).toEqual({ id: "c1", title: "Ship slice", status: "blocked", description: "" });
+    expect(card).toMatchObject({
+      id: "c1",
+      title: "Ship slice",
+      status: "blocked",
+      description: "",
+      cardType: "feature",
+      phase: "specify",
+    });
   });
 });
 

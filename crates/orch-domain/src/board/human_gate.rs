@@ -1,0 +1,46 @@
+//! [`HumanGate`] — fixed human decision points in the pipeline.
+
+/// Human approval gate before automation may proceed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum HumanGate {
+    /// Spec sign-off after `spec.md`.
+    Spec,
+    /// Plan sign-off after analysis / planning artifacts.
+    Plan,
+    /// Prompt pack approval.
+    Prompts,
+    /// Ship / no-ship verdict.
+    Verdict,
+    /// Homolog environment deploy and validation.
+    HomologDeployValidate,
+    /// Production deploy approval.
+    ProductionDeploy,
+}
+
+impl HumanGate {
+    /// Stable API token.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Spec => "spec",
+            Self::Plan => "plan",
+            Self::Prompts => "prompts",
+            Self::Verdict => "verdict",
+            Self::HomologDeployValidate => "homolog_deploy_validate",
+            Self::ProductionDeploy => "production_deploy",
+        }
+    }
+
+    /// All gates in canonical order.
+    #[must_use]
+    pub const fn all_ordered() -> &'static [Self] {
+        &[
+            Self::Spec,
+            Self::Plan,
+            Self::Prompts,
+            Self::Verdict,
+            Self::HomologDeployValidate,
+            Self::ProductionDeploy,
+        ]
+    }
+}

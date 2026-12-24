@@ -1,4 +1,7 @@
+import type { CardPhase } from "@/domain/board/cardPhase";
+import type { CardSize } from "@/domain/board/cardSize";
 import type { CardStatus } from "@/domain/board/cardStatus";
+import type { CardType } from "@/domain/board/cardType";
 
 /** Work item on a project board. */
 export interface BoardCard {
@@ -6,4 +9,10 @@ export interface BoardCard {
   title: string;
   description: string;
   status: CardStatus;
+  cardType: CardType;
+  cardSize: CardSize;
+  phase: CardPhase;
+  activePhases: CardPhase[];
+  sprintId: string | null;
+  specDir: string;
 }
