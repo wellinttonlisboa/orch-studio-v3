@@ -1,4 +1,4 @@
-import { type SupportedLocale, supportedLocales } from "@/i18n";
+import { type SupportedLocale, supportedLocales } from "@/i18n/supportedLocales";
 
 const UI_STORAGE_KEY = "orch-studio-ui";
 

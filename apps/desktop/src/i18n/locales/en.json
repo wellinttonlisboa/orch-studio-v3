@@ -23,6 +23,7 @@
   "shell.status.checked_at": "Last check",
   "shell.nav.collapse": "Collapse navigation",
   "shell.nav.expand": "Expand navigation",
+  "shell.sidebar.projectSwitcher": "Project switcher",
   "health.status.ok": "Healthy",
   "health.status.degraded": "Degraded",
   "health.status.unhealthy": "Unhealthy",

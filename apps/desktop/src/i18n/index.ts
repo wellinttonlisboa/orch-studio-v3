@@ -4,11 +4,11 @@ import en from "@/i18n/locales/en.json";
 import es from "@/i18n/locales/es.json";
 import ptBR from "@/i18n/locales/pt-BR.json";
 import { readPersistedUiLocale } from "@/i18n/persistedUiLocale";
+import { type SupportedLocale, supportedLocales } from "@/i18n/supportedLocales";
+
+export { type SupportedLocale, supportedLocales };
 
 const initialLocale = readPersistedUiLocale() ?? "en";
-
-export const supportedLocales = ["en", "pt-BR", "es"] as const;
-export type SupportedLocale = (typeof supportedLocales)[number];
 
 void i18n.use(initReactI18next).init({
   resources: {

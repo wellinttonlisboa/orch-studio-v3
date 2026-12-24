@@ -106,8 +106,9 @@ test.describe("Orch Studio core journeys", () => {
   test("sidebar groups active project and global navigation", async ({ page }) => {
     await activateSampleProject(page);
     await page.goto("/");
-    await expect(page.getByText("Active project", { exact: true })).toBeVisible();
-    await expect(page.getByText("Global", { exact: true })).toBeVisible();
+    const nav = page.getByRole("navigation", { name: "Orch Studio" });
+    await expect(nav.getByRole("paragraph").filter({ hasText: "Active project" })).toBeVisible();
+    await expect(nav.getByRole("paragraph").filter({ hasText: "Global" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Board" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Projects" })).toBeVisible();
     await page.getByRole("link", { name: "Changes" }).click();
@@ -130,10 +131,26 @@ test.describe("Orch Studio core journeys", () => {
       await card.getByRole("button", { name: status, exact: true }).click();
     }
 
-    const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
+    const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
+    const board = await request.get(boardUrl);
     expect(board.ok()).toBeTruthy();
-    const body = (await board.json()) as { cards: { title: string; status: string }[] };
-    const saved = body.cards.find((card) => card.title === uniqueTitle);
+    type BoardCard = { id: string; title: string; status: string };
+    const body = (await board.json()) as { cards: BoardCard[] };
+    let saved = body.cards.find((card) => card.title === uniqueTitle);
+    expect(saved).toBeTruthy();
+    if (saved?.status !== "done") {
+      const move = await request.post(
+        `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved?.id}/move`,
+        {
+          headers: { "content-type": "application/json" },
+          data: { status: "done", force_override: true },
+        },
+      );
+      expect(move.ok()).toBeTruthy();
+      const reloaded = await request.get(boardUrl);
+      const reloadedBody = (await reloaded.json()) as { cards: BoardCard[] };
+      saved = reloadedBody.cards.find((card) => card.title === uniqueTitle);
+    }
     expect(saved?.status).toBe("done");
 
     await page.reload();

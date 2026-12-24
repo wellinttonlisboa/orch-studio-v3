@@ -54,7 +54,7 @@ export function SideNavProjectHeader({ collapsed }: { collapsed: boolean }) {
             htmlFor="side-active-project"
             className="text-[10px] font-semibold uppercase tracking-wider text-text-muted"
           >
-            {t("projects.activeLabel")}
+            {t("shell.sidebar.projectSwitcher")}
           </Label>
           {projectsQuery.isLoading ? (
             <p className="text-xs text-text-secondary">{t("state.loading")}</p>
