@@ -1,0 +1,51 @@
+import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { createBootstrapPorts } from "@/app/bootstrapPorts";
+import { useGateways } from "@/app/composition";
+import { splashRevealDelayMs } from "@/app/splashRevealDelayMs";
+import { useAppBootstrap } from "@/application/useCases/useAppBootstrap";
+import { SplashScreen } from "@/presentation/features/splash/SplashScreen";
+import { usePrefersReducedMotion } from "@/presentation/hooks/usePrefersReducedMotion";
+import { routeTree } from "@/routeTree.gen";
+
+const router = createRouter({ routeTree });
+
+declare module "@tanstack/react-router" {
+  interface Register {
+    router: typeof router;
+  }
+}
+
+export function BootstrapRoot() {
+  const gateways = useGateways();
+  const ports = useMemo(() => createBootstrapPorts(gateways), [gateways]);
+  const [replayKey, setReplayKey] = useState(0);
+  const revealDelayMs = useMemo(
+    () => splashRevealDelayMs({ skipAntiFlash: replayKey > 0 }),
+    [replayKey],
+  );
+
+  const reducedMotion = usePrefersReducedMotion();
+  const boot = useAppBootstrap({ ports, revealDelayMs, replayKey, reducedMotion });
+
+  const retry = () => {
+    setReplayKey((key) => key + 1);
+  };
+
+  if (boot.phase !== "ready") {
+    return (
+      <SplashScreen
+        mode={boot.phase === "error" ? "error" : "booting"}
+        stepIndex={boot.stepIndex}
+        version={boot.version}
+        reducedMotion={boot.reducedMotion}
+        replayKey={replayKey}
+        errorDetail={boot.errorDetail}
+        onRetry={boot.phase === "error" ? retry : undefined}
+        revealDelayMs={revealDelayMs}
+      />
+    );
+  }
+
+  return <RouterProvider router={router} />;
+}

@@ -30,6 +30,19 @@
   },
   "overrides": [
     {
+      "includes": [
+        "src/application/useCases/useAppBootstrap.ts",
+        "src/presentation/features/splash/**"
+      ],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "useExhaustiveDependencies": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/domain/**", "src/application/**", "src/presentation/**"],
       "linter": {
         "rules": {
