@@ -9,6 +9,7 @@ if [[ "${ORCH_E2E_FRESH_DATA:-}" == "1" ]]; then
 fi
 export XDG_CONFIG_HOME="$DATA_DIR/xdg-config"
 export HOME="$DATA_DIR/home"
+export ORCH_REVIEW_CHECKS_STUB=1
 mkdir -p "$XDG_CONFIG_HOME" "$HOME"
 
 REPO_ROOT="$(cd "$E2E_DIR/../../.." && pwd)"

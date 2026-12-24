@@ -7,7 +7,9 @@ mod card_artifact_body;
 mod card_dto;
 mod card_reconcile_dto;
 mod card_reconcile_parts;
+mod card_review_report_dto;
 mod next_card_activity_dto;
+mod submit_card_verdict_body;
 
 pub use agent_run_dto::AgentRunSnapshotDto;
 pub use agent_run_event_dto::AgentRunEventDto;
@@ -18,4 +20,9 @@ pub use card_artifact_body::CardArtifactDto;
 pub use card_dto::CardDto;
 pub use card_reconcile_dto::CardReconcileDto;
 pub use card_reconcile_parts::CardReconcileParts;
+pub use card_review_report_dto::{
+    AutoFixLoopDto, CardReviewReportDto, CardReviewReportParts, FileLayerDiffDto, ReviewFindingDto,
+    TestLevelResultDto, TraceabilityRowDto,
+};
 pub use next_card_activity_dto::NextCardActivityDto;
+pub use submit_card_verdict_body::SubmitCardVerdictBody;

@@ -22,7 +22,16 @@ pub enum NextCardActivity {
         /// Blocking gate.
         gate: HumanGate,
     },
-    /// Implementation artifacts ready for review (PR 5 scope preview).
+    /// Run workspace unit/integration/e2e tests and collect evidence.
+    TestRun,
+    /// Run static analysis / architecture scan for the change.
+    CodeScan,
+    /// Launch an auto-fix agent iteration for open blocker/major findings.
+    TriggerAutoFix {
+        /// Short reason shown in UI.
+        reason: String,
+    },
+    /// Implementation artifacts ready for guided review checks.
     ReadyForReview,
     /// Card journey complete through production.
     Complete,

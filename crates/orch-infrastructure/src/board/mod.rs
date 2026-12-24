@@ -1,13 +1,21 @@
 //! Board outbound adapters.
 
+mod card_review_markdown;
 mod cli_agent_run_executor;
+mod cli_card_review_checks_runner;
+mod cli_card_review_git_diff;
 mod file_card_spec_scaffolder;
 mod fs_card_artifact_store;
+mod fs_card_review_report_store;
 mod in_memory_agent_run_registry;
 pub mod persistence;
+mod review_report_file_schema;
 
 pub use cli_agent_run_executor::CliAgentRunExecutor;
+pub use cli_card_review_checks_runner::CliCardReviewChecksRunner;
+pub use cli_card_review_git_diff::CliCardReviewGitDiff;
 pub use file_card_spec_scaffolder::FileCardSpecScaffolder;
 pub use fs_card_artifact_store::FsCardArtifactStore;
+pub use fs_card_review_report_store::FsCardReviewReportStore;
 pub use in_memory_agent_run_registry::InMemoryAgentRunRegistry;
 pub use persistence::FileBoardRepository;

@@ -22,6 +22,12 @@ function mapNextActivity(dto: CardReconcileDto["next_activity"]): NextCardActivi
       };
     case "await_human_gate":
       return { kind: "await_human_gate", gate: dto.gate };
+    case "test_run":
+      return { kind: "test_run" };
+    case "code_scan":
+      return { kind: "code_scan" };
+    case "trigger_auto_fix":
+      return { kind: "trigger_auto_fix", reason: dto.reason };
     case "ready_for_review":
       return { kind: "ready_for_review" };
     case "complete":

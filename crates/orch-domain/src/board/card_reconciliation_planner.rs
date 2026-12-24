@@ -2,8 +2,10 @@
 
 use super::card_phase::CardPhase;
 use super::card_reconciliation_input::CardReconciliationInput;
+use super::card_review_planner_snapshot::CardReviewPlannerSnapshot;
 use super::human_gate::HumanGate;
 use super::next_card_activity::NextCardActivity;
+use super::review_verdict::ReviewVerdict;
 use crate::agent_run::AgentRunStatus;
 
 /// Pure reconciliation planner for card orchestration.
@@ -22,6 +24,7 @@ impl CardReconciliationPlanner {
         let track = card.flow_track();
         let artifacts = input.artifacts();
         let approved = input.approved_gates();
+        let review = input.review();
 
         if !artifacts.spec_md {
             return NextCardActivity::ScaffoldSpec;
@@ -44,12 +47,18 @@ impl CardReconciliationPlanner {
 
         for phase in track.active_phases() {
             if !artifacts.satisfies_phase(phase, track) {
+                if phase == CardPhase::Review {
+                    return plan_review_phase(review);
+                }
                 return skill_for_phase(phase);
             }
             if let Some(gate) = phase.human_gate()
                 && track.is_phase_active(phase)
                 && !approved.is_approved(gate)
             {
+                if gate == HumanGate::Verdict && !review_gate_satisfied(review, approved) {
+                    return plan_review_phase(review);
+                }
                 return NextCardActivity::AwaitHumanGate { gate };
             }
             if phase == card.phase() {
@@ -58,7 +67,23 @@ impl CardReconciliationPlanner {
         }
 
         if card.phase() == CardPhase::Implement && approved.is_approved(HumanGate::Prompts) {
+            if track.is_phase_active(CardPhase::Review) {
+                return plan_review_phase(review);
+            }
             return NextCardActivity::ReadyForReview;
+        }
+
+        if matches!(card.phase(), CardPhase::Review | CardPhase::Verdict) {
+            let activity = plan_review_phase(review);
+            if activity != NextCardActivity::WaitForAgentSlot {
+                return activity;
+            }
+        }
+
+        if matches!(card.phase(), CardPhase::Homolog | CardPhase::Production)
+            && !approved.is_approved(HumanGate::Verdict)
+        {
+            return NextCardActivity::AwaitHumanGate { gate: HumanGate::Verdict };
         }
 
         let current = card.phase();
@@ -66,9 +91,17 @@ impl CardReconciliationPlanner {
             if let Some(gate) = current.human_gate()
                 && !approved.is_approved(gate)
             {
+                if gate == HumanGate::Verdict && !review_gate_satisfied(review, approved) {
+                    return plan_review_phase(review);
+                }
                 return NextCardActivity::AwaitHumanGate { gate };
             }
             if let Some(next) = track.next_active_phase(current) {
+                if matches!(next, CardPhase::Homolog | CardPhase::Production)
+                    && !approved.is_approved(HumanGate::Verdict)
+                {
+                    return NextCardActivity::AwaitHumanGate { gate: HumanGate::Verdict };
+                }
                 return skill_for_phase(next);
             }
         }
@@ -79,6 +112,37 @@ impl CardReconciliationPlanner {
 
         NextCardActivity::WaitForAgentSlot
     }
+}
+
+fn review_gate_satisfied(
+    review: &CardReviewPlannerSnapshot,
+    approved: &super::ApprovedHumanGates,
+) -> bool {
+    approved.is_approved(HumanGate::Verdict) || review.review_verdict() == ReviewVerdict::Approved
+}
+
+fn plan_review_phase(review: &CardReviewPlannerSnapshot) -> NextCardActivity {
+    if !review.tests_collected() {
+        return NextCardActivity::TestRun;
+    }
+    if !review.scan_collected() {
+        return NextCardActivity::CodeScan;
+    }
+    if (review.open_blockers() > 0 || review.open_majors() > 0) && review.auto_fix().can_iterate() {
+        let reason = format!(
+            "{} blocker(s), {} major finding(s)",
+            review.open_blockers(),
+            review.open_majors()
+        );
+        return NextCardActivity::TriggerAutoFix { reason };
+    }
+    if !review.review_md() {
+        return skill_for_phase(CardPhase::Review);
+    }
+    if review.review_verdict() == ReviewVerdict::ChangesRequested {
+        return skill_for_phase(CardPhase::Implement);
+    }
+    NextCardActivity::AwaitHumanGate { gate: HumanGate::Verdict }
 }
 
 fn skill_for_phase(phase: CardPhase) -> NextCardActivity {

@@ -146,6 +146,10 @@ export const commands = {
 	stopCardLiveRun: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("stop_card_live_run", { projectId, cardId }, options),
 	subscribeCardRunEvents: (projectId: string, cardId: string, runId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("subscribe_card_run_events", { projectId, cardId, runId }, options),
 	unsubscribeCardRunEvents: (runId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("unsubscribe_card_run_events", { runId }, options),
+	getCardReviewReport: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReviewReportDto_Serialize>("get_card_review_report", { projectId, cardId }, options),
+	runCardReviewChecks: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReviewReportDto_Serialize>("run_card_review_checks", { projectId, cardId }, options),
+	triggerCardAutoFix: (projectId: string, cardId: string, providerSlug: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("trigger_card_auto_fix", { projectId, cardId, providerSlug }, options),
+	submitCardVerdict: (projectId: string, cardId: string, verdict: string, notes: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("submit_card_verdict", { projectId, cardId, verdict, notes }, options),
 	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize[]>("list_project_sprints", { projectId }, options),
 	createProjectSprint: (projectId: string, name: string, goal: string, startDateUnixMs: number | null, endDateUnixMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("create_project_sprint", { projectId, name, goal, startDateUnixMs, endDateUnixMs }, options),
 	getProjectSprint: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("get_project_sprint", { projectId, sprintId }, options),
@@ -1331,12 +1335,63 @@ export type NextCardActivityDto =
 { kind: "run_skill"; phase: string; skill_name: string; prompt_summary: string } | 
 /**  Await human gate approval. */
 { kind: "await_human_gate"; gate: string } | 
+/**  Run automated tests. */
+{ kind: "test_run" } | 
+/**  Run static analysis scan. */
+{ kind: "code_scan" } | 
+/**  Start auto-fix iteration. */
+{ kind: "trigger_auto_fix"; reason: string } | 
 /**  Ready for code review. */
 { kind: "ready_for_review" } | 
 /**  Card flow complete. */
 { kind: "complete" } | 
 /**  Wait for agent capacity or external action. */
 { kind: "wait_for_agent_slot" };
+
+export type CardReviewReportDto_Serialize = {
+	verdict: string,
+	verdict_notes: string,
+	findings: Array<{
+		id: string,
+		severity: string,
+		message: string,
+		file_path: string | null,
+		line: number | null,
+		resolved: boolean,
+	}>,
+	test_results: Array<{
+		level: string,
+		passed: number,
+		failed: number,
+		skipped: number,
+		output_excerpt: string,
+	}>,
+	traceability: Array<{
+		criterion_id: string,
+		test_case_id: string | null,
+		task_id: string | null,
+		finding_id: string | null,
+	}>,
+	file_diffs: Array<{
+		path: string,
+		layer: string,
+		additions: number,
+		deletions: number,
+		diff_excerpt: string,
+	}>,
+	auto_fix: {
+		iteration: number,
+		max_iterations: number,
+		last_trigger_reason: string | null,
+	},
+	tests_collected: boolean,
+	scan_collected: boolean,
+	gate4_approved: boolean,
+	has_review_markdown: boolean,
+	test_pass_rate: number,
+	open_blockers: number,
+	open_majors: number,
+};
 
 /**  Short-lived code shown on the host for remote pairing. */
 export type PairingChallengeDto = {

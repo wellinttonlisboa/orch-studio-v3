@@ -4,7 +4,8 @@ use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use orch_application::board::ports::{
-    AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardSpecScaffolder,
+    AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
+    CardReviewGitDiff, CardReviewReportStore, CardSpecScaffolder,
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
@@ -38,8 +39,8 @@ use orch_infrastructure::agent::{
     SearchPathResolver,
 };
 use orch_infrastructure::board::{
-    CliAgentRunExecutor, FileBoardRepository, FileCardSpecScaffolder, FsCardArtifactStore,
-    InMemoryAgentRunRegistry,
+    CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
+    FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, InMemoryAgentRunRegistry,
 };
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
@@ -88,6 +89,9 @@ pub struct OrchRuntime {
     boards: Arc<dyn BoardRepository>,
     card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     card_artifacts: Arc<dyn CardArtifactStore>,
+    card_review_reports: Arc<dyn CardReviewReportStore>,
+    card_review_checks: Arc<dyn CardReviewChecksRunner>,
+    card_review_git_diff: Arc<dyn CardReviewGitDiff>,
     agent_run_executor: Arc<dyn AgentRunExecutor>,
     agent_run_registry: Arc<dyn AgentRunRegistry>,
     git: Arc<dyn GitRepository>,
@@ -151,6 +155,11 @@ impl OrchRuntime {
             Arc::new(FileCardSpecScaffolder::new(Arc::clone(&projects)));
         let card_artifacts: Arc<dyn CardArtifactStore> =
             Arc::new(FsCardArtifactStore::new(Arc::clone(&projects)));
+        let card_review_reports: Arc<dyn CardReviewReportStore> =
+            Arc::new(FsCardReviewReportStore::new(Arc::clone(&card_artifacts)));
+        let card_review_checks: Arc<dyn CardReviewChecksRunner> =
+            Arc::new(CliCardReviewChecksRunner::new());
+        let card_review_git_diff: Arc<dyn CardReviewGitDiff> = Arc::new(CliCardReviewGitDiff);
         let sprints: Arc<dyn SprintRepository> =
             Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir.clone()));
         let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
@@ -246,6 +255,9 @@ impl OrchRuntime {
             boards,
             card_spec_scaffolder,
             card_artifacts,
+            card_review_reports,
+            card_review_checks,
+            card_review_git_diff,
             agent_run_executor,
             agent_run_registry,
             git: Arc::new(CliGitRepository),
@@ -350,6 +362,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn card_artifacts(&self) -> &dyn CardArtifactStore {
         self.card_artifacts.as_ref()
+    }
+
+    /// Guided review report persistence.
+    #[must_use]
+    pub fn card_review_reports(&self) -> &dyn CardReviewReportStore {
+        self.card_review_reports.as_ref()
+    }
+
+    /// Guided review checks runner.
+    #[must_use]
+    pub fn card_review_checks(&self) -> &dyn CardReviewChecksRunner {
+        self.card_review_checks.as_ref()
+    }
+
+    /// Guided review git diff collector.
+    #[must_use]
+    pub fn card_review_git_diff(&self) -> &dyn CardReviewGitDiff {
+        self.card_review_git_diff.as_ref()
     }
 
     /// Agent run executor port.

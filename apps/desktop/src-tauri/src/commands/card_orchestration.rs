@@ -6,11 +6,17 @@ use orch_application::board::use_cases::approve_card_gate::{
 use orch_application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
+use orch_application::board::use_cases::get_card_review_report::{
+    GetCardReviewReportHandler, GetCardReviewReportQuery,
+};
 use orch_application::board::use_cases::read_card_artifact::{
     ReadCardArtifactHandler, ReadCardArtifactQuery,
 };
 use orch_application::board::use_cases::reconcile_card::{
     ReconcileCardHandler, ReconcileCardQuery,
+};
+use orch_application::board::use_cases::run_card_review_checks::{
+    RunCardReviewChecksHandler, RunCardReviewChecksQuery,
 };
 use orch_application::board::use_cases::save_card_artifact::{
     SaveCardArtifactHandler, SaveCardArtifactQuery,
@@ -21,11 +27,18 @@ use orch_application::board::use_cases::start_card_phase_run::{
 use orch_application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
+use orch_application::board::use_cases::submit_card_verdict::{
+    SubmitCardVerdictHandler, SubmitCardVerdictQuery,
+};
 use orch_application::board::use_cases::subscribe_card_run_events::{
     SubscribeCardRunEventsHandler, SubscribeCardRunEventsQuery,
 };
+use orch_application::board::use_cases::trigger_card_auto_fix::{
+    TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
+};
 use orch_contracts::board::{
     AgentRunSnapshotDto, CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts,
+    CardReviewReportDto, CardReviewReportParts,
 };
 use tauri::AppHandle;
 
@@ -41,6 +54,7 @@ pub async fn reconcile_card(
     let handler = ReconcileCardHandler::new(
         state.0.boards(),
         state.0.card_artifacts(),
+        state.0.card_review_reports(),
         state.0.agent_run_registry(),
     );
     let out = handler
@@ -189,6 +203,94 @@ pub async fn subscribe_card_run_events(
         .map_err(CommandError::port)?;
     subscriptions.start(app, project_id, card_id, run_id, out.receiver).await;
     Ok(())
+}
+
+/// Returns the guided review report for a card.
+#[tauri::command]
+pub async fn get_card_review_report(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+) -> Result<CardReviewReportDto, CommandError> {
+    let handler = GetCardReviewReportHandler::new(
+        state.0.boards(),
+        state.0.card_artifacts(),
+        state.0.card_review_reports(),
+    );
+    let out = handler
+        .handle(GetCardReviewReportQuery { project_id, card_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardReviewReportDto::from(CardReviewReportParts {
+        report: out.report,
+        has_review_markdown: out.has_review_markdown,
+        gate4_approved: out.gate4_approved,
+    }))
+}
+
+/// Runs test and scan checks for guided review.
+#[tauri::command]
+pub async fn run_card_review_checks(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+) -> Result<CardReviewReportDto, CommandError> {
+    let handler = RunCardReviewChecksHandler::new(
+        state.0.projects(),
+        state.0.boards(),
+        state.0.worktrees(),
+        state.0.card_review_checks(),
+        state.0.card_review_git_diff(),
+        state.0.card_review_reports(),
+    );
+    let out = handler
+        .handle(RunCardReviewChecksQuery { project_id, card_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardReviewReportDto::from(CardReviewReportParts {
+        report: out.report,
+        has_review_markdown: true,
+        gate4_approved: false,
+    }))
+}
+
+/// Triggers an auto-fix iteration for blocker/major findings.
+#[tauri::command]
+pub async fn trigger_card_auto_fix(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+    provider_slug: String,
+) -> Result<AgentRunSnapshotDto, CommandError> {
+    let handler = TriggerCardAutoFixHandler::new(
+        state.0.projects(),
+        state.0.boards(),
+        state.0.card_review_reports(),
+        state.0.agent_run_executor(),
+        state.0.agent_run_registry(),
+    );
+    let out = handler
+        .handle(TriggerCardAutoFixQuery { project_id, card_id, provider_slug })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(AgentRunSnapshotDto::from(out.run))
+}
+
+/// Submits Gate 4 verdict for a card.
+#[tauri::command]
+pub async fn submit_card_verdict(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+    card_id: String,
+    verdict: String,
+    notes: Option<String>,
+) -> Result<CardDto, CommandError> {
+    let handler = SubmitCardVerdictHandler::new(state.0.boards(), state.0.card_review_reports());
+    let out = handler
+        .handle(SubmitCardVerdictQuery { project_id, card_id, verdict, notes })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(CardDto::from(out.card))
 }
 
 /// Cancels background forwarding for a run id.

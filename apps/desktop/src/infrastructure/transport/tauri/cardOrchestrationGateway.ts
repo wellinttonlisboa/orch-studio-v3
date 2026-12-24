@@ -10,6 +10,7 @@ import {
   mapApprovedCard,
   mapCardReconcile,
 } from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
+import { mapCardReviewReport } from "@/infrastructure/transport/mappers/cardReviewMapper";
 
 export function createTauriCardOrchestrationGateway(kind: TransportKind): CardOrchestrationGateway {
   return {
@@ -63,6 +64,22 @@ export function createTauriCardOrchestrationGateway(kind: TransportKind): CardOr
         void commands.unsubscribeCardRunEvents(runId);
         void pending.then((unlisten) => unlisten());
       };
+    },
+    async getReviewReport(projectId, cardId) {
+      const dto = await commands.getCardReviewReport(projectId, cardId);
+      return mapCardReviewReport(dto);
+    },
+    async runReviewChecks(projectId, cardId) {
+      const dto = await commands.runCardReviewChecks(projectId, cardId);
+      return mapCardReviewReport(dto);
+    },
+    async triggerAutoFix(projectId, cardId, providerSlug) {
+      const dto = await commands.triggerCardAutoFix(projectId, cardId, providerSlug);
+      return mapAgentRunSnapshot(dto);
+    },
+    async submitVerdict(projectId, cardId, verdict, notes) {
+      const dto = await commands.submitCardVerdict(projectId, cardId, verdict, notes ?? null);
+      return mapApprovedCard(dto);
     },
   };
 }

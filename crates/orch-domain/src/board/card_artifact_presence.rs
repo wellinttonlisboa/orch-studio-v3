@@ -11,6 +11,8 @@ pub struct CardArtifactPresence {
     pub tasks_md: bool,
     /// `prompts/` exists with at least one entry.
     pub prompts_dir: bool,
+    /// `review.md` exists and is non-empty.
+    pub review_md: bool,
 }
 
 impl CardArtifactPresence {
@@ -31,8 +33,8 @@ impl CardArtifactPresence {
             }
             super::card_phase::CardPhase::Tasks => self.tasks_md,
             super::card_phase::CardPhase::Prompts => self.prompts_dir,
+            super::card_phase::CardPhase::Review => self.review_md,
             super::card_phase::CardPhase::Implement
-            | super::card_phase::CardPhase::Review
             | super::card_phase::CardPhase::Verdict
             | super::card_phase::CardPhase::Homolog
             | super::card_phase::CardPhase::Production => true,
