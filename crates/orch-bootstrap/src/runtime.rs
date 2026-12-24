@@ -169,10 +169,6 @@ impl OrchRuntime {
         let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
             Arc::new(FsStandaloneRagProjectWorkspace);
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
-        let agent_run_executor: Arc<dyn AgentRunExecutor> =
-            Arc::new(CliAgentRunExecutor::new(Arc::clone(&clock)));
-        let agent_run_registry: Arc<dyn AgentRunRegistry> =
-            Arc::new(InMemoryAgentRunRegistry::new());
         let capability_cache = Arc::new(CapabilityProbeCache::with_config_dir(config_dir.clone()));
         capability_cache.warm_from_disk().await;
         let detection_services = Arc::new(DetectionServices {
@@ -182,6 +178,13 @@ impl OrchRuntime {
         });
         let agents: Arc<dyn AgentRegistry> =
             Arc::new(BuiltinAgentRegistry::new(Arc::clone(&detection_services)));
+        let agent_run_registry: Arc<dyn AgentRunRegistry> =
+            Arc::new(InMemoryAgentRunRegistry::new());
+        let agent_run_executor: Arc<dyn AgentRunExecutor> = Arc::new(CliAgentRunExecutor::new(
+            Arc::clone(&clock),
+            Arc::clone(&agents),
+            Arc::clone(&agent_run_registry),
+        ));
         let agent_store: Arc<dyn InstalledAgentsStore> = Arc::new(CachedInstalledAgentsStore::new(
             Arc::clone(&agents),
             Arc::clone(&detection_services.search_path),

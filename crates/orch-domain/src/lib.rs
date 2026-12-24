@@ -31,7 +31,8 @@ pub use agent::{
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
 pub use agent_run::{
-    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunStatus, InvalidAgentRunId,
+    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
+    InvalidAgentRunId,
 };
 pub use board::{
     ApprovedHumanGates, Board, Card, CardArtifactPresence, CardId, CardPhase,

@@ -10,6 +10,9 @@ use orch_application::board::use_cases::approve_card_gate::{
 use orch_application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
+use orch_application::board::use_cases::get_card_run_snapshot::{
+    GetCardRunSnapshotHandler, GetCardRunSnapshotQuery,
+};
 use orch_application::board::use_cases::read_card_artifact::{
     ReadCardArtifactHandler, ReadCardArtifactQuery,
 };
@@ -25,11 +28,13 @@ use orch_application::board::use_cases::start_card_phase_run::{
 use orch_application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
+use orch_application::board::use_cases::subscribe_card_run_events::{
+    SubscribeCardRunEventsHandler, SubscribeCardRunEventsQuery,
+};
 use orch_contracts::board::{
     AgentRunEventDto, AgentRunSnapshotDto, ApproveGateBody, CardArtifactDto, CardDto,
-    CardReconcileDto,
+    CardReconcileDto, CardReconcileParts,
 };
-use orch_domain::AgentRunId;
 use serde::Deserialize;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -61,17 +66,17 @@ async fn reconcile(
         state.runtime.agent_run_registry(),
     );
     let out = handler.handle(ReconcileCardQuery { project_id, card_id }).await?;
-    Ok(Json(CardReconcileDto::new(
-        out.phase,
-        out.active_phases,
-        out.skipped_phases,
-        out.has_spec,
-        out.has_plan,
-        out.has_tasks,
-        out.has_prompts,
-        out.pending_gate,
-        out.next_activity,
-    )))
+    Ok(Json(CardReconcileDto::from(CardReconcileParts {
+        phase: out.phase,
+        active_phases: out.active_phases,
+        skipped_phases: out.skipped_phases,
+        has_spec: out.has_spec,
+        has_plan: out.has_plan,
+        has_tasks: out.has_tasks,
+        has_prompts: out.has_prompts,
+        pending_gate: out.pending_gate,
+        next_activity: out.next_activity,
+    })))
 }
 
 #[derive(Deserialize)]
@@ -175,23 +180,23 @@ async fn stop_run(
 
 async fn run_snapshot(
     State(state): State<AppState>,
-    Path((_project_id, _card_id, run_id)): Path<(String, String, String)>,
+    Path((project_id, card_id, run_id)): Path<(String, String, String)>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
-    let id = AgentRunId::new(run_id)
-        .map_err(|e| orch_application::shared::ports::PortError::Validation(e.to_string()))?;
-    let snap = state.runtime.agent_run_executor().get_snapshot(&id).await?.ok_or_else(|| {
-        orch_application::shared::ports::PortError::Validation("run not found".to_owned())
-    })?;
-    Ok(Json(AgentRunSnapshotDto::from(snap)))
+    let handler = GetCardRunSnapshotHandler::new(state.runtime.agent_run_registry());
+    let out = handler.handle(GetCardRunSnapshotQuery { project_id, card_id, run_id }).await?;
+    Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))
 }
 
 async fn stream_run(
     State(state): State<AppState>,
-    Path((_project_id, _card_id, run_id)): Path<(String, String, String)>,
+    Path((project_id, card_id, run_id)): Path<(String, String, String)>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, ApiError> {
-    let id = AgentRunId::new(run_id)
-        .map_err(|e| orch_application::shared::ports::PortError::Validation(e.to_string()))?;
-    let rx = state.runtime.agent_run_executor().subscribe(&id).await?;
+    let handler = SubscribeCardRunEventsHandler::new(
+        state.runtime.agent_run_registry(),
+        state.runtime.agent_run_executor(),
+    );
+    let out = handler.handle(SubscribeCardRunEventsQuery { project_id, card_id, run_id }).await?;
+    let rx = out.receiver;
     let stream = BroadcastStream::new(rx).filter_map(|item| {
         item.ok().map(|ev| {
             let dto = AgentRunEventDto::from(ev);

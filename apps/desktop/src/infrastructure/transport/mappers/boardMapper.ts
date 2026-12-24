@@ -32,6 +32,7 @@ export function mapBoardCard(dto: CardDto): BoardCard {
     sprintId: dto.sprint_id ?? null,
     specDir: dto.spec_dir,
     approvedGates: dto.approved_gates ?? [],
+    estimatedCostUsd: 0,
   };
 }
 

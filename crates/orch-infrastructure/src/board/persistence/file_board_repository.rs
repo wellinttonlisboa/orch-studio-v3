@@ -146,10 +146,10 @@ mod tests {
         let board_json = serde_json::json!({
             "project_id": "demo",
             "cards": [
-                {"id": "c-backlog", "title": "B", "description": "", "status": "backlog"},
-                {"id": "c-progress", "title": "P", "description": "", "status": "in_progress"},
+                {"id": "c-waiting", "title": "B", "description": "", "status": "waiting"},
+                {"id": "c-agent", "title": "P", "description": "", "status": "with_agent"},
                 {"id": "c-staging", "title": "S", "description": "", "status": "staging"},
-                {"id": "c-blocked", "title": "X", "description": "", "status": "blocked"},
+                {"id": "c-you", "title": "X", "description": "", "status": "with_you"},
                 {"id": "c-done", "title": "D", "description": "", "status": "done"},
             ]
         });

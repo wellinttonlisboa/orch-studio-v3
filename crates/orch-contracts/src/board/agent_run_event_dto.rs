@@ -1,10 +1,10 @@
 //! SSE / IPC events for agent runs.
 
 use orch_domain::AgentRunEvent;
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use specta::Type;
 
-#[derive(Debug, Clone, Serialize, Type)]
+#[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AgentRunEventDto {
     StatusChanged {

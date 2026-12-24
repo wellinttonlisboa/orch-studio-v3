@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
 import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCardLiveRun";
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStopCardRun";
+import { useSubscribeCardRunEvents } from "@/application/useCases/cardOrchestration/useSubscribeCardRunEvents";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
-import type { AgentRunEvent } from "@/domain/board/agentRun";
+import type { AgentRunEvent, AgentRunSnapshot } from "@/domain/board/agentRun";
 import { Button } from "@/presentation/components/ui/button";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import {
@@ -23,7 +23,7 @@ type LiveExecutionPanelProps = {
 
 export function LiveExecutionPanel({ projectId, cardId }: LiveExecutionPanelProps) {
   const { t } = useTranslation();
-  const { cardOrchestration } = useGateways();
+  const subscribeRunEvents = useSubscribeCardRunEvents();
   const liveRun = useCardLiveRun(projectId, cardId);
   const startRun = useStartCardRun(projectId, cardId);
   const stopRun = useStopCardRun(projectId, cardId);
@@ -35,38 +35,42 @@ export function LiveExecutionPanel({ projectId, cardId }: LiveExecutionPanelProp
   const installedAgents = agents.filter((agent) => agent.installed);
   const selectedProvider = providerSlug || installedAgents[0]?.kind || "";
 
+  const liveRunId = liveRun.data?.id;
+  const liveRunStatus = liveRun.data?.status;
+
   useEffect(() => {
-    const run = liveRun.data;
-    if (run?.status !== "running") {
+    if (liveRunStatus !== "running" || !liveRunId) {
       return;
     }
-    const unsubscribe = cardOrchestration.subscribeRunEvents(
-      projectId,
-      cardId,
-      run.id,
-      (event: AgentRunEvent) => {
-        if (event.kind === "output_chunk") {
-          setTranscript((prev) => prev + event.text);
-        }
-        if (event.kind === "failed") {
-          setTranscript((prev) => `${prev}\n${event.message}`);
-        }
-      },
-    );
+    const unsubscribe = subscribeRunEvents(projectId, cardId, liveRunId, (event: AgentRunEvent) => {
+      if (event.kind === "output_chunk") {
+        setTranscript((prev) => prev + event.text);
+      }
+      if (event.kind === "failed") {
+        setTranscript((prev) => `${prev}\n${event.message}`);
+      }
+    });
     return unsubscribe;
-  }, [cardId, cardOrchestration, liveRun.data, projectId]);
+  }, [cardId, liveRunId, liveRunStatus, projectId, subscribeRunEvents]);
 
   const metricsLine = useMemo(() => {
     const run = liveRun.data;
     if (!run) {
       return t("cardJourney.live.noRun");
     }
+    const statusLabels: Record<AgentRunSnapshot["status"], string> = {
+      idle: t("cardJourney.live.status.idle"),
+      running: t("cardJourney.live.status.running"),
+      completed: t("cardJourney.live.status.completed"),
+      failed: t("cardJourney.live.status.failed"),
+      stopped: t("cardJourney.live.status.stopped"),
+    };
     return t("cardJourney.live.metrics", {
-      status: run.status,
+      status: statusLabels[run.status],
       input: run.inputTokens,
       output: run.outputTokens,
       cost: run.estimatedCostUsd.toFixed(2),
-      task: run.currentTask || "—",
+      task: run.currentTask || t("cardJourney.live.taskEmpty"),
     });
   }, [liveRun.data, t]);
 

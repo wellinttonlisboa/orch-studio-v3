@@ -3,8 +3,9 @@ import type {
   StartCardRunInput,
 } from "@/application/ports/cardOrchestrationGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import { commands } from "@/infrastructure/generated/bindings";
+import { commands, events } from "@/infrastructure/generated/bindings";
 import {
+  mapAgentRunEvent,
   mapAgentRunSnapshot,
   mapApprovedCard,
   mapCardReconcile,
@@ -46,8 +47,22 @@ export function createTauriCardOrchestrationGateway(kind: TransportKind): CardOr
       const dto = await commands.stopCardLiveRun(projectId, cardId);
       return mapAgentRunSnapshot(dto);
     },
-    subscribeRunEvents(_projectId, _cardId, _runId, _onEvent) {
-      return () => {};
+    subscribeRunEvents(projectId, cardId, runId, onEvent) {
+      void commands.subscribeCardRunEvents(projectId, cardId, runId);
+      const pending = events.agentRunEvent.listen((payload) => {
+        if (
+          payload.payload.project_id !== projectId ||
+          payload.payload.card_id !== cardId ||
+          payload.payload.run_id !== runId
+        ) {
+          return;
+        }
+        onEvent(mapAgentRunEvent(payload.payload.event));
+      });
+      return () => {
+        void commands.unsubscribeCardRunEvents(runId);
+        void pending.then((unlisten) => unlisten());
+      };
     },
   };
 }

@@ -2,6 +2,7 @@
 
 mod error;
 
+mod agent_run_subscriptions;
 pub mod agents;
 pub mod app_updater;
 pub mod board;
@@ -25,6 +26,7 @@ pub mod skills;
 pub mod sprints;
 pub mod terminal;
 
+pub use agent_run_subscriptions::AgentRunSubscriptions;
 pub use error::CommandError;
 
 use std::sync::Arc;

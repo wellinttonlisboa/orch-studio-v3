@@ -28,12 +28,12 @@ impl CardStatus {
         }
     }
 
-    /// Parses a stable API token, including legacy column names.
+    /// Parses a stable API token.
     pub fn from_str_token(raw: &str) -> Option<Self> {
         match raw {
-            "with_agent" | "in_progress" => Some(Self::WithAgent),
-            "with_you" | "blocked" => Some(Self::WithYou),
-            "waiting" | "backlog" => Some(Self::Waiting),
+            "with_agent" => Some(Self::WithAgent),
+            "with_you" => Some(Self::WithYou),
+            "waiting" => Some(Self::Waiting),
             "staging" => Some(Self::Staging),
             "done" => Some(Self::Done),
             _ => None,

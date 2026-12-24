@@ -1,5 +1,4 @@
 //! Card orchestration IPC commands.
-#![allow(missing_docs)]
 
 use orch_application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
@@ -22,9 +21,15 @@ use orch_application::board::use_cases::start_card_phase_run::{
 use orch_application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
-use orch_contracts::board::{AgentRunSnapshotDto, CardArtifactDto, CardDto, CardReconcileDto};
+use orch_application::board::use_cases::subscribe_card_run_events::{
+    SubscribeCardRunEventsHandler, SubscribeCardRunEventsQuery,
+};
+use orch_contracts::board::{
+    AgentRunSnapshotDto, CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts,
+};
+use tauri::AppHandle;
 
-use super::{AppRuntime, CommandError};
+use super::{AgentRunSubscriptions, AppRuntime, CommandError};
 
 #[tauri::command]
 pub async fn reconcile_card(
@@ -41,17 +46,17 @@ pub async fn reconcile_card(
         .handle(ReconcileCardQuery { project_id, card_id })
         .await
         .map_err(CommandError::port)?;
-    Ok(CardReconcileDto::new(
-        out.phase,
-        out.active_phases,
-        out.skipped_phases,
-        out.has_spec,
-        out.has_plan,
-        out.has_tasks,
-        out.has_prompts,
-        out.pending_gate,
-        out.next_activity,
-    ))
+    Ok(CardReconcileDto::from(CardReconcileParts {
+        phase: out.phase,
+        active_phases: out.active_phases,
+        skipped_phases: out.skipped_phases,
+        has_spec: out.has_spec,
+        has_plan: out.has_plan,
+        has_tasks: out.has_tasks,
+        has_prompts: out.has_prompts,
+        pending_gate: out.pending_gate,
+        next_activity: out.next_activity,
+    }))
 }
 
 #[tauri::command]
@@ -151,4 +156,38 @@ pub async fn stop_card_live_run(
         .await
         .map_err(CommandError::port)?;
     Ok(AgentRunSnapshotDto::from(out.snapshot))
+}
+
+#[tauri::command]
+pub async fn subscribe_card_run_events(
+    app: AppHandle,
+    state: tauri::State<'_, AppRuntime>,
+    subscriptions: tauri::State<'_, AgentRunSubscriptions>,
+    project_id: String,
+    card_id: String,
+    run_id: String,
+) -> Result<(), CommandError> {
+    let handler = SubscribeCardRunEventsHandler::new(
+        state.0.agent_run_registry(),
+        state.0.agent_run_executor(),
+    );
+    let out = handler
+        .handle(SubscribeCardRunEventsQuery {
+            project_id: project_id.clone(),
+            card_id: card_id.clone(),
+            run_id: run_id.clone(),
+        })
+        .await
+        .map_err(CommandError::port)?;
+    subscriptions.start(app, project_id, card_id, run_id, out.receiver).await;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn unsubscribe_card_run_events(
+    subscriptions: tauri::State<'_, AgentRunSubscriptions>,
+    run_id: String,
+) -> Result<(), CommandError> {
+    subscriptions.stop(&run_id).await;
+    Ok(())
 }

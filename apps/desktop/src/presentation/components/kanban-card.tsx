@@ -85,9 +85,11 @@ export function KanbanCard({ card, phaseLabel, onOpen, className, ...props }: Ka
               </Badge>
             </motion.div>
             <p className="text-xs text-text-secondary">{phaseLabel(card.phase)}</p>
-            <p className="text-[10px] font-medium text-text-muted">
-              {t("board.card.costPlaceholder")}
-            </p>
+            {card.estimatedCostUsd > 0 ? (
+              <p className="text-[10px] font-medium text-text-muted">
+                {t("board.card.cost", { value: card.estimatedCostUsd.toFixed(2) })}
+              </p>
+            ) : null}
             <StepBar
               currentPhase={card.phase}
               activePhases={card.activePhases}

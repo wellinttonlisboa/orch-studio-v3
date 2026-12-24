@@ -18,6 +18,7 @@ const sampleCard: BoardCard = {
   sprintId: null,
   specDir: ".orch-v3/specs/card-1",
   approvedGates: [],
+  estimatedCostUsd: 0,
 };
 
 function renderKanban(ui: ReactElement) {
@@ -30,6 +31,6 @@ describe("KanbanCard", () => {
     expect(screen.getByTestId("kanban-card")).toBeInTheDocument();
     expect(screen.getByText("Ship Kanban v2")).toBeInTheDocument();
     expect(screen.getByText("card-1")).toBeInTheDocument();
-    expect(screen.getByText("$0.00")).toBeInTheDocument();
+    expect(screen.queryByText(/\$[\d,.]+/)).not.toBeInTheDocument();
   });
 });

@@ -12,6 +12,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
 import { StepBar } from "@/presentation/components/ui/step-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 
 const statusI18nKey: Record<CardStatus, string> = {
@@ -105,14 +106,35 @@ export function CardJourneyFeature({ projectId, cardId }: CardJourneyFeatureProp
           <TabsTrigger value="review">{t("cardJourney.tabs.review")}</TabsTrigger>
           <TabsTrigger value="rollout">{t("cardJourney.tabs.rollout")}</TabsTrigger>
         </TabsList>
-        <TabsContent value="refine" className="text-sm text-text-secondary">
-          {t("cardJourney.placeholder.refine")}
+        <TabsContent value="refine">
+          <CardArtifactEditor
+            projectId={projectId}
+            cardId={cardId}
+            relativePath="spec.md"
+            testId="card-artifact-spec"
+          />
         </TabsContent>
-        <TabsContent value="plan" className="text-sm text-text-secondary">
-          {t("cardJourney.placeholder.plan")}
+        <TabsContent value="plan" className="space-y-4">
+          <CardArtifactEditor
+            projectId={projectId}
+            cardId={cardId}
+            relativePath="plan.md"
+            testId="card-artifact-plan"
+          />
+          <CardArtifactEditor
+            projectId={projectId}
+            cardId={cardId}
+            relativePath="tasks.md"
+            testId="card-artifact-tasks"
+          />
         </TabsContent>
-        <TabsContent value="prompts" className="text-sm text-text-secondary">
-          {t("cardJourney.placeholder.prompts")}
+        <TabsContent value="prompts">
+          <CardArtifactEditor
+            projectId={projectId}
+            cardId={cardId}
+            relativePath="prompts/phase.md"
+            testId="card-artifact-prompts"
+          />
         </TabsContent>
         <TabsContent value="live">
           <LiveExecutionPanel projectId={projectId} cardId={cardId} />

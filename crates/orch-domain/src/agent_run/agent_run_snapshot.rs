@@ -1,6 +1,7 @@
 //! [`AgentRunSnapshot`] — live run metrics and labels.
 
 use super::agent_run_id::AgentRunId;
+use super::agent_run_snapshot_params::AgentRunSnapshotParams;
 use super::agent_run_status::AgentRunStatus;
 use crate::board::{CardId, CardPhase};
 
@@ -20,32 +21,20 @@ pub struct AgentRunSnapshot {
 }
 
 impl AgentRunSnapshot {
-    /// Creates a snapshot.
-    #[allow(clippy::too_many_arguments)]
+    /// Creates a snapshot from structured parameters.
     #[must_use]
-    pub fn new(
-        id: AgentRunId,
-        card_id: CardId,
-        phase: CardPhase,
-        provider_slug: impl Into<String>,
-        status: AgentRunStatus,
-        input_tokens: u64,
-        output_tokens: u64,
-        estimated_cost_usd: f64,
-        current_task: impl Into<String>,
-        started_at_unix_ms: u64,
-    ) -> Self {
+    pub fn from_params(params: AgentRunSnapshotParams) -> Self {
         Self {
-            id,
-            card_id,
-            phase,
-            provider_slug: provider_slug.into(),
-            status,
-            input_tokens,
-            output_tokens,
-            estimated_cost_usd,
-            current_task: current_task.into(),
-            started_at_unix_ms,
+            id: params.id,
+            card_id: params.card_id,
+            phase: params.phase,
+            provider_slug: params.provider_slug,
+            status: params.status,
+            input_tokens: params.input_tokens,
+            output_tokens: params.output_tokens,
+            estimated_cost_usd: params.estimated_cost_usd,
+            current_task: params.current_task,
+            started_at_unix_ms: params.started_at_unix_ms,
         }
     }
 

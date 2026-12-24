@@ -17,4 +17,6 @@ export interface BoardCard {
   specDir: string;
   /** Human gate tokens already approved on this card. */
   approvedGates: string[];
+  /** Accumulated agent run cost when known (USD). */
+  estimatedCostUsd: number;
 }

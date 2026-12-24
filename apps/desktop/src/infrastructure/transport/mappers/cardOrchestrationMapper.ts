@@ -58,7 +58,7 @@ export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot 
     status: dto.status,
     inputTokens: dto.input_tokens,
     outputTokens: dto.output_tokens,
-    estimatedCostUsd: dto.estimated_cost_usd,
+    estimatedCostUsd: dto.estimated_cost_usd ?? 0,
     currentTask: dto.current_task,
     startedAtUnixMs: dto.started_at_unix_ms,
   };
@@ -77,7 +77,7 @@ export function mapAgentRunEvent(dto: AgentRunEventDto): AgentRunEvent {
         kind: "metrics_updated",
         inputTokens: dto.input_tokens,
         outputTokens: dto.output_tokens,
-        estimatedCostUsd: dto.estimated_cost_usd,
+        estimatedCostUsd: dto.estimated_cost_usd ?? 0,
         currentTask: dto.current_task,
       };
     case "completed":

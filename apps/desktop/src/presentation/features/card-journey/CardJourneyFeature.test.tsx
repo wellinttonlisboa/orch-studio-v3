@@ -18,6 +18,7 @@ const card: BoardCard = {
   sprintId: null,
   specDir: ".orch-v3/specs/c1",
   approvedGates: ["spec"],
+  estimatedCostUsd: 0,
 };
 
 vi.mock("@/app/composition", () => ({
