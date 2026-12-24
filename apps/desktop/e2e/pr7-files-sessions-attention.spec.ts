@@ -1,8 +1,40 @@
 import { expect, test } from "@playwright/test";
-import { loadE2EEnv } from "./env";
-import { ensureEnglishUi, seedEnglishUi } from "./helpers";
+import { loadE2EEnv, type E2EEnv } from "./env";
+import { ensureEnglishUi, ensureServerEnglishSettings, seedEnglishUi } from "./helpers";
 
-const env = loadE2EEnv();
+let env: E2EEnv;
+
+async function isOrchServerReady(
+  request: import("@playwright/test").APIRequestContext,
+  apiUrl: string,
+  projectId: string,
+): Promise<boolean> {
+  try {
+    const health = await request.get(`${apiUrl}/api/health`);
+    const projects = await request.get(`${apiUrl}/api/projects`);
+    if (!health.ok() || !projects.ok()) {
+      return false;
+    }
+    const list = (await projects.json()) as { id: string }[];
+    return list.some((project) => project.id === projectId);
+  } catch {
+    return false;
+  }
+}
+
+test.beforeAll(async ({ request }) => {
+  env = loadE2EEnv();
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    if (await isOrchServerReady(request, env.apiUrl, env.projectId)) {
+      await ensureServerEnglishSettings(request, env.apiUrl);
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+  }
+  throw new Error("orch-server E2E seed did not become ready in time");
+});
 
 test.beforeEach(async ({ page }) => {
   await seedEnglishUi(page, env.projectId);
@@ -54,7 +86,7 @@ test.describe("PR7 files, sessions, and attention", () => {
     const attention = await request.get(
       `${env.apiUrl}/api/projects/${env.projectId}/attention`,
     );
-    expect(attention.ok()).toBeTruthy();
+    expect(attention.ok(), await attention.text()).toBeTruthy();
 
     await page.goto("/");
     await ensureEnglishUi(page, env.projectId);

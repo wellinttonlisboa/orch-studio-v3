@@ -156,7 +156,9 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             }
 
             if card.status() == CardStatus::Staging {
-                let rollout = self.rollouts.load(&project_id, card, None).await?;
+                let Ok(rollout) = self.rollouts.load(&project_id, card, None).await else {
+                    continue;
+                };
                 {
                     let rollout = &rollout;
                     for validation in rollout.validations() {
