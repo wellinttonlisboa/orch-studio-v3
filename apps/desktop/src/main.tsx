@@ -1,10 +1,10 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { createRouter, RouterProvider } from "@tanstack/react-router";
-import { invoke } from "@tauri-apps/api/core";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { GatewaysProvider, isTauriRuntime } from "@/app/composition";
 import "@/i18n";
+import { commands } from "@/infrastructure/generated/bindings";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import { PresentationMotionProvider } from "@/presentation/providers/PresentationMotionProvider";
 import "@/styles/global.css";
@@ -37,7 +37,7 @@ async function resolveAppUpdaterConfigured(): Promise<boolean> {
     return false;
   }
   try {
-    return await invoke<boolean>("is_app_updater_configured");
+    return await commands.isAppUpdaterConfigured();
   } catch {
     return false;
   }

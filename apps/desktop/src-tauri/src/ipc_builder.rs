@@ -9,6 +9,7 @@ use crate::commands;
 /// Builds the Specta IPC registry used by [`crate::run`] and `export_bindings`.
 pub fn ipc_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
+        .dangerously_cast_bigints_to_number()
         .commands(collect_commands![
             commands::app_updater::is_app_updater_configured,
             commands::health::get_system_health,
