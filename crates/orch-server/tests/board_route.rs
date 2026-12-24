@@ -150,6 +150,7 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
 
     let app = router(AppState { runtime, device_auth_enabled: false });
     let create = app
+        .clone()
         .oneshot(
             Request::builder()
                 .method("POST")
