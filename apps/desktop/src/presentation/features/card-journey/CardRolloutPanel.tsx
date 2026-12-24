@@ -40,6 +40,13 @@ function defaultDraft(dep: RolloutDeployment | null): DeploymentDraft {
   };
 }
 
+function mutationErrorMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error && error.message.trim().length > 0) {
+    return error.message;
+  }
+  return fallback;
+}
+
 function ValidationRow({
   item,
   disabled,
@@ -81,7 +88,7 @@ function ValidationRow({
           size="sm"
           variant={item.status === "passed" ? "default" : "outline"}
           disabled={disabled}
-          onClick={() => void onToggle("passed", note)}
+          onClick={() => onToggle("passed", note)}
         >
           {t("cardRollout.validation.pass")}
         </Button>
@@ -90,7 +97,7 @@ function ValidationRow({
           size="sm"
           variant={item.status === "failed" ? "destructive" : "outline"}
           disabled={disabled}
-          onClick={() => void onToggle("failed", note)}
+          onClick={() => onToggle("failed", note)}
         >
           {t("cardRollout.validation.fail")}
         </Button>
@@ -185,10 +192,15 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
   const updateValidation = useUpdateCardRolloutValidation(projectId, cardId);
   const promote = usePromoteCardToProduction(projectId, cardId);
   const completeRelease = useCompleteCardRelease(projectId, cardId);
-  const releaseMd = useCardArtifact(projectId, cardId, "release.md");
-  const postmortemMd = useCardArtifact(projectId, cardId, "postmortem.md");
 
   const rollout = rolloutQuery.data;
+  const releaseMd = useCardArtifact(projectId, cardId, "release.md", {
+    enabled: Boolean(rollout?.hasReleaseMarkdown),
+  });
+  const postmortemMd = useCardArtifact(projectId, cardId, "postmortem.md", {
+    enabled: Boolean(rollout?.hasPostmortemMarkdown),
+  });
+
   const [homologDraft, setHomologDraft] = useState<DeploymentDraft>(defaultDraft(null));
   const [productionDraft, setProductionDraft] = useState<DeploymentDraft>(defaultDraft(null));
 
@@ -224,6 +236,8 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
       (rollout.production.status === "deployed" || rollout.production.status === "verified"),
   );
 
+  const releaseCompleted = Boolean(rollout?.releaseNotesGenerated || rollout?.hasReleaseMarkdown);
+
   if (rolloutQuery.isLoading) {
     return <p className="text-sm">{t("state.loading")}</p>;
   }
@@ -232,35 +246,54 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
     return <p className="text-sm text-destructive">{t("cardRollout.loadError")}</p>;
   }
 
-  const saveHomolog = () => {
-    const pct = Number.parseInt(homologDraft.rolloutPercentage, 10);
-    void recordDeployment.mutateAsync({
-      environment: "homolog",
-      version: homologDraft.version,
-      featureFlag: homologDraft.featureFlag,
+  const buildDeploymentPayload = (
+    draft: DeploymentDraft,
+    environment: "homolog" | "production",
+  ) => {
+    const pct = Number.parseInt(draft.rolloutPercentage, 10);
+    const pipeline = draft.pipelineUrl.trim();
+    return {
+      environment,
+      version: draft.version,
+      featureFlag: draft.featureFlag,
       rolloutPercentage: Number.isFinite(pct) ? pct : 0,
-      pipelineUrl: homologDraft.pipelineUrl || undefined,
-      status: homologDraft.status,
-      notes: homologDraft.notes,
-    });
+      pipelineUrl: pipeline.length > 0 ? pipeline : undefined,
+      status: draft.status,
+      notes: draft.notes,
+    };
+  };
+
+  const saveHomolog = () => {
+    recordDeployment.mutate(buildDeploymentPayload(homologDraft, "homolog"));
   };
 
   const saveProduction = () => {
-    const pct = Number.parseInt(productionDraft.rolloutPercentage, 10);
-    void recordDeployment.mutateAsync({
-      environment: "production",
-      version: productionDraft.version,
-      featureFlag: productionDraft.featureFlag,
-      rolloutPercentage: Number.isFinite(pct) ? pct : 0,
-      pipelineUrl: productionDraft.pipelineUrl || undefined,
-      status: productionDraft.status,
-      notes: productionDraft.notes,
-    });
+    recordDeployment.mutate(buildDeploymentPayload(productionDraft, "production"));
   };
 
   return (
     <div className="space-y-4" data-testid="card-rollout-panel">
       <PanelHeader title={t("cardRollout.title")} description={t("cardRollout.description")} />
+      {recordDeployment.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {mutationErrorMessage(recordDeployment.error, t("cardRollout.errors.recordDeployment"))}
+        </p>
+      ) : null}
+      {updateValidation.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {mutationErrorMessage(updateValidation.error, t("cardRollout.errors.updateValidation"))}
+        </p>
+      ) : null}
+      {promote.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {mutationErrorMessage(promote.error, t("cardRollout.errors.promote"))}
+        </p>
+      ) : null}
+      {completeRelease.isError ? (
+        <p className="text-sm text-destructive" role="alert">
+          {mutationErrorMessage(completeRelease.error, t("cardRollout.errors.completeRelease"))}
+        </p>
+      ) : null}
       <Tabs defaultValue="homolog">
         <TabsList>
           <TabsTrigger value="homolog" data-testid="rollout-tab-homolog">
@@ -292,7 +325,7 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
                   item={item}
                   disabled={updateValidation.isPending}
                   onToggle={(status, evidenceNote) =>
-                    void updateValidation.mutateAsync({
+                    updateValidation.mutate({
                       validationId: item.id,
                       status,
                       evidenceNote,
@@ -306,7 +339,7 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
                   item={item}
                   disabled={updateValidation.isPending}
                   onToggle={(status, evidenceNote) =>
-                    void updateValidation.mutateAsync({
+                    updateValidation.mutate({
                       validationId: item.id,
                       status,
                       evidenceNote,
@@ -320,7 +353,7 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
             type="button"
             data-testid="rollout-promote-production"
             disabled={!homologReady || promote.isPending}
-            onClick={() => void promote.mutateAsync()}
+            onClick={() => promote.mutate()}
           >
             {t("cardRollout.homolog.promote")}
           </Button>
@@ -342,7 +375,10 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge variant={rollout.hasReleaseMarkdown ? "default" : "outline"}>
+                <Badge
+                  variant={rollout.hasReleaseMarkdown ? "default" : "outline"}
+                  data-testid="rollout-release-badge"
+                >
                   {t("cardRollout.production.releaseBadge")}
                 </Badge>
                 {rollout.requiresPostmortem ? (
@@ -352,7 +388,10 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
                 ) : null}
               </div>
               {releaseMd.data?.content ? (
-                <pre className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
+                <pre
+                  className="max-h-48 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap"
+                  data-testid="rollout-release-preview"
+                >
                   {releaseMd.data.content}
                 </pre>
               ) : (
@@ -368,8 +407,8 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
           <Button
             type="button"
             data-testid="rollout-complete-release"
-            disabled={!productionReady || completeRelease.isPending}
-            onClick={() => void completeRelease.mutateAsync()}
+            disabled={!productionReady || releaseCompleted || completeRelease.isPending}
+            onClick={() => completeRelease.mutate()}
           >
             {t("cardRollout.production.complete")}
           </Button>

@@ -57,6 +57,12 @@ impl RecordCardDeploymentParams {
         })
     }
 
+    /// Target environment.
+    #[must_use]
+    pub const fn environment(&self) -> RolloutEnvironment {
+        self.environment
+    }
+
     /// Builds a domain deployment (without timestamp).
     #[must_use]
     pub fn into_deployment(self) -> RolloutDeployment {

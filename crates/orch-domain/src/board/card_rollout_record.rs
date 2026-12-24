@@ -105,11 +105,18 @@ impl CardRolloutRecord {
             && self.validations.iter().all(|item| item.status() == ValidationCheckStatus::Passed)
     }
 
+    /// Whether the homolog deployment is deployed or verified (ignores validation rows).
+    #[must_use]
+    pub fn homolog_deployment_live(&self) -> bool {
+        self.homolog
+            .as_ref()
+            .is_some_and(|dep| dep.status().satisfies_homolog_promotion())
+    }
+
     /// Whether homolog deployment is ready for production promotion.
     #[must_use]
     pub fn homolog_promotion_ready(&self) -> bool {
-        self.homolog.as_ref().is_some_and(|dep| dep.status().satisfies_homolog_promotion())
-            && self.all_validations_passed()
+        self.homolog_deployment_live() && self.all_validations_passed()
     }
 
     /// Asserts promotion prerequisites.

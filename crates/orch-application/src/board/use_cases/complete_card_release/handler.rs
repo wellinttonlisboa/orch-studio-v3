@@ -1,6 +1,6 @@
 //! [`CompleteCardReleaseHandler`].
 
-use orch_domain::{CardId, CardStatus, CardType, HumanGate, ProjectId};
+use orch_domain::{CardId, CardPhase, CardStatus, CardType, HumanGate, ProjectId};
 
 use super::output::CompleteCardReleaseOutput;
 use super::query::CompleteCardReleaseQuery;
@@ -44,6 +44,12 @@ impl<'a> CompleteCardReleaseHandler<'a> {
         let postmortem_ref = if needs_postmortem { Some(summary.as_str()) } else { None };
         self.rollouts.write_release_artifacts(&project_id, card, &record, postmortem_ref).await?;
         self.rollouts.save(&project_id, card, &record).await?;
+        if card.flow_track().is_phase_active(CardPhase::Production)
+            && card.phase() != CardPhase::Production
+        {
+            card.set_phase(CardPhase::Production)
+                .map_err(|e| PortError::Validation(e.to_string()))?;
+        }
         card.approve_gate(HumanGate::ProductionDeploy);
         card.transition_to(CardStatus::Done).map_err(|e| PortError::Validation(e.to_string()))?;
         let saved = card.clone();

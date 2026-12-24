@@ -5,7 +5,7 @@ use super::card_rollout_record::CardRolloutRecord;
 /// Minimal rollout snapshot consumed by the reconciliation planner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardRolloutPlannerSnapshot {
-    homolog_deployment_recorded: bool,
+    homolog_deployment_live: bool,
     homolog_promotion_ready: bool,
     homolog_gate_actions_done: bool,
     production_deployment_recorded: bool,
@@ -18,7 +18,7 @@ impl CardRolloutPlannerSnapshot {
     #[must_use]
     pub fn from_record(record: &CardRolloutRecord, homolog_gate_approved: bool) -> Self {
         Self {
-            homolog_deployment_recorded: record.homolog().is_some(),
+            homolog_deployment_live: record.homolog_deployment_live(),
             homolog_promotion_ready: record.homolog_promotion_ready(),
             homolog_gate_actions_done: homolog_gate_approved,
             production_deployment_recorded: record.production().is_some(),
@@ -31,7 +31,7 @@ impl CardRolloutPlannerSnapshot {
     #[must_use]
     pub const fn default_missing() -> Self {
         Self {
-            homolog_deployment_recorded: false,
+            homolog_deployment_live: false,
             homolog_promotion_ready: false,
             homolog_gate_actions_done: false,
             production_deployment_recorded: false,
@@ -40,10 +40,10 @@ impl CardRolloutPlannerSnapshot {
         }
     }
 
-    /// Whether homolog deployment was recorded.
+    /// Whether homolog deployment is deployed or verified.
     #[must_use]
-    pub const fn homolog_deployment_recorded(&self) -> bool {
-        self.homolog_deployment_recorded
+    pub const fn homolog_deployment_live(&self) -> bool {
+        self.homolog_deployment_live
     }
 
     /// Whether homolog checks allow promotion.
