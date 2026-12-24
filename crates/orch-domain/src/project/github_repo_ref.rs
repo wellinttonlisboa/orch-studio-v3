@@ -18,16 +18,12 @@ impl GitHubRepoRef {
             return Err(ProjectError::InvalidGitHubRepo("empty input".to_owned()));
         }
         if trimmed.starts_with('-') {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "refusing flag-like input".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo("refusing flag-like input".to_owned()));
         }
         if trimmed.chars().any(char::is_whitespace) {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "whitespace is not allowed".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo("whitespace is not allowed".to_owned()));
         }
-        if trimmed.chars().any(|c| c.is_control()) {
+        if trimmed.chars().any(char::is_control) {
             return Err(ProjectError::InvalidGitHubRepo(
                 "control characters are not allowed".to_owned(),
             ));
@@ -67,9 +63,9 @@ impl GitHubRepoRef {
             path = stripped;
         }
         let mut segments = path.split('/').filter(|s| !s.is_empty());
-        let owner = segments.next().ok_or_else(|| {
-            ProjectError::InvalidGitHubRepo("missing owner segment".to_owned())
-        })?;
+        let owner = segments
+            .next()
+            .ok_or_else(|| ProjectError::InvalidGitHubRepo("missing owner segment".to_owned()))?;
         let repo = segments.next().ok_or_else(|| {
             ProjectError::InvalidGitHubRepo("missing repository segment".to_owned())
         })?;
@@ -82,11 +78,7 @@ impl GitHubRepoRef {
         validate_segment(repo)?;
 
         let clone_url = format!("https://github.com/{owner}/{repo}.git");
-        Ok(Self {
-            owner: owner.to_owned(),
-            repo: repo.to_owned(),
-            clone_url,
-        })
+        Ok(Self { owner: owner.to_owned(), repo: repo.to_owned(), clone_url })
     }
 
     /// Owner login.
@@ -110,17 +102,10 @@ impl GitHubRepoRef {
 
 fn validate_segment(segment: &str) -> Result<(), ProjectError> {
     if segment.is_empty() || segment.starts_with('-') {
-        return Err(ProjectError::InvalidGitHubRepo(format!(
-            "invalid segment: {segment}"
-        )));
+        return Err(ProjectError::InvalidGitHubRepo(format!("invalid segment: {segment}")));
     }
-    if !segment
-        .chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-'))
-    {
-        return Err(ProjectError::InvalidGitHubRepo(format!(
-            "invalid segment: {segment}"
-        )));
+    if !segment.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
+        return Err(ProjectError::InvalidGitHubRepo(format!("invalid segment: {segment}")));
     }
     Ok(())
 }
@@ -138,15 +123,11 @@ mod tests {
     #[test]
     fn parses_https_and_ssh() {
         assert_eq!(
-            GitHubRepoRef::parse("https://github.com/org/repo.git")
-                .expect("https")
-                .clone_url(),
+            GitHubRepoRef::parse("https://github.com/org/repo.git").expect("https").clone_url(),
             "https://github.com/org/repo.git"
         );
         assert_eq!(
-            GitHubRepoRef::parse("git@github.com:org/repo.git")
-                .expect("ssh")
-                .clone_url(),
+            GitHubRepoRef::parse("git@github.com:org/repo.git").expect("ssh").clone_url(),
             "https://github.com/org/repo.git"
         );
     }

@@ -1,8 +1,8 @@
 //! [`CreateStandaloneRagProjectHandler`].
 
 use orch_domain::{
-    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus,
-    ProjectId, ProjectKind, RagConfig,
+    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId,
+    ProjectKind, RagConfig,
 };
 
 use super::folder_name::validate_folder_name;

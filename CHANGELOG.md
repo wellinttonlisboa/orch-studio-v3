@@ -15,12 +15,11 @@ All notable changes to Orch Studio v3 are documented here in English.
 - Kanban **Staging** (`staging` / Homologação / Homologación) column between **In progress** and **Done**, with domain transitions, API/persistence support, and UI styling.
 - Sidebar **Active project** vs **Global** sections with accurate `lucide-react` icons, active-project switcher, and new/open project shortcuts in the nav.
 - `/changes` route for the Git changes view (legacy `/git` redirects).
+- **Scalable projects catalog (PR 2):** extended `Project` registry metadata (`favorite`, `last_opened_at`, `stack_tags`, kind, lightweight health), `GitHubRepoRef` validation, `POST /api/v3/projects/clone`, activate/favorite APIs, windowed `/projects` UI (cards/list/compact), and Clone from GitHub dialog with full i18n and tests.
 
 ### Changed
 
 - Splash boot copy respects the language cached in local storage before settings hydration.
-
-## [Unreleased]
 
 ### Orchestration domain foundation (PR 1)
 

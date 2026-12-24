@@ -4,25 +4,13 @@ use super::project_health_status::ProjectHealthStatus;
 use super::project_kind::ProjectKind;
 
 /// Extra registry metadata for scalable project catalogs.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct ProjectCatalogFields {
     favorite: bool,
     last_opened_at: Option<String>,
     stack_tags: Vec<String>,
     kind: ProjectKind,
     health_status: ProjectHealthStatus,
-}
-
-impl Default for ProjectCatalogFields {
-    fn default() -> Self {
-        Self {
-            favorite: false,
-            last_opened_at: None,
-            stack_tags: Vec::new(),
-            kind: ProjectKind::default(),
-            health_status: ProjectHealthStatus::default(),
-        }
-    }
 }
 
 impl ProjectCatalogFields {
@@ -35,13 +23,7 @@ impl ProjectCatalogFields {
         kind: ProjectKind,
         health_status: ProjectHealthStatus,
     ) -> Self {
-        Self {
-            favorite,
-            last_opened_at,
-            stack_tags,
-            kind,
-            health_status,
-        }
+        Self { favorite, last_opened_at, stack_tags, kind, health_status }
     }
 
     /// Favorite flag.
@@ -83,10 +65,7 @@ impl ProjectCatalogFields {
     /// Returns a copy with `last_opened_at` updated.
     #[must_use]
     pub fn with_last_opened_at(self, timestamp: String) -> Self {
-        Self {
-            last_opened_at: Some(timestamp),
-            ..self
-        }
+        Self { last_opened_at: Some(timestamp), ..self }
     }
 
     /// Returns a copy with stack tags replaced.

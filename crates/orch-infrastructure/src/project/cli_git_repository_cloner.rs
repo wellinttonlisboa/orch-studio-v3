@@ -3,10 +3,10 @@
 use std::path::Path;
 use std::process::Stdio;
 
+use crate::shared::safe_project_path::path_is_symlink;
 use orch_application::project::ports::GitRepositoryCloner;
 use orch_application::shared::ports::PortError;
 use orch_domain::{GitHubRepoRef, WorkspacePath};
-use crate::shared::safe_project_path::path_is_symlink;
 use tokio::process::Command;
 
 /// Clones repositories with `git clone -- <url> <path>`.
@@ -31,9 +31,9 @@ impl GitRepositoryCloner for CliGitRepositoryCloner {
                     parent.display()
                 )));
             }
-            tokio::fs::create_dir_all(parent).await.map_err(|e| {
-                PortError::Repository(format!("mkdir {}: {e}", parent.display()))
-            })?;
+            tokio::fs::create_dir_all(parent)
+                .await
+                .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
         }
 
         let output = Command::new("git")

@@ -18,8 +18,8 @@ use orch_application::project::use_cases::toggle_project_favorite::{
     ToggleProjectFavoriteHandler, ToggleProjectFavoriteQuery,
 };
 use orch_contracts::project::{
-    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, ProjectDto,
-    ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
+    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, ProjectDto, ProjectInitResultDto,
+    ToggleProjectFavoriteRequestDto,
 };
 use serde::Deserialize;
 
@@ -81,8 +81,7 @@ async fn activate_project(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<ProjectDto>, ApiError> {
-    let handler =
-        SetActiveProjectHandler::new(state.runtime.projects(), state.runtime.clock());
+    let handler = SetActiveProjectHandler::new(state.runtime.projects(), state.runtime.clock());
     let out = handler.handle(SetActiveProjectQuery { project_id: id }).await?;
     Ok(Json(ProjectDto::from(out.project)))
 }

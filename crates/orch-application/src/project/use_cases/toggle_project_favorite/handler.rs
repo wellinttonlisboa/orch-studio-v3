@@ -24,13 +24,12 @@ impl<'a> ToggleProjectFavoriteHandler<'a> {
         &self,
         query: ToggleProjectFavoriteQuery,
     ) -> Result<ToggleProjectFavoriteOutput, PortError> {
-        let id = ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let Some(project) = self.repository.find_by_id(&id).await? else {
             return Err(PortError::Validation("project not found".to_owned()));
         };
-        let favorite = query
-            .favorite
-            .unwrap_or(!project.catalog().favorite());
+        let favorite = query.favorite.unwrap_or(!project.catalog().favorite());
         let catalog = project.catalog().clone().with_favorite(favorite);
         let updated = project.with_catalog(catalog);
         self.repository.save(&updated).await?;
@@ -41,9 +40,7 @@ impl<'a> ToggleProjectFavoriteHandler<'a> {
 #[cfg(test)]
 mod tests {
     use async_trait::async_trait;
-    use orch_domain::{
-        DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath,
-    };
+    use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
 
     use super::*;
 
@@ -64,6 +61,7 @@ mod tests {
             if let Some(idx) = list.iter().position(|p| p.id() == project.id()) {
                 list[idx] = project.clone();
             }
+            drop(list);
             Ok(())
         }
 
@@ -84,10 +82,7 @@ mod tests {
         let repo = MemoryRepo(std::sync::Mutex::new(vec![project]));
         let handler = ToggleProjectFavoriteHandler::new(&repo);
         let out = handler
-            .handle(ToggleProjectFavoriteQuery {
-                project_id: "demo".to_owned(),
-                favorite: None,
-            })
+            .handle(ToggleProjectFavoriteQuery { project_id: "demo".to_owned(), favorite: None })
             .await
             .expect("toggle");
         assert!(out.project.catalog().favorite());

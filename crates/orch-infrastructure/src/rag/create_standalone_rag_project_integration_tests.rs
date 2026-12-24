@@ -7,12 +7,12 @@ use crate::project::LocalProjectWorkspace;
 use crate::project::persistence::FileProjectRepository;
 use crate::rag::FileRagRepository;
 use crate::rag::FsStandaloneRagProjectWorkspace;
+use crate::system::SystemClock;
 use orch_application::project::ports::ProjectInitializer;
 use orch_application::rag::use_cases::{
     CreateStandaloneRagProjectHandler, CreateStandaloneRagProjectQuery,
 };
 use orch_domain::ProjectId;
-use crate::system::SystemClock;
 
 #[tokio::test]
 async fn creates_registered_project_with_rag_enabled() {

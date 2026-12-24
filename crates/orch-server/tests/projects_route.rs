@@ -6,9 +6,7 @@ use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
-use orch_domain::{
-    DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath,
-};
+use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
 use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
@@ -28,8 +26,9 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str) {
 #[tokio::test]
 async fn favorite_patch_toggles_project() {
     let dir = TempDir::new().expect("tempdir");
-    let runtime =
-        Arc::new(OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"));
+    let runtime = Arc::new(
+        OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
+    );
     seed_project(runtime.as_ref(), "demo").await;
 
     let app = router(AppState { runtime, device_auth_enabled: false });
@@ -53,8 +52,9 @@ async fn favorite_patch_toggles_project() {
 #[tokio::test]
 async fn clone_rejects_invalid_repo_reference() {
     let dir = TempDir::new().expect("tempdir");
-    let runtime =
-        Arc::new(OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"));
+    let runtime = Arc::new(
+        OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
+    );
 
     let app = router(AppState { runtime, device_auth_enabled: false });
     let response = app

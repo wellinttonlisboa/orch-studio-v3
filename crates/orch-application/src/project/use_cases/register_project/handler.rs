@@ -46,8 +46,7 @@ impl<'a> RegisterProjectHandler<'a> {
         let label = query.display_name.unwrap_or_else(|| folder_label(path.as_str()));
         let display_name =
             DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
-        let catalog = ProjectCatalogFields::default()
-            .with_last_opened_at(self.clock.now_rfc3339());
+        let catalog = ProjectCatalogFields::default().with_last_opened_at(self.clock.now_rfc3339());
         let project = Project::new(id, display_name, path, catalog)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;

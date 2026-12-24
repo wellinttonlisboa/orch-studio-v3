@@ -1,8 +1,8 @@
 //! [`InitializeProjectHandler`].
 
 use orch_domain::{
-    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus,
-    ProjectId, ProjectPath,
+    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId,
+    ProjectPath,
 };
 
 use super::output::InitializeProjectOutput;

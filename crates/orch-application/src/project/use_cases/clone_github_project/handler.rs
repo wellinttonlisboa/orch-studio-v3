@@ -33,14 +33,7 @@ impl<'a> CloneGitHubProjectHandler<'a> {
         inspector: &'a dyn WorkspaceInspector,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self {
-            repository,
-            workspace,
-            cloner,
-            initializer,
-            inspector,
-            clock,
-        }
+        Self { repository, workspace, cloner, initializer, inspector, clock }
     }
 
     /// Executes the clone workflow.
@@ -69,8 +62,8 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             .collect::<Vec<_>>();
 
         let derived_id = slug_from_path(path.as_str());
-        let id = ProjectId::new(derived_id.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id =
+            ProjectId::new(derived_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
         if self.repository.find_by_id(&id).await?.is_some() {
             return Err(PortError::Validation(format!(
                 "project id already exists: {}",
@@ -78,10 +71,7 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             )));
         }
 
-        let label = query
-            .display_name
-            .clone()
-            .unwrap_or_else(|| folder_label(path.as_str()));
+        let label = query.display_name.clone().unwrap_or_else(|| folder_label(path.as_str()));
         let display_name =
             DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
 
@@ -92,8 +82,12 @@ impl<'a> CloneGitHubProjectHandler<'a> {
 
         let mut init_result = None;
         if query.initialize_orch {
-            let init_request =
-                InitProjectRequest::new(path.clone(), Some(display_name.clone()), false, derived_id);
+            let init_request = InitProjectRequest::new(
+                path.clone(),
+                Some(display_name.clone()),
+                false,
+                derived_id,
+            );
             let bootstrap = self.initializer.initialize(&init_request).await?;
             catalog = catalog.with_health_status(ProjectHealthStatus::Ready);
             let project = Project::new(id.clone(), display_name.clone(), path.clone(), catalog)
@@ -228,6 +222,7 @@ mod tests {
             } else {
                 list.push(project.clone());
             }
+            drop(list);
             Ok(())
         }
 

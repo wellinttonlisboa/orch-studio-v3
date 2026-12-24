@@ -39,11 +39,8 @@ pub async fn register_project(
     display_name: Option<String>,
     id: Option<String>,
 ) -> Result<ProjectDto, CommandError> {
-    let handler = RegisterProjectHandler::new(
-        state.0.projects(),
-        state.0.workspace(),
-        state.0.clock(),
-    );
+    let handler =
+        RegisterProjectHandler::new(state.0.projects(), state.0.workspace(), state.0.clock());
     let out = handler
         .handle(RegisterProjectQuery { path, display_name, id_override: id })
         .await
@@ -75,10 +72,8 @@ pub async fn activate_project(
     project_id: String,
 ) -> Result<ProjectDto, CommandError> {
     let handler = SetActiveProjectHandler::new(state.0.projects(), state.0.clock());
-    let out = handler
-        .handle(SetActiveProjectQuery { project_id })
-        .await
-        .map_err(CommandError::port)?;
+    let out =
+        handler.handle(SetActiveProjectQuery { project_id }).await.map_err(CommandError::port)?;
     Ok(ProjectDto::from(out.project))
 }
 
@@ -115,12 +110,7 @@ pub async fn clone_github_project(
         state.0.clock(),
     );
     let out = handler
-        .handle(CloneGitHubProjectQuery {
-            repo,
-            destination_dir,
-            display_name,
-            initialize_orch,
-        })
+        .handle(CloneGitHubProjectQuery { repo, destination_dir, display_name, initialize_orch })
         .await
         .map_err(CommandError::port)?;
     Ok(CloneGitHubProjectResultDto {

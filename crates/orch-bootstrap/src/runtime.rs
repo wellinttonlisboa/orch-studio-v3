@@ -17,7 +17,8 @@ use orch_application::notifications::ports::{
 };
 use orch_application::notifications::use_cases::ListAttentionFeedHandler;
 use orch_application::project::ports::{
-    GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
+    GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace,
+    WorkspaceInspector,
 };
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};

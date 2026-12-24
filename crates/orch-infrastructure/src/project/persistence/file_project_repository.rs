@@ -77,7 +77,8 @@ impl FileProjectRepository {
     }
 
     fn project_from_row(row: StoredProject) -> Result<Project, PortError> {
-        let kind = ProjectKind::parse(&row.kind).map_err(|e| PortError::Repository(e.to_string()))?;
+        let kind =
+            ProjectKind::parse(&row.kind).map_err(|e| PortError::Repository(e.to_string()))?;
         let health_status = ProjectHealthStatus::parse(&row.health_status)
             .map_err(|e| PortError::Repository(e.to_string()))?;
         let catalog = ProjectCatalogFields::new(
@@ -182,9 +183,12 @@ mod tests {
                 "path": "/tmp/legacy"
             }]
         });
-        tokio::fs::write(dir.path().join(PROJECTS_FILE), serde_json::to_vec_pretty(&legacy).unwrap())
-            .await
-            .expect("write");
+        tokio::fs::write(
+            dir.path().join(PROJECTS_FILE),
+            serde_json::to_vec_pretty(&legacy).unwrap(),
+        )
+        .await
+        .expect("write");
         let list = repo.list().await.expect("list");
         assert_eq!(list.len(), 1);
         assert!(!list[0].catalog().favorite());
