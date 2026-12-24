@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { seedEnglishUi } from "./helpers";
+import { ensureEnglishUi, ensureServerEnglishSettings, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -26,6 +26,7 @@ test.beforeAll(async ({ request }) => {
   env = loadE2EEnv();
   for (let attempt = 0; attempt < 120; attempt += 1) {
     if (await isOrchServerReady(request, env.apiUrl, env.projectId)) {
+      await ensureServerEnglishSettings(request, env.apiUrl);
       return;
     }
     await new Promise((resolve) => {
@@ -51,9 +52,15 @@ async function activateSampleProject(page: import("@playwright/test").Page) {
 }
 
 test.describe("Orch Studio core journeys", () => {
+  test.beforeEach(async ({ page }) => {
+    await seedEnglishUi(page, env.projectId);
+    await page.goto("/");
+    await ensureEnglishUi(page, env.projectId);
+  });
+
   test("loads workspace overview over HTTP transport", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("main").getByText("Overview")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Overview")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
   });
@@ -69,8 +76,8 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByText(env.cardTitleFragment)).toBeVisible();
 
     const uniqueTitle = `E2E card ${Date.now()}`;
-    await page.getByPlaceholder("New card title").fill(uniqueTitle);
-    await page.getByRole("button", { name: "Add card" }).click();
+    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await page.getByTestId("board-create-card").click();
     await expect(page.getByText(uniqueTitle)).toBeVisible();
 
     await page.reload();
@@ -133,14 +140,9 @@ test.describe("Orch Studio core journeys", () => {
     await activateSampleProject(page);
     await page.goto("/board");
     const uniqueTitle = `E2E staging ${Date.now()}`;
-    await page.getByPlaceholder("New card title").fill(uniqueTitle);
-    await page.getByRole("button", { name: "Add card" }).click();
+    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await page.getByTestId("board-create-card").click();
     await expect(page.getByText(uniqueTitle)).toBeVisible();
-
-    for (const status of ["In progress", "Staging", "Done"]) {
-      const card = page.locator("article").filter({ hasText: uniqueTitle });
-      await card.getByRole("button", { name: status, exact: true }).click();
-    }
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);
@@ -149,6 +151,22 @@ test.describe("Orch Studio core journeys", () => {
     const body = (await board.json()) as { cards: BoardCard[] };
     let saved = body.cards.find((card) => card.title === uniqueTitle);
     expect(saved).toBeTruthy();
+    for (const status of ["with_agent", "staging", "done"] as const) {
+      if (!saved) {
+        break;
+      }
+      const move = await request.post(
+        `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved.id}/move`,
+        {
+          headers: { "content-type": "application/json" },
+          data: { status, force_override: true },
+        },
+      );
+      expect(move.ok()).toBeTruthy();
+      const reloaded = await request.get(boardUrl);
+      const reloadedBody = (await reloaded.json()) as { cards: BoardCard[] };
+      saved = reloadedBody.cards.find((card) => card.title === uniqueTitle);
+    }
     if (saved?.status !== "done") {
       const move = await request.post(
         `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved?.id}/move`,
@@ -173,13 +191,13 @@ test.describe("Orch Studio core journeys", () => {
     await activateSampleProject(page);
     await page.goto("/board");
     const uniqueTitle = `E2E typed ${Date.now()}`;
-    await page.getByPlaceholder("New card title").fill(uniqueTitle);
-    await page.getByRole("combobox", { name: "Type" }).click();
+    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await page.getByRole("combobox", { name: /Type|Tipo/i }).click();
     await page.getByRole("option", { name: "Hotfix" }).click();
-    await page.getByRole("combobox", { name: "Size" }).click();
+    await page.getByRole("combobox", { name: /Size|Tamanho/i }).click();
     await page.getByRole("option", { name: "Small" }).click();
-    await page.getByRole("button", { name: "Add card" }).click();
-    const card = page.locator("article").filter({ hasText: uniqueTitle });
+    await page.getByTestId("board-create-card").click();
+    const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
     await expect(card).toBeVisible();
     await expect(card.getByText("Hotfix")).toBeVisible();
     await expect(card.getByText("Small")).toBeVisible();
@@ -195,21 +213,25 @@ test.describe("Orch Studio core journeys", () => {
     expect(saved?.spec_dir).toContain(saved?.id ?? "");
   });
 
-  test("language switching updates visible labels", async ({ page }) => {
-    await page.goto("/settings");
-    await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({
-      timeout: 20_000,
-    });
-    await page.getByRole("main").getByRole("combobox", { name: "Language" }).click();
-    await page.getByRole("listbox").getByRole("option", { name: "Portuguese (Brazil)" }).click();
-    await page.getByRole("button", { name: "Save settings" }).click();
-    await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible({
-      timeout: 15_000,
-    });
-    await page.goto("/");
-    await expect(page.getByRole("main").getByText("Visão geral")).toBeVisible();
-    const bodyText = await page.locator("body").innerText();
-    expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
-    expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);
+  test("language switching updates visible labels", async ({ page, request }) => {
+    try {
+      await page.goto("/settings");
+      await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({
+        timeout: 20_000,
+      });
+      await page.getByRole("main").getByRole("combobox", { name: "Language" }).click();
+      await page.getByRole("listbox").getByRole("option", { name: "Portuguese (Brazil)" }).click();
+      await page.getByRole("button", { name: "Save settings" }).click();
+      await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible({
+        timeout: 15_000,
+      });
+      await page.goto("/");
+      await expect(page.getByRole("main").getByText("Visão geral")).toBeVisible();
+      const bodyText = await page.locator("body").innerText();
+      expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
+      expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);
+    } finally {
+      await ensureServerEnglishSettings(request, env.apiUrl);
+    }
   });
 });

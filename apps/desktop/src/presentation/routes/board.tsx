@@ -1,14 +1,13 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { BoardKanban } from "@/presentation/components/BoardKanban";
+import { createFileRoute, Outlet } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/board")({
-  component: BoardPage,
+  component: BoardLayout,
 });
 
-function BoardPage() {
+function BoardLayout() {
   return (
     <section className="mx-auto max-w-7xl">
-      <BoardKanban />
+      <Outlet />
     </section>
   );
 }

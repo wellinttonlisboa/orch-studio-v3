@@ -99,7 +99,9 @@ export function CardJourneyFeature({ projectId, cardId }: CardJourneyFeatureProp
           <TabsTrigger value="refine">{t("cardJourney.tabs.refine")}</TabsTrigger>
           <TabsTrigger value="plan">{t("cardJourney.tabs.plan")}</TabsTrigger>
           <TabsTrigger value="prompts">{t("cardJourney.tabs.prompts")}</TabsTrigger>
-          <TabsTrigger value="live">{t("cardJourney.tabs.live")}</TabsTrigger>
+          <TabsTrigger value="live" data-testid="card-journey-tab-live">
+            {t("cardJourney.tabs.live")}
+          </TabsTrigger>
           <TabsTrigger value="review">{t("cardJourney.tabs.review")}</TabsTrigger>
           <TabsTrigger value="rollout">{t("cardJourney.tabs.rollout")}</TabsTrigger>
         </TabsList>

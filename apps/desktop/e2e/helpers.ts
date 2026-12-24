@@ -1,6 +1,7 @@
-import type { Page } from "@playwright/test";
+import type { APIRequestContext, Page } from "@playwright/test";
 
 /** Forces English UI labels and stable catalog paging for E2E. */
+/** Forces English UI before app bundle reads persisted settings. */
 export async function seedEnglishUi(page: Page, activeProjectId: string | null = null) {
   await page.addInitScript((activeId: string | null) => {
     const payload = {
@@ -18,5 +19,40 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
       version: 4,
     };
     window.localStorage.setItem("orch-studio-ui", JSON.stringify(payload));
+    document.documentElement.lang = "en";
   }, activeProjectId);
+}
+
+/** Re-applies English after settings hydration on the current document. */
+export async function ensureEnglishUi(page: Page, activeProjectId: string | null = null) {
+  await page.evaluate((activeId: string | null) => {
+    const raw = window.localStorage.getItem("orch-studio-ui");
+    const prev = raw ? (JSON.parse(raw) as { state?: Record<string, unknown> }) : { state: {} };
+    const payload = {
+      state: {
+        ...prev.state,
+        locale: "en",
+        activeProjectId: activeId ?? prev.state?.activeProjectId ?? null,
+      },
+      version: 4,
+    };
+    window.localStorage.setItem("orch-studio-ui", JSON.stringify(payload));
+    document.documentElement.lang = "en";
+  }, activeProjectId);
+  await page.reload();
+}
+
+/** Resets machine-wide app settings so AppShell hydration keeps English labels. */
+export async function ensureServerEnglishSettings(request: APIRequestContext, apiUrl: string) {
+  await request.put(`${apiUrl}/api/settings`, {
+    data: {
+      theme: "system",
+      language: "en",
+      developer_name: null,
+      developer_email: null,
+      developer_handle: null,
+      global_agent_kind: null,
+      stage_agent_kinds: {},
+    },
+  });
 }

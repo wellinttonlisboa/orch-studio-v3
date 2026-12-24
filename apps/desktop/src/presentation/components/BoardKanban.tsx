@@ -118,6 +118,7 @@ export function BoardKanban() {
 
       <div className="flex flex-wrap items-end gap-2">
         <Input
+          data-testid="board-new-card-title"
           className="min-w-[12rem] flex-1"
           value={newTitle}
           onChange={(event) => setNewTitle(event.target.value)}

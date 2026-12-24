@@ -23,9 +23,5 @@ function CardJourneyPage() {
     );
   }
 
-  return (
-    <section className="mx-auto max-w-5xl">
-      <CardJourneyFeature projectId={activeProjectId} cardId={cardId} />
-    </section>
-  );
+  return <CardJourneyFeature projectId={activeProjectId} cardId={cardId} />;
 }
