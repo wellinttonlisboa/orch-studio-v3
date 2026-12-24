@@ -1,24 +1,34 @@
-/** Kanban column / card lifecycle status. */
-export type CardStatus = "backlog" | "in_progress" | "staging" | "blocked" | "done";
+/** Kanban v2 column / card lifecycle status. */
+export type CardStatus = "with_agent" | "with_you" | "waiting" | "staging" | "done";
 
 export const CARD_STATUS_ORDER: readonly CardStatus[] = [
-  "backlog",
-  "in_progress",
+  "with_agent",
+  "with_you",
+  "waiting",
   "staging",
-  "blocked",
   "done",
 ] as const;
 
-/** Parses a wire token into a card status. */
+/** Maximum concurrent cards in **With Agent**. */
+export const WITH_AGENT_WIP_LIMIT = 2;
+
+/** Parses a wire token into a card status (including legacy v1 tokens). */
 export function parseCardStatus(raw: string): CardStatus | null {
-  if (
-    raw === "backlog" ||
-    raw === "in_progress" ||
-    raw === "staging" ||
-    raw === "blocked" ||
-    raw === "done"
-  ) {
-    return raw;
+  switch (raw) {
+    case "with_agent":
+    case "in_progress":
+      return "with_agent";
+    case "with_you":
+    case "blocked":
+      return "with_you";
+    case "waiting":
+    case "backlog":
+      return "waiting";
+    case "staging":
+      return "staging";
+    case "done":
+      return "done";
+    default:
+      return null;
   }
-  return null;
 }

@@ -1,0 +1,110 @@
+import type {
+  CardOrchestrationGateway,
+  StartCardRunInput,
+} from "@/application/ports/cardOrchestrationGateway";
+import type { TransportKind } from "@/application/ports/systemGateway";
+import type {
+  AgentRunEventDto,
+  AgentRunSnapshotDto,
+  CardArtifactDto,
+  CardDto,
+  CardReconcileDto,
+} from "@/infrastructure/generated/bindings";
+import {
+  apiUrl,
+  getJson,
+  postJson,
+  putJson,
+  resolveApiBaseUrl,
+} from "@/infrastructure/transport/http/client";
+import {
+  mapAgentRunEvent,
+  mapAgentRunSnapshot,
+  mapApprovedCard,
+  mapCardReconcile,
+} from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
+
+function cardBase(projectId: string, cardId: string, baseUrl: string): string {
+  return apiUrl(
+    `/api/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}`,
+    baseUrl,
+  );
+}
+
+export function createHttpCardOrchestrationGateway(
+  kind: TransportKind,
+  baseUrl = resolveApiBaseUrl(),
+): CardOrchestrationGateway {
+  return {
+    kind,
+    async reconcileCard(projectId, cardId) {
+      const dto = await getJson<CardReconcileDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/reconcile`,
+      );
+      return mapCardReconcile(dto);
+    },
+    async readArtifact(projectId, cardId, relativePath) {
+      const url = `${cardBase(projectId, cardId, baseUrl)}/artifacts?path=${encodeURIComponent(relativePath)}`;
+      const dto = await getJson<CardArtifactDto>(url);
+      return { relativePath: dto.relative_path, content: dto.content };
+    },
+    async saveArtifact(projectId, cardId, relativePath, content) {
+      await putJson(`${cardBase(projectId, cardId, baseUrl)}/artifacts`, {
+        relative_path: relativePath,
+        content,
+      });
+    },
+    async approveGate(projectId, cardId, gate) {
+      const dto = await postJson<CardDto>(`${cardBase(projectId, cardId, baseUrl)}/gates/approve`, {
+        gate,
+      });
+      return mapApprovedCard(dto);
+    },
+    async startRun(projectId, cardId, input: StartCardRunInput) {
+      const dto = await postJson<AgentRunSnapshotDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/runs`,
+        {
+          provider_slug: input.providerSlug,
+          phase: input.phase ?? null,
+          prompt: input.prompt ?? null,
+        },
+      );
+      return mapAgentRunSnapshot(dto);
+    },
+    async getLiveRun(projectId, cardId) {
+      const dto = await getJson<AgentRunSnapshotDto | null>(
+        `${cardBase(projectId, cardId, baseUrl)}/runs`,
+      );
+      return dto ? mapAgentRunSnapshot(dto) : null;
+    },
+    async stopRun(projectId, cardId) {
+      const dto = await postJson<AgentRunSnapshotDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/runs/stop`,
+        {},
+      );
+      return mapAgentRunSnapshot(dto);
+    },
+    subscribeRunEvents(projectId, cardId, runId, onEvent) {
+      const url = apiUrl(
+        `/api/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}/runs/${encodeURIComponent(runId)}/stream`,
+        resolveApiBaseUrl(),
+      );
+      const source = new EventSource(url);
+      source.addEventListener("agent_run", (event) => {
+        const message = event as MessageEvent<string>;
+        if (typeof message.data !== "string") {
+          return;
+        }
+        try {
+          const dto = JSON.parse(message.data) as AgentRunEventDto;
+          onEvent(mapAgentRunEvent(dto));
+        } catch {
+          // ignore malformed frames
+        }
+      });
+      return () => {
+        source.close();
+      };
+    },
+  };
+}

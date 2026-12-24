@@ -23,6 +23,7 @@ import { Route as SettingsRouteImport } from './presentation/routes/settings'
 import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as TerminalRouteImport } from './presentation/routes/terminal'
+import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -94,11 +95,16 @@ const TerminalRoute = TerminalRouteImport.update({
   path: '/terminal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const BoardCardIdRoute = BoardCardIdRouteImport.update({
+  id: '/$cardId',
+  path: '/$cardId',
+  getParentRoute: () => BoardRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
-  '/board': typeof BoardRoute
+  '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
@@ -110,11 +116,12 @@ export interface FileRoutesByFullPath {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/board/$cardId': typeof BoardCardIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
-  '/board': typeof BoardRoute
+  '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
@@ -126,12 +133,13 @@ export interface FileRoutesByTo {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/board/$cardId': typeof BoardCardIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
-  '/board': typeof BoardRoute
+  '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
@@ -143,6 +151,7 @@ export interface FileRoutesById {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/board/$cardId': typeof BoardCardIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -161,6 +170,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/board/$cardId'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -177,6 +187,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/board/$cardId'
   id:
     | '__root__'
     | '/'
@@ -193,12 +204,13 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/board/$cardId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
-  BoardRoute: typeof BoardRoute
+  BoardRoute: typeof BoardRouteWithChildren
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
@@ -312,13 +324,30 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/board/$cardId': {
+      id: '/board/$cardId'
+      path: '/$cardId'
+      fullPath: '/board/$cardId'
+      preLoaderRoute: typeof BoardCardIdRouteImport
+      parentRoute: typeof BoardRoute
+    }
   }
 }
+
+interface BoardRouteChildren {
+  BoardCardIdRoute: typeof BoardCardIdRoute
+}
+
+const BoardRouteChildren: BoardRouteChildren = {
+  BoardCardIdRoute: BoardCardIdRoute,
+}
+
+const BoardRouteWithChildren = BoardRoute._addFileChildren(BoardRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
-  BoardRoute: BoardRoute,
+  BoardRoute: BoardRouteWithChildren,
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,

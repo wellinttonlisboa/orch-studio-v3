@@ -137,6 +137,13 @@ export const commands = {
 	updateCard: (projectId: string, cardId: string, title: string, description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title, description }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
+	reconcileCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReconcileDto>("reconcile_card", { projectId, cardId }, options),
+	readCardArtifact: (projectId: string, cardId: string, relativePath: string, options?: InvokeOptions) => __TAURI_INVOKE<CardArtifactDto>("read_card_artifact", { projectId, cardId, relativePath }, options),
+	saveCardArtifact: (projectId: string, cardId: string, relativePath: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_card_artifact", { projectId, cardId, relativePath, content }, options),
+	approveCardGate: (projectId: string, cardId: string, gate: string, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("approve_card_gate", { projectId, cardId, gate }, options),
+	startCardPhaseRun: (projectId: string, cardId: string, providerSlug: string, phase: string | null, prompt: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("start_card_phase_run", { projectId, cardId, providerSlug, phase, prompt }, options),
+	getCardLiveRun: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto | null>("get_card_live_run", { projectId, cardId }, options),
+	stopCardLiveRun: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("stop_card_live_run", { projectId, cardId }, options),
 	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize[]>("list_project_sprints", { projectId }, options),
 	createProjectSprint: (projectId: string, name: string, goal: string, startDateUnixMs: number | null, endDateUnixMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("create_project_sprint", { projectId, name, goal, startDateUnixMs, endDateUnixMs }, options),
 	getProjectSprint: (projectId: string, sprintId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("get_project_sprint", { projectId, sprintId }, options),
@@ -563,6 +570,8 @@ export type CardDto_Deserialize = {
 	sprint_id?: string | null,
 	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
 	spec_dir: string,
+	/**  Approved human gate tokens. */
+	approved_gates: string[],
 };
 
 /**  Board card on the wire. */
@@ -587,7 +596,64 @@ export type CardDto_Serialize = {
 	sprint_id?: string,
 	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
 	spec_dir: string,
+	/**  Approved human gate tokens. */
+	approved_gates: string[],
 };
+
+/**  Card reconciliation planner output. */
+export type CardReconcileDto = {
+	phase: string,
+	active_phases: string[],
+	skipped_phases: string[],
+	has_spec: boolean,
+	has_plan: boolean,
+	has_tasks: boolean,
+	has_prompts: boolean,
+	pending_gate?: string | null,
+	next_activity:
+		| { kind: "scaffold_spec" }
+		| { kind: "run_skill"; phase: string; skill_name: string; prompt_summary: string }
+		| { kind: "await_human_gate"; gate: string }
+		| { kind: "ready_for_review" }
+		| { kind: "complete" }
+		| { kind: "wait_for_agent_slot" },
+};
+
+/**  Artifact file payload. */
+export type CardArtifactDto = {
+	relative_path: string,
+	content: string,
+};
+
+/**  Live agent run snapshot. */
+export type AgentRunSnapshotDto = {
+	id: string,
+	card_id: string,
+	phase: string,
+	provider_slug: string,
+	status: string,
+	input_tokens: number,
+	output_tokens: number,
+	estimated_cost_usd: number,
+	current_task: string,
+	started_at_unix_ms: number,
+};
+
+/**  Live agent run stream event. */
+export type AgentRunEventDto =
+	| { kind: "status_changed"; status: string }
+	| { kind: "tool_use"; tool_name: string }
+	| { kind: "output_chunk"; stream: string; text: string }
+	| {
+			kind: "metrics_updated";
+			input_tokens: number;
+			output_tokens: number;
+			estimated_cost_usd: number;
+			current_task: string;
+	  }
+	| { kind: "completed" }
+	| { kind: "failed"; message: string }
+	| { kind: "stopped" };
 
 /**  Card economics summary on the wire. */
 export type CardQualitySummaryDto = {

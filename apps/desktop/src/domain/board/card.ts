@@ -15,4 +15,6 @@ export interface BoardCard {
   activePhases: CardPhase[];
   sprintId: string | null;
   specDir: string;
+  /** Human gate tokens already approved on this card. */
+  approvedGates: string[];
 }

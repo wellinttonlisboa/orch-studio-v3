@@ -25,9 +25,15 @@ describe("mapRuleSyncReport", () => {
 
 describe("parseCardStatus", () => {
   it("accepts stable wire tokens", () => {
-    expect(parseCardStatus("in_progress")).toBe("in_progress");
+    expect(parseCardStatus("with_agent")).toBe("with_agent");
     expect(parseCardStatus("staging")).toBe("staging");
     expect(parseCardStatus("done")).toBe("done");
+  });
+
+  it("maps legacy v1 tokens", () => {
+    expect(parseCardStatus("in_progress")).toBe("with_agent");
+    expect(parseCardStatus("blocked")).toBe("with_you");
+    expect(parseCardStatus("backlog")).toBe("waiting");
   });
 
   it("rejects unknown tokens", () => {
@@ -48,14 +54,16 @@ describe("mapBoardCard", () => {
       active_phases: ["specify", "analysis", "tasks"],
       sprint_id: null,
       spec_dir: ".orch-v3/specs/c1",
+      approved_gates: ["spec"],
     });
     expect(card).toMatchObject({
       id: "c1",
       title: "Ship slice",
-      status: "blocked",
+      status: "with_you",
       description: "",
       cardType: "feature",
       phase: "specify",
+      approvedGates: ["spec"],
     });
   });
 });

@@ -5,6 +5,7 @@ mod error;
 pub mod agents;
 pub mod app_updater;
 pub mod board;
+pub mod card_orchestration;
 pub mod devices;
 pub mod doctor;
 pub mod flow;
