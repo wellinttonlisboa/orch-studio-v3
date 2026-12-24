@@ -69,11 +69,10 @@ test.describe("Rollout journey", () => {
     const rolloutBody = (await rolloutRes.json()) as { has_release_markdown?: boolean };
     expect(rolloutBody.has_release_markdown).toBe(true);
 
-    const cardRes = await request.get(
-      `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${cardId}`,
-    );
-    expect(cardRes.ok()).toBeTruthy();
-    const cardBody = (await cardRes.json()) as { status?: string };
-    expect(cardBody.status).toBe("done");
+    const boardRes = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
+    expect(boardRes.ok()).toBeTruthy();
+    const boardBody = (await boardRes.json()) as { cards: { id: string; status: string }[] };
+    const saved = boardBody.cards.find((card) => card.id === cardId);
+    expect(saved?.status).toBe("done");
   });
 });
