@@ -1,0 +1,14 @@
+import type { Gateways } from "@/app/composition";
+import type { AppBootstrapPorts } from "@/application/bootstrap/appBootstrapPorts";
+
+/** Maps wired gateways to bootstrap outbound reads. */
+export function createBootstrapPorts(gateways: Gateways): AppBootstrapPorts {
+  const transportKind = gateways.system.kind;
+  return {
+    transportKind,
+    getSystemHealth: () => gateways.system.getSystemHealth(),
+    getAppSettings: () => gateways.settings.getAppSettings(),
+    listProjects: () => gateways.project.listProjects(),
+    detectInstalledAgents: () => gateways.agent.detectInstalledAgents(),
+  };
+}

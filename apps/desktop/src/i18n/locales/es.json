@@ -454,5 +454,22 @@
   "quality.gate.block": "Block",
   "quality.card.title": "Costo y calidad",
   "quality.card.summary": "{{runs}} runs · {{tokens}} tokens · ${{cost}} · {{pass}}% pass",
-  "quality.card.passRate": "{{value}}% gate pass rate"
+  "quality.card.passRate": "{{value}}% gate pass rate",
+  "splash.step.health": "Comprobando el estado del runtime",
+  "splash.step.settings": "Cargando ajustes y perfil",
+  "splash.step.projects": "Cargando proyectos",
+  "splash.step.agents": "Detectando CLIs de agentes",
+  "splash.step.inProgress": "{{step}}…",
+  "splash.slow": "Tarda más de lo habitual…",
+  "splash.progress.label": "Iniciando Orch Studio",
+  "splash.progress.aria": "Paso {{done}} de {{total}}",
+  "splash.error.title": "No se pudo iniciar Orch Studio",
+  "splash.error.failedAtStep": "Se detuvo en “{{step}}”.",
+  "splash.error.genericDetail": "No se pudo alcanzar el backend de Orch.",
+  "splash.error.retry": "Reintentar",
+  "splash.error.showDetails": "Mostrar detalles",
+  "splash.error.hideDetails": "Ocultar detalles",
+  "splash.wordmark.orch": "Orch",
+  "splash.wordmark.studio": "Studio",
+  "splash.footer": "orch {{version}}"
 }
