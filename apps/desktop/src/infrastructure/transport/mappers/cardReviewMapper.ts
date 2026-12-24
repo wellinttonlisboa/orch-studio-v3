@@ -47,7 +47,7 @@ export type CardReviewReportDto = {
   scan_collected: boolean;
   gate4_approved: boolean;
   has_review_markdown: boolean;
-  test_pass_rate: number;
+  test_pass_rate: number | null;
   open_blockers: number;
   open_majors: number;
 };
@@ -65,7 +65,7 @@ export function mapCardReviewReport(dto: CardReviewReportDto): CardReviewReport 
     scanCollected: dto.scan_collected,
     gate4Approved: dto.gate4_approved,
     hasReviewMarkdown: dto.has_review_markdown,
-    testPassRate: dto.test_pass_rate,
+    testPassRate: dto.test_pass_rate == null ? 0 : dto.test_pass_rate,
     openBlockers: dto.open_blockers,
     openMajors: dto.open_majors,
   };

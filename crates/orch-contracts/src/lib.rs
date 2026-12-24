@@ -2,6 +2,8 @@
 
 /// Agent detection DTOs.
 pub mod agent;
+/// Free-form agent session DTOs.
+pub mod agent_session;
 #[allow(missing_docs)]
 pub mod board;
 /// Doctor DTOs.
@@ -17,6 +19,8 @@ pub mod mcp;
 pub mod notifications;
 /// Project DTOs.
 pub mod project;
+/// Project file browser DTOs.
+pub mod project_files;
 /// Quality metrics DTOs.
 pub mod quality;
 /// RAG DTOs.

@@ -9,12 +9,14 @@ import {
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
 import {
   defaultSidebarGroupCollapsed,
   SIDEBAR_NAV_GROUPS,
   SIDEBAR_NAV_ITEMS,
 } from "@/domain/navigation/sidebarNavConfig";
 import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
+import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
 import { SidebarCustomizeDialog } from "@/presentation/components/SidebarCustomizeDialog";
 import { SideNavActiveProjectChip } from "@/presentation/components/SideNavActiveProjectChip";
@@ -142,6 +144,7 @@ export function SideNav() {
   const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
   const collapsed = sidebarMode === "rail";
   const [customizeOpen, setCustomizeOpen] = useState(false);
+  const { activeProjectId } = useActiveProject();
 
   const { visibleByGroup, hiddenItems } = useMemo(() => {
     const hidden = new Set(hiddenIds);
@@ -169,6 +172,11 @@ export function SideNav() {
     >
       <SideNavActiveProjectChip collapsed={collapsed} />
       <NeedsYouNavSection collapsed={collapsed} />
+      {activeProjectId ? (
+        <div className="px-2 pb-1">
+          <AttentionPopover projectId={activeProjectId} collapsed={collapsed} />
+        </div>
+      ) : null}
       <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
         {SIDEBAR_NAV_GROUPS.map((group) => (
           <SideNavGroup

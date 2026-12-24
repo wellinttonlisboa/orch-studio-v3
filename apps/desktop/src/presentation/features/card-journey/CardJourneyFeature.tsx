@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
@@ -25,13 +26,27 @@ const statusI18nKey: Record<CardStatus, string> = {
   done: "board.status.done",
 };
 
+const JOURNEY_TABS = ["refine", "plan", "prompts", "live", "review", "rollout"] as const;
+
 type CardJourneyFeatureProps = {
   projectId: string;
   cardId: string;
+  journeyTab?: string;
 };
 
-export function CardJourneyFeature({ projectId, cardId }: CardJourneyFeatureProps) {
+export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourneyFeatureProps) {
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState<string>(() => {
+    if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
+      return journeyTab;
+    }
+    return "refine";
+  });
+  useEffect(() => {
+    if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
+      setActiveTab(journeyTab);
+    }
+  }, [journeyTab]);
   const boardQuery = useBoard(projectId);
   const reconcileQuery = useCardReconcile(projectId, cardId);
   const approveGate = useApproveCardGate(projectId, cardId);
@@ -97,7 +112,7 @@ export function CardJourneyFeature({ projectId, cardId }: CardJourneyFeatureProp
         </motion.div>
       </motion.div>
 
-      <Tabs defaultValue="refine" data-testid="card-journey-tabs">
+      <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="card-journey-tabs">
         <TabsList>
           <TabsTrigger value="refine">{t("cardJourney.tabs.refine")}</TabsTrigger>
           <TabsTrigger value="plan">{t("cardJourney.tabs.plan")}</TabsTrigger>

@@ -78,6 +78,18 @@ export const commands = {
 	listDevices: (options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto_Serialize[]>("list_devices", undefined, options),
 	/** `DELETE /api/devices/{device_id}` over IPC. */
 	revokeDevice: (deviceId: string, options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto_Serialize>("revoke_device", { deviceId }, options),
+	/** Lists one directory level in the project worktree. */
+	listProjectFiles: (projectId: string, rootRelative: string | null, search: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileEntryDto[]>("list_project_files", { projectId, rootRelative, search }, options),
+	/** Reads a UTF-8 text preview for a project-relative file. */
+	readProjectFile: (projectId: string, relativePath: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFilePreviewDto>("read_project_file", { projectId, relativePath }, options),
+	listAgentSessions: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto[]>("list_agent_sessions", { projectId }, options),
+	createAgentSession: (projectId: string, title: string, providerSlug: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("create_agent_session", { projectId, title, providerSlug }, options),
+	getAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("get_agent_session", { projectId, sessionId }, options),
+	deleteAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent_session", { projectId, sessionId }, options),
+	sendAgentSessionMessage: (projectId: string, sessionId: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("send_agent_session_message", { projectId, sessionId, content }, options),
+	stopAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("stop_agent_session", { projectId, sessionId }, options),
+	/** `GET /api/projects/{id}/attention` over IPC. */
+	listProjectAttentionItems: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto_Serialize[]>("list_project_attention_items", { projectId }, options),
 	/** `GET /api/notifications/attention` over IPC. */
 	listAttentionFeed: (options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto_Serialize[]>("list_attention_feed", undefined, options),
 	/** `POST /api/notifications/attention/{id}/ack` over IPC. */
@@ -137,23 +149,41 @@ export const commands = {
 	updateCard: (projectId: string, cardId: string, title: string, description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title, description }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
+	/** Returns planner output for a board card. */
 	reconcileCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReconcileDto_Serialize>("reconcile_card", { projectId, cardId }, options),
+	/** Reads a relative artifact path under the card spec directory. */
 	readCardArtifact: (projectId: string, cardId: string, relativePath: string, options?: InvokeOptions) => __TAURI_INVOKE<CardArtifactDto>("read_card_artifact", { projectId, cardId, relativePath }, options),
+	/** Persists artifact content for a card. */
 	saveCardArtifact: (projectId: string, cardId: string, relativePath: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("save_card_artifact", { projectId, cardId, relativePath, content }, options),
+	/** Records human approval for a card gate. */
 	approveCardGate: (projectId: string, cardId: string, gate: string, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("approve_card_gate", { projectId, cardId, gate }, options),
+	/** Starts an agent CLI run for a card phase. */
 	startCardPhaseRun: (projectId: string, cardId: string, providerSlug: string, phase: string | null, prompt: string | null, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("start_card_phase_run", { projectId, cardId, providerSlug, phase, prompt }, options),
+	/** Returns the active agent run snapshot for a card, if any. */
 	getCardLiveRun: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto | null>("get_card_live_run", { projectId, cardId }, options),
+	/** Stops the active agent run for a card. */
 	stopCardLiveRun: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("stop_card_live_run", { projectId, cardId }, options),
+	/** Forwards validated run events to the desktop event channel. */
 	subscribeCardRunEvents: (projectId: string, cardId: string, runId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("subscribe_card_run_events", { projectId, cardId, runId }, options),
+	/** Cancels background forwarding for a run id. */
 	unsubscribeCardRunEvents: (runId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("unsubscribe_card_run_events", { runId }, options),
+	/** Returns the guided review report for a card. */
 	getCardReviewReport: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReviewReportDto_Serialize>("get_card_review_report", { projectId, cardId }, options),
+	/** Runs test and scan checks for guided review. */
 	runCardReviewChecks: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardReviewReportDto_Serialize>("run_card_review_checks", { projectId, cardId }, options),
+	/** Triggers an auto-fix iteration for blocker/major findings. */
 	triggerCardAutoFix: (projectId: string, cardId: string, providerSlug: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentRunSnapshotDto>("trigger_card_auto_fix", { projectId, cardId, providerSlug }, options),
+	/** Submits Gate 4 verdict for a card. */
 	submitCardVerdict: (projectId: string, cardId: string, verdict: string, notes: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("submit_card_verdict", { projectId, cardId, verdict, notes }, options),
+	/** Returns rollout state for homolog and production. */
 	getCardRollout: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutDto_Serialize>("get_card_rollout", { projectId, cardId }, options),
+	/** Records homolog or production deployment metadata. */
 	recordCardDeployment: (projectId: string, cardId: string, body: RecordCardDeploymentBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutRecordDto_Serialize>("record_card_deployment", { projectId, cardId, body }, options),
+	/** Updates a homolog validation checklist row. */
 	updateCardRolloutValidation: (projectId: string, cardId: string, body: UpdateCardRolloutValidationBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CardRolloutRecordDto_Serialize>("update_card_rollout_validation", { projectId, cardId, body }, options),
+	/** Promotes the card from homolog to production. */
 	promoteCardToProduction: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<PromoteCardToProductionDto_Serialize>("promote_card_to_production", { projectId, cardId }, options),
+	/** Generates release artifacts and closes the card. */
 	completeCardRelease: (projectId: string, cardId: string, body: CompleteCardReleaseBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CompleteCardReleaseDto_Serialize>("complete_card_release", { projectId, cardId, body }, options),
 	listProjectSprints: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize[]>("list_project_sprints", { projectId }, options),
 	createProjectSprint: (projectId: string, name: string, goal: string, startDateUnixMs: number | null, endDateUnixMs: number | null, options?: InvokeOptions) => __TAURI_INVOKE<SprintDto_Serialize>("create_project_sprint", { projectId, name, goal, startDateUnixMs, endDateUnixMs }, options),
@@ -420,6 +450,23 @@ export type AgentRunStreamEventDto = {
 	event: AgentRunEventDto,
 };
 
+export type AgentSessionDto = {
+	id: string,
+	project_id: string,
+	title: string,
+	provider_slug: string,
+	status: string,
+	messages: AgentSessionMessageDto[],
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+export type AgentSessionMessageDto = {
+	role: string,
+	content: string,
+	created_at_unix_ms: number,
+};
+
 /**  Emitted on the `agents:changed` channel. */
 export type AgentsChangedEvent = {
 	/**  RFC3339 instant of the new snapshot. */
@@ -539,6 +586,12 @@ export type AttentionItemDto_Deserialize = {
 	card_id?: string | null,
 	/**  Attention kind token. */
 	kind: string,
+	/**  Relative urgency token. */
+	severity: string,
+	/**  Deep-link route in the desktop shell. */
+	target_route: string,
+	/**  Optional tab inside the destination view. */
+	target_tab?: string | null,
 	/**  Short title for UI. */
 	title: string,
 	/**  Created at (Unix ms). */
@@ -557,12 +610,32 @@ export type AttentionItemDto_Serialize = {
 	card_id: string | null,
 	/**  Attention kind token. */
 	kind: string,
+	/**  Relative urgency token. */
+	severity: string,
+	/**  Deep-link route in the desktop shell. */
+	target_route: string,
+	/**  Optional tab inside the destination view. */
+	target_tab: string | null,
 	/**  Short title for UI. */
 	title: string,
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
 	/**  Acknowledged at (Unix ms), when dismissed. */
 	acknowledged_at_unix_ms: number | null,
+};
+
+export type AutoFixLoopDto = AutoFixLoopDto_Serialize | AutoFixLoopDto_Deserialize;
+
+export type AutoFixLoopDto_Deserialize = {
+	iteration: number,
+	max_iterations: number,
+	last_trigger_reason?: string | null,
+};
+
+export type AutoFixLoopDto_Serialize = {
+	iteration: number,
+	max_iterations: number,
+	last_trigger_reason: string | null,
 };
 
 /**  Kanban board on the wire. */
@@ -686,6 +759,104 @@ export type CardReconcileDto_Serialize = {
 	next_activity: NextCardActivityDto,
 };
 
+export type CardReviewReportDto = CardReviewReportDto_Serialize | CardReviewReportDto_Deserialize;
+
+export type CardReviewReportDto_Deserialize = {
+	verdict: string,
+	verdict_notes: string,
+	findings: ReviewFindingDto_Deserialize[],
+	test_results: TestLevelResultDto[],
+	traceability: TraceabilityRowDto_Deserialize[],
+	file_diffs: FileLayerDiffDto[],
+	auto_fix: AutoFixLoopDto_Deserialize,
+	tests_collected: boolean,
+	scan_collected: boolean,
+	gate4_approved: boolean,
+	has_review_markdown: boolean,
+	test_pass_rate: number | null,
+	open_blockers: number,
+	open_majors: number,
+};
+
+export type CardReviewReportDto_Serialize = {
+	verdict: string,
+	verdict_notes: string,
+	findings: ReviewFindingDto_Serialize[],
+	test_results: TestLevelResultDto[],
+	traceability: TraceabilityRowDto_Serialize[],
+	file_diffs: FileLayerDiffDto[],
+	auto_fix: AutoFixLoopDto_Serialize,
+	tests_collected: boolean,
+	scan_collected: boolean,
+	gate4_approved: boolean,
+	has_review_markdown: boolean,
+	test_pass_rate: number | null,
+	open_blockers: number,
+	open_majors: number,
+};
+
+/**  Rollout aggregate for a card. */
+export type CardRolloutDto = CardRolloutDto_Serialize | CardRolloutDto_Deserialize;
+
+/**  Rollout aggregate for a card. */
+export type CardRolloutDto_Deserialize = {
+	/**  Card id. */
+	card_id: string,
+	/**  Homolog deployment when recorded. */
+	homolog?: RolloutDeploymentDto_Deserialize | null,
+	/**  Production deployment when recorded. */
+	production?: RolloutDeploymentDto_Deserialize | null,
+	/**  Validation checklist rows. */
+	validations: RolloutValidationItemDto[],
+	/**  Whether release notes were generated. */
+	release_notes_generated: boolean,
+	/**  Whether postmortem was generated. */
+	postmortem_generated: boolean,
+	/**  Whether `release.md` exists. */
+	has_release_markdown: boolean,
+	/**  Whether `postmortem.md` exists. */
+	has_postmortem_markdown: boolean,
+	/**  Hotfix cards require postmortem on completion. */
+	requires_postmortem: boolean,
+};
+
+/**  Rollout aggregate for a card. */
+export type CardRolloutDto_Serialize = {
+	/**  Card id. */
+	card_id: string,
+	/**  Homolog deployment when recorded. */
+	homolog: RolloutDeploymentDto_Serialize | null,
+	/**  Production deployment when recorded. */
+	production: RolloutDeploymentDto_Serialize | null,
+	/**  Validation checklist rows. */
+	validations: RolloutValidationItemDto[],
+	/**  Whether release notes were generated. */
+	release_notes_generated: boolean,
+	/**  Whether postmortem was generated. */
+	postmortem_generated: boolean,
+	/**  Whether `release.md` exists. */
+	has_release_markdown: boolean,
+	/**  Whether `postmortem.md` exists. */
+	has_postmortem_markdown: boolean,
+	/**  Hotfix cards require postmortem on completion. */
+	requires_postmortem: boolean,
+};
+
+/**  Rollout mutation response (record only). */
+export type CardRolloutRecordDto = CardRolloutRecordDto_Serialize | CardRolloutRecordDto_Deserialize;
+
+/**  Rollout mutation response (record only). */
+export type CardRolloutRecordDto_Deserialize = {
+	/**  Updated rollout aggregate. */
+	record: CardRolloutDto_Deserialize,
+};
+
+/**  Rollout mutation response (record only). */
+export type CardRolloutRecordDto_Serialize = {
+	/**  Updated rollout aggregate. */
+	record: CardRolloutDto_Serialize,
+};
+
 /**  JSON-serializable DTO. */
 export type CardWorktreeDto = {
 	/**  `card_id` field. */
@@ -748,6 +919,40 @@ export type CommandError =
 	/**  Human-readable message. */
 	message: string,
 } };
+
+/**  Request body for completing a release. */
+export type CompleteCardReleaseBody = CompleteCardReleaseBody_Serialize | CompleteCardReleaseBody_Deserialize;
+
+/**  Request body for completing a release. */
+export type CompleteCardReleaseBody_Deserialize = {
+	/**  Hotfix postmortem summary (optional). */
+	postmortem_summary?: string | null,
+};
+
+/**  Request body for completing a release. */
+export type CompleteCardReleaseBody_Serialize = {
+	/**  Hotfix postmortem summary (optional). */
+	postmortem_summary: string | null,
+};
+
+/**  Complete release response. */
+export type CompleteCardReleaseDto = CompleteCardReleaseDto_Serialize | CompleteCardReleaseDto_Deserialize;
+
+/**  Complete release response. */
+export type CompleteCardReleaseDto_Deserialize = {
+	/**  Card now in `done` status. */
+	card: CardDto_Deserialize,
+	/**  Saved rollout record. */
+	rollout: CardRolloutRecordDto_Deserialize,
+};
+
+/**  Complete release response. */
+export type CompleteCardReleaseDto_Serialize = {
+	/**  Card now in `done` status. */
+	card: CardDto_Serialize,
+	/**  Saved rollout record. */
+	rollout: CardRolloutRecordDto_Serialize,
+};
 
 /**  Client metadata submitted to complete pairing. */
 export type CompleteDevicePairingBody = {
@@ -1012,6 +1217,14 @@ export type DoctorReportDto_Serialize = {
 	checks: DoctorCheckDto_Serialize[],
 	/**  Checked at epoch milliseconds. */
 	checked_at_epoch_ms: number | null,
+};
+
+export type FileLayerDiffDto = {
+	path: string,
+	layer: string,
+	additions: number,
+	deletions: number,
+	diff_excerpt: string,
 };
 
 /**  JSON-serializable DTO. */
@@ -1340,11 +1553,11 @@ export type NextCardActivityDto =
 { kind: "run_skill"; phase: string; skill_name: string; prompt_summary: string } | 
 /**  Await human gate approval. */
 { kind: "await_human_gate"; gate: string } | 
-/**  Run automated tests. */
+/**  Run automated tests and collect evidence. */
 { kind: "test_run" } | 
-/**  Run static analysis scan. */
+/**  Run static analysis / architecture scan. */
 { kind: "code_scan" } | 
-/**  Start auto-fix iteration. */
+/**  Start an auto-fix agent iteration. */
 { kind: "trigger_auto_fix"; reason: string } | 
 /**  Ready for code review. */
 { kind: "ready_for_review" } | 
@@ -1362,124 +1575,6 @@ export type NextCardActivityDto =
 { kind: "complete" } | 
 /**  Wait for agent capacity or external action. */
 { kind: "wait_for_agent_slot" };
-
-export type RolloutDeploymentDto = {
-	environment: string,
-	version: string,
-	feature_flag: string,
-	rollout_percentage: number,
-	pipeline_url: string | null,
-	status: string,
-	deployed_at: string | null,
-	notes: string,
-};
-
-export type RolloutValidationItemDto = {
-	id: string,
-	kind: string,
-	code: string,
-	label: string,
-	status: string,
-	evidence_note: string,
-};
-
-export type CardRolloutDto = {
-	card_id: string,
-	homolog: RolloutDeploymentDto | null,
-	production: RolloutDeploymentDto | null,
-	validations: RolloutValidationItemDto[],
-	release_notes_generated: boolean,
-	postmortem_generated: boolean,
-	has_release_markdown: boolean,
-	has_postmortem_markdown: boolean,
-	requires_postmortem: boolean,
-};
-
-export type CardRolloutDto_Serialize = CardRolloutDto;
-
-export type CardRolloutRecordDto = {
-	record: CardRolloutDto,
-};
-
-export type CardRolloutRecordDto_Serialize = CardRolloutRecordDto;
-
-export type RecordCardDeploymentBody_Deserialize = {
-	environment: string,
-	version: string,
-	feature_flag: string,
-	rollout_percentage: number,
-	pipeline_url: string | null,
-	status: string,
-	notes: string,
-};
-
-export type UpdateCardRolloutValidationBody_Deserialize = {
-	validation_id: string | null,
-	kind: string | null,
-	code: string | null,
-	label: string | null,
-	status: string,
-	evidence_note: string,
-};
-
-export type CompleteCardReleaseBody_Deserialize = {
-	postmortem_summary: string | null,
-};
-
-export type PromoteCardToProductionDto_Serialize = {
-	card: CardDto_Serialize,
-	rollout: CardRolloutRecordDto_Serialize,
-};
-
-export type CompleteCardReleaseDto_Serialize = {
-	card: CardDto_Serialize,
-	rollout: CardRolloutRecordDto_Serialize,
-};
-
-export type CardReviewReportDto_Serialize = {
-	verdict: string,
-	verdict_notes: string,
-	findings: Array<{
-		id: string,
-		severity: string,
-		message: string,
-		file_path: string | null,
-		line: number | null,
-		resolved: boolean,
-	}>,
-	test_results: Array<{
-		level: string,
-		passed: number,
-		failed: number,
-		skipped: number,
-		output_excerpt: string,
-	}>,
-	traceability: Array<{
-		criterion_id: string,
-		test_case_id: string | null,
-		task_id: string | null,
-		finding_id: string | null,
-	}>,
-	file_diffs: Array<{
-		path: string,
-		layer: string,
-		additions: number,
-		deletions: number,
-		diff_excerpt: string,
-	}>,
-	auto_fix: {
-		iteration: number,
-		max_iterations: number,
-		last_trigger_reason: string | null,
-	},
-	tests_collected: boolean,
-	scan_collected: boolean,
-	gate4_approved: boolean,
-	has_review_markdown: boolean,
-	test_pass_rate: number,
-	open_blockers: number,
-	open_majors: number,
-};
 
 /**  Short-lived code shown on the host for remote pairing. */
 export type PairingChallengeDto = {
@@ -1594,6 +1689,20 @@ export type ProjectDto_Serialize = {
 	health_status: string,
 };
 
+export type ProjectFileEntryDto = {
+	name: string,
+	relative_path: string,
+	is_directory: boolean,
+};
+
+export type ProjectFilePreviewDto = {
+	relative_path: string,
+	size_bytes: number,
+	is_binary: boolean,
+	truncated: boolean,
+	content: string,
+};
+
 /**  Project init outcome on the wire. */
 export type ProjectInitResultDto = ProjectInitResultDto_Serialize | ProjectInitResultDto_Deserialize;
 
@@ -1633,6 +1742,25 @@ export type ProjectQualitySummaryDto = {
 	gate_pass_rate: number | null,
 	/**  Per-agent breakdown. */
 	by_agent_kind: AgentKindBreakdownDto[],
+};
+
+/**  Promotion response with updated card. */
+export type PromoteCardToProductionDto = PromoteCardToProductionDto_Serialize | PromoteCardToProductionDto_Deserialize;
+
+/**  Promotion response with updated card. */
+export type PromoteCardToProductionDto_Deserialize = {
+	/**  Updated board card. */
+	card: CardDto_Deserialize,
+	/**  Saved rollout record. */
+	rollout: CardRolloutRecordDto_Deserialize,
+};
+
+/**  Promotion response with updated card. */
+export type PromoteCardToProductionDto_Serialize = {
+	/**  Updated board card. */
+	card: CardDto_Serialize,
+	/**  Saved rollout record. */
+	rollout: CardRolloutRecordDto_Serialize,
 };
 
 /**  Stored web push endpoint. */
@@ -1791,6 +1919,45 @@ export type ReadModelStatusDto_Serialize = {
 	skill_count: number,
 };
 
+/**  Request body for recording a deployment. */
+export type RecordCardDeploymentBody = RecordCardDeploymentBody_Serialize | RecordCardDeploymentBody_Deserialize;
+
+/**  Request body for recording a deployment. */
+export type RecordCardDeploymentBody_Deserialize = {
+	/**  `homolog` or `production`. */
+	environment: string,
+	/**  Version label. */
+	version: string,
+	/**  Feature flag key. */
+	feature_flag: string,
+	/**  Rollout percentage. */
+	rollout_percentage: number,
+	/**  Optional pipeline URL. */
+	pipeline_url?: string | null,
+	/**  Deployment status token. */
+	status: string,
+	/**  Operator notes. */
+	notes: string,
+};
+
+/**  Request body for recording a deployment. */
+export type RecordCardDeploymentBody_Serialize = {
+	/**  `homolog` or `production`. */
+	environment: string,
+	/**  Version label. */
+	version: string,
+	/**  Feature flag key. */
+	feature_flag: string,
+	/**  Rollout percentage. */
+	rollout_percentage: number,
+	/**  Optional pipeline URL. */
+	pipeline_url: string | null,
+	/**  Deployment status token. */
+	status: string,
+	/**  Operator notes. */
+	notes: string,
+};
+
 /**  Body for registering a web push subscription. */
 export type RegisterPushSubscriptionBody = RegisterPushSubscriptionBody_Serialize | RegisterPushSubscriptionBody_Deserialize;
 
@@ -1830,6 +1997,85 @@ export type RequestApprovalBody = {
 	required: boolean,
 	/**  `requested_by` field. */
 	requested_by: string,
+};
+
+export type ReviewFindingDto = ReviewFindingDto_Serialize | ReviewFindingDto_Deserialize;
+
+export type ReviewFindingDto_Deserialize = {
+	id: string,
+	severity: string,
+	message: string,
+	file_path?: string | null,
+	line?: number | null,
+	resolved: boolean,
+};
+
+export type ReviewFindingDto_Serialize = {
+	id: string,
+	severity: string,
+	message: string,
+	file_path: string | null,
+	line: number | null,
+	resolved: boolean,
+};
+
+/**  Deployment summary for one environment. */
+export type RolloutDeploymentDto = RolloutDeploymentDto_Serialize | RolloutDeploymentDto_Deserialize;
+
+/**  Deployment summary for one environment. */
+export type RolloutDeploymentDto_Deserialize = {
+	/**  `homolog` or `production`. */
+	environment: string,
+	/**  Version label. */
+	version: string,
+	/**  Feature flag key. */
+	feature_flag: string,
+	/**  Rollout percentage (`0`–`100`). */
+	rollout_percentage: number,
+	/**  Optional pipeline URL. */
+	pipeline_url?: string | null,
+	/**  Deployment status token. */
+	status: string,
+	/**  Deploy timestamp (RFC3339) when set. */
+	deployed_at?: string | null,
+	/**  Operator notes. */
+	notes: string,
+};
+
+/**  Deployment summary for one environment. */
+export type RolloutDeploymentDto_Serialize = {
+	/**  `homolog` or `production`. */
+	environment: string,
+	/**  Version label. */
+	version: string,
+	/**  Feature flag key. */
+	feature_flag: string,
+	/**  Rollout percentage (`0`–`100`). */
+	rollout_percentage: number,
+	/**  Optional pipeline URL. */
+	pipeline_url: string | null,
+	/**  Deployment status token. */
+	status: string,
+	/**  Deploy timestamp (RFC3339) when set. */
+	deployed_at: string | null,
+	/**  Operator notes. */
+	notes: string,
+};
+
+/**  Homolog validation checklist row. */
+export type RolloutValidationItemDto = {
+	/**  Stable row id. */
+	id: string,
+	/**  `criterion` or `regression`. */
+	kind: string,
+	/**  Display code (e.g. `CRITERION-1`). */
+	code: string,
+	/**  Human-readable label. */
+	label: string,
+	/**  `pending`, `passed`, or `failed`. */
+	status: string,
+	/**  Evidence note. */
+	evidence_note: string,
 };
 
 /**  Project rule on the wire. */
@@ -2056,6 +2302,30 @@ export type TerminalSessionDto_Serialize = {
 	state: string,
 };
 
+export type TestLevelResultDto = {
+	level: string,
+	passed: number,
+	failed: number,
+	skipped: number,
+	output_excerpt: string,
+};
+
+export type TraceabilityRowDto = TraceabilityRowDto_Serialize | TraceabilityRowDto_Deserialize;
+
+export type TraceabilityRowDto_Deserialize = {
+	criterion_id: string,
+	test_case_id?: string | null,
+	task_id?: string | null,
+	finding_id?: string | null,
+};
+
+export type TraceabilityRowDto_Serialize = {
+	criterion_id: string,
+	test_case_id: string | null,
+	task_id: string | null,
+	finding_id: string | null,
+};
+
 /**  Fields accepted when updating an existing ADR. */
 export type UpdateAdrInputDto = UpdateAdrInputDto_Serialize | UpdateAdrInputDto_Deserialize;
 
@@ -2085,6 +2355,41 @@ export type UpdateAdrInputDto_Serialize = {
 	consequences: string,
 	/**  Optional status token. */
 	status: string | null,
+};
+
+/**  Request body for updating validation rows. */
+export type UpdateCardRolloutValidationBody = UpdateCardRolloutValidationBody_Serialize | UpdateCardRolloutValidationBody_Deserialize;
+
+/**  Request body for updating validation rows. */
+export type UpdateCardRolloutValidationBody_Deserialize = {
+	/**  Existing row id (omit when adding). */
+	validation_id?: string | null,
+	/**  Kind when adding a row. */
+	kind?: string | null,
+	/**  Code when adding a row. */
+	code?: string | null,
+	/**  Label when adding a row. */
+	label?: string | null,
+	/**  New status token. */
+	status: string,
+	/**  Evidence note. */
+	evidence_note: string,
+};
+
+/**  Request body for updating validation rows. */
+export type UpdateCardRolloutValidationBody_Serialize = {
+	/**  Existing row id (omit when adding). */
+	validation_id: string | null,
+	/**  Kind when adding a row. */
+	kind: string | null,
+	/**  Code when adding a row. */
+	code: string | null,
+	/**  Label when adding a row. */
+	label: string | null,
+	/**  New status token. */
+	status: string,
+	/**  Evidence note. */
+	evidence_note: string,
 };
 
 /**  Fields accepted when updating an existing project memory. */

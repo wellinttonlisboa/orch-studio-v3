@@ -13,6 +13,7 @@ export type SidebarNavItemId =
   | "projects"
   | "sprints"
   | "agents"
+  | "sessions"
   | "mcp"
   | "doctor"
   | "settings";

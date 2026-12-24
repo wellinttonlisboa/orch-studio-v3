@@ -1,0 +1,261 @@
+//! [`SendAgentSessionMessageHandler`].
+
+use super::output::SendAgentSessionMessageOutput;
+use super::query::SendAgentSessionMessageQuery;
+use crate::agent_session::ports::{
+    AgentSessionRepository, AgentSessionTurnOutcome, AgentSessionTurnRunner,
+};
+use crate::project::ports::ProjectRepository;
+use crate::shared::ports::{Clock, PortError};
+use orch_domain::{
+    AgentSessionId, AgentSessionMessage, AgentSessionMessageRole, AgentSessionStatus, ProjectId,
+};
+
+/// Appends a user turn and runs the configured provider.
+pub struct SendAgentSessionMessageHandler<'a> {
+    projects: &'a dyn ProjectRepository,
+    sessions: &'a dyn AgentSessionRepository,
+    runner: &'a dyn AgentSessionTurnRunner,
+    clock: &'a dyn Clock,
+}
+
+impl<'a> SendAgentSessionMessageHandler<'a> {
+    /// Creates the handler.
+    #[must_use]
+    pub const fn new(
+        projects: &'a dyn ProjectRepository,
+        sessions: &'a dyn AgentSessionRepository,
+        runner: &'a dyn AgentSessionTurnRunner,
+        clock: &'a dyn Clock,
+    ) -> Self {
+        Self { projects, sessions, runner, clock }
+    }
+
+    /// Runs one conversational turn and persists messages.
+    pub async fn handle(
+        &self,
+        query: SendAgentSessionMessageQuery,
+    ) -> Result<SendAgentSessionMessageOutput, PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project = self
+            .projects
+            .find_by_id(&project_id)
+            .await?
+            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+        let session_id = AgentSessionId::new(query.session_id)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let mut session = self
+            .sessions
+            .get(&project_id, &session_id)
+            .await?
+            .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+        if session.status() == AgentSessionStatus::Running {
+            return Err(PortError::Validation("session is already running".to_owned()));
+        }
+        let now = i64::try_from(self.clock.unix_millis())
+            .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
+        let user_message =
+            AgentSessionMessage::new(AgentSessionMessageRole::User, query.content.clone(), now)
+                .map_err(|e| PortError::Validation(e.to_string()))?;
+        session.messages_mut().push(user_message);
+        session.mark_running(now).map_err(|e| PortError::Validation(e.to_string()))?;
+        self.sessions.save(&session).await?;
+
+        match self
+            .runner
+            .run_turn(&session_id, project.path(), session.provider_slug(), &query.content)
+            .await
+        {
+            Ok(AgentSessionTurnOutcome::Stopped) => {
+                let latest = self
+                    .sessions
+                    .get(&project_id, &session_id)
+                    .await?
+                    .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+                Ok(SendAgentSessionMessageOutput { session: latest })
+            }
+            Ok(AgentSessionTurnOutcome::AssistantMessage(assistant_text)) => {
+                let done = i64::try_from(self.clock.unix_millis())
+                    .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
+                let assistant_message = AgentSessionMessage::new(
+                    AgentSessionMessageRole::Assistant,
+                    assistant_text,
+                    done,
+                )
+                .map_err(|e| PortError::Validation(e.to_string()))?;
+                session.messages_mut().push(assistant_message);
+                session.mark_idle(done);
+                self.sessions.save(&session).await?;
+                Ok(SendAgentSessionMessageOutput { session })
+            }
+            Err(err) => {
+                let fail_now = i64::try_from(self.clock.unix_millis())
+                    .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
+                if session.status() != AgentSessionStatus::Stopped {
+                    session.mark_failed(fail_now);
+                    self.sessions.save(&session).await?;
+                }
+                Err(err)
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use async_trait::async_trait;
+    use orch_domain::{
+        AgentSession, AgentSessionCreateParams, AgentSessionId, AgentSessionStatus, ProjectId,
+        ProjectPath,
+    };
+
+    use crate::agent_session::ports::{
+        AgentSessionRepository, AgentSessionTurnOutcome, AgentSessionTurnRunner,
+    };
+    use crate::project::ports::ProjectRepository;
+    use crate::shared::ports::{Clock, PortError};
+
+    use super::*;
+
+    struct FixedClock {
+        millis: u64,
+    }
+
+    impl Clock for FixedClock {
+        fn unix_millis(&self) -> u64 {
+            self.millis
+        }
+
+        fn now_rfc3339(&self) -> String {
+            "1970-01-01T00:00:00Z".to_owned()
+        }
+    }
+
+    struct MemProjects {
+        path: ProjectPath,
+    }
+
+    #[async_trait]
+    impl ProjectRepository for MemProjects {
+        async fn save(&self, _: &orch_domain::Project) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn find_by_id(
+            &self,
+            id: &ProjectId,
+        ) -> Result<Option<orch_domain::Project>, PortError> {
+            Ok(Some(
+                orch_domain::Project::new(
+                    id.clone(),
+                    orch_domain::DisplayName::new("Demo").expect("name"),
+                    self.path.clone(),
+                    orch_domain::ProjectCatalogFields::default(),
+                )
+                .expect("project"),
+            ))
+        }
+
+        async fn list(&self) -> Result<Vec<orch_domain::Project>, PortError> {
+            Ok(vec![])
+        }
+
+        async fn remove(&self, _: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct MemSessions {
+        inner: tokio::sync::Mutex<Option<AgentSession>>,
+    }
+
+    #[async_trait]
+    impl AgentSessionRepository for MemSessions {
+        async fn list(&self, _: &ProjectId) -> Result<Vec<AgentSession>, PortError> {
+            Ok(vec![])
+        }
+
+        async fn get(
+            &self,
+            _: &ProjectId,
+            _: &AgentSessionId,
+        ) -> Result<Option<AgentSession>, PortError> {
+            Ok(self.inner.lock().await.clone())
+        }
+
+        async fn save(&self, session: &AgentSession) -> Result<(), PortError> {
+            *self.inner.lock().await = Some(session.clone());
+            Ok(())
+        }
+
+        async fn delete(&self, _: &ProjectId, _: &AgentSessionId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct StopStubRunner {
+        sessions: Arc<MemSessions>,
+        project_id: ProjectId,
+        session_id: AgentSessionId,
+    }
+
+    #[async_trait]
+    impl AgentSessionTurnRunner for StopStubRunner {
+        async fn stop_turn(&self, _: &AgentSessionId) {}
+
+        async fn run_turn(
+            &self,
+            _: &AgentSessionId,
+            _: &ProjectPath,
+            _: &str,
+            _: &str,
+        ) -> Result<AgentSessionTurnOutcome, PortError> {
+            let mut session =
+                self.sessions.get(&self.project_id, &self.session_id).await?.expect("session");
+            session.mark_stopped(2);
+            self.sessions.save(&session).await?;
+            Ok(AgentSessionTurnOutcome::Stopped)
+        }
+    }
+
+    #[tokio::test]
+    async fn stopped_turn_preserves_stopped_status() {
+        let project_id = ProjectId::new("p1").expect("id");
+        let session_id = AgentSessionId::new("s1").expect("id");
+        let path = ProjectPath::new(".").expect("path");
+        let session = AgentSession::create(AgentSessionCreateParams {
+            id: session_id.clone(),
+            project_id: project_id.clone(),
+            title: "t".to_owned(),
+            provider_slug: "mock".to_owned(),
+            created_at_unix_ms: 1,
+        })
+        .expect("session");
+
+        let sessions =
+            Arc::new(MemSessions { inner: tokio::sync::Mutex::new(Some(session.clone())) });
+        let projects = MemProjects { path };
+        let runner = StopStubRunner {
+            sessions: Arc::clone(&sessions),
+            project_id: project_id.clone(),
+            session_id: session_id.clone(),
+        };
+        let clock = FixedClock { millis: 3 };
+        let handler =
+            SendAgentSessionMessageHandler::new(&projects, sessions.as_ref(), &runner, &clock);
+
+        let out = handler
+            .handle(SendAgentSessionMessageQuery {
+                project_id: project_id.as_str().to_owned(),
+                session_id: session_id.as_str().to_owned(),
+                content: "hi".to_owned(),
+            })
+            .await
+            .expect("ok");
+
+        assert_eq!(out.session.status(), AgentSessionStatus::Stopped);
+    }
+}

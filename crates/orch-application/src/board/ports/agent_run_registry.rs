@@ -28,4 +28,9 @@ pub trait AgentRunRegistry: Send + Sync {
         project_id: &ProjectId,
         snapshot: AgentRunSnapshot,
     ) -> Result<(), PortError>;
+    /// Recent snapshots for attention aggregation.
+    async fn list_for_project(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<AgentRunSnapshot>, PortError>;
 }

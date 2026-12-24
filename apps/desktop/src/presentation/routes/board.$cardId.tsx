@@ -4,12 +4,20 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { CardJourneyFeature } from "@/presentation/features/card-journey/CardJourneyFeature";
 
+type CardJourneySearch = {
+  tab?: string;
+};
+
 export const Route = createFileRoute("/board/$cardId")({
+  validateSearch: (search: Record<string, unknown>): CardJourneySearch => ({
+    tab: typeof search.tab === "string" ? search.tab : undefined,
+  }),
   component: CardJourneyPage,
 });
 
 function CardJourneyPage() {
   const { cardId } = Route.useParams();
+  const { tab } = Route.useSearch();
   const { activeProjectId } = useActiveProject();
   const { t } = useTranslation();
 
@@ -23,5 +31,5 @@ function CardJourneyPage() {
     );
   }
 
-  return <CardJourneyFeature projectId={activeProjectId} cardId={cardId} />;
+  return <CardJourneyFeature projectId={activeProjectId} cardId={cardId} journeyTab={tab} />;
 }

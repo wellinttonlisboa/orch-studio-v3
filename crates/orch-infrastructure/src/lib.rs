@@ -3,6 +3,7 @@
 #![allow(missing_docs)]
 
 pub mod agent;
+pub mod agent_session;
 pub mod board;
 pub mod devices;
 pub mod doctor;
@@ -12,6 +13,7 @@ pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
 pub mod project;
+pub mod project_files;
 pub mod quality;
 pub mod rag;
 pub mod read_model;

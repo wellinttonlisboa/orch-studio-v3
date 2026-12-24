@@ -1,7 +1,10 @@
 //! [`AttentionItem`] row in the cross-project attention feed.
 
 use super::attention_item_id::AttentionItemId;
+use super::attention_item_params::AttentionItemParams;
 use super::attention_kind::AttentionKind;
+use super::attention_severity::AttentionSeverity;
+use super::attention_target::AttentionTarget;
 use super::error::NotificationError;
 use crate::board::CardId;
 use crate::project::ProjectId;
@@ -13,6 +16,8 @@ pub struct AttentionItem {
     project_id: ProjectId,
     card_id: Option<CardId>,
     kind: AttentionKind,
+    severity: AttentionSeverity,
+    target: AttentionTarget,
     title: String,
     created_at_unix_ms: i64,
     acknowledged_at_unix_ms: Option<i64>,
@@ -20,27 +25,20 @@ pub struct AttentionItem {
 
 impl AttentionItem {
     /// Constructs a feed row.
-    pub fn new(
-        id: AttentionItemId,
-        project_id: ProjectId,
-        card_id: Option<CardId>,
-        kind: AttentionKind,
-        title: impl Into<String>,
-        created_at_unix_ms: i64,
-        acknowledged_at_unix_ms: Option<i64>,
-    ) -> Result<Self, NotificationError> {
-        let title = title.into();
-        if title.trim().is_empty() {
-            return Err(NotificationError::InvalidAttentionTitle(title));
+    pub fn from_params(params: AttentionItemParams) -> Result<Self, NotificationError> {
+        if params.title.trim().is_empty() {
+            return Err(NotificationError::InvalidAttentionTitle(params.title));
         }
         Ok(Self {
-            id,
-            project_id,
-            card_id,
-            kind,
-            title,
-            created_at_unix_ms,
-            acknowledged_at_unix_ms,
+            id: params.id,
+            project_id: params.project_id,
+            card_id: params.card_id,
+            kind: params.kind,
+            severity: params.severity,
+            target: params.target,
+            title: params.title,
+            created_at_unix_ms: params.created_at_unix_ms,
+            acknowledged_at_unix_ms: params.acknowledged_at_unix_ms,
         })
     }
 
@@ -66,6 +64,18 @@ impl AttentionItem {
     #[must_use]
     pub const fn kind(&self) -> AttentionKind {
         self.kind
+    }
+
+    /// Relative urgency.
+    #[must_use]
+    pub const fn severity(&self) -> AttentionSeverity {
+        self.severity
+    }
+
+    /// Deep link for the desktop shell.
+    #[must_use]
+    pub fn target(&self) -> &AttentionTarget {
+        &self.target
     }
 
     /// Short title for UI and push copy.

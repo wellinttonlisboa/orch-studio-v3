@@ -2,14 +2,29 @@
 
 use orch_application::notifications::use_cases::{
     AcknowledgeAttentionItemHandler, AcknowledgeAttentionItemQuery, ListAttentionFeedQuery,
-    ListPushSubscriptionsHandler, ListPushSubscriptionsQuery, RegisterPushSubscriptionHandler,
-    RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler, RemovePushSubscriptionQuery,
+    ListProjectAttentionItemsQuery, ListPushSubscriptionsHandler, ListPushSubscriptionsQuery,
+    RegisterPushSubscriptionHandler, RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler,
+    RemovePushSubscriptionQuery,
 };
 use orch_contracts::notifications::{
     AttentionItemDto, PushSubscriptionDto, RegisterPushSubscriptionBody,
 };
 
 use super::{AppRuntime, CommandError};
+
+/// `GET /api/projects/{id}/attention` over IPC.
+#[tauri::command]
+pub async fn list_project_attention_items(
+    state: tauri::State<'_, AppRuntime>,
+    project_id: String,
+) -> Result<Vec<AttentionItemDto>, CommandError> {
+    let handler = state.0.list_project_attention_items_handler();
+    let out = handler
+        .handle(ListProjectAttentionItemsQuery { project_id })
+        .await
+        .map_err(CommandError::port)?;
+    Ok(out.items.into_iter().map(Into::into).collect())
+}
 
 /// `GET /api/notifications/attention` over IPC.
 #[tauri::command]

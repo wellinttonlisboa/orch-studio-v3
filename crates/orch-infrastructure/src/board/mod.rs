@@ -13,7 +13,7 @@ mod in_memory_agent_run_registry;
 pub mod persistence;
 mod review_report_file_schema;
 mod rollout_file_schema;
-mod utf8_truncate_limit;
+pub mod utf8_truncate_limit;
 
 pub use cli_agent_run_executor::CliAgentRunExecutor;
 pub use cli_card_review_checks_runner::CliCardReviewChecksRunner;

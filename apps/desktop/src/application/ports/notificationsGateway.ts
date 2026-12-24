@@ -5,5 +5,6 @@ import type { AttentionItem } from "@/domain/notifications/attentionItem";
 export interface NotificationsGateway {
   readonly kind: TransportKind;
   listAttentionFeed(): Promise<AttentionItem[]>;
+  listProjectAttentionItems(projectId: string): Promise<AttentionItem[]>;
   acknowledgeAttentionItem(itemId: string): Promise<number>;
 }

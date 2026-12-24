@@ -19,6 +19,7 @@ import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as McpRouteImport } from './presentation/routes/mcp'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
 import { Route as QualityRouteImport } from './presentation/routes/quality'
+import { Route as SessionsRouteImport } from './presentation/routes/sessions'
 import { Route as SettingsRouteImport } from './presentation/routes/settings'
 import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
@@ -76,6 +77,11 @@ const QualityRoute = QualityRouteImport.update({
   path: '/quality',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SessionsRoute = SessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsRoute = SettingsRouteImport.update({
   id: '/settings',
   path: '/settings',
@@ -118,6 +124,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
@@ -135,6 +142,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
@@ -154,6 +162,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
@@ -174,6 +183,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/projects'
     | '/quality'
+    | '/sessions'
     | '/settings'
     | '/skills'
     | '/sprints'
@@ -191,6 +201,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/projects'
     | '/quality'
+    | '/sessions'
     | '/settings'
     | '/skills'
     | '/sprints'
@@ -209,6 +220,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/projects'
     | '/quality'
+    | '/sessions'
     | '/settings'
     | '/skills'
     | '/sprints'
@@ -228,6 +240,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   ProjectsRoute: typeof ProjectsRoute
   QualityRoute: typeof QualityRoute
+  SessionsRoute: typeof SessionsRoute
   SettingsRoute: typeof SettingsRoute
   SkillsRoute: typeof SkillsRoute
   SprintsRoute: typeof SprintsRoute
@@ -306,6 +319,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof QualityRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/sessions': {
+      id: '/sessions'
+      path: '/sessions'
+      fullPath: '/sessions'
+      preLoaderRoute: typeof SessionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings': {
       id: '/settings'
       path: '/settings'
@@ -374,6 +394,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   ProjectsRoute: ProjectsRoute,
   QualityRoute: QualityRoute,
+  SessionsRoute: SessionsRoute,
   SettingsRoute: SettingsRoute,
   SkillsRoute: SkillsRoute,
   SprintsRoute: SprintsRoute,

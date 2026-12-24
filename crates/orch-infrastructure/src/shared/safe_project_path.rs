@@ -12,7 +12,7 @@ pub fn resolve_safe_relative_path(
     if relative_path.trim().is_empty() {
         return Err(PortError::Validation("invalid relative path".to_owned()));
     }
-    if relative_path.contains("..") {
+    if relative_path.contains("..") || relative_path.contains('\0') {
         return Err(PortError::Validation("invalid relative path".to_owned()));
     }
     let project_root = project_root
@@ -113,6 +113,13 @@ mod tests {
     fn rejects_empty_relative_path() {
         let dir = TempDir::new().expect("dir");
         let err = resolve_safe_relative_path(dir.path(), "").expect_err("empty");
+        assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[test]
+    fn rejects_nul_byte_in_relative_path() {
+        let dir = TempDir::new().expect("dir");
+        let err = resolve_safe_relative_path(dir.path(), "file\0name").expect_err("nul");
         assert!(matches!(err, PortError::Validation(_)));
     }
 

@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
+use orch_application::agent_session::ports::{AgentSessionRepository, AgentSessionTurnRunner};
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
     CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
@@ -18,11 +19,15 @@ use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpSe
 use orch_application::notifications::ports::{
     AttentionAcknowledgementRepository, PushSubscriptionRepository,
 };
-use orch_application::notifications::use_cases::ListAttentionFeedHandler;
+use orch_application::notifications::use_cases::{
+    ListAttentionFeedHandler, ListProjectAttentionItemsDependencies,
+    ListProjectAttentionItemsHandler,
+};
 use orch_application::project::ports::{
     GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace,
     WorkspaceInspector,
 };
+use orch_application::project_files::ports::{ProjectFileLister, ProjectFileReader};
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
 use orch_application::read_model::ports::ReadModelIndex;
@@ -38,6 +43,7 @@ use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
     SearchPathResolver,
 };
+use orch_infrastructure::agent_session::{CliAgentSessionTurnRunner, FileAgentSessionRepository};
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
     FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
@@ -61,6 +67,7 @@ use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
+use orch_infrastructure::project_files::{FsProjectFileLister, FsProjectFileReader};
 use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
 use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
@@ -126,6 +133,10 @@ pub struct OrchRuntime {
     bearer_token_hasher: Arc<dyn BearerTokenHasher>,
     push_subscriptions: Arc<dyn PushSubscriptionRepository>,
     attention_acks: Arc<dyn AttentionAcknowledgementRepository>,
+    project_file_lister: Arc<dyn ProjectFileLister>,
+    project_file_reader: Arc<dyn ProjectFileReader>,
+    agent_sessions: Arc<dyn AgentSessionRepository>,
+    agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner>,
 }
 
 impl OrchRuntime {
@@ -257,6 +268,12 @@ impl OrchRuntime {
             Arc::new(FilePushSubscriptionRepository::new());
         let attention_acks: Arc<dyn AttentionAcknowledgementRepository> =
             Arc::new(FileAttentionAcknowledgementRepository::new());
+        let project_file_lister: Arc<dyn ProjectFileLister> = Arc::new(FsProjectFileLister::new());
+        let project_file_reader: Arc<dyn ProjectFileReader> = Arc::new(FsProjectFileReader::new());
+        let agent_sessions: Arc<dyn AgentSessionRepository> =
+            Arc::new(FileAgentSessionRepository::new(Arc::clone(&projects)));
+        let agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner> =
+            Arc::new(CliAgentSessionTurnRunner::new(Arc::clone(&agents)));
         Ok(Self {
             agents,
             agent_store,
@@ -305,6 +322,10 @@ impl OrchRuntime {
             bearer_token_hasher,
             push_subscriptions,
             attention_acks,
+            project_file_lister,
+            project_file_reader,
+            agent_sessions,
+            agent_session_turn_runner,
         })
     }
 
@@ -596,6 +617,30 @@ impl OrchRuntime {
         self.attention_acks.as_ref()
     }
 
+    /// Project file directory lister.
+    #[must_use]
+    pub fn project_file_lister(&self) -> &dyn ProjectFileLister {
+        self.project_file_lister.as_ref()
+    }
+
+    /// Project file preview reader.
+    #[must_use]
+    pub fn project_file_reader(&self) -> &dyn ProjectFileReader {
+        self.project_file_reader.as_ref()
+    }
+
+    /// Free-form agent session persistence.
+    #[must_use]
+    pub fn agent_sessions(&self) -> &dyn AgentSessionRepository {
+        self.agent_sessions.as_ref()
+    }
+
+    /// Free-form agent session CLI runner.
+    #[must_use]
+    pub fn agent_session_turn_runner(&self) -> &dyn AgentSessionTurnRunner {
+        self.agent_session_turn_runner.as_ref()
+    }
+
     /// Attention feed aggregator across projects.
     #[must_use]
     pub fn list_attention_feed_handler(&self) -> ListAttentionFeedHandler<'_> {
@@ -608,6 +653,21 @@ impl OrchRuntime {
             self.attention_acks(),
             self.clock(),
         )
+    }
+
+    /// Project-scoped attention queue for the active workspace.
+    #[must_use]
+    pub fn list_project_attention_items_handler(&self) -> ListProjectAttentionItemsHandler<'_> {
+        ListProjectAttentionItemsHandler::from_dependencies(ListProjectAttentionItemsDependencies {
+            projects: self.projects(),
+            boards: self.boards(),
+            rollouts: self.card_rollouts(),
+            runs: self.agent_run_registry(),
+            approvals: self.approvals(),
+            questions: self.agent_questions(),
+            acknowledgements: self.attention_acks(),
+            clock: self.clock(),
+        })
     }
 
     /// Gate evaluation handler wired with flow dependencies.

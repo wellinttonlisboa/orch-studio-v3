@@ -2,6 +2,7 @@
 
 pub mod api_error;
 
+mod agent_sessions;
 mod agents;
 mod board;
 mod card_orchestration;
@@ -15,6 +16,7 @@ mod index;
 mod knowledge;
 mod mcp;
 mod notifications;
+mod project_files;
 mod project_init;
 mod projects;
 mod quality;
@@ -44,6 +46,8 @@ pub fn router(state: AppState) -> Router {
         .merge(flow::routes())
         .merge(project_init::routes())
         .merge(git::routes())
+        .merge(project_files::routes())
+        .merge(agent_sessions::routes())
         .merge(board::routes())
         .merge(card_orchestration::routes())
         .merge(sprints::routes())

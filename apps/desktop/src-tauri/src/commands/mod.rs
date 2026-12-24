@@ -3,6 +3,7 @@
 mod error;
 
 mod agent_run_subscriptions;
+pub mod agent_sessions;
 pub mod agents;
 pub mod app_updater;
 pub mod board;
@@ -17,6 +18,7 @@ pub mod index;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
+pub mod project_files;
 pub mod project_init;
 pub mod projects;
 pub mod quality;

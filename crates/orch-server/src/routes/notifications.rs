@@ -4,8 +4,9 @@ use axum::extract::{Path, State};
 use axum::routing::{delete, get, post};
 use orch_application::notifications::use_cases::{
     AcknowledgeAttentionItemHandler, AcknowledgeAttentionItemQuery, ListAttentionFeedQuery,
-    ListPushSubscriptionsHandler, ListPushSubscriptionsQuery, RegisterPushSubscriptionHandler,
-    RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler, RemovePushSubscriptionQuery,
+    ListProjectAttentionItemsQuery, ListPushSubscriptionsHandler, ListPushSubscriptionsQuery,
+    RegisterPushSubscriptionHandler, RegisterPushSubscriptionQuery, RemovePushSubscriptionHandler,
+    RemovePushSubscriptionQuery,
 };
 use orch_contracts::notifications::{
     AttentionItemDto, PushSubscriptionDto, RegisterPushSubscriptionBody,
@@ -19,11 +20,21 @@ pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/notifications/attention", get(list_attention))
         .route("/api/notifications/attention/{id}/ack", post(ack_attention))
+        .route("/api/projects/{id}/attention", get(list_project_attention))
         .route(
             "/api/notifications/subscriptions",
             get(list_subscriptions).post(register_subscription),
         )
         .route("/api/notifications/subscriptions/{id}", delete(remove_subscription))
+}
+
+async fn list_project_attention(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<AttentionItemDto>>, ApiError> {
+    let handler = state.runtime.list_project_attention_items_handler();
+    let out = handler.handle(ListProjectAttentionItemsQuery { project_id: id }).await?;
+    Ok(Json(out.items.into_iter().map(Into::into).collect()))
 }
 
 async fn list_attention(

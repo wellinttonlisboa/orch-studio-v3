@@ -11,6 +11,12 @@ pub enum AttentionKind {
     BlockingQuestion,
     /// Card gate evaluation is blocking progress.
     BlockedGate,
+    /// Homolog validation checklist item pending.
+    RolloutValidation,
+    /// Card agent run failed or is blocked.
+    FailedRun,
+    /// Card is ready to promote from staging.
+    ReadyToRelease,
 }
 
 impl AttentionKind {
@@ -21,6 +27,9 @@ impl AttentionKind {
             Self::PendingApproval => "pending_approval",
             Self::BlockingQuestion => "blocking_question",
             Self::BlockedGate => "blocked_gate",
+            Self::RolloutValidation => "rollout_validation",
+            Self::FailedRun => "failed_run",
+            Self::ReadyToRelease => "ready_to_release",
         }
     }
 
@@ -30,6 +39,9 @@ impl AttentionKind {
             "pending_approval" => Ok(Self::PendingApproval),
             "blocking_question" => Ok(Self::BlockingQuestion),
             "blocked_gate" => Ok(Self::BlockedGate),
+            "rollout_validation" => Ok(Self::RolloutValidation),
+            "failed_run" => Ok(Self::FailedRun),
+            "ready_to_release" => Ok(Self::ReadyToRelease),
             other => Err(NotificationError::InvalidAttentionKind(other.to_owned())),
         }
     }

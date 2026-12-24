@@ -6,6 +6,7 @@
 
 pub mod agent;
 pub mod agent_run;
+pub mod agent_session;
 pub mod board;
 pub mod devices;
 pub mod doctor;
@@ -15,6 +16,7 @@ pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
 pub mod project;
+pub mod project_files;
 pub mod quality;
 pub mod rag;
 pub mod read_model;
@@ -33,6 +35,10 @@ pub use agent::{
 pub use agent_run::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
     InvalidAgentRunId,
+};
+pub use agent_session::{
+    AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus,
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, Card, CardArtifactPresence,
@@ -65,14 +71,15 @@ pub use mcp::{
     McpToolSummary, McpTransport,
 };
 pub use notifications::{
-    AttentionItem, AttentionItemId, AttentionKind, NotificationError, PushSubscription,
-    SubscriptionId,
+    AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
+    AttentionTarget, NotificationError, PushSubscription, SubscriptionId,
 };
 pub use project::{
     DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest, Project, ProjectAnalysis,
     ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectInitResult, ProjectKind,
     ProjectPath, WorkspacePath,
 };
+pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
