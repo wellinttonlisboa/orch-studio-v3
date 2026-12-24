@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  useCardArtifact,
-  useSaveCardArtifact,
-} from "@/application/useCases/cardOrchestration/useCardArtifact";
+import { useCardArtifact } from "@/application/useCases/cardOrchestration/useCardArtifact";
+import { useSaveCardArtifact } from "@/application/useCases/cardOrchestration/useSaveCardArtifact";
 import { Button } from "@/presentation/components/ui/button";
 import { Textarea } from "@/presentation/components/ui/textarea";
 

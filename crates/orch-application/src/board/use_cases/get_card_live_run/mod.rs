@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Loads the active agent run snapshot for a board card.
 
 mod handler;
 mod output;

@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Stops the active agent CLI run for a board card.
 
 mod handler;
 mod output;

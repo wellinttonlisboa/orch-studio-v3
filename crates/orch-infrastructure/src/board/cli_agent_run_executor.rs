@@ -13,12 +13,17 @@ use orch_domain::{
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::{Child, Command};
-use tokio::sync::{Mutex, broadcast};
+use tokio::sync::{Mutex, broadcast, oneshot};
+
+enum TestRunKind {
+    Echo,
+    Sleep { seconds: u32 },
+}
 
 struct RunHandle {
     snapshot: AgentRunSnapshot,
     events: broadcast::Sender<AgentRunEvent>,
-    child: Arc<Mutex<Option<Child>>>,
+    stop_signal: Arc<Mutex<Option<oneshot::Sender<()>>>>,
     project_id: ProjectId,
 }
 
@@ -28,7 +33,7 @@ pub struct CliAgentRunExecutor {
     clock: Arc<dyn orch_application::shared::ports::Clock>,
     agents: Option<Arc<dyn AgentRegistry>>,
     registry: Arc<dyn AgentRunRegistry>,
-    test_program: Option<String>,
+    test_run: Option<(String, TestRunKind)>,
 }
 
 impl CliAgentRunExecutor {
@@ -44,7 +49,7 @@ impl CliAgentRunExecutor {
             clock,
             agents: Some(agents),
             registry,
-            test_program: None,
+            test_run: None,
         }
     }
 
@@ -59,7 +64,23 @@ impl CliAgentRunExecutor {
             clock,
             agents: None,
             registry,
-            test_program: Some("echo".to_owned()),
+            test_run: Some(("echo".to_owned(), TestRunKind::Echo)),
+        }
+    }
+
+    /// Executor that runs `sleep` for unit tests of cancellation.
+    #[must_use]
+    pub fn sleep_for_tests(
+        clock: Arc<dyn orch_application::shared::ports::Clock>,
+        registry: Arc<dyn AgentRunRegistry + 'static>,
+        seconds: u32,
+    ) -> Self {
+        Self {
+            runs: Arc::new(Mutex::new(HashMap::new())),
+            clock,
+            agents: None,
+            registry,
+            test_run: Some(("sleep".to_owned(), TestRunKind::Sleep { seconds })),
         }
     }
 }
@@ -120,6 +141,20 @@ async fn pump_stream(
     }
 }
 
+async fn wait_for_child(
+    mut child: Child,
+    mut stop_rx: oneshot::Receiver<()>,
+) -> std::io::Result<std::process::ExitStatus> {
+    tokio::select! {
+        biased;
+        _ = &mut stop_rx => {
+            let _ = child.start_kill();
+            child.wait().await
+        }
+        status = child.wait() => status,
+    }
+}
+
 #[async_trait::async_trait]
 impl AgentRunExecutor for CliAgentRunExecutor {
     async fn start(
@@ -131,7 +166,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         working_directory: &str,
         prompt: &str,
     ) -> Result<AgentRunSnapshot, PortError> {
-        let program = if let Some(test_program) = &self.test_program {
+        let program = if let Some((test_program, _)) = &self.test_run {
             test_program.clone()
         } else {
             let agents = self
@@ -156,7 +191,8 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             current_task: phase.as_str().to_owned(),
             started_at_unix_ms: started,
         });
-        let child_slot = Arc::new(Mutex::new(None));
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let stop_signal = Arc::new(Mutex::new(Some(stop_tx)));
         {
             let mut runs = self.runs.lock().await;
             runs.insert(
@@ -164,7 +200,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 RunHandle {
                     snapshot: snapshot.clone(),
                     events: tx.clone(),
-                    child: Arc::clone(&child_slot),
+                    stop_signal: Arc::clone(&stop_signal),
                     project_id: project_id.clone(),
                 },
             );
@@ -173,7 +209,15 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         sync_registry(self.registry.as_ref(), project_id, &snapshot).await;
 
         let mut command = Command::new(&program);
-        command.arg(prompt).current_dir(working_directory);
+        command.current_dir(working_directory);
+        match &self.test_run {
+            Some((_, TestRunKind::Sleep { seconds })) => {
+                command.arg(seconds.to_string());
+            }
+            Some((_, TestRunKind::Echo)) | None => {
+                command.arg(prompt);
+            }
+        }
         command.stdin(Stdio::null());
         command.stdout(Stdio::piped());
         command.stderr(Stdio::piped());
@@ -184,10 +228,6 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
-        {
-            let mut guard = child_slot.lock().await;
-            *guard = Some(child);
-        }
 
         let run_id_spawn = run_id.clone();
         let runs_weak = Arc::clone(&self.runs);
@@ -208,15 +248,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         }
 
         tokio::spawn(async move {
-            let exit_status = {
-                let mut guard = child_slot.lock().await;
-                let Some(child) = guard.as_mut() else {
-                    return;
-                };
-                let status = child.wait().await;
-                drop(guard);
-                status
-            };
+            let exit_status = wait_for_child(child, stop_rx).await;
 
             let follow_up = {
                 let mut runs = runs_weak.lock().await;
@@ -269,9 +301,6 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 let _ = events.send(tail_event);
                 sync_registry(registry.as_ref(), &project_id_spawn, &snapshot).await;
             }
-
-            let mut guard = child_slot.lock().await;
-            *guard = None;
         });
 
         Ok(snapshot)
@@ -308,15 +337,16 @@ impl AgentRunExecutor for CliAgentRunExecutor {
     }
 
     async fn stop(&self, run_id: &AgentRunId) -> Result<(), PortError> {
-        let (events, child, project_id, snapshot) = {
+        let (events, stop_tx, project_id, snapshot) = {
             let mut runs = self.runs.lock().await;
             let handle = runs
                 .get_mut(run_id.as_str())
                 .ok_or_else(|| PortError::NotFound("run not found".to_owned()))?;
             let _ = transition_from_running(handle, AgentRunStatus::Stopped);
+            let stop_tx = handle.stop_signal.lock().await.take();
             let picked = (
                 handle.events.clone(),
-                Arc::clone(&handle.child),
+                stop_tx,
                 handle.project_id.clone(),
                 handle.snapshot.clone(),
             );
@@ -325,18 +355,8 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         };
         sync_registry(self.registry.as_ref(), &project_id, &snapshot).await;
         let _ = events.send(AgentRunEvent::Stopped);
-        {
-            let mut guard = child.lock().await;
-            if let Some(child) = guard.as_mut() {
-                let _ = child.start_kill();
-            }
-        }
-        {
-            let mut guard = child.lock().await;
-            if let Some(child) = guard.as_mut() {
-                let _ = child.wait().await;
-            }
-            *guard = None;
+        if let Some(tx) = stop_tx {
+            let _ = tx.send(());
         }
         Ok(())
     }
@@ -345,6 +365,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 #[cfg(test)]
 mod tests {
     use std::sync::Arc;
+    use std::time::{Duration, Instant};
 
     use crate::board::in_memory_agent_run_registry::InMemoryAgentRunRegistry;
     use crate::system::SystemClock;
@@ -352,20 +373,24 @@ mod tests {
 
     use super::*;
 
-    #[tokio::test]
-    async fn echo_run_emits_output_and_completes() {
-        let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
-        let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
-        let exec = CliAgentRunExecutor::echo_for_tests(Arc::clone(&clock), Arc::clone(&registry));
-        let card = Card::create(CreateCardParams {
-            id: CardId::new("c1").expect("id"),
+    fn sample_card(id: &str) -> Card {
+        Card::create(CreateCardParams {
+            id: CardId::new(id).expect("id"),
             title: "T".to_owned(),
             description: None,
             card_type: orch_domain::CardType::Feature,
             card_size: orch_domain::CardSize::Small,
             sprint_id: None,
         })
-        .expect("card");
+        .expect("card")
+    }
+
+    #[tokio::test]
+    async fn echo_run_emits_output_and_completes() {
+        let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
+        let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
+        let exec = CliAgentRunExecutor::echo_for_tests(Arc::clone(&clock), Arc::clone(&registry));
+        let card = sample_card("c1");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
             .start(&project_id, &card, CardPhase::Specify, "mock", ".", "hello-run")
@@ -381,14 +406,14 @@ mod tests {
             if rx.try_recv() == Ok(AgentRunEvent::Completed) {
                 break;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
         }
         assert!(saw_output);
         for _ in 0..40 {
             if registry.active_for_card(&project_id, card.id()).await.expect("active").is_none() {
                 break;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            tokio::time::sleep(Duration::from_millis(50)).await;
         }
         assert!(registry.active_for_card(&project_id, card.id()).await.expect("active").is_none());
         let second = exec
@@ -399,30 +424,25 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn stop_marks_registry_inactive() {
+    async fn stop_terminates_long_sleep_promptly() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
-        let exec = CliAgentRunExecutor::echo_for_tests(Arc::clone(&clock), Arc::clone(&registry));
-        let card = Card::create(CreateCardParams {
-            id: CardId::new("c2").expect("id"),
-            title: "T".to_owned(),
-            description: None,
-            card_type: orch_domain::CardType::Feature,
-            card_size: orch_domain::CardSize::Small,
-            sprint_id: None,
-        })
-        .expect("card");
+        let exec =
+            CliAgentRunExecutor::sleep_for_tests(Arc::clone(&clock), Arc::clone(&registry), 30);
+        let card = sample_card("c-sleep");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
-            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "sleepy")
+            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "ignored")
             .await
             .expect("start");
+        let started = Instant::now();
         exec.stop(snap.id()).await.expect("stop");
+        assert!(started.elapsed() < Duration::from_secs(1));
         for _ in 0..20 {
             if registry.active_for_card(&project_id, card.id()).await.expect("active").is_none() {
                 return;
             }
-            tokio::time::sleep(std::time::Duration::from_millis(25)).await;
+            tokio::time::sleep(Duration::from_millis(25)).await;
         }
         panic!("run still active after stop");
     }

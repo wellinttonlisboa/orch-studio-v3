@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Starts an agent CLI run for a card workflow phase.
 
 mod handler;
 mod output;
