@@ -22,5 +22,13 @@ export function createTauriQualityGateway(kind: TransportKind): QualityGateway {
       const dto = await commands.getCardQualitySummary(projectId, cardId);
       return mapCardQualitySummary(dto);
     },
+    async getGlobalSummary() {
+      const dto = await commands.getGlobalQualitySummary();
+      return mapProjectQualitySummary(dto);
+    },
+    async listGlobalSessionMetrics() {
+      const dtos = await commands.listGlobalSessionMetrics();
+      return dtos.map(mapSessionMetric);
+    },
   };
 }

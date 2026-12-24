@@ -6,7 +6,7 @@ use super::handler::GetSkillHandler;
 use super::query::GetSkillQuery;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use crate::skills::ports::SkillRepository;
+use crate::skills::ports::{GlobalSkillRepository, SkillRepository};
 
 struct EmptyProjects;
 
@@ -30,6 +30,30 @@ impl ProjectRepository for EmptyProjects {
 }
 
 struct EmptySkills;
+
+struct EmptyGlobalSkills;
+
+#[async_trait::async_trait]
+impl GlobalSkillRepository for EmptyGlobalSkills {
+    async fn list(&self) -> Result<Vec<orch_domain::Skill>, PortError> {
+        Ok(vec![])
+    }
+
+    async fn find_by_slug(
+        &self,
+        _slug: &orch_domain::SkillSlug,
+    ) -> Result<Option<orch_domain::Skill>, PortError> {
+        Ok(None)
+    }
+
+    async fn save(&self, _skill: &orch_domain::Skill) -> Result<(), PortError> {
+        Ok(())
+    }
+
+    async fn delete(&self, _slug: &orch_domain::SkillSlug) -> Result<(), PortError> {
+        Ok(())
+    }
+}
 
 #[async_trait::async_trait]
 impl SkillRepository for EmptySkills {
@@ -85,7 +109,7 @@ impl ProjectRepository for OneProject {
 
 #[tokio::test]
 async fn missing_project_returns_not_found() {
-    let handler = GetSkillHandler::new(&EmptyProjects, &EmptySkills);
+    let handler = GetSkillHandler::new(&EmptyProjects, &EmptySkills, &EmptyGlobalSkills);
     let result =
         handler.handle(GetSkillQuery { project_id: "missing".into(), slug: "demo".into() }).await;
     assert!(matches!(result, Err(PortError::NotFound(_))));
@@ -100,7 +124,7 @@ async fn missing_skill_returns_not_found() {
     )
     .expect("project");
     let projects = OneProject(project);
-    let handler = GetSkillHandler::new(&projects, &EmptySkills);
+    let handler = GetSkillHandler::new(&projects, &EmptySkills, &EmptyGlobalSkills);
     let result = handler
         .handle(GetSkillQuery { project_id: "proj".into(), slug: "missing-skill".into() })
         .await;

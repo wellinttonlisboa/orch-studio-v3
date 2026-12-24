@@ -4,6 +4,12 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ## [Unreleased]
 
+### Added
+
+- **Collapsible customizable sidebar (PR 3):** Delivery / Engineering / Workspace groups, expanded ↔ compact rail, hide/show secondary items with **More (N)**, active-project chip with one-click switch to `/projects`, and persisted `uiStore` layout state.
+- **Inline Project | Global scope** on Skills, Quality, and Terminal: global skills under `~/.orch-v3/skills`, workspace-wide quality aggregates, and optional working-directory terminal sessions without an active project.
+- Vitest coverage for sidebar rail/hidden items and scope switcher; Playwright journeys for sidebar customization and global scope.
+
 ### Fixed
 
 - Board reload after moving a card to **Done** no longer returns HTTP 500; persisted cards rehydrate without enforcing live transition rules.
@@ -13,7 +19,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 ### Added
 
 - Kanban **Staging** (`staging` / Homologação / Homologación) column between **In progress** and **Done**, with domain transitions, API/persistence support, and UI styling.
-- Sidebar **Active project** vs **Global** sections with accurate `lucide-react` icons, active-project switcher, and new/open project shortcuts in the nav.
+- Sidebar **Active project** vs **Global** sections (superseded in PR 3 by Delivery / Engineering / Workspace groups and the active-project chip).
 - `/changes` route for the Git changes view (legacy `/git` redirects).
 - **Scalable projects catalog (PR 2):** extended `Project` registry metadata (`favorite`, `last_opened_at`, `stack_tags`, kind, lightweight health), `GitHubRepoRef` validation, `POST /api/v3/projects/clone`, activate/favorite APIs, windowed `/projects` UI (cards/list/compact), and Clone from GitHub dialog with full i18n and tests.
 

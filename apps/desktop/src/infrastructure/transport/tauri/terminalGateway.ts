@@ -7,7 +7,11 @@ export function createTauriTerminalGateway(kind: TransportKind): TerminalGateway
   return {
     kind,
     async startSession(input) {
-      const dto = await commands.startTerminalSession(input.projectId, input.agentSlug ?? null);
+      const dto = await commands.startTerminalSession(
+        input.projectId ?? null,
+        input.workingDirectory ?? null,
+        input.agentSlug ?? null,
+      );
       return mapTerminalSession(dto);
     },
     async writeInput(sessionId, data) {

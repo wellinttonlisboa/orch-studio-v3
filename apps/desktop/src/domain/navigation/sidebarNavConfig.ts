@@ -1,0 +1,136 @@
+import {
+  BookOpen,
+  Bot,
+  CalendarRange,
+  FolderKanban,
+  GitBranch,
+  Kanban,
+  LayoutDashboard,
+  Plug,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  Terminal,
+} from "lucide-react";
+
+import type { SidebarNavGroupId, SidebarNavItemDef, SidebarNavItemId } from "./sidebarNavItem";
+
+export const SIDEBAR_NAV_GROUPS: SidebarNavGroupId[] = ["delivery", "engineering", "workspace"];
+
+export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
+  {
+    id: "home",
+    to: "/",
+    labelKey: "nav.home",
+    icon: LayoutDashboard,
+    group: "delivery",
+    canHide: false,
+  },
+  {
+    id: "board",
+    to: "/board",
+    labelKey: "nav.board",
+    icon: Kanban,
+    group: "delivery",
+    canHide: false,
+  },
+  {
+    id: "changes",
+    to: "/changes",
+    labelKey: "nav.git",
+    icon: GitBranch,
+    group: "delivery",
+    canHide: true,
+  },
+  {
+    id: "terminal",
+    to: "/terminal",
+    labelKey: "nav.terminal",
+    icon: Terminal,
+    group: "delivery",
+    canHide: true,
+  },
+  {
+    id: "knowledge",
+    to: "/knowledge",
+    labelKey: "nav.knowledge",
+    icon: BookOpen,
+    group: "engineering",
+    canHide: true,
+  },
+  {
+    id: "skills",
+    to: "/skills",
+    labelKey: "nav.skills",
+    icon: Sparkles,
+    group: "engineering",
+    canHide: true,
+  },
+  {
+    id: "quality",
+    to: "/quality",
+    labelKey: "nav.quality",
+    icon: ShieldCheck,
+    group: "engineering",
+    canHide: true,
+  },
+  {
+    id: "projects",
+    to: "/projects",
+    labelKey: "nav.projects",
+    icon: FolderKanban,
+    group: "workspace",
+    canHide: false,
+  },
+  {
+    id: "sprints",
+    to: "/sprints",
+    labelKey: "nav.sprints",
+    icon: CalendarRange,
+    group: "workspace",
+    canHide: true,
+  },
+  {
+    id: "agents",
+    to: "/agents",
+    labelKey: "nav.agents",
+    icon: Bot,
+    group: "workspace",
+    canHide: true,
+  },
+  {
+    id: "mcp",
+    to: "/mcp",
+    labelKey: "nav.mcp",
+    icon: Plug,
+    group: "workspace",
+    canHide: true,
+  },
+  {
+    id: "doctor",
+    to: "/doctor",
+    labelKey: "nav.doctor",
+    icon: Stethoscope,
+    group: "workspace",
+    canHide: true,
+  },
+  {
+    id: "settings",
+    to: "/settings",
+    labelKey: "nav.settings",
+    icon: Settings,
+    group: "workspace",
+    canHide: false,
+  },
+];
+
+const navById = new Map(SIDEBAR_NAV_ITEMS.map((item) => [item.id, item]));
+
+export function sidebarNavItemById(id: SidebarNavItemId): SidebarNavItemDef | undefined {
+  return navById.get(id);
+}
+
+export function defaultSidebarGroupCollapsed(): Record<SidebarNavGroupId, boolean> {
+  return { delivery: false, engineering: false, workspace: false };
+}

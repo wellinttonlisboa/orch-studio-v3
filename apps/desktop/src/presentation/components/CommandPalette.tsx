@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
 import { useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
+import { SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
 import type { WorkspaceSearchHit } from "@/domain/read_model/workspaceSearchHit";
 import {
   Dialog,
@@ -68,19 +69,11 @@ export function CommandPalette() {
   );
 
   const commandItems = useMemo((): PaletteItem[] => {
-    const nav: PaletteItem[] = [
-      { id: "nav-home", label: t("nav.home"), run: () => navigate({ to: "/" }) },
-      { id: "nav-board", label: t("nav.board"), run: () => navigate({ to: "/board" }) },
-      { id: "nav-sprints", label: t("nav.sprints"), run: () => navigate({ to: "/sprints" }) },
-      {
-        id: "nav-knowledge",
-        label: t("nav.knowledge"),
-        run: () => navigate({ to: "/knowledge" }),
-      },
-      { id: "nav-mcp", label: t("nav.mcp"), run: () => navigate({ to: "/mcp" }) },
-      { id: "nav-doctor", label: t("nav.doctor"), run: () => navigate({ to: "/doctor" }) },
-      { id: "nav-agents", label: t("nav.agents"), run: () => navigate({ to: "/agents" }) },
-    ];
+    const nav: PaletteItem[] = SIDEBAR_NAV_ITEMS.map((item) => ({
+      id: `nav-${item.id}`,
+      label: t(item.labelKey),
+      run: () => navigate({ to: item.to }),
+    }));
     const actions: PaletteItem[] = [
       {
         id: "agents-rescan",

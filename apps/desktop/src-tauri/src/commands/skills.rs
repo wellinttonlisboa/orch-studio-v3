@@ -14,7 +14,8 @@ pub async fn list_skills(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
 ) -> Result<Vec<SkillDto>, CommandError> {
-    let handler = ListSkillsHandler::new(state.0.projects(), state.0.skills());
+    let handler =
+        ListSkillsHandler::new(state.0.projects(), state.0.skills(), state.0.global_skills());
     let out = handler.handle(ListSkillsQuery { project_id }).await.map_err(CommandError::port)?;
     Ok(out.items.into_iter().map(SkillDto::from).collect())
 }
@@ -26,7 +27,8 @@ pub async fn get_skill(
     project_id: String,
     slug: String,
 ) -> Result<SkillDto, CommandError> {
-    let handler = GetSkillHandler::new(state.0.projects(), state.0.skills());
+    let handler =
+        GetSkillHandler::new(state.0.projects(), state.0.skills(), state.0.global_skills());
     let out =
         handler.handle(GetSkillQuery { project_id, slug }).await.map_err(CommandError::port)?;
     Ok(SkillDto::from(out.item))

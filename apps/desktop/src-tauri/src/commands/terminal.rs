@@ -24,17 +24,18 @@ use super::{AppRuntime, CommandError};
 pub async fn start_terminal_session(
     app: AppHandle,
     state: tauri::State<'_, AppRuntime>,
-    project_id: String,
+    project_id: Option<String>,
+    working_directory: Option<String>,
     agent_slug: Option<String>,
 ) -> Result<TerminalSessionDto, CommandError> {
     let handler = StartTerminalSessionHandler::new(
-        state.0.projects(),
         state.0.agents(),
         state.0.pty(),
         state.0.clock(),
+        state.0.cwd_resolver(),
     );
     let out = handler
-        .handle(StartTerminalSessionQuery { project_id, agent_slug })
+        .handle(StartTerminalSessionQuery { project_id, working_directory, agent_slug })
         .await
         .map_err(CommandError::port)?;
     let dto = TerminalSessionDto::from(out.session);

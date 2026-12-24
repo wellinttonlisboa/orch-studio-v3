@@ -13,7 +13,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const locale = useUiStore((s) => s.locale);
   const setThemePreference = useUiStore((s) => s.setThemePreference);
   const setLocale = useUiStore((s) => s.setLocale);
-  const navCollapsed = useUiStore((s) => s.navCollapsed);
   const { i18n } = useTranslation();
   const [prefersDark, setPrefersDark] = useState(
     () => window.matchMedia("(prefers-color-scheme: dark)").matches,
@@ -53,7 +52,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-0">
       <TopBar />
       <div className="flex min-h-0 flex-1">
-        <SideNav collapsed={navCollapsed} />
+        <SideNav />
         <main className="min-w-0 flex-1 overflow-auto bg-surface-1 p-6">{children}</main>
       </div>
       <StatusBar />

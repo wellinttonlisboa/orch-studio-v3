@@ -63,12 +63,26 @@ function Button({
     <AnimatedIcon ref={animatedIcon ? ref : undefined} name={animatedIcon} size={iconSize} />
   ) : null;
 
+  if (asChild) {
+    return (
+      <Comp
+        data-slot="button"
+        data-variant={variant}
+        data-size={size}
+        className={cn(buttonVariants({ variant, size, className }))}
+        {...props}
+      >
+        {children}
+      </Comp>
+    );
+  }
+
   return (
     <Comp
       data-slot="button"
       data-variant={variant}
       data-size={size}
-      type={asChild ? undefined : type}
+      type={type}
       className={cn(buttonVariants({ variant, size, className }))}
       {...(animatedIcon ? triggerProps : {})}
       {...props}

@@ -17,7 +17,8 @@ export function createHttpTerminalGateway(
     kind,
     async startSession(input) {
       const dto = await postJson<TerminalSessionDto>(apiUrl("/api/terminal/sessions", baseUrl), {
-        project_id: input.projectId,
+        project_id: input.projectId ?? null,
+        working_directory: input.workingDirectory ?? null,
         agent_slug: input.agentSlug ?? null,
       });
       return mapTerminalSession(dto);

@@ -1,13 +1,36 @@
 //! Quality metrics Tauri IPC commands.
 
 use orch_application::quality::use_cases::{
-    GetCardQualitySummaryHandler, GetCardQualitySummaryQuery, GetProjectQualitySummaryHandler,
-    GetProjectQualitySummaryQuery, ListSessionMetricsHandler, ListSessionMetricsQuery,
-    RecordSessionMetricHandler, RecordSessionMetricQuery,
+    GetCardQualitySummaryHandler, GetCardQualitySummaryQuery, GetGlobalQualitySummaryHandler,
+    GetGlobalQualitySummaryQuery, GetProjectQualitySummaryHandler, GetProjectQualitySummaryQuery,
+    ListGlobalSessionMetricsHandler, ListGlobalSessionMetricsQuery, ListSessionMetricsHandler,
+    ListSessionMetricsQuery, RecordSessionMetricHandler, RecordSessionMetricQuery,
 };
 use orch_contracts::quality::{CardQualitySummaryDto, ProjectQualitySummaryDto, SessionMetricDto};
 
 use super::{AppRuntime, CommandError};
+
+/// Returns aggregated quality metrics across all projects.
+#[tauri::command]
+pub async fn get_global_quality_summary(
+    state: tauri::State<'_, AppRuntime>,
+) -> Result<ProjectQualitySummaryDto, CommandError> {
+    let handler =
+        GetGlobalQualitySummaryHandler::new(state.0.projects(), state.0.session_metrics());
+    let out = handler.handle(GetGlobalQualitySummaryQuery).await.map_err(CommandError::port)?;
+    Ok(ProjectQualitySummaryDto::from(out.summary))
+}
+
+/// Lists session metrics from every registered project.
+#[tauri::command]
+pub async fn list_global_session_metrics(
+    state: tauri::State<'_, AppRuntime>,
+) -> Result<Vec<SessionMetricDto>, CommandError> {
+    let handler =
+        ListGlobalSessionMetricsHandler::new(state.0.projects(), state.0.session_metrics());
+    let out = handler.handle(ListGlobalSessionMetricsQuery).await.map_err(CommandError::port)?;
+    Ok(out.items.into_iter().map(SessionMetricDto::from).collect())
+}
 
 /// Returns aggregated quality and cost metrics for a project.
 #[tauri::command]
