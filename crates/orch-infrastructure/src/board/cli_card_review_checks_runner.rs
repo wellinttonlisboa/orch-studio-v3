@@ -7,6 +7,8 @@ use orch_application::shared::ports::PortError;
 use orch_domain::{ReviewFinding, ReviewFindingSeverity, TestLevel, TestLevelResult};
 use tokio::process::Command;
 
+use super::utf8_truncate_limit::truncate_utf8_at_byte_limit;
+
 enum RunnerMode {
     Live,
     StubPassing,
@@ -45,11 +47,13 @@ impl CardReviewChecksRunner for CliCardReviewChecksRunner {
         match self.mode {
             RunnerMode::StubPassing => Ok(stub_passing_results()),
             RunnerMode::Live => {
-                let unit = run_cargo_test(working_directory, &[]).await?;
-                let integration =
-                    run_cargo_test(working_directory, &["--test", "*integration*"]).await;
-                let integration =
-                    integration.unwrap_or_else(|_| TestLevelResult::empty(TestLevel::Integration));
+                let unit = run_cargo_test(working_directory, &[], TestLevel::Unit).await?;
+                let integration = run_cargo_test(
+                    working_directory,
+                    &["--test", "*integration*"],
+                    TestLevel::Integration,
+                )
+                .await?;
                 let e2e = TestLevelResult::new(
                     TestLevel::E2e,
                     0,
@@ -81,23 +85,50 @@ fn stub_passing_results() -> Vec<TestLevelResult> {
         .collect()
 }
 
+/// Builds argv for `cargo test` with Cargo flags before `--` and libtest flags after.
+#[must_use]
+fn cargo_test_args_for_runner(extra_args: &[&str]) -> Vec<String> {
+    let mut out = vec!["test".to_owned(), "--workspace".to_owned()];
+    for arg in extra_args {
+        out.push((*arg).to_owned());
+    }
+    out.push("--".to_owned());
+    out.push("--quiet".to_owned());
+    out
+}
+
 async fn run_cargo_test(
     working_directory: &str,
     extra_args: &[&str],
+    level: TestLevel,
 ) -> Result<TestLevelResult, PortError> {
     let mut cmd = Command::new("cargo");
-    cmd.arg("test").arg("--workspace").arg("--").arg("--quiet");
-    for arg in extra_args {
+    for arg in cargo_test_args_for_runner(extra_args) {
         cmd.arg(arg);
     }
     cmd.current_dir(working_directory);
     cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
     let output = cmd.output().await.map_err(|e| PortError::Io(format!("cargo test: {e}")))?;
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    if !output.status.success() && integration_targets_unmatched(level, &stderr) {
+        return Ok(TestLevelResult::new(
+            level,
+            0,
+            0,
+            0,
+            "no integration test targets matched filter",
+        ));
+    }
     let excerpt = truncate_output(&output.stdout, &output.stderr);
     let failed = u32::from(!output.status.success());
     let passed = u32::from(output.status.success());
-    let level = if extra_args.is_empty() { TestLevel::Unit } else { TestLevel::Integration };
     Ok(TestLevelResult::new(level, passed, failed, 0, excerpt))
+}
+
+fn integration_targets_unmatched(level: TestLevel, stderr: &str) -> bool {
+    level == TestLevel::Integration
+        && (stderr.contains("no test target matches filter")
+            || stderr.contains("no test target matches"))
 }
 
 async fn run_cargo_clippy_scan(working_directory: &str) -> Result<Vec<ReviewFinding>, PortError> {
@@ -135,9 +166,18 @@ fn truncate_output(stdout: &[u8], stderr: &[u8]) -> String {
         }
         text.push_str(&String::from_utf8_lossy(stdout));
     }
-    if text.len() > LIMIT {
-        text.truncate(LIMIT);
-        text.push_str("\n…");
+    truncate_utf8_at_byte_limit(&text, LIMIT)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn cargo_test_args_place_cargo_flags_before_separator() {
+        let args = cargo_test_args_for_runner(&["--test", "*integration*"]);
+        let sep = args.iter().position(|a| a == "--").expect("--");
+        assert_eq!(&args[..sep], ["test", "--workspace", "--test", "*integration*"]);
+        assert_eq!(&args[sep..], ["--", "--quiet"]);
     }
-    text
 }

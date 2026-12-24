@@ -1,8 +1,8 @@
 //! [`RunCardReviewChecksHandler`].
 
 use orch_domain::{
-    CardId, CardReviewReport, ProjectId, ReviewFinding, ReviewFindingSeverity, TestLevel,
-    TestLevelResult, TraceabilityRow,
+    CardId, CardReviewReport, HumanGate, ProjectId, ReviewFinding, ReviewFindingSeverity,
+    TestLevel, TestLevelResult, TraceabilityRow,
 };
 
 use super::output::RunCardReviewChecksOutput;
@@ -68,7 +68,7 @@ impl<'a> RunCardReviewChecksHandler<'a> {
         let test_fail_findings = finding_from_failed_tests(&test_results);
         let test_results_for_trace = test_results.clone();
         report = report.with_test_results(test_results).with_tests_collected(true);
-        report = append_non_test_findings(report, test_fail_findings);
+        report = merge_test_fail_findings(report, test_fail_findings);
 
         let scan_findings = self.checks.run_code_scan(&working_directory).await?;
         report = replace_scan_findings(report, scan_findings).with_scan_collected(true);
@@ -81,7 +81,8 @@ impl<'a> RunCardReviewChecksHandler<'a> {
         }
 
         self.reports.save(&project_id, card, &report).await?;
-        Ok(RunCardReviewChecksOutput { report })
+        let gate4_approved = card.approved_gates().is_approved(HumanGate::Verdict);
+        Ok(RunCardReviewChecksOutput { report, gate4_approved, has_review_markdown: true })
     }
 }
 
@@ -97,12 +98,13 @@ async fn resolve_working_directory(
     Ok(project_path.to_owned())
 }
 
-fn append_non_test_findings(
+fn merge_test_fail_findings(
     report: CardReviewReport,
-    extra: Vec<ReviewFinding>,
+    test_fail_findings: Vec<ReviewFinding>,
 ) -> CardReviewReport {
-    let mut kept: Vec<ReviewFinding> = report.findings().to_vec();
-    kept.extend(extra);
+    let mut kept: Vec<ReviewFinding> =
+        report.findings().iter().filter(|f| !f.id().starts_with("test-")).cloned().collect();
+    kept.extend(test_fail_findings);
     report.with_findings(kept)
 }
 
@@ -139,4 +141,31 @@ fn finding_from_failed_tests(results: &[TestLevelResult]) -> Vec<ReviewFinding> 
         }
     }
     findings
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::{CardReviewReport, ReviewFinding, ReviewFindingSeverity};
+
+    use super::merge_test_fail_findings;
+
+    #[test]
+    fn merge_test_fail_findings_replaces_stale_test_blockers_on_rerun() {
+        let blocker = ReviewFinding::new("test-unit", ReviewFindingSeverity::Blocker, "failed");
+        let scan = ReviewFinding::new("scan-clippy", ReviewFindingSeverity::Major, "scan");
+        let report = CardReviewReport::empty().with_findings(vec![blocker, scan]);
+        let merged = merge_test_fail_findings(report, Vec::new());
+        let ids: Vec<_> = merged.findings().iter().map(ReviewFinding::id).collect();
+        assert!(!ids.iter().any(|id| id.starts_with("test-")));
+        assert!(ids.contains(&"scan-clippy"));
+    }
+
+    #[test]
+    fn merge_test_fail_findings_adds_new_test_blockers() {
+        let report = CardReviewReport::empty();
+        let fail = ReviewFinding::new("test-unit", ReviewFindingSeverity::Blocker, "failed");
+        let merged = merge_test_fail_findings(report, vec![fail]);
+        assert_eq!(merged.findings().len(), 1);
+        assert_eq!(merged.findings()[0].id(), "test-unit");
+    }
 }

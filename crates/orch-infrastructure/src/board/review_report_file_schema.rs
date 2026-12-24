@@ -213,7 +213,7 @@ impl StoredAutoFixLoop {
     }
 
     fn into_domain(self) -> AutoFixLoopState {
-        let mut state = AutoFixLoopState::new();
+        let mut state = AutoFixLoopState::new().with_max_iterations(self.max_iterations);
         for _ in 0..self.iteration {
             let reason = self.last_trigger_reason.clone().unwrap_or_else(|| "auto-fix".to_owned());
             state = state.record_iteration(reason);

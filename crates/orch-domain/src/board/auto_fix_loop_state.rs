@@ -46,6 +46,13 @@ impl AutoFixLoopState {
         self.iteration < self.max_iterations
     }
 
+    /// Sets the maximum iteration budget (e.g. when loading persisted state).
+    #[must_use]
+    pub const fn with_max_iterations(mut self, max_iterations: u32) -> Self {
+        self.max_iterations = max_iterations;
+        self
+    }
+
     /// Records the start of another iteration.
     #[must_use]
     pub fn record_iteration(mut self, reason: impl Into<String>) -> Self {

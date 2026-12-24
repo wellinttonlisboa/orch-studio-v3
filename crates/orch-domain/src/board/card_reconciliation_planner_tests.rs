@@ -2,12 +2,36 @@
 
 use super::{
     Card, CardArtifactPresence, CardId, CardPhase, CardReconciliationInput,
-    CardReconciliationPlanner, CardReviewPlannerSnapshot, CardSize, CardType, CreateCardParams,
-    HumanGate, NextCardActivity,
+    CardReconciliationPlanner, CardReviewPlannerSnapshot, CardReviewReport, CardSize, CardType,
+    CreateCardParams, HumanGate, NextCardActivity,
 };
 
 fn review_default() -> CardReviewPlannerSnapshot {
     CardReviewPlannerSnapshot::default_missing(false)
+}
+
+#[test]
+fn approved_gate4_verdict_does_not_retrap_in_review_planner() {
+    let mut c = card(CardType::Feature, CardSize::Medium);
+    c.approve_gate(HumanGate::Spec);
+    c.approve_gate(HumanGate::Plan);
+    c.approve_gate(HumanGate::Prompts);
+    c.approve_gate(HumanGate::Verdict);
+    c.set_phase(CardPhase::Review).expect("review phase");
+    let artifacts = CardArtifactPresence {
+        spec_md: true,
+        plan_md: true,
+        tasks_md: true,
+        prompts_dir: true,
+        review_md: true,
+    };
+    let review = CardReviewPlannerSnapshot::from_report(
+        &CardReviewReport::empty().with_tests_collected(true).with_scan_collected(true),
+        true,
+    );
+    let input = CardReconciliationInput::new(&c, artifacts, None, review);
+    let next = CardReconciliationPlanner::plan(input);
+    assert_ne!(next, NextCardActivity::AwaitHumanGate { gate: HumanGate::Verdict });
 }
 
 #[test]

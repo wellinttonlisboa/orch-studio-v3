@@ -7,6 +7,7 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+use orch_infrastructure::board::CliCardReviewChecksRunner;
 use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -95,17 +96,19 @@ async fn reconcile_and_approve_spec_gate() {
 
 #[tokio::test]
 async fn guided_review_checks_and_verdict() {
-    // Environment mutation is `unsafe` in edition 2024.
-    unsafe {
-        std::env::set_var("ORCH_REVIEW_CHECKS_STUB", "1");
-    }
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
     std::fs::create_dir_all(&workspace).expect("workspace");
 
-    let runtime =
-        Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
+    let runtime = Arc::new(
+        OrchRuntime::bootstrap_with_config_dir_and_review_checks(
+            config,
+            Arc::new(CliCardReviewChecksRunner::stub_for_tests()),
+        )
+        .await
+        .expect("bootstrap"),
+    );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
     let app = router(AppState { runtime, device_auth_enabled: false });

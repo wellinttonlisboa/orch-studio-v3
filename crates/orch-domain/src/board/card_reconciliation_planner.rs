@@ -48,7 +48,7 @@ impl CardReconciliationPlanner {
         for phase in track.active_phases() {
             if !artifacts.satisfies_phase(phase, track) {
                 if phase == CardPhase::Review {
-                    return plan_review_phase(review);
+                    return plan_review_phase(review, approved);
                 }
                 return skill_for_phase(phase);
             }
@@ -57,7 +57,7 @@ impl CardReconciliationPlanner {
                 && !approved.is_approved(gate)
             {
                 if gate == HumanGate::Verdict && !review_gate_satisfied(review, approved) {
-                    return plan_review_phase(review);
+                    return plan_review_phase(review, approved);
                 }
                 return NextCardActivity::AwaitHumanGate { gate };
             }
@@ -68,13 +68,15 @@ impl CardReconciliationPlanner {
 
         if card.phase() == CardPhase::Implement && approved.is_approved(HumanGate::Prompts) {
             if track.is_phase_active(CardPhase::Review) {
-                return plan_review_phase(review);
+                return plan_review_phase(review, approved);
             }
             return NextCardActivity::ReadyForReview;
         }
 
-        if matches!(card.phase(), CardPhase::Review | CardPhase::Verdict) {
-            let activity = plan_review_phase(review);
+        if matches!(card.phase(), CardPhase::Review | CardPhase::Verdict)
+            && !approved.is_approved(HumanGate::Verdict)
+        {
+            let activity = plan_review_phase(review, approved);
             if activity != NextCardActivity::WaitForAgentSlot {
                 return activity;
             }
@@ -92,7 +94,7 @@ impl CardReconciliationPlanner {
                 && !approved.is_approved(gate)
             {
                 if gate == HumanGate::Verdict && !review_gate_satisfied(review, approved) {
-                    return plan_review_phase(review);
+                    return plan_review_phase(review, approved);
                 }
                 return NextCardActivity::AwaitHumanGate { gate };
             }
@@ -121,7 +123,13 @@ fn review_gate_satisfied(
     approved.is_approved(HumanGate::Verdict) || review.review_verdict() == ReviewVerdict::Approved
 }
 
-fn plan_review_phase(review: &CardReviewPlannerSnapshot) -> NextCardActivity {
+fn plan_review_phase(
+    review: &CardReviewPlannerSnapshot,
+    approved: &super::ApprovedHumanGates,
+) -> NextCardActivity {
+    if approved.is_approved(HumanGate::Verdict) {
+        return NextCardActivity::WaitForAgentSlot;
+    }
     if !review.tests_collected() {
         return NextCardActivity::TestRun;
     }

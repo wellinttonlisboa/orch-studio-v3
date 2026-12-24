@@ -65,11 +65,5 @@ async fn run_git(working_directory: &str, args: &[&str]) -> Result<String, PortE
 
 fn truncate_excerpt(text: &str) -> String {
     const LIMIT: usize = 2_000;
-    if text.len() <= LIMIT {
-        return text.to_owned();
-    }
-    let mut cut = text.to_owned();
-    cut.truncate(LIMIT);
-    cut.push_str("\n…");
-    cut
+    super::utf8_truncate_limit::truncate_utf8_at_byte_limit(text, LIMIT)
 }

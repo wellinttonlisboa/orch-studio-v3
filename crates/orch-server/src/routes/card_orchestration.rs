@@ -255,11 +255,10 @@ async fn run_review_checks(
         state.runtime.card_review_reports(),
     );
     let out = handler.handle(RunCardReviewChecksQuery { project_id, card_id }).await?;
-    let gate4_approved = false;
     Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
         report: out.report,
-        has_review_markdown: true,
-        gate4_approved,
+        has_review_markdown: out.has_review_markdown,
+        gate4_approved: out.gate4_approved,
     })))
 }
 

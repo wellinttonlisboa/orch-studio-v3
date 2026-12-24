@@ -249,8 +249,8 @@ pub async fn run_card_review_checks(
         .map_err(CommandError::port)?;
     Ok(CardReviewReportDto::from(CardReviewReportParts {
         report: out.report,
-        has_review_markdown: true,
-        gate4_approved: false,
+        has_review_markdown: out.has_review_markdown,
+        gate4_approved: out.gate4_approved,
     }))
 }
 
