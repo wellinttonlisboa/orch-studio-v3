@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
+import { seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -36,6 +37,7 @@ test.beforeAll(async ({ request }) => {
 
 test.describe("Projects catalog", () => {
   test.beforeEach(async ({ page }) => {
+    await seedEnglishUi(page);
     await page.goto("/projects");
     await expect(page.getByTestId("projects-catalog-search")).toBeVisible({ timeout: 20_000 });
   });
@@ -50,12 +52,14 @@ test.describe("Projects catalog", () => {
   });
 
   test("filters projects with search", async ({ page }) => {
-    await page.getByTestId("projects-catalog-search").fill(env.projectId);
+    await page.getByTestId("projects-catalog-search").fill("E2E Sample");
+    await expect(page.getByTestId("projects-catalog-filtered-total")).toHaveText("1");
     await expect(page.getByTestId("projects-catalog-count")).toContainText("1 of");
   });
 
   test("toggles favorite on a project", async ({ page }) => {
-    const favoriteButton = page.getByRole("button", { name: "Toggle favorite" }).first();
+    await page.getByTestId("projects-catalog-search").fill("E2E Sample");
+    const favoriteButton = page.getByTestId("catalog-favorite-toggle").first();
     await favoriteButton.click();
     await favoriteButton.click();
   });
@@ -63,7 +67,7 @@ test.describe("Projects catalog", () => {
   test("opens clone from GitHub dialog", async ({ page }) => {
     await page.getByTestId("projects-clone-open").click();
     await expect(page.getByTestId("clone-github-repo")).toBeVisible();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId("clone-github-cancel").click();
     await expect(page.getByTestId("clone-github-repo")).not.toBeVisible();
   });
 });

@@ -87,6 +87,7 @@ function ProjectRow({
       <Button
         variant="outline"
         size="sm"
+        data-testid="catalog-set-active"
         onClick={onActivate}
         disabled={activatePending || isActive}
       >
@@ -135,6 +136,7 @@ function ProjectRow({
               variant="ghost"
               size="icon-sm"
               aria-label={t("projects.catalog.favoriteToggle")}
+              data-testid="catalog-favorite-toggle"
               disabled={favoritePending}
               onClick={onToggleFavorite}
             >
@@ -170,6 +172,7 @@ function ProjectRow({
             variant="ghost"
             size="icon-sm"
             aria-label={t("projects.catalog.favoriteToggle")}
+            data-testid="catalog-favorite-toggle"
             disabled={favoritePending}
             onClick={onToggleFavorite}
           >
@@ -327,6 +330,9 @@ export function ProjectsCatalog({
         {t("projects.catalog.showing", { shown: windowed.length, total: filtered.length })}
         <span className="sr-only" data-testid="catalog-window-count">
           {windowed.length}
+        </span>
+        <span className="sr-only" data-testid="projects-catalog-filtered-total">
+          {filtered.length}
         </span>
       </p>
 

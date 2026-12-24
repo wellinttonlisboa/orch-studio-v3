@@ -156,7 +156,12 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
             </p>
           ) : null}
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button type="button" variant="outline" onClick={handleClose}>
+            <Button
+              type="button"
+              variant="outline"
+              data-testid="clone-github-cancel"
+              onClick={handleClose}
+            >
               {t("action.cancel")}
             </Button>
             <Button
