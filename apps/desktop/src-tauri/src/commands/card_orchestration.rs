@@ -31,6 +31,7 @@ use tauri::AppHandle;
 
 use super::{AgentRunSubscriptions, AppRuntime, CommandError};
 
+/// Returns planner output for a board card.
 #[tauri::command]
 pub async fn reconcile_card(
     state: tauri::State<'_, AppRuntime>,
@@ -59,6 +60,7 @@ pub async fn reconcile_card(
     }))
 }
 
+/// Reads a relative artifact path under the card spec directory.
 #[tauri::command]
 pub async fn read_card_artifact(
     state: tauri::State<'_, AppRuntime>,
@@ -74,6 +76,7 @@ pub async fn read_card_artifact(
     Ok(CardArtifactDto { relative_path, content: out.content })
 }
 
+/// Persists artifact content for a card.
 #[tauri::command]
 pub async fn save_card_artifact(
     state: tauri::State<'_, AppRuntime>,
@@ -89,6 +92,7 @@ pub async fn save_card_artifact(
         .map_err(CommandError::port)
 }
 
+/// Records human approval for a card gate.
 #[tauri::command]
 pub async fn approve_card_gate(
     state: tauri::State<'_, AppRuntime>,
@@ -104,6 +108,7 @@ pub async fn approve_card_gate(
     Ok(CardDto::from(out.card))
 }
 
+/// Starts an agent CLI run for a card phase.
 #[tauri::command]
 pub async fn start_card_phase_run(
     state: tauri::State<'_, AppRuntime>,
@@ -126,6 +131,7 @@ pub async fn start_card_phase_run(
     Ok(AgentRunSnapshotDto::from(out.snapshot))
 }
 
+/// Returns the active agent run snapshot for a card, if any.
 #[tauri::command]
 pub async fn get_card_live_run(
     state: tauri::State<'_, AppRuntime>,
@@ -140,6 +146,7 @@ pub async fn get_card_live_run(
     Ok(out.snapshot.map(AgentRunSnapshotDto::from))
 }
 
+/// Stops the active agent run for a card.
 #[tauri::command]
 pub async fn stop_card_live_run(
     state: tauri::State<'_, AppRuntime>,
@@ -158,6 +165,7 @@ pub async fn stop_card_live_run(
     Ok(AgentRunSnapshotDto::from(out.snapshot))
 }
 
+/// Forwards validated run events to the desktop event channel.
 #[tauri::command]
 pub async fn subscribe_card_run_events(
     app: AppHandle,
@@ -183,6 +191,7 @@ pub async fn subscribe_card_run_events(
     Ok(())
 }
 
+/// Cancels background forwarding for a run id.
 #[tauri::command]
 pub async fn unsubscribe_card_run_events(
     subscriptions: tauri::State<'_, AgentRunSubscriptions>,
