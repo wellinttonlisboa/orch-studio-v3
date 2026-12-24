@@ -10,6 +10,7 @@ use crate::commands;
 pub fn ipc_builder() -> Builder<tauri::Wry> {
     Builder::<tauri::Wry>::new()
         .commands(collect_commands![
+            commands::app_updater::is_app_updater_configured,
             commands::health::get_system_health,
             commands::agents::detect_installed_agents,
             commands::agents::rescan_installed_agents,

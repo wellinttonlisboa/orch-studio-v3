@@ -91,11 +91,19 @@ export function selectTransport(): TransportKind {
   return isTauriRuntime() ? "tauri_ipc" : "http";
 }
 
+export type GatewayOptions = {
+  /** Set from `is_app_updater_configured` when running inside the Tauri shell. */
+  appUpdaterConfigured?: boolean;
+};
+
 /** Wires infrastructure adapters for the active transport. */
-export function createGateways(kind: TransportKind = selectTransport()): Gateways {
+export function createGateways(
+  kind: TransportKind = selectTransport(),
+  options: GatewayOptions = {},
+): Gateways {
   if (kind === "tauri_ipc") {
     return {
-      appUpdate: createTauriAppUpdateGateway(kind),
+      appUpdate: createTauriAppUpdateGateway(kind, options.appUpdaterConfigured ?? false),
       system: createTauriSystemGateway(kind),
       doctor: createTauriDoctorGateway(kind),
       agent: createTauriAgentGateway(kind),
@@ -141,8 +149,17 @@ export function createGateways(kind: TransportKind = selectTransport()): Gateway
 
 const GatewaysContext = createContext<Gateways | null>(null);
 
-export function GatewaysProvider({ children }: { children: ReactNode }) {
-  const gateways = useMemo(() => createGateways(), []);
+export function GatewaysProvider({
+  children,
+  appUpdaterConfigured = false,
+}: {
+  children: ReactNode;
+  appUpdaterConfigured?: boolean;
+}) {
+  const gateways = useMemo(
+    () => createGateways(selectTransport(), { appUpdaterConfigured }),
+    [appUpdaterConfigured],
+  );
   return createElement(GatewaysContext.Provider, { value: gateways }, children);
 }
 

@@ -3,16 +3,29 @@ import { loadE2EEnv, type E2EEnv } from "./env";
 
 let env: E2EEnv;
 
+async function isOrchServerReady(
+  request: import("@playwright/test").APIRequestContext,
+  apiUrl: string,
+  projectId: string,
+): Promise<boolean> {
+  try {
+    const health = await request.get(`${apiUrl}/api/health`);
+    const projects = await request.get(`${apiUrl}/api/projects`);
+    if (!health.ok() || !projects.ok()) {
+      return false;
+    }
+    const list = (await projects.json()) as { id: string }[];
+    return list.some((project) => project.id === projectId);
+  } catch {
+    return false;
+  }
+}
+
 test.beforeAll(async ({ request }) => {
   env = loadE2EEnv();
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    const health = await request.get(`${env.apiUrl}/api/health`);
-    const projects = await request.get(`${env.apiUrl}/api/projects`);
-    if (health.ok() && projects.ok()) {
-      const list = (await projects.json()) as { id: string }[];
-      if (list.some((project) => project.id === env.projectId)) {
-        return;
-      }
+    if (await isOrchServerReady(request, env.apiUrl, env.projectId)) {
+      return;
     }
     await new Promise((resolve) => {
       setTimeout(resolve, 250);

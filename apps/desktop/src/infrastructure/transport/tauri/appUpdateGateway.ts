@@ -12,12 +12,15 @@ function formatUpdaterError(error: unknown): Error {
   return error instanceof Error ? error : new Error(String(error));
 }
 
-export function createTauriAppUpdateGateway(kind: TransportKind): AppUpdateGateway {
+export function createTauriAppUpdateGateway(
+  kind: TransportKind,
+  configured = false,
+): AppUpdateGateway {
   let pendingUpdate: PendingUpdate | undefined;
 
   return {
     kind,
-    isSupported: true,
+    isSupported: configured,
     async checkForUpdate(): Promise<AppUpdateCheckResult> {
       pendingUpdate = undefined;
       try {

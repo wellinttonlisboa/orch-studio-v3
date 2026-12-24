@@ -411,6 +411,7 @@
   "settings.updates.status.downloading": "Downloading update…",
   "settings.updates.status.readyToRestart": "Update installed — restart to apply.",
   "settings.updates.status.unavailable": "Auto-update is not available in browser or dev runtimes.",
+  "settings.updates.status.notConfigured": "Auto-update is not configured in this desktop build (no updater signing key).",
   "settings.updates.status.error": "Update check failed.",
   "skills.section.title": "Skills",
   "skills.section.subtitle": "Project skills under .orch-v3/skills",

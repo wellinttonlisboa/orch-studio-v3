@@ -49,12 +49,5 @@
       }
     },
     "createUpdaterArtifacts": false
-  },
-  "plugins": {
-    "updater": {
-      "endpoints": [
-        "https://github.com/wellinttonlisboa/orch-studio-v3/releases/latest/download/latest.json"
-      ]
-    }
   }
 }
