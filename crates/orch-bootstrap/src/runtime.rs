@@ -60,7 +60,9 @@ use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
 };
-use orch_infrastructure::skills::{FileGlobalSkillRepository, FileSkillRepository};
+use orch_infrastructure::skills::{
+    FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
+};
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
@@ -187,7 +189,7 @@ impl OrchRuntime {
         let skills: Arc<dyn SkillRepository> =
             Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
         let global_skills: Arc<dyn GlobalSkillRepository> =
-            Arc::new(FileGlobalSkillRepository::new());
+            Arc::new(FileGlobalSkillRepository::new(global_skills_root(&config_dir)));
         let cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver> =
             Arc::new(FsShellWorkingDirectoryResolver::new(Arc::clone(&projects)));
         let session_metrics: Arc<dyn SessionMetricRepository> =

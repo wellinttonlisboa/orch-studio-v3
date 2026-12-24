@@ -31,7 +31,7 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     await page.getByTestId("sidebar-customize-open").click();
     await expect(page.getByTestId("sidebar-customize-dialog")).toBeVisible();
     await page.getByTestId("sidebar-customize-knowledge").click();
-    await page.getByRole("button", { name: "Cancel" }).click();
+    await page.getByTestId("sidebar-customize-cancel").click();
     await expect(page.getByTestId("sidebar-nav-knowledge")).not.toBeVisible();
     await page.getByTestId("sidebar-more-trigger").click();
     await page.getByTestId("sidebar-more-link-knowledge").click();
@@ -42,9 +42,9 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     await seedEnglishUi(page, null);
     await page.goto("/skills");
     await expect(page.getByTestId("skills-scope-switcher-global")).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+    await expect(page.getByTestId("skills-feature-title")).toBeVisible();
     await page.getByTestId("skills-scope-switcher-global").click();
-    await expect(page.getByPlaceholder("Filter by name or slug")).toBeVisible();
+    await expect(page.getByTestId("skills-catalog-search")).toBeVisible();
   });
 
   test("Quality and Terminal expose global scope controls", async ({ page }) => {

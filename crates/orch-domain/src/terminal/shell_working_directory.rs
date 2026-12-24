@@ -13,6 +13,9 @@ impl ShellWorkingDirectory {
         if value.trim().is_empty() {
             return Err(TerminalError::InvalidWorkingDirectory(value));
         }
+        if value.contains('\0') {
+            return Err(TerminalError::InvalidWorkingDirectory(value));
+        }
         if value.contains("..") {
             return Err(TerminalError::InvalidWorkingDirectory(value));
         }
@@ -33,6 +36,11 @@ mod tests {
     #[test]
     fn rejects_blank_path() {
         assert!(ShellWorkingDirectory::new("   ").is_err());
+    }
+
+    #[test]
+    fn rejects_null_bytes() {
+        assert!(ShellWorkingDirectory::new("/tmp\0evil").is_err());
     }
 
     #[test]

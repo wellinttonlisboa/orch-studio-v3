@@ -38,7 +38,7 @@ export function TerminalPanel() {
 
   const isGlobal = scope === "global";
   const installedAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.installed);
-  const canStart = isGlobal ? workingDirectory.trim().length > 0 : Boolean(activeProjectId);
+  const canStart = isGlobal ? true : Boolean(activeProjectId);
 
   useEffect(() => {
     sessionIdRef.current = sessionId;
@@ -109,7 +109,7 @@ export function TerminalPanel() {
     }
     const session = await startSession.mutateAsync({
       projectId: isGlobal ? null : activeProjectId,
-      workingDirectory: isGlobal ? workingDirectory.trim() : null,
+      workingDirectory: isGlobal ? workingDirectory.trim() || null : null,
       agentSlug: agentSlug || null,
     });
     setSessionId(session.id);

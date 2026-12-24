@@ -93,7 +93,11 @@ export function SkillsFeature() {
   return (
     <section className="mx-auto max-w-6xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
-        <PanelHeader title={t("skills.section.title")} description={t("skills.section.subtitle")} />
+        <PanelHeader
+          title={t("skills.section.title")}
+          description={t("skills.section.subtitle")}
+          headingTestId="skills-feature-title"
+        />
         <ScopeSwitcher
           scope={scope}
           onScopeChange={(next) => {
@@ -114,6 +118,7 @@ export function SkillsFeature() {
               onChange={(e) => setFilter(e.target.value)}
               placeholder={t("skills.search.placeholder")}
               aria-label={t("skills.search.label")}
+              data-testid="skills-catalog-search"
             />
             <Button
               variant="outline"

@@ -134,10 +134,11 @@ export function SideNav() {
   const sidebarMode = useUiStore((s) => s.sidebarMode);
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const hiddenIds = useUiStore((s) => s.hiddenSidebarNavItemIds);
-  const sidebarGroupsCollapsed = useUiStore((s) => ({
-    ...defaultSidebarGroupCollapsed(),
-    ...s.sidebarGroupsCollapsed,
-  }));
+  const storedGroupCollapsed = useUiStore((s) => s.sidebarGroupsCollapsed);
+  const sidebarGroupsCollapsed = useMemo(
+    () => ({ ...defaultSidebarGroupCollapsed(), ...storedGroupCollapsed }),
+    [storedGroupCollapsed],
+  );
   const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
   const collapsed = sidebarMode === "rail";
   const [customizeOpen, setCustomizeOpen] = useState(false);

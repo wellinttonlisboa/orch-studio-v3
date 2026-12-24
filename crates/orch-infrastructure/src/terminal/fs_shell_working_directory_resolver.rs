@@ -55,6 +55,13 @@ impl ShellWorkingDirectoryResolver for FsShellWorkingDirectoryResolver {
             Some(dir) => dir.clone(),
             None => self.default_global_cwd()?,
         };
+        let path = Path::new(cwd.as_str());
+        if !path.is_dir() {
+            return Err(PortError::Validation(format!(
+                "working directory is not a directory: {}",
+                cwd.as_str()
+            )));
+        }
         ProjectPath::new(cwd.as_str()).map_err(|e| PortError::Validation(e.to_string()))
     }
 }

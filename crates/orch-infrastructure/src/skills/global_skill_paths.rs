@@ -1,12 +1,11 @@
-//! Global skills paths under `~/.orch-v3/skills`.
+//! Global skills directory under the runtime config dir.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
-const ORCH_HOME_DIR: &str = ".orch-v3";
 const SKILLS_DIR: &str = "skills";
 
-/// `~/.orch-v3/skills`
+/// `<config_dir>/skills`
 #[must_use]
-pub fn global_skills_root() -> PathBuf {
-    dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")).join(ORCH_HOME_DIR).join(SKILLS_DIR)
+pub fn global_skills_root(config_dir: &Path) -> PathBuf {
+    config_dir.join(SKILLS_DIR)
 }

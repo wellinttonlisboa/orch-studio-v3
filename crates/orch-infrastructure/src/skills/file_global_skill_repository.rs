@@ -7,32 +7,33 @@ use orch_application::shared::ports::PortError;
 use orch_application::skills::ports::GlobalSkillRepository;
 use orch_domain::{Skill, SkillSlug};
 
-use super::global_skill_paths::global_skills_root;
 use super::skill_markdown::{parse_skill_markdown, render_skill_markdown};
 use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
 
 const SKILL_FILE: &str = "SKILL.md";
 
-/// Markdown skill store under `~/.orch-v3/skills/<slug>/SKILL.md`.
-#[derive(Debug, Default)]
-pub struct FileGlobalSkillRepository;
+/// Markdown skill store under `<config_dir>/skills/<slug>/SKILL.md`.
+#[derive(Debug)]
+pub struct FileGlobalSkillRepository {
+    root: PathBuf,
+}
 
 impl FileGlobalSkillRepository {
-    /// Creates the repository.
+    /// Creates the repository rooted at `root` (typically `config_dir.join("skills")`).
     #[must_use]
-    pub const fn new() -> Self {
-        Self
+    pub fn new(root: PathBuf) -> Self {
+        Self { root }
     }
 
-    fn skill_path(slug: &SkillSlug) -> PathBuf {
-        global_skills_root().join(slug.as_str()).join(SKILL_FILE)
+    fn skill_path(&self, slug: &SkillSlug) -> PathBuf {
+        self.root.join(slug.as_str()).join(SKILL_FILE)
     }
 }
 
 #[async_trait::async_trait]
 impl GlobalSkillRepository for FileGlobalSkillRepository {
     async fn list(&self) -> Result<Vec<Skill>, PortError> {
-        let root = global_skills_root();
+        let root = self.root.clone();
         let mut entries = match tokio::fs::read_dir(&root).await {
             Ok(entries) => entries,
             Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
@@ -58,7 +59,7 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
     }
 
     async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError> {
-        let path = Self::skill_path(slug);
+        let path = self.skill_path(slug);
         if !path.exists() {
             return Ok(None);
         }
@@ -78,13 +79,13 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
     }
 
     async fn save(&self, skill: &Skill) -> Result<(), PortError> {
-        let path = Self::skill_path(skill.slug());
+        let path = self.skill_path(skill.slug());
         let rendered = render_skill_markdown(skill);
         atomic_write(&path, rendered.as_bytes()).await
     }
 
     async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError> {
-        let path = Self::skill_path(slug);
+        let path = self.skill_path(slug);
         if path.exists() {
             tokio::fs::remove_file(&path)
                 .await

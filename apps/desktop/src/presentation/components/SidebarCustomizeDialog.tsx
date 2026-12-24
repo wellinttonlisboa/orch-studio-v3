@@ -56,7 +56,11 @@ export function SidebarCustomizeDialog({ open, onOpenChange }: SidebarCustomizeD
             );
           })}
         </ul>
-        <Button variant="outline" onClick={() => onOpenChange(false)}>
+        <Button
+          variant="outline"
+          data-testid="sidebar-customize-cancel"
+          onClick={() => onOpenChange(false)}
+        >
           {t("action.cancel")}
         </Button>
       </DialogContent>
