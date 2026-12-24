@@ -15,12 +15,7 @@ export function OrchBrandWordmark({ className }: OrchBrandWordmarkProps) {
       </svg>
       <span className="flex items-baseline gap-1 leading-none">
         <span className="text-[13px] font-semibold tracking-[0.18em] text-text-primary">ORCH</span>
-        <span
-          className="text-[15px] text-accent-brand-bright"
-          style={{ fontFamily: '"Orch Studio Script", cursive' }}
-        >
-          Studio
-        </span>
+        <span className="font-script text-[15px] text-accent-brand-bright">Studio</span>
       </span>
     </div>
   );

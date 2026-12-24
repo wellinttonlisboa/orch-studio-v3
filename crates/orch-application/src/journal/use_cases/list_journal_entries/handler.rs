@@ -14,11 +14,13 @@ pub struct ListJournalEntriesHandler<'a> {
 }
 
 impl<'a> ListJournalEntriesHandler<'a> {
+    /// Creates a handler backed by `repo`.
     #[must_use]
     pub const fn new(repo: &'a dyn JournalEntryRepository) -> Self {
         Self { repo }
     }
 
+    /// Returns journal rows matching the query filters.
     pub async fn handle(
         &self,
         query: ListJournalEntriesQuery,

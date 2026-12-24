@@ -13,11 +13,13 @@ pub struct GetJournalEntryHandler<'a> {
 }
 
 impl<'a> GetJournalEntryHandler<'a> {
+    /// Creates a handler backed by `repo`.
     #[must_use]
     pub const fn new(repo: &'a dyn JournalEntryRepository) -> Self {
         Self { repo }
     }
 
+    /// Loads one journal entry or returns not found.
     pub async fn handle(
         &self,
         query: GetJournalEntryQuery,

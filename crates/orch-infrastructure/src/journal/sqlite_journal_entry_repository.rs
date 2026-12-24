@@ -159,9 +159,9 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
 
 fn get_blocking(path: &Path, id: &JournalEntryId) -> Result<Option<JournalEntry>, PortError> {
     let conn = open_connection(path)?;
-    let mut stmt = conn
-        .prepare(ENTRY_SELECT_SQL)
-        .map_err(|e| PortError::Repository(format!("prepare get: {e}")))?;
+    let sql = format!("{ENTRY_SELECT_SQL} WHERE id = ?1");
+    let mut stmt =
+        conn.prepare(&sql).map_err(|e| PortError::Repository(format!("prepare get: {e}")))?;
     let mut rows = stmt
         .query(params![id.as_str()])
         .map_err(|e| PortError::Repository(format!("query get: {e}")))?;
@@ -423,5 +423,58 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
         tokio::task::spawn_blocking(move || list_blocking(&path, &criteria))
             .await
             .map_err(|e| PortError::Repository(format!("list join: {e}")))?
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{get_blocking, record_blocking};
+    use orch_domain::{
+        JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
+    };
+    use tempfile::TempDir;
+
+    fn sample_record(id: &str) -> JournalEntryRecord {
+        JournalEntryRecord {
+            id: JournalEntryId::new(id.to_string()).expect("id"),
+            source: JournalSource::Terminal,
+            actor_kind: JournalActorKind::User,
+            actor_name: "shell".to_string(),
+            command_or_title: "echo hello".to_string(),
+            working_directory: "/tmp".to_string(),
+            git_branch: None,
+            cli_provider: None,
+            scope: None,
+            project_id: None,
+            card_id: None,
+            terminal_id: None,
+            status: JournalEntryStatus::Success,
+            exit_code: Some(0),
+            duration_ms: Some(12),
+            cost_usd: None,
+            input_tokens: None,
+            output_tokens: None,
+            cache_read_tokens: None,
+            output_summary: Some("hello".to_string()),
+            created_at_unix_ms: 1_700_000_000_000,
+        }
+    }
+
+    #[test]
+    fn get_by_id_returns_row_and_missing_is_none() {
+        let dir = TempDir::new().expect("dir");
+        let path = dir.path().join("journal.db");
+        let record = sample_record("entry-a");
+        record_blocking(&path, record).expect("record");
+
+        let found = get_blocking(&path, &JournalEntryId::new("entry-a".to_string()).expect("id"))
+            .expect("get")
+            .expect("some");
+        assert_eq!(found.id().as_str(), "entry-a");
+        assert_eq!(found.command_or_title(), "echo hello");
+
+        let missing = get_blocking(&path, &JournalEntryId::new("missing".to_string()).expect("id"))
+            .expect("get missing");
+        assert!(missing.is_none());
     }
 }

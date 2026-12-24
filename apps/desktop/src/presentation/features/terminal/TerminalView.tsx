@@ -1,18 +1,27 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Columns2Icon, PlusIcon } from "lucide-react";
+import { Columns2Icon, PanelLeftIcon, PlusIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Group, Panel, Separator } from "react-resizable-panels";
 import { useListTerminalSessions } from "@/application/useCases/terminal/useListTerminalSessions";
 import { useStartTerminalSession } from "@/application/useCases/terminal/useStartTerminalSession";
 import { useStopTerminalSession } from "@/application/useCases/terminal/useStopTerminalSession";
+import { useWriteTerminalInput } from "@/application/useCases/terminal/useWriteTerminalInput";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
+import type { JournalEntry } from "@/domain/journal/journalEntry";
+import { terminalScopeFromFeatureScope } from "@/domain/terminal/terminalApiScope";
 import type { TerminalSession } from "@/domain/terminal/terminalSession";
 import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
 import { Button } from "@/presentation/components/ui/button";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/presentation/components/ui/tooltip";
 import { JournalInspectorDrawer } from "@/presentation/features/terminal/JournalInspectorDrawer";
 import { JournalView } from "@/presentation/features/terminal/JournalView";
 import {
@@ -32,13 +41,13 @@ export function TerminalView() {
   const sessionsQuery = useListTerminalSessions();
   const startSession = useStartTerminalSession();
   const stopSession = useStopTerminalSession();
+  const writeInput = useWriteTerminalInput();
 
   const [openTabIds, setOpenTabIds] = useState<string[]>([]);
   const [activeTab, setActiveTab] = useState<string>(JOURNAL_TAB);
   const [splitEnabled, setSplitEnabled] = useState(false);
   const [secondarySessionId, setSecondarySessionId] = useState<string | null>(null);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const [journalSearch, setJournalSearch] = useState("");
   const [selectedJournalId, setSelectedJournalId] = useState<string | null>(null);
 
   const sessions = sessionsQuery.data ?? [];
@@ -82,7 +91,7 @@ export function TerminalView() {
         workingDirectory: null,
         agentSlug: action.type === "agent" ? action.agentKind : null,
         cliProvider: action.type === "agent" ? action.agentKind : "shell",
-        scope: useProject ? "project" : "global",
+        scope: terminalScopeFromFeatureScope(useProject ? "project" : "global"),
       });
       invalidateSessions();
       openSessionTab(created.id);
@@ -106,10 +115,43 @@ export function TerminalView() {
     }
   };
 
+  const onRerunInTerminal = useCallback(
+    async (entry: JournalEntry) => {
+      const scopeWire =
+        entry.scope === "project" || entry.scope === "card" ? entry.scope : "generic";
+      const created = await startSession.mutateAsync({
+        projectId: entry.projectId,
+        cardId: entry.cardId,
+        workingDirectory: entry.workingDirectory || null,
+        agentSlug: entry.cliProvider,
+        cliProvider: entry.cliProvider ?? "shell",
+        scope: scopeWire,
+        title: entry.commandOrTitle.slice(0, 80),
+      });
+      invalidateSessions();
+      openSessionTab(created.id);
+      if (entry.commandOrTitle) {
+        window.setTimeout(() => {
+          void writeInput.mutateAsync({
+            sessionId: created.id,
+            data: `${entry.commandOrTitle}\n`,
+          });
+        }, 450);
+      }
+    },
+    [invalidateSessions, openSessionTab, startSession, writeInput],
+  );
+
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
-      if (mod && event.shiftKey && event.key.toLowerCase() === "t") {
+      const key = event.key.toLowerCase();
+      if (mod && key === "t" && !event.shiftKey) {
+        event.preventDefault();
+        setPaletteOpen(true);
+        return;
+      }
+      if (mod && event.shiftKey && key === "t") {
         event.preventDefault();
         setPaletteOpen(true);
       }
@@ -131,49 +173,82 @@ export function TerminalView() {
         <span className="text-sm font-medium text-muted-foreground">
           {t("terminal.workspace.title")}
         </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
-          <ScopeSwitcher
-            scope={scope}
-            onScopeChange={setScope}
-            projectLabel={projectLabel}
-            data-testid="terminal-scope-switcher"
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            animatedIcon="terminal"
-            data-testid="terminal-new"
-            onClick={() => setPaletteOpen(true)}
-          >
-            <PlusIcon className="size-3.5" />
-            {t("terminal.workspace.new")}
-          </Button>
-          {activeTab !== JOURNAL_TAB ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void onCloseTab(activeTab)}
-              disabled={!openTabIds.includes(activeTab)}
-            >
-              {t("terminal.workspace.closeTab")}
-            </Button>
-          ) : null}
-          <Button
-            variant={splitEnabled ? "secondary" : "ghost"}
-            size="icon"
-            aria-pressed={splitEnabled}
-            title={t("terminal.workspace.split")}
-            onClick={() => {
-              setSplitEnabled((value) => !value);
-              if (!splitEnabled && primarySessionId && splitSecondary) {
-                setSecondarySessionId(splitSecondary);
-              }
-            }}
-            disabled={openTabIds.length < 2}
-          >
-            <Columns2Icon className="size-4" />
-          </Button>
-        </div>
+        <TooltipProvider delayDuration={300}>
+          <div className="ml-auto flex flex-wrap items-center gap-1">
+            <ScopeSwitcher
+              scope={scope}
+              onScopeChange={setScope}
+              projectLabel={projectLabel}
+              data-testid="terminal-scope-switcher"
+            />
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  animatedIcon="terminal"
+                  data-testid="terminal-new"
+                  aria-label={t("terminal.workspace.newTooltip")}
+                  onClick={() => setPaletteOpen(true)}
+                >
+                  <PlusIcon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("terminal.workspace.newTooltip")}</TooltipContent>
+            </Tooltip>
+            {activeTab !== JOURNAL_TAB ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => void onCloseTab(activeTab)}
+                    disabled={!openTabIds.includes(activeTab)}
+                    aria-label={t("terminal.workspace.closeTabTooltip")}
+                  >
+                    <XIcon className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("terminal.workspace.closeTabTooltip")}</TooltipContent>
+              </Tooltip>
+            ) : null}
+            {activeTab !== JOURNAL_TAB ? (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t("terminal.workspace.journalTabTooltip")}
+                    onClick={() => setActiveTab(JOURNAL_TAB)}
+                  >
+                    <PanelLeftIcon className="size-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{t("terminal.workspace.journalTabTooltip")}</TooltipContent>
+              </Tooltip>
+            ) : null}
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  variant={splitEnabled ? "secondary" : "ghost"}
+                  size="icon"
+                  aria-pressed={splitEnabled}
+                  aria-label={t("terminal.workspace.splitTooltip")}
+                  onClick={() => {
+                    setSplitEnabled((value) => !value);
+                    if (!splitEnabled && primarySessionId && splitSecondary) {
+                      setSecondarySessionId(splitSecondary);
+                    }
+                  }}
+                  disabled={openTabIds.length < 2}
+                >
+                  <Columns2Icon className="size-4" />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent>{t("terminal.workspace.splitTooltip")}</TooltipContent>
+            </Tooltip>
+          </div>
+        </TooltipProvider>
       </header>
 
       <Tabs
@@ -224,18 +299,17 @@ export function TerminalView() {
         ))}
 
         <TabsContent value={JOURNAL_TAB} className="mt-0 flex min-h-0 flex-1 overflow-hidden p-0">
-          <div className="min-h-0 min-w-0 flex-1 p-2">
+          <div className="min-h-0 min-w-0 flex-1">
             <JournalView
-              projectId={scope === "project" ? activeProjectId : null}
+              defaultProjectId={scope === "project" ? activeProjectId : null}
               selectedEntryId={selectedJournalId}
               onSelectEntry={setSelectedJournalId}
-              search={journalSearch}
-              onSearchChange={setJournalSearch}
             />
           </div>
           <JournalInspectorDrawer
             entryId={selectedJournalId}
             onClose={() => setSelectedJournalId(null)}
+            onRerun={(entry) => void onRerunInTerminal(entry)}
           />
         </TabsContent>
       </Tabs>

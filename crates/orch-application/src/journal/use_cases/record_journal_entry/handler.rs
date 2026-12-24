@@ -11,11 +11,13 @@ pub struct RecordJournalEntryHandler<'a> {
 }
 
 impl<'a> RecordJournalEntryHandler<'a> {
+    /// Creates a handler backed by `repo`.
     #[must_use]
     pub const fn new(repo: &'a dyn JournalEntryRepository) -> Self {
         Self { repo }
     }
 
+    /// Persists a new journal row.
     pub async fn handle(
         &self,
         query: RecordJournalEntryQuery,

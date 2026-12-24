@@ -25,8 +25,14 @@ test.describe("Terminal & journal workspace", () => {
 
   test("opens new-terminal palette via keyboard shortcut", async ({ page }) => {
     await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
-    await page.keyboard.press("Control+Shift+T");
+    await page.keyboard.press("Control+T");
     await expect(page.getByTestId("new-terminal-palette")).toBeVisible();
     await expect(page.getByText("Global shell")).toBeVisible();
+  });
+
+  test("opens new-terminal palette via shift fallback shortcut", async ({ page }) => {
+    await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
+    await page.keyboard.press("Control+Shift+T");
+    await expect(page.getByTestId("new-terminal-palette")).toBeVisible();
   });
 });

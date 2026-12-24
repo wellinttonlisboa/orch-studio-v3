@@ -1,3 +1,4 @@
+import { terminalScopeForDisplay } from "@/domain/terminal/terminalApiScope";
 import type { TerminalSession } from "@/domain/terminal/terminalSession";
 import type { TerminalSessionDto } from "@/infrastructure/generated/bindings";
 
@@ -6,7 +7,7 @@ export function mapTerminalSession(dto: TerminalSessionDto): TerminalSession {
     id: dto.id,
     title: dto.title ?? dto.id,
     cliProvider: dto.cli_provider ?? "shell",
-    scope: dto.scope ?? "global",
+    scope: terminalScopeForDisplay(dto.scope ?? "generic"),
     projectId: dto.project_id ?? null,
     cardId: dto.card_id ?? null,
     workingDirectory: dto.working_directory ?? "",

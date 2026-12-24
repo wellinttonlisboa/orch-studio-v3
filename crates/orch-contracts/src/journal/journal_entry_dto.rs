@@ -7,26 +7,47 @@ use specta::Type;
 /// Journal row on the wire.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct JournalEntryDto {
+    /// Stable entry id.
     pub id: String,
+    /// Source channel token.
     pub source: String,
+    /// Actor kind token.
     pub actor_kind: String,
+    /// Display name for the actor.
     pub actor_name: String,
+    /// Command line or action title.
     pub command_or_title: String,
+    /// Working directory path.
     pub working_directory: String,
+    /// Optional git branch name.
     pub git_branch: Option<String>,
+    /// CLI provider token when applicable.
     pub cli_provider: Option<String>,
+    /// Terminal scope token when applicable.
     pub scope: Option<String>,
+    /// Linked project id.
     pub project_id: Option<String>,
+    /// Linked card id.
     pub card_id: Option<String>,
+    /// Linked terminal session id.
     pub terminal_id: Option<String>,
+    /// Outcome status token.
     pub status: String,
+    /// Process exit code when known.
     pub exit_code: Option<i32>,
+    /// Elapsed time in milliseconds.
     pub duration_ms: Option<i64>,
+    /// Estimated cost in USD.
     pub cost_usd: Option<f64>,
+    /// Input token count.
     pub input_tokens: Option<i64>,
+    /// Output token count.
     pub output_tokens: Option<i64>,
+    /// Cache read token count.
     pub cache_read_tokens: Option<i64>,
+    /// Short output preview.
     pub output_summary: Option<String>,
+    /// Created-at timestamp (Unix ms).
     pub created_at_unix_ms: i64,
 }
 

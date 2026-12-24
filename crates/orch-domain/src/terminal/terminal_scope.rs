@@ -32,3 +32,14 @@ impl TerminalScope {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::TerminalScope;
+
+    #[test]
+    fn parse_accepts_generic_scope() {
+        assert_eq!(TerminalScope::parse("generic"), Some(TerminalScope::Generic));
+        assert_eq!(TerminalScope::parse("global"), None);
+    }
+}

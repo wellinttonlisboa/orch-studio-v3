@@ -1,5 +1,4 @@
-//! Journal IPC commands.
-#![allow(missing_docs)]
+//! Tauri commands for listing and fetching terminal journal entries.
 
 use orch_application::journal::use_cases::get_journal_entry::{
     GetJournalEntryHandler, GetJournalEntryQuery,
@@ -11,6 +10,7 @@ use orch_contracts::journal::{JournalEntryDto, ListJournalEntriesRequest};
 
 use super::{AppRuntime, CommandError};
 
+/// Lists journal entries matching the request filters.
 #[tauri::command]
 pub async fn list_journal_entries(
     state: tauri::State<'_, AppRuntime>,
@@ -34,6 +34,7 @@ pub async fn list_journal_entries(
     Ok(out.entries.into_iter().map(Into::into).collect())
 }
 
+/// Returns one journal entry by id, or a not-found port error.
 #[tauri::command]
 pub async fn get_journal_entry(
     state: tauri::State<'_, AppRuntime>,
