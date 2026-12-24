@@ -154,7 +154,7 @@ mod tests {
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
         let projects = Arc::new(FileProjectRepository::with_config_dir(config));
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(ws.to_string_lossy()).expect("path"),
@@ -176,7 +176,7 @@ mod tests {
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
         let projects = Arc::new(FileProjectRepository::with_config_dir(config));
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(ws.to_string_lossy()).expect("path"),
@@ -195,7 +195,7 @@ mod tests {
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
         let projects = Arc::new(FileProjectRepository::with_config_dir(config));
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(ws.to_string_lossy()).expect("path"),

@@ -7,6 +7,7 @@ use crate::project::LocalProjectWorkspace;
 use crate::project::persistence::FileProjectRepository;
 use crate::rag::FileRagRepository;
 use crate::rag::FsStandaloneRagProjectWorkspace;
+use crate::system::SystemClock;
 use orch_application::project::ports::ProjectInitializer;
 use orch_application::rag::use_cases::{
     CreateStandaloneRagProjectHandler, CreateStandaloneRagProjectQuery,
@@ -27,12 +28,14 @@ async fn creates_registered_project_with_rag_enabled() {
     let standalone = FsStandaloneRagProjectWorkspace;
     let initializer: &dyn ProjectInitializer = &FsProjectInitializer;
 
+    let clock = SystemClock;
     let out = CreateStandaloneRagProjectHandler::new(
         projects.as_ref(),
         &workspace,
         &standalone,
         initializer,
         rag.as_ref(),
+        &clock,
     )
     .handle(CreateStandaloneRagProjectQuery {
         parent_path: parent.path().to_string_lossy().into_owned(),

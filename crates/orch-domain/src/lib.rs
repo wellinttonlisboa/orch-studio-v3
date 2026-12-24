@@ -57,8 +57,9 @@ pub use notifications::{
     SubscriptionId,
 };
 pub use project::{
-    DetectedStack, DisplayName, InitProjectRequest, Project, ProjectAnalysis, ProjectId,
-    ProjectInitResult, ProjectPath,
+    DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest, Project, ProjectAnalysis,
+    ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectInitResult, ProjectKind,
+    ProjectPath, WorkspacePath,
 };
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,

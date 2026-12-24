@@ -45,6 +45,7 @@ async fn create_standalone(
         state.runtime.standalone_rag_workspace(),
         state.runtime.project_initializer(),
         state.runtime.rag(),
+        state.runtime.clock(),
     );
     let out = handler
         .handle(CreateStandaloneRagProjectQuery {

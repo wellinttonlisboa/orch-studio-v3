@@ -13,7 +13,7 @@ use tempfile::TempDir;
 use tower::ServiceExt;
 
 async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &std::path::Path) {
-    let project = Project::new(
+    let project = Project::with_default_catalog(
         ProjectId::new(project_id).expect("id"),
         DisplayName::new("Demo").expect("name"),
         ProjectPath::new(workspace.to_string_lossy().into_owned()).expect("path"),

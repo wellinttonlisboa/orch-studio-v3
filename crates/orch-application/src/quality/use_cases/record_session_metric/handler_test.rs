@@ -64,7 +64,7 @@ impl ProjectRepository for TestProjects {
 }
 
 fn demo_project() -> Project {
-    Project::new(
+    Project::with_default_catalog(
         ProjectId::new("proj").expect("id"),
         DisplayName::new("Demo").expect("name"),
         ProjectPath::new("/tmp/proj").expect("path"),

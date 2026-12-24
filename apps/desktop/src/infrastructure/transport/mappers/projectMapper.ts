@@ -1,17 +1,32 @@
-import type { Project } from "@/domain/project/project";
+import type { Project, ProjectHealthStatus, ProjectKind } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
+import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 import type {
+  CloneGitHubProjectResultDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
 } from "@/infrastructure/generated/bindings";
+
+function mapKind(raw: string): ProjectKind {
+  return raw === "standalone_rag" ? "standalone_rag" : "repository";
+}
+
+function mapHealth(raw: string): ProjectHealthStatus {
+  return raw === "ready" ? "ready" : "needs_setup";
+}
 
 export function mapProject(dto: ProjectDto): Project {
   return {
     id: dto.id,
     displayName: dto.display_name,
     path: dto.path,
+    favorite: dto.favorite ?? false,
+    lastOpenedAt: dto.last_opened_at ?? undefined,
+    stackTags: dto.stack_tags ?? [],
+    kind: mapKind(dto.kind ?? "repository"),
+    healthStatus: mapHealth(dto.health_status ?? "needs_setup"),
   };
 }
 
@@ -38,5 +53,12 @@ export function mapProjectInitResult(dto: ProjectInitResultDto): ProjectInitResu
     createdFiles: dto.created_files,
     skippedFiles: dto.skipped_files,
     gitInitialized: dto.git_initialized,
+  };
+}
+
+export function mapCloneGitHubProjectResult(dto: CloneGitHubProjectResultDto): ProjectCloneResult {
+  return {
+    project: mapProject(dto.project),
+    initResult: dto.init_result ? mapProjectInitResult(dto.init_result) : undefined,
   };
 }

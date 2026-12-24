@@ -98,7 +98,7 @@ impl CardWorktreeGit for RecordingGit {
 async fn refuses_dirty_removal_using_project_absolute_path() {
     let project_id = ProjectId::new("proj").expect("id");
     let card_id = CardId::new("card-a").expect("id");
-    let project = Project::new(
+    let project = Project::with_default_catalog(
         project_id.clone(),
         orch_domain::DisplayName::new("Demo").expect("name"),
         ProjectPath::new("/tmp/orch-project").expect("path"),

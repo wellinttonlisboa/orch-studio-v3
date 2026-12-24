@@ -17,7 +17,8 @@ use orch_application::notifications::ports::{
 };
 use orch_application::notifications::use_cases::ListAttentionFeedHandler;
 use orch_application::project::ports::{
-    ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
+    GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace,
+    WorkspaceInspector,
 };
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
@@ -47,6 +48,7 @@ use orch_infrastructure::mcp::{
 use orch_infrastructure::notifications::{
     FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
 };
+use orch_infrastructure::project::CliGitRepositoryCloner;
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
@@ -73,6 +75,7 @@ pub struct OrchRuntime {
     environment: Arc<dyn EnvironmentProbe>,
     workspace_inspector: Arc<dyn WorkspaceInspector>,
     project_initializer: Arc<dyn ProjectInitializer>,
+    git_repository_cloner: Arc<dyn GitRepositoryCloner>,
     boards: Arc<dyn BoardRepository>,
     card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     git: Arc<dyn GitRepository>,
@@ -212,6 +215,7 @@ impl OrchRuntime {
             environment: Arc::new(OsEnvironmentProbe),
             workspace_inspector: Arc::new(FsWorkspaceInspector),
             project_initializer: Arc::new(FsProjectInitializer),
+            git_repository_cloner: Arc::new(CliGitRepositoryCloner),
             boards,
             card_spec_scaffolder,
             git: Arc::new(CliGitRepository),
@@ -290,6 +294,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn project_initializer(&self) -> &dyn ProjectInitializer {
         self.project_initializer.as_ref()
+    }
+
+    /// GitHub repository cloner.
+    #[must_use]
+    pub fn git_repository_cloner(&self) -> &dyn GitRepositoryCloner {
+        self.git_repository_cloner.as_ref()
     }
 
     /// Board repository port.

@@ -43,7 +43,7 @@ async fn roundtrips_project_server_row() {
     let project_id = ProjectId::new("demo").expect("id");
 
     let projects = Arc::new(SingleProjectRepo {
-        project: Project::new(
+        project: Project::with_default_catalog(
             project_id.clone(),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(root.to_string_lossy().into_owned()).expect("path"),

@@ -72,7 +72,7 @@ mod tests {
         impl ProjectRepository for OneRepo {
             async fn list(&self) -> Result<Vec<Project>, PortError> {
                 Ok(vec![
-                    Project::new(
+                    Project::with_default_catalog(
                         ProjectId::new("demo").expect("id"),
                         DisplayName::new("Demo").expect("name"),
                         ProjectPath::new("/tmp/demo").expect("path"),

@@ -93,7 +93,7 @@ async fn missing_project_returns_not_found() {
 
 #[tokio::test]
 async fn missing_skill_returns_not_found() {
-    let project = Project::new(
+    let project = Project::with_default_catalog(
         ProjectId::new("proj").expect("id"),
         DisplayName::new("Demo").expect("name"),
         ProjectPath::new("/tmp/p").expect("path"),

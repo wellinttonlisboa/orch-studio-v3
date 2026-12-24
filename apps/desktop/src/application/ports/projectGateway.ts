@@ -1,6 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { Project } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
+import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 
 /** Port for project registry and directory picking. */
@@ -19,4 +20,12 @@ export interface ProjectGateway {
       initGit?: boolean;
     },
   ): Promise<ProjectInitResult>;
+  activateProject(id: string): Promise<Project>;
+  toggleProjectFavorite(id: string, favorite?: boolean): Promise<Project>;
+  cloneGitHubProject(input: {
+    repo: string;
+    destinationDir: string;
+    displayName?: string;
+    initializeOrch?: boolean;
+  }): Promise<ProjectCloneResult>;
 }

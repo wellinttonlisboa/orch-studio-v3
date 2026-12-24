@@ -87,7 +87,7 @@ mod tests {
     async fn rescan_when_detection_snapshot_empty() {
         let store = TrackingStore { rescanned: AtomicBool::new(false) };
         let id = ProjectId::new("p1").expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new("/tmp/demo").expect("path"),

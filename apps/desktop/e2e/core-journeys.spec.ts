@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
+import { seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -35,9 +36,18 @@ test.beforeAll(async ({ request }) => {
 });
 
 async function activateSampleProject(page: import("@playwright/test").Page) {
+  await seedEnglishUi(page, env.projectId);
   await page.goto("/projects");
-  await expect(page.getByRole("button", { name: "Set active" })).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Set active" }).click();
+  await expect(page.getByTestId("projects-catalog-search")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("projects-catalog-search").fill("E2E Sample");
+  const row = page.getByTestId("catalog-project-row").filter({ hasText: "E2E Sample" }).first();
+  await expect(row).toBeVisible({ timeout: 10_000 });
+  const setActive = row.getByTestId("catalog-set-active");
+  if (await setActive.isEnabled()) {
+    await setActive.click();
+  } else {
+    await expect(row.getByTestId("catalog-active-badge")).toBeVisible();
+  }
 }
 
 test.describe("Orch Studio core journeys", () => {

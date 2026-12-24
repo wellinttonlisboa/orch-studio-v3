@@ -252,7 +252,7 @@ mod tests {
             .await
             .expect("bootstrap");
         let id = ProjectId::new("demo").expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(project_dir.path().to_string_lossy()).expect("path"),

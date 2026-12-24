@@ -1,13 +1,16 @@
 //! [`CreateStandaloneRagProjectHandler`].
 
-use orch_domain::{DisplayName, InitProjectRequest, Project, ProjectId, RagConfig};
+use orch_domain::{
+    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId,
+    ProjectKind, RagConfig,
+};
 
 use super::folder_name::validate_folder_name;
 use super::output::CreateStandaloneRagProjectOutput;
 use super::query::CreateStandaloneRagProjectQuery;
 use crate::project::ports::{ProjectInitializer, ProjectRepository, ProjectWorkspace};
 use crate::rag::ports::{RagRepository, StandaloneRagProjectWorkspace};
-use crate::shared::ports::PortError;
+use crate::shared::ports::{Clock, PortError};
 
 /// Creates a dedicated RAG knowledge project.
 pub struct CreateStandaloneRagProjectHandler<'a> {
@@ -16,6 +19,7 @@ pub struct CreateStandaloneRagProjectHandler<'a> {
     standalone_workspace: &'a dyn StandaloneRagProjectWorkspace,
     initializer: &'a dyn ProjectInitializer,
     rag: &'a dyn RagRepository,
+    clock: &'a dyn Clock,
 }
 
 impl<'a> CreateStandaloneRagProjectHandler<'a> {
@@ -26,8 +30,9 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
         standalone_workspace: &'a dyn StandaloneRagProjectWorkspace,
         initializer: &'a dyn ProjectInitializer,
         rag: &'a dyn RagRepository,
+        clock: &'a dyn Clock,
     ) -> Self {
-        Self { repository, workspace, standalone_workspace, initializer, rag }
+        Self { repository, workspace, standalone_workspace, initializer, rag, clock }
     }
 
     /// Creates the directory tree, bootstraps, registers the project, then enables RAG.
@@ -61,7 +66,11 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             InitProjectRequest::new(path.clone(), Some(display_name.clone()), query.init_git, slug);
         self.initializer.initialize(&init_request).await?;
 
-        let project = Project::new(id.clone(), display_name, path)
+        let catalog = ProjectCatalogFields::default()
+            .with_kind(ProjectKind::StandaloneRag)
+            .with_health_status(ProjectHealthStatus::Ready)
+            .with_last_opened_at(self.clock.now_rfc3339());
+        let project = Project::new(id.clone(), display_name, path, catalog)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;
 

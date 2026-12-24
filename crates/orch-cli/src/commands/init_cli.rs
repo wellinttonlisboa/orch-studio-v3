@@ -15,6 +15,7 @@ pub async fn run(
         runtime.projects(),
         runtime.workspace(),
         runtime.project_initializer(),
+        runtime.clock(),
     );
     match handler.handle(InitializeProjectQuery { path, display_name: name, init_git }).await {
         Ok(out) => {
