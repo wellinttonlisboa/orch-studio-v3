@@ -7,8 +7,8 @@ use orch_application::board::ports::BoardRepository;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, ProjectId, RestoreCardParams,
-    canonical_spec_dir,
+    ApprovedHumanGates, Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, ProjectId,
+    RestoreCardParams, canonical_spec_dir,
 };
 use tracing::warn;
 
@@ -60,7 +60,7 @@ impl BoardRepository for FileBoardRepository {
         };
         let mut board = Board::new(project_id.clone());
         for row in file.cards {
-            let status = CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Backlog);
+            let status = CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Waiting);
             let id = CardId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
             let card_type = CardType::from_str_token(&row.card_type).unwrap_or_default();
             let card_size = CardSize::from_str_token(&row.card_size).unwrap_or_default();
@@ -76,6 +76,7 @@ impl BoardRepository for FileBoardRepository {
                 phase,
                 sprint_id: row.sprint_id,
                 spec_dir,
+                approved_gates: ApprovedHumanGates::from_tokens(&row.approved_gates),
             })
             .map_err(|e| PortError::Repository(e.to_string()))?;
             if let Err(err) = board.add_card(card) {
@@ -110,6 +111,12 @@ impl BoardRepository for FileBoardRepository {
                 phase: card.phase().as_str().to_owned(),
                 sprint_id: card.sprint_id().map(str::to_owned),
                 spec_dir: Some(card.spec_dir().to_owned()),
+                approved_gates: card
+                    .approved_gates()
+                    .tokens()
+                    .into_iter()
+                    .map(str::to_owned)
+                    .collect(),
             })
             .collect();
         let file = BoardFile { project_id: board.project_id().as_str().to_owned(), cards };

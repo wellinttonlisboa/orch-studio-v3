@@ -26,6 +26,8 @@ pub(super) struct StoredCard {
     pub(super) sprint_id: Option<String>,
     #[serde(default)]
     pub(super) spec_dir: Option<String>,
+    #[serde(default)]
+    pub(super) approved_gates: Vec<String>,
 }
 
 fn default_card_type() -> String {

@@ -1,5 +1,6 @@
 //! [`Card`] entity.
 
+use super::approved_human_gates::ApprovedHumanGates;
 use super::card_id::CardId;
 use super::card_phase::CardPhase;
 use super::card_size::CardSize;
@@ -10,6 +11,7 @@ use super::create_card_params::CreateCardParams;
 use super::error::BoardError;
 use super::flow_definition::FlowDefinition;
 use super::flow_track::FlowTrack;
+use super::human_gate::HumanGate;
 use super::restore_card_params::RestoreCardParams;
 use super::spec_dir::canonical_spec_dir;
 
@@ -25,6 +27,7 @@ pub struct Card {
     phase: CardPhase,
     sprint_id: Option<String>,
     spec_dir: String,
+    approved_gates: ApprovedHumanGates,
 }
 
 impl Card {
@@ -51,12 +54,13 @@ impl Card {
             id: params.id,
             title: params.title,
             description: params.description.unwrap_or_default(),
-            status: CardStatus::Backlog,
+            status: CardStatus::Waiting,
             kind: params.card_type,
             scope: params.card_size,
             phase: CardPhase::Specify,
             sprint_id: params.sprint_id,
             spec_dir,
+            approved_gates: ApprovedHumanGates::new(),
         })
     }
 
@@ -75,6 +79,7 @@ impl Card {
             phase: params.phase,
             sprint_id: params.sprint_id,
             spec_dir: params.spec_dir,
+            approved_gates: params.approved_gates,
         })
     }
 
@@ -185,6 +190,31 @@ impl Card {
         Ok(())
     }
 
+    /// Human gate approvals recorded on this card.
+    #[must_use]
+    pub fn approved_gates(&self) -> &ApprovedHumanGates {
+        &self.approved_gates
+    }
+
+    /// Records approval for `gate` when not already approved.
+    pub fn approve_gate(&mut self, gate: HumanGate) {
+        self.approved_gates.approve(gate);
+        if self.status == CardStatus::WithYou
+            && matches!(
+                gate,
+                HumanGate::Spec | HumanGate::Plan | HumanGate::Prompts | HumanGate::Verdict
+            )
+        {
+            let _ = self.transition_to(CardStatus::Waiting);
+        }
+    }
+
+    /// Whether `gate` was approved on this card.
+    #[must_use]
+    pub fn is_gate_approved(&self, gate: HumanGate) -> bool {
+        self.approved_gates.is_approved(gate)
+    }
+
     /// Applies an allowed transition.
     pub fn transition_to(&mut self, next: CardStatus) -> Result<(), BoardError> {
         if !allows_card_status_transition(self.status, next) {
@@ -201,7 +231,7 @@ impl Card {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::CardStatus::{Backlog, Blocked, Done, InProgress, Staging};
+    use crate::board::CardStatus::{Done, Staging, Waiting, WithAgent, WithYou};
 
     #[test]
     fn rehydrate_preserves_terminal_status_without_transition_rules() {
@@ -219,17 +249,17 @@ mod tests {
     #[test]
     fn live_moves_follow_workflow_edges() {
         let mut card = Card::new(CardId::new("c2").expect("id"), "Flow").expect("new");
-        card.transition_to(InProgress).expect("in progress");
+        card.transition_to(WithAgent).expect("with agent");
         card.transition_to(Staging).expect("staging");
         card.transition_to(Done).expect("done");
         assert_eq!(card.status(), Done);
         card.transition_to(Staging).expect("reopen to staging");
-        assert!(card.transition_to(Backlog).is_err());
-        let mut fresh = Card::new(CardId::new("c3").expect("id"), "Blocked path").expect("new");
-        assert!(fresh.transition_to(Blocked).is_ok());
-        assert_eq!(fresh.status(), Blocked);
-        fresh.transition_to(Backlog).expect("back to backlog");
-        assert_eq!(fresh.status(), Backlog);
+        assert!(card.transition_to(Waiting).is_err());
+        let mut fresh = Card::new(CardId::new("c3").expect("id"), "Human path").expect("new");
+        assert!(fresh.transition_to(WithYou).is_ok());
+        assert_eq!(fresh.status(), WithYou);
+        fresh.transition_to(Waiting).expect("back to waiting");
+        assert_eq!(fresh.status(), Waiting);
     }
 
     #[test]

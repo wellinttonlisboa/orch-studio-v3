@@ -31,6 +31,19 @@ impl HumanGate {
         }
     }
 
+    /// Parses a stable API token.
+    pub fn from_str_token(raw: &str) -> Option<Self> {
+        match raw {
+            "spec" => Some(Self::Spec),
+            "plan" => Some(Self::Plan),
+            "prompts" => Some(Self::Prompts),
+            "verdict" => Some(Self::Verdict),
+            "homolog_deploy_validate" => Some(Self::HomologDeployValidate),
+            "production_deploy" => Some(Self::ProductionDeploy),
+            _ => None,
+        }
+    }
+
     /// All gates in canonical order.
     #[must_use]
     pub const fn all_ordered() -> &'static [Self] {

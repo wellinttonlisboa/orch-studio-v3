@@ -5,6 +5,7 @@
 //! Pure domain model for Orch Studio v3 (zero I/O).
 
 pub mod agent;
+pub mod agent_run;
 pub mod board;
 pub mod devices;
 pub mod doctor;
@@ -29,9 +30,14 @@ pub use agent::{
     DetectedAgent, HookInstallReport, InstalledAgentsSnapshot, InstalledHookAction,
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
+pub use agent_run::{
+    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunStatus, InvalidAgentRunId,
+};
 pub use board::{
-    Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, CreateCardParams,
-    FlowDefinition, FlowTrack, HumanGate, RestoreCardParams, TrackDefinition, canonical_spec_dir,
+    ApprovedHumanGates, Board, Card, CardArtifactPresence, CardId, CardPhase,
+    CardReconciliationInput, CardReconciliationPlanner, CardSize, CardStatus, CardType,
+    CreateCardParams, FlowDefinition, FlowTrack, HumanGate, NextCardActivity, RestoreCardParams,
+    TrackDefinition, canonical_spec_dir,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{

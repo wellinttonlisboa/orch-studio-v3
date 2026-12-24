@@ -98,7 +98,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
             }
             let board = self.boards.load(&project_id).await?;
             for card in board.cards() {
-                if !matches!(card.status(), CardStatus::InProgress | CardStatus::Blocked) {
+                if !matches!(card.status(), CardStatus::WithAgent | CardStatus::WithYou) {
                     continue;
                 }
                 let eval = self

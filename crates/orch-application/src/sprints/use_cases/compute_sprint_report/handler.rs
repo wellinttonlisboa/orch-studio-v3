@@ -128,7 +128,7 @@ mod tests {
         let missing = CardId::new("card-gone").expect("cid");
         let mut board = Board::new(pid.clone());
         let mut card = Card::new(present.clone(), "Present").expect("card");
-        card.transition_to(CardStatus::InProgress).expect("status");
+        card.transition_to(CardStatus::WithAgent).expect("status");
         card.transition_to(CardStatus::Done).expect("status");
         board.add_card(card).expect("add");
 

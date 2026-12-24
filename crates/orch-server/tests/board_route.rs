@@ -92,7 +92,7 @@ async fn board_reload_succeeds_after_card_moves_to_done() {
             .expect("json");
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("card id").to_owned();
 
-    for status in ["in_progress", "staging", "done"] {
+    for status in ["with_agent", "staging", "done"] {
         let payload = if status == "done" {
             json!({ "status": status, "force_override": true })
         } else {

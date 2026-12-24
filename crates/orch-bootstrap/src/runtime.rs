@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
-use orch_application::board::ports::{BoardRepository, CardSpecScaffolder};
+use orch_application::board::ports::{
+    AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardSpecScaffolder,
+};
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
 use orch_application::doctor::ports::EnvironmentProbe;
@@ -35,7 +37,10 @@ use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
     SearchPathResolver,
 };
-use orch_infrastructure::board::{FileBoardRepository, FileCardSpecScaffolder};
+use orch_infrastructure::board::{
+    CliAgentRunExecutor, FileBoardRepository, FileCardSpecScaffolder, FsCardArtifactStore,
+    InMemoryAgentRunRegistry,
+};
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
 };
@@ -82,6 +87,9 @@ pub struct OrchRuntime {
     git_repository_cloner: Arc<dyn GitRepositoryCloner>,
     boards: Arc<dyn BoardRepository>,
     card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
+    card_artifacts: Arc<dyn CardArtifactStore>,
+    agent_run_executor: Arc<dyn AgentRunExecutor>,
+    agent_run_registry: Arc<dyn AgentRunRegistry>,
     git: Arc<dyn GitRepository>,
     pty: Arc<dyn PtyRunner>,
     clock: Arc<dyn Clock>,
@@ -141,6 +149,8 @@ impl OrchRuntime {
             Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
         let card_spec_scaffolder: Arc<dyn CardSpecScaffolder> =
             Arc::new(FileCardSpecScaffolder::new(Arc::clone(&projects)));
+        let card_artifacts: Arc<dyn CardArtifactStore> =
+            Arc::new(FsCardArtifactStore::new(Arc::clone(&projects)));
         let sprints: Arc<dyn SprintRepository> =
             Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir.clone()));
         let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
@@ -159,6 +169,10 @@ impl OrchRuntime {
         let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
             Arc::new(FsStandaloneRagProjectWorkspace);
         let clock: Arc<dyn Clock> = Arc::new(SystemClock);
+        let agent_run_executor: Arc<dyn AgentRunExecutor> =
+            Arc::new(CliAgentRunExecutor::new(Arc::clone(&clock)));
+        let agent_run_registry: Arc<dyn AgentRunRegistry> =
+            Arc::new(InMemoryAgentRunRegistry::new());
         let capability_cache = Arc::new(CapabilityProbeCache::with_config_dir(config_dir.clone()));
         capability_cache.warm_from_disk().await;
         let detection_services = Arc::new(DetectionServices {
@@ -228,6 +242,9 @@ impl OrchRuntime {
             git_repository_cloner: Arc::new(CliGitRepositoryCloner),
             boards,
             card_spec_scaffolder,
+            card_artifacts,
+            agent_run_executor,
+            agent_run_registry,
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             clock,
@@ -324,6 +341,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn card_spec_scaffolder(&self) -> &dyn CardSpecScaffolder {
         self.card_spec_scaffolder.as_ref()
+    }
+
+    /// Card artifact read/write port.
+    #[must_use]
+    pub fn card_artifacts(&self) -> &dyn CardArtifactStore {
+        self.card_artifacts.as_ref()
+    }
+
+    /// Agent run executor port.
+    #[must_use]
+    pub fn agent_run_executor(&self) -> &dyn AgentRunExecutor {
+        self.agent_run_executor.as_ref()
+    }
+
+    /// Agent run registry port.
+    #[must_use]
+    pub fn agent_run_registry(&self) -> &dyn AgentRunRegistry {
+        self.agent_run_registry.as_ref()
     }
 
     /// Git repository port.

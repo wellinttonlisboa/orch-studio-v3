@@ -1,11 +1,11 @@
 //! Parameters for rehydrating a persisted [`super::card::Card`].
 
+use super::approved_human_gates::ApprovedHumanGates;
 use super::card_id::CardId;
 use super::card_phase::CardPhase;
 use super::card_size::CardSize;
 use super::card_status::CardStatus;
 use super::card_type::CardType;
-
 /// Input for [`super::card::Card::restore`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RestoreCardParams {
@@ -27,6 +27,8 @@ pub struct RestoreCardParams {
     pub sprint_id: Option<String>,
     /// Canonical spec directory relative path.
     pub spec_dir: String,
+    /// Human gates already approved on this card.
+    pub approved_gates: ApprovedHumanGates,
 }
 
 impl RestoreCardParams {
@@ -49,6 +51,7 @@ impl RestoreCardParams {
             phase: CardPhase::Specify,
             sprint_id: None,
             spec_dir,
+            approved_gates: ApprovedHumanGates::new(),
         }
     }
 }
