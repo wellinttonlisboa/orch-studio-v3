@@ -8,11 +8,14 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
         themePreference: "dark",
         locale: "en",
         navCollapsed: false,
+        sidebarMode: "expanded",
+        sidebarGroupsCollapsed: { delivery: false, engineering: false, workspace: false },
+        hiddenSidebarNavItemIds: [],
         activeProjectId: activeId,
         projectsViewMode: "cards",
         projectsPageSize: 60,
       },
-      version: 3,
+      version: 4,
     };
     window.localStorage.setItem("orch-studio-ui", JSON.stringify(payload));
   }, activeProjectId);

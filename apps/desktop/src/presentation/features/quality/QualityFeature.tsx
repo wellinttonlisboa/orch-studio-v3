@@ -1,26 +1,32 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
-import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import { Badge } from "@/presentation/components/ui/badge";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
-import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
+import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 
 export function QualityFeature() {
   const { t } = useTranslation();
   const { quality } = useGateways();
-  const { activeProjectId } = useActiveProject();
+  const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
+    useFeatureScope("quality");
+  const isGlobal = scope === "global";
 
   const summaryQuery = useQuery({
-    queryKey: ["quality", "summary", activeProjectId, quality.kind],
-    queryFn: () => quality.getProjectSummary(activeProjectId ?? ""),
-    enabled: Boolean(activeProjectId),
+    queryKey: ["quality", "summary", scope, activeProjectId, quality.kind],
+    queryFn: () =>
+      isGlobal ? quality.getGlobalSummary() : quality.getProjectSummary(activeProjectId ?? ""),
+    enabled: isGlobal || Boolean(activeProjectId),
   });
 
   const metricsQuery = useQuery({
-    queryKey: ["quality", "metrics", activeProjectId, quality.kind],
-    queryFn: () => quality.listSessionMetrics(activeProjectId ?? ""),
-    enabled: Boolean(activeProjectId),
+    queryKey: ["quality", "metrics", scope, activeProjectId, quality.kind],
+    queryFn: () =>
+      isGlobal
+        ? quality.listGlobalSessionMetrics()
+        : quality.listSessionMetrics(activeProjectId ?? ""),
+    enabled: isGlobal || Boolean(activeProjectId),
   });
 
   const summary = summaryQuery.data;
@@ -28,9 +34,19 @@ export function QualityFeature() {
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
-      <PanelHeader title={t("quality.section.title")} description={t("quality.section.subtitle")} />
-      {!activeProjectId ? <ProjectRequiredState messageKey="quality.empty.project" /> : null}
-      {activeProjectId && summary ? (
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PanelHeader
+          title={t("quality.section.title")}
+          description={t("quality.section.subtitle")}
+        />
+        <ScopeSwitcher
+          scope={scope}
+          onScopeChange={setScope}
+          projectLabel={projectLabel}
+          data-testid="quality-scope-switcher"
+        />
+      </div>
+      {(isGlobal || canUseProjectScope) && summary ? (
         <>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <StatCard label={t("quality.stats.runs")} value={String(summary.totalRuns)} />

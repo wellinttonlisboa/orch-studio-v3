@@ -96,6 +96,18 @@ export const commands = {
 	saveSkill: (projectId: string, skill: SkillDto, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("save_skill", { projectId, skill }, options),
 	/** Deletes a project skill directory. */
 	deleteSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_skill", { projectId, slug }, options),
+	/** Lists global skills stored under `~/.orch-v3/skills/`. */
+	listGlobalSkills: (options?: InvokeOptions) => __TAURI_INVOKE<SkillDto[]>("list_global_skills", undefined, options),
+	/** Loads a single global skill by slug. */
+	getGlobalSkill: (slug: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("get_global_skill", { slug }, options),
+	/** Creates or updates a global skill markdown file. */
+	saveGlobalSkill: (skill: SkillDto, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("save_global_skill", { skill }, options),
+	/** Deletes a global skill directory. */
+	deleteGlobalSkill: (slug: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_global_skill", { slug }, options),
+	/** Returns aggregated quality metrics across all projects. */
+	getGlobalQualitySummary: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectQualitySummaryDto>("get_global_quality_summary", undefined, options),
+	/** Lists session metrics from every registered project. */
+	listGlobalSessionMetrics: (options?: InvokeOptions) => __TAURI_INVOKE<SessionMetricDto_Serialize[]>("list_global_session_metrics", undefined, options),
 	/** Returns aggregated quality and cost metrics for a project. */
 	getProjectQualitySummary: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectQualitySummaryDto>("get_project_quality_summary", { projectId }, options),
 	/** Lists recorded session metrics for a project. */
@@ -161,7 +173,7 @@ export const commands = {
 	probeMcpServer: (transport: McpTransportDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<McpProbeResultDto_Serialize>("probe_mcp_server", { transport }, options),
 	getMcpRagExposure: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("get_mcp_rag_exposure", { projectId }, options),
 	setMcpRagExposure: (projectId: string, exposure: McpRagExposureDto, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("set_mcp_rag_exposure", { projectId, exposure }, options),
-	startTerminalSession: (projectId: string, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, agentSlug }, options),
+	startTerminalSession: (projectId: string | null, workingDirectory: string | null, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, workingDirectory, agentSlug }, options),
 	writeTerminalInput: (sessionId: string, data: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", { sessionId, data }, options),
 	resizeTerminal: (sessionId: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", { sessionId, rows, cols }, options),
 	stopTerminalSession: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", { sessionId }, options),

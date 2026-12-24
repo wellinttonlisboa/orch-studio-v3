@@ -75,5 +75,7 @@ pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };
-pub use terminal::{TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState};
+pub use terminal::{
+    ShellWorkingDirectory, TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState,
+};
 pub use worktree::{CardWorktree, WorktreeError};

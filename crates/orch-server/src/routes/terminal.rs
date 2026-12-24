@@ -37,7 +37,8 @@ pub(super) fn routes() -> Router<AppState> {
 
 #[derive(Deserialize)]
 struct StartSessionBody {
-    project_id: String,
+    project_id: Option<String>,
+    working_directory: Option<String>,
     agent_slug: Option<String>,
 }
 
@@ -46,14 +47,15 @@ async fn start_session(
     Json(body): Json<StartSessionBody>,
 ) -> Result<Json<TerminalSessionDto>, ApiError> {
     let handler = StartTerminalSessionHandler::new(
-        state.runtime.projects(),
         state.runtime.agents(),
         state.runtime.pty(),
         state.runtime.clock(),
+        state.runtime.cwd_resolver(),
     );
     let out = handler
         .handle(StartTerminalSessionQuery {
             project_id: body.project_id,
+            working_directory: body.working_directory,
             agent_slug: body.agent_slug,
         })
         .await?;

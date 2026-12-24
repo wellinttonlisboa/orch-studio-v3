@@ -9,6 +9,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod global_skills;
 pub mod health;
 pub mod index;
 pub mod knowledge;

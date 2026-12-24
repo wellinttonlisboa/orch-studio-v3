@@ -2,7 +2,8 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalSession } from "@/domain/terminal/terminalSession";
 
 export type StartTerminalSessionInput = {
-  projectId: string;
+  projectId?: string | null;
+  workingDirectory?: string | null;
   agentSlug?: string | null;
 };
 

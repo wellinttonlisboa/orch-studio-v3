@@ -105,23 +105,24 @@ test.describe("Orch Studio core journeys", () => {
     ).toBeVisible();
   });
 
-  test("skills and quality views render", async ({ page }) => {
+  test("skills and quality views render with scope switcher", async ({ page }) => {
     await activateSampleProject(page);
     await page.goto("/skills");
     await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
+    await expect(page.getByTestId("skills-scope-switcher")).toBeVisible();
     await page.goto("/quality");
     await expect(page.getByRole("heading", { name: "Quality & cost" })).toBeVisible();
+    await expect(page.getByTestId("quality-scope-switcher")).toBeVisible();
   });
 
-  test("sidebar groups active project and global navigation", async ({ page }) => {
+  test("sidebar shows delivery groups and project chip", async ({ page }) => {
     await activateSampleProject(page);
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Orch Studio" });
-    await expect(nav.getByRole("paragraph").filter({ hasText: "Active project" })).toBeVisible();
-    await expect(nav.getByRole("paragraph").filter({ hasText: "Global" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Board" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Projects" })).toBeVisible();
-    await page.getByRole("link", { name: "Changes" }).click();
+    const sidebar = page.getByTestId("app-sidebar");
+    await expect(sidebar.getByText("Delivery")).toBeVisible();
+    await expect(sidebar.getByTestId("sidebar-active-project-chip")).toBeVisible();
+    await expect(page.getByTestId("sidebar-nav-board")).toBeVisible();
+    await page.getByTestId("sidebar-nav-changes").click();
     await expect(page).toHaveURL(/\/changes$/);
   });
 

@@ -21,5 +21,20 @@ export function createTauriSkillsGateway(kind: TransportKind): SkillsGateway {
     async deleteSkill(projectId, slug) {
       await commands.deleteSkill(projectId, slug);
     },
+    async listGlobalSkills() {
+      const dtos = await commands.listGlobalSkills();
+      return dtos.map(mapSkill);
+    },
+    async getGlobalSkill(slug) {
+      const dto = await commands.getGlobalSkill(slug);
+      return mapSkill(dto);
+    },
+    async saveGlobalSkill(skill) {
+      const dto = await commands.saveGlobalSkill(toSkillDto(skill));
+      return mapSkill(dto);
+    },
+    async deleteGlobalSkill(slug) {
+      await commands.deleteGlobalSkill(slug);
+    },
   };
 }

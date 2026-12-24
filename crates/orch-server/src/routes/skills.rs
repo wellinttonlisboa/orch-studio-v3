@@ -30,7 +30,11 @@ async fn list_skills(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Vec<SkillDto>>, ApiError> {
-    let handler = ListSkillsHandler::new(state.runtime.projects(), state.runtime.skills());
+    let handler = ListSkillsHandler::new(
+        state.runtime.projects(),
+        state.runtime.skills(),
+        state.runtime.global_skills(),
+    );
     let out = handler.handle(ListSkillsQuery { project_id: id }).await?;
     Ok(Json(out.items.into_iter().map(SkillDto::from).collect()))
 }
@@ -39,7 +43,11 @@ async fn get_skill(
     State(state): State<AppState>,
     Path((id, slug)): Path<(String, String)>,
 ) -> Result<Json<SkillDto>, ApiError> {
-    let handler = GetSkillHandler::new(state.runtime.projects(), state.runtime.skills());
+    let handler = GetSkillHandler::new(
+        state.runtime.projects(),
+        state.runtime.skills(),
+        state.runtime.global_skills(),
+    );
     let out = handler.handle(GetSkillQuery { project_id: id, slug }).await?;
     Ok(Json(SkillDto::from(out.item)))
 }

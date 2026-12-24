@@ -46,5 +46,24 @@ export function createHttpSkillsGateway(
         ),
       );
     },
+    async listGlobalSkills() {
+      const dtos = await getJson<SkillDto[]>(apiUrl("/api/global/skills", baseUrl));
+      return dtos.map(mapSkill);
+    },
+    async getGlobalSkill(slug) {
+      const dto = await getJson<SkillDto>(
+        apiUrl(`/api/global/skills/${encodeURIComponent(slug)}`, baseUrl),
+      );
+      return mapSkill(dto);
+    },
+    async saveGlobalSkill(skill) {
+      const dto = await putJson<SkillDto>(apiUrl("/api/global/skills", baseUrl), {
+        ...toSkillDto(skill),
+      });
+      return mapSkill(dto);
+    },
+    async deleteGlobalSkill(slug) {
+      await deleteJson(apiUrl(`/api/global/skills/${encodeURIComponent(slug)}`, baseUrl));
+    },
   };
 }

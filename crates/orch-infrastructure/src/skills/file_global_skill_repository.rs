@@ -1,0 +1,98 @@
+//! File-backed [`GlobalSkillRepository`].
+
+use std::io::ErrorKind;
+use std::path::PathBuf;
+
+use orch_application::shared::ports::PortError;
+use orch_application::skills::ports::GlobalSkillRepository;
+use orch_domain::{Skill, SkillSlug};
+
+use super::global_skill_paths::global_skills_root;
+use super::skill_markdown::{parse_skill_markdown, render_skill_markdown};
+use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
+
+const SKILL_FILE: &str = "SKILL.md";
+
+/// Markdown skill store under `~/.orch-v3/skills/<slug>/SKILL.md`.
+#[derive(Debug, Default)]
+pub struct FileGlobalSkillRepository;
+
+impl FileGlobalSkillRepository {
+    /// Creates the repository.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self
+    }
+
+    fn skill_path(slug: &SkillSlug) -> PathBuf {
+        global_skills_root().join(slug.as_str()).join(SKILL_FILE)
+    }
+}
+
+#[async_trait::async_trait]
+impl GlobalSkillRepository for FileGlobalSkillRepository {
+    async fn list(&self) -> Result<Vec<Skill>, PortError> {
+        let root = global_skills_root();
+        let mut entries = match tokio::fs::read_dir(&root).await {
+            Ok(entries) => entries,
+            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
+            Err(err) => return Err(PortError::Repository(err.to_string())),
+        };
+        let mut out = Vec::new();
+        while let Some(entry) =
+            entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
+        {
+            if !entry.file_type().await.map_err(|e| PortError::Repository(e.to_string()))?.is_dir()
+            {
+                continue;
+            }
+            let slug_token = entry.file_name().to_string_lossy().into_owned();
+            let Ok(slug) = SkillSlug::new(slug_token) else {
+                continue;
+            };
+            if let Some(skill) = self.find_by_slug(&slug).await? {
+                out.push(skill);
+            }
+        }
+        Ok(out)
+    }
+
+    async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError> {
+        let path = Self::skill_path(slug);
+        if !path.exists() {
+            return Ok(None);
+        }
+        guard_persistence_file_path(&path, "global skill")?;
+        let text = tokio::fs::read_to_string(&path)
+            .await
+            .map_err(|e| PortError::Repository(format!("read {}: {e}", path.display())))?;
+        let meta =
+            tokio::fs::metadata(&path).await.map_err(|e| PortError::Repository(e.to_string()))?;
+        let updated_at_unix_ms = meta
+            .modified()
+            .ok()
+            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+            .and_then(|d| i64::try_from(d.as_millis()).ok())
+            .unwrap_or(0);
+        parse_skill_markdown(slug, &text, updated_at_unix_ms).map(Some)
+    }
+
+    async fn save(&self, skill: &Skill) -> Result<(), PortError> {
+        let path = Self::skill_path(skill.slug());
+        let rendered = render_skill_markdown(skill);
+        atomic_write(&path, rendered.as_bytes()).await
+    }
+
+    async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError> {
+        let path = Self::skill_path(slug);
+        if path.exists() {
+            tokio::fs::remove_file(&path)
+                .await
+                .map_err(|e| PortError::Repository(e.to_string()))?;
+        }
+        if let Some(parent) = path.parent() {
+            let _ = tokio::fs::remove_dir(parent).await;
+        }
+        Ok(())
+    }
+}

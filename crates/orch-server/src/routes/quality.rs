@@ -2,9 +2,10 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use orch_application::quality::use_cases::{
-    GetCardQualitySummaryHandler, GetCardQualitySummaryQuery, GetProjectQualitySummaryHandler,
-    GetProjectQualitySummaryQuery, ListSessionMetricsHandler, ListSessionMetricsQuery,
-    RecordSessionMetricHandler, RecordSessionMetricQuery,
+    GetCardQualitySummaryHandler, GetCardQualitySummaryQuery, GetGlobalQualitySummaryHandler,
+    GetGlobalQualitySummaryQuery, GetProjectQualitySummaryHandler, GetProjectQualitySummaryQuery,
+    ListGlobalSessionMetricsHandler, ListGlobalSessionMetricsQuery, ListSessionMetricsHandler,
+    ListSessionMetricsQuery, RecordSessionMetricHandler, RecordSessionMetricQuery,
 };
 use orch_contracts::quality::{CardQualitySummaryDto, ProjectQualitySummaryDto, SessionMetricDto};
 use serde::Deserialize;
@@ -14,9 +15,33 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
+        .route("/api/global/quality/summary", get(global_quality_summary))
+        .route("/api/global/quality/metrics", get(global_list_metrics))
         .route("/api/projects/{id}/quality/summary", get(project_summary))
         .route("/api/projects/{id}/quality/metrics", get(list_metrics).post(record_metric))
         .route("/api/projects/{id}/cards/{card_id}/quality", get(card_summary))
+}
+
+async fn global_quality_summary(
+    State(state): State<AppState>,
+) -> Result<Json<ProjectQualitySummaryDto>, ApiError> {
+    let handler = GetGlobalQualitySummaryHandler::new(
+        state.runtime.projects(),
+        state.runtime.session_metrics(),
+    );
+    let out = handler.handle(GetGlobalQualitySummaryQuery).await?;
+    Ok(Json(ProjectQualitySummaryDto::from(out.summary)))
+}
+
+async fn global_list_metrics(
+    State(state): State<AppState>,
+) -> Result<Json<Vec<SessionMetricDto>>, ApiError> {
+    let handler = ListGlobalSessionMetricsHandler::new(
+        state.runtime.projects(),
+        state.runtime.session_metrics(),
+    );
+    let out = handler.handle(ListGlobalSessionMetricsQuery).await?;
+    Ok(Json(out.items.into_iter().map(SessionMetricDto::from).collect()))
 }
 
 #[derive(Deserialize)]

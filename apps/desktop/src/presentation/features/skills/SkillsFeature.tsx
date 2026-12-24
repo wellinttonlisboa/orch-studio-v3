@@ -2,14 +2,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
-import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { Skill } from "@/domain/skills/skill";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
+import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
-import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
 
 const emptySkill = (): Skill => ({
   slug: "",
@@ -23,17 +23,21 @@ const emptySkill = (): Skill => ({
 export function SkillsFeature() {
   const { t } = useTranslation();
   const { skills } = useGateways();
-  const { activeProjectId } = useActiveProject();
+  const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
+    useFeatureScope("skills");
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [editor, setEditor] = useState<Skill>(emptySkill);
   const [tagsText, setTagsText] = useState("");
 
+  const isGlobal = scope === "global";
+
   const listQuery = useQuery({
-    queryKey: ["skills", activeProjectId, skills.kind],
-    queryFn: () => skills.listSkills(activeProjectId ?? ""),
-    enabled: Boolean(activeProjectId),
+    queryKey: ["skills", scope, activeProjectId, skills.kind],
+    queryFn: () =>
+      isGlobal ? skills.listGlobalSkills() : skills.listSkills(activeProjectId ?? ""),
+    enabled: isGlobal || Boolean(activeProjectId),
   });
 
   const filtered = useMemo(() => {
@@ -48,23 +52,29 @@ export function SkillsFeature() {
     );
   }, [filter, listQuery.data]);
 
+  const invalidateSkills = () => {
+    void queryClient.invalidateQueries({ queryKey: ["skills"] });
+  };
+
   const saveMutation = useMutation({
-    mutationFn: (skill: Skill) => skills.saveSkill(activeProjectId ?? "", skill),
+    mutationFn: (skill: Skill) =>
+      isGlobal ? skills.saveGlobalSkill(skill) : skills.saveSkill(activeProjectId ?? "", skill),
     onSuccess: (saved) => {
       setSelectedSlug(saved.slug);
       setEditor(saved);
       setTagsText(saved.tags.join(", "));
-      void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
+      invalidateSkills();
     },
   });
 
   const deleteMutation = useMutation({
-    mutationFn: (slug: string) => skills.deleteSkill(activeProjectId ?? "", slug),
+    mutationFn: (slug: string) =>
+      isGlobal ? skills.deleteGlobalSkill(slug) : skills.deleteSkill(activeProjectId ?? "", slug),
     onSuccess: () => {
       setSelectedSlug(null);
       setEditor(emptySkill());
       setTagsText("");
-      void queryClient.invalidateQueries({ queryKey: ["skills", activeProjectId] });
+      invalidateSkills();
     },
   });
 
@@ -82,9 +92,21 @@ export function SkillsFeature() {
 
   return (
     <section className="mx-auto max-w-6xl space-y-6">
-      <PanelHeader title={t("skills.section.title")} description={t("skills.section.subtitle")} />
-      {!activeProjectId ? <ProjectRequiredState messageKey="skills.empty.project" /> : null}
-      {activeProjectId ? (
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <PanelHeader title={t("skills.section.title")} description={t("skills.section.subtitle")} />
+        <ScopeSwitcher
+          scope={scope}
+          onScopeChange={(next) => {
+            setScope(next);
+            setSelectedSlug(null);
+            setEditor(emptySkill());
+            setTagsText("");
+          }}
+          projectLabel={projectLabel}
+          data-testid="skills-scope-switcher"
+        />
+      </div>
+      {!isGlobal && !canUseProjectScope ? null : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-2 p-4">
             <Input
@@ -193,7 +215,7 @@ export function SkillsFeature() {
             ) : null}
           </div>
         </div>
-      ) : null}
+      )}
     </section>
   );
 }

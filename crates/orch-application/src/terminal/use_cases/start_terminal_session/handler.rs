@@ -1,44 +1,51 @@
 //! [`StartTerminalSessionHandler`].
 
-use orch_domain::{AgentKindSlug, ProjectId, TerminalSessionId};
+use orch_domain::{AgentKindSlug, ProjectId, ShellWorkingDirectory, TerminalSessionId};
 
 use super::output::StartTerminalSessionOutput;
 use super::query::StartTerminalSessionQuery;
 use crate::agent::ports::AgentRegistry;
-use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
-use crate::terminal::ports::{PtyRunner, SpawnPtyRequest};
+use crate::terminal::ports::{PtyRunner, ShellWorkingDirectoryResolver, SpawnPtyRequest};
 
-/// Spawns an agent or shell PTY for the active project.
+/// Spawns an agent or shell PTY for a project or global cwd.
 pub struct StartTerminalSessionHandler<'a> {
-    projects: &'a dyn ProjectRepository,
     agents: &'a dyn AgentRegistry,
     pty: &'a dyn PtyRunner,
     clock: &'a dyn Clock,
+    cwd_resolver: &'a dyn ShellWorkingDirectoryResolver,
 }
 
 impl<'a> StartTerminalSessionHandler<'a> {
     #[must_use]
     pub const fn new(
-        projects: &'a dyn ProjectRepository,
         agents: &'a dyn AgentRegistry,
         pty: &'a dyn PtyRunner,
         clock: &'a dyn Clock,
+        cwd_resolver: &'a dyn ShellWorkingDirectoryResolver,
     ) -> Self {
-        Self { projects, agents, pty, clock }
+        Self { agents, pty, clock, cwd_resolver }
     }
 
     pub async fn handle(
         &self,
         query: StartTerminalSessionQuery,
     ) -> Result<StartTerminalSessionOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let project = self
-            .projects
-            .find_by_id(&project_id)
-            .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+        let project_id = match query.project_id {
+            Some(raw) => {
+                Some(ProjectId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?)
+            }
+            None => None,
+        };
+        let working_directory = match query.working_directory {
+            Some(raw) => Some(
+                ShellWorkingDirectory::new(raw)
+                    .map_err(|e| PortError::Validation(e.to_string()))?,
+            ),
+            None => None,
+        };
+        let cwd =
+            self.cwd_resolver.resolve(project_id.as_ref(), working_directory.as_ref()).await?;
 
         let session_id = TerminalSessionId::new(format!("term-{}", self.clock.unix_millis()))
             .map_err(|e| PortError::Validation(e.to_string()))?;
@@ -65,13 +72,8 @@ impl<'a> StartTerminalSessionHandler<'a> {
             agent_slug = Some(slug);
         }
 
-        let request = SpawnPtyRequest {
-            session_id,
-            working_directory: project.path().clone(),
-            agent_slug,
-            program,
-            args,
-        };
+        let request =
+            SpawnPtyRequest { session_id, working_directory: cwd, agent_slug, program, args };
 
         let session = self.pty.spawn(request).await?;
         Ok(StartTerminalSessionOutput { session })

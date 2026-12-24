@@ -8,6 +8,7 @@ mod devices;
 mod doctor;
 mod flow;
 mod git;
+mod global_skills;
 mod health;
 mod index;
 mod knowledge;
@@ -49,6 +50,7 @@ pub fn router(state: AppState) -> Router {
         .merge(mcp::routes())
         .merge(settings::routes())
         .merge(skills::routes())
+        .merge(global_skills::routes())
         .merge(quality::routes())
         .merge(terminal::routes())
         .merge(index::routes())

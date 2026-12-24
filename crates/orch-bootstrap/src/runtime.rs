@@ -25,9 +25,10 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::read_model::ports::ReadModelIndex;
 use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefaultsRepository};
 use orch_application::shared::ports::{Clock, PortError};
-use orch_application::skills::ports::SkillRepository;
+use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
+use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
 use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
@@ -59,9 +60,10 @@ use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
 };
-use orch_infrastructure::skills::FileSkillRepository;
+use orch_infrastructure::skills::{FileGlobalSkillRepository, FileSkillRepository};
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
+use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
 use orch_infrastructure::terminal::PortablePtyRunner;
 use orch_infrastructure::worktree::{CliCardWorktreeGit, FileWorktreeMetadataRepository};
 use std::path::PathBuf;
@@ -99,6 +101,8 @@ pub struct OrchRuntime {
     app_settings: Arc<dyn AppSettingsRepository>,
     project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository>,
     skills: Arc<dyn SkillRepository>,
+    global_skills: Arc<dyn GlobalSkillRepository>,
+    cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver>,
     session_metrics: Arc<dyn SessionMetricRepository>,
     read_model_index: Arc<dyn ReadModelIndex>,
     device_registry: Arc<dyn DeviceRegistry>,
@@ -182,6 +186,10 @@ impl OrchRuntime {
             Arc::new(FileProjectAgentDefaultsRepository::new(Arc::clone(&projects)));
         let skills: Arc<dyn SkillRepository> =
             Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
+        let global_skills: Arc<dyn GlobalSkillRepository> =
+            Arc::new(FileGlobalSkillRepository::new());
+        let cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver> =
+            Arc::new(FsShellWorkingDirectoryResolver::new(Arc::clone(&projects)));
         let session_metrics: Arc<dyn SessionMetricRepository> =
             Arc::new(FileSessionMetricRepository::new(Arc::clone(&projects)));
         let read_model_index: Arc<dyn ReadModelIndex> =
@@ -238,6 +246,8 @@ impl OrchRuntime {
             app_settings,
             project_agent_defaults,
             skills,
+            global_skills,
+            cwd_resolver,
             session_metrics,
             read_model_index,
             device_registry,
@@ -438,6 +448,18 @@ impl OrchRuntime {
     #[must_use]
     pub fn skills(&self) -> &dyn SkillRepository {
         self.skills.as_ref()
+    }
+
+    /// Global skills repository (`~/.orch-v3/skills`).
+    #[must_use]
+    pub fn global_skills(&self) -> &dyn GlobalSkillRepository {
+        self.global_skills.as_ref()
+    }
+
+    /// Terminal working-directory resolver.
+    #[must_use]
+    pub fn cwd_resolver(&self) -> &dyn ShellWorkingDirectoryResolver {
+        self.cwd_resolver.as_ref()
     }
 
     /// Session metrics repository.

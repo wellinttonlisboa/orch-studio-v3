@@ -37,5 +37,17 @@ export function createHttpQualityGateway(
       );
       return mapCardQualitySummary(dto);
     },
+    async getGlobalSummary() {
+      const dto = await getJson<ProjectQualitySummaryDto>(
+        apiUrl("/api/global/quality/summary", baseUrl),
+      );
+      return mapProjectQualitySummary(dto);
+    },
+    async listGlobalSessionMetrics() {
+      const dtos = await getJson<SessionMetricDto[]>(
+        apiUrl("/api/global/quality/metrics", baseUrl),
+      );
+      return dtos.map(mapSessionMetric);
+    },
   };
 }

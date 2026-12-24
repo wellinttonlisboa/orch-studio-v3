@@ -1,88 +1,41 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
-  BookOpen,
-  Bot,
-  CalendarRange,
-  FolderKanban,
-  GitBranch,
-  Kanban,
-  LayoutDashboard,
-  type LucideIcon,
-  Plug,
-  Settings,
-  ShieldCheck,
-  Sparkles,
-  Stethoscope,
-  Terminal,
+  ChevronDown,
+  ChevronRight,
+  PanelLeft,
+  PanelLeftClose,
+  SlidersHorizontal,
 } from "lucide-react";
 import { motion } from "motion/react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { SIDEBAR_NAV_GROUPS, SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
+import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
+import { SidebarCustomizeDialog } from "@/presentation/components/SidebarCustomizeDialog";
+import { SideNavActiveProjectChip } from "@/presentation/components/SideNavActiveProjectChip";
 import { SideNavIcon } from "@/presentation/components/SideNavIcon";
-import { SideNavProjectHeader } from "@/presentation/components/SideNavProjectHeader";
+import { SideNavMoreMenu } from "@/presentation/components/SideNavMoreMenu";
 import { Button } from "@/presentation/components/ui/button";
-import { Separator } from "@/presentation/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
 
-type NavKey =
-  | "nav.home"
-  | "nav.board"
-  | "nav.sprints"
-  | "nav.git"
-  | "nav.terminal"
-  | "nav.knowledge"
-  | "nav.quality"
-  | "nav.projects"
-  | "nav.doctor"
-  | "nav.agents"
-  | "nav.skills"
-  | "nav.mcp"
-  | "nav.settings";
-
-type NavItem = {
-  to: string;
-  key: NavKey;
-  icon: LucideIcon;
-};
-
-const activeProjectLinks: NavItem[] = [
-  { to: "/", key: "nav.home", icon: LayoutDashboard },
-  { to: "/board", key: "nav.board", icon: Kanban },
-  { to: "/sprints", key: "nav.sprints", icon: CalendarRange },
-  { to: "/changes", key: "nav.git", icon: GitBranch },
-  { to: "/terminal", key: "nav.terminal", icon: Terminal },
-  { to: "/knowledge", key: "nav.knowledge", icon: BookOpen },
-  { to: "/quality", key: "nav.quality", icon: ShieldCheck },
-];
-
-const globalLinks: NavItem[] = [
-  { to: "/projects", key: "nav.projects", icon: FolderKanban },
-  { to: "/doctor", key: "nav.doctor", icon: Stethoscope },
-  { to: "/agents", key: "nav.agents", icon: Bot },
-  { to: "/skills", key: "nav.skills", icon: Sparkles },
-  { to: "/mcp", key: "nav.mcp", icon: Plug },
-  { to: "/settings", key: "nav.settings", icon: Settings },
-];
-
 function SideNavLink({
-  to,
+  item,
   label,
-  icon,
   collapsed,
 }: {
-  to: string;
+  item: SidebarNavItemDef;
   label: string;
-  icon: LucideIcon;
   collapsed: boolean;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = pathname === to || (to !== "/" && pathname.startsWith(to));
+  const active = pathname === item.to || (item.to !== "/" && pathname.startsWith(item.to));
 
   const link = (
     <Link
-      to={to}
+      to={item.to}
       className={cn(
         "group relative flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
         active && "text-text-primary",
@@ -90,7 +43,7 @@ function SideNavLink({
       )}
       activeProps={{ className: "active" }}
       aria-current={active ? "page" : undefined}
-      title={collapsed ? label : undefined}
+      data-testid={`sidebar-nav-${item.id}`}
       aria-label={collapsed ? label : undefined}
     >
       {active ? (
@@ -100,7 +53,7 @@ function SideNavLink({
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
-      <SideNavIcon icon={icon} />
+      <SideNavIcon icon={item.icon} />
       {collapsed ? (
         <span className="sr-only">{label}</span>
       ) : (
@@ -121,42 +74,80 @@ function SideNavLink({
   );
 }
 
-function NavSection({
-  title,
+function SideNavGroup({
+  group,
   items,
   collapsed,
+  groupCollapsed,
+  onToggleGroup,
 }: {
-  title: string;
-  items: NavItem[];
+  group: SidebarNavGroupId;
+  items: SidebarNavItemDef[];
   collapsed: boolean;
+  groupCollapsed: boolean;
+  onToggleGroup: () => void;
 }) {
   const { t } = useTranslation();
+  const title = t(`nav.section.${group}`);
+
+  if (items.length === 0) {
+    return null;
+  }
+
+  const showItems = collapsed || !groupCollapsed;
 
   return (
-    <div className="space-y-1">
+    <div className="space-y-1" data-testid={`sidebar-group-${group}`}>
       {collapsed ? (
         <span className="sr-only">{title}</span>
       ) : (
-        <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+        <button
+          type="button"
+          className="flex w-full items-center gap-1 px-3 pb-1 pt-2 text-left text-[10px] font-semibold uppercase tracking-wider text-text-muted"
+          aria-expanded={!groupCollapsed}
+          data-testid={`sidebar-group-toggle-${group}`}
+          onClick={onToggleGroup}
+        >
+          {groupCollapsed ? (
+            <ChevronRight className="size-3" aria-hidden />
+          ) : (
+            <ChevronDown className="size-3" aria-hidden />
+          )}
           {title}
-        </p>
+        </button>
       )}
-      {items.map((item) => (
-        <SideNavLink
-          key={item.to}
-          to={item.to}
-          icon={item.icon}
-          label={t(item.key)}
-          collapsed={collapsed}
-        />
-      ))}
+      {showItems
+        ? items.map((item) => (
+            <SideNavLink key={item.id} item={item} label={t(item.labelKey)} collapsed={collapsed} />
+          ))
+        : null}
     </div>
   );
 }
 
-export function SideNav({ collapsed }: { collapsed: boolean }) {
+export function SideNav() {
   const { t } = useTranslation();
-  const setNavCollapsed = useUiStore((s) => s.setNavCollapsed);
+  const sidebarMode = useUiStore((s) => s.sidebarMode);
+  const setSidebarMode = useUiStore((s) => s.setSidebarMode);
+  const hiddenIds = useUiStore((s) => s.hiddenSidebarNavItemIds);
+  const sidebarGroupsCollapsed = useUiStore((s) => s.sidebarGroupsCollapsed);
+  const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
+  const collapsed = sidebarMode === "rail";
+  const [customizeOpen, setCustomizeOpen] = useState(false);
+
+  const { visibleByGroup, hiddenItems } = useMemo(() => {
+    const hidden = new Set(hiddenIds);
+    const visible = SIDEBAR_NAV_ITEMS.filter((item) => !hidden.has(item.id));
+    const hiddenItems = SIDEBAR_NAV_ITEMS.filter((item) => hidden.has(item.id));
+    const visibleByGroup = Object.fromEntries(
+      SIDEBAR_NAV_GROUPS.map((group) => [group, visible.filter((item) => item.group === group)]),
+    ) as Record<SidebarNavGroupId, SidebarNavItemDef[]>;
+    return { visibleByGroup, hiddenItems };
+  }, [hiddenIds]);
+
+  const toggleMode = () => {
+    setSidebarMode(collapsed ? "expanded" : "rail");
+  };
 
   return (
     <motion.nav
@@ -166,30 +157,60 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
         collapsed ? "w-14" : "w-52",
       )}
       aria-label={t("app.title")}
+      data-testid="app-sidebar"
     >
-      <SideNavProjectHeader collapsed={collapsed} />
+      <SideNavActiveProjectChip collapsed={collapsed} />
       <NeedsYouNavSection collapsed={collapsed} />
       <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
-        <NavSection
-          title={t("nav.section.activeProject")}
-          items={activeProjectLinks}
-          collapsed={collapsed}
-        />
-        <Separator className="my-2" />
-        <div className="mt-auto">
-          <NavSection title={t("nav.section.global")} items={globalLinks} collapsed={collapsed} />
-        </div>
+        {SIDEBAR_NAV_GROUPS.map((group) => (
+          <SideNavGroup
+            key={group}
+            group={group}
+            items={visibleByGroup[group]}
+            collapsed={collapsed}
+            groupCollapsed={sidebarGroupsCollapsed[group]}
+            onToggleGroup={() => toggleSidebarGroup(group)}
+          />
+        ))}
       </div>
-      <Button
-        variant="outline"
-        size="xs"
-        animatedIcon="menu"
-        className="m-2"
-        aria-expanded={!collapsed}
-        onClick={() => setNavCollapsed(!collapsed)}
-      >
-        {collapsed ? t("shell.nav.expand") : t("shell.nav.collapse")}
-      </Button>
+      <div className="space-y-1 border-t border-border-hairline p-2">
+        <SideNavMoreMenu items={hiddenItems} collapsed={collapsed} />
+        <Button
+          variant="ghost"
+          size={collapsed ? "icon-sm" : "sm"}
+          className={cn("w-full justify-start", collapsed && "justify-center")}
+          data-testid="sidebar-customize-open"
+          aria-label={t("shell.sidebar.customize.open")}
+          onClick={() => setCustomizeOpen(true)}
+        >
+          <SlidersHorizontal className="size-4" aria-hidden />
+          {collapsed ? (
+            <span className="sr-only">{t("shell.sidebar.customize.open")}</span>
+          ) : (
+            <span>{t("shell.sidebar.customize.open")}</span>
+          )}
+        </Button>
+        <Button
+          variant="outline"
+          size={collapsed ? "icon-sm" : "xs"}
+          className={cn("w-full", collapsed && "justify-center")}
+          data-testid="sidebar-mode-toggle"
+          aria-expanded={!collapsed}
+          onClick={toggleMode}
+        >
+          {collapsed ? (
+            <PanelLeft className="size-4" aria-hidden />
+          ) : (
+            <PanelLeftClose className="size-4" aria-hidden />
+          )}
+          {collapsed ? (
+            <span className="sr-only">{t("shell.nav.expand")}</span>
+          ) : (
+            <span className="ml-1">{t("shell.nav.collapse")}</span>
+          )}
+        </Button>
+      </div>
+      <SidebarCustomizeDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
     </motion.nav>
   );
 }

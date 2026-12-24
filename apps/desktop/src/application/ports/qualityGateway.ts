@@ -11,4 +11,6 @@ export interface QualityGateway {
   getProjectSummary(projectId: string): Promise<ProjectQualitySummary>;
   listSessionMetrics(projectId: string): Promise<SessionMetric[]>;
   getCardSummary(projectId: string, cardId: string): Promise<CardQualitySummary>;
+  getGlobalSummary(): Promise<ProjectQualitySummary>;
+  listGlobalSessionMetrics(): Promise<SessionMetric[]>;
 }
