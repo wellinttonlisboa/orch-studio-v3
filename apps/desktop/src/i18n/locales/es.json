@@ -411,6 +411,7 @@
   "settings.updates.status.downloading": "Descargando actualización…",
   "settings.updates.status.readyToRestart": "Actualización instalada; reinicia para aplicar.",
   "settings.updates.status.unavailable": "La actualización automática no está disponible en el navegador ni en entornos de desarrollo.",
+  "settings.updates.status.notConfigured": "La actualización automática no está configurada en este build de escritorio (sin clave de firma del updater).",
   "settings.updates.status.error": "Error al buscar actualizaciones.",
   "skills.section.title": "Skills",
   "skills.section.subtitle": "Skills del proyecto en .orch-v3/skills",

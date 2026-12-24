@@ -3,6 +3,7 @@
 mod error;
 
 pub mod agents;
+pub mod app_updater;
 pub mod board;
 pub mod devices;
 pub mod doctor;

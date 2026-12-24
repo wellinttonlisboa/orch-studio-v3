@@ -69,7 +69,15 @@ jobs:
               echo "EOF"
             } >> "$GITHUB_ENV"
             tmp="$(mktemp)"
-            jq '.bundle.createUpdaterArtifacts = true' tauri.conf.json > "$tmp"
+            jq --arg pubkey "$trimmed_pubkey" '
+              .bundle.createUpdaterArtifacts = true
+              | .plugins.updater = {
+                  endpoints: [
+                    "https://github.com/wellinttonlisboa/orch-studio-v3/releases/latest/download/latest.json"
+                  ],
+                  pubkey: $pubkey
+                }
+            ' tauri.conf.json > "$tmp"
             mv "$tmp" tauri.conf.json
             echo "Updater artifacts enabled (signing key present)."
           else

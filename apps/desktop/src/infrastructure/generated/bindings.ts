@@ -6,6 +6,8 @@ import * as __TAURI_EVENT from "@tauri-apps/api/event";
 
 /** Commands */
 export const commands = {
+	/** Reports whether the Tauri updater plugin is registered for this build. */
+	isAppUpdaterConfigured: (options?: InvokeOptions) => __TAURI_INVOKE<boolean>("is_app_updater_configured", undefined, options),
 	/** `GET /api/health` equivalent over IPC. */
 	getSystemHealth: (options?: InvokeOptions) => __TAURI_INVOKE<SystemHealthDto>("get_system_health", undefined, options),
 	/** `GET /api/agents/detected` equivalent over IPC. */
@@ -48,29 +50,53 @@ export const commands = {
 	removeProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", { projectId }, options),
 	/** Opens a native folder picker (Tauri only). */
 	pickProjectDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_project_directory", undefined, options),
+	/** Loads machine-wide application settings. */
 	getAppSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("get_app_settings", undefined, options),
+	/** Persists machine-wide application settings. */
 	updateAppSettings: (settings: AppSettingsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("update_app_settings", { settings }, options),
+	/** Loads per-project default agent CLI configuration from `.orch-v3/settings.json`. */
 	getProjectAgentDefaults: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("get_project_agent_defaults", { projectId }, options),
+	/** Persists per-project default agent CLI configuration to `.orch-v3/settings.json`. */
 	updateProjectAgentDefaults: (projectId: string, defaults: ProjectAgentDefaultsDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAgentDefaultsDto_Serialize>("update_project_agent_defaults", { projectId, defaults }, options),
-	getReadModelStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto>("get_read_model_status", undefined, options),
-	rebuildReadModel: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto>("rebuild_read_model", { projectId }, options),
+	/** `GET /api/index/status` over IPC. */
+	getReadModelStatus: (options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto_Serialize>("get_read_model_status", undefined, options),
+	/** `POST /api/index/rebuild` over IPC. */
+	rebuildReadModel: (projectId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ReadModelStatusDto_Serialize>("rebuild_read_model", { projectId }, options),
+	/** `GET /api/search` over IPC. */
 	searchWorkspace: (query: string, projectId: string | null, limit: number | null, options?: InvokeOptions) => __TAURI_INVOKE<WorkspaceSearchHitDto[]>("search_workspace", { query, projectId, limit }, options),
+	/** `POST /api/devices/pair/start` over IPC. */
 	createPairingCode: (options?: InvokeOptions) => __TAURI_INVOKE<PairingChallengeDto>("create_pairing_code", undefined, options),
-	completeDevicePairing: (body: CompleteDevicePairingBody, options?: InvokeOptions) => __TAURI_INVOKE<CompleteDevicePairingResultDto>("complete_device_pairing", { body }, options),
-	listDevices: (options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto[]>("list_devices", undefined, options),
-	revokeDevice: (deviceId: string, options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto>("revoke_device", { deviceId }, options),
-	listAttentionFeed: (options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto[]>("list_attention_feed", undefined, options),
+	/** `POST /api/devices/pair/complete` over IPC. */
+	completeDevicePairing: (body: CompleteDevicePairingBody, options?: InvokeOptions) => __TAURI_INVOKE<CompleteDevicePairingResultDto_Serialize>("complete_device_pairing", { body }, options),
+	/** `GET /api/devices` over IPC. */
+	listDevices: (options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto_Serialize[]>("list_devices", undefined, options),
+	/** `DELETE /api/devices/{device_id}` over IPC. */
+	revokeDevice: (deviceId: string, options?: InvokeOptions) => __TAURI_INVOKE<DeviceRecordDto_Serialize>("revoke_device", { deviceId }, options),
+	/** `GET /api/notifications/attention` over IPC. */
+	listAttentionFeed: (options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto_Serialize[]>("list_attention_feed", undefined, options),
+	/** `POST /api/notifications/attention/{id}/ack` over IPC. */
 	acknowledgeAttentionItem: (itemId: string, options?: InvokeOptions) => __TAURI_INVOKE<number>("acknowledge_attention_item", { itemId }, options),
-	listPushSubscriptions: (options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto[]>("list_push_subscriptions", undefined, options),
-	registerPushSubscription: (body: RegisterPushSubscriptionBody, options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto>("register_push_subscription", { body }, options),
+	/** `GET /api/notifications/subscriptions` over IPC. */
+	listPushSubscriptions: (options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto_Serialize[]>("list_push_subscriptions", undefined, options),
+	/** `POST /api/notifications/subscriptions` over IPC. */
+	registerPushSubscription: (body: RegisterPushSubscriptionBody_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<PushSubscriptionDto_Serialize>("register_push_subscription", { body }, options),
+	/** `DELETE /api/notifications/subscriptions/{id}` over IPC. */
 	removePushSubscription: (subscriptionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_push_subscription", { subscriptionId }, options),
+	/** Lists project skills stored under `.orch-v3/skills/`. */
 	listSkills: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto[]>("list_skills", { projectId }, options),
+	/** Loads a single project skill by slug. */
 	getSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("get_skill", { projectId, slug }, options),
+	/** Creates or updates a project skill markdown file. */
 	saveSkill: (projectId: string, skill: SkillDto, options?: InvokeOptions) => __TAURI_INVOKE<SkillDto>("save_skill", { projectId, skill }, options),
+	/** Deletes a project skill directory. */
 	deleteSkill: (projectId: string, slug: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_skill", { projectId, slug }, options),
+	/** Returns aggregated quality and cost metrics for a project. */
 	getProjectQualitySummary: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectQualitySummaryDto>("get_project_quality_summary", { projectId }, options),
+	/** Lists recorded session metrics for a project. */
 	listSessionMetrics: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<SessionMetricDto_Serialize[]>("list_session_metrics", { projectId }, options),
+	/** Appends a session metric record for a project. */
 	recordSessionMetric: (projectId: string, metric: SessionMetricDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<SessionMetricDto_Serialize>("record_session_metric", { projectId, metric }, options),
+	/** Returns aggregated quality metrics for a single card. */
 	getCardQualitySummary: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<CardQualitySummaryDto>("get_card_quality_summary", { projectId, cardId }, options),
 	/** Runs global environment doctor checks. */
 	runDoctor: (options?: InvokeOptions) => __TAURI_INVOKE<DoctorReportDto_Serialize>("run_doctor", undefined, options),
@@ -436,6 +462,45 @@ export type ApprovalDto_Serialize = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Cross-project “needs you” item. */
+export type AttentionItemDto = AttentionItemDto_Serialize | AttentionItemDto_Deserialize;
+
+/**  Cross-project “needs you” item. */
+export type AttentionItemDto_Deserialize = {
+	/**  Stable feed row id. */
+	id: string,
+	/**  Project scope. */
+	project_id: string,
+	/**  Related card when applicable. */
+	card_id?: string | null,
+	/**  Attention kind token. */
+	kind: string,
+	/**  Short title for UI. */
+	title: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+	/**  Acknowledged at (Unix ms), when dismissed. */
+	acknowledged_at_unix_ms?: number | null,
+};
+
+/**  Cross-project “needs you” item. */
+export type AttentionItemDto_Serialize = {
+	/**  Stable feed row id. */
+	id: string,
+	/**  Project scope. */
+	project_id: string,
+	/**  Related card when applicable. */
+	card_id: string | null,
+	/**  Attention kind token. */
+	kind: string,
+	/**  Short title for UI. */
+	title: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+	/**  Acknowledged at (Unix ms), when dismissed. */
+	acknowledged_at_unix_ms: number | null,
+};
+
 /**  Kanban board on the wire. */
 export type BoardDto = {
 	/**  Owning project id. */
@@ -515,6 +580,35 @@ export type CommandError =
 	/**  Human-readable message. */
 	message: string,
 } };
+
+/**  Client metadata submitted to complete pairing. */
+export type CompleteDevicePairingBody = {
+	/**  Pairing code from the host. */
+	code: string,
+	/**  Device display name. */
+	name: string,
+	/**  Client platform token. */
+	platform: string,
+};
+
+/**  New device plus one-time bearer secret. */
+export type CompleteDevicePairingResultDto = CompleteDevicePairingResultDto_Serialize | CompleteDevicePairingResultDto_Deserialize;
+
+/**  New device plus one-time bearer secret. */
+export type CompleteDevicePairingResultDto_Deserialize = {
+	/**  Registered device record. */
+	device: DeviceRecordDto_Deserialize,
+	/**  Plain bearer token (shown once). */
+	bearer_token: string,
+};
+
+/**  New device plus one-time bearer secret. */
+export type CompleteDevicePairingResultDto_Serialize = {
+	/**  Registered device record. */
+	device: DeviceRecordDto_Serialize,
+	/**  Plain bearer token (shown once). */
+	bearer_token: string,
+};
 
 /**  Request body to create a RAG-first project folder and register it. */
 export type CreateStandaloneRagProjectInputDto = CreateStandaloneRagProjectInputDto_Serialize | CreateStandaloneRagProjectInputDto_Deserialize;
@@ -617,6 +711,41 @@ export type DetectedStackDto = {
 	label: string,
 	/**  Marker filename. */
 	marker_file: string,
+};
+
+/**  Registered client device. */
+export type DeviceRecordDto = DeviceRecordDto_Serialize | DeviceRecordDto_Deserialize;
+
+/**  Registered client device. */
+export type DeviceRecordDto_Deserialize = {
+	/**  Stable device id. */
+	id: string,
+	/**  Human-readable label. */
+	name: string,
+	/**  OS or client platform token. */
+	platform: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+	/**  Last authenticated request (Unix ms). */
+	last_seen_at_unix_ms?: number | null,
+	/**  Revoked at (Unix ms), when set. */
+	revoked_at_unix_ms?: number | null,
+};
+
+/**  Registered client device. */
+export type DeviceRecordDto_Serialize = {
+	/**  Stable device id. */
+	id: string,
+	/**  Human-readable label. */
+	name: string,
+	/**  OS or client platform token. */
+	platform: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+	/**  Last authenticated request (Unix ms). */
+	last_seen_at_unix_ms: number | null,
+	/**  Revoked at (Unix ms), when set. */
+	revoked_at_unix_ms: number | null,
 };
 
 /**  Single doctor check on the wire. */
@@ -1024,6 +1153,14 @@ export type MemoryDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Short-lived code shown on the host for remote pairing. */
+export type PairingChallengeDto = {
+	/**  Numeric or alphanumeric pairing code. */
+	code: string,
+	/**  Expiry instant (Unix ms). */
+	expires_at_unix_ms: number,
+};
+
 /**  Per-project agent defaults on the wire. */
 export type ProjectAgentDefaultsDto = ProjectAgentDefaultsDto_Serialize | ProjectAgentDefaultsDto_Deserialize;
 
@@ -1122,6 +1259,41 @@ export type ProjectQualitySummaryDto = {
 	by_agent_kind: AgentKindBreakdownDto[],
 };
 
+/**  Stored web push endpoint. */
+export type PushSubscriptionDto = PushSubscriptionDto_Serialize | PushSubscriptionDto_Deserialize;
+
+/**  Stored web push endpoint. */
+export type PushSubscriptionDto_Deserialize = {
+	/**  Subscription id. */
+	id: string,
+	/**  Optional paired device id. */
+	device_id?: string | null,
+	/**  Push service URL. */
+	endpoint: string,
+	/**  Client public key (base64). */
+	p256dh: string,
+	/**  Auth secret (base64). */
+	auth_secret: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+};
+
+/**  Stored web push endpoint. */
+export type PushSubscriptionDto_Serialize = {
+	/**  Subscription id. */
+	id: string,
+	/**  Optional paired device id. */
+	device_id: string | null,
+	/**  Push service URL. */
+	endpoint: string,
+	/**  Client public key (base64). */
+	p256dh: string,
+	/**  Auth secret (base64). */
+	auth_secret: string,
+	/**  Created at (Unix ms). */
+	created_at_unix_ms: number,
+};
+
 /**  RAG settings on the wire. */
 export type RagConfigDto = {
 	/**  Whether RAG is enabled. */
@@ -1202,6 +1374,72 @@ export type RagStatusDto_Serialize = {
 	config: RagConfigDto,
 	/**  Observed index status. */
 	status: RagIndexStatusDto_Serialize,
+};
+
+/**  SQLite workspace index statistics. */
+export type ReadModelStatusDto = ReadModelStatusDto_Serialize | ReadModelStatusDto_Deserialize;
+
+/**  SQLite workspace index statistics. */
+export type ReadModelStatusDto_Deserialize = {
+	/**  Schema version of the index file. */
+	schema_version: number,
+	/**  Last full rebuild instant (Unix ms). */
+	last_rebuilt_unix_ms?: number | null,
+	/**  Indexed project count. */
+	project_count: number,
+	/**  Indexed card count. */
+	card_count: number,
+	/**  Indexed sprint count. */
+	sprint_count: number,
+	/**  Indexed knowledge row count. */
+	knowledge_count: number,
+	/**  Indexed skill count. */
+	skill_count: number,
+};
+
+/**  SQLite workspace index statistics. */
+export type ReadModelStatusDto_Serialize = {
+	/**  Schema version of the index file. */
+	schema_version: number,
+	/**  Last full rebuild instant (Unix ms). */
+	last_rebuilt_unix_ms: number | null,
+	/**  Indexed project count. */
+	project_count: number,
+	/**  Indexed card count. */
+	card_count: number,
+	/**  Indexed sprint count. */
+	sprint_count: number,
+	/**  Indexed knowledge row count. */
+	knowledge_count: number,
+	/**  Indexed skill count. */
+	skill_count: number,
+};
+
+/**  Body for registering a web push subscription. */
+export type RegisterPushSubscriptionBody = RegisterPushSubscriptionBody_Serialize | RegisterPushSubscriptionBody_Deserialize;
+
+/**  Body for registering a web push subscription. */
+export type RegisterPushSubscriptionBody_Deserialize = {
+	/**  Push service URL. */
+	endpoint: string,
+	/**  Client public key (base64). */
+	p256dh: string,
+	/**  Auth secret (base64). */
+	auth_secret: string,
+	/**  Optional paired device id. */
+	device_id?: string | null,
+};
+
+/**  Body for registering a web push subscription. */
+export type RegisterPushSubscriptionBody_Serialize = {
+	/**  Push service URL. */
+	endpoint: string,
+	/**  Client public key (base64). */
+	p256dh: string,
+	/**  Auth secret (base64). */
+	auth_secret: string,
+	/**  Optional paired device id. */
+	device_id: string | null,
 };
 
 /**  JSON-serializable DTO. */
@@ -1546,74 +1784,20 @@ export type UpdateSprintInputDto_Serialize = {
 	status: string | null,
 };
 
-export type ReadModelStatusDto = {
-	schema_version: number,
-	last_rebuilt_unix_ms: number | null,
-	project_count: number,
-	card_count: number,
-	sprint_count: number,
-	knowledge_count: number,
-	skill_count: number,
-};
-
+/**  One row from workspace FTS search. */
 export type WorkspaceSearchHitDto = {
+	/**  Owning project id. */
 	project_id: string,
+	/**  Entity id within the project. */
 	entity_id: string,
+	/**  Hit kind token (`card`, `sprint`, `knowledge`, `skill`). */
 	kind: string,
+	/**  Display title. */
 	title: string,
+	/**  Snippet or summary text. */
 	snippet: string,
+	/**  Last updated instant (Unix ms). */
 	updated_at_unix_ms: number,
-};
-
-export type PairingChallengeDto = {
-	code: string,
-	expires_at_unix_ms: number,
-};
-
-export type DeviceRecordDto = {
-	id: string,
-	name: string,
-	platform: string,
-	created_at_unix_ms: number,
-	last_seen_at_unix_ms: number | null,
-	revoked_at_unix_ms: number | null,
-};
-
-export type CompleteDevicePairingBody = {
-	code: string,
-	name: string,
-	platform: string,
-};
-
-export type CompleteDevicePairingResultDto = {
-	device: DeviceRecordDto,
-	bearer_token: string,
-};
-
-export type AttentionItemDto = {
-	id: string,
-	project_id: string,
-	card_id: string | null,
-	kind: string,
-	title: string,
-	created_at_unix_ms: number,
-	acknowledged_at_unix_ms: number | null,
-};
-
-export type PushSubscriptionDto = {
-	id: string,
-	device_id: string | null,
-	endpoint: string,
-	p256dh: string,
-	auth_secret: string,
-	created_at_unix_ms: number,
-};
-
-export type RegisterPushSubscriptionBody = {
-	endpoint: string,
-	p256dh: string,
-	auth_secret: string,
-	device_id: string | null,
 };
 
 /* Tauri Specta runtime */

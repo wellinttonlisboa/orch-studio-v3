@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { isTauriRuntime } from "@/app/composition";
 import { useAppUpdate } from "@/application/useCases/useAppUpdate";
 import { DESKTOP_APP_VERSION } from "@/domain/app/desktopAppVersion";
 import { Button } from "@/presentation/components/ui/button";
@@ -40,6 +41,10 @@ export function SettingsUpdatesSection() {
   const { status, check, install, restart, isSupported } = useAppUpdate();
 
   const statusKey = statusMessageKey(status.phase);
+  const unavailableStatusKey =
+    isTauriRuntime() && !isSupported
+      ? "settings.updates.status.notConfigured"
+      : "settings.updates.status.unavailable";
   const showCheck = isSupported && status.phase !== "checking" && status.phase !== "downloading";
   const showInstall = isSupported && status.phase === "available";
   const showRestart = isSupported && status.phase === "ready-to-restart";
@@ -58,7 +63,9 @@ export function SettingsUpdatesSection() {
           <dd className="text-text-primary">
             {status.phase === "available"
               ? t("settings.updates.status.available", { version: status.update.version })
-              : t(`settings.updates.status.${statusKey}`)}
+              : status.phase === "unavailable"
+                ? t(unavailableStatusKey)
+                : t(`settings.updates.status.${statusKey}`)}
           </dd>
         </div>
       </dl>
