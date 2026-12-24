@@ -249,7 +249,7 @@ fn skill_for_phase(phase: CardPhase) -> NextCardActivity {
 
 #[cfg(test)]
 mod rollout_plan_tests {
-    use super::{plan_rollout_activity, CardPhase, HumanGate, NextCardActivity};
+    use super::{CardPhase, HumanGate, NextCardActivity, plan_rollout_activity};
     use crate::{
         Card, CardId, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSize, CardType,
         CreateCardParams, DeploymentStatus, FlowTrack, RolloutDeployment, RolloutDeploymentPatch,
