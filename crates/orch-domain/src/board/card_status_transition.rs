@@ -2,49 +2,51 @@
 
 use super::card_status::CardStatus;
 
-const ALLOWED: [(CardStatus, CardStatus); 14] = [
-    (CardStatus::Backlog, CardStatus::InProgress),
-    (CardStatus::Backlog, CardStatus::Blocked),
-    (CardStatus::InProgress, CardStatus::Backlog),
-    (CardStatus::InProgress, CardStatus::Staging),
-    (CardStatus::InProgress, CardStatus::Blocked),
-    (CardStatus::InProgress, CardStatus::Done),
-    (CardStatus::Staging, CardStatus::InProgress),
-    (CardStatus::Staging, CardStatus::Blocked),
+const ALLOWED: [(CardStatus, CardStatus); 16] = [
+    (CardStatus::Waiting, CardStatus::WithAgent),
+    (CardStatus::Waiting, CardStatus::WithYou),
+    (CardStatus::WithAgent, CardStatus::Waiting),
+    (CardStatus::WithAgent, CardStatus::WithYou),
+    (CardStatus::WithAgent, CardStatus::Staging),
+    (CardStatus::WithAgent, CardStatus::Done),
+    (CardStatus::WithYou, CardStatus::Waiting),
+    (CardStatus::WithYou, CardStatus::WithAgent),
+    (CardStatus::WithYou, CardStatus::Staging),
+    (CardStatus::Staging, CardStatus::WithAgent),
+    (CardStatus::Staging, CardStatus::WithYou),
     (CardStatus::Staging, CardStatus::Done),
-    (CardStatus::Blocked, CardStatus::Backlog),
-    (CardStatus::Blocked, CardStatus::InProgress),
-    (CardStatus::Blocked, CardStatus::Staging),
-    (CardStatus::Done, CardStatus::InProgress),
     (CardStatus::Done, CardStatus::Staging),
+    (CardStatus::Done, CardStatus::WithAgent),
+    (CardStatus::Waiting, CardStatus::Staging),
+    (CardStatus::WithYou, CardStatus::Done),
 ];
 
-/// Returns whether a card may move from `from` to `to` in one step.
+/// Returns whether `to` is reachable from `from` in one move.
 #[must_use]
 pub fn allows_card_status_transition(from: CardStatus, to: CardStatus) -> bool {
     if from == to {
-        return false;
+        return true;
     }
-    ALLOWED.contains(&(from, to))
+    ALLOWED.iter().any(|(a, b)| *a == from && *b == to)
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use CardStatus::{Backlog, Done, InProgress, Staging};
+    use super::CardStatus::{Done, Staging, Waiting, WithAgent, WithYou};
+    use super::allows_card_status_transition;
 
     #[test]
-    fn allows_expected_forward_path() {
-        assert!(allows_card_status_transition(Backlog, InProgress));
-        assert!(allows_card_status_transition(InProgress, Staging));
-        assert!(allows_card_status_transition(Staging, Done));
+    fn waiting_to_agent_and_staging() {
+        assert!(allows_card_status_transition(Waiting, WithAgent));
+        assert!(allows_card_status_transition(Waiting, Staging));
+        assert!(!allows_card_status_transition(Waiting, Done));
     }
 
     #[test]
-    fn rejects_skipped_columns_and_identity() {
-        assert!(!allows_card_status_transition(Backlog, Done));
-        assert!(!allows_card_status_transition(Backlog, Staging));
-        assert!(!allows_card_status_transition(Done, Done));
-        assert!(!allows_card_status_transition(Done, Backlog));
+    fn agent_can_finish_or_hand_off() {
+        assert!(allows_card_status_transition(WithAgent, WithYou));
+        assert!(allows_card_status_transition(WithAgent, Done));
+        assert!(allows_card_status_transition(Done, WithAgent));
+        assert!(allows_card_status_transition(WithYou, WithAgent));
     }
 }

@@ -1,6 +1,7 @@
 //! Shared Tauri Specta IPC registry for the desktop shell and bindings export.
 
 use orch_contracts::agent::AgentsChangedEvent;
+use orch_contracts::board::AgentRunStreamEventDto;
 use orch_contracts::terminal::TerminalOutputEventDto;
 use tauri_specta::{Builder, collect_commands, collect_events};
 
@@ -79,6 +80,15 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::board::update_card,
             commands::board::move_card,
             commands::board::delete_card,
+            commands::card_orchestration::reconcile_card,
+            commands::card_orchestration::read_card_artifact,
+            commands::card_orchestration::save_card_artifact,
+            commands::card_orchestration::approve_card_gate,
+            commands::card_orchestration::start_card_phase_run,
+            commands::card_orchestration::get_card_live_run,
+            commands::card_orchestration::stop_card_live_run,
+            commands::card_orchestration::subscribe_card_run_events,
+            commands::card_orchestration::unsubscribe_card_run_events,
             commands::sprints::list_project_sprints,
             commands::sprints::create_project_sprint,
             commands::sprints::get_project_sprint,
@@ -120,5 +130,5 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::terminal::resize_terminal,
             commands::terminal::stop_terminal_session,
         ])
-        .events(collect_events![TerminalOutputEventDto, AgentsChangedEvent])
+        .events(collect_events![TerminalOutputEventDto, AgentsChangedEvent, AgentRunStreamEventDto])
 }

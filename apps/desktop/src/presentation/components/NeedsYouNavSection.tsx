@@ -19,7 +19,7 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
     return null;
   }
 
-  const blockedCards = board.data?.cards.filter((card) => card.status === "blocked").length ?? 0;
+  const blockedCards = board.data?.cards.filter((card) => card.status === "with_you").length ?? 0;
   const doctorIssues =
     doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
       .length ?? 0;

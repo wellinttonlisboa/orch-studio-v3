@@ -2,6 +2,7 @@ import { createContext, createElement, type ReactNode, useContext, useMemo } fro
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
+import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
 import type { FlowGateway } from "@/application/ports/flowGateway";
@@ -21,6 +22,7 @@ import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
+import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
 import { createHttpDevicesGateway } from "@/infrastructure/transport/http/devicesGateway";
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
@@ -40,6 +42,7 @@ import { createHttpTerminalGateway } from "@/infrastructure/transport/http/termi
 import { createTauriAgentGateway } from "@/infrastructure/transport/tauri/agentGateway";
 import { createTauriAppUpdateGateway } from "@/infrastructure/transport/tauri/appUpdateGateway";
 import { createTauriBoardGateway } from "@/infrastructure/transport/tauri/boardGateway";
+import { createTauriCardOrchestrationGateway } from "@/infrastructure/transport/tauri/cardOrchestrationGateway";
 import { createTauriDevicesGateway } from "@/infrastructure/transport/tauri/devicesGateway";
 import { createTauriDoctorGateway } from "@/infrastructure/transport/tauri/doctorGateway";
 import { createTauriFlowGateway } from "@/infrastructure/transport/tauri/flowGateway";
@@ -64,6 +67,7 @@ export type Gateways = {
   agent: AgentGateway;
   project: ProjectGateway;
   board: BoardGateway;
+  cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
   terminal: TerminalGateway;
   sprint: SprintGateway;
@@ -109,6 +113,7 @@ export function createGateways(
       agent: createTauriAgentGateway(kind),
       project: createTauriProjectGateway(kind),
       board: createTauriBoardGateway(kind),
+      cardOrchestration: createTauriCardOrchestrationGateway(kind),
       git: createTauriGitGateway(kind),
       terminal: createTauriTerminalGateway(kind),
       sprint: createTauriSprintGateway(kind),
@@ -131,6 +136,7 @@ export function createGateways(
     agent: createHttpAgentGateway(kind),
     project: createHttpProjectGateway(kind),
     board: createHttpBoardGateway(kind),
+    cardOrchestration: createHttpCardOrchestrationGateway(kind),
     git: createHttpGitGateway(kind),
     terminal: createHttpTerminalGateway(kind),
     sprint: createHttpSprintGateway(kind),

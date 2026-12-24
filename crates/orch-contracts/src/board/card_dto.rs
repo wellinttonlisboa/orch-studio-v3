@@ -28,6 +28,8 @@ pub struct CardDto {
     pub sprint_id: Option<String>,
     /// Relative spec directory (`.orch-v3/specs/<id>`).
     pub spec_dir: String,
+    /// Approved human gate tokens in pipeline order.
+    pub approved_gates: Vec<String>,
 }
 
 impl CardDto {
@@ -47,6 +49,7 @@ impl CardDto {
                 .collect(),
             sprint_id: card.sprint_id().map(str::to_owned),
             spec_dir: card.spec_dir().to_owned(),
+            approved_gates: card.approved_gates().tokens().into_iter().map(str::to_owned).collect(),
         }
     }
 }

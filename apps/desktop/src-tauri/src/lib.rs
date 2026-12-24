@@ -10,7 +10,7 @@ pub(crate) mod updater_plugin;
 
 use std::sync::Arc;
 
-use commands::AppRuntime;
+use commands::{AgentRunSubscriptions, AppRuntime};
 use ipc_builder::ipc_builder;
 use runtime::init_runtime;
 #[cfg(debug_assertions)]
@@ -54,6 +54,7 @@ pub fn run() {
                     Arc::clone(&runtime),
                 );
                 handle.manage(AppRuntime(runtime));
+                handle.manage(AgentRunSubscriptions::new());
                 Ok::<(), orch_application::shared::ports::PortError>(())
             })
             .map_err(|err: orch_application::shared::ports::PortError| {

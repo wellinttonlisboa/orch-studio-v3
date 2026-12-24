@@ -38,6 +38,11 @@ for _ in $(seq 1 120); do
   sleep 0.25
 done
 
+curl -sf -X PUT "http://127.0.0.1:9470/api/settings" \
+  -H "Content-Type: application/json" \
+  -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null,"global_agent_kind":null,"stage_agent_kinds":{}}' \
+  >/dev/null || true
+
 if [[ ! -f "$DATA_DIR/.seeded" ]]; then
   curl -sf -X POST "http://127.0.0.1:9470/api/projects" \
     -H "Content-Type: application/json" \

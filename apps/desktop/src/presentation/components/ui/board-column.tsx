@@ -7,11 +7,11 @@ import { cn } from "@/presentation/lib/cn";
 const boardColumnVariants = cva("min-h-48 gap-2", {
   variants: {
     status: {
-      backlog: "border-t-[3px] border-t-border",
-      in_progress: "border-t-[3px] border-t-primary/70",
+      with_agent: "border-t-[3px] border-t-primary/70",
+      with_you: "border-t-[3px] border-t-destructive/80",
+      waiting: "border-t-[3px] border-t-border",
       staging: "border-t-[3px] border-t-board-staging-accent",
-      blocked: "border-t-[3px] border-t-destructive",
-      done: "border-t-[3px] border-t-emerald-500/70",
+      done: "border-t-[3px] border-t-project-ready-accent/80",
     },
   },
 });
@@ -26,6 +26,7 @@ function BoardColumn({ className, status, ...props }: BoardColumnProps) {
   return (
     <Card
       data-slot="board-column"
+      data-testid={`board-column-${status}`}
       className={cn(
         "flex flex-col gap-4 border-border/50 bg-card px-4 py-4 shadow-sm",
         boardColumnVariants({ status }),

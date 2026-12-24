@@ -6,6 +6,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Added
 
+- **Action-oriented Kanban v2, planner, and card journey (PR 4):** Five-column board (`with_agent` WIP limit, `with_you`, `waiting`, `staging`, `done`) with type filters and `KanbanCard` accents; pure `CardReconciliationPlanner` and live `AgentRun` domain model; artifact store, direct CLI agent runner (no shell `-c`), registry-synced runs, validated run snapshot/stream use cases, Tauri live-run event IPC; Card Journey artifact editors, Gate 1–3 approvals, and Live Execution panel; Rust/Vitest/Playwright coverage including Kanban v2 E2E.
 - **Collapsible customizable sidebar (PR 3):** Delivery / Engineering / Workspace groups, expanded ↔ compact rail, hide/show secondary items with **More (N)**, active-project chip with one-click switch to `/projects`, and persisted `uiStore` layout state.
 - **Inline Project | Global scope** on Skills, Quality, and Terminal: global skills under `~/.orch-v3/skills`, workspace-wide quality aggregates, and optional working-directory terminal sessions without an active project.
 - Vitest coverage for sidebar rail/hidden items and scope switcher; Playwright journeys for sidebar customization and global scope.

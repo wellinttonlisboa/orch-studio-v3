@@ -36,7 +36,7 @@ async fn run_project_flow(rt: &OrchRuntime, project_id: String, json: bool) {
     let gate_handler = rt.evaluate_card_gates_handler();
     let mut blocked = Vec::new();
     for card in board.cards() {
-        if !matches!(card.status(), CardStatus::InProgress | CardStatus::Blocked) {
+        if !matches!(card.status(), CardStatus::WithAgent | CardStatus::WithYou) {
             continue;
         }
         match gate_handler
