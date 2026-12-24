@@ -9,6 +9,7 @@ const boardColumnVariants = cva("min-h-48 gap-2", {
     status: {
       backlog: "border-t-[3px] border-t-border",
       in_progress: "border-t-[3px] border-t-primary/70",
+      staging: "border-t-[3px] border-t-board-staging-accent",
       blocked: "border-t-[3px] border-t-destructive",
       done: "border-t-[3px] border-t-emerald-500/70",
     },

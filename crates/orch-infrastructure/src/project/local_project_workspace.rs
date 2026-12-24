@@ -16,4 +16,11 @@ impl ProjectWorkspace for LocalProjectWorkspace {
             .map_err(|e| PortError::Io(format!("metadata {}: {e}", path.as_str())))?;
         Ok(meta.is_dir())
     }
+
+    async fn try_canonicalize(&self, path: &ProjectPath) -> Option<String> {
+        tokio::fs::canonicalize(path.as_str())
+            .await
+            .ok()
+            .map(|resolved| resolved.to_string_lossy().into_owned())
+    }
 }

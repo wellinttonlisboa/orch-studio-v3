@@ -14,6 +14,8 @@ export function useRemoveProject() {
       if (activeProjectId === removedId) {
         setActiveProjectId(null);
       }
+      await queryClient.cancelQueries({ queryKey: ["board", removedId] });
+      queryClient.removeQueries({ queryKey: ["board", removedId] });
       await queryClient.invalidateQueries({ queryKey: ["projects", project.kind] });
     },
   });

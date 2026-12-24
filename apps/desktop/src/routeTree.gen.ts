@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './presentation/routes/__root'
 import { Route as IndexRouteImport } from './presentation/routes/index'
 import { Route as AgentsRouteImport } from './presentation/routes/agents'
 import { Route as BoardRouteImport } from './presentation/routes/board'
+import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
@@ -36,6 +37,11 @@ const AgentsRoute = AgentsRouteImport.update({
 const BoardRoute = BoardRouteImport.update({
   id: '/board',
   path: '/board',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ChangesRoute = ChangesRouteImport.update({
+  id: '/changes',
+  path: '/changes',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DoctorRoute = DoctorRouteImport.update({
@@ -93,6 +99,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
+  '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
@@ -108,6 +115,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
+  '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
@@ -124,6 +132,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
   '/board': typeof BoardRoute
+  '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
   '/knowledge': typeof KnowledgeRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/board'
+    | '/changes'
     | '/doctor'
     | '/git'
     | '/knowledge'
@@ -156,6 +166,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/board'
+    | '/changes'
     | '/doctor'
     | '/git'
     | '/knowledge'
@@ -171,6 +182,7 @@ export interface FileRouteTypes {
     | '/'
     | '/agents'
     | '/board'
+    | '/changes'
     | '/doctor'
     | '/git'
     | '/knowledge'
@@ -187,6 +199,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
   BoardRoute: typeof BoardRoute
+  ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
   KnowledgeRoute: typeof KnowledgeRoute
@@ -220,6 +233,13 @@ declare module '@tanstack/react-router' {
       path: '/board'
       fullPath: '/board'
       preLoaderRoute: typeof BoardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/changes': {
+      id: '/changes'
+      path: '/changes'
+      fullPath: '/changes'
+      preLoaderRoute: typeof ChangesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/doctor': {
@@ -299,6 +319,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
   BoardRoute: BoardRoute,
+  ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
   KnowledgeRoute: KnowledgeRoute,

@@ -9,6 +9,7 @@ const statusPillVariants = cva("rounded-full font-semibold uppercase tracking-wi
     status: {
       backlog: "border-border text-muted-foreground",
       in_progress: "border-primary/40 bg-primary/10 text-foreground",
+      staging: "border-board-staging-accent/45 bg-board-staging-accent/12 text-foreground",
       blocked: "border-destructive/40 bg-destructive/10 text-destructive",
       done: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
     },

@@ -5,6 +5,7 @@ mod aggregate;
 mod card;
 mod card_id;
 mod card_status;
+mod card_status_transition;
 mod error;
 
 pub use aggregate::Board;

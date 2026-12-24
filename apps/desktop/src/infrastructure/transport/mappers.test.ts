@@ -26,6 +26,7 @@ describe("mapRuleSyncReport", () => {
 describe("parseCardStatus", () => {
   it("accepts stable wire tokens", () => {
     expect(parseCardStatus("in_progress")).toBe("in_progress");
+    expect(parseCardStatus("staging")).toBe("staging");
     expect(parseCardStatus("done")).toBe("done");
   });
 

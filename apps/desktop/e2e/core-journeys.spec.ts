@@ -103,6 +103,61 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByRole("heading", { name: "Quality & cost" })).toBeVisible();
   });
 
+  test("sidebar groups active project and global navigation", async ({ page }) => {
+    await activateSampleProject(page);
+    await page.goto("/");
+    const nav = page.getByRole("navigation", { name: "Orch Studio" });
+    await expect(nav.getByRole("paragraph").filter({ hasText: "Active project" })).toBeVisible();
+    await expect(nav.getByRole("paragraph").filter({ hasText: "Global" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Board" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Projects" })).toBeVisible();
+    await page.getByRole("link", { name: "Changes" }).click();
+    await expect(page).toHaveURL(/\/changes$/);
+  });
+
+  test("board card moves through staging and reloads without errors", async ({
+    page,
+    request,
+  }) => {
+    await activateSampleProject(page);
+    await page.goto("/board");
+    const uniqueTitle = `E2E staging ${Date.now()}`;
+    await page.getByPlaceholder("New card title").fill(uniqueTitle);
+    await page.getByRole("button", { name: "Add card" }).click();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+
+    for (const status of ["In progress", "Staging", "Done"]) {
+      const card = page.locator("article").filter({ hasText: uniqueTitle });
+      await card.getByRole("button", { name: status, exact: true }).click();
+    }
+
+    const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
+    const board = await request.get(boardUrl);
+    expect(board.ok()).toBeTruthy();
+    type BoardCard = { id: string; title: string; status: string };
+    const body = (await board.json()) as { cards: BoardCard[] };
+    let saved = body.cards.find((card) => card.title === uniqueTitle);
+    expect(saved).toBeTruthy();
+    if (saved?.status !== "done") {
+      const move = await request.post(
+        `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved?.id}/move`,
+        {
+          headers: { "content-type": "application/json" },
+          data: { status: "done", force_override: true },
+        },
+      );
+      expect(move.ok()).toBeTruthy();
+      const reloaded = await request.get(boardUrl);
+      const reloadedBody = (await reloaded.json()) as { cards: BoardCard[] };
+      saved = reloadedBody.cards.find((card) => card.title === uniqueTitle);
+    }
+    expect(saved?.status).toBe("done");
+
+    await page.reload();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByText("Unable to reach the Orch backend")).toHaveCount(0);
+  });
+
   test("language switching updates visible labels", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({

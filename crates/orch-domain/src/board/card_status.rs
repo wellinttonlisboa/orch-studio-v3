@@ -7,6 +7,8 @@ pub enum CardStatus {
     Backlog,
     /// Actively running.
     InProgress,
+    /// Validated in homologation / staging before release.
+    Staging,
     /// Waiting on external input.
     Blocked,
     /// Completed.
@@ -20,6 +22,7 @@ impl CardStatus {
         match self {
             Self::Backlog => "backlog",
             Self::InProgress => "in_progress",
+            Self::Staging => "staging",
             Self::Blocked => "blocked",
             Self::Done => "done",
         }
@@ -30,6 +33,7 @@ impl CardStatus {
         match raw {
             "backlog" => Some(Self::Backlog),
             "in_progress" => Some(Self::InProgress),
+            "staging" => Some(Self::Staging),
             "blocked" => Some(Self::Blocked),
             "done" => Some(Self::Done),
             _ => None,

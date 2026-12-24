@@ -2,6 +2,7 @@
 
 use super::card_id::CardId;
 use super::card_status::CardStatus;
+use super::card_status_transition::allows_card_status_transition;
 use super::error::BoardError;
 
 /// Work item on a project board.
@@ -78,15 +79,7 @@ impl Card {
 
     /// Applies an allowed transition.
     pub fn transition_to(&mut self, next: CardStatus) -> Result<(), BoardError> {
-        if self.status == CardStatus::Done {
-            return Err(BoardError::InvalidCardStatusTransition {
-                from: self.status.as_str(),
-                to: next.as_str(),
-            });
-        }
-        if self.status == CardStatus::Backlog
-            && matches!(next, CardStatus::Blocked | CardStatus::Done)
-        {
+        if !allows_card_status_transition(self.status, next) {
             return Err(BoardError::InvalidCardStatusTransition {
                 from: self.status.as_str(),
                 to: next.as_str(),
@@ -94,5 +87,34 @@ impl Card {
         }
         self.status = next;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::board::CardStatus::{Backlog, Blocked, Done, InProgress, Staging};
+
+    #[test]
+    fn rehydrate_preserves_terminal_status_without_transition_rules() {
+        let card =
+            Card::restore(CardId::new("c1").expect("id"), "Ship", "detail", Done).expect("restore");
+        assert_eq!(card.status(), Done);
+    }
+
+    #[test]
+    fn live_moves_follow_workflow_edges() {
+        let mut card = Card::new(CardId::new("c2").expect("id"), "Flow").expect("new");
+        card.transition_to(InProgress).expect("in progress");
+        card.transition_to(Staging).expect("staging");
+        card.transition_to(Done).expect("done");
+        assert_eq!(card.status(), Done);
+        card.transition_to(Staging).expect("reopen to staging");
+        assert!(card.transition_to(Backlog).is_err());
+        let mut fresh = Card::new(CardId::new("c3").expect("id"), "Blocked path").expect("new");
+        assert!(fresh.transition_to(Blocked).is_ok());
+        assert_eq!(fresh.status(), Blocked);
+        fresh.transition_to(Backlog).expect("back to backlog");
+        assert_eq!(fresh.status(), Backlog);
     }
 }

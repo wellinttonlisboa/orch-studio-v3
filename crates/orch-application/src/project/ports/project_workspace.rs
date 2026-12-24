@@ -10,4 +10,7 @@ use crate::shared::ports::PortError;
 pub trait ProjectWorkspace: Send + Sync {
     /// Whether `path` exists and is a directory.
     async fn is_directory(&self, path: &ProjectPath) -> Result<bool, PortError>;
+
+    /// Canonical absolute path when the directory exists and is readable.
+    async fn try_canonicalize(&self, path: &ProjectPath) -> Option<String>;
 }

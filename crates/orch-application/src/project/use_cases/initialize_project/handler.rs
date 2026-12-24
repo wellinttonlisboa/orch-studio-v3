@@ -38,14 +38,6 @@ impl<'a> InitializeProjectHandler<'a> {
 
         let slug = slug_from_path(path.as_str());
         let id = ProjectId::new(slug.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
-        }
-
-        let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
 
         let init_display = query
             .display_name
@@ -54,8 +46,31 @@ impl<'a> InitializeProjectHandler<'a> {
             .transpose()
             .map_err(|e| PortError::Validation(e.to_string()))?;
 
+        if let Some(existing) =
+            find_by_workspace_path(self.repository, self.workspace, &path).await?
+        {
+            let init_request = InitProjectRequest::new(
+                path.clone(),
+                init_display,
+                query.init_git,
+                existing.id().as_str().to_owned(),
+            );
+            let bootstrap = self.initializer.initialize(&init_request).await?;
+            let result = bootstrap.into_result(existing);
+            return Ok(InitializeProjectOutput { result });
+        }
+
+        if self.repository.find_by_id(&id).await?.is_some() {
+            return Err(PortError::Validation(format!(
+                "project id already exists: {}",
+                id.as_str()
+            )));
+        }
+
         let init_request =
-            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug);
+            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug.clone());
+
+        let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
         let bootstrap = self.initializer.initialize(&init_request).await?;
 
         let project = Project::new(id, display_name, path)
@@ -74,6 +89,31 @@ fn resolve_display_name(path: &str, override_name: Option<&str>) -> Result<Displ
 
 fn folder_label(path: &str) -> String {
     std::path::Path::new(path).file_name().and_then(|s| s.to_str()).unwrap_or("Project").to_owned()
+}
+
+async fn find_by_workspace_path(
+    repository: &dyn ProjectRepository,
+    workspace: &dyn ProjectWorkspace,
+    target: &ProjectPath,
+) -> Result<Option<Project>, PortError> {
+    let target_raw = target.as_str();
+    let target_canonical = workspace.try_canonicalize(target).await;
+
+    for project in repository.list().await? {
+        if project.path().as_str() == target_raw {
+            return Ok(Some(project));
+        }
+        let Some(stored_canonical) = workspace.try_canonicalize(project.path()).await else {
+            continue;
+        };
+        let Some(ref target_canonical) = target_canonical else {
+            continue;
+        };
+        if stored_canonical == *target_canonical {
+            return Ok(Some(project));
+        }
+    }
+    Ok(None)
 }
 
 fn slug_from_path(path: &str) -> String {
@@ -106,6 +146,10 @@ mod tests {
     impl ProjectWorkspace for DirWorkspace {
         async fn is_directory(&self, _path: &ProjectPath) -> Result<bool, PortError> {
             Ok(true)
+        }
+
+        async fn try_canonicalize(&self, _path: &ProjectPath) -> Option<String> {
+            None
         }
     }
 
@@ -147,6 +191,115 @@ mod tests {
                 git_initialized: false,
             })
         }
+    }
+
+    struct MemoryRepo {
+        projects: std::sync::Mutex<Vec<Project>>,
+    }
+
+    #[async_trait]
+    impl ProjectRepository for MemoryRepo {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            Ok(self.projects.lock().expect("lock").clone())
+        }
+
+        async fn find_by_id(&self, id: &ProjectId) -> Result<Option<Project>, PortError> {
+            Ok(self
+                .projects
+                .lock()
+                .expect("lock")
+                .iter()
+                .find(|p| p.id().as_str() == id.as_str())
+                .cloned())
+        }
+
+        async fn save(&self, project: &Project) -> Result<(), PortError> {
+            let mut list = self.projects.lock().expect("lock");
+            if let Some(idx) = list.iter().position(|p| p.id().as_str() == project.id().as_str()) {
+                list[idx] = project.clone();
+            } else {
+                list.push(project.clone());
+            }
+            drop(list);
+            Ok(())
+        }
+
+        async fn remove(&self, _id: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    fn temp_workspace_dir(label: &str) -> String {
+        let dir = std::env::temp_dir().join(format!("orch-init-{label}-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).expect("temp workspace");
+        dir.to_string_lossy().into_owned()
+    }
+
+    #[tokio::test]
+    async fn reinitializes_when_workspace_path_is_already_registered() {
+        let path = temp_workspace_dir("slug");
+        let id = ProjectId::new(slug_from_path(&path)).expect("id");
+        let project = Project::new(
+            id.clone(),
+            DisplayName::new("Existing").expect("name"),
+            ProjectPath::new(&path).expect("path"),
+        )
+        .expect("project");
+        let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let out = handler
+            .handle(InitializeProjectQuery {
+                path: path.clone(),
+                display_name: None,
+                init_git: false,
+            })
+            .await
+            .expect("idempotent init");
+        assert_eq!(out.result.project().id().as_str(), id.as_str());
+        assert!(initializer.called.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn reinitializes_when_workspace_registered_with_custom_id() {
+        let path = temp_workspace_dir("custom");
+        let id = ProjectId::new("custom-studio").expect("id");
+        let project = Project::new(
+            id.clone(),
+            DisplayName::new("Custom").expect("name"),
+            ProjectPath::new(&path).expect("path"),
+        )
+        .expect("project");
+        let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let out = handler
+            .handle(InitializeProjectQuery { path, display_name: None, init_git: false })
+            .await
+            .expect("idempotent init by path");
+        assert_eq!(out.result.project().id().as_str(), "custom-studio");
+        assert!(initializer.called.load(Ordering::SeqCst));
+    }
+
+    #[tokio::test]
+    async fn initializes_new_project_when_registry_has_missing_workspace_path() {
+        let stale = Project::new(
+            ProjectId::new("orphan").expect("id"),
+            DisplayName::new("Orphan").expect("name"),
+            ProjectPath::new("/tmp/orch-init-orphan-missing-directory").expect("path"),
+        )
+        .expect("project");
+        let new_path = temp_workspace_dir("fresh");
+        let expected_id = slug_from_path(&new_path);
+        let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![stale]) };
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let out = handler
+            .handle(InitializeProjectQuery { path: new_path, display_name: None, init_git: false })
+            .await
+            .expect("init despite stale registry row");
+        assert_eq!(out.result.project().id().as_str(), expected_id.as_str());
+        assert!(initializer.called.load(Ordering::SeqCst));
     }
 
     #[tokio::test]

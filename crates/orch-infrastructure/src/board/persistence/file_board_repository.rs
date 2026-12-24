@@ -59,11 +59,8 @@ impl BoardRepository for FileBoardRepository {
         for row in file.cards {
             let status = CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Backlog);
             let id = CardId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-            let mut card = Card::restore(id, row.title, row.description, CardStatus::Backlog)
+            let card = Card::restore(id, row.title, row.description, status)
                 .map_err(|e| PortError::Repository(e.to_string()))?;
-            if status != CardStatus::Backlog {
-                card.transition_to(status).map_err(|e| PortError::Repository(e.to_string()))?;
-            }
             if let Err(err) = board.add_card(card) {
                 warn!(error = %err, "skip invalid stored card");
             }
@@ -108,6 +105,46 @@ mod tests {
 
     use super::*;
     use crate::project::persistence::FileProjectRepository;
+
+    #[tokio::test]
+    async fn reloads_cards_in_every_status_without_transition_errors() {
+        let dir = tempfile::tempdir().expect("temp");
+        let config = dir.path().join("cfg");
+        let ws = dir.path().join("ws");
+        tokio::fs::create_dir_all(&ws).await.expect("ws");
+        let orch = ws.join(".orch-v3");
+        tokio::fs::create_dir_all(&orch).await.expect("orch");
+        let board_json = serde_json::json!({
+            "project_id": "demo",
+            "cards": [
+                {"id": "c-backlog", "title": "B", "description": "", "status": "backlog"},
+                {"id": "c-progress", "title": "P", "description": "", "status": "in_progress"},
+                {"id": "c-staging", "title": "S", "description": "", "status": "staging"},
+                {"id": "c-blocked", "title": "X", "description": "", "status": "blocked"},
+                {"id": "c-done", "title": "D", "description": "", "status": "done"},
+            ]
+        });
+        tokio::fs::write(
+            orch.join("board.json"),
+            serde_json::to_vec_pretty(&board_json).expect("json"),
+        )
+        .await
+        .expect("write board");
+
+        let projects = FileProjectRepository::with_config_dir(config);
+        let project = Project::new(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(ws.to_string_lossy()).expect("path"),
+        )
+        .expect("project");
+        projects.save(&project).await.expect("save project");
+        let boards = FileBoardRepository::new(Arc::new(projects));
+
+        let board = boards.load(project.id()).await.expect("load");
+        assert_eq!(board.cards().len(), 5);
+        assert!(board.cards().iter().any(|c| c.status() == CardStatus::Done));
+    }
 
     #[tokio::test]
     async fn board_roundtrip() {

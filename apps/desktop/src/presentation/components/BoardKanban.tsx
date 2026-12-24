@@ -21,6 +21,7 @@ import { CardFlowPanel } from "@/presentation/features/board/CardFlowPanel";
 const statusI18nKey: Record<CardStatus, string> = {
   backlog: "board.status.backlog",
   in_progress: "board.status.inProgress",
+  staging: "board.status.staging",
   blocked: "board.status.blocked",
   done: "board.status.done",
 };
@@ -138,7 +139,7 @@ export function BoardKanban() {
 
       <Tabs value={viewMode}>
         <TabsContent value="kanban" className="mt-0">
-          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-5">
             {CARD_STATUS_ORDER.map((status) => (
               <BoardColumn key={status} status={status}>
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
