@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { FolderKanban } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Button } from "@/presentation/components/ui/button";
@@ -43,12 +44,14 @@ export function SideNavActiveProjectChip({ collapsed }: { collapsed: boolean }) 
       <div className="border-b border-border-hairline p-2">
         <Tooltip>
           <TooltipTrigger asChild>
-            <Button variant="outline" size="icon-sm" animatedIcon="folder" asChild>
+            <Button variant="outline" size="icon-sm" asChild>
               <Link
                 to="/projects"
                 aria-label={t("shell.sidebar.switchProject")}
                 data-testid="sidebar-switch-project"
-              />
+              >
+                <FolderKanban className="size-4" aria-hidden />
+              </Link>
             </Button>
           </TooltipTrigger>
           <TooltipContent side="right">

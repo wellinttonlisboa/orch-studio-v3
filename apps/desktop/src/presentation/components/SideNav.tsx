@@ -9,7 +9,11 @@ import {
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SIDEBAR_NAV_GROUPS, SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
+import {
+  defaultSidebarGroupCollapsed,
+  SIDEBAR_NAV_GROUPS,
+  SIDEBAR_NAV_ITEMS,
+} from "@/domain/navigation/sidebarNavConfig";
 import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
 import { SidebarCustomizeDialog } from "@/presentation/components/SidebarCustomizeDialog";
@@ -130,7 +134,10 @@ export function SideNav() {
   const sidebarMode = useUiStore((s) => s.sidebarMode);
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const hiddenIds = useUiStore((s) => s.hiddenSidebarNavItemIds);
-  const sidebarGroupsCollapsed = useUiStore((s) => s.sidebarGroupsCollapsed);
+  const sidebarGroupsCollapsed = useUiStore((s) => ({
+    ...defaultSidebarGroupCollapsed(),
+    ...s.sidebarGroupsCollapsed,
+  }));
   const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
   const collapsed = sidebarMode === "rail";
   const [customizeOpen, setCustomizeOpen] = useState(false);
