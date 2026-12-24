@@ -7,14 +7,25 @@ import { useDeleteCard } from "@/application/useCases/board/useDeleteCard";
 import { useMoveCard } from "@/application/useCases/board/useMoveCard";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { BoardCard as BoardCardModel } from "@/domain/board/card";
+import type { CardPhase } from "@/domain/board/cardPhase";
+import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
 import { CARD_STATUS_ORDER, type CardStatus } from "@/domain/board/cardStatus";
+import { CARD_TYPE_ORDER, type CardType } from "@/domain/board/cardType";
 import { BoardCard } from "@/presentation/components/ui/board-card";
 import { BoardColumn } from "@/presentation/components/ui/board-column";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Input } from "@/presentation/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/presentation/components/ui/select";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
+import { StepBar } from "@/presentation/components/ui/step-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { CardFlowPanel } from "@/presentation/features/board/CardFlowPanel";
 
@@ -35,7 +46,11 @@ export function BoardKanban() {
   const deleteCard = useDeleteCard(activeProjectId);
   const [viewMode, setViewMode] = useState<"kanban" | "list">("kanban");
   const [newTitle, setNewTitle] = useState("");
+  const [newCardType, setNewCardType] = useState<CardType>("feature");
+  const [newCardSize, setNewCardSize] = useState<CardSize>("medium");
   const [expandedCardId, setExpandedCardId] = useState<string | null>(null);
+
+  const phaseLabel = (phase: CardPhase) => t(`board.card.phase.${phase}`);
 
   const cardsByStatus = useMemo(() => {
     const grouped = Object.fromEntries(
@@ -62,7 +77,11 @@ export function BoardKanban() {
     if (!title) {
       return;
     }
-    await createCard.mutateAsync(title);
+    await createCard.mutateAsync({
+      title,
+      cardType: newCardType,
+      cardSize: newCardSize,
+    });
     setNewTitle("");
   };
 
@@ -75,6 +94,19 @@ export function BoardKanban() {
       >
         {card.title}
       </button>
+      <div className="mt-2 flex flex-wrap items-center gap-1 text-xs text-text-secondary">
+        <span>{t(`board.card.type.${card.cardType}`)}</span>
+        <span aria-hidden>·</span>
+        <span>{t(`board.card.size.${card.cardSize}`)}</span>
+        <span aria-hidden>·</span>
+        <span>{phaseLabel(card.phase)}</span>
+      </div>
+      <StepBar
+        className="mt-2"
+        currentPhase={card.phase}
+        activePhases={card.activePhases}
+        phaseLabel={phaseLabel}
+      />
       <div className="mt-2 flex flex-wrap gap-1">
         {CARD_STATUS_ORDER.filter((status) => status !== card.status).map((status) => (
           <Button
@@ -117,7 +149,7 @@ export function BoardKanban() {
         </Tabs>
       </div>
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-end gap-2">
         <Input
           className="min-w-[12rem] flex-1"
           value={newTitle}
@@ -129,6 +161,36 @@ export function BoardKanban() {
             }
           }}
         />
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-text-secondary">{t("board.card.type.label")}</span>
+          <Select value={newCardType} onValueChange={(value) => setNewCardType(value as CardType)}>
+            <SelectTrigger size="sm" aria-label={t("board.card.type.label")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CARD_TYPE_ORDER.map((cardType) => (
+                <SelectItem key={cardType} value={cardType}>
+                  {t(`board.card.type.${cardType}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-text-secondary">{t("board.card.size.label")}</span>
+          <Select value={newCardSize} onValueChange={(value) => setNewCardSize(value as CardSize)}>
+            <SelectTrigger size="sm" aria-label={t("board.card.size.label")}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {CARD_SIZE_ORDER.map((cardSize) => (
+                <SelectItem key={cardSize} value={cardSize}>
+                  {t(`board.card.size.${cardSize}`)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
         <Button animatedIcon="plus" onClick={() => void onCreate()} disabled={createCard.isPending}>
           {t("board.card.add")}
         </Button>

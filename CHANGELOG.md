@@ -20,6 +20,15 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 - Splash boot copy respects the language cached in local storage before settings hydration.
 
+## [Unreleased]
+
+### Orchestration domain foundation (PR 1)
+
+- **Domain:** `CardType`, `CardSize`, ten-phase `CardPhase`, six `HumanGate` values, `FlowTrack` / `TrackDefinition` for all nine type×size combinations, and extended `Card` aggregate (`phase`, `spec_dir`, sprint link, phase advancement).
+- **Specs:** `CardSpecScaffolder` port with `FileCardSpecScaffolder` writing English `spec.md` under `.orch-v3/specs/<card_id>/`; board persistence stores orchestration fields with backward-compatible defaults.
+- **API & UI:** Board create/list responses include orchestration metadata; desktop board UI adds type/size selectors and a ten-step `StepBar` progress indicator with full i18n parity.
+- **Tests:** Domain flow-matrix coverage, infrastructure spec scaffolding, HTTP board integration tests, Vitest mapper/step-bar tests, and Playwright typed-card journey.
+
 ## [3.0.0] — Waves 1–9 (stable)
 
 Orch Studio **3.0.0** completes the v3 clean-slate program: hexagonal Rust backend, Tauri v2 + React 19 desktop, CLI and HTTP adapters, and vertical-slice frontends with full `en` / `pt-BR` / `es` i18n parity.

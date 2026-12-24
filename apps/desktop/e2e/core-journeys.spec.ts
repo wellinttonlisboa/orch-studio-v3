@@ -158,6 +158,31 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByText("Unable to reach the Orch backend")).toHaveCount(0);
   });
 
+  test("typed board card renders orchestration metadata", async ({ page, request }) => {
+    await activateSampleProject(page);
+    await page.goto("/board");
+    const uniqueTitle = `E2E typed ${Date.now()}`;
+    await page.getByPlaceholder("New card title").fill(uniqueTitle);
+    await page.getByRole("combobox", { name: "Type" }).click();
+    await page.getByRole("option", { name: "Hotfix" }).click();
+    await page.getByRole("combobox", { name: "Size" }).click();
+    await page.getByRole("option", { name: "Small" }).click();
+    await page.getByRole("button", { name: "Add card" }).click();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByText("Hotfix")).toBeVisible();
+    await expect(page.getByText("Small")).toBeVisible();
+    await expect(page.getByText("Specify")).toBeVisible();
+
+    const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
+    const board = await request.get(boardUrl);
+    const body = (await board.json()) as {
+      cards: { title: string; card_type: string; spec_dir: string; id: string }[];
+    };
+    const saved = body.cards.find((card) => card.title === uniqueTitle);
+    expect(saved?.card_type).toBe("hotfix");
+    expect(saved?.spec_dir).toContain(saved?.id ?? "");
+  });
+
   test("language switching updates visible labels", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({

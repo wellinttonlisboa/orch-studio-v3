@@ -136,3 +136,51 @@ async fn board_reload_succeeds_after_card_moves_to_done() {
         .any(|status| status == "done");
     assert!(has_done);
 }
+
+#[tokio::test]
+async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
+    let dir = TempDir::new().expect("tempdir");
+    let config = dir.path().join("cfg");
+    let workspace = dir.path().join("ws");
+    std::fs::create_dir_all(&workspace).expect("workspace");
+
+    let runtime =
+        Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
+    seed_project(runtime.as_ref(), "demo", &workspace).await;
+
+    let app = router(AppState { runtime, device_auth_enabled: false });
+    let create = app
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri("/api/projects/demo/board/cards")
+                .header("content-type", "application/json")
+                .body(Body::from(
+                    r#"{"title":"Hotfix path","card_type":"hotfix","card_size":"large"}"#,
+                ))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(create.status(), StatusCode::OK);
+    let created: Value =
+        serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
+            .expect("json");
+    assert_eq!(created.get("card_type").and_then(|v| v.as_str()), Some("hotfix"));
+    assert_eq!(created.get("phase").and_then(|v| v.as_str()), Some("specify"));
+    let card_id = created.get("id").and_then(|v| v.as_str()).expect("id");
+    let spec_path = workspace.join(".orch-v3/specs").join(card_id).join("spec.md");
+    assert!(spec_path.exists(), "spec.md should exist at {}", spec_path.display());
+
+    let board = app
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/projects/demo/board")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(board.status(), StatusCode::OK);
+}

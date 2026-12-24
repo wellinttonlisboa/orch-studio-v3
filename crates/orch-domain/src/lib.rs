@@ -29,7 +29,10 @@ pub use agent::{
     DetectedAgent, HookInstallReport, InstalledAgentsSnapshot, InstalledHookAction,
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
-pub use board::{Board, Card, CardId, CardStatus};
+pub use board::{
+    Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, CreateCardParams,
+    FlowDefinition, FlowTrack, HumanGate, RestoreCardParams, TrackDefinition, canonical_spec_dir,
+};
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,

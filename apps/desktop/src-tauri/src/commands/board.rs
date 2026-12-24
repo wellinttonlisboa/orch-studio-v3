@@ -25,10 +25,20 @@ pub async fn create_card(
     state: tauri::State<'_, AppRuntime>,
     project_id: String,
     title: String,
+    card_type: Option<String>,
+    card_size: Option<String>,
+    sprint_id: Option<String>,
 ) -> Result<CardDto, CommandError> {
-    let handler = CreateCardHandler::new(state.0.projects(), state.0.boards(), state.0.clock());
-    let out =
-        handler.handle(CreateCardQuery { project_id, title }).await.map_err(CommandError::port)?;
+    let handler = CreateCardHandler::new(
+        state.0.projects(),
+        state.0.boards(),
+        state.0.card_spec_scaffolder(),
+        state.0.clock(),
+    );
+    let out = handler
+        .handle(CreateCardQuery { project_id, title, card_type, card_size, sprint_id })
+        .await
+        .map_err(CommandError::port)?;
     Ok(CardDto::from(out.card))
 }
 

@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
-use orch_application::board::ports::BoardRepository;
+use orch_application::board::ports::{BoardRepository, CardSpecScaffolder};
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
 use orch_application::doctor::ports::EnvironmentProbe;
@@ -33,7 +33,7 @@ use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
     SearchPathResolver,
 };
-use orch_infrastructure::board::FileBoardRepository;
+use orch_infrastructure::board::{FileBoardRepository, FileCardSpecScaffolder};
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
 };
@@ -74,6 +74,7 @@ pub struct OrchRuntime {
     workspace_inspector: Arc<dyn WorkspaceInspector>,
     project_initializer: Arc<dyn ProjectInitializer>,
     boards: Arc<dyn BoardRepository>,
+    card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     git: Arc<dyn GitRepository>,
     pty: Arc<dyn PtyRunner>,
     clock: Arc<dyn Clock>,
@@ -129,6 +130,8 @@ impl OrchRuntime {
         let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
         let boards: Arc<dyn BoardRepository> =
             Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
+        let card_spec_scaffolder: Arc<dyn CardSpecScaffolder> =
+            Arc::new(FileCardSpecScaffolder::new(Arc::clone(&projects)));
         let sprints: Arc<dyn SprintRepository> =
             Arc::new(FileSprintRepository::new(Arc::clone(&projects), config_dir.clone()));
         let adrs: Arc<dyn AdrRepository> = Arc::new(FileAdrRepository::new(Arc::clone(&projects)));
@@ -210,6 +213,7 @@ impl OrchRuntime {
             workspace_inspector: Arc::new(FsWorkspaceInspector),
             project_initializer: Arc::new(FsProjectInitializer),
             boards,
+            card_spec_scaffolder,
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             clock,
@@ -292,6 +296,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn boards(&self) -> &dyn BoardRepository {
         self.boards.as_ref()
+    }
+
+    /// Card spec scaffolding port.
+    #[must_use]
+    pub fn card_spec_scaffolder(&self) -> &dyn CardSpecScaffolder {
+        self.card_spec_scaffolder.as_ref()
     }
 
     /// Git repository port.

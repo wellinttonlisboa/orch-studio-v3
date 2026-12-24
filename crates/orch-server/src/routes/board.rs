@@ -32,6 +32,9 @@ async fn board(
 #[derive(Deserialize)]
 struct CreateCardBody {
     title: String,
+    card_type: Option<String>,
+    card_size: Option<String>,
+    sprint_id: Option<String>,
 }
 
 async fn create_card(
@@ -42,9 +45,18 @@ async fn create_card(
     let handler = CreateCardHandler::new(
         state.runtime.projects(),
         state.runtime.boards(),
+        state.runtime.card_spec_scaffolder(),
         state.runtime.clock(),
     );
-    let out = handler.handle(CreateCardQuery { project_id: id, title: body.title }).await?;
+    let out = handler
+        .handle(CreateCardQuery {
+            project_id: id,
+            title: body.title,
+            card_type: body.card_type,
+            card_size: body.card_size,
+            sprint_id: body.sprint_id,
+        })
+        .await?;
     Ok(Json(CardDto::from(out.card)))
 }
 

@@ -6,7 +6,10 @@ use std::sync::Arc;
 use orch_application::board::ports::BoardRepository;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
-use orch_domain::{Board, Card, CardId, CardStatus, ProjectId};
+use orch_domain::{
+    Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, ProjectId, RestoreCardParams,
+    canonical_spec_dir,
+};
 use tracing::warn;
 
 use super::board_file_schema::{BoardFile, StoredCard};
@@ -59,8 +62,22 @@ impl BoardRepository for FileBoardRepository {
         for row in file.cards {
             let status = CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Backlog);
             let id = CardId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?;
-            let card = Card::restore(id, row.title, row.description, status)
-                .map_err(|e| PortError::Repository(e.to_string()))?;
+            let card_type = CardType::from_str_token(&row.card_type).unwrap_or_default();
+            let card_size = CardSize::from_str_token(&row.card_size).unwrap_or_default();
+            let phase = CardPhase::from_str_token(&row.phase).unwrap_or(CardPhase::Specify);
+            let spec_dir = row.spec_dir.unwrap_or_else(|| canonical_spec_dir(&id));
+            let card = Card::restore(RestoreCardParams {
+                id,
+                title: row.title,
+                description: row.description,
+                status,
+                card_type,
+                card_size,
+                phase,
+                sprint_id: row.sprint_id,
+                spec_dir,
+            })
+            .map_err(|e| PortError::Repository(e.to_string()))?;
             if let Err(err) = board.add_card(card) {
                 warn!(error = %err, "skip invalid stored card");
             }
@@ -88,6 +105,11 @@ impl BoardRepository for FileBoardRepository {
                 title: card.title().to_owned(),
                 description: card.description().to_owned(),
                 status: card.status().as_str().to_owned(),
+                card_type: card.card_type().as_str().to_owned(),
+                card_size: card.card_size().as_str().to_owned(),
+                phase: card.phase().as_str().to_owned(),
+                sprint_id: card.sprint_id().map(str::to_owned),
+                spec_dir: Some(card.spec_dir().to_owned()),
             })
             .collect();
         let file = BoardFile { project_id: board.project_id().as_str().to_owned(), cards };

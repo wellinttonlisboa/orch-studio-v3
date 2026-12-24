@@ -15,26 +15,50 @@ pub struct CardDto {
     pub description: String,
     /// Column status token.
     pub status: String,
+    /// Delivery type token (`feature`, `bug`, `hotfix`).
+    pub card_type: String,
+    /// Scope token (`small`, `medium`, `large`).
+    pub card_size: String,
+    /// Current pipeline phase token.
+    pub phase: String,
+    /// Active phase tokens for this card's track.
+    pub active_phases: Vec<String>,
+    /// Linked sprint id when assigned.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub sprint_id: Option<String>,
+    /// Relative spec directory (`.orch-v3/specs/<id>`).
+    pub spec_dir: String,
+}
+
+impl CardDto {
+    fn from_card(card: &Card) -> Self {
+        Self {
+            id: card.id().as_str().to_owned(),
+            title: card.title().to_owned(),
+            description: card.description().to_owned(),
+            status: card.status().as_str().to_owned(),
+            card_type: card.card_type().as_str().to_owned(),
+            card_size: card.card_size().as_str().to_owned(),
+            phase: card.phase().as_str().to_owned(),
+            active_phases: card
+                .active_phases()
+                .into_iter()
+                .map(|phase| phase.as_str().to_owned())
+                .collect(),
+            sprint_id: card.sprint_id().map(str::to_owned),
+            spec_dir: card.spec_dir().to_owned(),
+        }
+    }
 }
 
 impl From<Card> for CardDto {
     fn from(value: Card) -> Self {
-        Self {
-            id: value.id().as_str().to_owned(),
-            title: value.title().to_owned(),
-            description: value.description().to_owned(),
-            status: value.status().as_str().to_owned(),
-        }
+        Self::from_card(&value)
     }
 }
 
 impl From<&Card> for CardDto {
     fn from(value: &Card) -> Self {
-        Self {
-            id: value.id().as_str().to_owned(),
-            title: value.title().to_owned(),
-            description: value.description().to_owned(),
-            status: value.status().as_str().to_owned(),
-        }
+        Self::from_card(value)
     }
 }

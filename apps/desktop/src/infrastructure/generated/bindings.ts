@@ -115,7 +115,7 @@ export const commands = {
 	/** Commit staged changes. */
 	commitChanges: (projectId: string, message: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", { projectId, message }, options),
 	getBoard: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", { projectId }, options),
-	createCard: (projectId: string, title: string, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", { projectId, title }, options),
+	createCard: (projectId: string, title: string, cardType: string | null, cardSize: string | null, sprintId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", { projectId, title, cardType, cardSize, sprintId }, options),
 	updateCard: (projectId: string, cardId: string, title: string, description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title, description }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
@@ -519,6 +519,18 @@ export type CardDto = {
 	description: string,
 	/**  Column status token. */
 	status: string,
+	/**  Delivery type token (`feature`, `bug`, `hotfix`). */
+	card_type: string,
+	/**  Scope token (`small`, `medium`, `large`). */
+	card_size: string,
+	/**  Current pipeline phase token. */
+	phase: string,
+	/**  Active phase tokens for this card's track. */
+	active_phases: string[],
+	/**  Linked sprint id when assigned. */
+	sprint_id: string | null,
+	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
+	spec_dir: string,
 };
 
 /**  Card economics summary on the wire. */
