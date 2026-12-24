@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCreateAgentSession } from "@/application/useCases/agentSession/useCreateAgentSession";
 import { useDeleteAgentSession } from "@/application/useCases/agentSession/useDeleteAgentSession";
@@ -55,17 +54,10 @@ export function SessionsFeature() {
     }
   }, [filtered, selectedId]);
 
-  const { agentSession } = useGateways();
   const selectedFromList =
     filtered.find((s) => s.id === selectedId) ??
     sessionsQuery.data?.find((s) => s.id === selectedId);
-  const detailQuery = useQuery({
-    queryKey: ["agent-session", activeProjectId, selectedId, agentSession.kind],
-    enabled: Boolean(activeProjectId && selectedId),
-    queryFn: () => agentSession.getAgentSession(activeProjectId as string, selectedId as string),
-    initialData: selectedFromList,
-    refetchInterval: (query) => (query.state.data?.status === "running" ? 2000 : false),
-  });
+  const detailQuery = useAgentSession(activeProjectId, selectedId, selectedFromList);
 
   const session = detailQuery.data;
   const sendMessage = useSendAgentSessionMessage(activeProjectId, selectedId);

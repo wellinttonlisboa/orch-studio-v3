@@ -11,9 +11,6 @@ use super::output::ListProjectAttentionItemsOutput;
 use super::query::ListProjectAttentionItemsQuery;
 use crate::board::ports::{AgentRunRegistry, BoardRepository, CardRolloutStore};
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
-use crate::flow::use_cases::evaluate_card_gates::{
-    EvaluateCardGatesHandler, EvaluateCardGatesQuery,
-};
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
@@ -27,7 +24,6 @@ pub struct ListProjectAttentionItemsHandler<'a> {
     runs: &'a dyn AgentRunRegistry,
     approvals: &'a dyn ApprovalRepository,
     questions: &'a dyn AgentQuestionRepository,
-    gates: EvaluateCardGatesHandler<'a>,
     acknowledgements: &'a dyn AttentionAcknowledgementRepository,
     clock: &'a dyn Clock,
 }
@@ -43,7 +39,6 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             runs: deps.runs,
             approvals: deps.approvals,
             questions: deps.questions,
-            gates: deps.gates,
             acknowledgements: deps.acknowledgements,
             clock: deps.clock,
         }
@@ -60,7 +55,6 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let pid = project_id.as_str().to_owned();
         let feed_now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
 
@@ -80,7 +74,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                     kind: AttentionKind::PendingApproval,
                     severity: AttentionSeverity::Warning,
                     target: card_target(approval.card_id(), Some("refine"))?,
-                    title: format!("Approval: {}", approval.scope().label()),
+                    title: approval.scope().label().to_owned(),
                     created_at_unix_ms: approval.created_at_unix_ms(),
                     acknowledged_at_unix_ms: None,
                 },
@@ -120,17 +114,6 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                         continue;
                     }
                     let gate_token = gate.as_str();
-                    let eval = self
-                        .gates
-                        .handle(EvaluateCardGatesQuery {
-                            project_id: pid.clone(),
-                            card_id: card.id().as_str().to_owned(),
-                            gate: gate_token.to_owned(),
-                        })
-                        .await?;
-                    if eval.evaluation.allowed() {
-                        continue;
-                    }
                     self.push_unless_acknowledged(
                         &mut items,
                         AttentionItemParams {
@@ -145,8 +128,8 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                             card_id: Some(card.id().clone()),
                             kind: AttentionKind::BlockedGate,
                             severity: AttentionSeverity::Critical,
-                            target: card_target(card.id(), Some("refine"))?,
-                            title: format!("Gate blocked ({gate_token}): {}", card.title()),
+                            target: card_target(card.id(), Some(human_gate_journey_tab(gate)))?,
+                            title: card.title().to_owned(),
                             created_at_unix_ms: feed_now,
                             acknowledged_at_unix_ms: None,
                         },
@@ -156,63 +139,58 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             }
 
             if card.status() == CardStatus::Staging {
-                let Ok(rollout) = self.rollouts.load(&project_id, card, None).await else {
-                    continue;
-                };
-                {
-                    let rollout = &rollout;
-                    for validation in rollout.validations() {
-                        if validation.status() != ValidationCheckStatus::Pending {
-                            continue;
-                        }
-                        self.push_unless_acknowledged(
-                            &mut items,
-                            AttentionItemParams {
-                                id: AttentionItemId::new(format!(
-                                    "rollout-val-{}-{}-{}",
-                                    project_id.as_str(),
-                                    card.id().as_str(),
-                                    validation.id()
-                                ))
-                                .map_err(|e| PortError::Validation(e.to_string()))?,
-                                project_id: project_id.clone(),
-                                card_id: Some(card.id().clone()),
-                                kind: AttentionKind::RolloutValidation,
-                                severity: AttentionSeverity::Warning,
-                                target: card_target(card.id(), Some("rollout"))?,
-                                title: format!("Homolog validation: {}", validation.label()),
-                                created_at_unix_ms: feed_now,
-                                acknowledged_at_unix_ms: None,
-                            },
-                        )
-                        .await?;
+                let rollout = self.rollouts.load(&project_id, card, None).await?;
+                for validation in rollout.validations() {
+                    if validation.status() != ValidationCheckStatus::Pending {
+                        continue;
                     }
-                    let validations_done = rollout
-                        .validations()
-                        .iter()
-                        .all(|v| v.status() == ValidationCheckStatus::Passed);
-                    if validations_done && rollout.homolog().is_some() {
-                        self.push_unless_acknowledged(
-                            &mut items,
-                            AttentionItemParams {
-                                id: AttentionItemId::new(format!(
-                                    "ready-release-{}-{}",
-                                    project_id.as_str(),
-                                    card.id().as_str()
-                                ))
-                                .map_err(|e| PortError::Validation(e.to_string()))?,
-                                project_id: project_id.clone(),
-                                card_id: Some(card.id().clone()),
-                                kind: AttentionKind::ReadyToRelease,
-                                severity: AttentionSeverity::Info,
-                                target: card_target(card.id(), Some("rollout"))?,
-                                title: format!("Ready to release: {}", card.title()),
-                                created_at_unix_ms: feed_now,
-                                acknowledged_at_unix_ms: None,
-                            },
-                        )
-                        .await?;
-                    }
+                    self.push_unless_acknowledged(
+                        &mut items,
+                        AttentionItemParams {
+                            id: AttentionItemId::new(format!(
+                                "rollout-val-{}-{}-{}",
+                                project_id.as_str(),
+                                card.id().as_str(),
+                                validation.id()
+                            ))
+                            .map_err(|e| PortError::Validation(e.to_string()))?,
+                            project_id: project_id.clone(),
+                            card_id: Some(card.id().clone()),
+                            kind: AttentionKind::RolloutValidation,
+                            severity: AttentionSeverity::Warning,
+                            target: card_target(card.id(), Some("rollout"))?,
+                            title: validation.label().to_owned(),
+                            created_at_unix_ms: feed_now,
+                            acknowledged_at_unix_ms: None,
+                        },
+                    )
+                    .await?;
+                }
+                let validations_done = rollout
+                    .validations()
+                    .iter()
+                    .all(|v| v.status() == ValidationCheckStatus::Passed);
+                if validations_done && rollout.homolog().is_some() {
+                    self.push_unless_acknowledged(
+                        &mut items,
+                        AttentionItemParams {
+                            id: AttentionItemId::new(format!(
+                                "ready-release-{}-{}",
+                                project_id.as_str(),
+                                card.id().as_str()
+                            ))
+                            .map_err(|e| PortError::Validation(e.to_string()))?,
+                            project_id: project_id.clone(),
+                            card_id: Some(card.id().clone()),
+                            kind: AttentionKind::ReadyToRelease,
+                            severity: AttentionSeverity::Info,
+                            target: card_target(card.id(), Some("rollout"))?,
+                            title: card.title().to_owned(),
+                            created_at_unix_ms: feed_now,
+                            acknowledged_at_unix_ms: None,
+                        },
+                    )
+                    .await?;
                 }
             }
         }
@@ -235,7 +213,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                     kind: AttentionKind::FailedRun,
                     severity: AttentionSeverity::Critical,
                     target: card_target(run.card_id(), Some("live"))?,
-                    title: format!("Agent run failed: {}", run.current_task()),
+                    title: run.current_task().to_owned(),
                     created_at_unix_ms: i64::try_from(run.started_at_unix_ms()).unwrap_or(i64::MAX),
                     acknowledged_at_unix_ms: None,
                 },
@@ -263,6 +241,16 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
 
     async fn is_acknowledged(&self, item_id: &AttentionItemId) -> Result<bool, PortError> {
         Ok(self.acknowledgements.acknowledged_at(item_id).await?.is_some())
+    }
+}
+
+fn human_gate_journey_tab(gate: HumanGate) -> &'static str {
+    match gate {
+        HumanGate::Spec => "refine",
+        HumanGate::Plan => "plan",
+        HumanGate::Prompts => "prompts",
+        HumanGate::Verdict => "review",
+        HumanGate::HomologDeployValidate | HumanGate::ProductionDeploy => "rollout",
     }
 }
 

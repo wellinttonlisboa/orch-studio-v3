@@ -665,7 +665,6 @@ impl OrchRuntime {
             runs: self.agent_run_registry(),
             approvals: self.approvals(),
             questions: self.agent_questions(),
-            gates: self.evaluate_card_gates_handler(),
             acknowledgements: self.attention_acks(),
             clock: self.clock(),
         })

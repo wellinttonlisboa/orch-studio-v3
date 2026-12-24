@@ -1,9 +1,8 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useAcknowledgeAttentionItem } from "@/application/useCases/notifications/useAcknowledgeAttentionItem";
 import { useProjectAttentionItems } from "@/application/useCases/notifications/useProjectAttentionItems";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
 import { Badge } from "@/presentation/components/ui/badge";
@@ -26,23 +25,22 @@ type AttentionPopoverProps = {
 
 const ALL_SEVERITIES = "all";
 
+function attentionItemLabel(
+  item: AttentionItem,
+  t: (key: string, opts?: { title: string }) => string,
+) {
+  const key = `attention.item.${item.kind}`;
+  return t(key, { title: item.title });
+}
+
 export function AttentionPopover({ projectId, collapsed = false }: AttentionPopoverProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { notifications } = useGateways();
-  const queryClient = useQueryClient();
   const attentionQuery = useProjectAttentionItems(projectId);
+  const ackMutation = useAcknowledgeAttentionItem(projectId);
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState("");
   const [severity, setSeverity] = useState(ALL_SEVERITIES);
-
-  const ackMutation = useMutation({
-    mutationFn: (itemId: string) => notifications.acknowledgeAttentionItem(itemId),
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["project-attention", projectId] });
-      void queryClient.invalidateQueries({ queryKey: ["attention"] });
-    },
-  });
 
   const openItems = useMemo(() => {
     const q = filter.trim().toLowerCase();
@@ -55,7 +53,15 @@ export function AttentionPopover({ projectId, collapsed = false }: AttentionPopo
   const count = openItems.length;
 
   const openItem = (item: AttentionItem) => {
-    void navigate({ to: item.targetRoute });
+    if (item.cardId) {
+      void navigate({
+        to: "/board/$cardId",
+        params: { cardId: item.cardId },
+        search: item.targetTab ? { tab: item.targetTab } : {},
+      });
+    } else {
+      void navigate({ to: item.targetRoute });
+    }
     setOpen(false);
   };
 
@@ -118,11 +124,11 @@ export function AttentionPopover({ projectId, collapsed = false }: AttentionPopo
                   data-testid="attention-item-open"
                   onClick={() => openItem(item)}
                 >
-                  {item.title}
+                  {attentionItemLabel(item, t)}
                 </button>
                 <div className="flex items-center justify-between gap-2">
                   <Badge variant="outline" className="text-[10px]">
-                    {t(`attention.severity.${item.severity}`, { defaultValue: item.severity })}
+                    {t(`settings.attention.kind.${item.kind}`, { defaultValue: item.kind })}
                   </Badge>
                   <Button
                     type="button"

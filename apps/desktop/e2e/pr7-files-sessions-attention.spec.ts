@@ -86,7 +86,7 @@ test.describe("PR7 files, sessions, and attention", () => {
     const attention = await request.get(
       `${env.apiUrl}/api/projects/${env.projectId}/attention`,
     );
-    expect(attention.ok(), await attention.text()).toBeTruthy();
+    expect(attention.status(), await attention.text()).toBe(200);
 
     await page.goto("/");
     await ensureEnglishUi(page, env.projectId);

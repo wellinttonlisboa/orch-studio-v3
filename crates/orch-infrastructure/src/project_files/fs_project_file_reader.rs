@@ -1,5 +1,6 @@
 //! Filesystem [`ProjectFileReader`].
 
+use std::io::Read;
 use std::path::Path;
 
 use orch_application::project_files::ports::ProjectFileReader;
@@ -45,15 +46,26 @@ impl ProjectFileReader for FsProjectFileReader {
             return Err(PortError::Validation("path is a directory".to_owned()));
         }
         let size_bytes = metadata.len();
-        let bytes = std::fs::read(&path)
+        let file = std::fs::File::open(&path)
+            .map_err(|e| PortError::Io(format!("open {}: {e}", path.display())))?;
+        let read_cap = MAX_PREVIEW_BYTES.saturating_add(1);
+        let mut limited = file.take(u64::try_from(read_cap).unwrap_or(u64::MAX));
+        let mut bytes = Vec::new();
+        limited
+            .read_to_end(&mut bytes)
             .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
+        let read_was_capped = bytes.len() > MAX_PREVIEW_BYTES;
+        while !bytes.is_empty() && std::str::from_utf8(&bytes).is_err() {
+            bytes.pop();
+        }
         if is_binary_payload(&bytes) {
             return ProjectFilePreview::new(relative_path, size_bytes, true, false, "")
                 .map_err(|e| PortError::Validation(e.to_string()));
         }
         let text = String::from_utf8(bytes)
             .map_err(|e| PortError::Repository(format!("utf8 decode: {e}")))?;
-        let truncated = text.len() > MAX_PREVIEW_BYTES;
+        let truncated =
+            read_was_capped || size_bytes > u64::try_from(MAX_PREVIEW_BYTES).unwrap_or(u64::MAX);
         let content =
             if truncated { truncate_utf8_at_byte_limit(&text, MAX_PREVIEW_BYTES) } else { text };
         ProjectFilePreview::new(relative_path, size_bytes, false, truncated, content)

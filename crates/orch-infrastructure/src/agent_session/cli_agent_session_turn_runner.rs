@@ -5,31 +5,31 @@ use std::process::Stdio;
 use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
-use orch_application::agent_session::ports::AgentSessionTurnRunner;
+use orch_application::agent_session::ports::{AgentSessionTurnOutcome, AgentSessionTurnRunner};
 use orch_application::shared::ports::PortError;
 use orch_domain::{AgentSessionId, ProjectPath};
 use tokio::process::Command;
-use tokio::sync::Mutex;
+use tokio::sync::{Mutex, oneshot};
 
-type StopMap = Arc<Mutex<HashMap<String, bool>>>;
+type StopSenderMap = Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>;
 
 pub struct CliAgentSessionTurnRunner {
     agents: Arc<dyn AgentRegistry>,
-    stop_flags: StopMap,
+    stop_senders: StopSenderMap,
     test_program: Option<String>,
 }
 
 impl CliAgentSessionTurnRunner {
     #[must_use]
     pub fn new(agents: Arc<dyn AgentRegistry>) -> Self {
-        Self { agents, stop_flags: Arc::new(Mutex::new(HashMap::new())), test_program: None }
+        Self { agents, stop_senders: Arc::new(Mutex::new(HashMap::new())), test_program: None }
     }
 
     #[must_use]
     pub fn with_test_program(agents: Arc<dyn AgentRegistry>, program: impl Into<String>) -> Self {
         Self {
             agents,
-            stop_flags: Arc::new(Mutex::new(HashMap::new())),
+            stop_senders: Arc::new(Mutex::new(HashMap::new())),
             test_program: Some(program.into()),
         }
     }
@@ -54,8 +54,13 @@ async fn resolve_executable(
 #[async_trait::async_trait]
 impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
     async fn stop_turn(&self, session_id: &AgentSessionId) {
-        let mut map = self.stop_flags.lock().await;
-        map.insert(session_id.as_str().to_owned(), true);
+        let tx = {
+            let mut map = self.stop_senders.lock().await;
+            map.remove(session_id.as_str())
+        };
+        if let Some(tx) = tx {
+            let _ = tx.send(());
+        }
     }
 
     async fn run_turn(
@@ -64,8 +69,12 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
         project_path: &ProjectPath,
         provider_slug: &str,
         prompt: &str,
-    ) -> Result<String, PortError> {
-        self.stop_flags.lock().await.insert(session_id.as_str().to_owned(), false);
+    ) -> Result<AgentSessionTurnOutcome, PortError> {
+        let (stop_tx, stop_rx) = oneshot::channel();
+        {
+            let mut map = self.stop_senders.lock().await;
+            map.insert(session_id.as_str().to_owned(), stop_tx);
+        }
 
         let program = if let Some(test_program) = &self.test_program {
             test_program.clone()
@@ -81,30 +90,103 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
         command.stderr(Stdio::piped());
         command.kill_on_drop(true);
 
-        let child = command
-            .spawn()
-            .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
+        let mut child_slot = Some(
+            command
+                .spawn()
+                .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?,
+        );
 
-        let output = child
-            .wait_with_output()
+        let outcome = tokio::select! {
+            output = async {
+                let child = child_slot.take().expect("child process handle");
+                child.wait_with_output().await
+            } => {
+                match output {
+                    Ok(out) if out.status.success() => {
+                        let stdout = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+                        if stdout.is_empty() {
+                            Err(PortError::Agent("empty agent response".to_owned()))
+                        } else {
+                            Ok(AgentSessionTurnOutcome::AssistantMessage(stdout))
+                        }
+                    }
+                    Ok(out) => {
+                        let stderr = String::from_utf8_lossy(&out.stderr);
+                        Err(PortError::Agent(format!("agent exited: {stderr}")))
+                    }
+                    Err(e) => Err(PortError::Agent(format!("wait {program}: {e}"))),
+                }
+            }
+            _ = stop_rx => {
+                if let Some(mut running) = child_slot.take() {
+                    let _ = running.kill().await;
+                    let _ = running.wait().await;
+                }
+                Ok(AgentSessionTurnOutcome::Stopped)
+            }
+        };
+
+        self.stop_senders.lock().await.remove(session_id.as_str());
+        outcome
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+    use std::time::Duration;
+
+    use orch_application::agent::ports::AgentRegistry;
+    use orch_domain::{AgentSessionId, ProjectPath};
+
+    use super::*;
+
+    struct EmptyAgents;
+
+    impl AgentRegistry for EmptyAgents {
+        fn providers(&self) -> &[Box<dyn orch_application::agent::ports::AgentProvider>] {
+            &[]
+        }
+
+        fn telemetry_parsers(
+            &self,
+        ) -> &[Box<dyn orch_application::agent::ports::AgentTelemetryParser>] {
+            &[]
+        }
+
+        fn rule_synchronizers(
+            &self,
+        ) -> &[Box<dyn orch_application::agent::ports::AgentRuleSynchronizer>] {
+            &[]
+        }
+
+        fn hook_installers(
+            &self,
+        ) -> &[Box<dyn orch_application::agent::ports::AgentHookInstaller>] {
+            &[]
+        }
+    }
+
+    #[tokio::test]
+    async fn stop_turn_terminates_long_running_process() {
+        let runner =
+            Arc::new(CliAgentSessionTurnRunner::with_test_program(Arc::new(EmptyAgents), "sleep"));
+        let session_id = AgentSessionId::new("session-stop-test").expect("id");
+        let project_path = ProjectPath::new(".").expect("path");
+
+        let session_for_task = session_id.clone();
+        let runner_for_task = Arc::clone(&runner);
+        let turn = tokio::spawn(async move {
+            runner_for_task.run_turn(&session_for_task, &project_path, "mock", "30").await
+        });
+
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        runner.stop_turn(&session_id).await;
+
+        let join = tokio::time::timeout(Duration::from_secs(1), turn)
             .await
-            .map_err(|e| PortError::Agent(format!("wait {program}: {e}")))?;
-
-        let stopped =
-            self.stop_flags.lock().await.get(session_id.as_str()).copied().unwrap_or(false);
-        self.stop_flags.lock().await.remove(session_id.as_str());
-        if stopped {
-            return Err(PortError::Agent("session turn stopped".to_owned()));
-        }
-
-        if !output.status.success() {
-            let stderr = String::from_utf8_lossy(&output.stderr);
-            return Err(PortError::Agent(format!("agent exited: {stderr}")));
-        }
-        let stdout = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-        if stdout.is_empty() {
-            return Err(PortError::Agent("empty agent response".to_owned()));
-        }
-        Ok(stdout)
+            .expect("turn should finish within one second")
+            .expect("join");
+        assert!(matches!(join, Ok(AgentSessionTurnOutcome::Stopped)));
     }
 }

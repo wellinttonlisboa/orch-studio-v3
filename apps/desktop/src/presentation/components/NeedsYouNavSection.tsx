@@ -26,9 +26,11 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
     doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
       .length ?? 0;
   const flowItems = flow.pendingApprovals + flow.blockingQuestions;
-  const attentionCount =
-    attention.data?.filter((item) => item.acknowledgedAtUnixMs == null).length ?? 0;
-  const total = blockedCards + doctorIssues + flowItems + attentionCount;
+  const openAttention = attention.data?.filter((item) => item.acknowledgedAtUnixMs == null) ?? [];
+  const attentionOnlyCount = openAttention.filter(
+    (item) => item.kind !== "pending_approval" && item.kind !== "blocking_question",
+  ).length;
+  const total = blockedCards + doctorIssues + flowItems + attentionOnlyCount;
 
   const body = (
     <div
@@ -91,10 +93,10 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
               </Link>
             </li>
           ) : null}
-          {attentionCount > 0 ? (
+          {attentionOnlyCount > 0 ? (
             <li>
               <span className="text-text-secondary">
-                {t("nav.needsYou.attentionQueue", { count: attentionCount })}
+                {t("nav.needsYou.attentionQueue", { count: attentionOnlyCount })}
               </span>
             </li>
           ) : null}
