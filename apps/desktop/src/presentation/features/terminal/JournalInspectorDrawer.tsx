@@ -4,7 +4,6 @@ import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useJournalEntry } from "@/application/useCases/journal/useJournalEntry";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
-import { terminalScopeForDisplay } from "@/domain/terminal/terminalApiScope";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
@@ -228,11 +227,7 @@ export function JournalInspectorDrawer({
                     <MetaRow label={t("terminal.journal.fieldCard")} value={entry.cardId} />
                     <MetaRow
                       label={t("terminal.journal.fieldScope")}
-                      value={
-                        entry.scope
-                          ? t(journalScopeLabelKey(entry.scope))
-                          : t(journalScopeLabelKey(terminalScopeForDisplay("generic")))
-                      }
+                      value={t(journalScopeLabelKey(entry.scope))}
                     />
                     <MetaRow label={t("terminal.journal.fieldCli")} value={entry.cliProvider} />
                     <MetaRow
