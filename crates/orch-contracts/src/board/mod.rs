@@ -8,6 +8,7 @@ mod card_dto;
 mod card_reconcile_dto;
 mod card_reconcile_parts;
 mod card_review_report_dto;
+mod card_rollout_dto;
 mod next_card_activity_dto;
 mod submit_card_verdict_body;
 
@@ -23,6 +24,11 @@ pub use card_reconcile_parts::CardReconcileParts;
 pub use card_review_report_dto::{
     AutoFixLoopDto, CardReviewReportDto, CardReviewReportParts, FileLayerDiffDto, ReviewFindingDto,
     TestLevelResultDto, TraceabilityRowDto,
+};
+pub use card_rollout_dto::{
+    CardRolloutDto, CardRolloutParts, CardRolloutRecordDto, CompleteCardReleaseBody,
+    CompleteCardReleaseDto, PromoteCardToProductionDto, RecordCardDeploymentBody,
+    RolloutDeploymentDto, RolloutValidationItemDto, UpdateCardRolloutValidationBody,
 };
 pub use next_card_activity_dto::NextCardActivityDto;
 pub use submit_card_verdict_body::SubmitCardVerdictBody;

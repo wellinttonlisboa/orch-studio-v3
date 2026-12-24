@@ -22,6 +22,16 @@ pub enum NextCardActivityDto {
     TriggerAutoFix { reason: String },
     /// Ready for code review.
     ReadyForReview,
+    /// Record homolog deployment metadata.
+    RecordHomologDeployment,
+    /// Complete homolog validation checklist.
+    CompleteHomologValidation,
+    /// Promote card to production after homolog checks.
+    PromoteToProduction,
+    /// Record production deployment metadata.
+    RecordProductionDeployment,
+    /// Generate release artifacts and close the card.
+    CompleteRelease,
     /// Card flow complete.
     Complete,
     /// Wait for agent capacity or external action.
@@ -42,6 +52,11 @@ impl From<NextCardActivity> for NextCardActivityDto {
             NextCardActivity::CodeScan => Self::CodeScan,
             NextCardActivity::TriggerAutoFix { reason } => Self::TriggerAutoFix { reason },
             NextCardActivity::ReadyForReview => Self::ReadyForReview,
+            NextCardActivity::RecordHomologDeployment => Self::RecordHomologDeployment,
+            NextCardActivity::CompleteHomologValidation => Self::CompleteHomologValidation,
+            NextCardActivity::PromoteToProduction => Self::PromoteToProduction,
+            NextCardActivity::RecordProductionDeployment => Self::RecordProductionDeployment,
+            NextCardActivity::CompleteRelease => Self::CompleteRelease,
             NextCardActivity::Complete => Self::Complete,
             NextCardActivity::WaitForAgentSlot => Self::WaitForAgentSlot,
         }

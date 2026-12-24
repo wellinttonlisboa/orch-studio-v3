@@ -33,6 +33,16 @@ pub enum NextCardActivity {
     },
     /// Implementation artifacts ready for guided review checks.
     ReadyForReview,
+    /// Record or update the homolog deployment (version, flag, pipeline).
+    RecordHomologDeployment,
+    /// Complete homolog validation checklist (criteria + regression).
+    CompleteHomologValidation,
+    /// Promote the card from homolog to production after checks pass.
+    PromoteToProduction,
+    /// Record or update the production deployment.
+    RecordProductionDeployment,
+    /// Generate `release.md` (and hotfix `postmortem.md`) and close the card.
+    CompleteRelease,
     /// Card journey complete through production.
     Complete,
     /// Agent slot occupied or planner idle.

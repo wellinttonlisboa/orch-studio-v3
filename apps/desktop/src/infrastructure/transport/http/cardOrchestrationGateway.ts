@@ -9,6 +9,10 @@ import type {
   CardArtifactDto,
   CardDto,
   CardReconcileDto,
+  CardRolloutDto,
+  CardRolloutRecordDto,
+  CompleteCardReleaseDto_Serialize,
+  PromoteCardToProductionDto_Serialize,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -27,6 +31,12 @@ import {
   type CardReviewReportDto,
   mapCardReviewReport,
 } from "@/infrastructure/transport/mappers/cardReviewMapper";
+import {
+  mapCardRollout,
+  mapCardRolloutRecord,
+  mapCompleteRelease,
+  mapPromoteRollout,
+} from "@/infrastructure/transport/mappers/cardRolloutMapper";
 
 function cardBase(projectId: string, cardId: string, baseUrl: string): string {
   return apiUrl(
@@ -136,6 +146,53 @@ export function createHttpCardOrchestrationGateway(
         { verdict, notes: notes ?? null },
       );
       return mapApprovedCard(dto);
+    },
+    async getRollout(projectId, cardId) {
+      const dto = await getJson<CardRolloutDto>(`${cardBase(projectId, cardId, baseUrl)}/rollout`);
+      return mapCardRollout(dto);
+    },
+    async recordDeployment(projectId, cardId, input) {
+      const dto = await postJson<CardRolloutRecordDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/rollout/deployment`,
+        {
+          environment: input.environment,
+          version: input.version,
+          feature_flag: input.featureFlag,
+          rollout_percentage: input.rolloutPercentage,
+          pipeline_url: input.pipelineUrl ?? null,
+          status: input.status,
+          notes: input.notes,
+        },
+      );
+      return mapCardRolloutRecord(dto);
+    },
+    async updateRolloutValidation(projectId, cardId, input) {
+      const dto = await postJson<CardRolloutRecordDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/rollout/validation`,
+        {
+          validation_id: input.validationId,
+          kind: null,
+          code: null,
+          label: null,
+          status: input.status,
+          evidence_note: input.evidenceNote,
+        },
+      );
+      return mapCardRolloutRecord(dto);
+    },
+    async promoteToProduction(projectId, cardId) {
+      const dto = await postJson<PromoteCardToProductionDto_Serialize>(
+        `${cardBase(projectId, cardId, baseUrl)}/rollout/promote`,
+        {},
+      );
+      return mapPromoteRollout(dto);
+    },
+    async completeRelease(projectId, cardId, postmortemSummary) {
+      const dto = await postJson<CompleteCardReleaseDto_Serialize>(
+        `${cardBase(projectId, cardId, baseUrl)}/rollout/complete`,
+        { postmortem_summary: postmortemSummary ?? null },
+      );
+      return mapCompleteRelease(dto);
     },
   };
 }

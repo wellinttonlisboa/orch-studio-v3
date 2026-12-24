@@ -40,4 +40,20 @@ pub enum BoardError {
         /// Card size token.
         card_size: &'static str,
     },
+
+    /// Rollout percentage outside `0..=100`.
+    #[error("invalid rollout percentage: {0}")]
+    InvalidRolloutPercentage(u8),
+
+    /// Pipeline URL is missing or not HTTP(S).
+    #[error("invalid rollout pipeline url: {0}")]
+    InvalidRolloutPipelineUrl(String),
+
+    /// Homolog → production promotion prerequisites were not met.
+    #[error("rollout promotion blocked: {0}")]
+    RolloutPromotionBlocked(String),
+
+    /// Production release completion prerequisites were not met.
+    #[error("rollout release blocked: {0}")]
+    RolloutReleaseBlocked(String),
 }

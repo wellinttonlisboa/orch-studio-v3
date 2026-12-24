@@ -37,10 +37,13 @@ pub use agent_run::{
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, Card, CardArtifactPresence,
     CardId, CardPhase, CardReconciliationInput, CardReconciliationPlanner,
-    CardReviewPlannerSnapshot, CardReviewReport, CardSize, CardStatus, CardType, CreateCardParams,
-    FileLayerDiffSummary, FlowDefinition, FlowTrack, HumanGate, NextCardActivity,
-    RestoreCardParams, ReviewFinding, ReviewFindingSeverity, ReviewVerdict, TestLevel,
-    TestLevelResult, TraceabilityRow, TrackDefinition, canonical_spec_dir,
+    CardReviewPlannerSnapshot, CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord,
+    CardSize, CardStatus, CardType, CreateCardParams, DeploymentStatus, FileLayerDiffSummary,
+    FlowDefinition, FlowTrack, HumanGate, NextCardActivity, RestoreCardParams, ReviewFinding,
+    ReviewFindingSeverity, ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch,
+    RolloutEnvironment, RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel,
+    TestLevelResult, TraceabilityRow, TrackDefinition, ValidationCheckKind, ValidationCheckStatus,
+    bootstrap_rollout_validation_items, canonical_spec_dir,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{

@@ -7,20 +7,32 @@ use axum::{Json, Router};
 use orch_application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
+use orch_application::board::use_cases::complete_card_release::{
+    CompleteCardReleaseHandler, CompleteCardReleaseQuery,
+};
 use orch_application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
 use orch_application::board::use_cases::get_card_review_report::{
     GetCardReviewReportHandler, GetCardReviewReportQuery,
 };
+use orch_application::board::use_cases::get_card_rollout::{
+    GetCardRolloutHandler, GetCardRolloutQuery,
+};
 use orch_application::board::use_cases::get_card_run_snapshot::{
     GetCardRunSnapshotHandler, GetCardRunSnapshotQuery,
+};
+use orch_application::board::use_cases::promote_card_to_production::{
+    PromoteCardToProductionHandler, PromoteCardToProductionQuery,
 };
 use orch_application::board::use_cases::read_card_artifact::{
     ReadCardArtifactHandler, ReadCardArtifactQuery,
 };
 use orch_application::board::use_cases::reconcile_card::{
     ReconcileCardHandler, ReconcileCardQuery,
+};
+use orch_application::board::use_cases::record_card_deployment::{
+    RecordCardDeploymentHandler, RecordCardDeploymentQuery,
 };
 use orch_application::board::use_cases::run_card_review_checks::{
     RunCardReviewChecksHandler, RunCardReviewChecksQuery,
@@ -43,10 +55,15 @@ use orch_application::board::use_cases::subscribe_card_run_events::{
 use orch_application::board::use_cases::trigger_card_auto_fix::{
     TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
 };
+use orch_application::board::use_cases::update_card_rollout_validation::{
+    UpdateCardRolloutValidationHandler, UpdateCardRolloutValidationQuery,
+};
 use orch_contracts::board::{
     AgentRunEventDto, AgentRunSnapshotDto, ApproveGateBody, CardArtifactDto, CardDto,
     CardReconcileDto, CardReconcileParts, CardReviewReportDto, CardReviewReportParts,
-    SubmitCardVerdictBody,
+    CardRolloutDto, CardRolloutParts, CardRolloutRecordDto, CompleteCardReleaseBody,
+    CompleteCardReleaseDto, PromoteCardToProductionDto, RecordCardDeploymentBody,
+    SubmitCardVerdictBody, UpdateCardRolloutValidationBody,
 };
 use serde::Deserialize;
 use tokio_stream::StreamExt;
@@ -71,6 +88,17 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board/cards/{card_id}/review/checks", post(run_review_checks))
         .route("/api/projects/{id}/board/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
         .route("/api/projects/{id}/board/cards/{card_id}/review/verdict", post(submit_verdict))
+        .route("/api/projects/{id}/board/cards/{card_id}/rollout", get(get_rollout))
+        .route(
+            "/api/projects/{id}/board/cards/{card_id}/rollout/deployment",
+            post(record_deployment),
+        )
+        .route(
+            "/api/projects/{id}/board/cards/{card_id}/rollout/validation",
+            post(update_rollout_validation),
+        )
+        .route("/api/projects/{id}/board/cards/{card_id}/rollout/promote", post(promote_rollout))
+        .route("/api/projects/{id}/board/cards/{card_id}/rollout/complete", post(complete_rollout))
 }
 
 async fn reconcile(
@@ -81,6 +109,7 @@ async fn reconcile(
         state.runtime.boards(),
         state.runtime.card_artifacts(),
         state.runtime.card_review_reports(),
+        state.runtime.card_rollouts(),
         state.runtime.agent_run_registry(),
     );
     let out = handler.handle(ReconcileCardQuery { project_id, card_id }).await?;
@@ -301,4 +330,99 @@ async fn submit_verdict(
         })
         .await?;
     Ok(Json(CardDto::from(out.card)))
+}
+
+async fn get_rollout(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardRolloutDto>, ApiError> {
+    let handler = GetCardRolloutHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_artifacts(),
+        state.runtime.card_rollouts(),
+    );
+    let out = handler.handle(GetCardRolloutQuery { project_id, card_id }).await?;
+    Ok(Json(CardRolloutDto::from(CardRolloutParts {
+        record: out.record,
+        has_release_markdown: out.has_release_markdown,
+        has_postmortem_markdown: out.has_postmortem_markdown,
+        requires_postmortem: out.requires_postmortem,
+    })))
+}
+
+async fn record_deployment(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<RecordCardDeploymentBody>,
+) -> Result<Json<CardRolloutRecordDto>, ApiError> {
+    let handler = RecordCardDeploymentHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_rollouts(),
+        state.runtime.clock(),
+    );
+    let out = handler
+        .handle(RecordCardDeploymentQuery {
+            project_id,
+            card_id,
+            environment: body.environment,
+            version: body.version,
+            feature_flag: body.feature_flag,
+            rollout_percentage: body.rollout_percentage,
+            pipeline_url: body.pipeline_url,
+            status: body.status,
+            notes: body.notes,
+        })
+        .await?;
+    Ok(Json(CardRolloutRecordDto::from_record(out.record)))
+}
+
+async fn update_rollout_validation(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<UpdateCardRolloutValidationBody>,
+) -> Result<Json<CardRolloutRecordDto>, ApiError> {
+    let handler = UpdateCardRolloutValidationHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_rollouts(),
+    );
+    let out = handler
+        .handle(UpdateCardRolloutValidationQuery {
+            project_id,
+            card_id,
+            validation_id: body.validation_id,
+            kind: body.kind,
+            code: body.code,
+            label: body.label,
+            status: body.status,
+            evidence_note: body.evidence_note,
+        })
+        .await?;
+    Ok(Json(CardRolloutRecordDto::from_record(out.record)))
+}
+
+async fn promote_rollout(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<PromoteCardToProductionDto>, ApiError> {
+    let handler =
+        PromoteCardToProductionHandler::new(state.runtime.boards(), state.runtime.card_rollouts());
+    let out = handler.handle(PromoteCardToProductionQuery { project_id, card_id }).await?;
+    Ok(Json(PromoteCardToProductionDto::from_parts(out.card, out.record)))
+}
+
+async fn complete_rollout(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<CompleteCardReleaseBody>,
+) -> Result<Json<CompleteCardReleaseDto>, ApiError> {
+    let handler =
+        CompleteCardReleaseHandler::new(state.runtime.boards(), state.runtime.card_rollouts());
+    let out = handler
+        .handle(CompleteCardReleaseQuery {
+            project_id,
+            card_id,
+            postmortem_summary: body.postmortem_summary,
+        })
+        .await?;
+    Ok(Json(CompleteCardReleaseDto::from_parts(out.card, out.record)))
 }

@@ -64,3 +64,12 @@ impl FlowTrack {
         if self.definition.card_type() == CardType::Hotfix { &["postmortem.md"] } else { &[] }
     }
 }
+
+#[cfg(test)]
+impl FlowTrack {
+    /// Builds a track from an explicit definition (tests only).
+    #[must_use]
+    pub const fn from_definition(definition: TrackDefinition) -> Self {
+        Self { definition }
+    }
+}

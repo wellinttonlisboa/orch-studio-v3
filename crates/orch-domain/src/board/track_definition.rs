@@ -68,3 +68,16 @@ impl TrackDefinition {
         self.skipped
     }
 }
+
+#[cfg(test)]
+impl TrackDefinition {
+    /// Track definition with homolog skipped (planner tests only).
+    #[must_use]
+    pub const fn test_without_homolog() -> Self {
+        Self {
+            kind: CardType::Feature,
+            scope: CardSize::Small,
+            skipped: &[CardPhase::Analysis, CardPhase::TestDesign, CardPhase::Homolog],
+        }
+    }
+}

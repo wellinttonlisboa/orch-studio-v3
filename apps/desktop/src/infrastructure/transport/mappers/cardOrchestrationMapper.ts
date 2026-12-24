@@ -30,6 +30,16 @@ function mapNextActivity(dto: CardReconcileDto["next_activity"]): NextCardActivi
       return { kind: "trigger_auto_fix", reason: dto.reason };
     case "ready_for_review":
       return { kind: "ready_for_review" };
+    case "record_homolog_deployment":
+      return { kind: "record_homolog_deployment" };
+    case "complete_homolog_validation":
+      return { kind: "complete_homolog_validation" };
+    case "promote_to_production":
+      return { kind: "promote_to_production" };
+    case "record_production_deployment":
+      return { kind: "record_production_deployment" };
+    case "complete_release":
+      return { kind: "complete_release" };
     case "complete":
       return { kind: "complete" };
     case "wait_for_agent_slot":
