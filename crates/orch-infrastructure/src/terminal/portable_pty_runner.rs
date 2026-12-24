@@ -12,7 +12,7 @@ use portable_pty::{CommandBuilder, PtySize, native_pty_system};
 struct SessionHandle {
     writer: Arc<Mutex<Box<dyn Write + Send>>>,
     master: Arc<Mutex<Box<dyn portable_pty::MasterPty + Send>>>,
-    _child: Box<dyn portable_pty::Child + Send + Sync>,
+    child: Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>>,
     output: tokio::sync::broadcast::Sender<Vec<u8>>,
 }
 
@@ -45,8 +45,8 @@ impl PtyRunner for PortablePtyRunner {
         };
 
         let cwd = request.working_directory.as_str().to_owned();
-        let agent_slug = request.agent_slug.clone();
         let args = request.args;
+        let session_key = request.create_params.id.as_str().to_owned();
 
         let (tx, _rx) = tokio::sync::broadcast::channel(256);
         let tx_reader = tx.clone();
@@ -59,11 +59,10 @@ impl PtyRunner for PortablePtyRunner {
 
         {
             let mut sessions = self.sessions.lock().await;
-            sessions.insert(request.session_id.as_str().to_owned(), handle);
+            sessions.insert(session_key, handle);
         }
 
-        TerminalSession::running(request.session_id, agent_slug)
-            .map_err(|e| PortError::Terminal(e.to_string()))
+        Ok(TerminalSession::running(request.create_params))
     }
 
     async fn write_input(
@@ -119,7 +118,25 @@ impl PtyRunner for PortablePtyRunner {
     }
 
     async fn stop(&self, session_id: &TerminalSessionId) -> Result<(), PortError> {
-        self.sessions.lock().await.remove(session_id.as_str());
+        let child = {
+            let mut sessions = self.sessions.lock().await;
+            let Some(handle) = sessions.remove(session_id.as_str()) else {
+                return Ok(());
+            };
+            let child = handle.child;
+            drop(sessions);
+            child
+        };
+        tokio::task::spawn_blocking(move || -> Result<(), PortError> {
+            let mut guard =
+                child.lock().map_err(|_| PortError::Terminal("child lock poisoned".to_owned()))?;
+            guard.kill().ok();
+            guard.wait().ok();
+            drop(guard);
+            Ok(())
+        })
+        .await
+        .map_err(|e| PortError::Terminal(format!("join stop: {e}")))??;
         Ok(())
     }
 
@@ -178,6 +195,7 @@ fn spawn_pty_session(
     let writer: Arc<Mutex<Box<dyn Write + Send>>> = Arc::new(Mutex::new(writer));
     let master: Arc<Mutex<Box<dyn portable_pty::MasterPty + Send>>> =
         Arc::new(Mutex::new(pair.master));
+    let child: Arc<Mutex<Box<dyn portable_pty::Child + Send + Sync>>> = Arc::new(Mutex::new(child));
 
-    Ok(SessionHandle { writer, master, _child: child, output: output_tx })
+    Ok(SessionHandle { writer, master, child, output: output_tx })
 }

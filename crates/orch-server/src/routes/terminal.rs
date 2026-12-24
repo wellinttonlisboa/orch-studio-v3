@@ -49,6 +49,8 @@ async fn start_session(
     let handler = StartTerminalSessionHandler::new(
         state.runtime.agents(),
         state.runtime.pty(),
+        state.runtime.terminal_sessions(),
+        state.runtime.journal_entries(),
         state.runtime.clock(),
         state.runtime.cwd_resolver(),
     );
@@ -57,6 +59,10 @@ async fn start_session(
             project_id: body.project_id,
             working_directory: body.working_directory,
             agent_slug: body.agent_slug,
+            cli_provider: None,
+            title: None,
+            scope: None,
+            card_id: None,
         })
         .await?;
     Ok(Json(TerminalSessionDto::from(out.session)))
@@ -109,7 +115,8 @@ async fn resize(
 }
 
 async fn stop(State(state): State<AppState>, Path(id): Path<String>) -> Result<(), ApiError> {
-    let handler = StopTerminalSessionHandler::new(state.runtime.pty());
+    let handler =
+        StopTerminalSessionHandler::new(state.runtime.pty(), state.runtime.terminal_sessions());
     handler.handle(StopTerminalSessionQuery { session_id: id }).await?;
     Ok(())
 }

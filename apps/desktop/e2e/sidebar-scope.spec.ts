@@ -52,8 +52,9 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     await page.goto("/quality");
     await expect(page.getByTestId("quality-scope-switcher-global")).toBeVisible();
     await page.goto("/terminal");
+    await expect(page.getByTestId("terminal-workspace")).toBeVisible();
     await expect(page.getByTestId("terminal-scope-switcher-global")).toBeVisible();
     await page.getByTestId("terminal-scope-switcher-global").click();
-    await expect(page.getByTestId("terminal-cwd-input")).toBeVisible();
+    await expect(page.getByTestId("terminal-new")).toBeVisible();
   });
 });

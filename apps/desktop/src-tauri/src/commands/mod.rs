@@ -15,6 +15,7 @@ pub mod git;
 pub mod global_skills;
 pub mod health;
 pub mod index;
+pub mod journal;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
@@ -27,6 +28,7 @@ pub mod settings;
 pub mod skills;
 pub mod sprints;
 pub mod terminal;
+pub mod terminals;
 
 pub use agent_run_subscriptions::AgentRunSubscriptions;
 pub use error::CommandError;

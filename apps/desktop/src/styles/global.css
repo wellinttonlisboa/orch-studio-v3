@@ -4,11 +4,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-sans: "Geist", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono:
+    "Geist Mono", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-script: "Orch Studio Script", cursive;
 
-  --spacing-titlebar: 2.75rem;
-  --spacing-statusbar: 2rem;
+  --spacing-titlebar: 3rem;
+  --spacing-statusbar: 1.75rem;
 
   --duration-motion-fast: 140ms;
   --duration-motion-normal: 200ms;
@@ -17,38 +19,49 @@
   --ease-motion-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
 }
 
+/* Porcelain Light (default :root) */
 :root {
-  --surface-0: oklch(0.98 0.01 260);
-  --surface-1: oklch(0.96 0.012 260);
-  --surface-2: oklch(0.93 0.014 260);
-  --surface-elevated: oklch(0.99 0.008 260);
+  --surface-canvas: #fafafb;
+  --surface-docked: #f3f3f6;
+  --surface-elevated: #ffffff;
+  --surface-interactive: #ececf0;
 
-  --border-hairline: oklch(0.85 0.02 260 / 0.45);
-  --border-subtle: oklch(0.85 0.02 260 / 0.55);
+  --surface-0: var(--surface-canvas);
+  --surface-1: var(--surface-docked);
+  --surface-2: var(--surface-elevated);
 
-  --text-primary: oklch(0.22 0.03 260);
-  --text-secondary: oklch(0.45 0.03 260);
-  --text-muted: oklch(0.55 0.025 260);
+  --border-hairline: rgba(9, 9, 11, 0.08);
+  --border-subtle: rgba(9, 9, 11, 0.14);
 
-  --accent-brand: oklch(0.58 0.19 264);
-  --accent-muted: oklch(0.58 0.19 264 / 0.15);
-  --accent-brand-foreground: oklch(0.99 0.01 264);
+  --text-primary: #09090b;
+  --text-secondary: #52525b;
+  --text-muted: #8e8e98;
 
-  --state-active-from: oklch(0.62 0.16 264 / 0.22);
-  --state-working-from: oklch(0.62 0.16 250 / 0.22);
-  --state-waiting-from: oklch(0.62 0.04 260 / 0.35);
-  --state-error-from: oklch(0.65 0.18 35 / 0.25);
-  --state-success-from: oklch(0.68 0.14 145 / 0.22);
-  --board-staging-accent: oklch(0.62 0.16 295);
-  --project-ready-accent: oklch(0.62 0.14 145);
-  --project-needs-setup-accent: oklch(0.72 0.14 75);
+  --accent-brand: #5b4ce6;
+  --accent-brand-bright: #5b4ce6;
+  --accent-muted: rgba(91, 76, 230, 0.12);
+  --accent-brand-foreground: #fafafb;
 
-  --destructive: oklch(0.55 0.22 25);
-  --destructive-muted: oklch(0.55 0.22 25 / 0.15);
-  --destructive-foreground: oklch(0.99 0.01 25);
-  --focus-ring: oklch(0.58 0.19 264 / 0.45);
+  --status-emerald: #34d399;
+  --status-amber: #fbbf24;
+  --status-rose: #fb7185;
+  --status-sky: #38bdf8;
 
-  --background: var(--surface-0);
+  --state-active-from: rgba(91, 76, 230, 0.14);
+  --state-working-from: rgba(56, 189, 248, 0.14);
+  --state-waiting-from: rgba(9, 9, 11, 0.06);
+  --state-error-from: rgba(251, 113, 133, 0.16);
+  --state-success-from: rgba(52, 211, 153, 0.16);
+  --board-staging-accent: #8b7bff;
+  --project-ready-accent: #34d399;
+  --project-needs-setup-accent: #fbbf24;
+
+  --destructive: #e11d48;
+  --destructive-muted: rgba(225, 29, 72, 0.12);
+  --destructive-foreground: #fafafb;
+  --focus-ring: rgba(91, 76, 230, 0.4);
+
+  --background: var(--surface-canvas);
   --foreground: var(--text-primary);
   --card: var(--surface-elevated);
   --card-foreground: var(--text-primary);
@@ -56,9 +69,9 @@
   --popover-foreground: var(--text-primary);
   --primary: var(--accent-brand);
   --primary-foreground: var(--accent-brand-foreground);
-  --secondary: var(--surface-2);
+  --secondary: var(--surface-interactive);
   --secondary-foreground: var(--text-primary);
-  --muted: var(--surface-2);
+  --muted: var(--surface-docked);
   --muted-foreground: var(--text-muted);
   --accent: var(--accent-muted);
   --accent-foreground: var(--foreground);
@@ -66,38 +79,50 @@
   --input: var(--border-subtle);
   --ring: var(--focus-ring);
   --radius: 0.5rem;
+
+  --xterm-bg: var(--surface-canvas);
+  --xterm-fg: var(--text-primary);
 }
 
+/* Obsidian Dark */
 .dark {
-  --surface-0: oklch(0.14 0.02 260);
-  --surface-1: oklch(0.17 0.022 260);
-  --surface-2: oklch(0.21 0.024 260);
-  --surface-elevated: oklch(0.24 0.026 260 / 0.92);
+  --surface-canvas: #09090b;
+  --surface-docked: #0d0d10;
+  --surface-elevated: #121216;
+  --surface-interactive: #18181e;
 
-  --border-hairline: oklch(0.42 0.03 260 / 0.35);
-  --border-subtle: oklch(0.42 0.03 260 / 0.45);
+  --surface-0: var(--surface-canvas);
+  --surface-1: var(--surface-docked);
+  --surface-2: var(--surface-elevated);
 
-  --text-primary: oklch(0.93 0.02 260);
-  --text-secondary: oklch(0.72 0.03 260);
-  --text-muted: oklch(0.58 0.03 260);
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-subtle: rgba(255, 255, 255, 0.13);
 
-  --accent-brand: oklch(0.68 0.17 264);
-  --accent-muted: oklch(0.68 0.17 264 / 0.18);
-  --accent-brand-foreground: oklch(0.16 0.02 264);
+  --text-primary: #f4f4f5;
+  --text-secondary: #a1a1aa;
+  --text-muted: #63636e;
 
-  --state-active-from: oklch(0.68 0.17 264 / 0.28);
-  --state-working-from: oklch(0.65 0.16 250 / 0.28);
-  --state-waiting-from: oklch(0.55 0.04 260 / 0.4);
-  --state-error-from: oklch(0.62 0.18 35 / 0.32);
-  --state-success-from: oklch(0.7 0.14 145 / 0.28);
-  --board-staging-accent: oklch(0.72 0.14 295);
-  --project-ready-accent: oklch(0.72 0.14 145);
-  --project-needs-setup-accent: oklch(0.78 0.12 75);
+  --accent-brand: #7c6bf0;
+  --accent-brand-bright: #8b7bff;
+  --accent-muted: rgba(124, 107, 240, 0.16);
+  --accent-brand-foreground: #09090b;
 
-  --destructive: oklch(0.65 0.2 25);
-  --destructive-muted: oklch(0.65 0.2 25 / 0.18);
-  --destructive-foreground: oklch(0.99 0.01 25);
-  --focus-ring: oklch(0.68 0.17 264 / 0.5);
+  --state-active-from: rgba(124, 107, 240, 0.22);
+  --state-working-from: rgba(56, 189, 248, 0.2);
+  --state-waiting-from: rgba(255, 255, 255, 0.06);
+  --state-error-from: rgba(251, 113, 133, 0.22);
+  --state-success-from: rgba(52, 211, 153, 0.2);
+  --board-staging-accent: #8b7bff;
+  --project-ready-accent: #34d399;
+  --project-needs-setup-accent: #fbbf24;
+
+  --destructive: #fb7185;
+  --destructive-muted: rgba(251, 113, 133, 0.16);
+  --destructive-foreground: #09090b;
+  --focus-ring: rgba(139, 123, 255, 0.45);
+
+  --xterm-bg: var(--surface-canvas);
+  --xterm-fg: var(--text-primary);
 }
 
 @theme inline {
@@ -125,15 +150,22 @@
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
   --color-surface-elevated: var(--surface-elevated);
+  --color-surface-docked: var(--surface-docked);
+  --color-surface-interactive: var(--surface-interactive);
   --color-border-hairline: var(--border-hairline);
   --color-border-subtle: var(--border-subtle);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
   --color-accent-brand: var(--accent-brand);
+  --color-accent-brand-bright: var(--accent-brand-bright);
   --color-accent-muted: var(--accent-muted);
   --color-destructive-muted: var(--destructive-muted);
   --color-focus-ring: var(--focus-ring);
+  --color-status-emerald: var(--status-emerald);
+  --color-status-amber: var(--status-amber);
+  --color-status-rose: var(--status-rose);
+  --color-status-sky: var(--status-sky);
   --color-state-active-from: var(--state-active-from);
   --color-state-working-from: var(--state-working-from);
   --color-state-waiting-from: var(--state-waiting-from);
@@ -168,4 +200,16 @@
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
   }
+
+  .tabular-metrics {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@font-face {
+  font-family: "Orch Studio Script";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: local("Segoe Script"), local("Snell Roundhand"), local("Brush Script MT");
 }

@@ -11,4 +11,10 @@ pub enum TerminalError {
     /// Working directory failed validation.
     #[error("invalid shell working directory: {0}")]
     InvalidWorkingDirectory(String),
+    /// CLI provider token failed validation.
+    #[error("invalid cli provider")]
+    InvalidCliProvider,
+    /// Session title failed validation.
+    #[error("invalid session title")]
+    InvalidSessionTitle,
 }

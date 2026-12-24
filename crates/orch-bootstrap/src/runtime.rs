@@ -14,6 +14,7 @@ use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::git::ports::GitRepository;
+use orch_application::journal::ports::JournalEntryRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
 use orch_application::notifications::ports::{
@@ -37,6 +38,7 @@ use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
 use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
+use orch_application::terminal::ports::TerminalSessionStore;
 use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
@@ -55,6 +57,7 @@ use orch_infrastructure::devices::{
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
 use orch_infrastructure::git::CliGitRepository;
+use orch_infrastructure::journal::SqliteJournalEntryRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::mcp::{
     FileMcpRagExposureRepository, FileMcpServerRepository, JsonRpcMcpClient,
@@ -80,6 +83,7 @@ use orch_infrastructure::skills::{
 use orch_infrastructure::sprints::FileSprintRepository;
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
+use orch_infrastructure::terminal::InMemoryTerminalSessionStore;
 use orch_infrastructure::terminal::PortablePtyRunner;
 use orch_infrastructure::worktree::{CliCardWorktreeGit, FileWorktreeMetadataRepository};
 use std::path::PathBuf;
@@ -105,6 +109,8 @@ pub struct OrchRuntime {
     agent_run_registry: Arc<dyn AgentRunRegistry>,
     git: Arc<dyn GitRepository>,
     pty: Arc<dyn PtyRunner>,
+    terminal_sessions: Arc<dyn TerminalSessionStore>,
+    journal_entries: Arc<dyn JournalEntryRepository>,
     clock: Arc<dyn Clock>,
     sprints: Arc<dyn SprintRepository>,
     adrs: Arc<dyn AdrRepository>,
@@ -295,6 +301,10 @@ impl OrchRuntime {
             agent_run_registry,
             git: Arc::new(CliGitRepository),
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
+            terminal_sessions: Arc::new(InMemoryTerminalSessionStore::new())
+                as Arc<dyn TerminalSessionStore>,
+            journal_entries: Arc::new(SqliteJournalEntryRepository::new())
+                as Arc<dyn JournalEntryRepository>,
             clock,
             sprints,
             adrs,
@@ -453,6 +463,18 @@ impl OrchRuntime {
     #[must_use]
     pub fn pty_arc(&self) -> Arc<dyn PtyRunner> {
         Arc::clone(&self.pty)
+    }
+
+    /// Terminal session metadata store.
+    #[must_use]
+    pub fn terminal_sessions(&self) -> &dyn TerminalSessionStore {
+        self.terminal_sessions.as_ref()
+    }
+
+    /// Journal persistence port.
+    #[must_use]
+    pub fn journal_entries(&self) -> &dyn JournalEntryRepository {
+        self.journal_entries.as_ref()
     }
 
     /// Clock port.

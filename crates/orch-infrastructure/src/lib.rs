@@ -9,6 +9,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod journal;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;

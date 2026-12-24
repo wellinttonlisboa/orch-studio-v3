@@ -82,11 +82,17 @@ export const commands = {
 	listProjectFiles: (projectId: string, rootRelative: string | null, search: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFileEntryDto[]>("list_project_files", { projectId, rootRelative, search }, options),
 	/** Reads a UTF-8 text preview for a project-relative file. */
 	readProjectFile: (projectId: string, relativePath: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectFilePreviewDto>("read_project_file", { projectId, relativePath }, options),
+	/** Lists free-form agent sessions for a project. */
 	listAgentSessions: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto[]>("list_agent_sessions", { projectId }, options),
+	/** Creates a new agent session. */
 	createAgentSession: (projectId: string, title: string, providerSlug: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("create_agent_session", { projectId, title, providerSlug }, options),
+	/** Loads one agent session by id. */
 	getAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("get_agent_session", { projectId, sessionId }, options),
+	/** Deletes an agent session. */
 	deleteAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_agent_session", { projectId, sessionId }, options),
+	/** Sends a user message and runs the agent turn. */
 	sendAgentSessionMessage: (projectId: string, sessionId: string, content: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("send_agent_session_message", { projectId, sessionId, content }, options),
+	/** Stops an in-flight agent session turn. */
 	stopAgentSession: (projectId: string, sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<AgentSessionDto>("stop_agent_session", { projectId, sessionId }, options),
 	/** `GET /api/projects/{id}/attention` over IPC. */
 	listProjectAttentionItems: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<AttentionItemDto_Serialize[]>("list_project_attention_items", { projectId }, options),
@@ -221,10 +227,14 @@ export const commands = {
 	probeMcpServer: (transport: McpTransportDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<McpProbeResultDto_Serialize>("probe_mcp_server", { transport }, options),
 	getMcpRagExposure: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("get_mcp_rag_exposure", { projectId }, options),
 	setMcpRagExposure: (projectId: string, exposure: McpRagExposureDto, options?: InvokeOptions) => __TAURI_INVOKE<McpRagExposureDto>("set_mcp_rag_exposure", { projectId, exposure }, options),
-	startTerminalSession: (projectId: string | null, workingDirectory: string | null, agentSlug: string | null, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { projectId, workingDirectory, agentSlug }, options),
+	startTerminalSession: (request: StartTerminalSessionRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("start_terminal_session", { request }, options),
 	writeTerminalInput: (sessionId: string, data: number[], options?: InvokeOptions) => __TAURI_INVOKE<null>("write_terminal_input", { sessionId, data }, options),
 	resizeTerminal: (sessionId: string, rows: number, cols: number, options?: InvokeOptions) => __TAURI_INVOKE<null>("resize_terminal", { sessionId, rows, cols }, options),
 	stopTerminalSession: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("stop_terminal_session", { sessionId }, options),
+	listTerminalSessions: (options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize[]>("list_terminal_sessions", undefined, options),
+	getTerminalSession: (sessionId: string, options?: InvokeOptions) => __TAURI_INVOKE<TerminalSessionDto_Serialize>("get_terminal_session", { sessionId }, options),
+	listJournalEntries: (request: ListJournalEntriesRequest_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntryDto_Serialize[]>("list_journal_entries", { request }, options),
+	getJournalEntry: (entryId: string, options?: InvokeOptions) => __TAURI_INVOKE<JournalEntryDto_Serialize>("get_journal_entry", { entryId }, options),
 };
 
 /** Events */
@@ -450,20 +460,33 @@ export type AgentRunStreamEventDto = {
 	event: AgentRunEventDto,
 };
 
+/**  Agent session document exposed over HTTP / IPC. */
 export type AgentSessionDto = {
+	/**  Session id. */
 	id: string,
+	/**  Owning project id. */
 	project_id: string,
+	/**  Display title. */
 	title: string,
+	/**  Configured provider slug. */
 	provider_slug: string,
+	/**  Lifecycle status token. */
 	status: string,
+	/**  Conversation transcript. */
 	messages: AgentSessionMessageDto[],
+	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
+	/**  Last updated at (Unix ms). */
 	updated_at_unix_ms: number,
 };
 
+/**  One message in a free-form session. */
 export type AgentSessionMessageDto = {
+	/**  Role token (`user`, `assistant`, `system`). */
 	role: string,
+	/**  Message body. */
 	content: string,
+	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
 };
 
@@ -1368,6 +1391,106 @@ export type InstalledHookFileDto = {
 	action: string,
 };
 
+/**  Journal row on the wire. */
+export type JournalEntryDto = JournalEntryDto_Serialize | JournalEntryDto_Deserialize;
+
+/**  Journal row on the wire. */
+export type JournalEntryDto_Deserialize = {
+	id: string,
+	source: string,
+	actor_kind: string,
+	actor_name: string,
+	command_or_title: string,
+	working_directory: string,
+	git_branch?: string | null,
+	cli_provider?: string | null,
+	scope?: string | null,
+	project_id?: string | null,
+	card_id?: string | null,
+	terminal_id?: string | null,
+	status: string,
+	exit_code?: number | null,
+	duration_ms?: number | null,
+	cost_usd?: number | null,
+	input_tokens?: number | null,
+	output_tokens?: number | null,
+	cache_read_tokens?: number | null,
+	output_summary?: string | null,
+	created_at_unix_ms: number,
+};
+
+/**  Journal row on the wire. */
+export type JournalEntryDto_Serialize = {
+	id: string,
+	source: string,
+	actor_kind: string,
+	actor_name: string,
+	command_or_title: string,
+	working_directory: string,
+	git_branch: string | null,
+	cli_provider: string | null,
+	scope: string | null,
+	project_id: string | null,
+	card_id: string | null,
+	terminal_id: string | null,
+	status: string,
+	exit_code: number | null,
+	duration_ms: number | null,
+	cost_usd: number | null,
+	input_tokens: number | null,
+	output_tokens: number | null,
+	cache_read_tokens: number | null,
+	output_summary: string | null,
+	created_at_unix_ms: number,
+};
+
+/**  Filters for listing journal rows over IPC. */
+export type ListJournalEntriesRequest = ListJournalEntriesRequest_Serialize | ListJournalEntriesRequest_Deserialize;
+
+/**  Filters for listing journal rows over IPC. */
+export type ListJournalEntriesRequest_Deserialize = {
+	/**  Substring search. */
+	search?: string | null,
+	/**  Project id filter. */
+	project_ids?: string[],
+	/**  Card id filter. */
+	card_ids?: string[],
+	/**  Actor kind token. */
+	actor_kind?: string | null,
+	/**  Source filters. */
+	sources?: string[],
+	/**  CLI provider filter. */
+	cli_provider?: string | null,
+	/**  Sort token. */
+	sort?: string | null,
+	/**  Page size. */
+	limit?: number | null,
+	/**  Page offset. */
+	offset?: number | null,
+};
+
+/**  Filters for listing journal rows over IPC. */
+export type ListJournalEntriesRequest_Serialize = {
+	/**  Substring search. */
+	search: string | null,
+	/**  Project id filter. */
+	project_ids: string[],
+	/**  Card id filter. */
+	card_ids: string[],
+	/**  Actor kind token. */
+	actor_kind: string | null,
+	/**  Source filters. */
+	sources: string[],
+	/**  CLI provider filter. */
+	cli_provider: string | null,
+	/**  Sort token. */
+	sort: string | null,
+	/**  Page size. */
+	limit: number | null,
+	/**  Page offset. */
+	offset: number | null,
+};
+
 /**  MCP probe response. */
 export type McpProbeResultDto = McpProbeResultDto_Serialize | McpProbeResultDto_Deserialize;
 
@@ -1689,17 +1812,27 @@ export type ProjectDto_Serialize = {
 	health_status: string,
 };
 
+/**  File or directory entry relative to the project root. */
 export type ProjectFileEntryDto = {
+	/**  Base name (not a full path). */
 	name: string,
+	/**  Path relative to project root. */
 	relative_path: string,
+	/**  True when the entry is a directory. */
 	is_directory: boolean,
 };
 
+/**  Read-only preview of a text file in the worktree. */
 export type ProjectFilePreviewDto = {
+	/**  Path relative to project root. */
 	relative_path: string,
+	/**  On-disk byte size. */
 	size_bytes: number,
+	/**  True when the file is treated as binary. */
 	is_binary: boolean,
+	/**  True when UTF-8 content was truncated for transport. */
 	truncated: boolean,
+	/**  UTF-8 text preview (may be empty for binary files). */
 	content: string,
 };
 
@@ -2246,6 +2379,45 @@ export type SprintReportDto = {
 	completion_ratio: number | null,
 };
 
+/**  Arguments for spawning a terminal session over IPC. */
+export type StartTerminalSessionRequest = StartTerminalSessionRequest_Serialize | StartTerminalSessionRequest_Deserialize;
+
+/**  Arguments for spawning a terminal session over IPC. */
+export type StartTerminalSessionRequest_Deserialize = {
+	/**  Optional project anchor. */
+	project_id?: string | null,
+	/**  Relative or absolute working directory hint. */
+	working_directory?: string | null,
+	/**  Legacy agent slug alias. */
+	agent_slug?: string | null,
+	/**  CLI provider id or `shell`. */
+	cli_provider?: string | null,
+	/**  Tab title override. */
+	title?: string | null,
+	/**  Scope token. */
+	scope?: string | null,
+	/**  Linked card id. */
+	card_id?: string | null,
+};
+
+/**  Arguments for spawning a terminal session over IPC. */
+export type StartTerminalSessionRequest_Serialize = {
+	/**  Optional project anchor. */
+	project_id: string | null,
+	/**  Relative or absolute working directory hint. */
+	working_directory: string | null,
+	/**  Legacy agent slug alias. */
+	agent_slug: string | null,
+	/**  CLI provider id or `shell`. */
+	cli_provider: string | null,
+	/**  Tab title override. */
+	title: string | null,
+	/**  Scope token. */
+	scope: string | null,
+	/**  Linked card id. */
+	card_id: string | null,
+};
+
 /**  Write outcome for one steering path. */
 export type SyncedRuleActionDto = 
 /**  Content was written. */
@@ -2286,20 +2458,52 @@ export type TerminalSessionDto = TerminalSessionDto_Serialize | TerminalSessionD
 export type TerminalSessionDto_Deserialize = {
 	/**  Session id. */
 	id: string,
-	/**  Selected agent slug when not using the default shell. */
-	agent_slug?: string | null,
+	/**  Tab title. */
+	title: string,
+	/**  Active CLI provider (`shell` or agent slug). */
+	cli_provider: string,
+	/**  Scope token. */
+	scope: string,
+	/**  Linked project id. */
+	project_id?: string | null,
+	/**  Linked card id. */
+	card_id?: string | null,
+	/**  Resolved working directory. */
+	working_directory: string,
 	/**  Lifecycle state token. */
 	state: string,
+	/**  Exit code when state is exited. */
+	exit_code?: number | null,
+	/**  Creation unix millis. */
+	created_at_unix_ms: number,
+	/**  Legacy alias for cli_provider when not shell. */
+	agent_slug?: string | null,
 };
 
 /**  Interactive PTY session on the wire. */
 export type TerminalSessionDto_Serialize = {
 	/**  Session id. */
 	id: string,
-	/**  Selected agent slug when not using the default shell. */
-	agent_slug: string | null,
+	/**  Tab title. */
+	title: string,
+	/**  Active CLI provider (`shell` or agent slug). */
+	cli_provider: string,
+	/**  Scope token. */
+	scope: string,
+	/**  Linked project id. */
+	project_id: string | null,
+	/**  Linked card id. */
+	card_id: string | null,
+	/**  Resolved working directory. */
+	working_directory: string,
 	/**  Lifecycle state token. */
 	state: string,
+	/**  Exit code when state is exited. */
+	exit_code: number | null,
+	/**  Creation unix millis. */
+	created_at_unix_ms: number,
+	/**  Legacy alias for cli_provider when not shell. */
+	agent_slug: string | null,
 };
 
 export type TestLevelResultDto = {
