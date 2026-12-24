@@ -1,45 +1,69 @@
-import { useIconHover } from "@animateicons/react";
 import { Link, useRouterState } from "@tanstack/react-router";
-import { LayoutGroup, motion } from "motion/react";
+import {
+  BookOpen,
+  Bot,
+  CalendarRange,
+  FolderKanban,
+  GitBranch,
+  Kanban,
+  LayoutDashboard,
+  type LucideIcon,
+  Plug,
+  Settings,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  Terminal,
+} from "lucide-react";
+import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
-import { AnimatedIcon, type AnimatedIconName } from "@/presentation/components/ui/animated-icon";
+import { SideNavIcon } from "@/presentation/components/SideNavIcon";
+import { SideNavProjectHeader } from "@/presentation/components/SideNavProjectHeader";
 import { Button } from "@/presentation/components/ui/button";
+import { Separator } from "@/presentation/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
 
-const links: {
+type NavKey =
+  | "nav.home"
+  | "nav.board"
+  | "nav.sprints"
+  | "nav.git"
+  | "nav.terminal"
+  | "nav.knowledge"
+  | "nav.quality"
+  | "nav.projects"
+  | "nav.doctor"
+  | "nav.agents"
+  | "nav.skills"
+  | "nav.mcp"
+  | "nav.settings";
+
+type NavItem = {
   to: string;
-  key:
-    | "nav.home"
-    | "nav.doctor"
-    | "nav.agents"
-    | "nav.projects"
-    | "nav.board"
-    | "nav.git"
-    | "nav.terminal"
-    | "nav.sprints"
-    | "nav.knowledge"
-    | "nav.settings"
-    | "nav.skills"
-    | "nav.quality"
-    | "nav.mcp";
-  icon: AnimatedIconName;
-}[] = [
-  { to: "/", key: "nav.home", icon: "folder" },
-  { to: "/doctor", key: "nav.doctor", icon: "refresh" },
-  { to: "/agents", key: "nav.agents", icon: "search" },
-  { to: "/projects", key: "nav.projects", icon: "folder" },
-  { to: "/board", key: "nav.board", icon: "check" },
-  { to: "/sprints", key: "nav.sprints", icon: "refresh" },
-  { to: "/knowledge", key: "nav.knowledge", icon: "folder" },
-  { to: "/settings", key: "nav.settings", icon: "settings" },
-  { to: "/skills", key: "nav.skills", icon: "search" },
-  { to: "/quality", key: "nav.quality", icon: "check" },
-  { to: "/mcp", key: "nav.mcp", icon: "terminal" },
-  { to: "/git", key: "nav.git", icon: "git-branch" },
-  { to: "/terminal", key: "nav.terminal", icon: "terminal" },
+  key: NavKey;
+  icon: LucideIcon;
+};
+
+const activeProjectLinks: NavItem[] = [
+  { to: "/", key: "nav.home", icon: LayoutDashboard },
+  { to: "/board", key: "nav.board", icon: Kanban },
+  { to: "/sprints", key: "nav.sprints", icon: CalendarRange },
+  { to: "/changes", key: "nav.git", icon: GitBranch },
+  { to: "/terminal", key: "nav.terminal", icon: Terminal },
+  { to: "/knowledge", key: "nav.knowledge", icon: BookOpen },
+  { to: "/quality", key: "nav.quality", icon: ShieldCheck },
+];
+
+const globalLinks: NavItem[] = [
+  { to: "/projects", key: "nav.projects", icon: FolderKanban },
+  { to: "/doctor", key: "nav.doctor", icon: Stethoscope },
+  { to: "/agents", key: "nav.agents", icon: Bot },
+  { to: "/skills", key: "nav.skills", icon: Sparkles },
+  { to: "/mcp", key: "nav.mcp", icon: Plug },
+  { to: "/settings", key: "nav.settings", icon: Settings },
 ];
 
 function SideNavLink({
@@ -50,12 +74,11 @@ function SideNavLink({
 }: {
   to: string;
   label: string;
-  icon: AnimatedIconName;
+  icon: LucideIcon;
   collapsed: boolean;
 }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const active = pathname === to || (to !== "/" && pathname.startsWith(to));
-  const { ref, triggerProps } = useIconHover();
 
   const link = (
     <Link
@@ -67,7 +90,8 @@ function SideNavLink({
       )}
       activeProps={{ className: "active" }}
       aria-current={active ? "page" : undefined}
-      {...triggerProps}
+      title={collapsed ? label : undefined}
+      aria-label={collapsed ? label : undefined}
     >
       {active ? (
         <motion.span
@@ -76,7 +100,7 @@ function SideNavLink({
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
-      <AnimatedIcon ref={ref} name={icon} size={16} className="relative z-10 shrink-0" />
+      <SideNavIcon icon={icon} />
       {collapsed ? (
         <span className="sr-only">{label}</span>
       ) : (
@@ -97,6 +121,39 @@ function SideNavLink({
   );
 }
 
+function NavSection({
+  title,
+  items,
+  collapsed,
+}: {
+  title: string;
+  items: NavItem[];
+  collapsed: boolean;
+}) {
+  const { t } = useTranslation();
+
+  return (
+    <div className="space-y-1">
+      {collapsed ? (
+        <span className="sr-only">{title}</span>
+      ) : (
+        <p className="px-3 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
+          {title}
+        </p>
+      )}
+      {items.map((item) => (
+        <SideNavLink
+          key={item.to}
+          to={item.to}
+          icon={item.icon}
+          label={t(item.key)}
+          collapsed={collapsed}
+        />
+      ))}
+    </div>
+  );
+}
+
 export function SideNav({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const setNavCollapsed = useUiStore((s) => s.setNavCollapsed);
@@ -110,20 +167,19 @@ export function SideNav({ collapsed }: { collapsed: boolean }) {
       )}
       aria-label={t("app.title")}
     >
-      <LayoutGroup id="side-nav">
-        <NeedsYouNavSection collapsed={collapsed} />
-        <div className="flex flex-1 flex-col gap-1 p-2">
-          {links.map((item) => (
-            <SideNavLink
-              key={item.to}
-              to={item.to}
-              icon={item.icon}
-              label={t(item.key)}
-              collapsed={collapsed}
-            />
-          ))}
+      <SideNavProjectHeader collapsed={collapsed} />
+      <NeedsYouNavSection collapsed={collapsed} />
+      <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
+        <NavSection
+          title={t("nav.section.activeProject")}
+          items={activeProjectLinks}
+          collapsed={collapsed}
+        />
+        <Separator className="my-2" />
+        <div className="mt-auto">
+          <NavSection title={t("nav.section.global")} items={globalLinks} collapsed={collapsed} />
         </div>
-      </LayoutGroup>
+      </div>
       <Button
         variant="outline"
         size="xs"

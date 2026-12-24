@@ -4,16 +4,20 @@ import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
-import { useUiStore } from "@/stores/uiStore";
 
 export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
-  const activeProjectId = useUiStore((s) => s.activeProjectId);
+  const { activeProjectId } = useActiveProject();
   const board = useBoard(activeProjectId);
   const doctor = useDoctorReport(activeProjectId);
   const flow = useFlowSummary(activeProjectId);
+
+  if (!activeProjectId) {
+    return null;
+  }
 
   const blockedCards = board.data?.cards.filter((card) => card.status === "blocked").length ?? 0;
   const doctorIssues =
@@ -22,26 +26,38 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const flowItems = flow.pendingApprovals + flow.blockingQuestions;
   const total = blockedCards + doctorIssues + flowItems;
 
-  if (total === 0) {
-    return null;
-  }
-
   const body = (
     <div
       className={cn(
-        "mx-2 mb-2 rounded-md border border-amber-500/30 bg-amber-500/10 p-2",
+        "mx-2 mb-2 rounded-md border p-2",
+        total === 0
+          ? "border-border-hairline bg-surface-1/80"
+          : "border-amber-500/30 bg-amber-500/10",
         collapsed && "px-1.5 py-2 text-center",
       )}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-xs font-semibold text-amber-900 dark:text-amber-100">
+        <span
+          className={cn(
+            "text-xs font-semibold",
+            total === 0 ? "text-text-secondary" : "text-amber-900 dark:text-amber-100",
+          )}
+        >
           {t("nav.needsYou")}
         </span>
-        <Badge variant="secondary" className="bg-amber-500/20 text-amber-950 dark:text-amber-50">
-          {total}
-        </Badge>
+        {total > 0 ? (
+          <Badge variant="secondary" className="bg-amber-500/20 text-amber-950 dark:text-amber-50">
+            {total}
+          </Badge>
+        ) : null}
       </div>
-      {!collapsed ? (
+      {total === 0 ? (
+        !collapsed ? (
+          <p className="mt-1 text-[11px] text-text-secondary">{t("nav.needsYou.healthy")}</p>
+        ) : (
+          <span className="sr-only">{t("nav.needsYou.healthy")}</span>
+        )
+      ) : !collapsed ? (
         <ul className="mt-2 space-y-1 text-[11px] text-text-secondary">
           {blockedCards > 0 ? (
             <li>

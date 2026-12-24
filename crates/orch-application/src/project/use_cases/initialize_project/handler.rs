@@ -38,14 +38,6 @@ impl<'a> InitializeProjectHandler<'a> {
 
         let slug = slug_from_path(path.as_str());
         let id = ProjectId::new(slug.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
-        }
-
-        let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
 
         let init_display = query
             .display_name
@@ -55,7 +47,21 @@ impl<'a> InitializeProjectHandler<'a> {
             .map_err(|e| PortError::Validation(e.to_string()))?;
 
         let init_request =
-            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug);
+            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug.clone());
+
+        if let Some(existing) = self.repository.find_by_id(&id).await? {
+            if existing.path().as_str() != path.as_str() {
+                return Err(PortError::Validation(format!(
+                    "project id already exists for a different path: {}",
+                    id.as_str()
+                )));
+            }
+            let bootstrap = self.initializer.initialize(&init_request).await?;
+            let result = bootstrap.into_result(existing);
+            return Ok(InitializeProjectOutput { result });
+        }
+
+        let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
         let bootstrap = self.initializer.initialize(&init_request).await?;
 
         let project = Project::new(id, display_name, path)
@@ -147,6 +153,67 @@ mod tests {
                 git_initialized: false,
             })
         }
+    }
+
+    struct MemoryRepo {
+        projects: std::sync::Mutex<Vec<Project>>,
+    }
+
+    #[async_trait]
+    impl ProjectRepository for MemoryRepo {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            Ok(self.projects.lock().expect("lock").clone())
+        }
+
+        async fn find_by_id(&self, id: &ProjectId) -> Result<Option<Project>, PortError> {
+            Ok(self
+                .projects
+                .lock()
+                .expect("lock")
+                .iter()
+                .find(|p| p.id().as_str() == id.as_str())
+                .cloned())
+        }
+
+        async fn save(&self, project: &Project) -> Result<(), PortError> {
+            let mut list = self.projects.lock().expect("lock");
+            if let Some(idx) = list.iter().position(|p| p.id().as_str() == project.id().as_str()) {
+                list[idx] = project.clone();
+            } else {
+                list.push(project.clone());
+            }
+            drop(list);
+            Ok(())
+        }
+
+        async fn remove(&self, _id: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn reinitializes_when_workspace_path_is_already_registered() {
+        let path = "/tmp/orch-init-existing";
+        let id = ProjectId::new(slug_from_path(path)).expect("id");
+        let project = Project::new(
+            id.clone(),
+            DisplayName::new("Existing").expect("name"),
+            ProjectPath::new(path).expect("path"),
+        )
+        .expect("project");
+        let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
+        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let out = handler
+            .handle(InitializeProjectQuery {
+                path: path.to_owned(),
+                display_name: None,
+                init_git: false,
+            })
+            .await
+            .expect("idempotent init");
+        assert_eq!(out.result.project().id().as_str(), id.as_str());
+        assert!(initializer.called.load(Ordering::SeqCst));
     }
 
     #[tokio::test]

@@ -1,14 +1,7 @@
-import { createFileRoute } from "@tanstack/react-router";
-import { ChangesPanel } from "@/presentation/components/ChangesPanel";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/git")({
-  component: GitPage,
+  beforeLoad: () => {
+    throw redirect({ to: "/changes" });
+  },
 });
-
-function GitPage() {
-  return (
-    <section className="mx-auto max-w-4xl">
-      <ChangesPanel />
-    </section>
-  );
-}

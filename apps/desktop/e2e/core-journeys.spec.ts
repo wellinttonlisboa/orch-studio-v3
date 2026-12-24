@@ -103,6 +103,44 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByRole("heading", { name: "Quality & cost" })).toBeVisible();
   });
 
+  test("sidebar groups active project and global navigation", async ({ page }) => {
+    await activateSampleProject(page);
+    await page.goto("/");
+    await expect(page.getByText("Active project", { exact: true })).toBeVisible();
+    await expect(page.getByText("Global", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Board" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Projects" })).toBeVisible();
+    await page.getByRole("link", { name: "Changes" }).click();
+    await expect(page).toHaveURL(/\/changes$/);
+  });
+
+  test("board card moves through staging and reloads without errors", async ({
+    page,
+    request,
+  }) => {
+    await activateSampleProject(page);
+    await page.goto("/board");
+    const uniqueTitle = `E2E staging ${Date.now()}`;
+    await page.getByPlaceholder("New card title").fill(uniqueTitle);
+    await page.getByRole("button", { name: "Add card" }).click();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+
+    for (const status of ["In progress", "Staging", "Done"]) {
+      const card = page.locator("article").filter({ hasText: uniqueTitle });
+      await card.getByRole("button", { name: status, exact: true }).click();
+    }
+
+    const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
+    expect(board.ok()).toBeTruthy();
+    const body = (await board.json()) as { cards: { title: string; status: string }[] };
+    const saved = body.cards.find((card) => card.title === uniqueTitle);
+    expect(saved?.status).toBe("done");
+
+    await page.reload();
+    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByText("Unable to reach the Orch backend")).toHaveCount(0);
+  });
+
   test("language switching updates visible labels", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({

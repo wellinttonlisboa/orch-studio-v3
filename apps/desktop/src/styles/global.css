@@ -39,6 +39,7 @@
   --state-waiting-from: oklch(0.62 0.04 260 / 0.35);
   --state-error-from: oklch(0.65 0.18 35 / 0.25);
   --state-success-from: oklch(0.68 0.14 145 / 0.22);
+  --board-staging-accent: oklch(0.62 0.16 295);
 
   --destructive: oklch(0.55 0.22 25);
   --destructive-muted: oklch(0.55 0.22 25 / 0.15);
@@ -87,6 +88,7 @@
   --state-waiting-from: oklch(0.55 0.04 260 / 0.4);
   --state-error-from: oklch(0.62 0.18 35 / 0.32);
   --state-success-from: oklch(0.7 0.14 145 / 0.28);
+  --board-staging-accent: oklch(0.72 0.14 295);
 
   --destructive: oklch(0.65 0.2 25);
   --destructive-muted: oklch(0.65 0.2 25 / 0.18);
@@ -133,6 +135,7 @@
   --color-state-waiting-from: var(--state-waiting-from);
   --color-state-error-from: var(--state-error-from);
   --color-state-success-from: var(--state-success-from);
+  --color-board-staging-accent: var(--board-staging-accent);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

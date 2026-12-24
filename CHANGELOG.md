@@ -2,6 +2,24 @@
 
 All notable changes to Orch Studio v3 are documented here in English.
 
+## [Unreleased]
+
+### Fixed
+
+- Board reload after moving a card to **Done** no longer returns HTTP 500; persisted cards rehydrate without enforcing live transition rules.
+- **Needs you** no longer triggers board fetches for a removed or invalid active project.
+- Project **initialize** is idempotent when the workspace path is already registered (returns HTTP 200 after ensuring `.orch-v3` / `AGENTS.md` files exist).
+
+### Added
+
+- Kanban **Staging** (`staging` / Homologação / Homologación) column between **In progress** and **Done**, with domain transitions, API/persistence support, and UI styling.
+- Sidebar **Active project** vs **Global** sections with accurate `lucide-react` icons, active-project switcher, and new/open project shortcuts in the nav.
+- `/changes` route for the Git changes view (legacy `/git` redirects).
+
+### Changed
+
+- Splash boot copy respects the language cached in local storage before settings hydration.
+
 ## [3.0.0] — Waves 1–9 (stable)
 
 Orch Studio **3.0.0** completes the v3 clean-slate program: hexagonal Rust backend, Tauri v2 + React 19 desktop, CLI and HTTP adapters, and vertical-slice frontends with full `en` / `pt-BR` / `es` i18n parity.
