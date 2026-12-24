@@ -1,6 +1,7 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
+  CloneGitHubProjectResultDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
@@ -9,10 +10,12 @@ import {
   apiUrl,
   deleteJson,
   getJson,
+  patchJson,
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
+  mapCloneGitHubProjectResult,
   mapProject,
   mapProjectAnalysis,
   mapProjectInitResult,
@@ -54,6 +57,32 @@ export function createHttpProjectGateway(
         init_git: options?.initGit ?? false,
       });
       return mapProjectInitResult(dto);
+    },
+    async activateProject(id) {
+      const dto = await postJson<ProjectDto>(
+        apiUrl(`/api/projects/${encodeURIComponent(id)}/activate`, baseUrl),
+        {},
+      );
+      return mapProject(dto);
+    },
+    async toggleProjectFavorite(id, favorite) {
+      const dto = await patchJson<ProjectDto>(
+        apiUrl(`/api/projects/${encodeURIComponent(id)}/favorite`, baseUrl),
+        { favorite: favorite ?? null },
+      );
+      return mapProject(dto);
+    },
+    async cloneGitHubProject(input) {
+      const dto = await postJson<CloneGitHubProjectResultDto>(
+        apiUrl("/api/v3/projects/clone", baseUrl),
+        {
+          repo: input.repo,
+          destination_dir: input.destinationDir,
+          display_name: input.displayName ?? null,
+          initialize_orch: input.initializeOrch ?? false,
+        },
+      );
+      return mapCloneGitHubProjectResult(dto);
     },
   };
 }

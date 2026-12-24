@@ -40,6 +40,8 @@
   --state-error-from: oklch(0.65 0.18 35 / 0.25);
   --state-success-from: oklch(0.68 0.14 145 / 0.22);
   --board-staging-accent: oklch(0.62 0.16 295);
+  --project-ready-accent: oklch(0.62 0.14 145);
+  --project-needs-setup-accent: oklch(0.72 0.14 75);
 
   --destructive: oklch(0.55 0.22 25);
   --destructive-muted: oklch(0.55 0.22 25 / 0.15);
@@ -89,6 +91,8 @@
   --state-error-from: oklch(0.62 0.18 35 / 0.32);
   --state-success-from: oklch(0.7 0.14 145 / 0.28);
   --board-staging-accent: oklch(0.72 0.14 295);
+  --project-ready-accent: oklch(0.72 0.14 145);
+  --project-needs-setup-accent: oklch(0.78 0.12 75);
 
   --destructive: oklch(0.65 0.2 25);
   --destructive-muted: oklch(0.65 0.2 25 / 0.18);
@@ -136,6 +140,8 @@
   --color-state-error-from: var(--state-error-from);
   --color-state-success-from: var(--state-success-from);
   --color-board-staging-accent: var(--board-staging-accent);
+  --color-project-ready-accent: var(--project-ready-accent);
+  --color-project-needs-setup-accent: var(--project-needs-setup-accent);
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);

@@ -12,6 +12,7 @@ use orch_application::rag::use_cases::{
     CreateStandaloneRagProjectHandler, CreateStandaloneRagProjectQuery,
 };
 use orch_domain::ProjectId;
+use crate::system::SystemClock;
 
 #[tokio::test]
 async fn creates_registered_project_with_rag_enabled() {
@@ -27,12 +28,14 @@ async fn creates_registered_project_with_rag_enabled() {
     let standalone = FsStandaloneRagProjectWorkspace;
     let initializer: &dyn ProjectInitializer = &FsProjectInitializer;
 
+    let clock = SystemClock;
     let out = CreateStandaloneRagProjectHandler::new(
         projects.as_ref(),
         &workspace,
         &standalone,
         initializer,
         rag.as_ref(),
+        &clock,
     )
     .handle(CreateStandaloneRagProjectQuery {
         parent_path: parent.path().to_string_lossy().into_owned(),

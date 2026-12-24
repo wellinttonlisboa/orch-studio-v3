@@ -93,7 +93,7 @@ impl ProjectRepository for TestProjects {
 #[tokio::test]
 async fn assigns_distinct_ids_for_rapid_requests() {
     let project_id = ProjectId::new("proj").expect("id");
-    let project = Project::new(
+    let project = Project::with_default_catalog(
         project_id.clone(),
         DisplayName::new("Demo").expect("name"),
         ProjectPath::new("/tmp/p").expect("path"),

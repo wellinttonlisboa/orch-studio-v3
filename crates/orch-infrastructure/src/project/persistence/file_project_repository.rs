@@ -4,7 +4,10 @@ use std::path::{Path, PathBuf};
 
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
-use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+use orch_domain::{
+    DisplayName, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectKind,
+    ProjectPath,
+};
 use tracing::warn;
 
 use super::projects_file_schema::{ProjectsFile, StoredProject};
@@ -60,18 +63,35 @@ impl FileProjectRepository {
     }
 
     fn row_from(project: &Project) -> StoredProject {
+        let catalog = project.catalog();
         StoredProject {
             id: project.id().as_str().to_owned(),
             display_name: project.display_name().as_str().to_owned(),
             path: project.path().as_str().to_owned(),
+            favorite: catalog.favorite(),
+            last_opened_at: catalog.last_opened_at().map(str::to_owned),
+            stack_tags: catalog.stack_tags().to_vec(),
+            kind: catalog.kind().as_str().to_owned(),
+            health_status: catalog.health_status().as_str().to_owned(),
         }
     }
 
     fn project_from_row(row: StoredProject) -> Result<Project, PortError> {
+        let kind = ProjectKind::parse(&row.kind).map_err(|e| PortError::Repository(e.to_string()))?;
+        let health_status = ProjectHealthStatus::parse(&row.health_status)
+            .map_err(|e| PortError::Repository(e.to_string()))?;
+        let catalog = ProjectCatalogFields::new(
+            row.favorite,
+            row.last_opened_at,
+            row.stack_tags,
+            kind,
+            health_status,
+        );
         Project::new(
             ProjectId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?,
             DisplayName::new(row.display_name).map_err(|e| PortError::Repository(e.to_string()))?,
             ProjectPath::new(row.path).map_err(|e| PortError::Repository(e.to_string()))?,
+            catalog,
         )
         .map_err(|e| PortError::Repository(e.to_string()))
     }
@@ -138,7 +158,7 @@ mod tests {
     async fn save_list_roundtrip() {
         let dir = tempfile::tempdir().expect("tempdir");
         let repo = FileProjectRepository::with_config_dir(dir.path().to_path_buf());
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(dir.path().join("ws").to_string_lossy()).expect("path"),
@@ -148,5 +168,26 @@ mod tests {
         let list = repo.list().await.expect("list");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].id().as_str(), "demo");
+    }
+
+    #[tokio::test]
+    async fn deserializes_legacy_rows_without_catalog_fields() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let repo = FileProjectRepository::with_config_dir(dir.path().to_path_buf());
+        ensure_config_dir(dir.path()).await.expect("mkdir");
+        let legacy = serde_json::json!({
+            "projects": [{
+                "id": "legacy",
+                "display_name": "Legacy",
+                "path": "/tmp/legacy"
+            }]
+        });
+        tokio::fs::write(dir.path().join(PROJECTS_FILE), serde_json::to_vec_pretty(&legacy).unwrap())
+            .await
+            .expect("write");
+        let list = repo.list().await.expect("list");
+        assert_eq!(list.len(), 1);
+        assert!(!list[0].catalog().favorite());
+        assert_eq!(list[0].catalog().kind(), ProjectKind::Repository);
     }
 }

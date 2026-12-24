@@ -2,6 +2,7 @@
 
 use super::display_name::DisplayName;
 use super::error::ProjectError;
+use super::project_catalog_fields::ProjectCatalogFields;
 use super::project_id::ProjectId;
 use super::project_path::ProjectPath;
 
@@ -11,6 +12,7 @@ pub struct Project {
     id: ProjectId,
     display_name: DisplayName,
     path: ProjectPath,
+    catalog: ProjectCatalogFields,
 }
 
 impl Project {
@@ -19,8 +21,18 @@ impl Project {
         id: ProjectId,
         display_name: DisplayName,
         path: ProjectPath,
+        catalog: ProjectCatalogFields,
     ) -> Result<Self, ProjectError> {
-        Ok(Self { id, display_name, path })
+        Ok(Self { id, display_name, path, catalog })
+    }
+
+    /// Creates a project with default catalog metadata.
+    pub fn with_default_catalog(
+        id: ProjectId,
+        display_name: DisplayName,
+        path: ProjectPath,
+    ) -> Result<Self, ProjectError> {
+        Self::new(id, display_name, path, ProjectCatalogFields::default())
     }
 
     /// Project identifier.
@@ -39,5 +51,17 @@ impl Project {
     #[must_use]
     pub fn path(&self) -> &ProjectPath {
         &self.path
+    }
+
+    /// Catalog metadata.
+    #[must_use]
+    pub fn catalog(&self) -> &ProjectCatalogFields {
+        &self.catalog
+    }
+
+    /// Replaces catalog metadata.
+    #[must_use]
+    pub fn with_catalog(self, catalog: ProjectCatalogFields) -> Self {
+        Self { catalog, ..self }
     }
 }

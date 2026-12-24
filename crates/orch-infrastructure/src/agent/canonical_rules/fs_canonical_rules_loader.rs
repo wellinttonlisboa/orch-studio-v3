@@ -109,7 +109,7 @@ mod tests {
         std::fs::create_dir_all(&rules).expect("mkdir");
         std::fs::write(rules.join("only.md"), "Rules only body").expect("write");
         let id = ProjectId::new("proj").expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path"),
@@ -128,7 +128,7 @@ mod tests {
         std::fs::create_dir_all(&rules).expect("mkdir");
         std::fs::write(rules.join("extra.md"), "Extra").expect("write");
         let id = ProjectId::new("proj").expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Demo").expect("name"),
             ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path"),

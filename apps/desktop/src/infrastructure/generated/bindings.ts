@@ -43,13 +43,19 @@ export const commands = {
 	/** Removes a card worktree (optionally forcing dirty trees). */
 	removeCardWorktree: (projectId: string, cardId: string, force: boolean, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_card_worktree", { projectId, cardId, force }, options),
 	/** Lists registered projects. */
-	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto[]>("list_projects", undefined, options),
+	listProjects: (options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto_Serialize[]>("list_projects", undefined, options),
 	/** Registers a workspace directory. */
-	registerProject: (path: string, displayName: string | null, id: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto>("register_project", { path, displayName, id }, options),
+	registerProject: (path: string, displayName: string | null, id: string | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto_Serialize>("register_project", { path, displayName, id }, options),
 	/** Removes a registered project. */
 	removeProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("remove_project", { projectId }, options),
 	/** Opens a native folder picker (Tauri only). */
 	pickProjectDirectory: (options?: InvokeOptions) => __TAURI_INVOKE<string | null>("pick_project_directory", undefined, options),
+	/** Stamps last-opened metadata for a project. */
+	activateProject: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto_Serialize>("activate_project", { projectId }, options),
+	/** Toggles or assigns the favorite flag. */
+	toggleProjectFavorite: (projectId: string, favorite: boolean | null, options?: InvokeOptions) => __TAURI_INVOKE<ProjectDto_Serialize>("toggle_project_favorite", { projectId, favorite }, options),
+	/** Clones a GitHub repository and registers the workspace. */
+	cloneGithubProject: (repo: string, destinationDir: string, displayName: string | null, initializeOrch: boolean, options?: InvokeOptions) => __TAURI_INVOKE<CloneGitHubProjectResultDto_Serialize>("clone_github_project", { repo, destinationDir, displayName, initializeOrch }, options),
 	/** Loads machine-wide application settings. */
 	getAppSettings: (options?: InvokeOptions) => __TAURI_INVOKE<AppSettingsDto_Serialize>("get_app_settings", undefined, options),
 	/** Persists machine-wide application settings. */
@@ -105,7 +111,7 @@ export const commands = {
 	/** Inspects a workspace directory without registering. */
 	analyzeProject: (path: string, options?: InvokeOptions) => __TAURI_INVOKE<ProjectAnalysisDto_Serialize>("analyze_project", { path }, options),
 	/** Initializes Orch v3 files and registers the project. */
-	initializeProject: (path: string, displayName: string | null, initGit: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ProjectInitResultDto>("initialize_project", { path, displayName, initGit }, options),
+	initializeProject: (path: string, displayName: string | null, initGit: boolean, options?: InvokeOptions) => __TAURI_INVOKE<ProjectInitResultDto_Serialize>("initialize_project", { path, displayName, initGit }, options),
 	/** Git status for a registered project. */
 	getProjectGitStatus: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<GitStatusDto_Serialize>("get_project_git_status", { projectId }, options),
 	/** Stage paths (empty stages all). */
@@ -114,8 +120,8 @@ export const commands = {
 	unstageFiles: (projectId: string, paths: string[], options?: InvokeOptions) => __TAURI_INVOKE<null>("unstage_files", { projectId, paths }, options),
 	/** Commit staged changes. */
 	commitChanges: (projectId: string, message: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("commit_changes", { projectId, message }, options),
-	getBoard: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto>("get_board", { projectId }, options),
-	createCard: (projectId: string, title: string, cardType: string | null, cardSize: string | null, sprintId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto>("create_card", { projectId, title, cardType, cardSize, sprintId }, options),
+	getBoard: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<BoardDto_Serialize>("get_board", { projectId }, options),
+	createCard: (projectId: string, title: string, cardType: string | null, cardSize: string | null, sprintId: string | null, options?: InvokeOptions) => __TAURI_INVOKE<CardDto_Serialize>("create_card", { projectId, title, cardType, cardSize, sprintId }, options),
 	updateCard: (projectId: string, cardId: string, title: string, description: string | null, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_card", { projectId, cardId, title, description }, options),
 	moveCard: (projectId: string, cardId: string, status: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("move_card", { projectId, cardId, status }, options),
 	deleteCard: (projectId: string, cardId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_card", { projectId, cardId }, options),
@@ -143,7 +149,7 @@ export const commands = {
 	createMemory: (projectId: string, title: string, content: string, tags: string[], source: string, kind: string, options?: InvokeOptions) => __TAURI_INVOKE<MemoryDto>("create_memory", { projectId, title, content, tags, source, kind }, options),
 	updateMemory: (projectId: string, memoryId: string, input: UpdateMemoryInputDto, options?: InvokeOptions) => __TAURI_INVOKE<null>("update_memory", { projectId, memoryId, input }, options),
 	deleteMemory: (projectId: string, memoryId: string, options?: InvokeOptions) => __TAURI_INVOKE<null>("delete_memory", { projectId, memoryId }, options),
-	createStandaloneRagProject: (input: CreateStandaloneRagProjectInputDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CreateStandaloneRagProjectResultDto>("create_standalone_rag_project", { input }, options),
+	createStandaloneRagProject: (input: CreateStandaloneRagProjectInputDto_Deserialize, options?: InvokeOptions) => __TAURI_INVOKE<CreateStandaloneRagProjectResultDto_Serialize>("create_standalone_rag_project", { input }, options),
 	getRagStatus: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<RagStatusDto_Serialize>("get_rag_status", { projectId }, options),
 	updateRagConfig: (projectId: string, input: UpdateRagConfigInputDto, options?: InvokeOptions) => __TAURI_INVOKE<RagConfigDto>("update_rag_config", { projectId, input }, options),
 	reindexProjectRag: (projectId: string, options?: InvokeOptions) => __TAURI_INVOKE<RagIndexStatusDto_Serialize>("reindex_project_rag", { projectId }, options),
@@ -502,15 +508,29 @@ export type AttentionItemDto_Serialize = {
 };
 
 /**  Kanban board on the wire. */
-export type BoardDto = {
+export type BoardDto = BoardDto_Serialize | BoardDto_Deserialize;
+
+/**  Kanban board on the wire. */
+export type BoardDto_Deserialize = {
 	/**  Owning project id. */
 	project_id: string,
 	/**  Cards on the board. */
-	cards: CardDto[],
+	cards: CardDto_Deserialize[],
+};
+
+/**  Kanban board on the wire. */
+export type BoardDto_Serialize = {
+	/**  Owning project id. */
+	project_id: string,
+	/**  Cards on the board. */
+	cards: CardDto_Serialize[],
 };
 
 /**  Board card on the wire. */
-export type CardDto = {
+export type CardDto = CardDto_Serialize | CardDto_Deserialize;
+
+/**  Board card on the wire. */
+export type CardDto_Deserialize = {
 	/**  Stable card id. */
 	id: string,
 	/**  Card title. */
@@ -528,7 +548,31 @@ export type CardDto = {
 	/**  Active phase tokens for this card's track. */
 	active_phases: string[],
 	/**  Linked sprint id when assigned. */
-	sprint_id: string | null,
+	sprint_id?: string | null,
+	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
+	spec_dir: string,
+};
+
+/**  Board card on the wire. */
+export type CardDto_Serialize = {
+	/**  Stable card id. */
+	id: string,
+	/**  Card title. */
+	title: string,
+	/**  Optional description for guardrails and detail UI. */
+	description: string,
+	/**  Column status token. */
+	status: string,
+	/**  Delivery type token (`feature`, `bug`, `hotfix`). */
+	card_type: string,
+	/**  Scope token (`small`, `medium`, `large`). */
+	card_size: string,
+	/**  Current pipeline phase token. */
+	phase: string,
+	/**  Active phase tokens for this card's track. */
+	active_phases: string[],
+	/**  Linked sprint id when assigned. */
+	sprint_id?: string,
 	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
 	spec_dir: string,
 };
@@ -584,6 +628,25 @@ export type CheckSeverityDto =
 "warn" | 
 /**  Failed. */
 "fail";
+
+/**  Response body for a successful GitHub clone. */
+export type CloneGitHubProjectResultDto = CloneGitHubProjectResultDto_Serialize | CloneGitHubProjectResultDto_Deserialize;
+
+/**  Response body for a successful GitHub clone. */
+export type CloneGitHubProjectResultDto_Deserialize = {
+	/**  Registered project. */
+	project: ProjectDto_Deserialize,
+	/**  Initialization summary when bootstrap ran. */
+	init_result?: ProjectInitResultDto_Deserialize | null,
+};
+
+/**  Response body for a successful GitHub clone. */
+export type CloneGitHubProjectResultDto_Serialize = {
+	/**  Registered project. */
+	project: ProjectDto_Serialize,
+	/**  Initialization summary when bootstrap ran. */
+	init_result?: ProjectInitResultDto_Serialize,
+};
 
 /**  Typed IPC command failures. */
 export type CommandError = 
@@ -650,9 +713,20 @@ export type CreateStandaloneRagProjectInputDto_Serialize = {
 };
 
 /**  Registered project with RAG pre-enabled. */
-export type CreateStandaloneRagProjectResultDto = {
+export type CreateStandaloneRagProjectResultDto = CreateStandaloneRagProjectResultDto_Serialize | CreateStandaloneRagProjectResultDto_Deserialize;
+
+/**  Registered project with RAG pre-enabled. */
+export type CreateStandaloneRagProjectResultDto_Deserialize = {
 	/**  Newly registered project. */
-	project: ProjectDto,
+	project: ProjectDto_Deserialize,
+	/**  Persisted RAG configuration. */
+	rag_config: RagConfigDto,
+};
+
+/**  Registered project with RAG pre-enabled. */
+export type CreateStandaloneRagProjectResultDto_Serialize = {
+	/**  Newly registered project. */
+	project: ProjectDto_Serialize,
 	/**  Persisted RAG configuration. */
 	rag_config: RagConfigDto,
 };
@@ -1236,19 +1310,67 @@ export type ProjectAnalysisDto_Serialize = {
 };
 
 /**  Project summary on the wire. */
-export type ProjectDto = {
+export type ProjectDto = ProjectDto_Serialize | ProjectDto_Deserialize;
+
+/**  Project summary on the wire. */
+export type ProjectDto_Deserialize = {
 	/**  Stable id slug. */
 	id: string,
 	/**  Display label. */
 	display_name: string,
 	/**  Workspace root path. */
 	path: string,
+	/**  Favorite flag. */
+	favorite: boolean,
+	/**  Last activation timestamp (RFC3339 UTC). */
+	last_opened_at?: string | null,
+	/**  Stack tags for catalog filters. */
+	stack_tags: string[],
+	/**  Catalog kind (`repository` or `standalone_rag`). */
+	kind: string,
+	/**  Lightweight readiness (`ready` or `needs_setup`). */
+	health_status: string,
+};
+
+/**  Project summary on the wire. */
+export type ProjectDto_Serialize = {
+	/**  Stable id slug. */
+	id: string,
+	/**  Display label. */
+	display_name: string,
+	/**  Workspace root path. */
+	path: string,
+	/**  Favorite flag. */
+	favorite: boolean,
+	/**  Last activation timestamp (RFC3339 UTC). */
+	last_opened_at?: string,
+	/**  Stack tags for catalog filters. */
+	stack_tags: string[],
+	/**  Catalog kind (`repository` or `standalone_rag`). */
+	kind: string,
+	/**  Lightweight readiness (`ready` or `needs_setup`). */
+	health_status: string,
 };
 
 /**  Project init outcome on the wire. */
-export type ProjectInitResultDto = {
+export type ProjectInitResultDto = ProjectInitResultDto_Serialize | ProjectInitResultDto_Deserialize;
+
+/**  Project init outcome on the wire. */
+export type ProjectInitResultDto_Deserialize = {
 	/**  Registered project. */
-	project: ProjectDto,
+	project: ProjectDto_Deserialize,
+	/**  Created file paths. */
+	created_files: string[],
+	/**  Skipped paths. */
+	skipped_files: string[],
+	/**  Whether git was initialized. */
+	git_initialized: boolean,
+};
+
+/**  Project init outcome on the wire. */
+export type ProjectInitResultDto_Serialize = {
+	/**  Registered project. */
+	project: ProjectDto_Serialize,
 	/**  Created file paths. */
 	created_files: string[],
 	/**  Skipped paths. */

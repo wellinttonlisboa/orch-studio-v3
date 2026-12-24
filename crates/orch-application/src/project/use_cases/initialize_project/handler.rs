@@ -1,17 +1,21 @@
 //! [`InitializeProjectHandler`].
 
-use orch_domain::{DisplayName, InitProjectRequest, Project, ProjectId, ProjectPath};
+use orch_domain::{
+    DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus,
+    ProjectId, ProjectPath,
+};
 
 use super::output::InitializeProjectOutput;
 use super::query::InitializeProjectQuery;
 use crate::project::ports::{ProjectInitializer, ProjectRepository, ProjectWorkspace};
-use crate::shared::ports::PortError;
+use crate::shared::ports::{Clock, PortError};
 
 /// Validates a path, bootstraps files, and registers the project.
 pub struct InitializeProjectHandler<'a> {
     repository: &'a dyn ProjectRepository,
     workspace: &'a dyn ProjectWorkspace,
     initializer: &'a dyn ProjectInitializer,
+    clock: &'a dyn Clock,
 }
 
 impl<'a> InitializeProjectHandler<'a> {
@@ -21,8 +25,9 @@ impl<'a> InitializeProjectHandler<'a> {
         repository: &'a dyn ProjectRepository,
         workspace: &'a dyn ProjectWorkspace,
         initializer: &'a dyn ProjectInitializer,
+        clock: &'a dyn Clock,
     ) -> Self {
-        Self { repository, workspace, initializer }
+        Self { repository, workspace, initializer, clock }
     }
 
     /// Executes bootstrap and registration.
@@ -56,7 +61,14 @@ impl<'a> InitializeProjectHandler<'a> {
                 existing.id().as_str().to_owned(),
             );
             let bootstrap = self.initializer.initialize(&init_request).await?;
-            let result = bootstrap.into_result(existing);
+            let catalog = existing
+                .catalog()
+                .clone()
+                .with_health_status(ProjectHealthStatus::Ready)
+                .with_last_opened_at(self.clock.now_rfc3339());
+            let updated = existing.with_catalog(catalog);
+            self.repository.save(&updated).await?;
+            let result = bootstrap.into_result(updated);
             return Ok(InitializeProjectOutput { result });
         }
 
@@ -73,7 +85,10 @@ impl<'a> InitializeProjectHandler<'a> {
         let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
         let bootstrap = self.initializer.initialize(&init_request).await?;
 
-        let project = Project::new(id, display_name, path)
+        let catalog = ProjectCatalogFields::default()
+            .with_health_status(ProjectHealthStatus::Ready)
+            .with_last_opened_at(self.clock.now_rfc3339());
+        let project = Project::new(id, display_name, path, catalog)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;
 
@@ -229,6 +244,18 @@ mod tests {
         }
     }
 
+    struct FixedClock;
+
+    impl Clock for FixedClock {
+        fn now_rfc3339(&self) -> String {
+            "2020-01-01T00:00:00Z".to_owned()
+        }
+
+        fn unix_millis(&self) -> u64 {
+            0
+        }
+    }
+
     fn temp_workspace_dir(label: &str) -> String {
         let dir = std::env::temp_dir().join(format!("orch-init-{label}-{}", std::process::id()));
         std::fs::create_dir_all(&dir).expect("temp workspace");
@@ -239,7 +266,7 @@ mod tests {
     async fn reinitializes_when_workspace_path_is_already_registered() {
         let path = temp_workspace_dir("slug");
         let id = ProjectId::new(slug_from_path(&path)).expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Existing").expect("name"),
             ProjectPath::new(&path).expect("path"),
@@ -247,7 +274,8 @@ mod tests {
         .expect("project");
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let handler =
+            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
         let out = handler
             .handle(InitializeProjectQuery {
                 path: path.clone(),
@@ -264,7 +292,7 @@ mod tests {
     async fn reinitializes_when_workspace_registered_with_custom_id() {
         let path = temp_workspace_dir("custom");
         let id = ProjectId::new("custom-studio").expect("id");
-        let project = Project::new(
+        let project = Project::with_default_catalog(
             id.clone(),
             DisplayName::new("Custom").expect("name"),
             ProjectPath::new(&path).expect("path"),
@@ -272,7 +300,8 @@ mod tests {
         .expect("project");
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let handler =
+            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
         let out = handler
             .handle(InitializeProjectQuery { path, display_name: None, init_git: false })
             .await
@@ -283,7 +312,7 @@ mod tests {
 
     #[tokio::test]
     async fn initializes_new_project_when_registry_has_missing_workspace_path() {
-        let stale = Project::new(
+        let stale = Project::with_default_catalog(
             ProjectId::new("orphan").expect("id"),
             DisplayName::new("Orphan").expect("name"),
             ProjectPath::new("/tmp/orch-init-orphan-missing-directory").expect("path"),
@@ -293,7 +322,8 @@ mod tests {
         let expected_id = slug_from_path(&new_path);
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![stale]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler = InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer);
+        let handler =
+            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
         let out = handler
             .handle(InitializeProjectQuery { path: new_path, display_name: None, init_git: false })
             .await
@@ -305,7 +335,8 @@ mod tests {
     #[tokio::test]
     async fn rejects_blank_display_name_before_bootstrap() {
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler = InitializeProjectHandler::new(&EmptyRepo, &DirWorkspace, &initializer);
+        let handler =
+            InitializeProjectHandler::new(&EmptyRepo, &DirWorkspace, &initializer, &FixedClock);
         let err = handler
             .handle(InitializeProjectQuery {
                 path: "/tmp/orch-init-test".to_owned(),

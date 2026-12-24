@@ -33,6 +33,7 @@ pub async fn initialize_project(
         state.0.projects(),
         state.0.workspace(),
         state.0.project_initializer(),
+        state.0.clock(),
     );
     let out = handler
         .handle(InitializeProjectQuery { path, display_name, init_git })

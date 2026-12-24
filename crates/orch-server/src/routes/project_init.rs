@@ -38,6 +38,7 @@ async fn init_project(
         state.runtime.projects(),
         state.runtime.workspace(),
         state.runtime.project_initializer(),
+        state.runtime.clock(),
     );
     let out = handler
         .handle(InitializeProjectQuery {

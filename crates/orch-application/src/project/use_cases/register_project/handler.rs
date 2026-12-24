@@ -1,16 +1,17 @@
 //! [`RegisterProjectHandler`].
 
-use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
 
 use super::output::RegisterProjectOutput;
 use super::query::RegisterProjectQuery;
 use crate::project::ports::{ProjectRepository, ProjectWorkspace};
-use crate::shared::ports::PortError;
+use crate::shared::ports::{Clock, PortError};
 
 /// Registers a workspace directory as a project.
 pub struct RegisterProjectHandler<'a> {
     repository: &'a dyn ProjectRepository,
     workspace: &'a dyn ProjectWorkspace,
+    clock: &'a dyn Clock,
 }
 
 impl<'a> RegisterProjectHandler<'a> {
@@ -19,8 +20,9 @@ impl<'a> RegisterProjectHandler<'a> {
     pub const fn new(
         repository: &'a dyn ProjectRepository,
         workspace: &'a dyn ProjectWorkspace,
+        clock: &'a dyn Clock,
     ) -> Self {
-        Self { repository, workspace }
+        Self { repository, workspace, clock }
     }
 
     /// Executes the command.
@@ -44,7 +46,9 @@ impl<'a> RegisterProjectHandler<'a> {
         let label = query.display_name.unwrap_or_else(|| folder_label(path.as_str()));
         let display_name =
             DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
-        let project = Project::new(id, display_name, path)
+        let catalog = ProjectCatalogFields::default()
+            .with_last_opened_at(self.clock.now_rfc3339());
+        let project = Project::new(id, display_name, path, catalog)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         self.repository.save(&project).await?;
         Ok(RegisterProjectOutput { project })

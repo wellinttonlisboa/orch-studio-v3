@@ -24,6 +24,7 @@ pub async fn create_standalone_rag_project(
         state.0.standalone_rag_workspace(),
         state.0.project_initializer(),
         state.0.rag(),
+        state.0.clock(),
     )
     .handle(CreateStandaloneRagProjectQuery {
         parent_path: input.parent_path,

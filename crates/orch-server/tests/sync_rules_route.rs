@@ -21,7 +21,7 @@ async fn sync_rules_accepts_empty_post_body() {
 
     let runtime =
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
-    let project = Project::new(
+    let project = Project::with_default_catalog(
         ProjectId::new("demo").expect("id"),
         DisplayName::new("Demo").expect("name"),
         ProjectPath::new(workspace.to_string_lossy().into_owned()).expect("path"),

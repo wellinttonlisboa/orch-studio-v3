@@ -16,4 +16,20 @@ pub enum ProjectError {
     /// Display name failed validation.
     #[error("invalid display name: {0}")]
     InvalidDisplayName(String),
+
+    /// Clone destination path failed validation.
+    #[error("invalid workspace path: {0}")]
+    InvalidWorkspacePath(String),
+
+    /// GitHub repository reference failed validation.
+    #[error("invalid github repository: {0}")]
+    InvalidGitHubRepo(String),
+
+    /// Unknown project kind slug.
+    #[error("invalid project kind: {0}")]
+    InvalidProjectKind(String),
+
+    /// Unknown catalog health slug.
+    #[error("invalid health status: {0}")]
+    InvalidHealthStatus(String),
 }
