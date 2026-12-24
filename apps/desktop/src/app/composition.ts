@@ -8,6 +8,7 @@ import type { DevicesGateway } from "@/application/ports/devicesGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
 import type { FlowGateway } from "@/application/ports/flowGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
+import type { JournalGateway } from "@/application/ports/journalGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
@@ -30,6 +31,7 @@ import { createHttpDevicesGateway } from "@/infrastructure/transport/http/device
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
+import { createHttpJournalGateway } from "@/infrastructure/transport/http/journalGateway";
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
@@ -52,6 +54,7 @@ import { createTauriDevicesGateway } from "@/infrastructure/transport/tauri/devi
 import { createTauriDoctorGateway } from "@/infrastructure/transport/tauri/doctorGateway";
 import { createTauriFlowGateway } from "@/infrastructure/transport/tauri/flowGateway";
 import { createTauriGitGateway } from "@/infrastructure/transport/tauri/gitGateway";
+import { createTauriJournalGateway } from "@/infrastructure/transport/tauri/journalGateway";
 import { createTauriKnowledgeGateway } from "@/infrastructure/transport/tauri/knowledgeGateway";
 import { createTauriMcpGateway } from "@/infrastructure/transport/tauri/mcpGateway";
 import { createTauriNotificationsGateway } from "@/infrastructure/transport/tauri/notificationsGateway";
@@ -77,6 +80,7 @@ export type Gateways = {
   board: BoardGateway;
   cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
+  journal: JournalGateway;
   terminal: TerminalGateway;
   sprint: SprintGateway;
   knowledge: KnowledgeGateway;
@@ -125,6 +129,7 @@ export function createGateways(
       board: createTauriBoardGateway(kind),
       cardOrchestration: createTauriCardOrchestrationGateway(kind),
       git: createTauriGitGateway(kind),
+      journal: createTauriJournalGateway(kind),
       terminal: createTauriTerminalGateway(kind),
       sprint: createTauriSprintGateway(kind),
       knowledge: createTauriKnowledgeGateway(kind),
@@ -150,6 +155,7 @@ export function createGateways(
     board: createHttpBoardGateway(kind),
     cardOrchestration: createHttpCardOrchestrationGateway(kind),
     git: createHttpGitGateway(kind),
+    journal: createHttpJournalGateway(kind),
     terminal: createHttpTerminalGateway(kind),
     sprint: createHttpSprintGateway(kind),
     knowledge: createHttpKnowledgeGateway(kind),

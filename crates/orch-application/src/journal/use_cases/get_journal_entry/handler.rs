@@ -1,0 +1,34 @@
+//! [`GetJournalEntryHandler`].
+
+use orch_domain::JournalEntryId;
+
+use super::output::GetJournalEntryOutput;
+use super::query::GetJournalEntryQuery;
+use crate::journal::ports::JournalEntryRepository;
+use crate::shared::ports::PortError;
+
+/// Fetches a journal row.
+pub struct GetJournalEntryHandler<'a> {
+    repo: &'a dyn JournalEntryRepository,
+}
+
+impl<'a> GetJournalEntryHandler<'a> {
+    #[must_use]
+    pub const fn new(repo: &'a dyn JournalEntryRepository) -> Self {
+        Self { repo }
+    }
+
+    pub async fn handle(
+        &self,
+        query: GetJournalEntryQuery,
+    ) -> Result<GetJournalEntryOutput, PortError> {
+        let id = JournalEntryId::new(query.entry_id)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let entry = self
+            .repo
+            .get(&id)
+            .await?
+            .ok_or_else(|| PortError::NotFound("journal entry not found".into()))?;
+        Ok(GetJournalEntryOutput { entry })
+    }
+}

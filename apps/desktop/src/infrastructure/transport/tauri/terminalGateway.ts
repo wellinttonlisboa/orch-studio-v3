@@ -6,12 +6,24 @@ import { mapTerminalSession } from "@/infrastructure/transport/mappers/terminalM
 export function createTauriTerminalGateway(kind: TransportKind): TerminalGateway {
   return {
     kind,
+    async listSessions() {
+      const dtos = await commands.listTerminalSessions();
+      return dtos.map(mapTerminalSession);
+    },
+    async getSession(sessionId) {
+      const dto = await commands.getTerminalSession(sessionId);
+      return mapTerminalSession(dto);
+    },
     async startSession(input) {
-      const dto = await commands.startTerminalSession(
-        input.projectId ?? null,
-        input.workingDirectory ?? null,
-        input.agentSlug ?? null,
-      );
+      const dto = await commands.startTerminalSession({
+        project_id: input.projectId ?? null,
+        working_directory: input.workingDirectory ?? null,
+        agent_slug: input.agentSlug ?? null,
+        cli_provider: input.cliProvider ?? null,
+        title: input.title ?? null,
+        scope: input.scope ?? null,
+        card_id: input.cardId ?? null,
+      });
       return mapTerminalSession(dto);
     },
     async writeInput(sessionId, data) {

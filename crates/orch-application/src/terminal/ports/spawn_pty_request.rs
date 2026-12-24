@@ -1,13 +1,13 @@
 //! [`SpawnPtyRequest`] for the PTY runner port.
 
-use orch_domain::{AgentKindSlug, ProjectPath, TerminalSessionId};
+use orch_domain::{AgentKindSlug, ProjectPath, TerminalSessionCreateParams};
 
 /// Parameters to spawn an interactive shell.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnPtyRequest {
-    /// Correlates streamed output.
-    pub session_id: TerminalSessionId,
-    /// Workspace cwd.
+    /// Domain metadata persisted for the session.
+    pub create_params: TerminalSessionCreateParams,
+    /// Workspace cwd path segment for the PTY child.
     pub working_directory: ProjectPath,
     /// Selected agent slug when launching a CLI.
     pub agent_slug: Option<AgentKindSlug>,

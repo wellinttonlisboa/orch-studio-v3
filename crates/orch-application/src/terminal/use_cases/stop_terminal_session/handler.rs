@@ -4,22 +4,28 @@ use orch_domain::TerminalSessionId;
 
 use super::query::StopTerminalSessionQuery;
 use crate::shared::ports::PortError;
-use crate::terminal::ports::PtyRunner;
+use crate::terminal::ports::{PtyRunner, TerminalSessionStore};
 
-/// Terminates a PTY session.
+/// Stops a running PTY session.
 pub struct StopTerminalSessionHandler<'a> {
     pty: &'a dyn PtyRunner,
+    store: &'a dyn TerminalSessionStore,
 }
 
 impl<'a> StopTerminalSessionHandler<'a> {
     #[must_use]
-    pub const fn new(pty: &'a dyn PtyRunner) -> Self {
-        Self { pty }
+    pub fn new(pty: &'a dyn PtyRunner, store: &'a dyn TerminalSessionStore) -> Self {
+        Self { pty, store }
     }
 
     pub async fn handle(&self, query: StopTerminalSessionQuery) -> Result<(), PortError> {
         let id = TerminalSessionId::new(query.session_id)
             .map_err(|e| PortError::Validation(e.to_string()))?;
-        self.pty.stop(&id).await
+        self.pty.stop(&id).await?;
+        if let Some(mut session) = self.store.get(&id).await? {
+            session.mark_exited(0);
+            self.store.update(&session).await?;
+        }
+        Ok(())
     }
 }

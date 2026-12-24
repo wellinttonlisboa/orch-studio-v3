@@ -147,6 +147,10 @@ pub fn ipc_builder() -> Builder<tauri::Wry> {
             commands::terminal::write_terminal_input,
             commands::terminal::resize_terminal,
             commands::terminal::stop_terminal_session,
+            commands::terminals::list_terminal_sessions,
+            commands::terminals::get_terminal_session,
+            commands::journal::list_journal_entries,
+            commands::journal::get_journal_entry,
         ])
         .events(collect_events![TerminalOutputEventDto, AgentsChangedEvent, AgentRunStreamEventDto])
 }

@@ -13,7 +13,9 @@ use orch_application::terminal::use_cases::stop_terminal_session::{
 use orch_application::terminal::use_cases::write_terminal_input::{
     WriteTerminalInputHandler, WriteTerminalInputQuery,
 };
-use orch_contracts::terminal::{TerminalOutputEventDto, TerminalSessionDto};
+use orch_contracts::terminal::{
+    StartTerminalSessionRequest, TerminalOutputEventDto, TerminalSessionDto,
+};
 use orch_domain::TerminalSessionId;
 use tauri::AppHandle;
 use tauri_specta::Event;
@@ -24,18 +26,26 @@ use super::{AppRuntime, CommandError};
 pub async fn start_terminal_session(
     app: AppHandle,
     state: tauri::State<'_, AppRuntime>,
-    project_id: Option<String>,
-    working_directory: Option<String>,
-    agent_slug: Option<String>,
+    request: StartTerminalSessionRequest,
 ) -> Result<TerminalSessionDto, CommandError> {
     let handler = StartTerminalSessionHandler::new(
         state.0.agents(),
         state.0.pty(),
+        state.0.terminal_sessions(),
+        state.0.journal_entries(),
         state.0.clock(),
         state.0.cwd_resolver(),
     );
     let out = handler
-        .handle(StartTerminalSessionQuery { project_id, working_directory, agent_slug })
+        .handle(StartTerminalSessionQuery {
+            project_id: request.project_id,
+            working_directory: request.working_directory,
+            agent_slug: request.agent_slug,
+            cli_provider: request.cli_provider,
+            title: request.title,
+            scope: request.scope,
+            card_id: request.card_id,
+        })
         .await
         .map_err(CommandError::port)?;
     let dto = TerminalSessionDto::from(out.session);
@@ -84,6 +94,6 @@ pub async fn stop_terminal_session(
     state: tauri::State<'_, AppRuntime>,
     session_id: String,
 ) -> Result<(), CommandError> {
-    let handler = StopTerminalSessionHandler::new(state.0.pty());
+    let handler = StopTerminalSessionHandler::new(state.0.pty(), state.0.terminal_sessions());
     handler.handle(StopTerminalSessionQuery { session_id }).await.map_err(CommandError::port)
 }

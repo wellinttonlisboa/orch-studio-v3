@@ -13,6 +13,7 @@ mod git;
 mod global_skills;
 mod health;
 mod index;
+mod journal;
 mod knowledge;
 mod mcp;
 mod notifications;
@@ -25,6 +26,7 @@ mod settings;
 mod skills;
 mod sprints;
 mod terminal;
+mod terminals;
 
 use axum::Router;
 use axum::middleware;
@@ -59,6 +61,8 @@ pub fn router(state: AppState) -> Router {
         .merge(global_skills::routes())
         .merge(quality::routes())
         .merge(terminal::routes())
+        .merge(terminals::routes())
+        .merge(journal::routes())
         .merge(index::routes())
         .merge(devices::routes())
         .merge(notifications::routes())

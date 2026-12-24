@@ -22,7 +22,7 @@ export function StatusBar() {
   const healthVariant = healthQuery.data?.status === "ok" ? "default" : "secondary";
 
   return (
-    <footer className="flex h-statusbar shrink-0 items-center gap-3 border-t border-border-hairline bg-surface-2/85 px-4 text-xs text-text-secondary backdrop-blur-md">
+    <footer className="flex h-statusbar shrink-0 items-center gap-3 border-t border-border-hairline bg-surface-docked px-4 text-xs text-text-secondary">
       <span className="flex items-center gap-2">
         {t("shell.status.health")}
         <Badge variant={healthVariant}>{healthLabel}</Badge>

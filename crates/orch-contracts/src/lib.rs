@@ -12,6 +12,7 @@ pub mod doctor;
 pub mod flow;
 #[allow(missing_docs)]
 pub mod git;
+pub mod journal;
 pub mod knowledge;
 /// MCP server DTOs.
 pub mod mcp;

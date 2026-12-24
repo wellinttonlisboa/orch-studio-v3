@@ -12,6 +12,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod journal;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
@@ -62,6 +63,10 @@ pub use flow::{
     GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
 };
 pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
+pub use journal::{
+    JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
+    JournalError, JournalSortOrder, JournalSource,
+};
 pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
     RuleSeverity,
@@ -95,6 +100,8 @@ pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };
 pub use terminal::{
-    ShellWorkingDirectory, TerminalError, TerminalSession, TerminalSessionId, TerminalSessionState,
+    CliProviderId, ShellWorkingDirectory, TerminalError, TerminalScope, TerminalSession,
+    TerminalSessionCreateParams, TerminalSessionId, TerminalSessionState, TerminalSessionStatus,
+    TerminalSessionTitle,
 };
 pub use worktree::{CardWorktree, WorktreeError};
