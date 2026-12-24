@@ -31,6 +31,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
   const [displayName, setDisplayName] = useState("");
   const [initializeOrch, setInitializeOrch] = useState(true);
   const [repoError, setRepoError] = useState(false);
+  const [cloneError, setCloneError] = useState<string | null>(null);
   const [clonedProject, setClonedProject] = useState<Project | null>(null);
 
   useEffect(() => {
@@ -40,6 +41,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
       setDisplayName("");
       setInitializeOrch(true);
       setRepoError(false);
+      setCloneError(null);
       setClonedProject(null);
     }
   }, [open]);
@@ -52,18 +54,24 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
       return;
     }
     setRepoError(false);
+    setCloneError(null);
     const trimmedDest = destinationDir.trim();
     if (!trimmedDest) {
       return;
     }
-    const result = await cloneGitHubProject.mutateAsync({
-      repo: trimmedRepo,
-      destinationDir: trimmedDest,
-      displayName: displayName.trim() || undefined,
-      initializeOrch,
-    });
-    setClonedProject(result.project);
-    onSuccess(result.project);
+    try {
+      const result = await cloneGitHubProject.mutateAsync({
+        repo: trimmedRepo,
+        destinationDir: trimmedDest,
+        displayName: displayName.trim() || undefined,
+        initializeOrch,
+      });
+      setClonedProject(result.project);
+      onSuccess(result.project);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : t("projects.clone.failed");
+      setCloneError(message);
+    }
   };
 
   const onBrowse = async () => {
@@ -101,6 +109,9 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
                 setRepo(event.target.value);
                 if (repoError) {
                   setRepoError(false);
+                }
+                if (cloneError) {
+                  setCloneError(null);
                 }
               }}
               placeholder={t("projects.clone.repoPlaceholder")}
@@ -147,6 +158,11 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
               {t("projects.clone.initializeOrch")}
             </Label>
           </div>
+          {cloneError ? (
+            <p className="text-sm text-destructive" role="alert" data-testid="clone-github-error">
+              {cloneError}
+            </p>
+          ) : null}
           {clonedProject?.healthStatus === "needs_setup" ? (
             <p className="text-sm text-text-secondary">
               {t("projects.clone.doctorHint")}{" "}

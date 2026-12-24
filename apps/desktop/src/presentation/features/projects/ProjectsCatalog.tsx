@@ -107,7 +107,11 @@ function ProjectRow({
 
   const meta = (
     <div className="flex flex-wrap items-center gap-2">
-      {isActive ? <Badge variant="secondary">{t("projects.catalog.activeBadge")}</Badge> : null}
+      {isActive ? (
+        <Badge variant="secondary" data-testid="catalog-active-badge">
+          {t("projects.catalog.activeBadge")}
+        </Badge>
+      ) : null}
       <Badge variant="outline">{t(kindLabelKey(project.kind))}</Badge>
       <Badge
         variant={project.healthStatus === "ready" ? "secondary" : "outline"}

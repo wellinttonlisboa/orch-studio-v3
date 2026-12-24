@@ -109,6 +109,7 @@
   "projects.clone.submit": "Clonar e registrar",
   "projects.clone.doctorHint": "Este projeto precisa de configuração.",
   "projects.clone.doctorLink": "Abrir Doctor",
+  "projects.clone.failed": "Não foi possível clonar o repositório. Verifique a URL e o caminho de destino.",
   "projects.register.open": "Abrir / registrar projeto",
   "projects.register.title": "Registrar projeto",
   "projects.register.pathLabel": "Caminho do workspace",

@@ -52,9 +52,10 @@ test.describe("Projects catalog", () => {
   });
 
   test("filters projects with search", async ({ page }) => {
-    await page.getByTestId("projects-catalog-search").fill("E2E Sample");
+    await page.getByTestId("projects-catalog-search").fill(env.projectId);
     await expect(page.getByTestId("projects-catalog-filtered-total")).toHaveText("1");
-    await expect(page.getByTestId("projects-catalog-count")).toContainText("1 of");
+    await expect(page.getByTestId("catalog-window-count")).toHaveText("1");
+    await expect(page.getByTestId("projects-catalog-count")).toContainText(/\b1\b/);
   });
 
   test("toggles favorite on a project", async ({ page }) => {
