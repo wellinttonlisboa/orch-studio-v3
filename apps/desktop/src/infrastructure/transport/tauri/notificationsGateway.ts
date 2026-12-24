@@ -10,6 +10,10 @@ export function createTauriNotificationsGateway(kind: TransportKind): Notificati
       const dto = await commands.listAttentionFeed();
       return dto.map(mapAttentionItem);
     },
+    async listProjectAttentionItems(projectId) {
+      const dto = await commands.listProjectAttentionItems(projectId);
+      return dto.map(mapAttentionItem);
+    },
     async acknowledgeAttentionItem(itemId) {
       return commands.acknowledgeAttentionItem(itemId);
     },

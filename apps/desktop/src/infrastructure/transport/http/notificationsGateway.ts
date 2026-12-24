@@ -26,6 +26,12 @@ export function createHttpNotificationsGateway(
       );
       return dto.map(mapAttentionItem);
     },
+    async listProjectAttentionItems(projectId) {
+      const dto = await getJson<AttentionItemDto[]>(
+        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/attention`, baseUrl),
+      );
+      return dto.map(mapAttentionItem);
+    },
     async acknowledgeAttentionItem(itemId) {
       const dto = await postJson<AckAttentionResponse>(
         apiUrl(`/api/notifications/attention/${encodeURIComponent(itemId)}/ack`, baseUrl),

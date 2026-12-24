@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
+import { useProjectAttentionItems } from "@/application/useCases/notifications/useProjectAttentionItems";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
@@ -14,6 +15,7 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const board = useBoard(activeProjectId);
   const doctor = useDoctorReport(activeProjectId);
   const flow = useFlowSummary(activeProjectId);
+  const attention = useProjectAttentionItems(activeProjectId);
 
   if (!activeProjectId) {
     return null;
@@ -24,7 +26,9 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
     doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
       .length ?? 0;
   const flowItems = flow.pendingApprovals + flow.blockingQuestions;
-  const total = blockedCards + doctorIssues + flowItems;
+  const attentionCount =
+    attention.data?.filter((item) => item.acknowledgedAtUnixMs == null).length ?? 0;
+  const total = blockedCards + doctorIssues + flowItems + attentionCount;
 
   const body = (
     <div
@@ -85,6 +89,13 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
               <Link to="/doctor" className="hover:text-text-primary">
                 {t("nav.needsYou.doctorIssues", { count: doctorIssues })}
               </Link>
+            </li>
+          ) : null}
+          {attentionCount > 0 ? (
+            <li>
+              <span className="text-text-secondary">
+                {t("nav.needsYou.attentionQueue", { count: attentionCount })}
+              </span>
             </li>
           ) : null}
         </ul>
