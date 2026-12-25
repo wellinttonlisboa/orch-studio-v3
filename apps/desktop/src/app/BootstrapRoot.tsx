@@ -1,4 +1,4 @@
-import { createRouter, RouterProvider } from "@tanstack/react-router";
+import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { createBootstrapPorts } from "@/app/bootstrapPorts";
 import { useGateways } from "@/app/composition";
@@ -8,7 +8,15 @@ import { SplashScreen } from "@/presentation/features/splash/SplashScreen";
 import { usePrefersReducedMotion } from "@/presentation/hooks/usePrefersReducedMotion";
 import { routeTree } from "@/routeTree.gen";
 
-const router = createRouter({ routeTree });
+function createAppRouter() {
+  const history =
+    typeof window !== "undefined" && window.location.protocol === "file:"
+      ? createHashHistory()
+      : undefined;
+  return createRouter({ routeTree, history });
+}
+
+const router = createAppRouter();
 
 declare module "@tanstack/react-router" {
   interface Register {

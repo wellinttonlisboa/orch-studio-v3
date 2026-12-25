@@ -28,7 +28,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 - `domain/` — pure TypeScript models (no Electron preload, no generated bindings).
 - `application/` — ports + use-case hooks (domain types only).
 - `presentation/` — React UI.
-- `infrastructure/` — `generated/bindings.ts`, HTTP/Tauri adapters, mappers.
+- `infrastructure/` — `generated/bindings.ts`, HTTP/Electron adapters, mappers.
 - `app/composition.ts` — gateway wiring and transport selection.
 - Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `electron`.
 

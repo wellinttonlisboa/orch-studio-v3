@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "build:renderer:electron": "ORCH_VITE_RELATIVE_BASE=1 vite build",
     "build:desktop": "pnpm run build && pnpm run build:electron",
     "bindings": "node -e \"console.log('Contract types live in src/infrastructure/generated/bindings.ts; update from orch-contracts specta when DTOs change.')\"",
     "preview": "vite preview",
@@ -20,7 +21,7 @@
     "test:e2e:install": "playwright install --with-deps chromium",
     "build:electron": "node electron/build.mjs",
     "dev:electron": "pnpm run build:electron && node electron/run-dev.mjs",
-    "electron:pack": "pnpm run build && pnpm run build:electron && electron-builder --config electron-builder.yml"
+    "electron:pack": "pnpm run build:renderer:electron && pnpm run build:electron && electron-builder --config electron-builder.yml"
   },
   "dependencies": {
     "@animateicons/react": "^0.13.1",

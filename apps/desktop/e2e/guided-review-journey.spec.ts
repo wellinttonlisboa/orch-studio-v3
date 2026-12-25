@@ -31,6 +31,8 @@ test.describe("Guided review journey", () => {
     await expect(page.getByText("AC-1")).toBeVisible({ timeout: 15_000 });
     await page.getByRole("tab", { name: "Gate 4" }).click();
     await page.getByTestId("card-review-approve-verdict").click();
-    await expect(page.getByText("Approved")).toBeVisible({ timeout: 15_000 });
+    await expect(
+      page.getByTestId("card-review-panel").getByText("Approved", { exact: true }).first(),
+    ).toBeVisible({ timeout: 15_000 });
   });
 });

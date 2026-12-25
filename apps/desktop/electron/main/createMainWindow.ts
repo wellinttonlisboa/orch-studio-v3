@@ -1,6 +1,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow } from "electron";
+import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
@@ -45,6 +46,13 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   });
   window.on("unmaximize", () => {
     window.webContents.send("orch:maximized-changed", false);
+  });
+
+  window.webContents.setWindowOpenHandler(({ url }) => {
+    void openHttpOrHttpsExternal(url).catch(() => {
+      // Popups with blocked or invalid URLs are denied without surfacing to the renderer.
+    });
+    return { action: "deny" };
   });
 
   const devServerUrl = process.env.MAIN_WINDOW_VITE_DEV_SERVER_URL;

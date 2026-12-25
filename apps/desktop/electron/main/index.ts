@@ -3,10 +3,10 @@ import {
   BrowserWindow,
   dialog,
   ipcMain,
-  shell,
   type IpcMainInvokeEvent,
 } from "electron";
 import { createMainWindow } from "./createMainWindow.js";
+import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 import { startSidecar, type SidecarHandle } from "./sidecarProcess.js";
 
 let mainWindow: BrowserWindow | null = null;
@@ -52,7 +52,7 @@ function registerIpcHandlers(): void {
     if (typeof url !== "string" || url.length === 0) {
       throw new TypeError("openExternal requires a non-empty URL string");
     }
-    await shell.openExternal(url);
+    await openHttpOrHttpsExternal(url);
   });
 
   ipcMain.handle("orch:is-fullscreen", (event) => {
@@ -75,7 +75,14 @@ async function startApplication(): Promise<void> {
   });
 }
 
+function requestGracefulQuit(): void {
+  app.quit();
+}
+
 if (gotSingleInstanceLock) {
+  process.on("SIGINT", requestGracefulQuit);
+  process.on("SIGTERM", requestGracefulQuit);
+
   void app
     .whenReady()
     .then(startApplication)

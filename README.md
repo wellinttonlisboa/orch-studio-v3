@@ -60,7 +60,8 @@ pnpm install --frozen-lockfile
 mkdir -p sidecar-staging
 cp ../../target/release/orch sidecar-staging/orch-darwin
 chmod +x sidecar-staging/orch-darwin
-pnpm run build:desktop
+pnpm run build:renderer:electron
+pnpm run build:electron
 pnpm exec electron-builder --config electron-builder.yml --mac
 ```
 

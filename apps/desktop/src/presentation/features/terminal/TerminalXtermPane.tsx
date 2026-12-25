@@ -59,8 +59,8 @@ export function TerminalXtermPane({ sessionId, className, testId }: TerminalXter
     const search = new SearchAddon();
     term.loadAddon(fit);
     term.loadAddon(search);
-    loadOptionalWebglAddon(term);
     term.open(containerRef.current);
+    loadOptionalWebglAddon(term);
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;

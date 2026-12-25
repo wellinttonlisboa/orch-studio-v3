@@ -43,8 +43,8 @@
   --accent-brand-bright: #171717;
   --accent-muted: rgba(10, 10, 10, 0.06);
   --accent-brand-foreground: #f5f5f5;
-  --cta-primary-bg: #f5f5f5;
-  --cta-primary-fg: #0a0a0a;
+  --cta-primary-bg: #0a0a0a;
+  --cta-primary-fg: #f5f5f5;
   --ghost-button-bg: #e8e8ec;
   --ghost-button-bg-hover: #dedee4;
 
@@ -179,7 +179,6 @@
   --color-status-emerald: var(--status-emerald);
   --color-status-amber: var(--status-amber);
   --color-status-rose: var(--status-rose);
-  --color-status-sky: var(--status-sky);
   --color-state-active-from: var(--state-active-from);
   --color-state-working-from: var(--state-working-from);
   --color-state-waiting-from: var(--state-waiting-from);
