@@ -10,6 +10,7 @@ export function useRegisterProject() {
       project.registerProject(input.path, input.displayName),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["projects", project.kind] });
+      await queryClient.invalidateQueries({ queryKey: ["projects", "hub", project.kind] });
     },
   });
 }

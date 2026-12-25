@@ -10,3 +10,4 @@ pub mod register_project;
 pub mod remove_project;
 pub mod set_active_project;
 pub mod toggle_project_favorite;
+pub mod update_project_git_policy;

@@ -1,6 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useInitializeProject } from "@/application/useCases/projects/useInitializeProject";
 import { useProjectCatalogMutations } from "@/application/useCases/useProjectCatalogMutations";
@@ -18,7 +18,7 @@ import { Input } from "@/presentation/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { ProjectHubCard } from "@/presentation/features/projects/ProjectHubCard";
 import { ProjectHubDoctorDialog } from "@/presentation/features/projects/ProjectHubDoctorDialog";
-import { cn } from "@/presentation/lib/cn";
+import { ProjectHubListRow } from "@/presentation/features/projects/ProjectHubListRow";
 import { useUiStore } from "@/stores/uiStore";
 
 const FILTER_IDS: ProjectHubFilterId[] = ["all", "with_orch", "needs_attention"];
@@ -36,8 +36,22 @@ type ProjectsHubProps = {
 };
 
 const CARD_ROW_HEIGHT = 280;
-const LIST_ROW_HEIGHT = 72;
-const CARD_COLUMNS = 2;
+const LIST_ROW_HEIGHT = 96;
+const MD_BREAKPOINT_PX = 768;
+
+function useHubCardColumns() {
+  const [columns, setColumns] = useState(2);
+
+  useEffect(() => {
+    const media = window.matchMedia(`(min-width: ${MD_BREAKPOINT_PX}px)`);
+    const update = () => setColumns(media.matches ? 2 : 1);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+
+  return columns;
+}
 
 export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: ProjectsHubProps) {
   const { t } = useTranslation();
@@ -46,6 +60,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
   const { activateProject } = useProjectCatalogMutations();
   const removeProject = useRemoveProject();
   const initializeProject = useInitializeProject();
+  const cardColumns = useHubCardColumns();
 
   const viewMode = useUiStore((s) =>
     s.projectsViewMode === "list" ? "list" : "cards",
@@ -64,7 +79,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
   );
 
   const scrollerRef = useRef<HTMLDivElement>(null);
-  const cardRowCount = Math.ceil(filtered.length / CARD_COLUMNS);
+  const cardRowCount = Math.ceil(filtered.length / cardColumns);
   const virtualCount = viewMode === "cards" ? cardRowCount : filtered.length;
   const virtualizer = useVirtualizer({
     count: virtualCount,
@@ -76,6 +91,11 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
   const openProject = async (entry: ProjectHubEntry) => {
     await activateProject.mutateAsync(entry.id);
     await navigate({ to: "/board" });
+  };
+
+  const openTerminal = async (entry: ProjectHubEntry) => {
+    await activateProject.mutateAsync(entry.id);
+    await navigate({ to: "/terminal" });
   };
 
   const runInitializeOrch = async (entry: ProjectHubEntry) => {
@@ -186,11 +206,15 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
                 style={{ transform: `translateY(${virtualRow.start}px)` }}
               >
                 {viewMode === "cards" ? (
-                  <div className="grid gap-3 pb-3 md:grid-cols-2">
-                    {[0, 1].map((column) => {
-                      const entry = filtered[virtualRow.index * CARD_COLUMNS + column];
+                  <div
+                    className="grid gap-3 pb-3"
+                    style={{ gridTemplateColumns: `repeat(${cardColumns}, minmax(0, 1fr))` }}
+                  >
+                    {Array.from({ length: cardColumns }, (_, column) => {
+                      const slotKey = `row-${virtualRow.index}-col-${column}`;
+                      const entry = filtered[virtualRow.index * cardColumns + column];
                       if (!entry) {
-                        return <div key={column} />;
+                        return <div key={slotKey} />;
                       }
                       return (
                         <ProjectHubCard
@@ -198,6 +222,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
                           entry={entry}
                           isActive={entry.id === activeProjectId}
                           onOpen={() => void openProject(entry)}
+                          onOpenTerminal={() => void openTerminal(entry)}
                           onDoctor={() => {
                             setDoctorProjectId(entry.id);
                             setDoctorOpen(true);
@@ -211,10 +236,16 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
                     })}
                   </div>
                 ) : (
-                  <HubListRow
+                  <ProjectHubListRow
                     entry={filtered[virtualRow.index]}
                     isActive={filtered[virtualRow.index].id === activeProjectId}
                     onOpen={() => void openProject(filtered[virtualRow.index])}
+                    onOpenTerminal={() => void openTerminal(filtered[virtualRow.index])}
+                    onDoctor={() => {
+                      setDoctorProjectId(filtered[virtualRow.index].id);
+                      setDoctorOpen(true);
+                    }}
+                    openPending={activateProject.isPending}
                     className="mb-2"
                   />
                 )}
@@ -230,37 +261,5 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
         onOpenChange={setDoctorOpen}
       />
     </section>
-  );
-}
-
-function HubListRow({
-  entry,
-  isActive,
-  onOpen,
-  className,
-}: {
-  entry: ProjectHubEntry;
-  isActive: boolean;
-  onOpen: () => void;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <button
-      type="button"
-      className={cn(
-        "flex w-full items-center justify-between gap-3 rounded-md border border-border-hairline bg-surface-elevated px-4 py-3 text-left",
-        isActive && "ring-1 ring-white/10",
-        className,
-      )}
-      data-testid="catalog-project-row"
-      onClick={onOpen}
-    >
-      <div className="min-w-0">
-        <p className="truncate font-medium">{entry.displayName}</p>
-        <p className="truncate font-mono text-xs text-text-muted">{entry.shortPath}</p>
-      </div>
-      <span className="shrink-0 text-xs text-text-muted">{t("projects.hub.action.open")}</span>
-    </button>
   );
 }

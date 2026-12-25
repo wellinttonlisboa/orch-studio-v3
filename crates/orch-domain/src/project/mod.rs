@@ -21,6 +21,7 @@ mod project_init_result;
 mod project_kind;
 mod project_path;
 mod spec_kit_presence;
+mod update_project_git_policy;
 mod workspace_path;
 
 pub use aggregate::Project;
@@ -43,4 +44,5 @@ pub use project_init_result::ProjectInitResult;
 pub use project_kind::ProjectKind;
 pub use project_path::ProjectPath;
 pub use spec_kit_presence::SpecKitPresence;
+pub use update_project_git_policy::UpdateProjectGitPolicy;
 pub use workspace_path::WorkspacePath;

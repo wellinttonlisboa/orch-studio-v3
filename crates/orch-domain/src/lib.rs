@@ -64,8 +64,8 @@ pub use flow::{
     GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
 };
 pub use git::{
-    CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus, GitWorkspaceInspection,
-    GitWorkspaceInspectionParts, suggest_default_base_branch,
+    CommitMessage, GitBranchCatalog, GitChangedFile, GitError, GitFileChangeKind, GitStatus,
+    GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
 };
 pub use journal::{
     JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
@@ -88,7 +88,7 @@ pub use project::{
     OrchHubLabel, OrchWorkspaceLayout, Project, ProjectAnalysis, ProjectCatalogFields,
     ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry, ProjectHubEntryParts,
     ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind, ProjectPath,
-    SpecKitPresence, WorkspacePath,
+    SpecKitPresence, UpdateProjectGitPolicy, WorkspacePath,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{

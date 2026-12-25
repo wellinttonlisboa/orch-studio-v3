@@ -34,6 +34,12 @@ struct ProjectTomlFile {
     git: Option<ProjectTomlGitSection>,
 }
 
+#[derive(Debug, Deserialize)]
+struct LegacyProjectJsonFile {
+    version: u32,
+    project_id: String,
+}
+
 impl FsOrchProjectConfigReader {
     async fn path_is_file(root: &Path, relative: &str) -> bool {
         tokio::fs::metadata(root.join(relative)).await.is_ok_and(|meta| meta.is_file())
@@ -79,7 +85,12 @@ impl FsOrchProjectConfigReader {
     }
 
     async fn legacy_json_valid(root: &Path) -> bool {
-        Self::path_is_file(root, &format!("{ORCH_DIR}/{PROJECT_JSON}")).await
+        let path = root.join(ORCH_DIR).join(PROJECT_JSON);
+        let Ok(bytes) = tokio::fs::read(&path).await else {
+            return false;
+        };
+        serde_json::from_slice::<LegacyProjectJsonFile>(&bytes)
+            .is_ok_and(|parsed| parsed.version > 0 && !parsed.project_id.trim().is_empty())
     }
 }
 

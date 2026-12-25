@@ -24,8 +24,11 @@ async fn analyze_project(
     State(state): State<AppState>,
     Json(body): Json<AnalyzeProjectRequestDto>,
 ) -> Result<Json<ProjectAnalysisDto>, ApiError> {
-    let handler =
-        AnalyzeProjectHandler::new(state.runtime.workspace_inspector(), state.runtime.agents());
+    let handler = AnalyzeProjectHandler::new(
+        state.runtime.workspace_inspector(),
+        state.runtime.agents(),
+        state.runtime.git_workspace_inspector(),
+    );
     let out = handler.handle(AnalyzeProjectQuery { path: body.path }).await?;
     Ok(Json(ProjectAnalysisDto::from(out)))
 }

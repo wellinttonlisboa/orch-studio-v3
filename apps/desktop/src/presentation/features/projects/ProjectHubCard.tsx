@@ -19,6 +19,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/presentation/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { ProjectHubDoctorDot } from "@/presentation/features/projects/ProjectHubDoctorDot";
 import { cn } from "@/presentation/lib/cn";
 
@@ -26,6 +27,7 @@ type ProjectHubCardProps = {
   entry: ProjectHubEntry;
   isActive: boolean;
   onOpen: () => void;
+  onOpenTerminal: () => void;
   onDoctor: () => void;
   onInitializeOrch: () => void;
   onRemove: () => void;
@@ -37,6 +39,7 @@ export function ProjectHubCard({
   entry,
   isActive,
   onOpen,
+  onOpenTerminal,
   onDoctor,
   onInitializeOrch,
   onRemove,
@@ -139,7 +142,7 @@ export function ProjectHubCard({
           <HubIconAction
             label={t("projects.hub.action.terminal")}
             icon={<Terminal className="size-4" />}
-            onClick={onOpen}
+            onClick={onOpenTerminal}
           />
           <HubIconAction
             label={t("projects.hub.action.doctor")}
@@ -179,7 +182,7 @@ function MetaRow({ icon, label }: { icon: ReactNode; label: ReactNode }) {
   );
 }
 
-function HubIconAction({
+export function HubIconAction({
   label,
   icon,
   onClick,
@@ -191,17 +194,21 @@ function HubIconAction({
   disabled?: boolean;
 }) {
   return (
-    <Button
-      type="button"
-      variant="ghost"
-      size="icon-sm"
-      aria-label={label}
-      title={label}
-      className="text-text-secondary hover:text-text-primary"
-      onClick={onClick}
-      disabled={disabled}
-    >
-      {icon}
-    </Button>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          aria-label={label}
+          className="text-text-secondary hover:text-text-primary"
+          onClick={onClick}
+          disabled={disabled}
+        >
+          {icon}
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   );
 }

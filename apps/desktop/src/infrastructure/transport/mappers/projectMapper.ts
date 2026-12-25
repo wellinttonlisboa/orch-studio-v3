@@ -1,6 +1,7 @@
 import type { Project, ProjectHealthStatus, ProjectKind } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
+import type { ProjectGitPolicyInput } from "@/domain/project/projectGitPolicy";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 import type {
   CloneGitHubProjectResultDto,
@@ -30,7 +31,14 @@ export function mapProject(dto: ProjectDto): Project {
   };
 }
 
+type ProjectAnalysisDtoWire = ProjectAnalysisDto & {
+  local_branches?: string[];
+  remote_branches?: string[];
+  suggested_default_base_branch?: string | null;
+};
+
 export function mapProjectAnalysis(dto: ProjectAnalysisDto): ProjectAnalysis {
+  const wire = dto as ProjectAnalysisDtoWire;
   return {
     rootPath: dto.root_path,
     directoryExists: dto.directory_exists,
@@ -44,6 +52,21 @@ export function mapProjectAnalysis(dto: ProjectAnalysisDto): ProjectAnalysis {
       markerFile: stack.marker_file,
     })),
     detectedAgentsCount: dto.detected_agents_count,
+    localBranches: wire.local_branches ?? [],
+    remoteBranches: wire.remote_branches ?? [],
+    suggestedDefaultBaseBranch: wire.suggested_default_base_branch ?? undefined,
+  };
+}
+
+export function mapProjectGitPolicyToWire(policy: ProjectGitPolicyInput) {
+  return {
+    default_remote: policy.defaultRemote,
+    default_base_branch: policy.defaultBaseBranch,
+    card_base_branches: policy.cardBaseBranches.map((rule) => ({
+      card_type: rule.cardType,
+      base_branch: rule.baseBranch,
+    })),
+    branch_prefix: policy.branchPrefix ?? null,
   };
 }
 

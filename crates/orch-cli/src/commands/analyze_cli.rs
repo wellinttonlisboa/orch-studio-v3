@@ -5,7 +5,11 @@ use orch_bootstrap::OrchRuntime;
 use orch_contracts::project::ProjectAnalysisDto;
 
 pub async fn run(runtime: &OrchRuntime, path: String, json: bool) {
-    let handler = AnalyzeProjectHandler::new(runtime.workspace_inspector(), runtime.agents());
+    let handler = AnalyzeProjectHandler::new(
+        runtime.workspace_inspector(),
+        runtime.agents(),
+        runtime.git_workspace_inspector(),
+    );
     match handler.handle(AnalyzeProjectQuery { path }).await {
         Ok(out) => {
             let dto = ProjectAnalysisDto::from(out);

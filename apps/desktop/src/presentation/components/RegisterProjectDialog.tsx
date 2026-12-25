@@ -1,7 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAnalyzeProject } from "@/application/useCases/projects/useAnalyzeProject";
 import { usePickProjectDirectory } from "@/application/useCases/usePickProjectDirectory";
 import { useRegisterProject } from "@/application/useCases/useRegisterProject";
+import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
 import { Button } from "@/presentation/components/ui/button";
 import {
   Dialog,
@@ -22,10 +24,12 @@ type Props = {
 export function RegisterProjectDialog({ open, onClose }: Props) {
   const { t } = useTranslation();
   const register = useRegisterProject();
+  const analyze = useAnalyzeProject();
   const { supportsPicker, pickDirectory } = usePickProjectDirectory();
   const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const [path, setPath] = useState("");
   const [displayName, setDisplayName] = useState("");
+  const [preferredBaseBranch, setPreferredBaseBranch] = useState<string | null>(null);
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -47,6 +51,22 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
     const picked = await pickDirectory();
     if (picked) {
       setPath(picked);
+      void refreshBranches(picked);
+    }
+  };
+
+  const refreshBranches = async (value: string) => {
+    const trimmed = value.trim();
+    if (!trimmed) {
+      return;
+    }
+    const analysis = await analyze.mutateAsync(trimmed);
+    if (analysis.isGitRepo) {
+      const branches = [...analysis.localBranches, ...analysis.remoteBranches];
+      const suggested = analysis.suggestedDefaultBaseBranch ?? branches[0] ?? null;
+      setPreferredBaseBranch(suggested);
+    } else {
+      setPreferredBaseBranch(null);
     }
   };
 
@@ -72,6 +92,7 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
                 className="min-w-0 flex-1"
                 value={path}
                 onChange={(event) => setPath(event.target.value)}
+                onBlur={(event) => void refreshBranches(event.target.value)}
                 placeholder={t("projects.register.pathPlaceholder")}
                 required
               />
@@ -97,6 +118,17 @@ export function RegisterProjectDialog({ open, onClose }: Props) {
               placeholder={t("projects.register.displayNamePlaceholder")}
             />
           </div>
+          {analyze.data?.isGitRepo ? (
+            <div className="space-y-2">
+              <Label>{t("settings.projectGit.defaultBaseBranch")}</Label>
+              <GitBranchPicker
+                branchNames={[...analyze.data.localBranches, ...analyze.data.remoteBranches]}
+                value={preferredBaseBranch}
+                onValueChange={setPreferredBaseBranch}
+                data-testid="register-git-base-branch"
+              />
+            </div>
+          ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" size="sm" onClick={onClose}>
               {t("action.cancel")}

@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
+import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
@@ -245,6 +246,7 @@ export function SettingsFeature() {
         <p className="text-sm text-text-secondary">{t("settings.agents.project.empty")}</p>
       )}
 
+      <SettingsProjectGitSection activeProjectId={activeProjectId} />
       <SettingsDevicesNotificationsSection />
       <SettingsUpdatesSection />
     </section>

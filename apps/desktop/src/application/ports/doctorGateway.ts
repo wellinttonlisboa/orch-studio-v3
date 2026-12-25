@@ -5,4 +5,5 @@ import type { DoctorReport } from "@/domain/doctor/doctorReport";
 export interface DoctorGateway {
   readonly kind: TransportKind;
   runDoctor(projectId?: string): Promise<DoctorReport>;
+  rerunProjectDoctor(projectId: string): Promise<DoctorReport>;
 }

@@ -8,6 +8,7 @@ use super::output::RunDoctorOutput;
 use super::query::RunDoctorQuery;
 use crate::agent::ports::AgentRegistry;
 use crate::doctor::ports::EnvironmentProbe;
+use crate::doctor::use_cases::project_doctor_checks::collect_project_doctor_checks;
 use crate::git::ports::GitWorkspaceInspector;
 use crate::project::ports::{OrchProjectConfigReader, ProjectRepository, WorkspaceInspector};
 use crate::shared::ports::{Clock, PortError};
@@ -138,9 +139,8 @@ impl<'a> RunDoctorHandler<'a> {
             return Err(PortError::Validation("project repository not configured".to_owned()));
         };
 
-        let mut checks = Vec::new();
         let Some(project) = repo.find_by_id(id).await? else {
-            checks.push(check(
+            let check = check(
                 "project_registered",
                 CheckCategory::Workspace,
                 CheckSeverity::Fail,
@@ -148,239 +148,18 @@ impl<'a> RunDoctorHandler<'a> {
                 Some(id.as_str().to_owned()),
                 None,
                 Some("doctor.project_registered.remediation"),
-            )?);
-            return Ok(checks);
+            )?;
+            return Ok(vec![check]);
         };
 
-        checks.push(check(
-            "project_registered",
-            CheckCategory::Workspace,
-            CheckSeverity::Pass,
-            "doctor.project_registered.title",
+        collect_project_doctor_checks(
+            self.inspector,
+            self.git_inspector,
+            self.project_config,
+            &project,
             None,
-            None,
-            None,
-        )?);
-
-        let path = project.path().as_str();
-        let writable = self.inspector.is_writable(path).await?;
-        checks.push(if writable {
-            check(
-                "project_writable",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.project_writable.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "project_writable",
-                CheckCategory::Workspace,
-                CheckSeverity::Fail,
-                "doctor.project_writable.title",
-                Some(path.to_owned()),
-                None,
-                Some("doctor.project_writable.remediation"),
-            )?
-        });
-
-        let analysis = self.inspector.analyze(path).await?;
-        checks.push(if analysis.directory_exists() {
-            check(
-                "project_directory",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.project_directory.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "project_directory",
-                CheckCategory::Workspace,
-                CheckSeverity::Fail,
-                "doctor.project_directory.title",
-                Some(path.to_owned()),
-                None,
-                Some("doctor.project_directory.remediation"),
-            )?
-        });
-
-        if analysis.is_git_repo() {
-            checks.push(check(
-                "project_git",
-                CheckCategory::Git,
-                CheckSeverity::Pass,
-                "doctor.project_git.title",
-                analysis.git_branch().map(str::to_owned),
-                None,
-                None,
-            )?);
-        } else {
-            checks.push(check(
-                "project_git",
-                CheckCategory::Git,
-                CheckSeverity::Warn,
-                "doctor.project_git.title",
-                None,
-                None,
-                Some("doctor.project_git.remediation"),
-            )?);
-        }
-
-        checks.push(if analysis.has_orch_v3() {
-            check(
-                "orch_v3_layout",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.orch_v3.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "orch_v3_layout",
-                CheckCategory::Workspace,
-                CheckSeverity::Warn,
-                "doctor.orch_v3.title",
-                None,
-                None,
-                Some("doctor.orch_v3.remediation"),
-            )?
-        });
-
-        checks.push(if analysis.has_agents_md() {
-            check(
-                "agents_md",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.agents_md.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "agents_md",
-                CheckCategory::Workspace,
-                CheckSeverity::Warn,
-                "doctor.agents_md.title",
-                None,
-                None,
-                Some("doctor.agents_md.remediation"),
-            )?
-        });
-
-        if let (Some(git), Some(config)) = (self.git_inspector, self.project_config) {
-            let git_snapshot = git.inspect(project.path()).await?;
-            let config_snapshot = config.read(project.path()).await?;
-            let layout = config_snapshot.layout();
-
-            checks.push(if layout.project_toml_valid() {
-                check(
-                    "project_toml",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Pass,
-                    "doctor.project_toml.title",
-                    None,
-                    None,
-                    None,
-                )?
-            } else {
-                check(
-                    "project_toml",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Fail,
-                    "doctor.project_toml.title",
-                    None,
-                    None,
-                    Some("doctor.project_toml.remediation"),
-                )?
-            });
-
-            checks.push(if layout.has_constitution() {
-                check(
-                    "project_constitution",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Pass,
-                    "doctor.project_constitution.title",
-                    None,
-                    None,
-                    None,
-                )?
-            } else {
-                check(
-                    "project_constitution",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Warn,
-                    "doctor.project_constitution.title",
-                    None,
-                    None,
-                    Some("doctor.project_constitution.remediation"),
-                )?
-            });
-
-            if git_snapshot.has_git() {
-                let base = config_snapshot
-                    .git_policy()
-                    .map(|policy| policy.default_base_branch().to_owned())
-                    .or_else(|| git_snapshot.suggested_default_base_branch().map(str::to_owned));
-                let resolvable = base.as_ref().is_some_and(|branch| {
-                    git_snapshot.local_branches().iter().any(|b| b == branch)
-                        || git_snapshot.remote_branches().iter().any(|b| b == branch)
-                });
-                checks.push(if resolvable {
-                    check(
-                        "default_base_branch",
-                        CheckCategory::Git,
-                        CheckSeverity::Pass,
-                        "doctor.default_base_branch.title",
-                        base,
-                        None,
-                        None,
-                    )?
-                } else {
-                    check(
-                        "default_base_branch",
-                        CheckCategory::Git,
-                        CheckSeverity::Fail,
-                        "doctor.default_base_branch.title",
-                        base,
-                        None,
-                        Some("doctor.default_base_branch.remediation"),
-                    )?
-                });
-            }
-
-            let mcp_valid = config.mcp_config_valid(project.path()).await?;
-            checks.push(if mcp_valid {
-                check(
-                    "project_mcp",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Pass,
-                    "doctor.project_mcp.title",
-                    None,
-                    None,
-                    None,
-                )?
-            } else {
-                check(
-                    "project_mcp",
-                    CheckCategory::Workspace,
-                    CheckSeverity::Warn,
-                    "doctor.project_mcp.title",
-                    None,
-                    None,
-                    Some("doctor.project_mcp.remediation"),
-                )?
-            });
-        }
-
-        Ok(checks)
+        )
+        .await
     }
 }
 

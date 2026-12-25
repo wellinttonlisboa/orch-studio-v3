@@ -1,0 +1,38 @@
+//! [`ProjectGitPolicyDto`].
+
+use orch_domain::ProjectGitPolicy;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+use super::update_project_git_policy_request_dto::CardBaseBranchRuleDto;
+
+/// Git policy on the wire.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct ProjectGitPolicyDto {
+    /// Default remote name.
+    pub default_remote: String,
+    /// Integration base branch.
+    pub default_base_branch: String,
+    /// Per card-type base branch overrides.
+    pub card_base_branches: Vec<CardBaseBranchRuleDto>,
+    /// Optional branch prefix.
+    pub branch_prefix: Option<String>,
+}
+
+impl From<ProjectGitPolicy> for ProjectGitPolicyDto {
+    fn from(policy: ProjectGitPolicy) -> Self {
+        Self {
+            default_remote: policy.default_remote().to_owned(),
+            default_base_branch: policy.default_base_branch().to_owned(),
+            card_base_branches: policy
+                .card_base_branches()
+                .iter()
+                .map(|(card_type, base_branch)| CardBaseBranchRuleDto {
+                    card_type: card_type.clone(),
+                    base_branch: base_branch.clone(),
+                })
+                .collect(),
+            branch_prefix: policy.branch_prefix().map(str::to_owned),
+        }
+    }
+}

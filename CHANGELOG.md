@@ -4,6 +4,16 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ## [Unreleased]
 
+### Fixed
+
+- Projects hub listing: no per-project global doctor probes, reused git/config snapshots for rollups, bounded parallel inspection (8-wide).
+- Hub UI: terminal icon navigates to `/terminal`, doctor dialog lazy-fetches with re-run, responsive card grid, enriched list rows, shadcn tooltips, register/remove hub cache invalidation.
+- Project init: `project.toml` base branch follows detected git default; legacy `project.json` validated when present.
+
+### Added
+
+- `PUT /api/v3/projects/{id}/git-policy`, Settings → Git & worktrees with virtualized `GitBranchPicker`, analyze API branch catalog for add-project flow.
+
 ### Added
 
 - **PR-00 — Electron desktop shell + Rust sidecar foundation:** Replaced Tauri v2 with a hardened Electron shell (`contextIsolation`, `sandbox`, typed preload `orchDesktop` bridge) that supervises `orch serve` on loopback with ephemeral ports and `/api/health` readiness; Calm Monochrome Modern IDE design tokens (dark default + light parity), `38px` title bar / `216px` sidebar / `24px` status bar chrome, bundled Inter + JetBrains Mono variable fonts, `sonner` toasts, and `@xterm/addon-webgl` / `@xterm/addon-search` on the terminal surface with WebGL disabled for headless E2E; HTTP-only renderer gateways; `electron-builder` release matrix (macOS, Linux, Windows) bundling the `orch` sidecar.

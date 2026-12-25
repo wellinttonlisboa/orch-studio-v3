@@ -1,12 +1,12 @@
 use axum::extract::{Path, State};
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use orch_application::project::use_cases::clone_github_project::{
     CloneGitHubProjectHandler, CloneGitHubProjectQuery,
 };
 use orch_application::project::use_cases::list_projects::{ListProjectsHandler, ListProjectsQuery};
 use orch_application::project::use_cases::list_projects_hub::{
-    ListProjectsHubDependencies, ListProjectsHubHandler, ListProjectsHubQuery,
+    ListProjectsHubHandler, ListProjectsHubQuery, ListProjectsHubSharedDependencies,
 };
 use orch_application::project::use_cases::register_project::{
     RegisterProjectHandler, RegisterProjectQuery,
@@ -20,11 +20,18 @@ use orch_application::project::use_cases::set_active_project::{
 use orch_application::project::use_cases::toggle_project_favorite::{
     ToggleProjectFavoriteHandler, ToggleProjectFavoriteQuery,
 };
-use orch_contracts::project::{
-    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, ProjectDto, ProjectHubEntryDto,
-    ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
+use orch_application::project::use_cases::update_project_git_policy::{
+    UpdateProjectGitPolicyHandler, UpdateProjectGitPolicyQuery,
 };
+use orch_contracts::project::{
+    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, ProjectDto, ProjectGitPolicyDto,
+    ProjectHubEntryDto, ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
+    UpdateProjectGitPolicyRequestDto,
+};
+use orch_domain::UpdateProjectGitPolicy;
 use serde::Deserialize;
+
+use orch_application::shared::ports::PortError;
 
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
@@ -36,22 +43,20 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}", delete(remove_project))
         .route("/api/projects/{id}/activate", post(activate_project))
         .route("/api/projects/{id}/favorite", patch(toggle_favorite))
+        .route("/api/v3/projects/{id}/git-policy", put(update_git_policy))
         .route("/api/v3/projects/clone", post(clone_github_project))
 }
 
 async fn projects_hub(
     State(state): State<AppState>,
 ) -> Result<Json<Vec<ProjectHubEntryDto>>, ApiError> {
-    let handler = ListProjectsHubHandler::new(ListProjectsHubDependencies {
-        projects: state.runtime.projects(),
-        git_inspector: state.runtime.git_workspace_inspector(),
-        config_reader: state.runtime.orch_project_config_reader(),
-        boards: state.runtime.boards(),
-        agent_runs: state.runtime.agent_run_registry(),
-        environment: state.runtime.environment(),
-        agents: state.runtime.agents(),
-        workspace_inspector: state.runtime.workspace_inspector(),
-        clock: state.runtime.clock(),
+    let handler = ListProjectsHubHandler::new(ListProjectsHubSharedDependencies {
+        projects: state.runtime.projects_arc(),
+        git_inspector: state.runtime.git_workspace_inspector_arc(),
+        config_reader: state.runtime.orch_project_config_reader_arc(),
+        boards: state.runtime.boards_arc(),
+        agent_runs: state.runtime.agent_run_registry_arc(),
+        workspace_inspector: state.runtime.workspace_inspector_arc(),
     });
     let out = handler.handle(ListProjectsHubQuery).await?;
     let dtos: Vec<ProjectHubEntryDto> = out.entries.into_iter().map(Into::into).collect();
@@ -119,6 +124,31 @@ async fn toggle_favorite(
         .handle(ToggleProjectFavoriteQuery { project_id: id, favorite: body.favorite })
         .await?;
     Ok(Json(ProjectDto::from(out.project)))
+}
+
+async fn update_git_policy(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<UpdateProjectGitPolicyRequestDto>,
+) -> Result<Json<ProjectGitPolicyDto>, ApiError> {
+    let pairs: Vec<(String, String)> = body
+        .card_base_branches
+        .into_iter()
+        .map(|rule| (rule.card_type, rule.base_branch))
+        .collect();
+    let update = UpdateProjectGitPolicy::new(
+        body.default_remote,
+        body.default_base_branch,
+        pairs,
+        body.branch_prefix,
+    )
+    .map_err(|e| ApiError(PortError::Validation(e.to_string())))?;
+    let handler = UpdateProjectGitPolicyHandler::new(
+        state.runtime.projects(),
+        state.runtime.orch_project_git_policy_writer(),
+    );
+    let out = handler.handle(UpdateProjectGitPolicyQuery::new(id, update)).await?;
+    Ok(Json(ProjectGitPolicyDto::from(out.policy().clone())))
 }
 
 async fn clone_github_project(

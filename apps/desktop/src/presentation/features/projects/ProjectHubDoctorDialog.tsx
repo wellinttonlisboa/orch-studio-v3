@@ -1,8 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
+import { useRerunProjectDoctor } from "@/application/useCases/doctor/useRerunProjectDoctor";
+import { Button } from "@/presentation/components/ui/button";
 import {
   Dialog,
   DialogContent,
+  DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
@@ -20,7 +23,10 @@ export function ProjectHubDoctorDialog({
   onOpenChange,
 }: ProjectHubDoctorDialogProps) {
   const { t } = useTranslation();
-  const report = useDoctorReport(projectId ?? undefined);
+  const report = useDoctorReport(projectId, { enabled: open && Boolean(projectId) });
+  const rerun = useRerunProjectDoctor(projectId);
+
+  const checks = rerun.data?.checks ?? report.data?.checks ?? [];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -28,11 +34,11 @@ export function ProjectHubDoctorDialog({
         <DialogHeader>
           <DialogTitle>{t("projects.hub.doctorDialog.title")}</DialogTitle>
         </DialogHeader>
-        {report.isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
+        {report.isLoading && !rerun.data ? <p className="text-sm">{t("state.loading")}</p> : null}
         {report.isError ? <p className="text-sm text-destructive">{t("state.error")}</p> : null}
-        {report.data ? (
+        {checks.length > 0 ? (
           <ul className="space-y-2">
-            {report.data.checks.map((check) => (
+            {checks.map((check) => (
               <li
                 key={check.id}
                 className="flex items-start gap-2 rounded-md border border-border-hairline px-3 py-2 text-sm"
@@ -46,8 +52,14 @@ export function ProjectHubDoctorDialog({
                         : "ok"
                   }
                 />
-                <div className="min-w-0">
-                  <p className="font-medium">{t(check.titleKey)}</p>
+                <div className="min-w-0 flex-1">
+                  <p className="font-medium">{t(check.titleKey, { detail: check.detail ?? "" })}</p>
+                  {check.detail ? (
+                    <p className="text-xs text-text-muted tabular-nums">{check.detail}</p>
+                  ) : null}
+                  {check.subtitle ? (
+                    <p className="text-xs text-text-secondary">{check.subtitle}</p>
+                  ) : null}
                   {check.remediationKey ? (
                     <p className="text-xs text-text-muted">{t(check.remediationKey)}</p>
                   ) : null}
@@ -56,6 +68,18 @@ export function ProjectHubDoctorDialog({
             ))}
           </ul>
         ) : null}
+        <DialogFooter>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={!projectId || rerun.isPending}
+            onClick={() => void rerun.mutateAsync()}
+            data-testid="hub-doctor-rerun"
+          >
+            {rerun.isPending ? t("state.loading") : t("doctor.rerun")}
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

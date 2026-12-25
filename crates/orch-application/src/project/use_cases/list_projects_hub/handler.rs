@@ -1,25 +1,32 @@
 //! [`ListProjectsHubHandler`].
 
-use orch_domain::{
-    AgentRunStatus, CardStatus, OrchHubLabel, ProjectDoctorSummary, ProjectHubEntry,
-    ProjectHubEntryParts, ProjectHubOperationalCounts,
-};
+use std::sync::Arc;
 
-use super::dependencies::ListProjectsHubDependencies;
+use orch_domain::{
+    AgentRunStatus, CardStatus, OrchHubLabel, Project, ProjectHubEntry, ProjectHubEntryParts,
+    ProjectHubOperationalCounts,
+};
+use tokio::sync::Semaphore;
+use tokio::task::JoinSet;
+
+use super::dependencies::ListProjectsHubSharedDependencies;
 use super::output::ListProjectsHubOutput;
 use super::query::ListProjectsHubQuery;
-use crate::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDoctorQuery};
+use crate::doctor::use_cases::project_doctor_checks::ProjectDoctorSnapshots;
+use crate::doctor::use_cases::project_hub_doctor_rollup::ProjectHubDoctorRollup;
 use crate::shared::ports::PortError;
 
+const HUB_PROJECT_PARALLELISM: usize = 8;
+
 /// Builds enriched hub rows for all registered projects.
-pub struct ListProjectsHubHandler<'a> {
-    deps: ListProjectsHubDependencies<'a>,
+pub struct ListProjectsHubHandler {
+    deps: ListProjectsHubSharedDependencies,
 }
 
-impl<'a> ListProjectsHubHandler<'a> {
+impl ListProjectsHubHandler {
     /// Creates the handler.
     #[must_use]
-    pub const fn new(deps: ListProjectsHubDependencies<'a>) -> Self {
+    pub const fn new(deps: ListProjectsHubSharedDependencies) -> Self {
         Self { deps }
     }
 
@@ -29,75 +36,86 @@ impl<'a> ListProjectsHubHandler<'a> {
         _query: ListProjectsHubQuery,
     ) -> Result<ListProjectsHubOutput, PortError> {
         let projects = self.deps.projects.list().await?;
-        let mut entries = Vec::with_capacity(projects.len());
+        if projects.is_empty() {
+            return Ok(ListProjectsHubOutput { entries: Vec::new() });
+        }
+
+        let semaphore = Arc::new(Semaphore::new(HUB_PROJECT_PARALLELISM));
+        let mut join_set = JoinSet::new();
 
         for project in projects {
-            let path = project.path().clone();
-            let git = self.deps.git_inspector.inspect(&path).await?;
-            let config = self.deps.config_reader.read(&path).await?;
-            let layout = config.layout().clone();
-            let git_policy = config.git_policy().cloned();
-
-            let configured_base_branch = resolve_base_branch(&git, git_policy.as_ref());
-
-            let board = self.deps.boards.load(project.id()).await?;
-            let active_cards =
-                board.cards().iter().filter(|card| card.status() != CardStatus::Done).count()
-                    as u32;
-
-            let vault_secret_count = self.deps.config_reader.vault_secret_count(&path).await?;
-
-            let doctor_handler = RunDoctorHandler::new(
-                self.deps.environment,
-                self.deps.agents,
-                self.deps.clock,
-                Some(self.deps.projects),
-                self.deps.workspace_inspector,
-                Some(self.deps.git_inspector),
-                Some(self.deps.config_reader),
-            );
-            let doctor_out = doctor_handler
-                .handle(RunDoctorQuery { project_id: Some(project.id().as_str().to_owned()) })
-                .await?;
-            let report = &doctor_out.report;
-            let doctor = ProjectDoctorSummary::from_counts(
-                report.pass_count(),
-                report.warn_count(),
-                report.fail_count(),
-            );
-
-            let runs = self.deps.agent_runs.list_for_project(project.id()).await?;
-            let active_agent_sessions = u32::try_from(
-                runs.iter().filter(|run| run.status() == AgentRunStatus::Running).count(),
-            )
-            .unwrap_or(0);
-
-            let hub_label =
-                OrchHubLabel::resolve(layout.orch_initialized(), layout.spec_kit().detected());
-
-            let counts = ProjectHubOperationalCounts::new(
-                active_cards,
-                vault_secret_count,
-                active_agent_sessions,
-            );
-
-            let last_activity_label = project.catalog().last_opened_at().map(str::to_owned);
-
-            entries.push(ProjectHubEntry::assemble(ProjectHubEntryParts {
-                project,
-                git,
-                layout,
-                git_policy,
-                configured_base_branch,
-                hub_label,
-                doctor,
-                counts,
-                last_activity_label,
-            }));
+            let deps = self.deps.clone();
+            let semaphore = Arc::clone(&semaphore);
+            join_set.spawn(async move {
+                let _permit = semaphore
+                    .acquire_owned()
+                    .await
+                    .map_err(|e| PortError::Io(format!("hub semaphore closed: {e}")))?;
+                build_hub_entry(deps, project).await
+            });
         }
+
+        let mut entries = Vec::with_capacity(join_set.len());
+        while let Some(joined) = join_set.join_next().await {
+            let row = joined.map_err(|e| PortError::Io(format!("hub task join: {e}")))??;
+            entries.push(row);
+        }
+
+        entries.sort_by(|left, right| {
+            left.project().display_name().as_str().cmp(right.project().display_name().as_str())
+        });
 
         Ok(ListProjectsHubOutput { entries })
     }
+}
+
+async fn build_hub_entry(
+    deps: ListProjectsHubSharedDependencies,
+    project: Project,
+) -> Result<ProjectHubEntry, PortError> {
+    let path = project.path().clone();
+    let git = deps.git_inspector.inspect(&path).await?;
+    let config = deps.config_reader.read(&path).await?;
+    let layout = config.layout().clone();
+    let git_policy = config.git_policy().cloned();
+
+    let configured_base_branch = resolve_base_branch(&git, git_policy.as_ref());
+
+    let board = deps.boards.load(project.id()).await?;
+    let active_cards =
+        board.cards().iter().filter(|card| card.status() != CardStatus::Done).count() as u32;
+
+    let vault_secret_count = deps.config_reader.vault_secret_count(&path).await?;
+
+    let doctor_rollup =
+        ProjectHubDoctorRollup::new(deps.workspace_inspector.as_ref(), deps.config_reader.as_ref());
+    let doctor = doctor_rollup
+        .summarize(&project, ProjectDoctorSnapshots { git: git.clone(), config: config.clone() })
+        .await?;
+
+    let runs = deps.agent_runs.list_for_project(project.id()).await?;
+    let active_agent_sessions =
+        u32::try_from(runs.iter().filter(|run| run.status() == AgentRunStatus::Running).count())
+            .unwrap_or(0);
+
+    let hub_label = OrchHubLabel::resolve(layout.orch_initialized(), layout.spec_kit().detected());
+
+    let counts =
+        ProjectHubOperationalCounts::new(active_cards, vault_secret_count, active_agent_sessions);
+
+    let last_activity_label = project.catalog().last_opened_at().map(str::to_owned);
+
+    Ok(ProjectHubEntry::assemble(ProjectHubEntryParts {
+        project,
+        git,
+        layout,
+        git_policy,
+        configured_base_branch,
+        hub_label,
+        doctor,
+        counts,
+        last_activity_label,
+    }))
 }
 
 fn resolve_base_branch(
