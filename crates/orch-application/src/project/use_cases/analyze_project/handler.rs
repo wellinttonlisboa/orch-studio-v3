@@ -1,10 +1,11 @@
 //! [`AnalyzeProjectHandler`].
 
-use orch_domain::ProjectPath;
+use orch_domain::{GitBranchCatalog, ProjectPath};
 
 use super::output::AnalyzeProjectOutput;
 use super::query::AnalyzeProjectQuery;
 use crate::agent::ports::AgentRegistry;
+use crate::git::ports::GitWorkspaceInspector;
 use crate::project::ports::WorkspaceInspector;
 use crate::shared::ports::PortError;
 
@@ -12,13 +13,18 @@ use crate::shared::ports::PortError;
 pub struct AnalyzeProjectHandler<'a> {
     inspector: &'a dyn WorkspaceInspector,
     agents: &'a dyn AgentRegistry,
+    git_inspector: &'a dyn GitWorkspaceInspector,
 }
 
 impl<'a> AnalyzeProjectHandler<'a> {
     /// Creates the handler.
     #[must_use]
-    pub const fn new(inspector: &'a dyn WorkspaceInspector, agents: &'a dyn AgentRegistry) -> Self {
-        Self { inspector, agents }
+    pub const fn new(
+        inspector: &'a dyn WorkspaceInspector,
+        agents: &'a dyn AgentRegistry,
+        git_inspector: &'a dyn GitWorkspaceInspector,
+    ) -> Self {
+        Self { inspector, agents, git_inspector }
     }
 
     /// Executes analysis.
@@ -26,7 +32,7 @@ impl<'a> AnalyzeProjectHandler<'a> {
         &self,
         query: AnalyzeProjectQuery,
     ) -> Result<AnalyzeProjectOutput, PortError> {
-        let _path = ProjectPath::new(query.path.as_str())
+        let path = ProjectPath::new(query.path.as_str())
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let mut analysis = self.inspector.analyze(query.path.as_str()).await?;
         let installed_count = self.count_installed_agents().await?;
@@ -40,7 +46,18 @@ impl<'a> AnalyzeProjectHandler<'a> {
             analysis.detected_stacks().to_vec(),
             installed_count,
         );
-        Ok(AnalyzeProjectOutput { analysis })
+        let git_branches = if analysis.is_git_repo() {
+            let inspection = self.git_inspector.inspect(&path).await?;
+            Some(GitBranchCatalog::new(
+                inspection.local_branches().to_vec(),
+                inspection.remote_branches().to_vec(),
+                inspection.suggested_default_base_branch().map(str::to_owned),
+            ))
+        } else {
+            None
+        };
+
+        Ok(AnalyzeProjectOutput { analysis, git_branches })
     }
 
     async fn count_installed_agents(&self) -> Result<u32, PortError> {

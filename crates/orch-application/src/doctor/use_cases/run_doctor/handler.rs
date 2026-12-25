@@ -8,7 +8,9 @@ use super::output::RunDoctorOutput;
 use super::query::RunDoctorQuery;
 use crate::agent::ports::AgentRegistry;
 use crate::doctor::ports::EnvironmentProbe;
-use crate::project::ports::{ProjectRepository, WorkspaceInspector};
+use crate::doctor::use_cases::project_doctor_checks::collect_project_doctor_checks;
+use crate::git::ports::GitWorkspaceInspector;
+use crate::project::ports::{OrchProjectConfigReader, ProjectRepository, WorkspaceInspector};
 use crate::shared::ports::{Clock, PortError};
 
 /// Runs global and optional project doctor checks.
@@ -18,6 +20,8 @@ pub struct RunDoctorHandler<'a> {
     clock: &'a dyn Clock,
     projects: Option<&'a dyn ProjectRepository>,
     inspector: &'a dyn WorkspaceInspector,
+    git_inspector: Option<&'a dyn GitWorkspaceInspector>,
+    project_config: Option<&'a dyn OrchProjectConfigReader>,
 }
 
 impl<'a> RunDoctorHandler<'a> {
@@ -29,8 +33,10 @@ impl<'a> RunDoctorHandler<'a> {
         clock: &'a dyn Clock,
         projects: Option<&'a dyn ProjectRepository>,
         inspector: &'a dyn WorkspaceInspector,
+        git_inspector: Option<&'a dyn GitWorkspaceInspector>,
+        project_config: Option<&'a dyn OrchProjectConfigReader>,
     ) -> Self {
-        Self { environment, agents, clock, projects, inspector }
+        Self { environment, agents, clock, projects, inspector, git_inspector, project_config }
     }
 
     /// Executes doctor checks.
@@ -133,9 +139,8 @@ impl<'a> RunDoctorHandler<'a> {
             return Err(PortError::Validation("project repository not configured".to_owned()));
         };
 
-        let mut checks = Vec::new();
         let Some(project) = repo.find_by_id(id).await? else {
-            checks.push(check(
+            let check = check(
                 "project_registered",
                 CheckCategory::Workspace,
                 CheckSeverity::Fail,
@@ -143,134 +148,18 @@ impl<'a> RunDoctorHandler<'a> {
                 Some(id.as_str().to_owned()),
                 None,
                 Some("doctor.project_registered.remediation"),
-            )?);
-            return Ok(checks);
+            )?;
+            return Ok(vec![check]);
         };
 
-        checks.push(check(
-            "project_registered",
-            CheckCategory::Workspace,
-            CheckSeverity::Pass,
-            "doctor.project_registered.title",
+        collect_project_doctor_checks(
+            self.inspector,
+            self.git_inspector,
+            self.project_config,
+            &project,
             None,
-            None,
-            None,
-        )?);
-
-        let path = project.path().as_str();
-        let writable = self.inspector.is_writable(path).await?;
-        checks.push(if writable {
-            check(
-                "project_writable",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.project_writable.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "project_writable",
-                CheckCategory::Workspace,
-                CheckSeverity::Fail,
-                "doctor.project_writable.title",
-                Some(path.to_owned()),
-                None,
-                Some("doctor.project_writable.remediation"),
-            )?
-        });
-
-        let analysis = self.inspector.analyze(path).await?;
-        checks.push(if analysis.directory_exists() {
-            check(
-                "project_directory",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.project_directory.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "project_directory",
-                CheckCategory::Workspace,
-                CheckSeverity::Fail,
-                "doctor.project_directory.title",
-                Some(path.to_owned()),
-                None,
-                Some("doctor.project_directory.remediation"),
-            )?
-        });
-
-        if analysis.is_git_repo() {
-            checks.push(check(
-                "project_git",
-                CheckCategory::Git,
-                CheckSeverity::Pass,
-                "doctor.project_git.title",
-                analysis.git_branch().map(str::to_owned),
-                None,
-                None,
-            )?);
-        } else {
-            checks.push(check(
-                "project_git",
-                CheckCategory::Git,
-                CheckSeverity::Warn,
-                "doctor.project_git.title",
-                None,
-                None,
-                Some("doctor.project_git.remediation"),
-            )?);
-        }
-
-        checks.push(if analysis.has_orch_v3() {
-            check(
-                "orch_v3_layout",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.orch_v3.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "orch_v3_layout",
-                CheckCategory::Workspace,
-                CheckSeverity::Warn,
-                "doctor.orch_v3.title",
-                None,
-                None,
-                Some("doctor.orch_v3.remediation"),
-            )?
-        });
-
-        checks.push(if analysis.has_agents_md() {
-            check(
-                "agents_md",
-                CheckCategory::Workspace,
-                CheckSeverity::Pass,
-                "doctor.agents_md.title",
-                None,
-                None,
-                None,
-            )?
-        } else {
-            check(
-                "agents_md",
-                CheckCategory::Workspace,
-                CheckSeverity::Warn,
-                "doctor.agents_md.title",
-                None,
-                None,
-                Some("doctor.agents_md.remediation"),
-            )?
-        });
-
-        Ok(checks)
+        )
+        .await
     }
 }
 

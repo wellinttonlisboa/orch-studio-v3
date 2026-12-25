@@ -55,6 +55,7 @@ pub use board::{
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
     CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
+    ProjectDoctorLevel, ProjectDoctorSummary,
 };
 pub use flow::{
     AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionRecord, AgentQuestionStatus,
@@ -62,7 +63,10 @@ pub use flow::{
     CardGateContext, FlowError, FlowGate, GateEvaluation, GuardrailCheck, GuardrailCheckId,
     GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
 };
-pub use git::{CommitMessage, GitChangedFile, GitError, GitFileChangeKind, GitStatus};
+pub use git::{
+    CommitMessage, GitBranchCatalog, GitChangedFile, GitError, GitFileChangeKind, GitStatus,
+    GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
+};
 pub use journal::{
     JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
     JournalError, JournalSortOrder, JournalSource,
@@ -80,9 +84,11 @@ pub use notifications::{
     AttentionTarget, NotificationError, PushSubscription, SubscriptionId,
 };
 pub use project::{
-    DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest, Project, ProjectAnalysis,
-    ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectInitResult, ProjectKind,
-    ProjectPath, WorkspacePath,
+    ConstitutionSource, DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest,
+    OrchHubLabel, OrchWorkspaceLayout, Project, ProjectAnalysis, ProjectCatalogFields,
+    ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry, ProjectHubEntryParts,
+    ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind, ProjectPath,
+    SpecKitPresence, UpdateProjectGitPolicy, WorkspacePath,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{

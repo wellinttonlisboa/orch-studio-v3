@@ -1,0 +1,105 @@
+//! Enriched project row for the scalable projects hub.
+
+use super::Project;
+use super::orch_hub_label::OrchHubLabel;
+use super::orch_workspace_layout::OrchWorkspaceLayout;
+use super::project_git_policy::ProjectGitPolicy;
+use super::project_hub_entry_parts::ProjectHubEntryParts;
+use super::project_hub_operational_counts::ProjectHubOperationalCounts;
+use crate::doctor::ProjectDoctorSummary;
+use crate::git::GitWorkspaceInspection;
+
+/// Registered project plus live workspace/git/doctor metadata.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProjectHubEntry {
+    project: Project,
+    git: GitWorkspaceInspection,
+    layout: OrchWorkspaceLayout,
+    git_policy: Option<ProjectGitPolicy>,
+    configured_base_branch: Option<String>,
+    hub_label: OrchHubLabel,
+    doctor: ProjectDoctorSummary,
+    counts: ProjectHubOperationalCounts,
+    last_activity_label: Option<String>,
+}
+
+impl ProjectHubEntry {
+    /// Assembles a hub entry from grouped parts.
+    #[must_use]
+    pub fn assemble(parts: ProjectHubEntryParts) -> Self {
+        Self {
+            project: parts.project,
+            git: parts.git,
+            layout: parts.layout,
+            git_policy: parts.git_policy,
+            configured_base_branch: parts.configured_base_branch,
+            hub_label: parts.hub_label,
+            doctor: parts.doctor,
+            counts: parts.counts,
+            last_activity_label: parts.last_activity_label,
+        }
+    }
+
+    /// Registry project aggregate.
+    #[must_use]
+    pub fn project(&self) -> &Project {
+        &self.project
+    }
+
+    /// Git inspection snapshot.
+    #[must_use]
+    pub fn git(&self) -> &GitWorkspaceInspection {
+        &self.git
+    }
+
+    /// Orch layout / spec-kit snapshot.
+    #[must_use]
+    pub fn layout(&self) -> &OrchWorkspaceLayout {
+        &self.layout
+    }
+
+    /// Parsed git policy when `project.toml` is valid.
+    #[must_use]
+    pub fn git_policy(&self) -> Option<&ProjectGitPolicy> {
+        self.git_policy.as_ref()
+    }
+
+    /// Effective configured base branch (policy override or suggestion).
+    #[must_use]
+    pub fn configured_base_branch(&self) -> Option<&str> {
+        self.configured_base_branch.as_deref()
+    }
+
+    /// Monochrome orch pill label.
+    #[must_use]
+    pub const fn hub_label(&self) -> OrchHubLabel {
+        self.hub_label
+    }
+
+    /// Doctor rollup for the card.
+    #[must_use]
+    pub fn doctor(&self) -> &ProjectDoctorSummary {
+        &self.doctor
+    }
+
+    /// Operational counters.
+    #[must_use]
+    pub const fn counts(&self) -> ProjectHubOperationalCounts {
+        self.counts
+    }
+
+    /// Human-relative activity hint (pre-formatted by the edge).
+    #[must_use]
+    pub fn last_activity_label(&self) -> Option<&str> {
+        self.last_activity_label.as_deref()
+    }
+
+    /// Whether doctor reports blocking issues.
+    #[must_use]
+    pub fn needs_attention(&self) -> bool {
+        matches!(
+            self.doctor.level(),
+            crate::doctor::ProjectDoctorLevel::Error | crate::doctor::ProjectDoctorLevel::Warning
+        ) || !self.layout.orch_initialized()
+    }
+}

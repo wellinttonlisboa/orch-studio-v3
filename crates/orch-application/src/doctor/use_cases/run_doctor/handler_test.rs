@@ -121,6 +121,8 @@ mod tests {
             &StubClock,
             None,
             &UnusedWorkspaceInspector,
+            None,
+            None,
         );
 
         let out = handler.handle(RunDoctorQuery { project_id: None }).await.expect("doctor");
@@ -144,6 +146,8 @@ mod tests {
             &StubClock,
             None,
             &UnusedWorkspaceInspector,
+            None,
+            None,
         );
 
         let out = handler.handle(RunDoctorQuery { project_id: None }).await.expect("doctor");

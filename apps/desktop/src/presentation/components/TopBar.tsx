@@ -1,5 +1,6 @@
 import { useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { CommandPalette } from "@/presentation/components/CommandPalette";
 import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
 import { cn } from "@/presentation/lib/cn";
@@ -7,6 +8,8 @@ import { cn } from "@/presentation/lib/cn";
 export function TopBar() {
   const { t } = useTranslation();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const { activeProject, activeProjectId } = useActiveProject();
+  const onProjectsHub = pathname === "/projects" || pathname.startsWith("/projects/");
   const sectionLabel =
     pathname === "/"
       ? t("nav.home")
@@ -18,6 +21,8 @@ export function TopBar() {
           const key = `nav.${segment}` as const;
           return t(key, { defaultValue: segment });
         })();
+  const workspaceCrumb =
+    activeProjectId && activeProject && !onProjectsHub ? activeProject.displayName : sectionLabel;
 
   return (
     <header
@@ -31,7 +36,15 @@ export function TopBar() {
         <span className="text-text-muted" aria-hidden>
           /
         </span>
-        <span className="truncate font-medium text-text-secondary">{sectionLabel}</span>
+        <span className="truncate font-medium text-text-secondary">{workspaceCrumb}</span>
+        {activeProjectId && activeProject && !onProjectsHub ? (
+          <>
+            <span className="text-text-muted" aria-hidden>
+              /
+            </span>
+            <span className="truncate text-text-muted">{sectionLabel}</span>
+          </>
+        ) : null}
       </div>
       <div className="electron-no-drag flex items-center gap-2">
         <CommandPalette />

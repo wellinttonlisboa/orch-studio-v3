@@ -7,6 +7,7 @@ mod doctor_check;
 mod doctor_report;
 mod error;
 mod health_status;
+mod project_doctor_summary;
 
 pub use check_category::CheckCategory;
 pub use check_id::CheckId;
@@ -15,3 +16,4 @@ pub use doctor_check::DoctorCheck;
 pub use doctor_report::DoctorReport;
 pub use error::DoctorError;
 pub use health_status::HealthStatus;
+pub use project_doctor_summary::{ProjectDoctorLevel, ProjectDoctorSummary};

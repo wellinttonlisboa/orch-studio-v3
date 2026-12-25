@@ -32,4 +32,8 @@ pub enum ProjectError {
     /// Unknown catalog health slug.
     #[error("invalid health status: {0}")]
     InvalidHealthStatus(String),
+
+    /// Git policy section in `project.toml` failed validation.
+    #[error("invalid git policy: {0}")]
+    InvalidGitPolicy(String),
 }

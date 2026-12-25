@@ -10,4 +10,7 @@ export interface ProjectAnalysis {
   hasAgentsMd: boolean;
   detectedStacks: DetectedStack[];
   detectedAgentsCount: number;
+  localBranches: string[];
+  remoteBranches: string[];
+  suggestedDefaultBaseBranch?: string;
 }

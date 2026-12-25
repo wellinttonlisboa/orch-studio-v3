@@ -1,4 +1,4 @@
-import type { APIRequestContext, Page } from "@playwright/test";
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 /** Forces English UI labels and stable catalog paging for E2E. */
 /** Forces English UI before app bundle reads persisted settings. */
@@ -43,6 +43,20 @@ export async function ensureEnglishUi(page: Page, activeProjectId: string | null
 }
 
 /** Resets machine-wide app settings so AppShell hydration keeps English labels. */
+/** Opens a project from the hub via search + Open (activates workspace context). */
+export async function activateSampleProjectFromHub(
+  page: Page,
+  searchLabel = "E2E Sample",
+) {
+  await page.goto("/projects");
+  await expect(page.getByTestId("projects-catalog-search")).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("projects-catalog-search").fill(searchLabel);
+  const open = page.getByTestId("hub-project-open").first();
+  await expect(open).toBeVisible({ timeout: 10_000 });
+  await open.click();
+  await page.waitForURL(/\/board/, { timeout: 15_000 });
+}
+
 export async function ensureServerEnglishSettings(request: APIRequestContext, apiUrl: string) {
   await request.put(`${apiUrl}/api/settings`, {
     data: {

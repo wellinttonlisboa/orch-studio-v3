@@ -10,6 +10,7 @@ export function useProjectCatalogMutations() {
 
   const invalidateProjects = async () => {
     await queryClient.invalidateQueries({ queryKey: ["projects", project.kind] });
+    await queryClient.invalidateQueries({ queryKey: ["projects", "hub", project.kind] });
   };
 
   const activateProject = useMutation({

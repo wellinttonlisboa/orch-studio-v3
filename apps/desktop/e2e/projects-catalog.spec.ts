@@ -11,11 +11,11 @@ async function isOrchServerReady(
 ): Promise<boolean> {
   try {
     const health = await request.get(`${apiUrl}/api/health`);
-    const projects = await request.get(`${apiUrl}/api/projects`);
-    if (!health.ok() || !projects.ok()) {
+    const hub = await request.get(`${apiUrl}/api/v3/projects/hub`);
+    if (!health.ok() || !hub.ok()) {
       return false;
     }
-    const list = (await projects.json()) as { id: string }[];
+    const list = (await hub.json()) as { id: string }[];
     return list.some((project) => project.id === projectId);
   } catch {
     return false;
@@ -35,7 +35,7 @@ test.beforeAll(async ({ request }) => {
   throw new Error("orch-server E2E seed did not become ready in time");
 });
 
-test.describe("Projects catalog", () => {
+test.describe("Projects hub", () => {
   test.beforeEach(async ({ page }) => {
     await seedEnglishUi(page);
     await page.goto("/projects");
@@ -45,10 +45,8 @@ test.describe("Projects catalog", () => {
   test("switches view modes", async ({ page }) => {
     await page.getByTestId("view-mode-list").click();
     await expect(page.getByTestId("projects-catalog-window")).toBeVisible();
-    await page.getByTestId("view-mode-compact").click();
-    await expect(page.getByTestId("projects-catalog-window")).toBeVisible();
     await page.getByTestId("view-mode-cards").click();
-    await expect(page.getByTestId("projects-catalog-window")).toBeVisible();
+    await expect(page.getByTestId("hub-project-card").first()).toBeVisible();
   });
 
   test("filters projects with search", async ({ page }) => {
@@ -56,13 +54,6 @@ test.describe("Projects catalog", () => {
     await expect(page.getByTestId("projects-catalog-filtered-total")).toHaveText("1");
     await expect(page.getByTestId("catalog-window-count")).toHaveText("1");
     await expect(page.getByTestId("projects-catalog-count")).toContainText(/\b1\b/);
-  });
-
-  test("toggles favorite on a project", async ({ page }) => {
-    await page.getByTestId("projects-catalog-search").fill("E2E Sample");
-    const favoriteButton = page.getByTestId("catalog-favorite-toggle").first();
-    await favoriteButton.click();
-    await favoriteButton.click();
   });
 
   test("opens clone from GitHub dialog", async ({ page }) => {

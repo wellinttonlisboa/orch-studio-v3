@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { ensureEnglishUi, ensureServerEnglishSettings, seedEnglishUi } from "./helpers";
+import {
+  activateSampleProjectFromHub,
+  ensureEnglishUi,
+  ensureServerEnglishSettings,
+  seedEnglishUi,
+} from "./helpers";
 
 let env: E2EEnv;
 
@@ -36,21 +41,6 @@ test.beforeAll(async ({ request }) => {
   throw new Error("orch-server E2E seed did not become ready in time");
 });
 
-async function activateSampleProject(page: import("@playwright/test").Page) {
-  await seedEnglishUi(page, env.projectId);
-  await page.goto("/projects");
-  await expect(page.getByTestId("projects-catalog-search")).toBeVisible({ timeout: 20_000 });
-  await page.getByTestId("projects-catalog-search").fill("E2E Sample");
-  const row = page.getByTestId("catalog-project-row").filter({ hasText: "E2E Sample" }).first();
-  await expect(row).toBeVisible({ timeout: 10_000 });
-  const setActive = row.getByTestId("catalog-set-active");
-  if (await setActive.isEnabled()) {
-    await setActive.click();
-  } else {
-    await expect(row.getByTestId("catalog-active-badge")).toBeVisible();
-  }
-}
-
 test.describe("Orch Studio core journeys", () => {
   test.beforeEach(async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
@@ -71,7 +61,7 @@ test.describe("Orch Studio core journeys", () => {
     const body = (await board.json()) as { cards: { title: string }[] };
     expect(body.cards.some((card) => card.title.includes(env.cardTitleFragment))).toBeTruthy();
 
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/board");
     await expect(page.getByText(env.cardTitleFragment)).toBeVisible();
 
@@ -85,7 +75,7 @@ test.describe("Orch Studio core journeys", () => {
   });
 
   test("command palette search handles quotes without crashing", async ({ page }) => {
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/");
     await page.getByRole("button", { name: /Open command palette/i }).click();
     const dialog = page.getByRole("dialog");
@@ -113,7 +103,7 @@ test.describe("Orch Studio core journeys", () => {
   });
 
   test("skills and quality views render with scope switcher", async ({ page }) => {
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/skills");
     await expect(page.getByRole("heading", { name: "Skills" })).toBeVisible();
     await expect(page.getByTestId("skills-scope-switcher")).toBeVisible();
@@ -123,7 +113,7 @@ test.describe("Orch Studio core journeys", () => {
   });
 
   test("sidebar shows delivery groups and project chip", async ({ page }) => {
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/");
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar.getByText("Delivery")).toBeVisible();
@@ -137,7 +127,7 @@ test.describe("Orch Studio core journeys", () => {
     page,
     request,
   }) => {
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/board");
     const uniqueTitle = `E2E staging ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
@@ -188,7 +178,7 @@ test.describe("Orch Studio core journeys", () => {
   });
 
   test("typed board card renders orchestration metadata", async ({ page, request }) => {
-    await activateSampleProject(page);
+    await activateSampleProjectFromHub(page);
     await page.goto("/board");
     const uniqueTitle = `E2E typed ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);

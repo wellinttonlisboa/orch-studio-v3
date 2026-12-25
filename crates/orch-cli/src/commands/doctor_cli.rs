@@ -9,6 +9,8 @@ pub async fn run(runtime: &OrchRuntime, project: Option<String>, json: bool) {
         runtime.clock(),
         Some(runtime.projects()),
         runtime.workspace_inspector(),
+        Some(runtime.git_workspace_inspector()),
+        Some(runtime.orch_project_config_reader()),
     );
     match handler.handle(RunDoctorQuery { project_id: project }).await {
         Ok(out) => {

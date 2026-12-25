@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -8,21 +8,10 @@ test.beforeAll(async () => {
   env = loadE2EEnv();
 });
 
-async function activateSampleProject(page: import("@playwright/test").Page) {
-  await seedEnglishUi(page, env.projectId);
-  await page.goto("/projects");
-  const row = page.getByTestId("catalog-project-row").filter({ hasText: "E2E Sample" }).first();
-  await expect(row).toBeVisible({ timeout: 20_000 });
-  const setActive = row.getByTestId("catalog-set-active");
-  if (await setActive.isEnabled()) {
-    await setActive.click();
-  }
-}
-
 test.describe("Kanban v2 journey", () => {
   test("board columns, filters, and card journey route", async ({ page }) => {
-    await activateSampleProject(page);
-    await page.goto("/board");
+    await seedEnglishUi(page, env.projectId);
+    await activateSampleProjectFromHub(page);
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("board-column-with_agent")).toBeVisible();
     await expect(page.getByTestId("board-column-waiting")).toBeVisible();
