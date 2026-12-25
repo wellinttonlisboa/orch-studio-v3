@@ -1,6 +1,6 @@
 import type { SystemHealth } from "@/domain/system/health";
 
-export type TransportKind = "tauri_ipc" | "http";
+export type TransportKind = "electron" | "http";
 
 /** Port for system health queries. */
 export interface SystemGateway {

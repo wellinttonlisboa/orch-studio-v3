@@ -2,12 +2,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BootstrapRoot } from "@/app/BootstrapRoot";
-import { GatewaysProvider, isTauriRuntime } from "@/app/composition";
+import { GatewaysProvider } from "@/app/composition";
 import "@/i18n";
-import { commands } from "@/infrastructure/generated/bindings";
+import { Toaster } from "@/presentation/components/ui/sonner";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import { PresentationMotionProvider } from "@/presentation/providers/PresentationMotionProvider";
 import "@/styles/global.css";
+import "@fontsource-variable/inter";
+import "@fontsource-variable/jetbrains-mono";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -23,32 +25,17 @@ if (!mountNode) {
   throw new Error("Root element #root not found");
 }
 
-async function resolveAppUpdaterConfigured(): Promise<boolean> {
-  if (!isTauriRuntime()) {
-    return false;
-  }
-  try {
-    return await commands.isAppUpdaterConfigured();
-  } catch {
-    return false;
-  }
-}
-
-async function bootstrap(mount: HTMLElement) {
-  const appUpdaterConfigured = await resolveAppUpdaterConfigured();
-  createRoot(mount).render(
-    <StrictMode>
-      <QueryClientProvider client={queryClient}>
-        <PresentationMotionProvider>
-          <TooltipProvider>
-            <GatewaysProvider appUpdaterConfigured={appUpdaterConfigured}>
-              <BootstrapRoot />
-            </GatewaysProvider>
-          </TooltipProvider>
-        </PresentationMotionProvider>
-      </QueryClientProvider>
-    </StrictMode>,
-  );
-}
-
-void bootstrap(mountNode);
+createRoot(mountNode).render(
+  <StrictMode>
+    <QueryClientProvider client={queryClient}>
+      <PresentationMotionProvider>
+        <TooltipProvider>
+          <GatewaysProvider>
+            <BootstrapRoot />
+            <Toaster richColors={false} closeButton position="bottom-right" />
+          </GatewaysProvider>
+        </TooltipProvider>
+      </PresentationMotionProvider>
+    </QueryClientProvider>
+  </StrictMode>,
+);

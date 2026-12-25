@@ -1,24 +1,40 @@
+import { useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { CommandPalette } from "@/presentation/components/CommandPalette";
-import { LanguageSwitcher } from "@/presentation/components/LanguageSwitcher";
 import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
-import { ThemeToggle } from "@/presentation/components/ThemeToggle";
-import { Separator } from "@/presentation/components/ui/separator";
+import { cn } from "@/presentation/lib/cn";
 
 export function TopBar() {
   const { t } = useTranslation();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const sectionLabel =
+    pathname === "/"
+      ? t("nav.home")
+      : (() => {
+          const segment = pathname.split("/").filter(Boolean)[0];
+          if (!segment) {
+            return t("nav.home");
+          }
+          const key = `nav.${segment}` as const;
+          return t(key, { defaultValue: segment });
+        })();
 
   return (
-    <header className="flex h-titlebar shrink-0 items-center justify-between border-b border-border-hairline bg-surface-docked px-4">
+    <header
+      className={cn(
+        "electron-drag flex h-titlebar shrink-0 items-center justify-between border-b border-border-hairline bg-surface-docked px-4 pl-[max(1rem,env(safe-area-inset-left))]",
+      )}
+    >
       <h1 className="sr-only">{t("app.title")}</h1>
-      <div className="flex items-center gap-3">
+      <div className="electron-no-drag flex min-w-0 items-center gap-2 text-sm">
         <OrchBrandWordmark />
+        <span className="text-text-muted" aria-hidden>
+          /
+        </span>
+        <span className="truncate font-medium text-text-secondary">{sectionLabel}</span>
       </div>
-      <div className="flex items-center gap-2">
+      <div className="electron-no-drag flex items-center gap-2">
         <CommandPalette />
-        <Separator orientation="vertical" className="mx-1 h-6" />
-        <LanguageSwitcher />
-        <ThemeToggle />
       </div>
     </header>
   );

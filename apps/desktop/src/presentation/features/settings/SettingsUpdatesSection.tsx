@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { isTauriRuntime } from "@/app/composition";
+import { isElectronRuntime } from "@/app/composition";
 import { useAppUpdate } from "@/application/useCases/useAppUpdate";
 import { DESKTOP_APP_VERSION } from "@/domain/app/desktopAppVersion";
 import { Button } from "@/presentation/components/ui/button";
@@ -42,7 +42,7 @@ export function SettingsUpdatesSection() {
 
   const statusKey = statusMessageKey(status.phase);
   const unavailableStatusKey =
-    isTauriRuntime() && !isSupported
+    isElectronRuntime() && !isSupported
       ? "settings.updates.status.notConfigured"
       : "settings.updates.status.unavailable";
   const showCheck = isSupported && status.phase !== "checking" && status.phase !== "downloading";

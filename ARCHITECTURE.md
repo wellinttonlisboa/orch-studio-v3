@@ -10,7 +10,7 @@ flowchart TB
     UI[presentation/ React]
     CLI[orch-cli]
     HTTP[orch-server]
-    IPC[orch-desktop]
+    ELECTRON[Electron shell + orch sidecar HTTP]
   end
 
   subgraph contracts [orch-contracts]
@@ -37,7 +37,7 @@ flowchart TB
   UI --> app
   CLI --> UC
   HTTP --> UC
-  IPC --> UC
+  ELECTRON --> UC
   edge --> DTO
   DTO --> UC
   UC --> Out
@@ -78,7 +78,7 @@ orch-contracts/
 orch-bootstrap/   OrchRuntime + build_runtime()
 orch-server/routes/{health,agents,projects}.rs
 orch-cli/commands/{health,doctor_cli,analyze_cli,init_cli,agents_detect}.rs
-orch-desktop/commands/{health,agents,projects,doctor,project_init,git,board,terminal}.rs
+apps/desktop/electron/ — main process spawns `orch serve`, preload exposes native bridges
 ```
 
 ## v3 API contracts (only these)
@@ -86,7 +86,7 @@ orch-desktop/commands/{health,agents,projects,doctor,project_init,git,board,term
 | Transport | Endpoints / commands |
 | --- | --- |
 | HTTP | Phase 0 health/agents/projects/SSE + Phase 1 project CRUD, git, board, terminal session/stream + Wave 2 `GET /api/v3/doctor`, `GET /api/v3/projects/{id}/doctor`, `POST /api/v3/projects/analyze`, `POST /api/v3/projects/init` |
-| IPC | Phase 0 commands + `register_project`, `pick_project_directory`, git/board/terminal commands + Wave 2 `run_doctor`, `run_project_doctor`, `analyze_project`, `initialize_project`, typed `terminal-output` events |
+| Desktop HTTP | Same v3 HTTP routes as `orch-server` against the loopback sidecar started by Electron; native folder picker / open-external via preload |
 | CLI | `orch health`, `orch doctor` (`--project`, `--json`), `orch analyze <path>` (`--json`), `orch init <path>` (`--name`, `--git`, `--json`), `orch agents detect`, `orch projects …`, `orch board …`, `orch git …`, `orch serve` |
 
 ## Agent extensibility (OCP)
@@ -97,7 +97,7 @@ Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agen
 
 ```
 domain/ → application/ports + useCases → presentation/
-infrastructure/transport/{http,tauri}/ → maps bindings → domain
+infrastructure/transport/http/ → maps contract DTOs → domain; `infrastructure/desktop/` reads preload bridge
 app/composition.ts selects transport + provides gateways
 ```
 

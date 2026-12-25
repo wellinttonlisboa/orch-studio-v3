@@ -6,6 +6,10 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Added
 
+- **PR-00 — Electron desktop shell + Rust sidecar foundation:** Replaced Tauri v2 with a hardened Electron shell (`contextIsolation`, `sandbox`, typed preload `orchDesktop` bridge) that supervises `orch serve` on loopback with ephemeral ports and `/api/health` readiness; Calm Monochrome Modern IDE design tokens (dark default + light parity), `38px` title bar / `216px` sidebar / `24px` status bar chrome, bundled Inter + JetBrains Mono variable fonts, `sonner` toasts, and `@xterm/addon-webgl` / `@xterm/addon-search` on the terminal surface with WebGL disabled for headless E2E; HTTP-only renderer gateways; `electron-builder` release matrix (macOS, Linux, Windows) bundling the `orch` sidecar.
+
+### Added (prior milestones)
+
 - **Obsidian & Porcelain design system:** Semantic Tailwind v4 tokens (Obsidian dark / Porcelain light), docked flush shell chrome (`48px` top bar, status bar, nav rail), and `OrchBrandWordmark` (ORCH + brush **Studio** in Iris).
 - **Module 01 — Terminal & Journal:** Multi-session PTY registry with metadata (`cli_provider`, scope, project/card links), `kill`+`wait` on stop, SQLite journal at `~/.orch-v3/journal.db`, HTTP (`/api/terminals`, `/api/journal/entries`) and Tauri IPC parity, desktop workspace (tab strip, 1↔2 split panes, ⌘T palette, 3-zone journal + inspector), `OrchActiveCliSelector` / `OrchEntityPicker`, and Playwright `terminal-journal` E2E coverage.
 - **Project files, agent sessions, and attention queue (PR 7):** Worktree file browser on **Changes → Files** (tree, search, breadcrumb, monospace preview), `/sessions` free-form agent chat (list, provider select, composer, stop), project-scoped attention queue API in the desktop shell (popover with filter, dismiss, deep-link navigation), and Vitest/Playwright coverage.

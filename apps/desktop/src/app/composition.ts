@@ -22,11 +22,13 @@ import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
+import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
+import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
 import { createHttpDevicesGateway } from "@/infrastructure/transport/http/devicesGateway";
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
@@ -45,29 +47,6 @@ import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsG
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
-import { createTauriAgentGateway } from "@/infrastructure/transport/tauri/agentGateway";
-import { createTauriAgentSessionGateway } from "@/infrastructure/transport/tauri/agentSessionGateway";
-import { createTauriAppUpdateGateway } from "@/infrastructure/transport/tauri/appUpdateGateway";
-import { createTauriBoardGateway } from "@/infrastructure/transport/tauri/boardGateway";
-import { createTauriCardOrchestrationGateway } from "@/infrastructure/transport/tauri/cardOrchestrationGateway";
-import { createTauriDevicesGateway } from "@/infrastructure/transport/tauri/devicesGateway";
-import { createTauriDoctorGateway } from "@/infrastructure/transport/tauri/doctorGateway";
-import { createTauriFlowGateway } from "@/infrastructure/transport/tauri/flowGateway";
-import { createTauriGitGateway } from "@/infrastructure/transport/tauri/gitGateway";
-import { createTauriJournalGateway } from "@/infrastructure/transport/tauri/journalGateway";
-import { createTauriKnowledgeGateway } from "@/infrastructure/transport/tauri/knowledgeGateway";
-import { createTauriMcpGateway } from "@/infrastructure/transport/tauri/mcpGateway";
-import { createTauriNotificationsGateway } from "@/infrastructure/transport/tauri/notificationsGateway";
-import { createTauriProjectFilesGateway } from "@/infrastructure/transport/tauri/projectFilesGateway";
-import { createTauriProjectGateway } from "@/infrastructure/transport/tauri/projectGateway";
-import { createTauriQualityGateway } from "@/infrastructure/transport/tauri/qualityGateway";
-import { createTauriRagGateway } from "@/infrastructure/transport/tauri/ragGateway";
-import { createTauriReadModelGateway } from "@/infrastructure/transport/tauri/readModelGateway";
-import { createTauriSettingsGateway } from "@/infrastructure/transport/tauri/settingsGateway";
-import { createTauriSkillsGateway } from "@/infrastructure/transport/tauri/skillsGateway";
-import { createTauriSprintGateway } from "@/infrastructure/transport/tauri/sprintGateway";
-import { createTauriSystemGateway } from "@/infrastructure/transport/tauri/systemGateway";
-import { createTauriTerminalGateway } from "@/infrastructure/transport/tauri/terminalGateway";
 
 export type Gateways = {
   appUpdate: AppUpdateGateway;
@@ -95,79 +74,51 @@ export type Gateways = {
   notifications: NotificationsGateway;
 };
 
-/** True when running inside the Tauri webview. */
-export function isTauriRuntime(): boolean {
-  return (
-    typeof window !== "undefined" && ("__TAURI_INTERNALS__" in window || "__TAURI__" in window)
-  );
+/** True when running inside the Electron desktop shell (preload bridge present). */
+export function isElectronRuntime(): boolean {
+  return readOrchDesktopApi() !== undefined;
 }
 
-/** Picks the transport for the current runtime. */
+/** Picks the transport label for the active runtime. */
 export function selectTransport(): TransportKind {
-  return isTauriRuntime() ? "tauri_ipc" : "http";
+  return isElectronRuntime() ? "electron" : "http";
 }
 
 export type GatewayOptions = {
-  /** Set from `is_app_updater_configured` when running inside the Tauri shell. */
+  /** Desktop auto-update channel (Electron builder / future updater). */
   appUpdaterConfigured?: boolean;
 };
 
-/** Wires infrastructure adapters for the active transport. */
+/** Wires HTTP infrastructure adapters against the local sidecar or dev server. */
 export function createGateways(
   kind: TransportKind = selectTransport(),
-  options: GatewayOptions = {},
+  _options: GatewayOptions = {},
 ): Gateways {
-  if (kind === "tauri_ipc") {
-    return {
-      appUpdate: createTauriAppUpdateGateway(kind, options.appUpdaterConfigured ?? false),
-      system: createTauriSystemGateway(kind),
-      doctor: createTauriDoctorGateway(kind),
-      agent: createTauriAgentGateway(kind),
-      agentSession: createTauriAgentSessionGateway(kind),
-      project: createTauriProjectGateway(kind),
-      projectFiles: createTauriProjectFilesGateway(kind),
-      board: createTauriBoardGateway(kind),
-      cardOrchestration: createTauriCardOrchestrationGateway(kind),
-      git: createTauriGitGateway(kind),
-      journal: createTauriJournalGateway(kind),
-      terminal: createTauriTerminalGateway(kind),
-      sprint: createTauriSprintGateway(kind),
-      knowledge: createTauriKnowledgeGateway(kind),
-      rag: createTauriRagGateway(kind),
-      mcp: createTauriMcpGateway(kind),
-      flow: createTauriFlowGateway(kind),
-      settings: createTauriSettingsGateway(kind),
-      skills: createTauriSkillsGateway(kind),
-      quality: createTauriQualityGateway(kind),
-      readModel: createTauriReadModelGateway(kind),
-      devices: createTauriDevicesGateway(kind),
-      notifications: createTauriNotificationsGateway(kind),
-    };
-  }
+  const baseUrl = resolveApiBaseUrl();
   return {
     appUpdate: createHttpAppUpdateGateway(kind),
-    system: createHttpSystemGateway(kind),
-    doctor: createHttpDoctorGateway(kind),
-    agent: createHttpAgentGateway(kind),
-    agentSession: createHttpAgentSessionGateway(kind),
-    project: createHttpProjectGateway(kind),
-    projectFiles: createHttpProjectFilesGateway(kind),
-    board: createHttpBoardGateway(kind),
-    cardOrchestration: createHttpCardOrchestrationGateway(kind),
-    git: createHttpGitGateway(kind),
-    journal: createHttpJournalGateway(kind),
-    terminal: createHttpTerminalGateway(kind),
-    sprint: createHttpSprintGateway(kind),
-    knowledge: createHttpKnowledgeGateway(kind),
-    rag: createHttpRagGateway(kind),
-    mcp: createHttpMcpGateway(kind),
-    flow: createHttpFlowGateway(kind),
-    settings: createHttpSettingsGateway(kind),
-    skills: createHttpSkillsGateway(kind),
-    quality: createHttpQualityGateway(kind),
-    readModel: createHttpReadModelGateway(kind),
-    devices: createHttpDevicesGateway(kind),
-    notifications: createHttpNotificationsGateway(kind),
+    system: createHttpSystemGateway(kind, baseUrl),
+    doctor: createHttpDoctorGateway(kind, baseUrl),
+    agent: createHttpAgentGateway(kind, baseUrl),
+    agentSession: createHttpAgentSessionGateway(kind, baseUrl),
+    project: createHttpProjectGateway(kind, baseUrl),
+    projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
+    board: createHttpBoardGateway(kind, baseUrl),
+    cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
+    git: createHttpGitGateway(kind, baseUrl),
+    journal: createHttpJournalGateway(kind, baseUrl),
+    terminal: createHttpTerminalGateway(kind, baseUrl),
+    sprint: createHttpSprintGateway(kind, baseUrl),
+    knowledge: createHttpKnowledgeGateway(kind, baseUrl),
+    rag: createHttpRagGateway(kind, baseUrl),
+    mcp: createHttpMcpGateway(kind, baseUrl),
+    flow: createHttpFlowGateway(kind, baseUrl),
+    settings: createHttpSettingsGateway(kind, baseUrl),
+    skills: createHttpSkillsGateway(kind, baseUrl),
+    quality: createHttpQualityGateway(kind, baseUrl),
+    readModel: createHttpReadModelGateway(kind, baseUrl),
+    devices: createHttpDevicesGateway(kind, baseUrl),
+    notifications: createHttpNotificationsGateway(kind, baseUrl),
   };
 }
 

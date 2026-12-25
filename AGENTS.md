@@ -17,20 +17,20 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 | `orch-infrastructure` | `orch-application`, `orch-domain`, I/O crates | Composition root (use `orch-bootstrap`) |
 | `orch-contracts` | `orch-domain`, `orch-application`, `serde`, `specta` | Domain logic; only transport DTOs + mappers |
 | `orch-bootstrap` | Wires adapters to ports | Business rules |
-| Edge (`orch-server`, `orch-cli`, `orch-desktop`) | `orch-application`, `orch-contracts`, `orch-bootstrap` | Skip application layer |
+| Edge (`orch-server`, `orch-cli`, Electron shell) | `orch-application`, `orch-contracts`, `orch-bootstrap` | Skip application layer |
 
 - **Outbound ports** return **domain types** (`Project`, `DetectedAgent`, …).
-- **DTO mapping** happens only at driving adapters (`orch-server`, `orch-cli`, `orch-desktop`).
+- **DTO mapping** happens only at driving adapters (`orch-server`, `orch-cli`, `apps/desktop` renderer).
 - Inject **time** via `Clock` port — never call `chrono` from `orch-application`.
 
 ## Frontend hexagon (`apps/desktop/src`)
 
-- `domain/` — pure TypeScript models (no Tauri, no generated bindings).
+- `domain/` — pure TypeScript models (no Electron preload, no generated bindings).
 - `application/` — ports + use-case hooks (domain types only).
 - `presentation/` — React UI.
-- `infrastructure/` — `generated/bindings.ts`, HTTP/Tauri adapters, mappers.
+- `infrastructure/` — `generated/bindings.ts`, HTTP/Electron adapters, mappers.
 - `app/composition.ts` — gateway wiring and transport selection.
-- Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `@tauri-apps/*`.
+- Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `electron`.
 
 ## Frontend component catalog & motion (mandatory)
 
@@ -44,7 +44,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 ## Toolchain
 
 - Rust **1.100.1**, edition **2024**
-- Tauri **v2**, React **19**
+- Electron desktop shell, React **19**
 - No deprecated crates or npm packages in the workspace
 
 ## Verification before PR
@@ -53,5 +53,5 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
-cd apps/desktop && pnpm run check && pnpm run typecheck && pnpm test && pnpm run build
+cd apps/desktop && pnpm run check && pnpm run typecheck && pnpm test && pnpm run build:desktop
 ```

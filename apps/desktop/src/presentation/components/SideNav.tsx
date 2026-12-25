@@ -43,7 +43,7 @@ function SideNavLink({
     <Link
       to={item.to}
       className={cn(
-        "group relative flex items-center gap-2 rounded-md px-3 py-2 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
+        "group relative flex min-h-8 items-center gap-2 rounded-md px-3 py-1.5 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
         active && "text-text-primary",
         collapsed && "justify-center px-2",
       )}
@@ -164,8 +164,8 @@ export function SideNav() {
     <motion.nav
       layout
       className={cn(
-        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-2",
-        collapsed ? "w-14" : "w-52",
+        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-docked",
+        collapsed ? "w-14" : "w-[var(--spacing-sidebar)]",
       )}
       aria-label={t("app.title")}
       data-testid="app-sidebar"

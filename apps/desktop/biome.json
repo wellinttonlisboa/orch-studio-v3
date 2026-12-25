@@ -56,8 +56,8 @@
                     "message": "Inner layers must not import infrastructure; use application ports and gateways from composition."
                   },
                   {
-                    "group": ["@tauri-apps/**"],
-                    "message": "Tauri APIs belong in infrastructure adapters only."
+                    "group": ["electron"],
+                    "message": "Electron APIs belong in apps/desktop/electron only."
                   }
                 ]
               }

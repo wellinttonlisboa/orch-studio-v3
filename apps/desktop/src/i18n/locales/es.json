@@ -38,7 +38,7 @@
   "health.status.ok": "Saludable",
   "health.status.degraded": "Degradado",
   "health.status.unhealthy": "No disponible",
-  "transport.tauri_ipc": "Tauri IPC",
+  "transport.electron": "Electron · sidecar local",
   "transport.http": "HTTP",
   "agents.section.title": "CLIs de agentes instalados",
   "agents.section.subtitle": "Agentes detectados automáticamente en esta máquina",

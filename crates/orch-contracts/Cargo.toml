@@ -16,5 +16,4 @@ orch-domain.workspace = true
 orch-application.workspace = true
 serde.workspace = true
 specta.workspace = true
-tauri-specta = { workspace = true, features = ["derive"] }
 utoipa.workspace = true

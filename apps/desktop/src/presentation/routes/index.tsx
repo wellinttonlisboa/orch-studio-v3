@@ -26,7 +26,7 @@ function OverviewPage() {
         <CardHeader>
           <CardTitle className="text-2xl">{t("nav.home")}</CardTitle>
           <CardDescription>
-            {system.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http")}
+            {system.kind === "electron" ? t("transport.electron") : t("transport.http")}
           </CardDescription>
         </CardHeader>
         {health.data ? (

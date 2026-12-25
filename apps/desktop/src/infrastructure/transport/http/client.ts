@@ -1,6 +1,12 @@
+import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
+
 const defaultBaseUrl = "http://127.0.0.1:9470";
 
 export function resolveApiBaseUrl(): string {
+  const injected = readOrchDesktopApi()?.apiBaseUrl;
+  if (injected) {
+    return injected;
+  }
   return import.meta.env.VITE_ORCH_API_URL ?? defaultBaseUrl;
 }
 

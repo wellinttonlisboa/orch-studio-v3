@@ -1,6 +1,6 @@
 # Orch Studio v3
 
-Clean-slate orchestration studio for coding agent CLIs — **Rust 1.100.1**, **Tauri v2**, and **React 19**. The workspace follows **DDD**, **hexagonal (ports & adapters)**, **SOLID**, and strict layering with **no legacy v2 shims**, catch-all HTTP proxies, or migration layers.
+Clean-slate orchestration studio for coding agent CLIs — **Rust 1.100.1**, **Electron**, and **React 19**. The workspace follows **DDD**, **hexagonal (ports & adapters)**, **SOLID**, and strict layering with **no legacy v2 shims**, catch-all HTTP proxies, or migration layers.
 
 **Version:** `3.0.0`
 
@@ -14,8 +14,8 @@ Clean-slate orchestration studio for coding agent CLIs — **Rust 1.100.1**, **T
 | Infrastructure | `orch-infrastructure` | Adapters: agent CLIs, file-backed projects, `Clock`, SQLite read model |
 | Composition | `orch-bootstrap` | `OrchRuntime` wiring (composition root) |
 | HTTP adapter | `orch-server` | Explicit v3 REST routes + SSE streams |
-| CLI adapter | `orch-cli` (`orch`) | Health, projects, board, flow, agents, settings, `serve` |
-| Desktop | `apps/desktop` | Hexagonal UI: `domain/` → `application/` → `presentation/` + `infrastructure/` transports |
+| CLI adapter | `orch-cli` (`orch`) | Health, projects, board, flow, agents, settings, `serve` (desktop sidecar) |
+| Desktop | `apps/desktop` | Electron shell + hexagonal React UI (`domain/` → `application/` → `presentation/` + `infrastructure/`) |
 
 Dependency rule: **outer layers depend inward**; `orch-domain` depends on nothing outside std + `thiserror` / `bitflags`.
 
@@ -25,7 +25,7 @@ See [ARCHITECTURE.md](./ARCHITECTURE.md) and [AGENTS.md](./AGENTS.md) for standi
 
 - **Rust 1.100.1** (`rust-toolchain.toml` pins toolchain + `clippy` / `rustfmt`)
 - **pnpm** (frontend)
-- Linux desktop dev: WebKit/GTK dev packages (see CI workflow)
+- **Node.js 22+** (Vite, Electron tooling)
 
 ## Quickstart
 
@@ -35,19 +35,49 @@ cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# CLI
+# CLI / sidecar
 cargo build -p orch-cli
 ./target/debug/orch --version    # 3.0.0
 ./target/debug/orch health
 ./target/debug/orch serve --bind 127.0.0.1:9470
 
-# Desktop UI (HTTP mode against orch-server)
+# Desktop UI (browser HTTP mode against a running sidecar)
 cd apps/desktop
 pnpm install
 pnpm run dev
 ```
 
 Set `VITE_ORCH_API_URL` when the HTTP API is not on `http://127.0.0.1:9470`.
+
+## macOS local desktop build & install
+
+From the repository root:
+
+```bash
+cargo build --release -p orch-cli
+cd apps/desktop
+pnpm install --frozen-lockfile
+mkdir -p sidecar-staging
+cp ../../target/release/orch sidecar-staging/orch-darwin
+chmod +x sidecar-staging/orch-darwin
+pnpm run build:renderer:electron
+pnpm run build:electron
+pnpm exec electron-builder --config electron-builder.yml --mac
+```
+
+Install the generated `.app` from `apps/desktop/release/` (exact artifact name includes version and arch).
+
+## Electron development
+
+```bash
+cargo build -p orch-cli          # sidecar binary for dev
+cd apps/desktop
+pnpm install
+pnpm dev                         # Vite renderer (terminal 1)
+pnpm dev:electron                # Electron main + preload (terminal 2)
+```
+
+The main process starts the sidecar, waits for `/api/health`, and injects the base URL into the preload bridge as `window.orchDesktop.apiBaseUrl`.
 
 ## CLI reference (common)
 
@@ -61,31 +91,13 @@ Set `VITE_ORCH_API_URL` when the HTTP API is not on `http://127.0.0.1:9470`.
 | `orch agents detect`, `orch agents sync-rules` | Agent detection & rules |
 | `orch settings …`, `orch skills …`, `orch quality …` | Settings, skills, metrics |
 
-Full route and IPC listings live in [ARCHITECTURE.md](./ARCHITECTURE.md).
-
-## Desktop build & auto-update
-
-```bash
-cd apps/desktop
-pnpm install
-pnpm run bindings    # after changing Tauri commands / DTOs
-pnpm run build
-pnpm tauri build     # release bundles under src-tauri/target/release/bundle/
-```
-
-Signed updates use `tauri-plugin-updater`:
-
-- Set `TAURI_SIGNING_PRIVATE_KEY` (and optional password) when building release artifacts.
-- Set `TAURI_UPDATER_PUBKEY` to the matching public key content for runtime verification.
-- Release workflow enables `createUpdaterArtifacts` only when a signing key secret is present.
-
-The in-app **Settings → Updates** section checks GitHub Releases (`latest.json`) when running the signed desktop app.
+Full route listings live in [ARCHITECTURE.md](./ARCHITECTURE.md).
 
 ## Development & E2E testing
 
 ```bash
 cd apps/desktop
-pnpm run check && pnpm run typecheck && pnpm test && pnpm run build
+pnpm run check && pnpm run typecheck && pnpm test && pnpm run build:desktop
 
 # Playwright (starts orch-server with isolated temp config + Vite preview)
 pnpm run test:e2e:install   # once per machine / CI image
@@ -97,7 +109,7 @@ E2E uses `XDG_CONFIG_HOME` and `HOME` under `apps/desktop/e2e/.data` so `project
 ## Quality gates
 
 - Workspace lints: `pedantic` Clippy, `unsafe_code` forbidden in domain/application
-- Frontend: Biome, `tsc --noEmit`, Vitest (includes locale key parity), Vite production build
+- Frontend: Biome, `tsc --noEmit` (renderer + Electron main/preload), Vitest (includes locale key parity), Vite + Electron production build
 - CI: `.github/workflows/ci.yml` — `rust`, `frontend`, and `e2e` on Linux
 - Release: `.github/workflows/release.yml` on `v*` tags (macOS aarch64/x86_64, Linux, Windows + `orch` CLI checksums)
 
