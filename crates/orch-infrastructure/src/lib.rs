@@ -3,6 +3,7 @@
 #![allow(missing_docs)]
 
 pub mod agent;
+pub mod agent_profile;
 pub mod agent_session;
 pub mod board;
 pub mod devices;

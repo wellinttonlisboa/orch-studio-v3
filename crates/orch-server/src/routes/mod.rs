@@ -2,6 +2,7 @@
 
 pub mod api_error;
 
+mod agent_profiles;
 mod agent_sessions;
 mod agents;
 mod board;
@@ -20,6 +21,7 @@ mod notifications;
 mod project_files;
 mod project_init;
 mod projects;
+mod provider_models;
 mod quality;
 mod rag;
 mod settings;
@@ -43,6 +45,8 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .merge(health::routes())
         .merge(agents::routes())
+        .merge(agent_profiles::routes())
+        .merge(provider_models::routes())
         .merge(projects::routes())
         .merge(doctor::routes())
         .merge(flow::routes())

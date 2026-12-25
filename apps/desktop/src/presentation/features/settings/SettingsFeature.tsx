@@ -22,6 +22,7 @@ import {
 } from "@/presentation/components/ui/select";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
+import { SettingsProvidersModelsSection } from "@/presentation/features/settings/SettingsProvidersModelsSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
@@ -246,6 +247,7 @@ export function SettingsFeature() {
         <p className="text-sm text-text-secondary">{t("settings.agents.project.empty")}</p>
       )}
 
+      <SettingsProvidersModelsSection />
       <SettingsProjectGitSection activeProjectId={activeProjectId} />
       <SettingsDevicesNotificationsSection />
       <SettingsUpdatesSection />

@@ -3,6 +3,9 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
+use orch_application::agent_profile::ports::{
+    AgentProfileRepository, ProjectAgentOverrideStore, ProviderModelCatalogPort,
+};
 use orch_application::agent_session::ports::{AgentSessionRepository, AgentSessionTurnRunner};
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
@@ -44,6 +47,9 @@ use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
     SearchPathResolver,
+};
+use orch_infrastructure::agent_profile::{
+    RegistryProviderModelCatalog, SqliteAgentProfileRepository, TomlProjectAgentOverrideStore,
 };
 use orch_infrastructure::agent_session::{CliAgentSessionTurnRunner, FileAgentSessionRepository};
 use orch_infrastructure::board::{
@@ -94,6 +100,9 @@ use std::path::PathBuf;
 pub struct OrchRuntime {
     agents: Arc<dyn AgentRegistry>,
     agent_store: Arc<dyn InstalledAgentsStore>,
+    agent_profiles: Arc<dyn AgentProfileRepository>,
+    project_agent_overrides: Arc<dyn ProjectAgentOverrideStore>,
+    provider_model_catalog: Arc<dyn ProviderModelCatalogPort>,
     projects: Arc<dyn ProjectRepository>,
     workspace: Arc<dyn ProjectWorkspace>,
     environment: Arc<dyn EnvironmentProbe>,
@@ -236,6 +245,12 @@ impl OrchRuntime {
             Arc::clone(&detection_services.search_path),
             Arc::clone(&clock),
         ));
+        let agent_profiles: Arc<dyn AgentProfileRepository> =
+            Arc::new(SqliteAgentProfileRepository::new());
+        let project_agent_overrides: Arc<dyn ProjectAgentOverrideStore> =
+            Arc::new(TomlProjectAgentOverrideStore::new(Arc::clone(&projects)));
+        let provider_model_catalog: Arc<dyn ProviderModelCatalogPort> =
+            Arc::new(RegistryProviderModelCatalog::new(Arc::clone(&agent_store)));
         let canonical_rules: Arc<dyn CanonicalRulesLoader> =
             Arc::new(FsCanonicalRulesLoader::new(Arc::clone(&projects)));
         let approvals: Arc<dyn ApprovalRepository> =
@@ -290,6 +305,9 @@ impl OrchRuntime {
         Ok(Self {
             agents,
             agent_store,
+            agent_profiles,
+            project_agent_overrides,
+            provider_model_catalog,
             canonical_rules,
             projects,
             workspace: Arc::new(LocalProjectWorkspace),
@@ -361,6 +379,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn agent_store(&self) -> &dyn InstalledAgentsStore {
         self.agent_store.as_ref()
+    }
+
+    /// Global agent profile repository.
+    #[must_use]
+    pub fn agent_profiles(&self) -> &dyn AgentProfileRepository {
+        self.agent_profiles.as_ref()
+    }
+
+    /// Per-project agent override store.
+    #[must_use]
+    pub fn project_agent_overrides(&self) -> &dyn ProjectAgentOverrideStore {
+        self.project_agent_overrides.as_ref()
+    }
+
+    /// Provider model catalog port.
+    #[must_use]
+    pub fn provider_model_catalog(&self) -> &dyn ProviderModelCatalogPort {
+        self.provider_model_catalog.as_ref()
     }
 
     /// Canonical project rules loader for steering sync.

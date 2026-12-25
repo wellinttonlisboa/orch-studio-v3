@@ -1,8 +1,9 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Columns2Icon, PanelLeftIcon, PlusIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Group, Panel, Separator } from "react-resizable-panels";
+import { useGateways } from "@/app/composition";
 import { useListTerminalSessions } from "@/application/useCases/terminal/useListTerminalSessions";
 import { useStartTerminalSession } from "@/application/useCases/terminal/useStartTerminalSession";
 import { useStopTerminalSession } from "@/application/useCases/terminal/useStopTerminalSession";
@@ -12,6 +13,8 @@ import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
 import { terminalScopeFromFeatureScope } from "@/domain/terminal/terminalApiScope";
 import type { TerminalSession } from "@/domain/terminal/terminalSession";
+import { OrchActiveCliSelector } from "@/presentation/components/orch/OrchActiveCliSelector";
+import { OrchAgentProfileSelector } from "@/presentation/components/orch/OrchAgentProfileSelector";
 import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
 import { Button } from "@/presentation/components/ui/button";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
@@ -37,7 +40,14 @@ export function TerminalView() {
   const queryClient = useQueryClient();
   const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
     useFeatureScope("terminal");
+  const { agentProfile } = useGateways();
   const agentsQuery = useDetectedAgents();
+  const profilesQuery = useQuery({
+    queryKey: ["agent-profiles", "terminal", agentProfile.kind],
+    queryFn: () => agentProfile.listAgentProfiles(),
+  });
+  const [activeProfileSlug, setActiveProfileSlug] = useState<string | null>(null);
+  const [toolbarCliKind, setToolbarCliKind] = useState<string | null>(null);
   const sessionsQuery = useListTerminalSessions();
   const startSession = useStartTerminalSession();
   const stopSession = useStopTerminalSession();
@@ -86,17 +96,36 @@ export function TerminalView() {
         return;
       }
       const useProject = action.scope === "project" && canUseProjectScope;
+      const profile =
+        activeProfileSlug != null
+          ? (profilesQuery.data ?? []).find((item) => item.slug === activeProfileSlug)
+          : null;
+      const cliFromProfile = profile?.providerId;
+      const toolbarCli = toolbarCliKind && toolbarCliKind !== "shell" ? toolbarCliKind : null;
+      const resolvedCli =
+        action.type === "agent"
+          ? action.agentKind
+          : (toolbarCli ?? (cliFromProfile && cliFromProfile !== "shell" ? cliFromProfile : null));
       const created = await startSession.mutateAsync({
         projectId: useProject ? activeProjectId : null,
         workingDirectory: null,
-        agentSlug: action.type === "agent" ? action.agentKind : null,
-        cliProvider: action.type === "agent" ? action.agentKind : "shell",
+        agentSlug: resolvedCli,
+        cliProvider: resolvedCli ?? "shell",
         scope: terminalScopeFromFeatureScope(useProject ? "project" : "global"),
       });
       invalidateSessions();
       openSessionTab(created.id);
     },
-    [activeProjectId, canUseProjectScope, invalidateSessions, openSessionTab, startSession],
+    [
+      activeProfileSlug,
+      activeProjectId,
+      canUseProjectScope,
+      invalidateSessions,
+      openSessionTab,
+      profilesQuery.data,
+      startSession,
+      toolbarCliKind,
+    ],
   );
 
   const onCloseTab = async (sessionId: string) => {
@@ -180,6 +209,18 @@ export function TerminalView() {
               onScopeChange={setScope}
               projectLabel={projectLabel}
               data-testid="terminal-scope-switcher"
+            />
+            <OrchAgentProfileSelector
+              profiles={profilesQuery.data ?? []}
+              value={activeProfileSlug}
+              onValueChange={setActiveProfileSlug}
+              data-testid="terminal-agent-profile-selector"
+            />
+            <OrchActiveCliSelector
+              agents={agentsQuery.data?.agents ?? []}
+              value={toolbarCliKind}
+              onValueChange={setToolbarCliKind}
+              data-testid="terminal-active-cli-selector"
             />
             <Tooltip>
               <TooltipTrigger asChild>
