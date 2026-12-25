@@ -49,11 +49,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [i18n, locale]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-0">
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-docked">
       <TopBar />
       <div className="flex min-h-0 flex-1 border-t border-border-hairline">
         <SideNav />
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden bg-surface-0">{children}</main>
+        <main className="min-h-0 min-w-0 flex-1 overflow-hidden bg-surface-canvas p-4 md:p-6">
+          {children}
+        </main>
       </div>
       <StatusBar />
     </div>

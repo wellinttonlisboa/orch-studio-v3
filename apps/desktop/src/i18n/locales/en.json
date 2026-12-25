@@ -38,7 +38,7 @@
   "health.status.ok": "Healthy",
   "health.status.degraded": "Degraded",
   "health.status.unhealthy": "Unhealthy",
-  "transport.tauri_ipc": "Tauri IPC",
+  "transport.electron": "Electron · local sidecar",
   "transport.http": "HTTP",
   "agents.section.title": "Installed agent CLIs",
   "agents.section.subtitle": "Auto-detected coding agents on this machine",

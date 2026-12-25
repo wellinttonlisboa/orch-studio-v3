@@ -2,11 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use tauri_specta::Event;
 
-/// Payload for terminal output events (Tauri `emit` / frontend listeners).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, Event)]
-#[tauri_specta(event_name = "terminal-output")]
+/// Payload for terminal output SSE / stream events.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct TerminalOutputEventDto {
     /// Active PTY session id.
     pub session_id: String,

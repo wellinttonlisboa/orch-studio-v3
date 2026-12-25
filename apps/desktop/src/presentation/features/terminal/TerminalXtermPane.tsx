@@ -1,4 +1,6 @@
 import { FitAddon } from "@xterm/addon-fit";
+import { SearchAddon } from "@xterm/addon-search";
+import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal } from "@xterm/xterm";
 import { useCallback, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -14,6 +16,21 @@ type TerminalXtermPaneProps = {
   testId?: string;
 };
 
+function loadOptionalWebglAddon(term: Terminal): void {
+  if (import.meta.env.VITE_ORCH_TERMINAL_DISABLE_WEBGL === "1") {
+    return;
+  }
+  try {
+    const webgl = new WebglAddon();
+    webgl.onContextLoss(() => {
+      webgl.dispose();
+    });
+    term.loadAddon(webgl);
+  } catch {
+    // Headless E2E and software rendering fall back to canvas/DOM.
+  }
+}
+
 export function TerminalXtermPane({ sessionId, className, testId }: TerminalXtermPaneProps) {
   const { t } = useTranslation();
   const writeInput = useWriteTerminalInput();
@@ -21,6 +38,7 @@ export function TerminalXtermPane({ sessionId, className, testId }: TerminalXter
   const containerRef = useRef<HTMLElement | null>(null);
   const termRef = useRef<Terminal | null>(null);
   const fitRef = useRef<FitAddon | null>(null);
+  const searchRef = useRef<SearchAddon | null>(null);
   const sessionIdRef = useRef(sessionId);
 
   useEffect(() => {
@@ -38,11 +56,15 @@ export function TerminalXtermPane({ sessionId, className, testId }: TerminalXter
       theme: { background: "transparent" },
     });
     const fit = new FitAddon();
+    const search = new SearchAddon();
     term.loadAddon(fit);
+    term.loadAddon(search);
+    loadOptionalWebglAddon(term);
     term.open(containerRef.current);
     fit.fit();
     termRef.current = term;
     fitRef.current = fit;
+    searchRef.current = search;
 
     term.onData((data) => {
       const active = sessionIdRef.current;
@@ -70,6 +92,7 @@ export function TerminalXtermPane({ sessionId, className, testId }: TerminalXter
       term.dispose();
       termRef.current = null;
       fitRef.current = null;
+      searchRef.current = null;
     };
   }, [resizeTerminal, writeInput]);
 

@@ -8,7 +8,6 @@ members = [
     "crates/orch-bootstrap",
     "crates/orch-server",
     "crates/orch-cli",
-    "apps/desktop/src-tauri",
 ]
 
 [workspace.package]
@@ -67,9 +66,6 @@ clap = { version = "4.5.53", features = ["derive", "env"] }
 async-trait = "0.1.89"
 specta = { version = "2.0.0-rc.29", features = ["derive"] }
 specta-typescript = "0.0.16"
-tauri = { version = "2.13.1" }
-tauri-build = { version = "2.5.3", features = [] }
-tauri-specta = { version = "=2.0.0-rc.30", features = ["derive", "typescript"] }
 chrono = { version = "0.4.42", features = ["serde"] }
 portable-pty = "0.9.0"
 bytes = "1.11.0"

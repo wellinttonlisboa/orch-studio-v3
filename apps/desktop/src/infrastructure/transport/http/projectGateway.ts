@@ -1,5 +1,6 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
+import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import type {
   CloneGitHubProjectResultDto,
   ProjectAnalysisDto,
@@ -42,7 +43,11 @@ export function createHttpProjectGateway(
       await deleteJson(apiUrl(`/api/projects/${encodeURIComponent(id)}`, baseUrl));
     },
     async pickProjectDirectory() {
-      return null;
+      const desktop = readOrchDesktopApi();
+      if (!desktop) {
+        return null;
+      }
+      return desktop.pickDirectory();
     },
     async analyzeProject(path) {
       const dto = await postJson<ProjectAnalysisDto>(apiUrl("/api/v3/projects/analyze", baseUrl), {

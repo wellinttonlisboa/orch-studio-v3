@@ -14,8 +14,7 @@ export function StatusBar() {
       ? t("state.error")
       : t("state.loading");
 
-  const transportLabel =
-    system.kind === "tauri_ipc" ? t("transport.tauri_ipc") : t("transport.http");
+  const transportLabel = system.kind === "electron" ? t("transport.electron") : t("transport.http");
 
   const version = healthQuery.data?.version ?? "—";
 
