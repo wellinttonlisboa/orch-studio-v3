@@ -56,3 +56,33 @@ pub fn resolve_effective_agent_profile(
         },
     )
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::builtin_agent_profiles;
+    use crate::{ModelId, ProjectAgentOverride, ReasoningEffort};
+
+    use super::{EffectiveProfileSource, resolve_effective_agent_profile};
+
+    #[test]
+    fn override_replaces_model_and_provider() {
+        let globals = builtin_agent_profiles().expect("builtins");
+        let global = globals.iter().find(|p| p.slug().as_str() == "refiner").expect("refiner");
+        let mut override_doc = ProjectAgentOverride::empty(global.slug().clone());
+        override_doc.model_id = Some(ModelId::new("override-model").expect("model"));
+        override_doc.reasoning_effort = Some(ReasoningEffort::Low);
+        let effective = resolve_effective_agent_profile(global, Some(&override_doc));
+        assert_eq!(effective.source(), EffectiveProfileSource::ProjectOverride);
+        assert_eq!(effective.profile().model_id().as_str(), "override-model");
+        assert_eq!(effective.profile().reasoning_effort(), ReasoningEffort::Low);
+    }
+
+    #[test]
+    fn empty_override_stays_inherited() {
+        let globals = builtin_agent_profiles().expect("builtins");
+        let global = globals.first().expect("seed");
+        let override_doc = ProjectAgentOverride::empty(global.slug().clone());
+        let effective = resolve_effective_agent_profile(global, Some(&override_doc));
+        assert_eq!(effective.source(), EffectiveProfileSource::Inherited);
+    }
+}

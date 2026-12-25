@@ -1,9 +1,9 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { Columns2Icon, PanelLeftIcon, PlusIcon, XIcon } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Group, Panel, Separator } from "react-resizable-panels";
-import { useGateways } from "@/app/composition";
+import { useTerminalAgentProfiles } from "@/application/useCases/agentProfile/useTerminalAgentProfiles";
 import { useListTerminalSessions } from "@/application/useCases/terminal/useListTerminalSessions";
 import { useStartTerminalSession } from "@/application/useCases/terminal/useStartTerminalSession";
 import { useStopTerminalSession } from "@/application/useCases/terminal/useStopTerminalSession";
@@ -40,12 +40,8 @@ export function TerminalView() {
   const queryClient = useQueryClient();
   const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
     useFeatureScope("terminal");
-  const { agentProfile } = useGateways();
   const agentsQuery = useDetectedAgents();
-  const profilesQuery = useQuery({
-    queryKey: ["agent-profiles", "terminal", agentProfile.kind],
-    queryFn: () => agentProfile.listAgentProfiles(),
-  });
+  const profilesQuery = useTerminalAgentProfiles(scope, activeProjectId, canUseProjectScope);
   const [activeProfileSlug, setActiveProfileSlug] = useState<string | null>(null);
   const [toolbarCliKind, setToolbarCliKind] = useState<string | null>(null);
   const sessionsQuery = useListTerminalSessions();
@@ -98,7 +94,7 @@ export function TerminalView() {
       const useProject = action.scope === "project" && canUseProjectScope;
       const profile =
         activeProfileSlug != null
-          ? (profilesQuery.data ?? []).find((item) => item.slug === activeProfileSlug)
+          ? profilesQuery.profiles.find((item) => item.slug === activeProfileSlug)
           : null;
       const cliFromProfile = profile?.providerId;
       const toolbarCli = toolbarCliKind && toolbarCliKind !== "shell" ? toolbarCliKind : null;
@@ -122,7 +118,7 @@ export function TerminalView() {
       canUseProjectScope,
       invalidateSessions,
       openSessionTab,
-      profilesQuery.data,
+      profilesQuery.profiles,
       startSession,
       toolbarCliKind,
     ],
@@ -211,7 +207,7 @@ export function TerminalView() {
               data-testid="terminal-scope-switcher"
             />
             <OrchAgentProfileSelector
-              profiles={profilesQuery.data ?? []}
+              profiles={profilesQuery.profiles}
               value={activeProfileSlug}
               onValueChange={setActiveProfileSlug}
               data-testid="terminal-agent-profile-selector"

@@ -245,8 +245,9 @@ impl OrchRuntime {
             Arc::clone(&detection_services.search_path),
             Arc::clone(&clock),
         ));
-        let agent_profiles: Arc<dyn AgentProfileRepository> =
-            Arc::new(SqliteAgentProfileRepository::new());
+        let agent_profiles: Arc<dyn AgentProfileRepository> = Arc::new(
+            SqliteAgentProfileRepository::with_db_path(config_dir.join("agent_profiles.db")),
+        );
         let project_agent_overrides: Arc<dyn ProjectAgentOverrideStore> =
             Arc::new(TomlProjectAgentOverrideStore::new(Arc::clone(&projects)));
         let provider_model_catalog: Arc<dyn ProviderModelCatalogPort> =

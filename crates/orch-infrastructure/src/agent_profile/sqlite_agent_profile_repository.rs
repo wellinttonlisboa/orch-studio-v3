@@ -27,7 +27,7 @@ impl SqliteAgentProfileRepository {
         Self { db_path: agent_profile_db_path() }
     }
 
-    #[cfg(test)]
+    /// Opens the store at an explicit path (bootstrap `config_dir/agent_profiles.db`).
     #[must_use]
     pub fn with_db_path(db_path: PathBuf) -> Self {
         Self { db_path }

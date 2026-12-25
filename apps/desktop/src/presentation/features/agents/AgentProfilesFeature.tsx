@@ -1,9 +1,19 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
+import { useClearProjectAgentOverride } from "@/application/useCases/agentProfile/useClearProjectAgentOverride";
+import { useCreateAgentProfile } from "@/application/useCases/agentProfile/useCreateAgentProfile";
+import { useDeleteAgentProfile } from "@/application/useCases/agentProfile/useDeleteAgentProfile";
+import { useListAgentProfiles } from "@/application/useCases/agentProfile/useListAgentProfiles";
+import { useListProjectAgentProfiles } from "@/application/useCases/agentProfile/useListProjectAgentProfiles";
+import { useProviderModelCatalog } from "@/application/useCases/agentProfile/useProviderModelCatalog";
+import { useSaveProjectAgentOverride } from "@/application/useCases/agentProfile/useSaveProjectAgentOverride";
+import { useUpdateAgentProfile } from "@/application/useCases/agentProfile/useUpdateAgentProfile";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
+import { pickModelForProvider } from "@/domain/agentProfile/pickModelForProvider";
+import type { ProviderModelCatalog } from "@/domain/agentProfile/providerModelCatalog";
 import {
   OrchEntityPicker,
   type OrchEntityPickerItem,
@@ -29,11 +39,13 @@ const STAGES = [
   "release",
 ] as const;
 
+const PERMISSION_CEILINGS = ["read_only", "workspace_write", "approval_required"] as const;
+
 const emptyProfile = (): AgentProfile => ({
   id: "",
   slug: "",
   name: "",
-  role: "",
+  role: "Custom agent",
   providerId: "claude_code",
   modelId: "claude-sonnet-4-5",
   reasoningEffort: "medium",
@@ -47,40 +59,35 @@ const emptyProfile = (): AgentProfile => ({
 
 export function AgentProfilesFeature() {
   const { t } = useTranslation();
-  const { agentProfile, skills, mcp } = useGateways();
+  const { skills, mcp } = useGateways();
   const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
     useFeatureScope("agents");
-  const queryClient = useQueryClient();
   const isGlobal = scope === "global";
   const [filter, setFilter] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [editor, setEditor] = useState<AgentProfile>(emptyProfile);
   const [stageSelection, setStageSelection] = useState<string[]>([]);
 
-  const catalogQuery = useQuery({
-    queryKey: ["provider-model-catalog", agentProfile.kind],
-    queryFn: () => agentProfile.listProviderModelCatalog(),
-  });
+  const catalogQuery = useProviderModelCatalog(isGlobal || Boolean(activeProjectId));
+  const globalListQuery = useListAgentProfiles(isGlobal || Boolean(activeProjectId));
+  const projectListQuery = useListProjectAgentProfiles(
+    activeProjectId ?? "",
+    !isGlobal && Boolean(activeProjectId),
+  );
 
-  const globalListQuery = useQuery({
-    queryKey: ["agent-profiles", "global", agentProfile.kind],
-    queryFn: () => agentProfile.listAgentProfiles(),
-    enabled: isGlobal || Boolean(activeProjectId),
-  });
-
-  const projectListQuery = useQuery({
-    queryKey: ["agent-profiles", "project", activeProjectId, agentProfile.kind],
-    queryFn: () => agentProfile.listProjectAgentProfiles(activeProjectId ?? ""),
-    enabled: !isGlobal && Boolean(activeProjectId),
-  });
+  const createProfile = useCreateAgentProfile();
+  const updateProfile = useUpdateAgentProfile();
+  const deleteProfile = useDeleteAgentProfile();
+  const saveOverride = useSaveProjectAgentOverride();
+  const clearOverride = useClearProjectAgentOverride();
 
   const skillsQuery = useQuery({
-    queryKey: ["skills", "global", agentProfile.kind],
+    queryKey: ["skills", "global", skills.kind],
     queryFn: () => skills.listGlobalSkills(),
   });
 
   const mcpQuery = useQuery({
-    queryKey: ["mcp", "global", agentProfile.kind],
+    queryKey: ["mcp", "global", mcp.kind],
     queryFn: () => mcp.listMcpServers(null),
   });
 
@@ -137,6 +144,15 @@ export function AgentProfilesFeature() {
     }));
   }, [catalogQuery.data, editor.modelId, editor.providerId, t]);
 
+  const permissionItems: OrchEntityPickerItem[] = useMemo(
+    () =>
+      PERMISSION_CEILINGS.map((ceiling) => ({
+        id: ceiling,
+        label: t(`agentProfiles.permission.${ceiling}`),
+      })),
+    [t],
+  );
+
   const stageItems: OrchEntityPickerItem[] = STAGES.map((stage) => ({
     id: stage,
     label: t(`agentProfiles.stage.${stage}`),
@@ -162,53 +178,20 @@ export function AgentProfilesFeature() {
     [mcpQuery.data],
   );
 
-  const invalidate = () => {
-    void queryClient.invalidateQueries({ queryKey: ["agent-profiles"] });
+  const applyEffective = (profile: AgentProfile) => {
+    setEditor(profile);
+    setStageSelection(profile.stageBindings);
   };
 
-  const saveGlobal = useMutation({
-    mutationFn: (profile: AgentProfile) =>
-      selectedSlug && globalListQuery.data?.some((p) => p.slug === selectedSlug)
-        ? agentProfile.updateAgentProfile(profile)
-        : agentProfile.createAgentProfile(profile),
-    onSuccess: (saved) => {
-      setSelectedSlug(saved.slug);
-      setEditor(saved);
-      setStageSelection(saved.stageBindings);
-      invalidate();
-    },
-  });
-
-  const deleteGlobal = useMutation({
-    mutationFn: (slug: string) => agentProfile.deleteAgentProfile(slug),
-    onSuccess: () => {
-      setSelectedSlug(null);
-      setEditor(emptyProfile());
-      setStageSelection([]);
-      invalidate();
-    },
-  });
-
-  const saveOverride = useMutation({
-    mutationFn: (profile: AgentProfile) =>
-      agentProfile.saveProjectAgentOverride(activeProjectId ?? "", profile.slug, {
-        providerId: profile.providerId,
-        modelId: profile.modelId,
-        reasoningEffort: profile.reasoningEffort,
-        permissionCeiling: profile.permissionCeiling,
-        stageBindings: profile.stageBindings,
-        skillIds: profile.skillIds,
-        allowedMcpServers: profile.allowedMcpServers,
-        systemInstructions: profile.systemInstructions,
-      }),
-    onSuccess: () => invalidate(),
-  });
-
-  const clearOverride = useMutation({
-    mutationFn: (slug: string) =>
-      agentProfile.clearProjectAgentOverride(activeProjectId ?? "", slug),
-    onSuccess: () => invalidate(),
-  });
+  const saveGlobal = async () => {
+    const isUpdate =
+      selectedSlug != null && globalListQuery.data?.some((p) => p.slug === selectedSlug);
+    const saved = isUpdate
+      ? await updateProfile.mutateAsync(editor)
+      : await createProfile.mutateAsync(editor);
+    setSelectedSlug(saved.slug);
+    applyEffective(saved);
+  };
 
   const openRow = (profile: AgentProfile, stages: string[]) => {
     setSelectedSlug(profile.slug);
@@ -242,7 +225,11 @@ export function AgentProfilesFeature() {
         />
       </div>
 
-      {!isGlobal && !canUseProjectScope ? null : (
+      {!isGlobal && !canUseProjectScope ? (
+        <p className="text-sm text-text-secondary" data-testid="agent-profiles-no-project">
+          {t("agentProfiles.empty.noProject")}
+        </p>
+      ) : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-2 p-4">
             <Input
@@ -259,7 +246,7 @@ export function AgentProfilesFeature() {
                 animatedIcon="check"
                 onClick={() => {
                   setSelectedSlug(null);
-                  setEditor(emptyProfile());
+                  setEditor({ ...emptyProfile(), role: t("agentProfiles.default.role") });
                   setStageSelection(["specify"]);
                 }}
               >
@@ -324,13 +311,24 @@ export function AgentProfilesFeature() {
                       onChange={(e) => setEditor((p) => ({ ...p, slug: e.target.value }))}
                     />
                   </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="agent-profile-role">{t("agentProfiles.field.role")}</Label>
+                    <Input
+                      id="agent-profile-role"
+                      value={editor.role}
+                      disabled={!isGlobal}
+                      onChange={(e) => setEditor((p) => ({ ...p, role: e.target.value }))}
+                    />
+                  </div>
                 </div>
                 <AgentProfileEditorPickers
                   editor={editor}
                   setEditor={setEditor}
+                  catalog={catalogQuery.data ?? []}
                   providerItems={providerItems}
                   modelItems={modelItems}
                   effortItems={effortItems}
+                  permissionItems={permissionItems}
                   stageItems={stageItems}
                   skillItems={skillItems}
                   mcpItems={mcpItems}
@@ -343,10 +341,34 @@ export function AgentProfilesFeature() {
                   isGlobal={isGlobal}
                   editor={editor}
                   selectedSlug={selectedSlug}
-                  saveGlobal={saveGlobal}
-                  deleteGlobal={deleteGlobal}
-                  saveOverride={saveOverride}
-                  clearOverride={clearOverride}
+                  saveGlobalPending={createProfile.isPending || updateProfile.isPending}
+                  deleteGlobalPending={deleteProfile.isPending}
+                  saveOverridePending={saveOverride.isPending}
+                  clearOverridePending={clearOverride.isPending}
+                  onSaveGlobal={() => void saveGlobal()}
+                  onDeleteGlobal={() => {
+                    if (!selectedSlug) return;
+                    void deleteProfile.mutateAsync(selectedSlug).then(() => {
+                      setSelectedSlug(null);
+                      setEditor(emptyProfile());
+                      setStageSelection([]);
+                    });
+                  }}
+                  onSaveOverride={() => {
+                    if (!activeProjectId) return;
+                    void saveOverride
+                      .mutateAsync({ projectId: activeProjectId, profile: editor })
+                      .then((effective) => {
+                        applyEffective(effective.profile);
+                        setSelectedSlug(effective.profile.slug);
+                      });
+                  }}
+                  onClearOverride={() => {
+                    if (!activeProjectId || !selectedSlug) return;
+                    void clearOverride
+                      .mutateAsync({ projectId: activeProjectId, slug: selectedSlug })
+                      .then((effective) => applyEffective(effective.profile));
+                  }}
                   t={t}
                 />
               </>
@@ -363,9 +385,11 @@ export function AgentProfilesFeature() {
 function AgentProfileEditorPickers({
   editor,
   setEditor,
+  catalog,
   providerItems,
   modelItems,
   effortItems,
+  permissionItems,
   stageItems,
   skillItems,
   mcpItems,
@@ -376,9 +400,11 @@ function AgentProfileEditorPickers({
 }: {
   editor: AgentProfile;
   setEditor: React.Dispatch<React.SetStateAction<AgentProfile>>;
+  catalog: ProviderModelCatalog[];
   providerItems: OrchEntityPickerItem[];
   modelItems: OrchEntityPickerItem[];
   effortItems: OrchEntityPickerItem[];
+  permissionItems: OrchEntityPickerItem[];
   stageItems: OrchEntityPickerItem[];
   skillItems: OrchEntityPickerItem[];
   mcpItems: OrchEntityPickerItem[];
@@ -394,10 +420,21 @@ function AgentProfileEditorPickers({
           mode="single"
           items={providerItems}
           value={editor.providerId}
-          onValueChange={(id) =>
-            id &&
-            setEditor((p) => ({ ...p, providerId: id, modelId: modelItems[0]?.id ?? p.modelId }))
-          }
+          onValueChange={(id) => {
+            if (!id) return;
+            const picked = pickModelForProvider(
+              catalog,
+              id,
+              editor.modelId,
+              editor.reasoningEffort,
+            );
+            setEditor((p) => ({
+              ...p,
+              providerId: id,
+              modelId: picked.modelId,
+              reasoningEffort: picked.reasoningEffort,
+            }));
+          }}
           placeholder={t("agentProfiles.picker.provider")}
           searchPlaceholder={t("agentProfiles.picker.search")}
           emptyLabel={t("agentProfiles.picker.empty")}
@@ -423,6 +460,18 @@ function AgentProfileEditorPickers({
           value={editor.reasoningEffort}
           onValueChange={(id) => id && setEditor((p) => ({ ...p, reasoningEffort: id }))}
           placeholder={t("agentProfiles.picker.reasoning")}
+          searchPlaceholder={t("agentProfiles.picker.search")}
+          emptyLabel={t("agentProfiles.picker.empty")}
+          disabled={readOnly}
+        />
+      </AgentProfilePickerRow>
+      <AgentProfilePickerRow label={t("agentProfiles.field.permission")}>
+        <OrchEntityPicker
+          mode="single"
+          items={permissionItems}
+          value={editor.permissionCeiling}
+          onValueChange={(id) => id && setEditor((p) => ({ ...p, permissionCeiling: id }))}
+          placeholder={t("agentProfiles.picker.permission")}
           searchPlaceholder={t("agentProfiles.picker.search")}
           emptyLabel={t("agentProfiles.picker.empty")}
           disabled={readOnly}
@@ -495,37 +544,41 @@ function AgentProfileEditorActions({
   isGlobal,
   editor,
   selectedSlug,
-  saveGlobal,
-  deleteGlobal,
-  saveOverride,
-  clearOverride,
+  saveGlobalPending,
+  deleteGlobalPending,
+  saveOverridePending,
+  clearOverridePending,
+  onSaveGlobal,
+  onDeleteGlobal,
+  onSaveOverride,
+  onClearOverride,
   t,
 }: {
   isGlobal: boolean;
   editor: AgentProfile;
   selectedSlug: string | null;
-  saveGlobal: { mutateAsync: (p: AgentProfile) => Promise<AgentProfile>; isPending: boolean };
-  deleteGlobal: { mutateAsync: (slug: string) => Promise<void>; isPending: boolean };
-  saveOverride: { mutateAsync: (p: AgentProfile) => Promise<unknown>; isPending: boolean };
-  clearOverride: { mutateAsync: (slug: string) => Promise<unknown>; isPending: boolean };
+  saveGlobalPending: boolean;
+  deleteGlobalPending: boolean;
+  saveOverridePending: boolean;
+  clearOverridePending: boolean;
+  onSaveGlobal: () => void;
+  onDeleteGlobal: () => void;
+  onSaveOverride: () => void;
+  onClearOverride: () => void;
   t: (key: string) => string;
 }) {
   if (isGlobal) {
     return (
       <div className="flex flex-wrap gap-2">
-        <Button
-          size="sm"
-          onClick={() => void saveGlobal.mutateAsync(editor)}
-          disabled={saveGlobal.isPending}
-        >
+        <Button size="sm" onClick={onSaveGlobal} disabled={saveGlobalPending}>
           {t("agentProfiles.action.save")}
         </Button>
         {selectedSlug && !editor.isBuiltin ? (
           <Button
             size="sm"
             variant="outline"
-            onClick={() => void deleteGlobal.mutateAsync(selectedSlug)}
-            disabled={deleteGlobal.isPending}
+            onClick={onDeleteGlobal}
+            disabled={deleteGlobalPending}
           >
             {t("agentProfiles.action.delete")}
           </Button>
@@ -535,19 +588,15 @@ function AgentProfileEditorActions({
   }
   return (
     <div className="flex flex-wrap gap-2">
-      <Button
-        size="sm"
-        onClick={() => void saveOverride.mutateAsync(editor)}
-        disabled={!selectedSlug || saveOverride.isPending}
-      >
+      <Button size="sm" onClick={onSaveOverride} disabled={!selectedSlug || saveOverridePending}>
         {t("agentProfiles.action.override")}
       </Button>
       {selectedSlug ? (
         <Button
           size="sm"
           variant="outline"
-          onClick={() => void clearOverride.mutateAsync(selectedSlug)}
-          disabled={clearOverride.isPending}
+          onClick={onClearOverride}
+          disabled={clearOverridePending}
         >
           {t("agentProfiles.action.resetOverride")}
         </Button>

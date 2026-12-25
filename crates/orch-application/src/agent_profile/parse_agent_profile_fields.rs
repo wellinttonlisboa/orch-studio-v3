@@ -42,13 +42,10 @@ impl AgentProfileFieldInput {
     /// Builds a domain aggregate from validated tokens.
     pub fn to_profile(self, existing: Option<&AgentProfile>) -> Result<AgentProfile, PortError> {
         let slug = AgentProfileSlug::new(self.slug).map_err(map_validation)?;
-        if let Some(prev) = existing {
-            if prev.slug() != &slug {
-                return Err(PortError::Validation("slug cannot change".into()));
-            }
-            if prev.is_builtin() && !self.is_builtin {
-                return Err(PortError::Validation("cannot unset builtin flag".into()));
-            }
+        if let Some(prev) = existing
+            && prev.slug() != &slug
+        {
+            return Err(PortError::Validation("slug cannot change".into()));
         }
         let id = match (self.id, existing) {
             (Some(raw), _) => AgentProfileId::new(raw).map_err(map_validation)?,
@@ -67,7 +64,7 @@ impl AgentProfileFieldInput {
         for token in self.stage_bindings {
             stage_bindings.push(StageBinding::from_str_token(&token).map_err(map_validation)?);
         }
-        let is_builtin = existing.map_or(self.is_builtin, |p| p.is_builtin() || self.is_builtin);
+        let is_builtin = existing.map_or(self.is_builtin, AgentProfile::is_builtin);
         let params = AgentProfileParams {
             id,
             slug,
@@ -93,4 +90,39 @@ fn map_validation(err: AgentProfileError) -> PortError {
 
 fn map_agent_slug(err: AgentError) -> PortError {
     PortError::Validation(err.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_domain::builtin_agent_profiles;
+
+    use super::*;
+
+    #[test]
+    fn update_builtin_ignores_wire_builtin_false() {
+        let globals = builtin_agent_profiles().expect("builtins");
+        let existing = globals.iter().find(|p| p.slug().as_str() == "refiner").expect("refiner");
+        let input = AgentProfileFieldInput {
+            id: None,
+            slug: existing.slug().as_str().to_owned(),
+            name: "Refiner touched".into(),
+            role: existing.role().to_owned(),
+            provider_id: existing.provider_id().as_str().to_owned(),
+            model_id: existing.model_id().as_str().to_owned(),
+            reasoning_effort: existing.reasoning_effort().as_str().to_owned(),
+            permission_ceiling: existing.permission_ceiling().as_str().to_owned(),
+            stage_bindings: existing
+                .stage_bindings()
+                .iter()
+                .map(|s| s.as_str().to_owned())
+                .collect(),
+            skill_ids: existing.skill_ids().to_vec(),
+            allowed_mcp_servers: existing.allowed_mcp_servers().to_vec(),
+            system_instructions: existing.system_instructions().map(ToOwned::to_owned),
+            is_builtin: false,
+        };
+        let updated = input.to_profile(Some(existing)).expect("update");
+        assert!(updated.is_builtin());
+        assert_eq!(updated.name(), "Refiner touched");
+    }
 }

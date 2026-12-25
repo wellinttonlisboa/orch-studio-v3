@@ -150,7 +150,10 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
         project_id: &ProjectId,
     ) -> Result<Vec<AgentProfileSlug>, PortError> {
         let dir = self.agents_dir(project_id).await?;
-        if !dir.exists() {
+        if !tokio::fs::try_exists(&dir)
+            .await
+            .map_err(|e| PortError::Repository(format!("stat {}: {e}", dir.display())))?
+        {
             return Ok(Vec::new());
         }
         let mut slugs = Vec::new();
@@ -181,7 +184,10 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
     ) -> Result<Option<ProjectAgentOverride>, PortError> {
         let dir = self.agents_dir(project_id).await?;
         let path = Self::override_path(&dir, slug)?;
-        if !path.exists() {
+        if !tokio::fs::try_exists(&path)
+            .await
+            .map_err(|e| PortError::Repository(format!("stat {}: {e}", path.display())))?
+        {
             return Ok(None);
         }
         let bytes = tokio::fs::read(&path)
@@ -217,7 +223,10 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
     ) -> Result<(), PortError> {
         let dir = self.agents_dir(project_id).await?;
         let path = Self::override_path(&dir, slug)?;
-        if path.exists() {
+        if tokio::fs::try_exists(&path)
+            .await
+            .map_err(|e| PortError::Repository(format!("stat {}: {e}", path.display())))?
+        {
             tokio::fs::remove_file(&path)
                 .await
                 .map_err(|e| PortError::Repository(format!("remove {}: {e}", path.display())))?;
