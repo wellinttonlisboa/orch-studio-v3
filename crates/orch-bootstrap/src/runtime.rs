@@ -13,7 +13,7 @@ use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceR
 use orch_application::doctor::ports::EnvironmentProbe;
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
-use orch_application::git::ports::GitRepository;
+use orch_application::git::ports::{GitRepository, GitWorkspaceInspector};
 use orch_application::journal::ports::JournalEntryRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
@@ -25,8 +25,8 @@ use orch_application::notifications::use_cases::{
     ListProjectAttentionItemsHandler,
 };
 use orch_application::project::ports::{
-    GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace,
-    WorkspaceInspector,
+    GitRepositoryCloner, OrchProjectConfigReader, ProjectInitializer, ProjectRepository,
+    ProjectWorkspace, WorkspaceInspector,
 };
 use orch_application::project_files::ports::{ProjectFileLister, ProjectFileReader};
 use orch_application::quality::ports::SessionMetricRepository;
@@ -56,7 +56,7 @@ use orch_infrastructure::devices::{
 };
 use orch_infrastructure::doctor::OsEnvironmentProbe;
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
-use orch_infrastructure::git::CliGitRepository;
+use orch_infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use orch_infrastructure::journal::SqliteJournalEntryRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::mcp::{
@@ -66,6 +66,7 @@ use orch_infrastructure::notifications::{
     FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
 };
 use orch_infrastructure::project::CliGitRepositoryCloner;
+use orch_infrastructure::project::FsOrchProjectConfigReader;
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
@@ -98,6 +99,8 @@ pub struct OrchRuntime {
     workspace_inspector: Arc<dyn WorkspaceInspector>,
     project_initializer: Arc<dyn ProjectInitializer>,
     git_repository_cloner: Arc<dyn GitRepositoryCloner>,
+    git_workspace_inspector: Arc<dyn GitWorkspaceInspector>,
+    orch_project_config_reader: Arc<dyn OrchProjectConfigReader>,
     boards: Arc<dyn BoardRepository>,
     card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     card_artifacts: Arc<dyn CardArtifactStore>,
@@ -290,6 +293,8 @@ impl OrchRuntime {
             workspace_inspector: Arc::new(FsWorkspaceInspector),
             project_initializer: Arc::new(FsProjectInitializer),
             git_repository_cloner: Arc::new(CliGitRepositoryCloner),
+            git_workspace_inspector: Arc::new(CliGitWorkspaceInspector),
+            orch_project_config_reader: Arc::new(FsOrchProjectConfigReader),
             boards,
             card_spec_scaffolder,
             card_artifacts,
@@ -451,6 +456,18 @@ impl OrchRuntime {
     #[must_use]
     pub fn git(&self) -> &dyn GitRepository {
         self.git.as_ref()
+    }
+
+    /// Git workspace inspection for hub and doctor.
+    #[must_use]
+    pub fn git_workspace_inspector(&self) -> &dyn GitWorkspaceInspector {
+        self.git_workspace_inspector.as_ref()
+    }
+
+    /// `.orch-v3/project.toml` reader.
+    #[must_use]
+    pub fn orch_project_config_reader(&self) -> &dyn OrchProjectConfigReader {
+        self.orch_project_config_reader.as_ref()
     }
 
     /// PTY runner port.

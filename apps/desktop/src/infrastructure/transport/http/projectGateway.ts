@@ -16,6 +16,10 @@ import {
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
+  mapProjectHubEntry,
+  type ProjectHubEntryDtoWire,
+} from "@/infrastructure/transport/mappers/projectHubMapper";
+import {
   mapCloneGitHubProjectResult,
   mapProject,
   mapProjectAnalysis,
@@ -31,6 +35,10 @@ export function createHttpProjectGateway(
     async listProjects() {
       const projects = await getJson<ProjectDto[]>(apiUrl("/api/projects", baseUrl));
       return projects.map(mapProject);
+    },
+    async listProjectsHub() {
+      const rows = await getJson<ProjectHubEntryDtoWire[]>(apiUrl("/api/v3/projects/hub", baseUrl));
+      return rows.map(mapProjectHubEntry);
     },
     async registerProject(path, displayName) {
       const dto = await postJson<ProjectDto>(apiUrl("/api/projects", baseUrl), {
