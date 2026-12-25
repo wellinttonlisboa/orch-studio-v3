@@ -90,9 +90,7 @@ impl FsProjectInitializer {
         let Ok(inspection) = self.git.inspect(&path).await else {
             return "main".to_owned();
         };
-        inspection
-            .suggested_default_base_branch()
-            .map_or_else(|| "main".to_owned(), str::to_owned)
+        inspection.suggested_default_base_branch().map_or_else(|| "main".to_owned(), str::to_owned)
     }
 }
 
