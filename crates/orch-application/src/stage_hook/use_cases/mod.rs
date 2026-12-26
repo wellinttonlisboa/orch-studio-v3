@@ -1,3 +1,5 @@
+//! Inbound handlers for stage hook configuration and execution.
+
 mod delete_stage_hook;
 mod execute_stage_hooks;
 mod list_card_stage_hook_executions;

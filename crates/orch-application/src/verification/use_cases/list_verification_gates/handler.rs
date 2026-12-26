@@ -13,11 +13,13 @@ pub struct ListVerificationGatesHandler<'a> {
 }
 
 impl<'a> ListVerificationGatesHandler<'a> {
+    /// Creates a handler backed by `gates`.
     #[must_use]
     pub const fn new(gates: &'a dyn VerificationGateRepository) -> Self {
         Self { gates }
     }
 
+    /// Returns gate configurations matching the query filters.
     pub async fn handle(
         &self,
         query: ListVerificationGatesQuery,

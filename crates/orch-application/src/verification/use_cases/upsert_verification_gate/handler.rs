@@ -15,11 +15,13 @@ pub struct UpsertVerificationGateHandler<'a> {
 }
 
 impl<'a> UpsertVerificationGateHandler<'a> {
+    /// Creates a handler backed by `gates`.
     #[must_use]
     pub const fn new(gates: &'a dyn VerificationGateRepository) -> Self {
         Self { gates }
     }
 
+    /// Creates or updates the gate from the query payload.
     pub async fn handle(&self, query: UpsertVerificationGateQuery) -> Result<(), PortError> {
         let project_id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

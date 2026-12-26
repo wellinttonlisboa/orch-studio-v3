@@ -19,6 +19,7 @@ use crate::worktree::ports::WorktreeMetadataRepository;
 use crate::worktree::resolve_card_command_working_directory;
 use orch_domain::HookTiming;
 
+/// Runs stage hooks for a card at a journey transition.
 pub struct ExecuteStageHooksHandler<'a> {
     hooks: &'a dyn StageHookRepository,
     executions: &'a dyn StageHookExecutionRepository,
@@ -30,6 +31,7 @@ pub struct ExecuteStageHooksHandler<'a> {
 }
 
 impl<'a> ExecuteStageHooksHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         hooks: &'a dyn StageHookRepository,
@@ -43,6 +45,7 @@ impl<'a> ExecuteStageHooksHandler<'a> {
         Self { hooks, executions, runner, journal, projects, worktrees, clock }
     }
 
+    /// Executes matching hooks and returns persisted executions.
     pub async fn handle(
         &self,
         query: ExecuteStageHooksQuery,

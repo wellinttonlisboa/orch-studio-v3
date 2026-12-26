@@ -7,16 +7,19 @@ use super::query::ListCardVerificationRunsQuery;
 use crate::shared::ports::PortError;
 use crate::verification::ports::VerificationRunRepository;
 
+/// Lists verification runs for a card.
 pub struct ListCardVerificationRunsHandler<'a> {
     runs: &'a dyn VerificationRunRepository,
 }
 
 impl<'a> ListCardVerificationRunsHandler<'a> {
+    /// Creates a handler backed by `runs`.
     #[must_use]
     pub const fn new(runs: &'a dyn VerificationRunRepository) -> Self {
         Self { runs }
     }
 
+    /// Returns runs matching the query filters.
     pub async fn handle(
         &self,
         query: ListCardVerificationRunsQuery,

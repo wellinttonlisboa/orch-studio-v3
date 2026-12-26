@@ -18,6 +18,7 @@ use crate::verification::ports::{
 use crate::worktree::ports::WorktreeMetadataRepository;
 use crate::worktree::resolve_card_command_working_directory;
 
+/// Runs a verification gate for a card.
 pub struct RunVerificationGateHandler<'a> {
     gates: &'a dyn VerificationGateRepository,
     runs: &'a dyn VerificationRunRepository,
@@ -29,6 +30,7 @@ pub struct RunVerificationGateHandler<'a> {
 }
 
 impl<'a> RunVerificationGateHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         gates: &'a dyn VerificationGateRepository,
@@ -42,6 +44,7 @@ impl<'a> RunVerificationGateHandler<'a> {
         Self { gates, runs, runner, journal, projects, worktrees, clock }
     }
 
+    /// Executes the gate loop and returns the persisted run.
     pub async fn handle(
         &self,
         query: RunVerificationGateQuery,

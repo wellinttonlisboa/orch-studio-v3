@@ -1,3 +1,5 @@
+//! [`ListStageHooksHandler`].
+
 use orch_domain::{CardJourneyStep, HookTiming};
 
 use super::output::ListStageHooksOutput;
@@ -5,16 +7,19 @@ use super::query::ListStageHooksQuery;
 use crate::shared::ports::PortError;
 use crate::stage_hook::ports::StageHookRepository;
 
+/// Lists stage hook configurations.
 pub struct ListStageHooksHandler<'a> {
     hooks: &'a dyn StageHookRepository,
 }
 
 impl<'a> ListStageHooksHandler<'a> {
+    /// Creates a handler backed by `hooks`.
     #[must_use]
     pub const fn new(hooks: &'a dyn StageHookRepository) -> Self {
         Self { hooks }
     }
 
+    /// Returns hooks matching the query filters.
     pub async fn handle(
         &self,
         query: ListStageHooksQuery,

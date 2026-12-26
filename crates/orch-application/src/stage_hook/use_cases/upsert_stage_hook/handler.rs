@@ -1,19 +1,24 @@
+//! [`UpsertStageHookHandler`].
+
 use orch_domain::{CardJourneyStep, HookTiming, StageHook, StageHookCreateParams, StageHookId};
 
 use super::query::UpsertStageHookQuery;
 use crate::shared::ports::PortError;
 use crate::stage_hook::ports::StageHookRepository;
 
+/// Upserts one stage hook configuration.
 pub struct UpsertStageHookHandler<'a> {
     hooks: &'a dyn StageHookRepository,
 }
 
 impl<'a> UpsertStageHookHandler<'a> {
+    /// Creates a handler backed by `hooks`.
     #[must_use]
     pub const fn new(hooks: &'a dyn StageHookRepository) -> Self {
         Self { hooks }
     }
 
+    /// Creates or updates the hook from the query payload.
     pub async fn handle(&self, query: UpsertStageHookQuery) -> Result<(), PortError> {
         let id = StageHookId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
         let stage = CardJourneyStep::from_str_token(&query.stage).ok_or_else(|| {

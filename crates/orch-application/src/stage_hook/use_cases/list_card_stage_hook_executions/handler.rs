@@ -1,3 +1,5 @@
+//! [`ListCardStageHookExecutionsHandler`].
+
 use orch_domain::{CardId, ProjectId};
 
 use super::output::ListCardStageHookExecutionsOutput;
@@ -5,16 +7,19 @@ use super::query::ListCardStageHookExecutionsQuery;
 use crate::shared::ports::PortError;
 use crate::stage_hook::ports::StageHookExecutionRepository;
 
+/// Lists stage hook executions for a card.
 pub struct ListCardStageHookExecutionsHandler<'a> {
     executions: &'a dyn StageHookExecutionRepository,
 }
 
 impl<'a> ListCardStageHookExecutionsHandler<'a> {
+    /// Creates a handler backed by `executions`.
     #[must_use]
     pub const fn new(executions: &'a dyn StageHookExecutionRepository) -> Self {
         Self { executions }
     }
 
+    /// Returns executions matching the query filters.
     pub async fn handle(
         &self,
         query: ListCardStageHookExecutionsQuery,
