@@ -70,11 +70,8 @@ export function TerminalView() {
       const running = sessions.filter((s) => s.state === "running" || s.state === "active");
       const seed = (running.length > 0 ? running : sessions).map((s) => s.id).slice(0, 4);
       setOpenTabIds(seed);
-      if (activeTab === JOURNAL_TAB && seed[0]) {
-        setActiveTab(seed[0]);
-      }
     }
-  }, [activeTab, openTabIds.length, sessions]);
+  }, [openTabIds.length, sessions]);
 
   const invalidateSessions = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["terminal-sessions"] });
