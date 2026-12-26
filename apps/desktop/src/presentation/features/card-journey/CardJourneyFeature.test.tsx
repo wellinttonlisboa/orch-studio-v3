@@ -184,7 +184,12 @@ vi.mock("@/application/useCases/worktree/useSyncWorktreeWithBase", () => ({
 
 vi.mock("@/application/useCases/useProjectsHub", () => ({
   useProjectsHub: () => ({
-    data: [{ id: "p1", git: { localBranches: ["main"], remoteBranches: ["origin/main"], defaultRemote: "origin" } }],
+    data: [
+      {
+        id: "p1",
+        git: { localBranches: ["main"], remoteBranches: ["origin/main"], defaultRemote: "origin" },
+      },
+    ],
   }),
 }));
 
