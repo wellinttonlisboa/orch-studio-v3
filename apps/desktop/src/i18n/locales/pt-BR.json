@@ -298,6 +298,8 @@
   "cardJourney.verification.hooksEmpty": "Nenhuma execução de hook para esta etapa.",
   "cardJourney.verification.hookSucceeded": "Sucesso",
   "cardJourney.verification.hookFailed": "Falhou",
+  "cardJourney.verification.hookTiming.pre_stage": "Pré-etapa",
+  "cardJourney.verification.hookTiming.post_stage": "Pós-etapa",
   "cardJourney.tabs.refine": "Refinar",
   "cardJourney.tabs.plan": "Plano",
   "cardJourney.tabs.prompts": "Prompts",

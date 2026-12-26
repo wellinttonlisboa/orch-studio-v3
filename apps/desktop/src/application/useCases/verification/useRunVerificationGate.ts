@@ -26,7 +26,6 @@ export function useRunVerificationGate(projectId: string | null, cardId: string 
           cardId,
           verification.kind,
           board.kind,
-          stage,
         ),
         invalidateVerificationGateQueries(queryClient, projectId, verification.kind, stage),
       ]);

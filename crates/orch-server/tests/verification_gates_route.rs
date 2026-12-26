@@ -5,8 +5,12 @@ use std::sync::Arc;
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
+use orch_application::stage_hook::ports::StageHookRunnerPort;
+use orch_application::verification::ports::VerificationRunnerPort;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+use orch_infrastructure::stage_hook::TokioStageHookRunner;
+use orch_infrastructure::verification::TokioVerificationRunner;
 use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -29,14 +33,19 @@ async fn verification_gate_crud_and_stub_run() {
     let workspace = dir.path().join("ws");
     std::fs::create_dir_all(&workspace).expect("workspace");
 
-    // SAFETY: test-only process env for stub command runners.
-    unsafe {
-        std::env::set_var("ORCH_VERIFICATION_STUB", "1");
-        std::env::set_var("ORCH_STAGE_HOOK_STUB", "1");
-    }
-
-    let runtime =
-        Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
+    let verification_runner: Arc<dyn VerificationRunnerPort> =
+        Arc::new(TokioVerificationRunner::stub_for_tests());
+    let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
+        Arc::new(TokioStageHookRunner::stub_for_tests());
+    let runtime = Arc::new(
+        OrchRuntime::bootstrap_with_config_dir_and_test_command_runners(
+            config,
+            verification_runner,
+            stage_hook_runner,
+        )
+        .await
+        .expect("bootstrap"),
+    );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
     let app = router(AppState::new(runtime, false));
@@ -149,9 +158,4 @@ async fn verification_gate_crud_and_stub_run() {
         .await
         .expect("response");
     assert_eq!(hook_upsert.status(), StatusCode::OK);
-
-    unsafe {
-        std::env::remove_var("ORCH_VERIFICATION_STUB");
-        std::env::remove_var("ORCH_STAGE_HOOK_STUB");
-    }
 }

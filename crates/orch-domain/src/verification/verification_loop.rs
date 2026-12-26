@@ -21,12 +21,12 @@ pub fn resolve_loop_outcome(attempts: &[GateAttempt], limits: StopLimits) -> Opt
         }
     }
 
-    if attempts.len() >= limits.max_attempts() as usize {
-        return Some(GateOutcome::CapReached);
-    }
-
     if no_progress_detected(attempts, limits.no_progress_window()) {
         return Some(GateOutcome::NoProgress);
+    }
+
+    if attempts.len() >= limits.max_attempts() as usize {
+        return Some(GateOutcome::CapReached);
     }
 
     None
@@ -78,6 +78,17 @@ mod tests {
     #[test]
     fn stops_on_no_progress() {
         let limits = StopLimits::new(10, 3, 10).expect("limits");
+        let attempts = vec![
+            attempt(1, false, "same", GateOutcome::Failed),
+            attempt(2, false, "same", GateOutcome::Failed),
+            attempt(3, false, "same", GateOutcome::Failed),
+        ];
+        assert_eq!(resolve_loop_outcome(&attempts, limits), Some(GateOutcome::NoProgress));
+    }
+
+    #[test]
+    fn no_progress_before_cap_when_limits_equal() {
+        let limits = StopLimits::new(3, 3, 10).expect("limits");
         let attempts = vec![
             attempt(1, false, "same", GateOutcome::Failed),
             attempt(2, false, "same", GateOutcome::Failed),

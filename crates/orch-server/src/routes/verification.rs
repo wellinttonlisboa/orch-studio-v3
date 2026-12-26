@@ -1,6 +1,7 @@
 use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
+use orch_application::shared::ports::PortError;
 use orch_application::verification::use_cases::{
     DeleteVerificationGateHandler, DeleteVerificationGateQuery, ListCardVerificationRunsHandler,
     ListCardVerificationRunsQuery, ListVerificationGatesHandler, ListVerificationGatesQuery,
@@ -44,8 +45,12 @@ async fn list_gates(
 
 async fn upsert_gate(
     State(state): State<AppState>,
+    Path(path_project_id): Path<String>,
     Json(body): Json<UpsertVerificationGateBody>,
 ) -> Result<Json<VerificationGateDto>, ApiError> {
+    if body.project_id != path_project_id {
+        return Err(ApiError::from(PortError::Validation("project_id does not match path".into())));
+    }
     let handler = UpsertVerificationGateHandler::new(state.runtime.verification_gates());
     let gate_id = body.id.clone();
     handler

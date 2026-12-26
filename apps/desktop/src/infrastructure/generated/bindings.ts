@@ -880,13 +880,21 @@ export type FileLayerDiffDto = {
 	diff_excerpt: string,
 };
 
+/**  One row in a verification gate attempt timeline. */
 export type GateAttemptDto = {
+	/**  One-based attempt index. */
 	attempt_number: number,
+	/**  Shell exit code for the attempt. */
 	exit_code: number,
+	/**  Hash of captured output for no-progress detection. */
 	output_hash: string,
+	/**  Short excerpt for the journal and UI. */
 	summary_excerpt: string,
+	/**  Command duration in milliseconds. */
 	duration_ms: number,
+	/**  Whether the attempt satisfied pass criteria. */
 	passed: boolean,
+	/**  Named outcome token (`passed`, `failed`, …). */
 	outcome: string,
 };
 
@@ -1943,28 +1951,49 @@ export type SprintReportDto = {
 	completion_ratio: number | null,
 };
 
+/**  Configured stage hook (project or global scope). */
 export type StageHookDto = {
+	/**  Stable hook id. */
 	id: string,
+	/**  Project id when not global. */
 	project_id?: string | null,
+	/**  Journey stage token. */
 	stage: string,
+	/**  `pre_stage` or `post_stage`. */
 	timing: string,
+	/**  Display name. */
 	name: string,
+	/**  Shell command. */
 	command: string,
+	/**  Command timeout in seconds. */
 	timeout_secs: number,
+	/**  When true, pre-stage failure blocks transition. */
 	fail_closed: boolean,
+	/**  When false, the hook is skipped. */
 	enabled: boolean,
 };
 
+/**  Audited result of executing one stage hook for a card. */
 export type StageHookExecutionDto = {
+	/**  Hook configuration id. */
 	hook_id: string,
+	/**  Card id the hook ran for. */
 	card_id: string,
+	/**  Journey stage token. */
 	stage: string,
+	/**  `pre_stage` or `post_stage`. */
 	timing: string,
+	/**  Shell exit code. */
 	exit_code: number,
+	/**  Truncated stdout excerpt. */
 	stdout_excerpt: string,
+	/**  Truncated stderr excerpt. */
 	stderr_excerpt: string,
+	/**  Command duration in milliseconds. */
 	duration_ms: number,
+	/**  Whether the hook was treated as successful. */
 	succeeded: boolean,
+	/**  Execution timestamp (unix ms). */
 	executed_at_unix_ms: number,
 };
 
@@ -2251,29 +2280,51 @@ export type UpsertSecretBody = {
 	value?: string | null,
 };
 
+/**  Upsert payload for a stage hook. */
 export type UpsertStageHookBody = {
+	/**  Stable hook id. */
 	id: string,
+	/**  Project id when not global. */
 	project_id?: string | null,
+	/**  Journey stage token. */
 	stage: string,
+	/**  Hook timing token. */
 	timing: string,
+	/**  Display name. */
 	name: string,
+	/**  Shell command. */
 	command: string,
+	/**  Timeout seconds. */
 	timeout_secs: number,
+	/**  Fail-closed flag for pre-stage hooks. */
 	fail_closed: boolean,
+	/**  Enabled flag. */
 	enabled: boolean,
 };
 
+/**  Upsert payload for a project verification gate. */
 export type UpsertVerificationGateBody = {
+	/**  Stable gate id. */
 	id: string,
+	/**  Owning project id (must match URL path). */
 	project_id: string,
+	/**  Journey stage token. */
 	stage: string,
+	/**  Display name. */
 	name: string,
+	/**  Shell command. */
 	command: string,
+	/**  Maximum attempts. */
 	max_attempts: number,
+	/**  No-progress window size. */
 	no_progress_window: number,
+	/**  Per-attempt timeout seconds. */
 	timeout_secs: number,
+	/**  Enabled flag. */
 	enabled: boolean,
+	/**  Blocking flag. */
 	blocking: boolean,
+	/**  Rubric criteria strings. */
 	rubric_criteria: string[],
 };
 
@@ -2283,28 +2334,49 @@ export type VaultStatusDto = {
 	backend_kind: string,
 };
 
+/**  Persisted verification gate definition for a project journey stage. */
 export type VerificationGateDto = {
+	/**  Stable gate id. */
 	id: string,
+	/**  Owning project id. */
 	project_id: string,
+	/**  Journey stage token. */
 	stage: string,
+	/**  Display name in the Quality UI. */
 	name: string,
+	/**  Shell command executed each attempt. */
 	command: string,
+	/**  Maximum verification attempts before cap stop. */
 	max_attempts: number,
+	/**  Consecutive identical failure hashes that trigger no-progress stop. */
 	no_progress_window: number,
+	/**  Per-attempt command timeout in seconds. */
 	timeout_secs: number,
+	/**  When false, the gate is skipped by runners. */
 	enabled: boolean,
+	/**  When true, a failed final outcome blocks journey semantics. */
 	blocking: boolean,
+	/**  Optional human rubric lines for review stages. */
 	rubric_criteria: string[],
 };
 
+/**  Completed bounded verification run for a card and gate. */
 export type VerificationRunDto = {
+	/**  Run aggregate id. */
 	run_id: string,
+	/**  Card the gate was executed for. */
 	card_id: string,
+	/**  Gate configuration id. */
 	gate_id: string,
+	/**  Journey stage at execution time. */
 	stage: string,
+	/**  Ordered attempt history. */
 	attempts: GateAttemptDto[],
+	/**  Final loop outcome token. */
 	outcome: string,
+	/**  Run start timestamp (unix ms). */
 	started_at_unix_ms: number,
+	/**  Run end timestamp (unix ms). */
 	finished_at_unix_ms: number,
 };
 

@@ -39,8 +39,7 @@ pub mod settings;
 /// Skills DTOs.
 pub mod skills;
 pub mod sprints;
-/// Stage hook DTOs.
-#[allow(missing_docs)]
+/// Stage hook wire types for HTTP and IPC.
 pub mod stage_hook;
 /// System health DTOs.
 pub mod system;
@@ -48,8 +47,7 @@ pub mod system;
 pub mod terminal;
 /// Vault metadata DTOs.
 pub mod vault;
-/// Verification gate DTOs.
-#[allow(missing_docs)]
+/// Verification gate and run wire types for HTTP and IPC.
 pub mod verification;
 pub mod worktree;
 

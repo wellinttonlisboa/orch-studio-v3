@@ -155,7 +155,9 @@ export function CardJourneyVerificationPanel({
                     ? t("cardJourney.verification.hookSucceeded")
                     : t("cardJourney.verification.hookFailed")}
                 </Badge>
-                <span className="text-xs text-text-muted">{row.timing}</span>
+                <span className="text-xs text-text-muted">
+                  {t(`cardJourney.verification.hookTiming.${row.timing}`)}
+                </span>
               </li>
             ))}
           </ul>

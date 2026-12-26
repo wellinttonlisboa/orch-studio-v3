@@ -221,6 +221,7 @@ impl OrchRuntime {
             FileProjectRepository::default_config().config_dir().to_path_buf(),
             false,
             None,
+            None,
         )
         .await
     }
@@ -228,7 +229,7 @@ impl OrchRuntime {
     /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, None).await
+        Self::bootstrap_internal(config_dir, true, None, None).await
     }
 
     /// Test bootstrap with an injected guided-review checks runner (no process env).
@@ -237,13 +238,33 @@ impl OrchRuntime {
         config_dir: PathBuf,
         card_review_checks: Arc<dyn CardReviewChecksRunner>,
     ) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, Some(card_review_checks)).await
+        Self::bootstrap_internal(config_dir, true, Some(card_review_checks), None).await
+    }
+
+    /// Test bootstrap with stubbed verification and stage-hook command runners.
+    #[doc(hidden)]
+    pub async fn bootstrap_with_config_dir_and_test_command_runners(
+        config_dir: PathBuf,
+        verification_runner: Arc<dyn VerificationRunnerPort>,
+        stage_hook_runner: Arc<dyn StageHookRunnerPort>,
+    ) -> Result<Self, PortError> {
+        Self::bootstrap_internal(
+            config_dir,
+            true,
+            None,
+            Some((verification_runner, stage_hook_runner)),
+        )
+        .await
     }
 
     async fn bootstrap_internal(
         config_dir: PathBuf,
         colocate_device_store: bool,
         card_review_checks_override: Option<Arc<dyn CardReviewChecksRunner>>,
+        command_runners_override: Option<(
+            Arc<dyn VerificationRunnerPort>,
+            Arc<dyn StageHookRunnerPort>,
+        )>,
     ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
@@ -396,14 +417,23 @@ impl OrchRuntime {
             SqliteVerificationRunRepository::with_db_path(config_dir.join("verification_runs.db")),
         );
         let verification_runner: Arc<dyn VerificationRunnerPort> =
-            Arc::new(TokioVerificationRunner::new());
+            if let Some((runner, _)) = command_runners_override.as_ref() {
+                Arc::clone(runner)
+            } else {
+                Arc::new(TokioVerificationRunner::new())
+            };
         let stage_hooks: Arc<dyn StageHookRepository> =
             Arc::new(SqliteStageHookRepository::with_db_path(config_dir.join("stage_hooks.db")));
         let stage_hook_executions: Arc<dyn StageHookExecutionRepository> =
             Arc::new(SqliteStageHookExecutionRepository::with_db_path(
                 config_dir.join("stage_hook_executions.db"),
             ));
-        let stage_hook_runner: Arc<dyn StageHookRunnerPort> = Arc::new(TokioStageHookRunner::new());
+        let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
+            if let Some((_, runner)) = command_runners_override {
+                runner
+            } else {
+                Arc::new(TokioStageHookRunner::new())
+            };
         Ok(Self {
             agents,
             agent_store,

@@ -5,34 +5,21 @@ import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
 export async function invalidateVerificationGateQueries(
   queryClient: QueryClient,
   projectId: string,
-  kind: TransportKind,
-  stage?: CardJourneyStep,
+  _kind: TransportKind,
+  _stage?: CardJourneyStep,
 ): Promise<void> {
-  const tasks = [
-    queryClient.invalidateQueries({ queryKey: ["verificationGates", projectId, kind] }),
-  ];
-  if (stage) {
-    tasks.push(
-      queryClient.invalidateQueries({
-        queryKey: ["verificationGates", projectId, stage, kind],
-      }),
-    );
-  }
-  await Promise.all(tasks);
+  await queryClient.invalidateQueries({ queryKey: ["verificationGates", projectId] });
 }
 
 export async function invalidateVerificationRunQueries(
   queryClient: QueryClient,
   projectId: string,
   cardId: string,
-  transportKind: TransportKind,
+  _transportKind: TransportKind,
   boardKind: TransportKind,
-  stage?: CardJourneyStep,
 ): Promise<void> {
-  const tasks = [
-    queryClient.invalidateQueries({
-      queryKey: ["verificationRuns", projectId, cardId, transportKind],
-    }),
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["verificationRuns", projectId, cardId] }),
     queryClient.invalidateQueries({ queryKey: ["journal-entries"] }),
     queryClient.invalidateQueries({
       queryKey: ["cardJourney", projectId, cardId, boardKind],
@@ -40,13 +27,5 @@ export async function invalidateVerificationRunQueries(
     queryClient.invalidateQueries({
       queryKey: ["boardProjection", projectId, boardKind],
     }),
-  ];
-  if (stage) {
-    tasks.push(
-      queryClient.invalidateQueries({
-        queryKey: ["verificationRuns", projectId, cardId, stage, transportKind],
-      }),
-    );
-  }
-  await Promise.all(tasks);
+  ]);
 }

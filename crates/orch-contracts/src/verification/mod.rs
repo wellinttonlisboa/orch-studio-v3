@@ -1,3 +1,5 @@
+//! Verification gate configuration and run history DTOs.
+
 mod verification_gate_dto;
 mod verification_run_dto;
 

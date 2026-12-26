@@ -43,6 +43,6 @@ impl VerificationRunnerPort for TokioVerificationRunner {
         timeout_secs: u64,
     ) -> Result<VerificationCommandResult, PortError> {
         let stub = matches!(self.mode, RunnerMode::StubPassing);
-        run_bounded_shell_command(working_directory, command, timeout_secs, stub).await
+        Box::pin(run_bounded_shell_command(working_directory, command, timeout_secs, stub)).await
     }
 }

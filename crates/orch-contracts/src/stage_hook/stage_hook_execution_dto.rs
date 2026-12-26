@@ -2,17 +2,28 @@ use orch_domain::StageHookExecution;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+/// Audited result of executing one stage hook for a card.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct StageHookExecutionDto {
+    /// Hook configuration id.
     pub hook_id: String,
+    /// Card id the hook ran for.
     pub card_id: String,
+    /// Journey stage token.
     pub stage: String,
+    /// `pre_stage` or `post_stage`.
     pub timing: String,
+    /// Shell exit code.
     pub exit_code: i32,
+    /// Truncated stdout excerpt.
     pub stdout_excerpt: String,
+    /// Truncated stderr excerpt.
     pub stderr_excerpt: String,
+    /// Command duration in milliseconds.
     pub duration_ms: i64,
+    /// Whether the hook was treated as successful.
     pub succeeded: bool,
+    /// Execution timestamp (unix ms).
     pub executed_at_unix_ms: i64,
 }
 
