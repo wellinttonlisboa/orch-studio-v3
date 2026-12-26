@@ -10,12 +10,14 @@ use crate::automations::use_cases::execute_automation_action::{
 };
 use crate::shared::ports::PortError;
 
+/// Matches board events to triggers and executes each matching action.
 pub struct DispatchAutomationEventHandler<'a> {
     triggers: &'a dyn EventTriggerRepository,
     executor: ExecuteAutomationActionHandler<'a>,
 }
 
 impl<'a> DispatchAutomationEventHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         triggers: &'a dyn EventTriggerRepository,
@@ -24,6 +26,7 @@ impl<'a> DispatchAutomationEventHandler<'a> {
         Self { triggers, executor }
     }
 
+    /// Runs all enabled triggers that match the event context.
     pub async fn handle(
         &self,
         query: DispatchAutomationEventQuery,

@@ -13,11 +13,13 @@ pub struct ListEventTriggersHandler<'a> {
 }
 
 impl<'a> ListEventTriggersHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(triggers: &'a dyn EventTriggerRepository) -> Self {
         Self { triggers }
     }
 
+    /// Returns triggers matching optional project and event kind filters.
     pub async fn handle(
         &self,
         query: ListEventTriggersQuery,

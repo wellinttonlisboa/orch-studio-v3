@@ -9,17 +9,20 @@ use super::query::UpsertScheduledRoutineQuery;
 use crate::automations::ports::ScheduledRoutineRepository;
 use crate::shared::ports::{Clock, PortError};
 
+/// Creates or updates a scheduled automation routine.
 pub struct UpsertScheduledRoutineHandler<'a> {
     routines: &'a dyn ScheduledRoutineRepository,
     clock: &'a dyn Clock,
 }
 
 impl<'a> UpsertScheduledRoutineHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(routines: &'a dyn ScheduledRoutineRepository, clock: &'a dyn Clock) -> Self {
         Self { routines, clock }
     }
 
+    /// Validates schedule fields and upserts the routine.
     pub async fn handle(&self, query: UpsertScheduledRoutineQuery) -> Result<(), PortError> {
         let id =
             ScheduledRoutineId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;

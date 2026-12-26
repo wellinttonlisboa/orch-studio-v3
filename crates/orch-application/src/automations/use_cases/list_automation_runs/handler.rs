@@ -9,16 +9,19 @@ use crate::shared::ports::PortError;
 
 const MAX_LIMIT: u32 = 200;
 
+/// Lists recent automation run history rows.
 pub struct ListAutomationRunsHandler<'a> {
     runs: &'a dyn AutomationRunRepository,
 }
 
 impl<'a> ListAutomationRunsHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(runs: &'a dyn AutomationRunRepository) -> Self {
         Self { runs }
     }
 
+    /// Returns runs matching optional project and source filters.
     pub async fn handle(
         &self,
         query: ListAutomationRunsQuery,

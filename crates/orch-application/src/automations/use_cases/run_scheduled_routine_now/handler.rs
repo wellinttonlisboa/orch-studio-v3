@@ -10,6 +10,7 @@ use crate::automations::use_cases::execute_automation_action::{
 };
 use crate::shared::ports::{Clock, PortError};
 
+/// Executes one scheduled routine immediately and updates its run timestamps.
 pub struct RunScheduledRoutineNowHandler<'a> {
     routines: &'a dyn ScheduledRoutineRepository,
     executor: ExecuteAutomationActionHandler<'a>,
@@ -17,6 +18,7 @@ pub struct RunScheduledRoutineNowHandler<'a> {
 }
 
 impl<'a> RunScheduledRoutineNowHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(
         routines: &'a dyn ScheduledRoutineRepository,
@@ -26,6 +28,7 @@ impl<'a> RunScheduledRoutineNowHandler<'a> {
         Self { routines, executor, clock }
     }
 
+    /// Runs the routine action and persists the resulting history row.
     pub async fn handle(
         &self,
         query: RunScheduledRoutineNowQuery,

@@ -16,11 +16,13 @@ pub struct UpsertEventTriggerHandler<'a> {
 }
 
 impl<'a> UpsertEventTriggerHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(triggers: &'a dyn EventTriggerRepository, clock: &'a dyn Clock) -> Self {
         Self { triggers, clock }
     }
 
+    /// Validates fields and upserts the trigger.
     pub async fn handle(&self, query: UpsertEventTriggerQuery) -> Result<(), PortError> {
         let id = EventTriggerId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
         let now = i64::try_from(self.clock.unix_millis())

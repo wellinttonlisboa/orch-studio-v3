@@ -1,5 +1,4 @@
-//! Automation use cases.
-#![allow(missing_docs)]
+//! Automation use cases (triggers, schedules, runs, and dispatch).
 
 mod delete_event_trigger;
 mod delete_scheduled_routine;
