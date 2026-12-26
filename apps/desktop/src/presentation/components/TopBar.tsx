@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { CommandPalette } from "@/presentation/components/CommandPalette";
 import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
+import { UsageQuotasPopover } from "@/presentation/components/UsageQuotasPopover";
 import { cn } from "@/presentation/lib/cn";
 
 export function TopBar() {
@@ -47,6 +48,7 @@ export function TopBar() {
         ) : null}
       </div>
       <div className="electron-no-drag flex items-center gap-2">
+        <UsageQuotasPopover />
         <CommandPalette />
       </div>
     </header>

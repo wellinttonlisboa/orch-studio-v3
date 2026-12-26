@@ -731,6 +731,14 @@ export type CreateStandaloneRagProjectResultDto = {
 	rag_config: RagConfigDto,
 };
 
+export type DailyUsagePointDto = {
+	date: string,
+	cost_usd_micros: number,
+	input_tokens: number,
+	output_tokens: number,
+	provider_breakdown: ProviderUsageSliceDto[],
+};
+
 /**  JSON-serializable DTO. */
 export type DecideApprovalBody = {
 	/**  `decision` field. */
@@ -1057,6 +1065,10 @@ export type JournalEntryDto = {
 	card_id?: string | null,
 	/**  Linked terminal session id. */
 	terminal_id?: string | null,
+	/**  Agent profile id when recorded. */
+	agent_profile_id?: string | null,
+	/**  Journey stage token when recorded. */
+	stage?: string | null,
 	/**  Outcome status token. */
 	status: string,
 	/**  Process exit code when known. */
@@ -1065,6 +1077,8 @@ export type JournalEntryDto = {
 	duration_ms?: number | null,
 	/**  Estimated cost in USD. */
 	cost_usd?: number | null,
+	/**  Cost in USD micros. */
+	cost_usd_micros?: number | null,
 	/**  Input token count. */
 	input_tokens?: number | null,
 	/**  Output token count. */
@@ -1075,6 +1089,22 @@ export type JournalEntryDto = {
 	output_summary?: string | null,
 	/**  Created-at timestamp (Unix ms). */
 	created_at_unix_ms: number,
+};
+
+export type JournalTelemetryBucketDto = {
+	key: string,
+	run_count: number,
+	success_rate_basis_points: number,
+	total_duration_ms: number,
+	total_input_tokens: number,
+	total_output_tokens: number,
+	total_cost_usd_micros: number,
+};
+
+export type JournalTelemetrySummaryDto = {
+	window: string,
+	by_agent_profile: JournalTelemetryBucketDto[],
+	by_stage: JournalTelemetryBucketDto[],
 };
 
 export type LabelGroupDto = {
@@ -1510,6 +1540,30 @@ export type ProviderModelCatalogDto = {
 	provider_label: string,
 	/**  `models` on the wire. */
 	models: ModelEntryDto[],
+};
+
+export type ProviderQuotaSnapshotDto = {
+	provider_id: string,
+	display_name: string,
+	window_5h_used_pct?: number | null,
+	window_weekly_used_pct?: number | null,
+	remaining_balance_usd_micros?: number | null,
+	status: string,
+	reset_at_unix_ms?: number | null,
+	collected_at_unix_ms: number,
+};
+
+export type ProviderUsageOverviewDto = {
+	window: string,
+	daily_series: DailyUsagePointDto[],
+	quota_snapshots: ProviderQuotaSnapshotDto[],
+};
+
+export type ProviderUsageSliceDto = {
+	provider_id: string,
+	cost_usd_micros: number,
+	input_tokens: number,
+	output_tokens: number,
 };
 
 /**  Stored web push endpoint. */
@@ -2254,6 +2308,12 @@ export type UpdateSprintInputDto = {
 	status?: string | null,
 };
 
+export type UpdateUsagePrivacySettingsBody = {
+	redact_vault_secrets: boolean,
+	quota_polling_enabled: boolean,
+	quota_polling_interval_secs: number,
+};
+
 export type UpsertLabelGroupBody = {
 	id: string,
 	name: string,
@@ -2326,6 +2386,12 @@ export type UpsertVerificationGateBody = {
 	blocking: boolean,
 	/**  Rubric criteria strings. */
 	rubric_criteria: string[],
+};
+
+export type UsagePrivacySettingsDto = {
+	redact_vault_secrets: boolean,
+	quota_polling_enabled: boolean,
+	quota_polling_interval_secs: number,
 };
 
 /**  Active vault storage backend. */

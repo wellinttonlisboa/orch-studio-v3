@@ -50,7 +50,11 @@ async fn start_session(
         state.runtime.agents(),
         state.runtime.pty(),
         state.runtime.terminal_sessions(),
-        state.runtime.journal_entries(),
+        orch_application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
+            state.runtime.journal_entries(),
+            state.runtime.usage_privacy_settings(),
+            state.runtime.vault_secret_redaction(),
+        ),
         state.runtime.clock(),
         state.runtime.cwd_resolver(),
     );

@@ -1,6 +1,6 @@
 //! [`JournalEntry`] aggregate.
 
-use crate::board::CardId;
+use crate::board::{CardId, CardJourneyStep};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
@@ -25,10 +25,13 @@ pub struct JournalEntry {
     project_id: Option<ProjectId>,
     card_id: Option<CardId>,
     terminal_id: Option<TerminalSessionId>,
+    agent_profile_id: Option<String>,
+    stage: Option<CardJourneyStep>,
     status: JournalEntryStatus,
     exit_code: Option<i32>,
     duration_ms: Option<i64>,
     cost_usd: Option<f64>,
+    cost_usd_micros: Option<u64>,
     input_tokens: Option<i64>,
     output_tokens: Option<i64>,
     cache_read_tokens: Option<i64>,
@@ -53,10 +56,13 @@ impl JournalEntry {
             project_id: record.project_id,
             card_id: record.card_id,
             terminal_id: record.terminal_id,
+            agent_profile_id: record.agent_profile_id,
+            stage: record.stage,
             status: record.status,
             exit_code: record.exit_code,
             duration_ms: record.duration_ms,
             cost_usd: record.cost_usd,
+            cost_usd_micros: record.cost_usd_micros,
             input_tokens: record.input_tokens,
             output_tokens: record.output_tokens,
             cache_read_tokens: record.cache_read_tokens,
@@ -137,6 +143,18 @@ impl JournalEntry {
         self.terminal_id.as_ref()
     }
 
+    /// Agent profile id.
+    #[must_use]
+    pub fn agent_profile_id(&self) -> Option<&str> {
+        self.agent_profile_id.as_deref()
+    }
+
+    /// Journey stage.
+    #[must_use]
+    pub const fn stage(&self) -> Option<CardJourneyStep> {
+        self.stage
+    }
+
     /// Status.
     #[must_use]
     pub const fn status(&self) -> JournalEntryStatus {
@@ -159,6 +177,12 @@ impl JournalEntry {
     #[must_use]
     pub const fn cost_usd(&self) -> Option<f64> {
         self.cost_usd
+    }
+
+    /// Cost USD micros.
+    #[must_use]
+    pub const fn cost_usd_micros(&self) -> Option<u64> {
+        self.cost_usd_micros
     }
 
     /// Input tokens.

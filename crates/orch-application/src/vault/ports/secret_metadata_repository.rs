@@ -31,4 +31,7 @@ pub trait SecretMetadataRepository: Send + Sync {
 
     /// Counts global secrets.
     async fn count_global(&self) -> Result<u32, PortError>;
+
+    /// Lists every metadata row (all scopes) for server-side redaction.
+    async fn list_every(&self) -> Result<Vec<SecretMetadata>, PortError>;
 }

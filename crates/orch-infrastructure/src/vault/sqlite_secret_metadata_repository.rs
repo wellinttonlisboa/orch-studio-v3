@@ -243,6 +243,29 @@ impl SecretMetadataRepository for SqliteSecretMetadataRepository {
             .await
             .map_err(|e| PortError::Repository(format!("join count global secrets: {e}")))?
     }
+
+    async fn list_every(&self) -> Result<Vec<SecretMetadata>, PortError> {
+        let path = self.db_path.clone();
+        tokio::task::spawn_blocking(move || list_every_blocking(&path))
+            .await
+            .map_err(|e| PortError::Repository(format!("join list all vault metadata: {e}")))?
+    }
+}
+
+fn list_every_blocking(path: &Path) -> Result<Vec<SecretMetadata>, PortError> {
+    let conn = open(path)?;
+    let mut stmt = conn
+        .prepare(&format!(
+            "SELECT {SELECT_COLS} FROM vault_secret_metadata ORDER BY scope_kind, project_id, secret_key"
+        ))
+        .map_err(|e| PortError::Repository(format!("prepare list every: {e}")))?;
+    let mut rows =
+        stmt.query([]).map_err(|e| PortError::Repository(format!("query list every: {e}")))?;
+    let mut items = Vec::new();
+    while let Some(row) = rows.next().map_err(|e| PortError::Repository(format!("fetch: {e}")))? {
+        items.push(row_to_metadata(row)?);
+    }
+    Ok(items)
 }
 
 fn list_blocking(

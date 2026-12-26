@@ -17,6 +17,12 @@ pub struct JournalListCriteria {
     pub sources: Vec<JournalSource>,
     /// CLI provider token filter.
     pub cli_provider: Option<String>,
+    /// Agent profile id filter.
+    pub agent_profile_id: Option<String>,
+    /// Journey stage token filter.
+    pub stage: Option<String>,
+    /// Exclude rows older than this Unix ms.
+    pub created_after_unix_ms: Option<i64>,
     /// Sort order.
     pub sort: JournalSortOrder,
     /// Page size (clamped by handler).

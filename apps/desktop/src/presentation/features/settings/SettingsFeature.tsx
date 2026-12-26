@@ -28,6 +28,7 @@ import { SettingsProjectGitSection } from "@/presentation/features/settings/Sett
 import { SettingsProvidersModelsSection } from "@/presentation/features/settings/SettingsProvidersModelsSection";
 import { SettingsStageHooksSection } from "@/presentation/features/settings/SettingsStageHooksSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
+import { SettingsUsageQuotasSection } from "@/presentation/features/settings/SettingsUsageQuotasSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 const STAGES: WorkflowStage[] = ["plan", "implement", "review"];
@@ -255,6 +256,7 @@ export function SettingsFeature() {
       <SettingsDeliveryLabelsSection />
       <SettingsPermissionsVaultSection />
       <SettingsStageHooksSection />
+      <SettingsUsageQuotasSection />
       <SettingsProvidersModelsSection />
       <SettingsProjectGitSection activeProjectId={activeProjectId} />
       <SettingsDevicesNotificationsSection />

@@ -9,10 +9,7 @@ use orch_domain::{
 use super::output::StartTerminalSessionOutput;
 use super::query::StartTerminalSessionQuery;
 use crate::agent::ports::AgentRegistry;
-use crate::journal::ports::JournalEntryRepository;
-use crate::journal::use_cases::record_journal_entry::{
-    RecordJournalEntryHandler, RecordJournalEntryQuery,
-};
+use crate::journal::use_cases::record_journal_entry::{JournalWriteDeps, record_with_redaction};
 use crate::shared::ports::{Clock, PortError};
 use crate::terminal::ports::{
     PtyRunner, ShellWorkingDirectoryResolver, SpawnPtyRequest, TerminalSessionStore,
@@ -23,7 +20,7 @@ pub struct StartTerminalSessionHandler<'a> {
     agents: &'a dyn AgentRegistry,
     pty: &'a dyn PtyRunner,
     store: &'a dyn TerminalSessionStore,
-    journal: &'a dyn JournalEntryRepository,
+    journal_write: JournalWriteDeps<'a>,
     clock: &'a dyn Clock,
     cwd_resolver: &'a dyn ShellWorkingDirectoryResolver,
 }
@@ -34,11 +31,11 @@ impl<'a> StartTerminalSessionHandler<'a> {
         agents: &'a dyn AgentRegistry,
         pty: &'a dyn PtyRunner,
         store: &'a dyn TerminalSessionStore,
-        journal: &'a dyn JournalEntryRepository,
+        journal_write: JournalWriteDeps<'a>,
         clock: &'a dyn Clock,
         cwd_resolver: &'a dyn ShellWorkingDirectoryResolver,
     ) -> Self {
-        Self { agents, pty, store, journal, clock, cwd_resolver }
+        Self { agents, pty, store, journal_write, clock, cwd_resolver }
     }
 
     pub async fn handle(
@@ -144,18 +141,20 @@ impl<'a> StartTerminalSessionHandler<'a> {
             project_id,
             card_id,
             terminal_id: Some(session_id),
+            agent_profile_id: None,
+            stage: None,
             status: JournalEntryStatus::Running,
             exit_code: None,
             duration_ms: None,
             cost_usd: None,
+            cost_usd_micros: None,
             input_tokens: None,
             output_tokens: None,
             cache_read_tokens: None,
             output_summary: None,
             created_at_unix_ms,
         };
-        let journal_handler = RecordJournalEntryHandler::new(self.journal);
-        let _ = journal_handler.handle(RecordJournalEntryQuery { record }).await?;
+        let _ = record_with_redaction(&self.journal_write, record).await?;
 
         Ok(StartTerminalSessionOutput { session })
     }

@@ -24,6 +24,18 @@ function journalEntriesUrl(baseUrl: string, input: ListJournalEntriesInput = {})
   if (input.cliProvider) {
     params.set("cli_provider", input.cliProvider);
   }
+  if (input.agentProfileId) {
+    params.set("agent_profile_id", input.agentProfileId);
+  }
+  if (input.stage) {
+    params.set("stage", input.stage);
+  }
+  if (input.window) {
+    params.set("window", input.window);
+  }
+  if (input.nowUnixMs != null) {
+    params.set("now_unix_ms", String(input.nowUnixMs));
+  }
   if (input.sort) {
     params.set("sort", input.sort);
   }

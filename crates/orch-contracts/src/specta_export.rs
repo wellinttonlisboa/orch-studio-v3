@@ -17,6 +17,7 @@ use crate::notifications::*;
 use crate::permissions::*;
 use crate::project::*;
 use crate::project_files::*;
+use crate::provider_usage::*;
 use crate::quality::*;
 use crate::rag::*;
 use crate::read_model::*;

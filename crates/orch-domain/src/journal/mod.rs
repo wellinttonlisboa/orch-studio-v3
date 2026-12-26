@@ -8,6 +8,10 @@ mod journal_entry_record;
 mod journal_entry_status;
 mod journal_sort_order;
 mod journal_source;
+mod journal_telemetry_bucket;
+mod journal_telemetry_summary;
+mod secret_redactor;
+mod usd_micros;
 
 pub use error::JournalError;
 pub use journal_actor_kind::JournalActorKind;
@@ -17,3 +21,7 @@ pub use journal_entry_record::JournalEntryRecord;
 pub use journal_entry_status::JournalEntryStatus;
 pub use journal_sort_order::JournalSortOrder;
 pub use journal_source::JournalSource;
+pub use journal_telemetry_bucket::JournalTelemetryBucket;
+pub use journal_telemetry_summary::JournalTelemetrySummary;
+pub use secret_redactor::{SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor};
+pub use usd_micros::{micros_to_usd, usd_to_micros};

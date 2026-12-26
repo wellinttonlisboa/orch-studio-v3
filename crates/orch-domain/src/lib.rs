@@ -87,8 +87,10 @@ pub use git::{
 };
 pub use journal::{
     JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
-    JournalError, JournalSortOrder, JournalSource,
+    JournalError, JournalSortOrder, JournalSource, JournalTelemetryBucket, JournalTelemetrySummary,
+    SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor, micros_to_usd, usd_to_micros,
 };
+pub mod provider_usage;
 pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
     RuleSeverity,
@@ -115,6 +117,10 @@ pub use project::{
     fallback_project_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
+pub use provider_usage::{
+    DailyUsagePoint, ProviderQuotaSnapshot, ProviderQuotaSnapshotCreate, ProviderUsageSlice,
+    QuotaStatus, UsageWindow,
+};
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
@@ -127,8 +133,9 @@ pub use sdd::{
     parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
-    AppSettings, DefaultAgentConfig, DeveloperProfile, LanguagePreference, ProjectAgentDefaults,
-    SettingsError, ThemePreference, WorkflowStage,
+    AppSettings, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DefaultAgentConfig, DeveloperProfile,
+    LanguagePreference, ProjectAgentDefaults, SettingsError, ThemePreference, UsagePrivacySettings,
+    WorkflowStage,
 };
 pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{

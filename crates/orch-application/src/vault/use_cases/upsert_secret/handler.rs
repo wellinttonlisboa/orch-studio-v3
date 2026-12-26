@@ -121,6 +121,10 @@ mod tests {
             Ok(())
         }
 
+        async fn list_every(&self) -> Result<Vec<SecretMetadata>, PortError> {
+            Ok(self.rows.lock().await.clone())
+        }
+
         async fn delete(&self, _scope: &SecretScope, _key: &SecretKey) -> Result<(), PortError> {
             Ok(())
         }

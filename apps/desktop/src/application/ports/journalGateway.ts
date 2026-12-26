@@ -8,6 +8,10 @@ export type ListJournalEntriesInput = {
   actorKind?: string | null;
   sources?: string[];
   cliProvider?: string | null;
+  agentProfileId?: string | null;
+  stage?: string | null;
+  window?: string | null;
+  nowUnixMs?: number | null;
   sort?: string | null;
   limit?: number;
   offset?: number;

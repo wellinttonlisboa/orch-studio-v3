@@ -4,20 +4,20 @@ use std::path::{Path, PathBuf};
 
 use async_trait::async_trait;
 use orch_application::journal::ports::{
-    JournalEntryRepository, JournalListCriteria, JournalListResult,
+    JournalEntryRepository, JournalListCriteria, JournalListResult, JournalTelemetryFilter,
 };
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    CardId, CliProviderId, JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSortOrder, JournalSource, ProjectId, TerminalScope,
-    TerminalSessionId,
+    CardId, CardJourneyStep, CliProviderId, DailyUsagePoint, JournalActorKind, JournalEntry,
+    JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSortOrder, JournalSource,
+    JournalTelemetrySummary, ProjectId, TerminalScope, TerminalSessionId, UsageWindow,
 };
 use rusqlite::{Connection, Row, params, types::Value};
 
 use super::journal_db_paths::journal_db_path;
 use crate::shared::safe_project_path::guard_persistence_file_path;
 
-const SCHEMA_VERSION: u32 = 1;
+const SCHEMA_VERSION: u32 = 2;
 
 /// Persisted journal rows in SQLite.
 pub struct SqliteJournalEntryRepository {
@@ -31,7 +31,7 @@ impl SqliteJournalEntryRepository {
         Self { db_path: journal_db_path() }
     }
 
-    #[cfg(test)]
+    /// Opens the store at an explicit path (`config_dir/journal.db` in bootstrap).
     #[must_use]
     pub fn with_db_path(db_path: PathBuf) -> Self {
         Self { db_path }
@@ -48,7 +48,7 @@ fn guard_db_path(path: &Path) -> Result<(), PortError> {
     guard_persistence_file_path(path, "journal database")
 }
 
-fn open_connection(path: &Path) -> Result<Connection, PortError> {
+pub(super) fn open_connection(path: &Path) -> Result<Connection, PortError> {
     guard_db_path(path)?;
     if let Some(parent) = path.parent() {
         std::fs::create_dir_all(parent)
@@ -98,8 +98,38 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
         ",
     )
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
+    migrate_schema(conn)?;
     set_meta(conn, "schema_version", &SCHEMA_VERSION.to_string())?;
     Ok(())
+}
+
+fn migrate_schema(conn: &Connection) -> Result<(), PortError> {
+    let version = read_schema_version(conn);
+    if version >= SCHEMA_VERSION {
+        return Ok(());
+    }
+    if version < 2 {
+        conn.execute_batch(
+            "
+            ALTER TABLE journal_entries ADD COLUMN agent_profile_id TEXT;
+            ALTER TABLE journal_entries ADD COLUMN stage TEXT;
+            ALTER TABLE journal_entries ADD COLUMN cost_usd_micros INTEGER;
+            CREATE INDEX IF NOT EXISTS journal_entries_agent_profile_id ON journal_entries(agent_profile_id);
+            CREATE INDEX IF NOT EXISTS journal_entries_stage ON journal_entries(stage);
+            ",
+        )
+        .map_err(|e| PortError::Repository(format!("migrate journal v2: {e}")))?;
+    }
+    Ok(())
+}
+
+fn read_schema_version(conn: &Connection) -> u32 {
+    let raw: Option<String> = conn
+        .query_row("SELECT value FROM journal_meta WHERE key = 'schema_version'", [], |row| {
+            row.get(0)
+        })
+        .ok();
+    raw.and_then(|value| value.parse().ok()).unwrap_or(1)
 }
 
 fn set_meta(conn: &Connection, key: &str, value: &str) -> Result<(), PortError> {
@@ -123,11 +153,11 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
         "INSERT INTO journal_entries (
             id, source, actor_kind, actor_name, command_or_title, working_directory,
             git_branch, cli_provider, scope, project_id, card_id, terminal_id,
-            status, exit_code, duration_ms, cost_usd, input_tokens, output_tokens,
-            cache_read_tokens, output_summary, created_at_unix_ms
+            agent_profile_id, stage, status, exit_code, duration_ms, cost_usd, cost_usd_micros,
+            input_tokens, output_tokens, cache_read_tokens, output_summary, created_at_unix_ms
         ) VALUES (
             ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12,
-            ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21
+            ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23, ?24
         )",
         params![
             record.id.as_str(),
@@ -142,10 +172,13 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
             record.project_id.as_ref().map(orch_domain::ProjectId::as_str),
             record.card_id.as_ref().map(orch_domain::CardId::as_str),
             record.terminal_id.as_ref().map(orch_domain::TerminalSessionId::as_str),
+            record.agent_profile_id,
+            record.stage.map(CardJourneyStep::as_str),
             record.status.as_str(),
             record.exit_code,
             record.duration_ms,
             record.cost_usd,
+            record.cost_usd_micros.and_then(|micros| i64::try_from(micros).ok()),
             record.input_tokens,
             record.output_tokens,
             record.cache_read_tokens,
@@ -214,8 +247,8 @@ fn list_blocking(
 const ENTRY_SELECT_SQL: &str = "SELECT
             id, source, actor_kind, actor_name, command_or_title, working_directory,
             git_branch, cli_provider, scope, project_id, card_id, terminal_id,
-            status, exit_code, duration_ms, cost_usd, input_tokens, output_tokens,
-            cache_read_tokens, output_summary, created_at_unix_ms
+            agent_profile_id, stage, status, exit_code, duration_ms, cost_usd, cost_usd_micros,
+            input_tokens, output_tokens, cache_read_tokens, output_summary, created_at_unix_ms
         FROM journal_entries ";
 
 fn sort_order_sql(sort: JournalSortOrder) -> &'static str {
@@ -266,6 +299,27 @@ fn build_where_clause(criteria: &JournalListCriteria) -> (String, Vec<Value>) {
             conditions.push("cli_provider = ?".to_owned());
             values.push(Value::Text(trimmed.to_owned()));
         }
+    }
+
+    if let Some(ref profile) = criteria.agent_profile_id {
+        let trimmed = profile.trim();
+        if !trimmed.is_empty() {
+            conditions.push("agent_profile_id = ?".to_owned());
+            values.push(Value::Text(trimmed.to_owned()));
+        }
+    }
+
+    if let Some(ref stage) = criteria.stage {
+        let trimmed = stage.trim();
+        if !trimmed.is_empty() {
+            conditions.push("stage = ?".to_owned());
+            values.push(Value::Text(trimmed.to_owned()));
+        }
+    }
+
+    if let Some(after) = criteria.created_after_unix_ms {
+        conditions.push("created_at_unix_ms >= ?".to_owned());
+        values.push(Value::from(after));
     }
 
     if conditions.is_empty() {
@@ -328,20 +382,26 @@ fn row_to_entry(row: &Row<'_>) -> Result<JournalEntry, PortError> {
     let terminal_id =
         optional_terminal_id(row.get(11).map_err(|e| repo_row_err("terminal_id", e))?)?;
 
-    let status_raw: String = row.get(12).map_err(|e| repo_row_err("status", e))?;
+    let agent_profile_id: Option<String> =
+        row.get(12).map_err(|e| repo_row_err("agent_profile_id", e))?;
+    let stage = optional_stage(row.get(13).map_err(|e| repo_row_err("stage", e))?)?;
+
+    let status_raw: String = row.get(14).map_err(|e| repo_row_err("status", e))?;
     let status = JournalEntryStatus::parse(&status_raw)
         .ok_or_else(|| PortError::Repository(format!("invalid status: {status_raw}")))?;
 
-    let exit_code: Option<i32> = row.get(13).map_err(|e| repo_row_err("exit_code", e))?;
-    let duration_ms: Option<i64> = row.get(14).map_err(|e| repo_row_err("duration_ms", e))?;
-    let cost_usd: Option<f64> = row.get(15).map_err(|e| repo_row_err("cost_usd", e))?;
-    let input_tokens: Option<i64> = row.get(16).map_err(|e| repo_row_err("input_tokens", e))?;
-    let output_tokens: Option<i64> = row.get(17).map_err(|e| repo_row_err("output_tokens", e))?;
+    let exit_code: Option<i32> = row.get(15).map_err(|e| repo_row_err("exit_code", e))?;
+    let duration_ms: Option<i64> = row.get(16).map_err(|e| repo_row_err("duration_ms", e))?;
+    let cost_usd: Option<f64> = row.get(17).map_err(|e| repo_row_err("cost_usd", e))?;
+    let cost_usd_micros =
+        optional_cost_micros(row.get(18).map_err(|e| repo_row_err("cost_usd_micros", e))?)?;
+    let input_tokens: Option<i64> = row.get(19).map_err(|e| repo_row_err("input_tokens", e))?;
+    let output_tokens: Option<i64> = row.get(20).map_err(|e| repo_row_err("output_tokens", e))?;
     let cache_read_tokens: Option<i64> =
-        row.get(18).map_err(|e| repo_row_err("cache_read_tokens", e))?;
+        row.get(21).map_err(|e| repo_row_err("cache_read_tokens", e))?;
     let output_summary: Option<String> =
-        row.get(19).map_err(|e| repo_row_err("output_summary", e))?;
-    let created_at_unix_ms: i64 = row.get(20).map_err(|e| repo_row_err("created_at_unix_ms", e))?;
+        row.get(22).map_err(|e| repo_row_err("output_summary", e))?;
+    let created_at_unix_ms: i64 = row.get(23).map_err(|e| repo_row_err("created_at_unix_ms", e))?;
 
     Ok(JournalEntry::from_record(JournalEntryRecord {
         id,
@@ -356,16 +416,37 @@ fn row_to_entry(row: &Row<'_>) -> Result<JournalEntry, PortError> {
         project_id,
         card_id,
         terminal_id,
+        agent_profile_id,
+        stage,
         status,
         exit_code,
         duration_ms,
         cost_usd,
+        cost_usd_micros,
         input_tokens,
         output_tokens,
         cache_read_tokens,
         output_summary,
         created_at_unix_ms,
     }))
+}
+
+fn optional_stage(raw: Option<String>) -> Result<Option<CardJourneyStep>, PortError> {
+    raw.map(|value| {
+        CardJourneyStep::from_str_token(&value)
+            .ok_or_else(|| PortError::Repository(format!("invalid stage: {value}")))
+    })
+    .transpose()
+}
+
+fn optional_cost_micros(raw: Option<i64>) -> Result<Option<u64>, PortError> {
+    match raw {
+        None => Ok(None),
+        Some(value) if value < 0 => Err(PortError::Repository("negative cost_usd_micros".into())),
+        Some(value) => {
+            u64::try_from(value).map(Some).map_err(|e| PortError::Repository(e.to_string()))
+        }
+    }
 }
 
 fn optional_cli_provider(raw: Option<String>) -> Result<Option<CliProviderId>, PortError> {
@@ -424,6 +505,39 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
             .await
             .map_err(|e| PortError::Repository(format!("list join: {e}")))?
     }
+
+    async fn summarize_telemetry(
+        &self,
+        filter: &JournalTelemetryFilter,
+    ) -> Result<JournalTelemetrySummary, PortError> {
+        let path = self.db_path.clone();
+        let filter = filter.clone();
+        tokio::task::spawn_blocking(move || {
+            super::sqlite_journal_telemetry::summarize_blocking(&path, &filter)
+        })
+        .await
+        .map_err(|e| PortError::Repository(format!("summarize join: {e}")))?
+    }
+
+    async fn list_daily_usage_series(
+        &self,
+        window: UsageWindow,
+        now_unix_ms: i64,
+        project_id: Option<&str>,
+    ) -> Result<Vec<DailyUsagePoint>, PortError> {
+        let path = self.db_path.clone();
+        let project_owned = project_id.map(str::to_owned);
+        tokio::task::spawn_blocking(move || {
+            super::sqlite_journal_telemetry::list_daily_usage_blocking(
+                &path,
+                window,
+                now_unix_ms,
+                project_owned.as_deref(),
+            )
+        })
+        .await
+        .map_err(|e| PortError::Repository(format!("daily usage join: {e}")))?
+    }
 }
 
 #[cfg(test)]
@@ -448,10 +562,13 @@ mod tests {
             project_id: None,
             card_id: None,
             terminal_id: None,
+            agent_profile_id: None,
+            stage: None,
             status: JournalEntryStatus::Success,
             exit_code: Some(0),
             duration_ms: Some(12),
             cost_usd: None,
+            cost_usd_micros: None,
             input_tokens: None,
             output_tokens: None,
             cache_read_tokens: None,

@@ -40,11 +40,14 @@ use orch_application::project::ports::{
     WorkspaceInspector,
 };
 use orch_application::project_files::ports::{ProjectFileLister, ProjectFileReader};
+use orch_application::provider_usage::ports::ProviderUsageCollectorPort;
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
 use orch_application::read_model::ports::ReadModelIndex;
 use orch_application::sdd::ports::SpecKitStore;
-use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefaultsRepository};
+use orch_application::settings::ports::{
+    AppSettingsRepository, ProjectAgentDefaultsRepository, UsagePrivacySettingsRepository,
+};
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use orch_application::sprints::ports::SprintRepository;
@@ -54,7 +57,9 @@ use orch_application::stage_hook::ports::{
 use orch_application::terminal::ports::PtyRunner;
 use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
 use orch_application::terminal::ports::TerminalSessionStore;
-use orch_application::vault::ports::{SecretMetadataRepository, SecretStorePort};
+use orch_application::vault::ports::{
+    SecretMetadataRepository, SecretStorePort, VaultSecretRedactionSourcePort,
+};
 use orch_application::verification::ports::{
     VerificationGateRepository, VerificationRunRepository, VerificationRunnerPort,
 };
@@ -104,12 +109,14 @@ use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
 use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
 use orch_infrastructure::project_files::{FsProjectFileLister, FsProjectFileReader};
+use orch_infrastructure::provider_usage::DetectedCliProviderUsageCollector;
 use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
 use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use orch_infrastructure::sdd::FsSpecKitStore;
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
+    FileUsagePrivacySettingsRepository,
 };
 use orch_infrastructure::skills::{
     FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
@@ -122,7 +129,9 @@ use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
 use orch_infrastructure::terminal::InMemoryTerminalSessionStore;
 use orch_infrastructure::terminal::PortablePtyRunner;
-use orch_infrastructure::vault::{CompositeSecretStore, SqliteSecretMetadataRepository};
+use orch_infrastructure::vault::{
+    CompositeSecretStore, SqliteSecretMetadataRepository, VaultSecretRedactionSource,
+};
 use orch_infrastructure::verification::{
     SqliteVerificationGateRepository, SqliteVerificationRunRepository, TokioVerificationRunner,
 };
@@ -212,6 +221,9 @@ pub struct OrchRuntime {
     stage_hooks: Arc<dyn StageHookRepository>,
     stage_hook_executions: Arc<dyn StageHookExecutionRepository>,
     stage_hook_runner: Arc<dyn StageHookRunnerPort>,
+    usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository>,
+    vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    provider_usage_collector: Arc<dyn ProviderUsageCollectorPort>,
 }
 
 impl OrchRuntime {
@@ -434,6 +446,16 @@ impl OrchRuntime {
             } else {
                 Arc::new(TokioStageHookRunner::new())
             };
+        let usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository> =
+            Arc::new(FileUsagePrivacySettingsRepository::new(config_dir.clone()));
+        let vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort> =
+            Arc::new(VaultSecretRedactionSource::new(
+                Arc::clone(&secret_metadata),
+                Arc::clone(&secret_store),
+            ));
+        let provider_usage_collector: Arc<dyn ProviderUsageCollectorPort> = Arc::new(
+            DetectedCliProviderUsageCollector::new(Arc::clone(&agents), Arc::clone(&clock)),
+        );
         Ok(Self {
             agents,
             agent_store,
@@ -466,8 +488,9 @@ impl OrchRuntime {
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             terminal_sessions: Arc::new(InMemoryTerminalSessionStore::new())
                 as Arc<dyn TerminalSessionStore>,
-            journal_entries: Arc::new(SqliteJournalEntryRepository::new())
-                as Arc<dyn JournalEntryRepository>,
+            journal_entries: Arc::new(SqliteJournalEntryRepository::with_db_path(
+                config_dir.join("journal.db"),
+            )) as Arc<dyn JournalEntryRepository>,
             clock,
             sprints,
             adrs,
@@ -517,6 +540,9 @@ impl OrchRuntime {
             stage_hooks,
             stage_hook_executions,
             stage_hook_runner,
+            usage_privacy_settings,
+            vault_secret_redaction,
+            provider_usage_collector,
         })
     }
 
@@ -770,6 +796,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn journal_entries(&self) -> &dyn JournalEntryRepository {
         self.journal_entries.as_ref()
+    }
+
+    /// Usage privacy settings repository.
+    #[must_use]
+    pub fn usage_privacy_settings(&self) -> &dyn UsagePrivacySettingsRepository {
+        self.usage_privacy_settings.as_ref()
+    }
+
+    /// Vault literals for journal redaction.
+    #[must_use]
+    pub fn vault_secret_redaction(&self) -> &dyn VaultSecretRedactionSourcePort {
+        self.vault_secret_redaction.as_ref()
+    }
+
+    /// Provider quota collector port.
+    #[must_use]
+    pub fn provider_usage_collector(&self) -> &dyn ProviderUsageCollectorPort {
+        self.provider_usage_collector.as_ref()
     }
 
     /// Clock port.

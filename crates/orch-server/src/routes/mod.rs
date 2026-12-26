@@ -34,6 +34,7 @@ mod sprints;
 mod stage_hooks;
 mod terminal;
 mod terminals;
+mod usage;
 mod vault;
 mod verification;
 mod worktree_policy;
@@ -55,6 +56,7 @@ pub fn router(state: AppState) -> Router {
         .merge(agents::routes())
         .merge(agent_profiles::routes())
         .merge(provider_models::routes())
+        .merge(usage::routes())
         .merge(projects::routes())
         .merge(doctor::routes())
         .merge(flow::routes())

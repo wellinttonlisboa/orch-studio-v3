@@ -10,11 +10,17 @@ import type { TFunction } from "i18next";
 import { PanelLeftCloseIcon, PanelLeftOpenIcon } from "lucide-react";
 import { useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useListAgentProfiles } from "@/application/useCases/agentProfile/useListAgentProfiles";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useJournalEntries } from "@/application/useCases/journal/useJournalEntries";
+import { useJournalTelemetrySummary } from "@/application/useCases/providerUsage/useJournalTelemetrySummary";
+import { useUpdateUsagePrivacySettings } from "@/application/useCases/providerUsage/useUpdateUsagePrivacySettings";
+import { useUsagePrivacySettings } from "@/application/useCases/providerUsage/useUsagePrivacySettings";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useProjects } from "@/application/useCases/useProjects";
+import { CARD_JOURNEY_STEP_ORDER } from "@/domain/board/cardJourneyStep";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
+import type { JournalTelemetryBucket } from "@/domain/providerUsage/journalTelemetryBucket";
 import { OrchActiveCliSelector } from "@/presentation/components/orch/OrchActiveCliSelector";
 import {
   OrchEntityPicker,
@@ -31,6 +37,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import { Switch } from "@/presentation/components/ui/switch";
 import {
   JOURNAL_ACTOR_KINDS,
   JOURNAL_SORT_OPTIONS,
@@ -55,6 +62,19 @@ type JournalViewProps = {
 };
 
 const columnHelper = legacyCreateColumnHelper<JournalEntry>();
+
+function formatTelemetryBucket(bucket: JournalTelemetryBucket, t: TFunction): string {
+  const tokens = bucket.totalInputTokens + bucket.totalOutputTokens;
+  const successPct = (bucket.successRateBasisPoints / 100).toFixed(1);
+  const costUsd = (bucket.totalCostUsdMicros / 1_000_000).toFixed(2);
+  return t("journal.telemetry.bucketSummary", {
+    runs: bucket.runCount,
+    success: successPct,
+    durationMs: bucket.totalDurationMs,
+    tokens,
+    cost: costUsd,
+  });
+}
 
 function formatTelemetry(entry: JournalEntry, t: TFunction) {
   const parts: string[] = [];
@@ -91,6 +111,8 @@ export function JournalView({
   const [sourceFilter, setSourceFilter] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
   const [sort, setSort] = useState<string>("recent");
+  const [agentProfileId, setAgentProfileId] = useState<string | null>(null);
+  const [stageFilter, setStageFilter] = useState<string | null>(null);
 
   const boardProjectId = projectIds.length === 1 ? projectIds[0] : null;
   const boardQuery = useBoard(boardProjectId);
@@ -102,8 +124,21 @@ export function JournalView({
     actorKind,
     sources: sourceFilter ? [sourceFilter] : [],
     cliProvider,
+    agentProfileId,
+    stage: stageFilter,
+    window: "30d",
+    nowUnixMs: Date.now(),
     sort,
     limit: 500,
+  });
+  const profilesQuery = useListAgentProfiles();
+  const privacyQuery = useUsagePrivacySettings();
+  const updatePrivacy = useUpdateUsagePrivacySettings();
+  const telemetry = useJournalTelemetrySummary({
+    window: "30d",
+    projectId: boardProjectId,
+    agentProfileId,
+    stage: stageFilter,
   });
 
   const projectItems: OrchEntityPickerItem[] = useMemo(
@@ -151,6 +186,8 @@ export function JournalView({
     if (sourceFilter) count += 1;
     if (statusFilter) count += 1;
     if (sort !== "recent") count += 1;
+    if (agentProfileId) count += 1;
+    if (stageFilter) count += 1;
     return count;
   }, [
     actorKind,
@@ -161,6 +198,8 @@ export function JournalView({
     sort,
     sourceFilter,
     statusFilter,
+    agentProfileId,
+    stageFilter,
   ]);
 
   const clearFilters = () => {
@@ -172,7 +211,28 @@ export function JournalView({
     setSourceFilter(null);
     setStatusFilter(null);
     setSort("recent");
+    setAgentProfileId(null);
+    setStageFilter(null);
   };
+
+  const profileItems: OrchEntityPickerItem[] = useMemo(
+    () =>
+      (profilesQuery.data ?? []).map((profile) => ({
+        id: profile.id,
+        label: profile.name,
+        subtitle: profile.slug,
+      })),
+    [profilesQuery.data],
+  );
+
+  const stageItems: OrchEntityPickerItem[] = useMemo(
+    () =>
+      CARD_JOURNEY_STEP_ORDER.map((step) => ({
+        id: step,
+        label: t(`cardJourney.steps.${step}`),
+      })),
+    [t],
+  );
 
   const columns = useMemo(
     () =>
@@ -343,6 +403,55 @@ export function JournalView({
 
             <div className="space-y-1">
               <Label className="text-xs text-muted-foreground">
+                {t("journal.telemetry.filterAgentProfile")}
+              </Label>
+              <OrchEntityPicker
+                mode="single"
+                items={profileItems}
+                value={agentProfileId}
+                onValueChange={setAgentProfileId}
+                placeholder={t("terminal.journal.filterAny")}
+                searchPlaceholder={t("journal.telemetry.filterAgentProfileSearch")}
+                emptyLabel={t("journal.telemetry.filterAgentProfileEmpty")}
+                data-testid="journal-filter-agent-profile"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">
+                {t("journal.telemetry.filterStage")}
+              </Label>
+              <OrchEntityPicker
+                mode="single"
+                items={stageItems}
+                value={stageFilter}
+                onValueChange={setStageFilter}
+                placeholder={t("terminal.journal.filterAny")}
+                searchPlaceholder={t("journal.telemetry.filterStageSearch")}
+                emptyLabel={t("journal.telemetry.filterStageEmpty")}
+                data-testid="journal-filter-stage"
+              />
+            </div>
+
+            {privacyQuery.data ? (
+              <div className="flex items-center justify-between gap-2 rounded-md border border-border px-2 py-2">
+                <Label className="text-xs">{t("journal.telemetry.redactSecrets")}</Label>
+                <Switch
+                  data-testid="journal-redact-vault-secrets"
+                  checked={privacyQuery.data.redactVaultSecrets}
+                  disabled={updatePrivacy.isPending}
+                  onCheckedChange={(checked: boolean) =>
+                    updatePrivacy.mutate({
+                      ...privacyQuery.data,
+                      redactVaultSecrets: checked,
+                    })
+                  }
+                />
+              </div>
+            ) : null}
+
+            <div className="space-y-1">
+              <Label className="text-xs text-muted-foreground">
                 {t("terminal.journal.filterActorKind")}
               </Label>
               <Select
@@ -445,6 +554,24 @@ export function JournalView({
       </aside>
 
       <section className="flex min-h-0 min-w-0 flex-1 flex-col">
+        {telemetry.data && telemetry.data.byAgentProfile.length > 0 ? (
+          <div className="border-b border-border px-3 py-2" data-testid="journal-telemetry-summary">
+            <p className="mb-2 text-xs font-medium text-muted-foreground">
+              {t("journal.telemetry.byAgentRole")}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {telemetry.data.byAgentProfile.map((bucket) => (
+                <div
+                  key={bucket.key}
+                  className="min-w-[12rem] rounded-md border border-border/80 bg-muted/20 px-2 py-1.5 text-xs"
+                >
+                  <p className="font-medium">{bucket.key || t("journal.telemetry.unknownRole")}</p>
+                  <p className="text-muted-foreground">{formatTelemetryBucket(bucket, t)}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
         <div
           className={cn(
             "grid border-b border-border px-3 py-2 text-xs font-medium text-muted-foreground",
