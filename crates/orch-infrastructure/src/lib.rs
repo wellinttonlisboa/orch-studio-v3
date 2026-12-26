@@ -17,6 +17,7 @@ pub mod notifications;
 pub mod permissions;
 pub mod project;
 pub mod project_files;
+pub mod provider_usage;
 pub mod quality;
 pub mod rag;
 pub mod read_model;

@@ -118,7 +118,11 @@ async fn transition_card_journey(
         state.runtime.stage_hooks(),
         state.runtime.stage_hook_executions(),
         state.runtime.stage_hook_runner(),
-        state.runtime.journal_entries(),
+        orch_application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
+            state.runtime.journal_entries(),
+            state.runtime.usage_privacy_settings(),
+            state.runtime.vault_secret_redaction(),
+        ),
         state.runtime.projects(),
         state.runtime.worktrees(),
         state.runtime.clock(),

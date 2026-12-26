@@ -26,6 +26,8 @@ pub mod permissions;
 pub mod project;
 /// Project file browser DTOs.
 pub mod project_files;
+/// Provider spend and quota DTOs.
+pub mod provider_usage;
 /// Quality metrics DTOs.
 pub mod quality;
 /// RAG DTOs.

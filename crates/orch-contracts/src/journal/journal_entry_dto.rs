@@ -31,6 +31,10 @@ pub struct JournalEntryDto {
     pub card_id: Option<String>,
     /// Linked terminal session id.
     pub terminal_id: Option<String>,
+    /// Agent profile id when recorded.
+    pub agent_profile_id: Option<String>,
+    /// Journey stage token when recorded.
+    pub stage: Option<String>,
     /// Outcome status token.
     pub status: String,
     /// Process exit code when known.
@@ -39,6 +43,8 @@ pub struct JournalEntryDto {
     pub duration_ms: Option<i64>,
     /// Estimated cost in USD.
     pub cost_usd: Option<f64>,
+    /// Cost in USD micros.
+    pub cost_usd_micros: Option<u64>,
     /// Input token count.
     pub input_tokens: Option<i64>,
     /// Output token count.
@@ -66,10 +72,13 @@ impl From<JournalEntry> for JournalEntryDto {
             project_id: value.project_id().map(|id| id.as_str().to_owned()),
             card_id: value.card_id().map(|id| id.as_str().to_owned()),
             terminal_id: value.terminal_id().map(|id| id.as_str().to_owned()),
+            agent_profile_id: value.agent_profile_id().map(str::to_owned),
+            stage: value.stage().map(|step| step.as_str().to_owned()),
             status: value.status().as_str().to_owned(),
             exit_code: value.exit_code(),
             duration_ms: value.duration_ms(),
             cost_usd: value.cost_usd(),
+            cost_usd_micros: value.cost_usd_micros(),
             input_tokens: value.input_tokens(),
             output_tokens: value.output_tokens(),
             cache_read_tokens: value.cache_read_tokens(),

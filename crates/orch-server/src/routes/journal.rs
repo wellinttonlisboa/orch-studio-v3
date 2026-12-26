@@ -11,6 +11,7 @@ use orch_application::journal::use_cases::record_journal_entry::{
     RecordJournalEntryHandler, RecordJournalEntryQuery,
 };
 use orch_contracts::journal::JournalEntryDto;
+use orch_domain::CardJourneyStep;
 use orch_domain::{CardId, CliProviderId, ProjectId, TerminalScope, TerminalSessionId};
 use orch_domain::{
     JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
@@ -37,6 +38,10 @@ struct ListJournalQuery {
     #[serde(default)]
     sources: Vec<String>,
     cli_provider: Option<String>,
+    agent_profile_id: Option<String>,
+    stage: Option<String>,
+    window: Option<String>,
+    now_unix_ms: Option<i64>,
     sort: Option<String>,
     limit: Option<usize>,
     offset: Option<usize>,
@@ -46,6 +51,13 @@ async fn list_entries(
     State(state): State<AppState>,
     Query(query): Query<ListJournalQuery>,
 ) -> Result<Json<Vec<JournalEntryDto>>, ApiError> {
+    let now_unix_ms = if query.window.is_some() && query.now_unix_ms.is_none() {
+        Some(i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
+            ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))
+        })?)
+    } else {
+        query.now_unix_ms
+    };
     let handler = ListJournalEntriesHandler::new(state.runtime.journal_entries());
     let out = handler
         .handle(ListJournalEntriesQuery {
@@ -55,6 +67,10 @@ async fn list_entries(
             actor_kind: query.actor_kind,
             sources: query.sources,
             cli_provider: query.cli_provider,
+            agent_profile_id: query.agent_profile_id,
+            stage: query.stage,
+            window: query.window,
+            now_unix_ms,
             sort: query.sort,
             limit: query.limit,
             offset: query.offset,
@@ -86,10 +102,13 @@ struct RecordJournalBody {
     project_id: Option<String>,
     card_id: Option<String>,
     terminal_id: Option<String>,
+    agent_profile_id: Option<String>,
+    stage: Option<String>,
     status: String,
     exit_code: Option<i32>,
     duration_ms: Option<i64>,
     cost_usd: Option<f64>,
+    cost_usd_micros: Option<u64>,
     input_tokens: Option<i64>,
     output_tokens: Option<i64>,
     cache_read_tokens: Option<i64>,
@@ -102,7 +121,11 @@ async fn record_entry(
     Json(body): Json<RecordJournalBody>,
 ) -> Result<Json<JournalEntryDto>, ApiError> {
     let record = map_record(body).map_err(ApiError::from)?;
-    let handler = RecordJournalEntryHandler::new(state.runtime.journal_entries());
+    let handler = RecordJournalEntryHandler::new(
+        state.runtime.journal_entries(),
+        state.runtime.usage_privacy_settings(),
+        state.runtime.vault_secret_redaction(),
+    );
     let out = handler.handle(RecordJournalEntryQuery { record }).await?;
     Ok(Json(JournalEntryDto::from(out.entry)))
 }
@@ -150,10 +173,19 @@ fn map_record(
                 TerminalSessionId::new(raw).map_err(|e| PortError::Validation(e.to_string()))
             })
             .transpose()?,
+        agent_profile_id: body.agent_profile_id,
+        stage: body
+            .stage
+            .map(|raw| {
+                CardJourneyStep::from_str_token(&raw)
+                    .ok_or_else(|| PortError::Validation("invalid stage".into()))
+            })
+            .transpose()?,
         status,
         exit_code: body.exit_code,
         duration_ms: body.duration_ms,
         cost_usd: body.cost_usd,
+        cost_usd_micros: body.cost_usd_micros,
         input_tokens: body.input_tokens,
         output_tokens: body.output_tokens,
         cache_read_tokens: body.cache_read_tokens,

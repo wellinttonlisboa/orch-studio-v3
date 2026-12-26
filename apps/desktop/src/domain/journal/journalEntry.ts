@@ -12,10 +12,13 @@ export interface JournalEntry {
   projectId: string | null;
   cardId: string | null;
   terminalId: string | null;
+  agentProfileId: string | null;
+  stage: string | null;
   status: string;
   exitCode: number | null;
   durationMs: number | null;
   costUsd: number | null;
+  costUsdMicros: number | null;
   inputTokens: number | null;
   outputTokens: number | null;
   cacheReadTokens: number | null;

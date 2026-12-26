@@ -1,6 +1,6 @@
 //! [`JournalEntryRecord`] construction input.
 
-use crate::board::CardId;
+use crate::board::{CardId, CardJourneyStep};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
@@ -36,14 +36,20 @@ pub struct JournalEntryRecord {
     pub card_id: Option<CardId>,
     /// Linked terminal session.
     pub terminal_id: Option<TerminalSessionId>,
+    /// Agent profile id when the run used a profile.
+    pub agent_profile_id: Option<String>,
+    /// Journey stage when tied to card flow.
+    pub stage: Option<CardJourneyStep>,
     /// Outcome.
     pub status: JournalEntryStatus,
     /// Exit code when known.
     pub exit_code: Option<i32>,
     /// Duration millis.
     pub duration_ms: Option<i64>,
-    /// Cost in USD.
+    /// Cost in USD (legacy float; prefer `cost_usd_micros`).
     pub cost_usd: Option<f64>,
+    /// Cost in USD micros for exact aggregation.
+    pub cost_usd_micros: Option<u64>,
     /// Input token count.
     pub input_tokens: Option<i64>,
     /// Output token count.

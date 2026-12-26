@@ -9,7 +9,7 @@ use orch_domain::{
 use super::journal_activity_write::JournalActivityWrite;
 use super::output::RunVerificationGateOutput;
 use super::query::RunVerificationGateQuery;
-use crate::journal::ports::JournalEntryRepository;
+use crate::journal::use_cases::record_journal_entry::{JournalWriteDeps, record_with_redaction};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::verification::ports::{
@@ -23,7 +23,7 @@ pub struct RunVerificationGateHandler<'a> {
     gates: &'a dyn VerificationGateRepository,
     runs: &'a dyn VerificationRunRepository,
     runner: &'a dyn VerificationRunnerPort,
-    journal: &'a dyn JournalEntryRepository,
+    journal_write: JournalWriteDeps<'a>,
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,
     clock: &'a dyn Clock,
@@ -36,12 +36,12 @@ impl<'a> RunVerificationGateHandler<'a> {
         gates: &'a dyn VerificationGateRepository,
         runs: &'a dyn VerificationRunRepository,
         runner: &'a dyn VerificationRunnerPort,
-        journal: &'a dyn JournalEntryRepository,
+        journal_write: JournalWriteDeps<'a>,
         projects: &'a dyn ProjectRepository,
         worktrees: &'a dyn WorktreeMetadataRepository,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { gates, runs, runner, journal, projects, worktrees, clock }
+        Self { gates, runs, runner, journal_write, projects, worktrees, clock }
     }
 
     /// Executes the gate loop and returns the persisted run.
@@ -131,7 +131,7 @@ impl<'a> RunVerificationGateHandler<'a> {
         .map_err(|e| PortError::Validation(e.to_string()))?;
         self.runs.save(&project_id, &run).await?;
         record_journal(
-            self.journal,
+            &self.journal_write,
             JournalActivityWrite {
                 project_id,
                 card_id,
@@ -160,7 +160,7 @@ fn truncate_summary(text: &str) -> String {
 }
 
 async fn record_journal(
-    journal: &dyn JournalEntryRepository,
+    journal_write: &JournalWriteDeps<'_>,
     write: JournalActivityWrite,
 ) -> Result<(), PortError> {
     let id = JournalEntryId::new(format!("journal-verify-{}", write.run_id))
@@ -187,16 +187,19 @@ async fn record_journal(
         project_id: Some(write.project_id),
         card_id: Some(write.card_id),
         terminal_id: None,
+        agent_profile_id: None,
+        stage: None,
         status,
         exit_code: None,
         duration_ms: Some(write.duration_ms),
         cost_usd: None,
+        cost_usd_micros: None,
         input_tokens: None,
         output_tokens: None,
         cache_read_tokens: None,
         output_summary: Some(format!("outcome={}", write.outcome.as_str())),
         created_at_unix_ms: write.created_at_unix_ms,
     };
-    journal.record(record).await?;
+    record_with_redaction(journal_write, record).await?;
     Ok(())
 }

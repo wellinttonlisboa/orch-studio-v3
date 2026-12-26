@@ -30,6 +30,7 @@ impl<'a> ListJournalEntriesHandler<'a> {
         let limit = query.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
         let offset = query.offset.unwrap_or(0);
         let sort = query.parse_sort();
+        let created_after_unix_ms = query.created_after_unix_ms();
         let criteria = JournalListCriteria {
             search: query.search,
             project_ids: query.project_ids,
@@ -37,6 +38,9 @@ impl<'a> ListJournalEntriesHandler<'a> {
             actor_kind,
             sources,
             cli_provider: query.cli_provider,
+            agent_profile_id: query.agent_profile_id,
+            stage: query.stage,
+            created_after_unix_ms,
             sort,
             limit,
             offset,

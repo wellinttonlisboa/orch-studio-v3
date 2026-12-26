@@ -96,7 +96,11 @@ async fn run_gate(
         state.runtime.verification_gates(),
         state.runtime.verification_runs(),
         state.runtime.verification_runner(),
-        state.runtime.journal_entries(),
+        orch_application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
+            state.runtime.journal_entries(),
+            state.runtime.usage_privacy_settings(),
+            state.runtime.vault_secret_redaction(),
+        ),
         state.runtime.projects(),
         state.runtime.worktrees(),
         state.runtime.clock(),

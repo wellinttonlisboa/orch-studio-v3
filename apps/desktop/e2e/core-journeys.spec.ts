@@ -51,7 +51,8 @@ test.describe("Orch Studio core journeys", () => {
 
   test("loads workspace overview over HTTP transport", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("main").getByText("Overview")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("home-overview")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole("main").getByText("Spend & Usage")).toBeVisible();
     await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
   });
@@ -216,7 +217,8 @@ test.describe("Orch Studio core journeys", () => {
         timeout: 15_000,
       });
       await page.goto("/");
-      await expect(page.getByRole("main").getByText("Visão geral")).toBeVisible();
+      await expect(page.getByTestId("home-overview")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Gastos e uso")).toBeVisible();
       const bodyText = await page.locator("body").innerText();
       expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
       expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);

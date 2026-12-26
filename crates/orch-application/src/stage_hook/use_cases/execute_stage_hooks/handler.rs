@@ -9,7 +9,7 @@ use orch_domain::{
 use super::hook_journal_write::HookJournalWrite;
 use super::output::ExecuteStageHooksOutput;
 use super::query::ExecuteStageHooksQuery;
-use crate::journal::ports::JournalEntryRepository;
+use crate::journal::use_cases::record_journal_entry::{JournalWriteDeps, record_with_redaction};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::stage_hook::ports::{
@@ -24,7 +24,7 @@ pub struct ExecuteStageHooksHandler<'a> {
     hooks: &'a dyn StageHookRepository,
     executions: &'a dyn StageHookExecutionRepository,
     runner: &'a dyn StageHookRunnerPort,
-    journal: &'a dyn JournalEntryRepository,
+    journal_write: JournalWriteDeps<'a>,
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,
     clock: &'a dyn Clock,
@@ -37,12 +37,12 @@ impl<'a> ExecuteStageHooksHandler<'a> {
         hooks: &'a dyn StageHookRepository,
         executions: &'a dyn StageHookExecutionRepository,
         runner: &'a dyn StageHookRunnerPort,
-        journal: &'a dyn JournalEntryRepository,
+        journal_write: JournalWriteDeps<'a>,
         projects: &'a dyn ProjectRepository,
         worktrees: &'a dyn WorktreeMetadataRepository,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { hooks, executions, runner, journal, projects, worktrees, clock }
+        Self { hooks, executions, runner, journal_write, projects, worktrees, clock }
     }
 
     /// Executes matching hooks and returns persisted executions.
@@ -100,10 +100,11 @@ impl<'a> ExecuteStageHooksHandler<'a> {
             .map_err(|e| PortError::Validation(e.to_string()))?;
             self.executions.record(&project_id, &execution).await?;
             record_hook_journal(
-                self.journal,
+                &self.journal_write,
                 HookJournalWrite {
                     project_id: project_id.clone(),
                     card_id: card_id.clone(),
+                    stage,
                     hook_name: hook.name().to_owned(),
                     timing: query.timing,
                     succeeded,
@@ -138,7 +139,7 @@ fn truncate(text: &str) -> String {
 }
 
 async fn record_hook_journal(
-    journal: &dyn JournalEntryRepository,
+    journal_write: &JournalWriteDeps<'_>,
     write: HookJournalWrite,
 ) -> Result<(), PortError> {
     let id =
@@ -164,16 +165,19 @@ async fn record_hook_journal(
         project_id: Some(write.project_id),
         card_id: Some(write.card_id),
         terminal_id: None,
+        agent_profile_id: None,
+        stage: Some(write.stage),
         status,
         exit_code: None,
         duration_ms: Some(write.duration_ms),
         cost_usd: None,
+        cost_usd_micros: None,
         input_tokens: None,
         output_tokens: None,
         cache_read_tokens: None,
         output_summary: None,
         created_at_unix_ms: write.created_at_unix_ms,
     };
-    journal.record(record).await?;
+    record_with_redaction(journal_write, record).await?;
     Ok(())
 }

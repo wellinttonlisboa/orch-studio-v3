@@ -17,6 +17,7 @@ import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
+import type { ProviderUsageGateway } from "@/application/ports/providerUsageGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
 import type { RagGateway } from "@/application/ports/ragGateway";
 import type { ReadModelGateway } from "@/application/ports/readModelGateway";
@@ -51,6 +52,7 @@ import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
+import { createHttpProviderUsageGateway } from "@/infrastructure/transport/http/providerUsageGateway";
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpRagGateway } from "@/infrastructure/transport/http/ragGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
@@ -74,6 +76,7 @@ export type Gateways = {
   agentProfile: AgentProfileGateway;
   agentSession: AgentSessionGateway;
   project: ProjectGateway;
+  providerUsage: ProviderUsageGateway;
   projectFiles: ProjectFilesGateway;
   board: BoardGateway;
   labelGroups: LabelGroupsGateway;
@@ -130,6 +133,7 @@ export function createGateways(
     agentProfile: createHttpAgentProfileGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
+    providerUsage: createHttpProviderUsageGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
     board: createHttpBoardGateway(kind, baseUrl),
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
