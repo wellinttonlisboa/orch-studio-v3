@@ -23,6 +23,7 @@ import { SideNavActiveProjectChip } from "@/presentation/components/SideNavActiv
 import { SideNavIcon } from "@/presentation/components/SideNavIcon";
 import { SideNavMoreMenu } from "@/presentation/components/SideNavMoreMenu";
 import { Button } from "@/presentation/components/ui/button";
+import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
@@ -43,7 +44,7 @@ function SideNavLink({
     <Link
       to={item.to}
       className={cn(
-        "group relative flex min-h-8 items-center gap-2 rounded-md px-3 py-1.5 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
+        "group relative flex min-h-7 items-center gap-2 rounded-md px-2.5 py-1 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
         active && "text-text-primary",
         collapsed && "justify-center px-2",
       )}
@@ -103,13 +104,13 @@ function SideNavGroup({
   const showItems = collapsed || !groupCollapsed;
 
   return (
-    <div className="space-y-1" data-testid={`sidebar-group-${group}`}>
+    <div className="space-y-0.5" data-testid={`sidebar-group-${group}`}>
       {collapsed ? (
         <span className="sr-only">{title}</span>
       ) : (
         <button
           type="button"
-          className="flex w-full items-center gap-1 px-3 pb-1 pt-2 text-left text-[10px] font-semibold uppercase tracking-wider text-text-muted"
+          className="flex w-full items-center gap-1 px-2.5 pb-0.5 pt-1 text-left text-[10px] font-semibold uppercase tracking-wider text-text-muted"
           aria-expanded={!groupCollapsed}
           data-testid={`sidebar-group-toggle-${group}`}
           onClick={onToggleGroup}
@@ -177,17 +178,25 @@ export function SideNav() {
           <AttentionPopover projectId={activeProjectId} collapsed={collapsed} />
         </div>
       ) : null}
-      <div className="flex flex-1 flex-col gap-1 overflow-y-auto p-2">
-        {SIDEBAR_NAV_GROUPS.map((group) => (
-          <SideNavGroup
-            key={group}
-            group={group}
-            items={visibleByGroup[group]}
-            collapsed={collapsed}
-            groupCollapsed={sidebarGroupsCollapsed[group]}
-            onToggleGroup={() => toggleSidebarGroup(group)}
-          />
-        ))}
+      <div className="relative min-h-0 flex-1 p-2 pb-3">
+        <ScrollArea className="h-full min-h-0" data-testid="sidebar-nav-scroll">
+          <div className="flex flex-col gap-0.5 pr-1">
+            {SIDEBAR_NAV_GROUPS.map((group) => (
+              <SideNavGroup
+                key={group}
+                group={group}
+                items={visibleByGroup[group]}
+                collapsed={collapsed}
+                groupCollapsed={sidebarGroupsCollapsed[group]}
+                onToggleGroup={() => toggleSidebarGroup(group)}
+              />
+            ))}
+          </div>
+        </ScrollArea>
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-surface-docked to-transparent"
+        />
       </div>
       <div className="space-y-1 border-t border-border-hairline p-2">
         <SideNavMoreMenu items={hiddenItems} collapsed={collapsed} />

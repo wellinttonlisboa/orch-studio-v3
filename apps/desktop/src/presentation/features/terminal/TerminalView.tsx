@@ -85,7 +85,7 @@ export function TerminalView() {
     setOpenTabIds((prev) => (prev.includes(sessionId) ? prev : [...prev, sessionId]));
   }, []);
 
-  const launchFromPalette = useCallback(
+  const spawnTerminalSession = useCallback(
     async (action: NewTerminalPaletteAction) => {
       if (action.type === "journal") {
         setActiveTab(JOURNAL_TAB);
@@ -123,6 +123,21 @@ export function TerminalView() {
       toolbarCliKind,
     ],
   );
+
+  const launchFromPalette = useCallback(
+    async (action: NewTerminalPaletteAction) => {
+      try {
+        await spawnTerminalSession(action);
+      } catch {
+        // PTY failures surface via React Query mutation state in future toolbar affordances.
+      }
+    },
+    [spawnTerminalSession],
+  );
+
+  const onNewTerminalClick = useCallback(() => {
+    void spawnTerminalSession({ type: "shell", scope: "global" });
+  }, [spawnTerminalSession]);
 
   const onCloseTab = async (sessionId: string) => {
     setOpenTabIds((prev) => prev.filter((id) => id !== sessionId));
@@ -226,7 +241,7 @@ export function TerminalView() {
                   animatedIcon="terminal"
                   data-testid="terminal-new"
                   aria-label={t("terminal.workspace.newTooltip")}
-                  onClick={() => setPaletteOpen(true)}
+                  onClick={onNewTerminalClick}
                 >
                   <PlusIcon className="size-4" />
                 </Button>
@@ -317,21 +332,28 @@ export function TerminalView() {
           <TabsContent
             key={sessionId}
             value={sessionId}
-            className="mt-0 min-h-0 flex-1 overflow-hidden p-0"
+            className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden p-0"
           >
-            {splitEnabled && splitSecondary && splitSecondary !== sessionId ? (
-              <Group orientation="horizontal" className="h-full min-h-0">
-                <Panel id="terminal-primary" defaultSize="50%" minSize="25%" className="min-h-0">
-                  <TerminalXtermPane sessionId={sessionId} />
-                </Panel>
-                <Separator className="w-1 bg-border/80 hover:bg-accent-brand/40" />
-                <Panel id="terminal-secondary" defaultSize="50%" minSize="25%" className="min-h-0">
-                  <TerminalXtermPane sessionId={splitSecondary} />
-                </Panel>
-              </Group>
-            ) : (
-              <TerminalXtermPane sessionId={sessionId} />
-            )}
+            <div className="flex min-h-0 flex-1 flex-col">
+              {splitEnabled && splitSecondary && splitSecondary !== sessionId ? (
+                <Group orientation="horizontal" className="h-full min-h-0 flex-1">
+                  <Panel id="terminal-primary" defaultSize="50%" minSize="25%" className="min-h-0">
+                    <TerminalXtermPane sessionId={sessionId} />
+                  </Panel>
+                  <Separator className="w-1 bg-border/80 hover:bg-accent-brand/40" />
+                  <Panel
+                    id="terminal-secondary"
+                    defaultSize="50%"
+                    minSize="25%"
+                    className="min-h-0"
+                  >
+                    <TerminalXtermPane sessionId={splitSecondary} />
+                  </Panel>
+                </Group>
+              ) : (
+                <TerminalXtermPane sessionId={sessionId} />
+              )}
+            </div>
           </TabsContent>
         ))}
 

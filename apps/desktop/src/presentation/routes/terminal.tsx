@@ -6,5 +6,12 @@ export const Route = createFileRoute("/terminal")({
 });
 
 function TerminalPage() {
-  return <TerminalView />;
+  return (
+    <div
+      className="-mx-4 -mb-4 flex min-h-[calc(100dvh-7.5rem)] min-w-0 flex-1 flex-col md:-mx-6 md:-mb-6"
+      data-testid="terminal-page-shell"
+    >
+      <TerminalView />
+    </div>
+  );
 }
