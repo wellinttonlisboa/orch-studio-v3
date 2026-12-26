@@ -3,10 +3,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use orch_application::journal::ports::JournalTelemetryFilter;
-use orch_application::shared::ports::PortError;
 use chrono::TimeZone;
 use chrono::Utc;
+use orch_application::journal::ports::JournalTelemetryFilter;
+use orch_application::shared::ports::PortError;
 use orch_domain::{
     DailyUsagePoint, JournalTelemetryBucket, JournalTelemetrySummary, ProviderUsageSlice,
     UsageWindow,
@@ -120,10 +120,9 @@ fn fill_missing_days(
 
 fn unix_ms_to_day(ms: i64) -> String {
     let secs = ms / 1000;
-    Utc.timestamp_opt(secs, 0).single().map_or_else(
-        || "1970-01-01".to_owned(),
-        |dt| dt.format("%Y-%m-%d").to_string(),
-    )
+    Utc.timestamp_opt(secs, 0)
+        .single()
+        .map_or_else(|| "1970-01-01".to_owned(), |dt| dt.format("%Y-%m-%d").to_string())
 }
 
 fn aggregate_dimension(
