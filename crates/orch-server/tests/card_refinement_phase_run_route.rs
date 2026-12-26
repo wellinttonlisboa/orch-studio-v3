@@ -277,6 +277,64 @@ async fn refinement_spec_shim_writes_artifact_and_moves_to_waiting() {
 }
 
 #[tokio::test]
+async fn missing_shim_binary_does_not_leave_card_with_agent() {
+    let dir = TempDir::new().expect("tempdir");
+    let config = dir.path().join("cfg");
+    let workspace = dir.path().join("ws");
+    std::fs::create_dir_all(&workspace).expect("workspace");
+    let missing_shim = dir.path().join("orch-shim-missing");
+
+    let runtime = Arc::new(
+        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+            config,
+            missing_shim.to_string_lossy().into_owned(),
+        )
+        .await
+        .expect("bootstrap"),
+    );
+    seed_project(runtime.as_ref(), "demo", &workspace).await;
+    let app = router(AppState::new(runtime, false));
+    let card_id = create_card(&app, "Spawn fail").await;
+
+    let start = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("POST")
+                .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                .header("content-type", "application/json")
+                .body(Body::from(json!({ "provider_slug": "mock" }).to_string()))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_ne!(start.status(), StatusCode::OK);
+
+    let board = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/projects/demo/board")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let board_json: Value =
+        serde_json::from_slice(&board.into_body().collect().await.expect("collect").to_bytes())
+            .expect("json");
+    let card = board_json
+        .get("cards")
+        .and_then(|v| v.as_array())
+        .and_then(|cards| {
+            cards.iter().find(|c| c.get("id").and_then(|v| v.as_str()) == Some(card_id.as_str()))
+        })
+        .expect("card");
+    assert_ne!(card.get("status").and_then(|v| v.as_str()), Some("with_agent"));
+}
+
+#[tokio::test]
 async fn failing_shim_moves_card_out_of_with_agent() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");

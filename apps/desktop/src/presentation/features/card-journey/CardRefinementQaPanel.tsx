@@ -1,10 +1,13 @@
-import { useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useGateways } from "@/app/composition";
 import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCardLiveRun";
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useUnstickCardRun } from "@/application/useCases/cardOrchestration/useUnstickCardRun";
 import { useAnswerCardAgentQuestion } from "@/application/useCases/flow/useAnswerCardAgentQuestion";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
+import { specKitQueryKeys } from "@/application/useCases/specKit/specKitQueryKeys";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { CardStatus } from "@/domain/board/cardStatus";
 import { Badge } from "@/presentation/components/ui/badge";
@@ -31,6 +34,8 @@ export function CardRefinementQaPanel({
   cardStatus,
 }: CardRefinementQaPanelProps) {
   const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const { flow, board, specKit } = useGateways();
   const questionsQuery = useCardAgentQuestions(projectId, cardId);
   const answerQuestion = useAnswerCardAgentQuestion(projectId, cardId);
   const startRun = useStartCardRun(projectId, cardId);
@@ -39,6 +44,7 @@ export function CardRefinementQaPanel({
   const agentsQuery = useDetectedAgents();
   const [providerSlug, setProviderSlug] = useState("");
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
+  const wasRunningRef = useRef(false);
 
   const installedAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.installed);
   const selectedProvider = providerSlug || installedAgents[0]?.kind || "";
@@ -49,7 +55,22 @@ export function CardRefinementQaPanel({
 
   const allAnswered = openQuestions.length === 0 && answeredQuestions.length > 0;
 
-  const runPhase = useMemo(() => (allAnswered ? "specify" : "specify"), [allAnswered]);
+  useEffect(() => {
+    const isRunning = liveRun.data?.status === "running";
+    if (wasRunningRef.current && !isRunning) {
+      void queryClient.invalidateQueries({
+        queryKey: ["flow", "questions", projectId, cardId, flow.kind],
+      });
+      void queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] });
+      void queryClient.invalidateQueries({
+        queryKey: ["cardJourney", projectId, cardId],
+      });
+      void queryClient.invalidateQueries({
+        queryKey: specKitQueryKeys.artifact(projectId, cardId, "spec.md", specKit.kind),
+      });
+    }
+    wasRunningRef.current = Boolean(isRunning);
+  }, [liveRun.data?.status, projectId, cardId, queryClient, flow.kind, board.kind, specKit.kind]);
 
   return (
     <section className="space-y-4" data-testid="card-refinement-qa">
@@ -79,11 +100,11 @@ export function CardRefinementQaPanel({
           onClick={() =>
             void startRun.mutateAsync({
               providerSlug: selectedProvider,
-              phase: runPhase,
+              phase: "specify",
             })
           }
         >
-          {openQuestions.length > 0 || answeredQuestions.length > 0
+          {allAnswered && answeredQuestions.length > 0
             ? t("cardJourney.refinement.synthesizeSpec")
             : t("cardJourney.refinement.generateQuestions")}
         </Button>

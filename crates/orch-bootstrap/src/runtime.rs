@@ -514,6 +514,8 @@ impl OrchRuntime {
                     Arc::clone(&clock),
                     Arc::clone(&agent_run_registry),
                     Arc::clone(&agent_run_outcome_applier),
+                    Arc::clone(&usage_privacy_settings),
+                    Arc::clone(&vault_secret_redaction),
                     shim_program,
                 )),
                 (None, None) => Arc::new(CliAgentRunExecutor::new(
@@ -521,6 +523,8 @@ impl OrchRuntime {
                     Arc::clone(&agents),
                     Arc::clone(&agent_run_registry),
                     Arc::clone(&agent_run_outcome_applier),
+                    Arc::clone(&usage_privacy_settings),
+                    Arc::clone(&vault_secret_redaction),
                 )),
             };
         let automations_db = config_dir.join("automations.db");

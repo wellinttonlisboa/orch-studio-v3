@@ -61,6 +61,7 @@ impl<'a> StartCardPhaseRunHandler<'a> {
             None => card.phase(),
         };
         card.set_phase(phase).map_err(|e| PortError::Validation(e.to_string()))?;
+        let prior_status = card.status();
         card.transition_to(CardStatus::WithAgent)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let prompt = if let Some(prompt) = query.prompt {
@@ -79,7 +80,7 @@ impl<'a> StartCardPhaseRunHandler<'a> {
         };
         let card_snapshot = card.clone();
         self.boards.save(&board).await?;
-        let snapshot = self
+        let snapshot = match self
             .executor
             .start(
                 &project_id,
@@ -89,7 +90,20 @@ impl<'a> StartCardPhaseRunHandler<'a> {
                 project.path().as_str(),
                 &prompt,
             )
-            .await?;
+            .await
+        {
+            Ok(snapshot) => snapshot,
+            Err(err) => {
+                let mut board = self.boards.load(&project_id).await?;
+                if let Some(card) = board.card_mut(&card_id)
+                    && card.status() == CardStatus::WithAgent
+                {
+                    let _ = card.transition_to(prior_status);
+                }
+                self.boards.save(&board).await?;
+                return Err(err);
+            }
+        };
         self.runs.upsert(&project_id, snapshot.clone()).await?;
         Ok(StartCardPhaseRunOutput { snapshot })
     }

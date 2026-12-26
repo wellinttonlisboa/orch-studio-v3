@@ -67,6 +67,15 @@ impl DefaultAgentRunOutcomeApplier {
     }
 }
 
+fn truncate_summary_chars(text: &str, max_chars: usize) -> String {
+    let char_count = text.chars().count();
+    if char_count <= max_chars {
+        return text.to_owned();
+    }
+    let prefix: String = text.chars().take(max_chars).collect();
+    format!("{prefix}…")
+}
+
 #[async_trait]
 impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
     async fn apply(&self, outcome: AgentRunOutcome) -> Result<(), PortError> {
@@ -127,12 +136,10 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
         let journal_status =
             if failed { JournalEntryStatus::Error } else { JournalEntryStatus::Success };
         let summary = outcome.failure_message.clone().or_else(|| {
-            if agent_text.len() > 280 {
-                Some(format!("{}…", &agent_text[..280]))
-            } else if agent_text.is_empty() {
+            if agent_text.is_empty() {
                 None
             } else {
-                Some(agent_text.clone())
+                Some(truncate_summary_chars(&agent_text, 280))
             }
         });
         let record = JournalEntryRecord {
@@ -169,5 +176,22 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
         );
         let _ = record_with_redaction(&deps, record).await?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::truncate_summary_chars;
+
+    #[test]
+    fn truncate_summary_respects_utf8_char_boundaries() {
+        let pt = "ção ".repeat(71);
+        assert!(pt.chars().count() > 280);
+        assert!(pt.len() > 280);
+        let summary = truncate_summary_chars(&pt, 280);
+        assert!(summary.ends_with('…'));
+        let body = summary.trim_end_matches('…');
+        assert_eq!(body.chars().count(), 280);
+        assert!(std::str::from_utf8(body.as_bytes()).is_ok());
     }
 }

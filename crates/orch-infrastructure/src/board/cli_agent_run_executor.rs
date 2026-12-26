@@ -3,24 +3,30 @@
 use std::collections::HashMap;
 use std::process::Stdio;
 use std::sync::Arc;
+use std::time::Duration;
 
 use orch_application::agent::ports::AgentRegistry;
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunOutcome, AgentRunOutcomeApplier, AgentRunRegistry,
 };
+use orch_application::settings::ports::UsagePrivacySettingsRepository;
 use orch_application::shared::ports::PortError;
+use orch_application::vault::ports::VaultSecretRedactionSourcePort;
 use orch_domain::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, Card,
-    CardId, CardPhase, ProjectId,
+    CardId, CardPhase, ProjectId, SecretRedactor,
 };
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, broadcast, oneshot};
+use tokio::task::JoinHandle;
 
 use super::agent_run_response::parse_claude_json_response;
 use super::cli_provider_argv::build_cli_provider_argv;
 
 const MAX_CAPTURE_BYTES: usize = 2 * 1024 * 1024;
+const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_secs(600);
+const STREAM_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 
 enum TestRunKind {
     Echo,
@@ -46,6 +52,9 @@ pub struct CliAgentRunExecutor {
     registry: Arc<dyn AgentRunRegistry>,
     outcome_applier: Option<Arc<dyn AgentRunOutcomeApplier>>,
     test_run: Option<(String, TestRunKind)>,
+    execution_timeout: Duration,
+    usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+    vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
 }
 
 impl CliAgentRunExecutor {
@@ -56,6 +65,8 @@ impl CliAgentRunExecutor {
         agents: Arc<dyn AgentRegistry>,
         registry: Arc<dyn AgentRunRegistry>,
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
@@ -64,6 +75,9 @@ impl CliAgentRunExecutor {
             registry,
             outcome_applier: Some(outcome_applier),
             test_run: None,
+            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
+            usage_privacy,
+            vault_redaction,
         }
     }
 
@@ -73,6 +87,8 @@ impl CliAgentRunExecutor {
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         registry: Arc<dyn AgentRunRegistry + 'static>,
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
@@ -81,6 +97,9 @@ impl CliAgentRunExecutor {
             registry,
             outcome_applier: Some(outcome_applier),
             test_run: Some(("echo".to_owned(), TestRunKind::Echo)),
+            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
+            usage_privacy,
+            vault_redaction,
         }
     }
 
@@ -90,6 +109,8 @@ impl CliAgentRunExecutor {
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         registry: Arc<dyn AgentRunRegistry + 'static>,
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
         seconds: u32,
     ) -> Self {
         Self {
@@ -99,6 +120,9 @@ impl CliAgentRunExecutor {
             registry,
             outcome_applier: Some(outcome_applier),
             test_run: Some(("sleep".to_owned(), TestRunKind::Sleep { seconds })),
+            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
+            usage_privacy,
+            vault_redaction,
         }
     }
 
@@ -108,6 +132,8 @@ impl CliAgentRunExecutor {
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         registry: Arc<dyn AgentRunRegistry + 'static>,
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
         program: impl Into<String>,
     ) -> Self {
         Self {
@@ -117,7 +143,17 @@ impl CliAgentRunExecutor {
             registry,
             outcome_applier: Some(outcome_applier),
             test_run: Some((program.into(), TestRunKind::Shim)),
+            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
+            usage_privacy,
+            vault_redaction,
         }
+    }
+
+    /// Overrides the execution timeout (integration / unit tests).
+    #[must_use]
+    pub fn with_execution_timeout(mut self, timeout: Duration) -> Self {
+        self.execution_timeout = timeout;
+        self
     }
 }
 
@@ -161,18 +197,38 @@ fn transition_from_running(handle: &mut RunHandle, status: AgentRunStatus) -> bo
     true
 }
 
+async fn load_stream_redactor(
+    usage_privacy: &dyn UsagePrivacySettingsRepository,
+    vault_redaction: &dyn VaultSecretRedactionSourcePort,
+) -> SecretRedactor {
+    let Ok(privacy) = usage_privacy.load().await else {
+        return SecretRedactor::default();
+    };
+    if !privacy.redact_vault_secrets() {
+        return SecretRedactor::default();
+    }
+    let Ok(literals) = vault_redaction.load_redaction_literals().await else {
+        return SecretRedactor::default();
+    };
+    let pairs =
+        literals.into_iter().map(|row| (row.reference_label, row.plaintext)).collect::<Vec<_>>();
+    SecretRedactor::from_pairs(pairs)
+}
+
 async fn pump_stream(
     mut reader: impl tokio::io::AsyncRead + Unpin,
     stream_label: &'static str,
     tx: broadcast::Sender<AgentRunEvent>,
     capture: Arc<Mutex<Vec<u8>>>,
+    redactor: Arc<SecretRedactor>,
 ) {
     let mut lines = BufReader::new(&mut reader).lines();
     while let Ok(Some(line)) = lines.next_line().await {
         if line.is_empty() {
             continue;
         }
-        let chunk = format!("{line}\n");
+        let safe_line = redactor.redact(&line);
+        let chunk = format!("{safe_line}\n");
         let _ = tx.send(AgentRunEvent::OutputChunk {
             stream: stream_label.to_owned(),
             text: chunk.clone(),
@@ -185,18 +241,34 @@ async fn pump_stream(
     }
 }
 
+enum ChildWaitResult {
+    Exited(std::io::Result<std::process::ExitStatus>),
+    Stopped(std::io::Result<std::process::ExitStatus>),
+    TimedOut,
+}
+
 async fn wait_for_child(
     mut child: Child,
     mut stop_rx: oneshot::Receiver<()>,
-) -> std::io::Result<std::process::ExitStatus> {
+    execution_timeout: Duration,
+) -> ChildWaitResult {
     tokio::select! {
         biased;
         _ = &mut stop_rx => {
             let _ = child.start_kill();
-            child.wait().await
+            ChildWaitResult::Stopped(child.wait().await)
         }
-        status = child.wait() => status,
+        status = child.wait() => ChildWaitResult::Exited(status),
+        () = tokio::time::sleep(execution_timeout) => {
+            let _ = child.start_kill();
+            let _ = child.wait().await;
+            ChildWaitResult::TimedOut
+        }
     }
+}
+
+async fn drain_stream_task(task: JoinHandle<()>) {
+    let _ = tokio::time::timeout(STREAM_DRAIN_TIMEOUT, task).await;
 }
 
 fn apply_stdout_metrics(provider_slug: &str, stdout: &str, snapshot: &mut AgentRunSnapshot) {
@@ -235,38 +307,6 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 
         let run_id = make_run_id(card.id(), self.clock.as_ref())?;
         let (tx, _rx) = broadcast::channel(256);
-        let started = self.clock.unix_millis();
-        let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
-            id: run_id.clone(),
-            card_id: card.id().clone(),
-            phase,
-            provider_slug: provider_slug.to_owned(),
-            status: AgentRunStatus::Running,
-            input_tokens: 0,
-            output_tokens: 0,
-            estimated_cost_usd: 0.0,
-            current_task: phase.as_str().to_owned(),
-            started_at_unix_ms: started,
-        });
-        let (stop_tx, stop_rx) = oneshot::channel();
-        let stop_signal = Arc::new(Mutex::new(Some(stop_tx)));
-        {
-            let mut runs = self.runs.lock().await;
-            runs.insert(
-                run_id.as_str().to_owned(),
-                RunHandle {
-                    snapshot: snapshot.clone(),
-                    events: tx.clone(),
-                    stop_signal: Arc::clone(&stop_signal),
-                    project_id: project_id.clone(),
-                    card: card.clone(),
-                    phase,
-                    working_directory: working_directory.to_owned(),
-                },
-            );
-        }
-        let _ = tx.send(AgentRunEvent::StatusChanged { status: AgentRunStatus::Running });
-        sync_registry(self.registry.as_ref(), project_id, &snapshot).await;
 
         let mut command = Command::new(&program);
         command.current_dir(working_directory);
@@ -302,6 +342,39 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             .spawn()
             .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
 
+        let started = self.clock.unix_millis();
+        let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
+            id: run_id.clone(),
+            card_id: card.id().clone(),
+            phase,
+            provider_slug: provider_slug.to_owned(),
+            status: AgentRunStatus::Running,
+            input_tokens: 0,
+            output_tokens: 0,
+            estimated_cost_usd: 0.0,
+            current_task: phase.as_str().to_owned(),
+            started_at_unix_ms: started,
+        });
+        let (stop_tx, stop_rx) = oneshot::channel();
+        let stop_signal = Arc::new(Mutex::new(Some(stop_tx)));
+        {
+            let mut runs = self.runs.lock().await;
+            runs.insert(
+                run_id.as_str().to_owned(),
+                RunHandle {
+                    snapshot: snapshot.clone(),
+                    events: tx.clone(),
+                    stop_signal: Arc::clone(&stop_signal),
+                    project_id: project_id.clone(),
+                    card: card.clone(),
+                    phase,
+                    working_directory: working_directory.to_owned(),
+                },
+            );
+        }
+        let _ = tx.send(AgentRunEvent::StatusChanged { status: AgentRunStatus::Running });
+        sync_registry(self.registry.as_ref(), project_id, &snapshot).await;
+
         if let Some(stdin_body) = stdin_prompt
             && let Some(mut stdin) = child.stdin.take()
         {
@@ -323,24 +396,40 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let outcome_applier = self.outcome_applier.clone();
         let provider_slug_spawn = provider_slug.to_owned();
         let clock = Arc::clone(&self.clock);
-
-        if let Some(stdout) = stdout {
-            let tx_out = tx.clone();
-            let cap = Arc::clone(&stdout_capture);
-            tokio::spawn(async move {
-                pump_stream(stdout, "stdout", tx_out, cap).await;
-            });
-        }
-        if let Some(stderr) = stderr {
-            let tx_err = tx.clone();
-            let cap = Arc::clone(&stderr_capture);
-            tokio::spawn(async move {
-                pump_stream(stderr, "stderr", tx_err, cap).await;
-            });
-        }
+        let execution_timeout = self.execution_timeout;
+        let usage_privacy = Arc::clone(&self.usage_privacy);
+        let vault_redaction = Arc::clone(&self.vault_redaction);
 
         tokio::spawn(async move {
-            let exit_status = wait_for_child(child, stop_rx).await;
+            let redactor = Arc::new(
+                load_stream_redactor(usage_privacy.as_ref(), vault_redaction.as_ref()).await,
+            );
+
+            let stdout_task = stdout.map(|stdout| {
+                let tx_out = tx.clone();
+                let cap = Arc::clone(&stdout_capture);
+                let redactor = Arc::clone(&redactor);
+                tokio::spawn(async move {
+                    pump_stream(stdout, "stdout", tx_out, cap, redactor).await;
+                })
+            });
+            let stderr_task = stderr.map(|stderr| {
+                let tx_err = tx.clone();
+                let cap = Arc::clone(&stderr_capture);
+                let redactor = Arc::clone(&redactor);
+                tokio::spawn(async move {
+                    pump_stream(stderr, "stderr", tx_err, cap, redactor).await;
+                })
+            });
+
+            let child_wait = wait_for_child(child, stop_rx, execution_timeout).await;
+            if let Some(task) = stdout_task {
+                drain_stream_task(task).await;
+            }
+            if let Some(task) = stderr_task {
+                drain_stream_task(task).await;
+            }
+
             let stdout = String::from_utf8_lossy(&stdout_capture.lock().await).into_owned();
             let stderr = String::from_utf8_lossy(&stderr_capture.lock().await).into_owned();
             let finished_at = clock.unix_millis();
@@ -351,56 +440,79 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                     return;
                 };
                 apply_stdout_metrics(&provider_slug_spawn, &stdout, &mut handle.snapshot);
-                let result = match exit_status {
-                    Ok(status) => {
-                        let terminal = if status.success() {
-                            AgentRunStatus::Completed
-                        } else {
-                            AgentRunStatus::Failed
-                        };
-                        if transition_from_running(handle, terminal) {
-                            Some((
-                                terminal,
-                                handle.events.clone(),
-                                handle.snapshot.clone(),
-                                if terminal == AgentRunStatus::Completed {
-                                    AgentRunEvent::Completed
-                                } else {
-                                    AgentRunEvent::Failed {
-                                        message: format!("exit {:?}", status.code()),
-                                    }
-                                },
-                                handle.project_id.clone(),
-                                handle.card.clone(),
-                                handle.phase,
-                                handle.working_directory.clone(),
-                                if terminal == AgentRunStatus::Failed {
-                                    Some(format!("exit {:?}", status.code()))
-                                } else {
-                                    None
-                                },
-                            ))
-                        } else {
-                            None
-                        }
-                    }
-                    Err(err) => {
+                let result = match child_wait {
+                    ChildWaitResult::TimedOut => {
+                        let message = format!(
+                            "execution timed out after {} seconds",
+                            execution_timeout.as_secs()
+                        );
                         if transition_from_running(handle, AgentRunStatus::Failed) {
                             Some((
                                 AgentRunStatus::Failed,
                                 handle.events.clone(),
                                 handle.snapshot.clone(),
-                                AgentRunEvent::Failed { message: err.to_string() },
+                                AgentRunEvent::Failed { message: message.clone() },
                                 handle.project_id.clone(),
                                 handle.card.clone(),
                                 handle.phase,
                                 handle.working_directory.clone(),
-                                Some(err.to_string()),
+                                Some(message),
                             ))
                         } else {
                             None
                         }
                     }
+                    ChildWaitResult::Stopped(wait) | ChildWaitResult::Exited(wait) => match wait {
+                        Ok(status) => {
+                            let terminal = if status.success() {
+                                AgentRunStatus::Completed
+                            } else {
+                                AgentRunStatus::Failed
+                            };
+                            if transition_from_running(handle, terminal) {
+                                Some((
+                                    terminal,
+                                    handle.events.clone(),
+                                    handle.snapshot.clone(),
+                                    if terminal == AgentRunStatus::Completed {
+                                        AgentRunEvent::Completed
+                                    } else {
+                                        AgentRunEvent::Failed {
+                                            message: format!("exit {:?}", status.code()),
+                                        }
+                                    },
+                                    handle.project_id.clone(),
+                                    handle.card.clone(),
+                                    handle.phase,
+                                    handle.working_directory.clone(),
+                                    if terminal == AgentRunStatus::Failed {
+                                        Some(format!("exit {:?}", status.code()))
+                                    } else {
+                                        None
+                                    },
+                                ))
+                            } else {
+                                None
+                            }
+                        }
+                        Err(err) => {
+                            if transition_from_running(handle, AgentRunStatus::Failed) {
+                                Some((
+                                    AgentRunStatus::Failed,
+                                    handle.events.clone(),
+                                    handle.snapshot.clone(),
+                                    AgentRunEvent::Failed { message: err.to_string() },
+                                    handle.project_id.clone(),
+                                    handle.card.clone(),
+                                    handle.phase,
+                                    handle.working_directory.clone(),
+                                    Some(err.to_string()),
+                                ))
+                            } else {
+                                None
+                            }
+                        }
+                    },
                 };
                 drop(runs);
                 result
@@ -515,6 +627,11 @@ mod tests {
 
     use async_trait::async_trait;
     use orch_application::board::ports::AgentRunOutcomeApplier;
+    use orch_application::settings::ports::UsagePrivacySettingsRepository;
+    use orch_application::vault::ports::{
+        VaultSecretRedactionLiteral, VaultSecretRedactionSourcePort,
+    };
+    use orch_domain::UsagePrivacySettings;
 
     use crate::board::in_memory_agent_run_registry::InMemoryAgentRunRegistry;
     use crate::system::SystemClock;
@@ -535,6 +652,35 @@ mod tests {
         Arc::new(NoopApplier)
     }
 
+    struct TestUsagePrivacy;
+
+    #[async_trait]
+    impl UsagePrivacySettingsRepository for TestUsagePrivacy {
+        async fn load(&self) -> Result<UsagePrivacySettings, PortError> {
+            Ok(UsagePrivacySettings::restore(false, false, 300))
+        }
+
+        async fn save(&self, _settings: &UsagePrivacySettings) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct TestVaultRedaction;
+
+    #[async_trait]
+    impl VaultSecretRedactionSourcePort for TestVaultRedaction {
+        async fn load_redaction_literals(
+            &self,
+        ) -> Result<Vec<VaultSecretRedactionLiteral>, PortError> {
+            Ok(vec![])
+        }
+    }
+
+    fn stream_redaction_deps()
+    -> (Arc<dyn UsagePrivacySettingsRepository>, Arc<dyn VaultSecretRedactionSourcePort>) {
+        (Arc::new(TestUsagePrivacy), Arc::new(TestVaultRedaction))
+    }
+
     fn sample_card(id: &str) -> Card {
         Card::create(CreateCardParams {
             id: CardId::new(id).expect("id"),
@@ -552,10 +698,13 @@ mod tests {
     async fn echo_run_emits_output_and_completes() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
+        let (usage_privacy, vault_redaction) = stream_redaction_deps();
         let exec = CliAgentRunExecutor::echo_for_tests(
             Arc::clone(&clock),
             Arc::clone(&registry),
             noop_applier(),
+            usage_privacy,
+            vault_redaction,
         );
         let card = sample_card("c1");
         let project_id = ProjectId::new("p1").expect("id");
@@ -594,10 +743,13 @@ mod tests {
     async fn stop_terminates_long_sleep_promptly() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
+        let (usage_privacy, vault_redaction) = stream_redaction_deps();
         let exec = CliAgentRunExecutor::sleep_for_tests(
             Arc::clone(&clock),
             Arc::clone(&registry),
             noop_applier(),
+            usage_privacy,
+            vault_redaction,
             30,
         );
         let card = sample_card("c-sleep");
@@ -616,5 +768,28 @@ mod tests {
             tokio::time::sleep(Duration::from_millis(25)).await;
         }
         panic!("run still active after stop");
+    }
+
+    #[tokio::test]
+    async fn spawn_failure_does_not_leave_active_run() {
+        let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
+        let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
+        let (usage_privacy, vault_redaction) = stream_redaction_deps();
+        let exec = CliAgentRunExecutor::shim_for_tests(
+            Arc::clone(&clock),
+            Arc::clone(&registry),
+            noop_applier(),
+            usage_privacy,
+            vault_redaction,
+            "/orch-studio/no-such-agent-binary",
+        );
+        let card = sample_card("c-spawn-fail");
+        let project_id = ProjectId::new("p1").expect("id");
+        let err = exec
+            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "prompt")
+            .await
+            .expect_err("spawn should fail");
+        assert!(matches!(err, PortError::Agent(_)));
+        assert!(registry.active_for_card(&project_id, card.id()).await.expect("active").is_none());
     }
 }
