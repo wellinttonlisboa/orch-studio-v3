@@ -13,6 +13,13 @@ export function useStartCardRun(projectId: string | null, cardId: string) {
       await queryClient.invalidateQueries({
         queryKey: ["cardOrchestration", "liveRun", projectId, cardId, cardOrchestration.kind],
       });
+      await queryClient.invalidateQueries({ queryKey: ["board", projectId] });
+      await queryClient.invalidateQueries({
+        queryKey: ["cardJourney", projectId, cardId],
+      });
+      await queryClient.invalidateQueries({
+        queryKey: ["flow", "questions", projectId, cardId],
+      });
     },
   });
 }

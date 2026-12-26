@@ -34,6 +34,7 @@ export interface CardOrchestrationGateway {
   startRun(projectId: string, cardId: string, input: StartCardRunInput): Promise<AgentRunSnapshot>;
   getLiveRun(projectId: string, cardId: string): Promise<AgentRunSnapshot | null>;
   stopRun(projectId: string, cardId: string): Promise<AgentRunSnapshot>;
+  unstickRun(projectId: string, cardId: string): Promise<BoardCard>;
   subscribeRunEvents(
     projectId: string,
     cardId: string,

@@ -16,9 +16,9 @@ use orch_application::automations::ports::{
 };
 use orch_application::automations::use_cases::ExecuteAutomationActionHandler;
 use orch_application::board::ports::{
-    AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
-    CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
-    LabelGroupRepository,
+    AgentRunExecutor, AgentRunOutcomeApplier, AgentRunRegistry, BoardRepository, CardArtifactStore,
+    CardReviewChecksRunner, CardReviewGitDiff, CardReviewReportStore, CardRolloutStore,
+    CardSpecScaffolder, LabelGroupRepository,
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
@@ -89,9 +89,10 @@ use orch_infrastructure::automations::{
     SqliteScheduledRoutineRepository, TokioAutomationActionExecutor,
 };
 use orch_infrastructure::board::{
-    CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
-    FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
-    InMemoryAgentRunRegistry, SqliteLabelGroupRepository,
+    CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff,
+    DefaultAgentRunOutcomeApplier, FileBoardRepository, FileCardSpecScaffolder,
+    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, InMemoryAgentRunRegistry,
+    SqliteLabelGroupRepository,
 };
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
@@ -251,6 +252,8 @@ impl OrchRuntime {
             false,
             None,
             None,
+            None,
+            None,
         )
         .await
     }
@@ -258,7 +261,7 @@ impl OrchRuntime {
     /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, None, None).await
+        Self::bootstrap_internal(config_dir, true, None, None, None, None).await
     }
 
     /// Test bootstrap with an injected guided-review checks runner (no process env).
@@ -267,7 +270,7 @@ impl OrchRuntime {
         config_dir: PathBuf,
         card_review_checks: Arc<dyn CardReviewChecksRunner>,
     ) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, Some(card_review_checks), None).await
+        Self::bootstrap_internal(config_dir, true, Some(card_review_checks), None, None, None).await
     }
 
     /// Test bootstrap with stubbed verification and stage-hook command runners.
@@ -282,8 +285,28 @@ impl OrchRuntime {
             true,
             None,
             Some((verification_runner, stage_hook_runner)),
+            None,
+            None,
         )
         .await
+    }
+
+    /// Test bootstrap with an injected card phase agent run executor.
+    #[doc(hidden)]
+    pub async fn bootstrap_with_config_dir_and_agent_run_executor(
+        config_dir: PathBuf,
+        agent_run_executor: Arc<dyn AgentRunExecutor>,
+    ) -> Result<Self, PortError> {
+        Self::bootstrap_internal(config_dir, true, None, None, Some(agent_run_executor), None).await
+    }
+
+    /// Test bootstrap that runs a shim executable for card phase agent runs.
+    #[doc(hidden)]
+    pub async fn bootstrap_with_config_dir_and_agent_run_shim(
+        config_dir: PathBuf,
+        shim_program: String,
+    ) -> Result<Self, PortError> {
+        Self::bootstrap_internal(config_dir, true, None, None, None, Some(shim_program)).await
     }
 
     async fn bootstrap_internal(
@@ -294,6 +317,8 @@ impl OrchRuntime {
             Arc<dyn VerificationRunnerPort>,
             Arc<dyn StageHookRunnerPort>,
         )>,
+        agent_run_executor_override: Option<Arc<dyn AgentRunExecutor>>,
+        agent_run_shim_program: Option<String>,
     ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
@@ -340,11 +365,6 @@ impl OrchRuntime {
             Arc::new(BuiltinAgentRegistry::new(Arc::clone(&detection_services)));
         let agent_run_registry: Arc<dyn AgentRunRegistry> =
             Arc::new(InMemoryAgentRunRegistry::new());
-        let agent_run_executor: Arc<dyn AgentRunExecutor> = Arc::new(CliAgentRunExecutor::new(
-            Arc::clone(&clock),
-            Arc::clone(&agents),
-            Arc::clone(&agent_run_registry),
-        ));
         let agent_store: Arc<dyn InstalledAgentsStore> = Arc::new(CachedInstalledAgentsStore::new(
             Arc::clone(&agents),
             Arc::clone(&detection_services.search_path),
@@ -477,6 +497,32 @@ impl OrchRuntime {
             Arc::new(FsOrchProjectConfigReader);
         let journal_entries: Arc<dyn JournalEntryRepository> =
             Arc::new(SqliteJournalEntryRepository::with_db_path(config_dir.join("journal.db")));
+        let agent_run_outcome_applier: Arc<dyn AgentRunOutcomeApplier> =
+            Arc::new(DefaultAgentRunOutcomeApplier::new(
+                Arc::clone(&boards),
+                Arc::clone(&card_artifacts),
+                Arc::clone(&agent_questions),
+                Arc::clone(&journal_entries),
+                Arc::clone(&usage_privacy_settings),
+                Arc::clone(&vault_secret_redaction),
+                Arc::clone(&clock),
+            ));
+        let agent_run_executor: Arc<dyn AgentRunExecutor> =
+            match (agent_run_executor_override, agent_run_shim_program) {
+                (Some(executor), _) => executor,
+                (None, Some(shim_program)) => Arc::new(CliAgentRunExecutor::shim_for_tests(
+                    Arc::clone(&clock),
+                    Arc::clone(&agent_run_registry),
+                    Arc::clone(&agent_run_outcome_applier),
+                    shim_program,
+                )),
+                (None, None) => Arc::new(CliAgentRunExecutor::new(
+                    Arc::clone(&clock),
+                    Arc::clone(&agents),
+                    Arc::clone(&agent_run_registry),
+                    Arc::clone(&agent_run_outcome_applier),
+                )),
+            };
         let automations_db = config_dir.join("automations.db");
         let event_triggers: Arc<dyn EventTriggerRepository> =
             Arc::new(SqliteEventTriggerRepository::with_db_path(automations_db.clone()));

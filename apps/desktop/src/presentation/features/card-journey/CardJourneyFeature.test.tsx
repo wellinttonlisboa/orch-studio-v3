@@ -37,6 +37,7 @@ vi.mock("@/app/composition", () => ({
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
     },
+    flow: { kind: "test", listQuestions: vi.fn().mockResolvedValue([]) },
     sessionDurable: {
       kind: "test",
       listCheckpoints: vi.fn().mockResolvedValue([]),
@@ -136,6 +137,10 @@ vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
 
 vi.mock("@/presentation/features/card-journey/CardWorkbenchPanel", () => ({
   CardWorkbenchPanel: () => <div data-testid="card-workbench-panel-stub" />,
+}));
+
+vi.mock("@/presentation/features/card-journey/CardRefinementQaPanel", () => ({
+  CardRefinementQaPanel: () => <div data-testid="card-refinement-qa-stub" />,
 }));
 
 vi.mock("@/application/useCases/worktree/useCardWorktreeSpec", () => ({

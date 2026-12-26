@@ -22,6 +22,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/compone
 import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardJourneyVerificationPanel } from "@/presentation/features/card-journey/CardJourneyVerificationPanel";
+import { CardRefinementQaPanel } from "@/presentation/features/card-journey/CardRefinementQaPanel";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
@@ -217,7 +218,10 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           <TabsTrigger value="rollout">{t("cardJourney.tabs.rollout")}</TabsTrigger>
         </TabsList>
         <TabsContent value="refine">
-          <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="spec" />
+          <div className="space-y-6">
+            <CardRefinementQaPanel projectId={projectId} cardId={cardId} cardStatus={card.status} />
+            <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="plan" />
+          </div>
         </TabsContent>
         <TabsContent value="plan">
           <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="plan" />

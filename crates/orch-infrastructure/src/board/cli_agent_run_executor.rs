@@ -5,19 +5,27 @@ use std::process::Stdio;
 use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
-use orch_application::board::ports::{AgentRunExecutor, AgentRunRegistry};
+use orch_application::board::ports::{
+    AgentRunExecutor, AgentRunOutcome, AgentRunOutcomeApplier, AgentRunRegistry,
+};
 use orch_application::shared::ports::PortError;
 use orch_domain::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, Card,
     CardId, CardPhase, ProjectId,
 };
-use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, broadcast, oneshot};
+
+use super::agent_run_response::parse_claude_json_response;
+use super::cli_provider_argv::build_cli_provider_argv;
+
+const MAX_CAPTURE_BYTES: usize = 2 * 1024 * 1024;
 
 enum TestRunKind {
     Echo,
     Sleep { seconds: u32 },
+    Shim,
 }
 
 struct RunHandle {
@@ -25,6 +33,9 @@ struct RunHandle {
     events: broadcast::Sender<AgentRunEvent>,
     stop_signal: Arc<Mutex<Option<oneshot::Sender<()>>>>,
     project_id: ProjectId,
+    card: Card,
+    phase: CardPhase,
+    working_directory: String,
 }
 
 /// Spawns agent CLI binaries and streams stdout/stderr as events.
@@ -33,6 +44,7 @@ pub struct CliAgentRunExecutor {
     clock: Arc<dyn orch_application::shared::ports::Clock>,
     agents: Option<Arc<dyn AgentRegistry>>,
     registry: Arc<dyn AgentRunRegistry>,
+    outcome_applier: Option<Arc<dyn AgentRunOutcomeApplier>>,
     test_run: Option<(String, TestRunKind)>,
 }
 
@@ -43,12 +55,14 @@ impl CliAgentRunExecutor {
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         agents: Arc<dyn AgentRegistry>,
         registry: Arc<dyn AgentRunRegistry>,
+        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
             clock,
             agents: Some(agents),
             registry,
+            outcome_applier: Some(outcome_applier),
             test_run: None,
         }
     }
@@ -58,12 +72,14 @@ impl CliAgentRunExecutor {
     pub fn echo_for_tests(
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         registry: Arc<dyn AgentRunRegistry + 'static>,
+        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
             clock,
             agents: None,
             registry,
+            outcome_applier: Some(outcome_applier),
             test_run: Some(("echo".to_owned(), TestRunKind::Echo)),
         }
     }
@@ -73,6 +89,7 @@ impl CliAgentRunExecutor {
     pub fn sleep_for_tests(
         clock: Arc<dyn orch_application::shared::ports::Clock>,
         registry: Arc<dyn AgentRunRegistry + 'static>,
+        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
         seconds: u32,
     ) -> Self {
         Self {
@@ -80,7 +97,26 @@ impl CliAgentRunExecutor {
             clock,
             agents: None,
             registry,
+            outcome_applier: Some(outcome_applier),
             test_run: Some(("sleep".to_owned(), TestRunKind::Sleep { seconds })),
+        }
+    }
+
+    /// Executor that runs a shim executable with the prompt as argv (integration tests).
+    #[must_use]
+    pub fn shim_for_tests(
+        clock: Arc<dyn orch_application::shared::ports::Clock>,
+        registry: Arc<dyn AgentRunRegistry + 'static>,
+        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+        program: impl Into<String>,
+    ) -> Self {
+        Self {
+            runs: Arc::new(Mutex::new(HashMap::new())),
+            clock,
+            agents: None,
+            registry,
+            outcome_applier: Some(outcome_applier),
+            test_run: Some((program.into(), TestRunKind::Shim)),
         }
     }
 }
@@ -129,14 +165,22 @@ async fn pump_stream(
     mut reader: impl tokio::io::AsyncRead + Unpin,
     stream_label: &'static str,
     tx: broadcast::Sender<AgentRunEvent>,
+    capture: Arc<Mutex<Vec<u8>>>,
 ) {
     let mut lines = BufReader::new(&mut reader).lines();
     while let Ok(Some(line)) = lines.next_line().await {
-        if !line.is_empty() {
-            let _ = tx.send(AgentRunEvent::OutputChunk {
-                stream: stream_label.to_owned(),
-                text: format!("{line}\n"),
-            });
+        if line.is_empty() {
+            continue;
+        }
+        let chunk = format!("{line}\n");
+        let _ = tx.send(AgentRunEvent::OutputChunk {
+            stream: stream_label.to_owned(),
+            text: chunk.clone(),
+        });
+        let mut buf = capture.lock().await;
+        if buf.len() < MAX_CAPTURE_BYTES {
+            let room = MAX_CAPTURE_BYTES.saturating_sub(buf.len());
+            buf.extend_from_slice(&chunk.as_bytes()[..chunk.len().min(room)]);
         }
     }
 }
@@ -152,6 +196,19 @@ async fn wait_for_child(
             child.wait().await
         }
         status = child.wait() => status,
+    }
+}
+
+fn apply_stdout_metrics(provider_slug: &str, stdout: &str, snapshot: &mut AgentRunSnapshot) {
+    if (provider_slug == "claude_code" || provider_slug == "cursor_cli")
+        && let Some(parsed) = parse_claude_json_response(stdout)
+    {
+        snapshot.apply_metrics(
+            parsed.input_tokens,
+            parsed.output_tokens,
+            parsed.total_cost_usd,
+            None,
+        );
     }
 }
 
@@ -202,6 +259,9 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                     events: tx.clone(),
                     stop_signal: Arc::clone(&stop_signal),
                     project_id: project_id.clone(),
+                    card: card.clone(),
+                    phase,
+                    working_directory: working_directory.to_owned(),
                 },
             );
         }
@@ -210,21 +270,49 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 
         let mut command = Command::new(&program);
         command.current_dir(working_directory);
-        match &self.test_run {
+        command.kill_on_drop(true);
+
+        let stdin_prompt: Option<String> = match &self.test_run {
             Some((_, TestRunKind::Sleep { seconds })) => {
                 command.arg(seconds.to_string());
+                None
             }
-            Some((_, TestRunKind::Echo)) | None => {
+            Some((_, TestRunKind::Echo | TestRunKind::Shim)) => {
                 command.arg(prompt);
+                None
             }
+            None => {
+                let argv = build_cli_provider_argv(provider_slug, &program, prompt, None);
+                for arg in &argv.args {
+                    command.arg(arg);
+                }
+                argv.stdin_prompt
+            }
+        };
+
+        if stdin_prompt.is_some() {
+            command.stdin(Stdio::piped());
+        } else {
+            command.stdin(Stdio::null());
         }
-        command.stdin(Stdio::null());
         command.stdout(Stdio::piped());
         command.stderr(Stdio::piped());
-        command.kill_on_drop(true);
+
         let mut child = command
             .spawn()
             .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
+
+        if let Some(stdin_body) = stdin_prompt
+            && let Some(mut stdin) = child.stdin.take()
+        {
+            tokio::spawn(async move {
+                let _ = stdin.write_all(stdin_body.as_bytes()).await;
+                let _ = stdin.shutdown().await;
+            });
+        }
+
+        let stdout_capture = Arc::new(Mutex::new(Vec::new()));
+        let stderr_capture = Arc::new(Mutex::new(Vec::new()));
 
         let stdout = child.stdout.take();
         let stderr = child.stderr.take();
@@ -232,29 +320,37 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let run_id_spawn = run_id.clone();
         let runs_weak = Arc::clone(&self.runs);
         let registry = Arc::clone(&self.registry);
-        let project_id_spawn = project_id.clone();
+        let outcome_applier = self.outcome_applier.clone();
+        let provider_slug_spawn = provider_slug.to_owned();
+        let clock = Arc::clone(&self.clock);
 
         if let Some(stdout) = stdout {
             let tx_out = tx.clone();
+            let cap = Arc::clone(&stdout_capture);
             tokio::spawn(async move {
-                pump_stream(stdout, "stdout", tx_out).await;
+                pump_stream(stdout, "stdout", tx_out, cap).await;
             });
         }
         if let Some(stderr) = stderr {
             let tx_err = tx.clone();
+            let cap = Arc::clone(&stderr_capture);
             tokio::spawn(async move {
-                pump_stream(stderr, "stderr", tx_err).await;
+                pump_stream(stderr, "stderr", tx_err, cap).await;
             });
         }
 
         tokio::spawn(async move {
             let exit_status = wait_for_child(child, stop_rx).await;
+            let stdout = String::from_utf8_lossy(&stdout_capture.lock().await).into_owned();
+            let stderr = String::from_utf8_lossy(&stderr_capture.lock().await).into_owned();
+            let finished_at = clock.unix_millis();
 
             let follow_up = {
                 let mut runs = runs_weak.lock().await;
                 let Some(handle) = runs.get_mut(run_id_spawn.as_str()) else {
                     return;
                 };
+                apply_stdout_metrics(&provider_slug_spawn, &stdout, &mut handle.snapshot);
                 let result = match exit_status {
                     Ok(status) => {
                         let terminal = if status.success() {
@@ -274,6 +370,15 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                         message: format!("exit {:?}", status.code()),
                                     }
                                 },
+                                handle.project_id.clone(),
+                                handle.card.clone(),
+                                handle.phase,
+                                handle.working_directory.clone(),
+                                if terminal == AgentRunStatus::Failed {
+                                    Some(format!("exit {:?}", status.code()))
+                                } else {
+                                    None
+                                },
                             ))
                         } else {
                             None
@@ -286,6 +391,11 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                 handle.events.clone(),
                                 handle.snapshot.clone(),
                                 AgentRunEvent::Failed { message: err.to_string() },
+                                handle.project_id.clone(),
+                                handle.card.clone(),
+                                handle.phase,
+                                handle.working_directory.clone(),
+                                Some(err.to_string()),
                             ))
                         } else {
                             None
@@ -296,10 +406,46 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 result
             };
 
-            if let Some((terminal, events, snapshot, tail_event)) = follow_up {
+            if let Some((
+                terminal,
+                events,
+                mut snapshot,
+                tail_event,
+                project_id,
+                card,
+                phase,
+                _working_directory,
+                failure_message,
+            )) = follow_up
+            {
                 let _ = events.send(AgentRunEvent::StatusChanged { status: terminal });
                 let _ = events.send(tail_event);
-                sync_registry(registry.as_ref(), &project_id_spawn, &snapshot).await;
+                sync_registry(registry.as_ref(), &project_id, &snapshot).await;
+
+                if let Some(applier) = outcome_applier {
+                    let registry_project = project_id.clone();
+                    let outcome = AgentRunOutcome {
+                        project_id,
+                        card,
+                        phase,
+                        provider_slug: provider_slug_spawn,
+                        run_id: run_id_spawn.clone(),
+                        terminal_status: terminal,
+                        stdout,
+                        stderr,
+                        input_tokens: snapshot.input_tokens(),
+                        output_tokens: snapshot.output_tokens(),
+                        estimated_cost_usd: snapshot.estimated_cost_usd(),
+                        failure_message,
+                        started_at_unix_ms: snapshot.started_at_unix_ms(),
+                        finished_at_unix_ms: finished_at,
+                    };
+                    if let Err(err) = applier.apply(outcome).await {
+                        let _ = events.send(AgentRunEvent::Failed { message: err.to_string() });
+                        snapshot.set_status(AgentRunStatus::Failed);
+                        sync_registry(registry.as_ref(), &registry_project, &snapshot).await;
+                    }
+                }
             }
         });
 
@@ -367,11 +513,27 @@ mod tests {
     use std::sync::Arc;
     use std::time::{Duration, Instant};
 
+    use async_trait::async_trait;
+    use orch_application::board::ports::AgentRunOutcomeApplier;
+
     use crate::board::in_memory_agent_run_registry::InMemoryAgentRunRegistry;
     use crate::system::SystemClock;
     use orch_domain::{Card, CardId, CreateCardParams};
 
     use super::*;
+
+    struct NoopApplier;
+
+    #[async_trait]
+    impl AgentRunOutcomeApplier for NoopApplier {
+        async fn apply(&self, _outcome: AgentRunOutcome) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    fn noop_applier() -> Arc<dyn AgentRunOutcomeApplier> {
+        Arc::new(NoopApplier)
+    }
 
     fn sample_card(id: &str) -> Card {
         Card::create(CreateCardParams {
@@ -390,7 +552,11 @@ mod tests {
     async fn echo_run_emits_output_and_completes() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
-        let exec = CliAgentRunExecutor::echo_for_tests(Arc::clone(&clock), Arc::clone(&registry));
+        let exec = CliAgentRunExecutor::echo_for_tests(
+            Arc::clone(&clock),
+            Arc::clone(&registry),
+            noop_applier(),
+        );
         let card = sample_card("c1");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
@@ -428,8 +594,12 @@ mod tests {
     async fn stop_terminates_long_sleep_promptly() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
-        let exec =
-            CliAgentRunExecutor::sleep_for_tests(Arc::clone(&clock), Arc::clone(&registry), 30);
+        let exec = CliAgentRunExecutor::sleep_for_tests(
+            Arc::clone(&clock),
+            Arc::clone(&registry),
+            noop_applier(),
+            30,
+        );
         let card = sample_card("c-sleep");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec

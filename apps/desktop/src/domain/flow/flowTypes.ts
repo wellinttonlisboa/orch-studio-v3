@@ -25,10 +25,16 @@ export type Approval = {
   rationale: string | null;
 };
 
+export type AgentQuestionChoice = {
+  id: string;
+  label: string;
+};
+
 export type AgentQuestion = {
   id: string;
   cardId: string;
   prompt: string;
+  choices: AgentQuestionChoice[];
   blocking: boolean;
   status: string;
   answer: string | null;

@@ -4,7 +4,11 @@ use orch_domain::{CardId, CardPhase, CardStatus, ProjectId};
 
 use super::output::StartCardPhaseRunOutput;
 use super::query::StartCardPhaseRunQuery;
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository};
+use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore};
+use crate::board::use_cases::build_card_phase_run_prompt::{
+    BuildCardPhaseRunPromptHandler, BuildCardPhaseRunPromptQuery,
+};
+use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
@@ -12,6 +16,8 @@ use crate::shared::ports::PortError;
 pub struct StartCardPhaseRunHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
+    artifacts: &'a dyn CardArtifactStore,
+    questions: &'a dyn AgentQuestionRepository,
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
 }
@@ -21,10 +27,12 @@ impl<'a> StartCardPhaseRunHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         boards: &'a dyn BoardRepository,
+        artifacts: &'a dyn CardArtifactStore,
+        questions: &'a dyn AgentQuestionRepository,
         executor: &'a dyn AgentRunExecutor,
         runs: &'a dyn AgentRunRegistry,
     ) -> Self {
-        Self { projects, boards, executor, runs }
+        Self { projects, boards, artifacts, questions, executor, runs }
     }
 
     pub async fn handle(
@@ -55,9 +63,20 @@ impl<'a> StartCardPhaseRunHandler<'a> {
         card.set_phase(phase).map_err(|e| PortError::Validation(e.to_string()))?;
         card.transition_to(CardStatus::WithAgent)
             .map_err(|e| PortError::Validation(e.to_string()))?;
-        let prompt = query.prompt.unwrap_or_else(|| {
-            format!("orch phase {} for card {}", phase.as_str(), card_id.as_str())
-        });
+        let prompt = if let Some(prompt) = query.prompt {
+            prompt
+        } else {
+            let prompt_handler =
+                BuildCardPhaseRunPromptHandler::new(self.boards, self.artifacts, self.questions);
+            let built = prompt_handler
+                .handle(BuildCardPhaseRunPromptQuery {
+                    project_id: project_id.as_str().to_owned(),
+                    card_id: card_id.as_str().to_owned(),
+                    phase: query.phase.clone(),
+                })
+                .await?;
+            built.prompt
+        };
         let card_snapshot = card.clone();
         self.boards.save(&board).await?;
         let snapshot = self
