@@ -574,6 +574,12 @@ export type CompleteDevicePairingResultDto = {
 	bearer_token: string,
 };
 
+/**  Checkpoint creation payload. */
+export type CreateSessionCheckpointBody = {
+	/**  Optional label. */
+	label?: string | null,
+};
+
 /**  Request body to create a RAG-first project folder and register it. */
 export type CreateStandaloneRagProjectInputDto = {
 	/**  Parent directory that will contain the new folder. */
@@ -1474,6 +1480,28 @@ export type ReviewFindingDto = {
 	resolved: boolean,
 };
 
+/**  One file change row. */
+export type RewindFileChangeDto = {
+	/**  Path. */
+	path: string,
+	/**  Kind token. */
+	change_kind: string,
+};
+
+/**  Rewind dry-run preview. */
+export type RewindPreviewDto = {
+	/**  Messages that would be removed. */
+	messages_to_remove: AgentSessionMessageDto[],
+	/**  File restore summary paths. */
+	file_changes: RewindFileChangeDto[],
+};
+
+/**  Rewind execution payload. */
+export type RewindSessionBody = {
+	/**  `conversation_only` or `conversation_and_files`. */
+	mode: string,
+};
+
 /**  Deployment summary for one environment. */
 export type RolloutDeploymentDto = {
 	/**  `homolog` or `production`. */
@@ -1584,6 +1612,46 @@ export type SecretMetadataDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Side chat composer payload. */
+export type SendSideChatBody = {
+	/**  User message. */
+	content: string,
+};
+
+/**  Persisted session delivery behavior. */
+export type SessionBehaviorDto = {
+	/**  Quiet threshold seconds. */
+	quiet_after_secs: number,
+	/**  Stop grace seconds. */
+	stop_grace_secs: number,
+	/**  `steer` or `queue`. */
+	input_mode: string,
+};
+
+/**  Persisted session checkpoint. */
+export type SessionCheckpointDto = {
+	/**  Checkpoint id. */
+	id: string,
+	/**  Parent session id. */
+	session_id: string,
+	/**  Turn index. */
+	turn_index: number,
+	/**  Label. */
+	label: string,
+	/**  Git tree sha when captured. */
+	git_tree_sha?: string | null,
+	/**  Changed file paths. */
+	changed_files: string[],
+	/**  Created at Unix ms. */
+	created_at_unix_ms: number,
+};
+
+/**  Watchdog health snapshot. */
+export type SessionHealthDto = {
+	/**  Health token. */
+	health: string,
+};
+
 /**  Session economics row on the wire. */
 export type SessionMetricDto = {
 	/**  Metric id. */
@@ -1608,6 +1676,16 @@ export type SessionMetricDto = {
 	recorded_at_unix_ms: number | null,
 };
 
+/**  Side thread message row. */
+export type SideChatMessageDto = {
+	/**  Role token. */
+	role: string,
+	/**  Body. */
+	content: string,
+	/**  Created at Unix ms. */
+	created_at_unix_ms: number,
+};
+
 /**  Project skill on the wire. */
 export type SkillDto = {
 	/**  Skill slug. */
@@ -1622,6 +1700,42 @@ export type SkillDto = {
 	tags: string[],
 	/**  Updated at unix ms. */
 	updated_at_unix_ms: number | null,
+};
+
+/**  One analyze gate finding. */
+export type SpecAnalyzeFindingDto = {
+	/**  `error` or `warning`. */
+	severity: string,
+	/**  Stable code. */
+	code: string,
+	/**  Detail message. */
+	message: string,
+};
+
+/**  Constitution / spec-kit analyze gate output. */
+export type SpecAnalyzeReportDto = {
+	/**  Gate pass flag. */
+	passed: boolean,
+	/**  Findings list. */
+	findings: SpecAnalyzeFindingDto[],
+	/**  Unresolved clarification marker count. */
+	unresolved_clarifications: number,
+};
+
+/**  Artifact read/write payload. */
+export type SpecArtifactBodyDto = {
+	/**  Relative path. */
+	relative_path: string,
+	/**  UTF-8 body. */
+	content: string,
+};
+
+/**  Spec-kit file entry. */
+export type SpecArtifactEntryDto = {
+	/**  Relative path. */
+	relative_path: string,
+	/**  File size in bytes. */
+	size_bytes: number,
 };
 
 /**  Sprint aggregate on the wire. */
@@ -1714,6 +1828,14 @@ export type SystemHealthDto = {
 	checked_at: string,
 };
 
+/**  Task checklist aggregate. */
+export type TasksMdSummaryDto = {
+	/**  Total tasks. */
+	total: number,
+	/**  Completed tasks. */
+	completed: number,
+};
+
 /**  Payload for terminal output SSE / stream events. */
 export type TerminalOutputEventDto = {
 	/**  Active PTY session id. */
@@ -1760,6 +1882,20 @@ export type TestLevelResultDto = {
 export type ToggleProjectFavoriteRequestDto = {
 	/**  When omitted, the favorite flag toggles. */
 	favorite?: boolean | null,
+};
+
+/**  Checkbox toggle request. */
+export type ToggleSpecTaskBody = {
+	/**  Source line index. */
+	line_index: number,
+};
+
+/**  Updated `tasks.md` after toggle. */
+export type ToggleSpecTaskResponseDto = {
+	/**  File body. */
+	content: string,
+	/**  Summary counts. */
+	summary: TasksMdSummaryDto,
 };
 
 /**  Token statistics on the wire. */

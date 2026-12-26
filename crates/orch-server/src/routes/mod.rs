@@ -25,6 +25,8 @@ mod projects;
 mod provider_models;
 mod quality;
 mod rag;
+mod sdd;
+mod session_durable;
 mod settings;
 mod skills;
 mod sprints;
@@ -58,6 +60,8 @@ pub fn router(state: AppState) -> Router {
         .merge(agent_sessions::routes())
         .merge(board::routes())
         .merge(card_orchestration::routes())
+        .merge(sdd::routes())
+        .merge(session_durable::routes())
         .merge(sprints::routes())
         .merge(knowledge::routes())
         .merge(rag::routes())

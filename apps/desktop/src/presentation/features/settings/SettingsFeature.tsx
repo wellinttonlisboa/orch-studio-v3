@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import { SettingsDeliveryGeneralSection } from "@/presentation/features/settings/SettingsDeliveryGeneralSection";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { SettingsPermissionsVaultSection } from "@/presentation/features/settings/SettingsPermissionsVaultSection";
 import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
@@ -248,6 +249,7 @@ export function SettingsFeature() {
         <p className="text-sm text-text-secondary">{t("settings.agents.project.empty")}</p>
       )}
 
+      <SettingsDeliveryGeneralSection />
       <SettingsPermissionsVaultSection />
       <SettingsProvidersModelsSection />
       <SettingsProjectGitSection activeProjectId={activeProjectId} />

@@ -19,8 +19,10 @@ import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
 import type { RagGateway } from "@/application/ports/ragGateway";
 import type { ReadModelGateway } from "@/application/ports/readModelGateway";
+import type { SessionDurableGateway } from "@/application/ports/sessionDurableGateway";
 import type { SettingsGateway } from "@/application/ports/settingsGateway";
 import type { SkillsGateway } from "@/application/ports/skillsGateway";
+import type { SpecKitGateway } from "@/application/ports/specKitGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
@@ -47,8 +49,10 @@ import { createHttpProjectGateway } from "@/infrastructure/transport/http/projec
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpRagGateway } from "@/infrastructure/transport/http/ragGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
+import { createHttpSessionDurableGateway } from "@/infrastructure/transport/http/sessionDurableGateway";
 import { createHttpSettingsGateway } from "@/infrastructure/transport/http/settingsGateway";
 import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsGateway";
+import { createHttpSpecKitGateway } from "@/infrastructure/transport/http/specKitGateway";
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
@@ -81,6 +85,8 @@ export type Gateways = {
   notifications: NotificationsGateway;
   approvals: ApprovalsGateway;
   vault: VaultGateway;
+  specKit: SpecKitGateway;
+  sessionDurable: SessionDurableGateway;
 };
 
 /** True when running inside the Electron desktop shell (preload bridge present). */
@@ -131,6 +137,8 @@ export function createGateways(
     notifications: createHttpNotificationsGateway(kind, baseUrl),
     approvals: createHttpApprovalsGateway(kind, baseUrl),
     vault: createHttpVaultGateway(kind, baseUrl),
+    specKit: createHttpSpecKitGateway(kind, baseUrl),
+    sessionDurable: createHttpSessionDurableGateway(kind, baseUrl),
   };
 }
 

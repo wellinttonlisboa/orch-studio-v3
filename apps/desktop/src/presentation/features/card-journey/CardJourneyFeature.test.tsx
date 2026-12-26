@@ -66,6 +66,10 @@ vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
   LiveExecutionPanel: () => <div data-testid="live-execution-panel-stub" />,
 }));
 
+vi.mock("@/presentation/features/card-journey/CardWorkbenchPanel", () => ({
+  CardWorkbenchPanel: () => <div data-testid="card-workbench-panel-stub" />,
+}));
+
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...props }: { children: ReactNode; to: string }) => (
     <a href={props.to}>{children}</a>

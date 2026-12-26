@@ -23,6 +23,7 @@ pub mod project_files;
 pub mod quality;
 pub mod rag;
 pub mod read_model;
+pub mod sdd;
 pub mod settings;
 pub mod skills;
 pub mod sprints;
@@ -48,7 +49,9 @@ pub use agent_run::{
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
-    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, RewindFileChange, RewindMode,
+    RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionHealth, SessionInputMode,
+    SessionWatchdogPolicy, SideChat, SideChatId, SideChatMessage, compute_session_health,
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, Card, CardArtifactPresence,
@@ -111,6 +114,11 @@ pub use quality::{
 };
 pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind};
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
+pub use sdd::{
+    SddError, SpecAnalyzeFinding, SpecAnalyzeReport, SpecAnalyzeSeverity, SpecArtifactEntry,
+    SpecArtifactPath, TasksMdSummary, TasksMdTaskItem, parse_tasks_md, run_spec_analyze_gate,
+    toggle_tasks_md_checkbox,
+};
 pub use settings::{
     AppSettings, DefaultAgentConfig, DeveloperProfile, LanguagePreference, ProjectAgentDefaults,
     SettingsError, ThemePreference, WorkflowStage,

@@ -146,4 +146,12 @@ impl AgentSession {
         self.status = AgentSessionStatus::Stopped;
         self.updated_at_unix_ms = now_unix_ms;
     }
+
+    /// Drops trailing messages after a rewind checkpoint (keeps first `keep_len` rows).
+    pub fn truncate_messages(&mut self, keep_len: usize, now_unix_ms: i64) {
+        if self.messages.len() > keep_len {
+            self.messages.truncate(keep_len);
+            self.updated_at_unix_ms = now_unix_ms;
+        }
+    }
 }

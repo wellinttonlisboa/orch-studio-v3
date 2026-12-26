@@ -6,7 +6,10 @@ use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, Instal
 use orch_application::agent_profile::ports::{
     AgentProfileRepository, ProjectAgentOverrideStore, ProviderModelCatalogPort,
 };
-use orch_application::agent_session::ports::{AgentSessionRepository, AgentSessionTurnRunner};
+use orch_application::agent_session::ports::{
+    AgentSessionRepository, AgentSessionTurnRunner, SessionBehaviorRepository,
+    SessionCheckpointRepository, SessionGitSnapshot, SideChatRepository,
+};
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
     CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
@@ -38,6 +41,7 @@ use orch_application::project_files::ports::{ProjectFileLister, ProjectFileReade
 use orch_application::quality::ports::SessionMetricRepository;
 use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
 use orch_application::read_model::ports::ReadModelIndex;
+use orch_application::sdd::ports::SpecKitStore;
 use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefaultsRepository};
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
@@ -55,7 +59,10 @@ use orch_infrastructure::agent::{
 use orch_infrastructure::agent_profile::{
     RegistryProviderModelCatalog, SqliteAgentProfileRepository, TomlProjectAgentOverrideStore,
 };
-use orch_infrastructure::agent_session::{CliAgentSessionTurnRunner, FileAgentSessionRepository};
+use orch_infrastructure::agent_session::{
+    CliAgentSessionTurnRunner, CliSessionGitSnapshot, FileAgentSessionRepository,
+    SqliteSessionDurableRepository,
+};
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
     FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
@@ -89,6 +96,7 @@ use orch_infrastructure::project_files::{FsProjectFileLister, FsProjectFileReade
 use orch_infrastructure::quality::FileSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
 use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
+use orch_infrastructure::sdd::FsSpecKitStore;
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
 };
@@ -169,6 +177,11 @@ pub struct OrchRuntime {
     session_permission_grants: Arc<dyn SessionPermissionGrantStore>,
     secret_store: Arc<dyn SecretStorePort>,
     secret_metadata: Arc<dyn SecretMetadataRepository>,
+    spec_kit_store: Arc<dyn SpecKitStore>,
+    session_checkpoints: Arc<dyn SessionCheckpointRepository>,
+    side_chat: Arc<dyn SideChatRepository>,
+    session_behavior: Arc<dyn SessionBehaviorRepository>,
+    session_git_snapshot: Arc<dyn SessionGitSnapshot>,
 }
 
 impl OrchRuntime {
@@ -328,6 +341,16 @@ impl OrchRuntime {
         );
         let git_workspace_inspector: Arc<dyn GitWorkspaceInspector> =
             Arc::new(CliGitWorkspaceInspector);
+        let spec_kit_store: Arc<dyn SpecKitStore> =
+            Arc::new(FsSpecKitStore::new(Arc::clone(&projects)));
+        let session_durable: Arc<SqliteSessionDurableRepository> = Arc::new(
+            SqliteSessionDurableRepository::with_db_path(config_dir.join("durable_sessions.db")),
+        );
+        let session_checkpoints: Arc<dyn SessionCheckpointRepository> = session_durable.clone();
+        let side_chat: Arc<dyn SideChatRepository> = session_durable.clone();
+        let session_behavior: Arc<dyn SessionBehaviorRepository> = session_durable;
+        let session_git_snapshot: Arc<dyn SessionGitSnapshot> =
+            Arc::new(CliSessionGitSnapshot::new(Arc::clone(&projects)));
         Ok(Self {
             agents,
             agent_store,
@@ -396,6 +419,11 @@ impl OrchRuntime {
             session_permission_grants,
             secret_store,
             secret_metadata,
+            spec_kit_store,
+            session_checkpoints,
+            side_chat,
+            session_behavior,
+            session_git_snapshot,
         })
     }
 
@@ -823,6 +851,36 @@ impl OrchRuntime {
     #[must_use]
     pub fn secret_metadata_arc(&self) -> Arc<dyn SecretMetadataRepository> {
         Arc::clone(&self.secret_metadata)
+    }
+
+    /// Spec-kit artifact store for card workspaces.
+    #[must_use]
+    pub fn spec_kit_store(&self) -> &dyn SpecKitStore {
+        self.spec_kit_store.as_ref()
+    }
+
+    /// Session checkpoint persistence.
+    #[must_use]
+    pub fn session_checkpoints(&self) -> &dyn SessionCheckpointRepository {
+        self.session_checkpoints.as_ref()
+    }
+
+    /// Side chat message store.
+    #[must_use]
+    pub fn side_chat(&self) -> &dyn SideChatRepository {
+        self.side_chat.as_ref()
+    }
+
+    /// Per-session watchdog behavior store.
+    #[must_use]
+    pub fn session_behavior(&self) -> &dyn SessionBehaviorRepository {
+        self.session_behavior.as_ref()
+    }
+
+    /// Git snapshot adapter for session rewind.
+    #[must_use]
+    pub fn session_git_snapshot(&self) -> &dyn SessionGitSnapshot {
+        self.session_git_snapshot.as_ref()
     }
 
     /// Attention feed aggregator across projects.

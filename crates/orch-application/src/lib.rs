@@ -24,6 +24,7 @@ pub mod project_files;
 pub mod quality;
 pub mod rag;
 pub mod read_model;
+pub mod sdd;
 pub mod settings;
 pub mod shared;
 pub mod skills;

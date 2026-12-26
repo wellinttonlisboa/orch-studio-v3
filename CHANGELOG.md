@@ -4,6 +4,10 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ## [Unreleased]
 
+### Added
+
+- **PR-03 — Spec-kit pipeline, durable sessions v2, and side chats:** Vertical-slice SDD bounded context with `/api/v3/projects/{id}/cards/{card_id}/specs` (list/read/write artifacts, `tasks.md` checkbox toggle, constitution analyze gate); durable session SQLite store (`checkpoints`, `/side` messages, watchdog behavior) with checkpoint create/preview-rewind/rewind and git tree capture; HTTP `/api/v3/sessions/{session_id}/...`; desktop Card Workbench tabs (**Spec | Plan | Tasks | Diff | Agent**), Sessions side chat (`⌘⌥S`), health indicator, rewind dialog, and Settings **Delivery → General** copy; regenerated `bindings.ts`, mapper contract tests, and Rust/HTTP/Vitest coverage.
+
 ### Fixed
 
 - Projects hub listing: no per-project global doctor probes, reused git/config snapshots for rollups, bounded parallel inspection (8-wide).

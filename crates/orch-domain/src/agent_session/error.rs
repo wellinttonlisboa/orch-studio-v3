@@ -23,4 +23,13 @@ pub enum AgentSessionError {
     /// Illegal state transition.
     #[error("illegal agent session transition")]
     IllegalTransition,
+    /// Invalid checkpoint id token.
+    #[error("invalid session checkpoint id: {0}")]
+    InvalidCheckpointId(String),
+    /// Invalid side chat id token.
+    #[error("invalid side chat id: {0}")]
+    InvalidSideChatId(String),
+    /// Rewind operation rejected.
+    #[error("session rewind rejected: {0}")]
+    RewindRejected(String),
 }
