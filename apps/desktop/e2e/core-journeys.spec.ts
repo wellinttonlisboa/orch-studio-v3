@@ -180,11 +180,12 @@ test.describe("Orch Studio core journeys", () => {
   test("typed board card renders orchestration metadata", async ({ page, request }) => {
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
+    await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     const uniqueTitle = `E2E typed ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
-    await page.getByRole("combobox", { name: /Type|Tipo/i }).click();
+    await page.getByTestId("board-new-card-type").click();
     await page.getByRole("option", { name: "Hotfix" }).click();
-    await page.getByRole("combobox", { name: /Size|Tamanho/i }).click();
+    await page.getByTestId("board-new-card-size").click();
     await page.getByRole("option", { name: "Small" }).click();
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
