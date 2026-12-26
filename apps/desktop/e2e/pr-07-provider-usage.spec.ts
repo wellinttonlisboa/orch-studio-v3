@@ -25,8 +25,10 @@ test.describe("PR-07 provider usage, telemetry & privacy", () => {
     await seedEnglishUi(page, env.projectId);
     await page.goto("/");
     await page.getByTestId("usage-quotas-popover").click();
-    await expect(page.getByText("Usage & quotas")).toBeVisible();
-    await expect(page.getByText("Settings → Usage & Quotas")).toBeVisible();
+    const popover = page.getByTestId("usage-quotas-popover-content");
+    await expect(popover).toBeVisible();
+    await expect(popover.getByText("Usage & quotas")).toBeVisible();
+    await expect(popover.getByText("Settings → Usage & Quotas")).toBeVisible();
   });
 
   test("journal telemetry filters & privacy toggle", async ({ page }) => {

@@ -26,7 +26,7 @@ export function UsageQuotasPopover() {
           {t("topbar.usage.label")}
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="end" className="w-80">
+      <PopoverContent align="end" className="w-80" data-testid="usage-quotas-popover-content">
         <p className="text-sm font-medium">{t("topbar.usage.title")}</p>
         <p className="mt-1 text-xs text-text-secondary">
           {t("topbar.usage.periodSpend", { amount: (spendMicros / 1_000_000).toFixed(2) })}
