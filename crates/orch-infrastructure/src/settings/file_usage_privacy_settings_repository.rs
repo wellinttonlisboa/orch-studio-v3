@@ -8,7 +8,7 @@ use orch_domain::UsagePrivacySettings;
 
 use super::usage_privacy_settings_schema::StoredUsagePrivacySettings;
 use crate::project::persistence::ensure_config_dir;
-use crate::shared::safe_project_path::{atomic_write, path_is_symlink};
+use crate::shared::safe_project_path::atomic_write;
 
 const FILE_NAME: &str = "usage_privacy.json";
 
@@ -45,18 +45,37 @@ impl FileUsagePrivacySettingsRepository {
     }
 }
 
+async fn refuse_if_symlink(path: &Path) -> Result<(), PortError> {
+    match tokio::fs::symlink_metadata(path).await {
+        Ok(meta) if meta.file_type().is_symlink() => Err(PortError::Validation(format!(
+            "refusing symlink usage privacy file: {}",
+            path.display()
+        ))),
+        Ok(_) => Ok(()),
+        Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(PortError::Repository(format!("metadata {}: {err}", path.display()))),
+    }
+}
+
 #[async_trait::async_trait]
 impl UsagePrivacySettingsRepository for FileUsagePrivacySettingsRepository {
     async fn load(&self) -> Result<UsagePrivacySettings, PortError> {
         let path = self.path();
-        if !path.exists() {
-            return Ok(UsagePrivacySettings::default_values());
-        }
-        if path_is_symlink(&path) {
-            return Err(PortError::Validation(format!(
-                "refusing symlink usage privacy file: {}",
-                path.display()
-            )));
+        match tokio::fs::symlink_metadata(&path).await {
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(UsagePrivacySettings::default_values());
+            }
+            Err(err) => {
+                return Err(PortError::Repository(format!("metadata {}: {err}", path.display())));
+            }
+            Ok(meta) => {
+                if meta.file_type().is_symlink() {
+                    return Err(PortError::Validation(format!(
+                        "refusing symlink usage privacy file: {}",
+                        path.display()
+                    )));
+                }
+            }
         }
         let bytes = tokio::fs::read(&path)
             .await
@@ -69,12 +88,7 @@ impl UsagePrivacySettingsRepository for FileUsagePrivacySettingsRepository {
     async fn save(&self, settings: &UsagePrivacySettings) -> Result<(), PortError> {
         ensure_config_dir(&self.config_dir).await?;
         let path = self.path();
-        if path.exists() && path_is_symlink(&path) {
-            return Err(PortError::Validation(format!(
-                "refusing symlink usage privacy file: {}",
-                path.display()
-            )));
-        }
+        refuse_if_symlink(&path).await?;
         let raw = Self::to_stored(settings);
         let bytes = serde_json::to_vec_pretty(&raw)
             .map_err(|e| PortError::Repository(format!("encode usage privacy: {e}")))?;

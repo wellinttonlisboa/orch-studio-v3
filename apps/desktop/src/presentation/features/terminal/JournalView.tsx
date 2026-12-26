@@ -127,7 +127,6 @@ export function JournalView({
     agentProfileId,
     stage: stageFilter,
     window: "30d",
-    nowUnixMs: Date.now(),
     sort,
     limit: 500,
   });

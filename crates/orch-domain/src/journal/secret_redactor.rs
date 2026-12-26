@@ -4,7 +4,7 @@
 pub const SECRET_REDACTION_MIN_LEN: usize = 6;
 
 /// One literal to replace with a vault-scoped token.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct SecretRedactionPattern {
     reference: String,
     literal: String,
@@ -36,8 +36,18 @@ impl SecretRedactionPattern {
     }
 }
 
+impl std::fmt::Debug for SecretRedactionPattern {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretRedactionPattern")
+            .field("reference", &self.reference)
+            .field("literal", &"[REDACTED]")
+            .field("url_encoded", &self.url_encoded.as_ref().map(|_| "[REDACTED]"))
+            .finish()
+    }
+}
+
 /// Replaces known secret literals in free text (longest match first).
-#[derive(Debug, Clone, Default)]
+#[derive(Clone, Default)]
 pub struct SecretRedactor {
     patterns: Vec<SecretRedactionPattern>,
 }
@@ -72,6 +82,12 @@ impl SecretRedactor {
             }
         }
         out
+    }
+}
+
+impl std::fmt::Debug for SecretRedactor {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("SecretRedactor").field("pattern_count", &self.patterns.len()).finish()
     }
 }
 
@@ -126,5 +142,22 @@ mod tests {
         let encoded = "key%3Dvalue%26token";
         let out = redactor.redact(encoded);
         assert_eq!(out, "[REDACTED:vault:api]");
+    }
+
+    #[test]
+    fn debug_output_never_contains_plaintext_secrets() {
+        use super::SecretRedactionPattern;
+
+        const PLAIN: &str = "super-secret-plaintext-value";
+        let pattern = SecretRedactionPattern::new("vault-ref".to_string(), PLAIN.to_string())
+            .expect("pattern");
+        let pattern_dbg = format!("{pattern:?}");
+        assert!(!pattern_dbg.contains(PLAIN));
+        assert!(pattern_dbg.contains("vault-ref"));
+
+        let redactor = SecretRedactor::from_pairs(vec![("r".to_string(), PLAIN.to_string())]);
+        let redactor_dbg = format!("{redactor:?}");
+        assert!(!redactor_dbg.contains(PLAIN));
+        assert!(redactor_dbg.contains("pattern_count"));
     }
 }

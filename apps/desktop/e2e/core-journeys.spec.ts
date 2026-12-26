@@ -53,8 +53,8 @@ test.describe("Orch Studio core journeys", () => {
     await page.goto("/");
     await expect(page.getByTestId("home-overview")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByRole("main").getByText("Spend & Usage")).toBeVisible();
-    await expect(page.getByRole("main")).toContainText("HTTP");
-    await expect(page.getByRole("main")).toContainText("3.0.0");
+    await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
   });
 
   test("board card persists after creation flow", async ({ page, request }) => {

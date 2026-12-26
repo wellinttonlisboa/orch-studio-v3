@@ -53,7 +53,10 @@ pub(super) fn list_daily_usage_blocking(
         SELECT
             date(created_at_unix_ms / 1000, 'unixepoch') AS day,
             COALESCE(cli_provider, 'unknown') AS provider_id,
-            COALESCE(SUM(COALESCE(cost_usd_micros, 0)), 0) AS cost_micros,
+            COALESCE(
+                SUM(COALESCE(cost_usd_micros, CAST(ROUND(cost_usd * 1000000) AS INTEGER), 0)),
+                0
+            ) AS cost_micros,
             COALESCE(SUM(COALESCE(input_tokens, 0)), 0) AS input_tokens,
             COALESCE(SUM(COALESCE(output_tokens, 0)), 0) AS output_tokens
         FROM journal_entries
@@ -142,7 +145,10 @@ fn aggregate_dimension(
             COALESCE(SUM(COALESCE(duration_ms, 0)), 0) AS total_duration,
             COALESCE(SUM(COALESCE(input_tokens, 0)), 0) AS input_tokens,
             COALESCE(SUM(COALESCE(output_tokens, 0)), 0) AS output_tokens,
-            COALESCE(SUM(COALESCE(cost_usd_micros, 0)), 0) AS cost_micros
+            COALESCE(
+                SUM(COALESCE(cost_usd_micros, CAST(ROUND(cost_usd * 1000000) AS INTEGER), 0)),
+                0
+            ) AS cost_micros
         FROM journal_entries
         WHERE created_at_unix_ms >= ?1
           AND {column} IS NOT NULL

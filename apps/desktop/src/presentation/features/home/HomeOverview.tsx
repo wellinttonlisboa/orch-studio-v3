@@ -45,8 +45,13 @@ export function HomeOverview() {
       </div>
       <SpendUsageChart />
       <p className="text-xs text-text-muted">
-        {system.kind === "electron" ? t("transport.electron") : t("transport.http")}
-        {health.data ? ` · ${health.data.version}` : ""}
+        <span>{system.kind === "electron" ? t("transport.electron") : t("transport.http")}</span>
+        {health.data ? (
+          <>
+            {" · "}
+            <span>{health.data.version}</span>
+          </>
+        ) : null}
       </p>
     </div>
   );

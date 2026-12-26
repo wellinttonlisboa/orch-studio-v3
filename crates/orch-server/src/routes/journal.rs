@@ -51,6 +51,13 @@ async fn list_entries(
     State(state): State<AppState>,
     Query(query): Query<ListJournalQuery>,
 ) -> Result<Json<Vec<JournalEntryDto>>, ApiError> {
+    let now_unix_ms = if query.window.is_some() && query.now_unix_ms.is_none() {
+        Some(i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
+            ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))
+        })?)
+    } else {
+        query.now_unix_ms
+    };
     let handler = ListJournalEntriesHandler::new(state.runtime.journal_entries());
     let out = handler
         .handle(ListJournalEntriesQuery {
@@ -63,7 +70,7 @@ async fn list_entries(
             agent_profile_id: query.agent_profile_id,
             stage: query.stage,
             window: query.window,
-            now_unix_ms: query.now_unix_ms,
+            now_unix_ms,
             sort: query.sort,
             limit: query.limit,
             offset: query.offset,

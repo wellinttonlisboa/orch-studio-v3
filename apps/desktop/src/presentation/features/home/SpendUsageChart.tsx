@@ -81,8 +81,7 @@ export function SpendUsageChart() {
       <CardContent>
         {overview.isLoading ? (
           <p className="text-sm text-text-secondary">{t("state.loading")}</p>
-        ) : null}
-        {!overview.isLoading && !hasUsage ? (
+        ) : !hasUsage ? (
           <Empty data-testid="spend-usage-empty">
             <p className="text-sm text-text-secondary">{t("home.usage.empty")}</p>
           </Empty>
