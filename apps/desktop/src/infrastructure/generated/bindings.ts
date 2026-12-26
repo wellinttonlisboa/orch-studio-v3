@@ -14,16 +14,17 @@ export type UpsertVaultSecretBodyDto = UpsertSecretBody;
 export type EvaluateInteractivePermissionBodyDto = EvaluateInteractivePermissionBody;
 export type DecideInteractiveApprovalBodyDto = DecideInteractiveApprovalBody;
 
+/**  Additional workspace root on the wire. */
 export type AdditionalRootDto = {
-	/**  Wire field. */
+	/**  Stable root identifier. */
 	id: string,
-	/**  Wire field. */
+	/**  Human-readable label in the UI. */
 	label: string,
-	/**  Wire field. */
+	/**  Absolute filesystem path. */
 	path: string,
-	/**  Wire field. */
+	/**  Whether the root is read-only for agents. */
 	read_only: boolean,
-	/**  Wire field. */
+	/**  Overlay mode (`none`, `copy`, etc.). */
 	overlay_mode: string,
 };
 
@@ -349,22 +350,23 @@ export type AskAgentQuestionBody = {
 	blocking: boolean,
 };
 
+/**  Assisted exit readiness plan on the wire. */
 export type AssistedExitPlanDto = {
-	/**  Wire field `ready`. */
+	/**  Whether a pull request can be opened now. */
 	ready: boolean,
-	/**  Wire field `target_base_branch`. */
+	/**  Pull request target base branch. */
 	target_base_branch: string,
-	/**  Wire field `feature_branch`. */
+	/**  Card feature branch name. */
 	feature_branch: string,
-	/**  Wire field `pr_url`. */
+	/**  Opened pull request URL when creation succeeded. */
 	pr_url?: string | null,
-	/**  Wire field `gh_command_preview`. */
+	/**  Suggested `gh` command when CLI auth is unavailable. */
 	gh_command_preview?: string | null,
-	/**  Wire field `blockers`. */
+	/**  Blocking reasons preventing exit. */
 	blockers: BlockedReasonDto[],
-	/**  Wire field `clean_working_tree`. */
+	/**  Whether the working tree is clean. */
 	clean_working_tree: boolean,
-	/**  Wire field `drift_behind`. */
+	/**  Commits behind the integration base. */
 	drift_behind: number,
 };
 
@@ -398,7 +400,28 @@ export type AutoFixLoopDto = {
 	last_trigger_reason?: string | null,
 };
 
-export type BlockedReasonDto = { kind: "dirty_working_tree"; files: string[] } | { kind: "drift_behind"; behind_count: number } | { kind: "has_conflicts" } | { kind: "not_pushed" } | { kind: "verification_failed"; detail: string } | { kind: "other"; message: string };
+/**  Reason assisted exit cannot proceed. */
+export type BlockedReasonDto = 
+/**  Uncommitted paths in the worktree. */
+{ kind: "dirty_working_tree"; 
+/**  Dirty file paths relative to the worktree. */
+files: string[] } | 
+/**  Card branch is behind the integration base. */
+{ kind: "drift_behind"; 
+/**  Number of commits behind. */
+behind_count: number } | 
+/**  Unresolved merge or rebase conflicts. */
+{ kind: "has_conflicts" } | 
+/**  Feature branch has not been pushed to the remote. */
+{ kind: "not_pushed" } | 
+/**  Automated verification failed before exit. */
+{ kind: "verification_failed"; 
+/**  Failure detail for the UI. */
+detail: string } | 
+/**  Catch-all blocker with a message. */
+{ kind: "other"; 
+/**  Human-readable blocker message. */
+message: string };
 
 export type BoardColumnCountDto = {
 	column: string,
@@ -586,24 +609,25 @@ export type CardWorktreeDto = {
 	dirty: boolean,
 };
 
+/**  Layer-2 card worktree spec on the wire. */
 export type CardWorktreeSpecDto = {
-	/**  Wire field `card_id`. */
+	/**  card_id field on the wire. */
 	card_id: string,
-	/**  Wire field `base_remote`. */
+	/**  base_remote field on the wire. */
 	base_remote: string,
-	/**  Wire field `base_branch`. */
+	/**  base_branch field on the wire. */
 	base_branch: string,
-	/**  Wire field `base_sha`. */
+	/**  base_sha field on the wire. */
 	base_sha: string,
-	/**  Wire field `branch_name`. */
+	/**  branch_name field on the wire. */
 	branch_name: string,
-	/**  Wire field `worktree_path`. */
+	/**  worktree_path field on the wire. */
 	worktree_path: string,
-	/**  Wire field `materialized`. */
+	/**  materialized field on the wire. */
 	materialized: boolean,
-	/**  Wire field `base_from_policy`. */
+	/**  base_from_policy field on the wire. */
 	base_from_policy: boolean,
-	/**  Wire field `override_reason`. */
+	/**  override_reason field on the wire. */
 	override_reason?: string | null,
 };
 
@@ -854,6 +878,24 @@ export type FileLayerDiffDto = {
 	additions: number,
 	deletions: number,
 	diff_excerpt: string,
+};
+
+/**  One row in a verification gate attempt timeline. */
+export type GateAttemptDto = {
+	/**  One-based attempt index. */
+	attempt_number: number,
+	/**  Shell exit code for the attempt. */
+	exit_code: number,
+	/**  Hash of captured output for no-progress detection. */
+	output_hash: string,
+	/**  Short excerpt for the journal and UI. */
+	summary_excerpt: string,
+	/**  Command duration in milliseconds. */
+	duration_ms: number,
+	/**  Whether the attempt satisfied pass criteria. */
+	passed: boolean,
+	/**  Named outcome token (`passed`, `failed`, …). */
+	outcome: string,
 };
 
 /**  JSON-serializable DTO. */
@@ -1210,14 +1252,15 @@ export type PairingChallengeDto = {
 	expires_at_unix_ms: number,
 };
 
+/**  Preview of changing a card integration base branch. */
 export type PreviewBaseBranchChangeDto = {
-	/**  Wire field `old_base_branch`. */
+	/**  old_base_branch field on the wire. */
 	old_base_branch: string,
-	/**  Wire field `new_base_branch`. */
+	/**  new_base_branch field on the wire. */
 	new_base_branch: string,
-	/**  Wire field `commits_to_replay`. */
+	/**  commits_to_replay field on the wire. */
 	commits_to_replay: string[],
-	/**  Wire field `potential_conflict_warning`. */
+	/**  potential_conflict_warning field on the wire. */
 	potential_conflict_warning: boolean,
 };
 
@@ -1908,6 +1951,52 @@ export type SprintReportDto = {
 	completion_ratio: number | null,
 };
 
+/**  Configured stage hook (project or global scope). */
+export type StageHookDto = {
+	/**  Stable hook id. */
+	id: string,
+	/**  Project id when not global. */
+	project_id?: string | null,
+	/**  Journey stage token. */
+	stage: string,
+	/**  `pre_stage` or `post_stage`. */
+	timing: string,
+	/**  Display name. */
+	name: string,
+	/**  Shell command. */
+	command: string,
+	/**  Command timeout in seconds. */
+	timeout_secs: number,
+	/**  When true, pre-stage failure blocks transition. */
+	fail_closed: boolean,
+	/**  When false, the hook is skipped. */
+	enabled: boolean,
+};
+
+/**  Audited result of executing one stage hook for a card. */
+export type StageHookExecutionDto = {
+	/**  Hook configuration id. */
+	hook_id: string,
+	/**  Card id the hook ran for. */
+	card_id: string,
+	/**  Journey stage token. */
+	stage: string,
+	/**  `pre_stage` or `post_stage`. */
+	timing: string,
+	/**  Shell exit code. */
+	exit_code: number,
+	/**  Truncated stdout excerpt. */
+	stdout_excerpt: string,
+	/**  Truncated stderr excerpt. */
+	stderr_excerpt: string,
+	/**  Command duration in milliseconds. */
+	duration_ms: number,
+	/**  Whether the hook was treated as successful. */
+	succeeded: boolean,
+	/**  Execution timestamp (unix ms). */
+	executed_at_unix_ms: number,
+};
+
 /**  Arguments for spawning a terminal session over IPC. */
 export type StartTerminalSessionRequest = {
 	/**  Optional project anchor. */
@@ -1931,7 +2020,18 @@ export type SubmitCardVerdictBody = {
 	notes?: string | null,
 };
 
-export type SyncWorktreeOutcomeDto = { kind: "synced" } | { kind: "conflicts"; files: string[] } | { kind: "blocked"; reason: string };
+/**  Result of rebasing or merging onto the integration base. */
+export type SyncWorktreeOutcomeDto = 
+/**  Sync completed without conflicts. */
+{ kind: "synced" } | 
+/**  Sync stopped due to merge conflicts. */
+{ kind: "conflicts"; 
+/**  Conflicted paths relative to the worktree. */
+files: string[] } | 
+/**  Sync could not start or finish. */
+{ kind: "blocked"; 
+/**  Why the sync was blocked. */
+reason: string };
 
 /**  Write outcome for one steering path. */
 export type SyncedRuleActionDto = 
@@ -2180,10 +2280,104 @@ export type UpsertSecretBody = {
 	value?: string | null,
 };
 
+/**  Upsert payload for a stage hook. */
+export type UpsertStageHookBody = {
+	/**  Stable hook id. */
+	id: string,
+	/**  Project id when not global. */
+	project_id?: string | null,
+	/**  Journey stage token. */
+	stage: string,
+	/**  Hook timing token. */
+	timing: string,
+	/**  Display name. */
+	name: string,
+	/**  Shell command. */
+	command: string,
+	/**  Timeout seconds. */
+	timeout_secs: number,
+	/**  Fail-closed flag for pre-stage hooks. */
+	fail_closed: boolean,
+	/**  Enabled flag. */
+	enabled: boolean,
+};
+
+/**  Upsert payload for a project verification gate. */
+export type UpsertVerificationGateBody = {
+	/**  Stable gate id. */
+	id: string,
+	/**  Owning project id (must match URL path). */
+	project_id: string,
+	/**  Journey stage token. */
+	stage: string,
+	/**  Display name. */
+	name: string,
+	/**  Shell command. */
+	command: string,
+	/**  Maximum attempts. */
+	max_attempts: number,
+	/**  No-progress window size. */
+	no_progress_window: number,
+	/**  Per-attempt timeout seconds. */
+	timeout_secs: number,
+	/**  Enabled flag. */
+	enabled: boolean,
+	/**  Blocking flag. */
+	blocking: boolean,
+	/**  Rubric criteria strings. */
+	rubric_criteria: string[],
+};
+
 /**  Active vault storage backend. */
 export type VaultStatusDto = {
 	/**  Backend kind token. */
 	backend_kind: string,
+};
+
+/**  Persisted verification gate definition for a project journey stage. */
+export type VerificationGateDto = {
+	/**  Stable gate id. */
+	id: string,
+	/**  Owning project id. */
+	project_id: string,
+	/**  Journey stage token. */
+	stage: string,
+	/**  Display name in the Quality UI. */
+	name: string,
+	/**  Shell command executed each attempt. */
+	command: string,
+	/**  Maximum verification attempts before cap stop. */
+	max_attempts: number,
+	/**  Consecutive identical failure hashes that trigger no-progress stop. */
+	no_progress_window: number,
+	/**  Per-attempt command timeout in seconds. */
+	timeout_secs: number,
+	/**  When false, the gate is skipped by runners. */
+	enabled: boolean,
+	/**  When true, a failed final outcome blocks journey semantics. */
+	blocking: boolean,
+	/**  Optional human rubric lines for review stages. */
+	rubric_criteria: string[],
+};
+
+/**  Completed bounded verification run for a card and gate. */
+export type VerificationRunDto = {
+	/**  Run aggregate id. */
+	run_id: string,
+	/**  Card the gate was executed for. */
+	card_id: string,
+	/**  Gate configuration id. */
+	gate_id: string,
+	/**  Journey stage at execution time. */
+	stage: string,
+	/**  Ordered attempt history. */
+	attempts: GateAttemptDto[],
+	/**  Final loop outcome token. */
+	outcome: string,
+	/**  Run start timestamp (unix ms). */
+	started_at_unix_ms: number,
+	/**  Run end timestamp (unix ms). */
+	finished_at_unix_ms: number,
 };
 
 /**  One row from workspace FTS search. */
@@ -2202,21 +2396,22 @@ export type WorkspaceSearchHitDto = {
 	updated_at_unix_ms: number,
 };
 
+/**  Drift between a card branch and its integration base. */
 export type WorktreeDriftStatusDto = {
-	/**  Wire field `behind_count`. */
+	/**  behind_count field on the wire. */
 	behind_count: number,
-	/**  Wire field `ahead_count`. */
+	/**  ahead_count field on the wire. */
 	ahead_count: number,
-	/**  Wire field `base_branch`. */
+	/**  base_branch field on the wire. */
 	base_branch: string,
-	/**  Wire field `base_sha`. */
+	/**  base_sha field on the wire. */
 	base_sha: string,
-	/**  Wire field `latest_base_sha`. */
+	/**  latest_base_sha field on the wire. */
 	latest_base_sha: string,
-	/**  Wire field `dirty_files`. */
+	/**  dirty_files field on the wire. */
 	dirty_files: string[],
-	/**  Wire field `has_conflicts`. */
+	/**  has_conflicts field on the wire. */
 	has_conflicts: boolean,
-	/**  Wire field `offline_fallback`. */
+	/**  offline_fallback field on the wire. */
 	offline_fallback: boolean,
 };

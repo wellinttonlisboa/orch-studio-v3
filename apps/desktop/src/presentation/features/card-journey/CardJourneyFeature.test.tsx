@@ -126,6 +126,10 @@ vi.mock("@/application/useCases/approvals/useDecideInteractiveApproval", () => (
   useDecideInteractiveApproval: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/presentation/features/card-journey/CardJourneyVerificationPanel", () => ({
+  CardJourneyVerificationPanel: () => <div data-testid="card-journey-verification-stub" />,
+}));
+
 vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
   LiveExecutionPanel: () => <div data-testid="live-execution-panel-stub" />,
 }));

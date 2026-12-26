@@ -10,6 +10,8 @@ fi
 export XDG_CONFIG_HOME="$DATA_DIR/xdg-config"
 export HOME="$DATA_DIR/home"
 export ORCH_REVIEW_CHECKS_STUB=1
+export ORCH_VERIFICATION_STUB=1
+export ORCH_STAGE_HOOK_STUB=1
 mkdir -p "$XDG_CONFIG_HOME" "$HOME"
 
 REPO_ROOT="$(cd "$E2E_DIR/../../.." && pwd)"

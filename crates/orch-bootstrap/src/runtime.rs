@@ -48,10 +48,16 @@ use orch_application::settings::ports::{AppSettingsRepository, ProjectAgentDefau
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use orch_application::sprints::ports::SprintRepository;
+use orch_application::stage_hook::ports::{
+    StageHookExecutionRepository, StageHookRepository, StageHookRunnerPort,
+};
 use orch_application::terminal::ports::PtyRunner;
 use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
 use orch_application::terminal::ports::TerminalSessionStore;
 use orch_application::vault::ports::{SecretMetadataRepository, SecretStorePort};
+use orch_application::verification::ports::{
+    VerificationGateRepository, VerificationRunRepository, VerificationRunnerPort,
+};
 use orch_application::worktree::ports::{
     CardWorktreeGit, CardWorktreeGitSync, CardWorktreeSpecRepository, WorktreeMetadataRepository,
 };
@@ -109,11 +115,17 @@ use orch_infrastructure::skills::{
     FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
 };
 use orch_infrastructure::sprints::FileSprintRepository;
+use orch_infrastructure::stage_hook::{
+    SqliteStageHookExecutionRepository, SqliteStageHookRepository, TokioStageHookRunner,
+};
 use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
 use orch_infrastructure::terminal::InMemoryTerminalSessionStore;
 use orch_infrastructure::terminal::PortablePtyRunner;
 use orch_infrastructure::vault::{CompositeSecretStore, SqliteSecretMetadataRepository};
+use orch_infrastructure::verification::{
+    SqliteVerificationGateRepository, SqliteVerificationRunRepository, TokioVerificationRunner,
+};
 use orch_infrastructure::worktree::{
     CliCardWorktreeGit, CliCardWorktreeGitSync, FileCardWorktreeSpecRepository,
     FileWorktreeMetadataRepository,
@@ -194,6 +206,12 @@ pub struct OrchRuntime {
     side_chat: Arc<dyn SideChatRepository>,
     session_behavior: Arc<dyn SessionBehaviorRepository>,
     session_git_snapshot: Arc<dyn SessionGitSnapshot>,
+    verification_gates: Arc<dyn VerificationGateRepository>,
+    verification_runs: Arc<dyn VerificationRunRepository>,
+    verification_runner: Arc<dyn VerificationRunnerPort>,
+    stage_hooks: Arc<dyn StageHookRepository>,
+    stage_hook_executions: Arc<dyn StageHookExecutionRepository>,
+    stage_hook_runner: Arc<dyn StageHookRunnerPort>,
 }
 
 impl OrchRuntime {
@@ -203,6 +221,7 @@ impl OrchRuntime {
             FileProjectRepository::default_config().config_dir().to_path_buf(),
             false,
             None,
+            None,
         )
         .await
     }
@@ -210,7 +229,7 @@ impl OrchRuntime {
     /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, None).await
+        Self::bootstrap_internal(config_dir, true, None, None).await
     }
 
     /// Test bootstrap with an injected guided-review checks runner (no process env).
@@ -219,13 +238,33 @@ impl OrchRuntime {
         config_dir: PathBuf,
         card_review_checks: Arc<dyn CardReviewChecksRunner>,
     ) -> Result<Self, PortError> {
-        Self::bootstrap_internal(config_dir, true, Some(card_review_checks)).await
+        Self::bootstrap_internal(config_dir, true, Some(card_review_checks), None).await
+    }
+
+    /// Test bootstrap with stubbed verification and stage-hook command runners.
+    #[doc(hidden)]
+    pub async fn bootstrap_with_config_dir_and_test_command_runners(
+        config_dir: PathBuf,
+        verification_runner: Arc<dyn VerificationRunnerPort>,
+        stage_hook_runner: Arc<dyn StageHookRunnerPort>,
+    ) -> Result<Self, PortError> {
+        Self::bootstrap_internal(
+            config_dir,
+            true,
+            None,
+            Some((verification_runner, stage_hook_runner)),
+        )
+        .await
     }
 
     async fn bootstrap_internal(
         config_dir: PathBuf,
         colocate_device_store: bool,
         card_review_checks_override: Option<Arc<dyn CardReviewChecksRunner>>,
+        command_runners_override: Option<(
+            Arc<dyn VerificationRunnerPort>,
+            Arc<dyn StageHookRunnerPort>,
+        )>,
     ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
@@ -370,6 +409,31 @@ impl OrchRuntime {
             Arc::new(CliSessionGitSnapshot::new(Arc::clone(&projects)));
         let label_groups: Arc<dyn LabelGroupRepository> =
             Arc::new(SqliteLabelGroupRepository::with_db_path(config_dir.join("label_groups.db")));
+        let verification_gates: Arc<dyn VerificationGateRepository> =
+            Arc::new(SqliteVerificationGateRepository::with_db_path(
+                config_dir.join("verification_gates.db"),
+            ));
+        let verification_runs: Arc<dyn VerificationRunRepository> = Arc::new(
+            SqliteVerificationRunRepository::with_db_path(config_dir.join("verification_runs.db")),
+        );
+        let verification_runner: Arc<dyn VerificationRunnerPort> =
+            if let Some((runner, _)) = command_runners_override.as_ref() {
+                Arc::clone(runner)
+            } else {
+                Arc::new(TokioVerificationRunner::new())
+            };
+        let stage_hooks: Arc<dyn StageHookRepository> =
+            Arc::new(SqliteStageHookRepository::with_db_path(config_dir.join("stage_hooks.db")));
+        let stage_hook_executions: Arc<dyn StageHookExecutionRepository> =
+            Arc::new(SqliteStageHookExecutionRepository::with_db_path(
+                config_dir.join("stage_hook_executions.db"),
+            ));
+        let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
+            if let Some((_, runner)) = command_runners_override {
+                runner
+            } else {
+                Arc::new(TokioStageHookRunner::new())
+            };
         Ok(Self {
             agents,
             agent_store,
@@ -447,6 +511,12 @@ impl OrchRuntime {
             side_chat,
             session_behavior,
             session_git_snapshot,
+            verification_gates,
+            verification_runs,
+            verification_runner,
+            stage_hooks,
+            stage_hook_executions,
+            stage_hook_runner,
         })
     }
 
@@ -544,6 +614,42 @@ impl OrchRuntime {
     #[must_use]
     pub fn label_groups(&self) -> &dyn LabelGroupRepository {
         self.label_groups.as_ref()
+    }
+
+    /// Verification gate configuration repository.
+    #[must_use]
+    pub fn verification_gates(&self) -> &dyn VerificationGateRepository {
+        self.verification_gates.as_ref()
+    }
+
+    /// Verification gate run timeline repository.
+    #[must_use]
+    pub fn verification_runs(&self) -> &dyn VerificationRunRepository {
+        self.verification_runs.as_ref()
+    }
+
+    /// Verification gate command runner.
+    #[must_use]
+    pub fn verification_runner(&self) -> &dyn VerificationRunnerPort {
+        self.verification_runner.as_ref()
+    }
+
+    /// Stage hook configuration repository.
+    #[must_use]
+    pub fn stage_hooks(&self) -> &dyn StageHookRepository {
+        self.stage_hooks.as_ref()
+    }
+
+    /// Stage hook execution history repository.
+    #[must_use]
+    pub fn stage_hook_executions(&self) -> &dyn StageHookExecutionRepository {
+        self.stage_hook_executions.as_ref()
+    }
+
+    /// Stage hook command runner.
+    #[must_use]
+    pub fn stage_hook_runner(&self) -> &dyn StageHookRunnerPort {
+        self.stage_hook_runner.as_ref()
     }
 
     /// Shared board repository handle for parallel hub assembly.

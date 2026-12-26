@@ -24,9 +24,11 @@ use crate::sdd::*;
 use crate::settings::*;
 use crate::skills::*;
 use crate::sprints::*;
+use crate::stage_hook::*;
 use crate::system::*;
 use crate::terminal::*;
 use crate::vault::*;
+use crate::verification::*;
 use crate::worktree::*;
 
 /// Registers every `#[derive(Type)]` contract for `specta-typescript` export.

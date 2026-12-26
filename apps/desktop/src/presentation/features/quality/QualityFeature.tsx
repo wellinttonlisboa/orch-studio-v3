@@ -5,6 +5,7 @@ import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import { Badge } from "@/presentation/components/ui/badge";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
+import { QualityVerificationGatesSection } from "@/presentation/features/quality/QualityVerificationGatesSection";
 
 export function QualityFeature() {
   const { t } = useTranslation();
@@ -112,6 +113,9 @@ export function QualityFeature() {
               </table>
             </div>
           </QualitySection>
+          {!isGlobal && activeProjectId ? (
+            <QualityVerificationGatesSection projectId={activeProjectId} />
+          ) : null}
         </>
       ) : null}
     </section>

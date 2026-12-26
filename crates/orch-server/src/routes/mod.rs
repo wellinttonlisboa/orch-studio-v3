@@ -31,9 +31,11 @@ mod session_durable;
 mod settings;
 mod skills;
 mod sprints;
+mod stage_hooks;
 mod terminal;
 mod terminals;
 mod vault;
+mod verification;
 mod worktree_policy;
 
 use axum::Router;
@@ -82,6 +84,8 @@ pub fn router(state: AppState) -> Router {
         .merge(permissions::routes())
         .merge(vault::routes())
         .merge(worktree_policy::routes())
+        .merge(verification::routes())
+        .merge(stage_hooks::routes())
         .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())

@@ -29,8 +29,12 @@ pub mod settings;
 pub mod shared;
 pub mod skills;
 pub mod sprints;
+/// Deterministic pre/post stage hook use cases and ports.
+pub mod stage_hook;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
 pub mod vault;
+/// Bounded verification gate CRUD, runs, and runner port.
+pub mod verification;
 pub mod worktree;

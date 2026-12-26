@@ -26,5 +26,14 @@ export function useTransitionCardJourneyStep(projectId: string | null, cardId: s
         );
       }
     },
+    onSettled: async () => {
+      if (!projectId || !cardId) {
+        return;
+      }
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["stageHookExecutions", projectId, cardId] }),
+        queryClient.invalidateQueries({ queryKey: ["journal-entries"] }),
+      ]);
+    },
   });
 }
