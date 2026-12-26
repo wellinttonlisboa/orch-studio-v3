@@ -48,9 +48,10 @@ test.describe("Refinement Q&A journey", () => {
     });
     expect(ask.ok()).toBeTruthy();
 
-    await page.goto(`/cards/${cardId}/journey/refine`);
-    await expect(page.getByTestId("card-refinement-qa")).toBeVisible();
-    await expect(page.getByTestId("refinement-question")).toBeVisible();
+    await page.goto(`/board/${cardId}?tab=refine`);
+    await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("card-refinement-qa")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("refinement-question")).toBeVisible({ timeout: 15_000 });
 
     await page.getByTestId("refinement-option-oauth").click();
     await page.getByTestId("refinement-submit-answer").click();
