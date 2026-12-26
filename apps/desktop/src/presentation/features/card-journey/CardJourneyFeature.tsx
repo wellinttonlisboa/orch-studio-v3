@@ -16,6 +16,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/compone
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
+import { CardWorkbenchPanel } from "@/presentation/features/card-journey/CardWorkbenchPanel";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 
 const statusI18nKey: Record<CardStatus, string> = {
@@ -124,26 +125,10 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           <TabsTrigger value="rollout">{t("cardJourney.tabs.rollout")}</TabsTrigger>
         </TabsList>
         <TabsContent value="refine">
-          <CardArtifactEditor
-            projectId={projectId}
-            cardId={cardId}
-            relativePath="spec.md"
-            testId="card-artifact-spec"
-          />
+          <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="spec" />
         </TabsContent>
-        <TabsContent value="plan" className="space-y-4">
-          <CardArtifactEditor
-            projectId={projectId}
-            cardId={cardId}
-            relativePath="plan.md"
-            testId="card-artifact-plan"
-          />
-          <CardArtifactEditor
-            projectId={projectId}
-            cardId={cardId}
-            relativePath="tasks.md"
-            testId="card-artifact-tasks"
-          />
+        <TabsContent value="plan">
+          <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="plan" />
         </TabsContent>
         <TabsContent value="prompts">
           <CardArtifactEditor

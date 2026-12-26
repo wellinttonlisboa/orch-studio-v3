@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
@@ -6,9 +6,11 @@ import { useCreateAgentSession } from "@/application/useCases/agentSession/useCr
 import { useDeleteAgentSession } from "@/application/useCases/agentSession/useDeleteAgentSession";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useStopAgentSession } from "@/application/useCases/agentSession/useStopAgentSession";
+import { useSessionHealth } from "@/application/useCases/sessionDurable/useSessionHealth";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
+import { SessionHealthDot } from "@/presentation/components/session/SessionHealthDot";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
@@ -22,6 +24,10 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { SessionBehaviorPanel } from "@/presentation/features/sessions/SessionBehaviorPanel";
+import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
+import { SessionSideChatPanel } from "@/presentation/features/sessions/SessionSideChatPanel";
+
 export function SessionsFeature() {
   const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
@@ -34,6 +40,7 @@ export function SessionsFeature() {
   const [newTitle, setNewTitle] = useState("");
   const [providerSlug, setProviderSlug] = useState("");
   const [composer, setComposer] = useState("");
+  const [sideChatOpen, setSideChatOpen] = useState(false);
 
   const installedAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.installed);
   const defaultProvider = providerSlug || installedAgents[0]?.kind || "";
@@ -62,6 +69,27 @@ export function SessionsFeature() {
   const session = detailQuery.data;
   const sendMessage = useSendAgentSessionMessage(activeProjectId, selectedId);
   const stopSession = useStopAgentSession(activeProjectId, selectedId);
+  const healthQuery = useSessionHealth(selectedId, {
+    stopping: stopSession.isPending || session?.status === "stopped",
+  });
+  const toggleSideChat = useCallback(() => {
+    setSideChatOpen((open) => !open);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedId) {
+      return;
+    }
+    const onKeyDown = (event: KeyboardEvent) => {
+      const modifier = event.metaKey || event.ctrlKey;
+      if (modifier && event.altKey && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        toggleSideChat();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [selectedId, toggleSideChat]);
 
   if (!activeProjectId) {
     return (
@@ -160,6 +188,7 @@ export function SessionsFeature() {
           {session ? (
             <>
               <header className="flex flex-wrap items-center gap-2 border-b border-border-hairline px-4 py-3">
+                <SessionHealthDot health={healthQuery.data?.health} />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{session.title}</h2>
                 <Badge variant="outline">
                   {t(`sessions.status.${session.status}`, { defaultValue: session.status })}
@@ -176,23 +205,38 @@ export function SessionsFeature() {
                   </Button>
                 ) : null}
               </header>
-              <ScrollArea className="flex-1 p-4" data-testid="sessions-thread">
-                <ul className="space-y-3">
-                  {session.messages.map((message) => (
-                    <li
-                      key={`${message.role}-${message.createdAtUnixMs}-${message.content.slice(0, 32)}`}
-                      className="rounded-md border border-border-hairline bg-muted/30 p-3"
-                    >
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
-                        {t(`sessions.role.${message.role}`, { defaultValue: message.role })}
-                      </p>
-                      <pre className="mt-1 whitespace-pre-wrap font-mono text-xs">
-                        {message.content}
-                      </pre>
-                    </li>
-                  ))}
-                </ul>
-              </ScrollArea>
+              <SessionDurableToolbar
+                sessionId={session.id}
+                sideChatOpen={sideChatOpen}
+                onToggleSideChat={toggleSideChat}
+              />
+              <SessionBehaviorPanel sessionId={session.id} />
+              <div
+                className={
+                  sideChatOpen
+                    ? "grid min-h-0 flex-1 gap-3 p-4 lg:grid-cols-[1fr_minmax(14rem,18rem)]"
+                    : "flex min-h-0 flex-1 flex-col p-4"
+                }
+              >
+                <ScrollArea className="min-h-[12rem] flex-1" data-testid="sessions-thread">
+                  <ul className="space-y-3">
+                    {session.messages.map((message) => (
+                      <li
+                        key={`${message.role}-${message.createdAtUnixMs}-${message.content.slice(0, 32)}`}
+                        className="rounded-md border border-border-hairline bg-muted/30 p-3"
+                      >
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-text-muted">
+                          {t(`sessions.role.${message.role}`, { defaultValue: message.role })}
+                        </p>
+                        <pre className="mt-1 whitespace-pre-wrap font-mono text-xs">
+                          {message.content}
+                        </pre>
+                      </li>
+                    ))}
+                  </ul>
+                </ScrollArea>
+                <SessionSideChatPanel sessionId={session.id} open={sideChatOpen} />
+              </div>
               <footer className="space-y-2 border-t border-border-hairline p-4">
                 <Textarea
                   value={composer}
