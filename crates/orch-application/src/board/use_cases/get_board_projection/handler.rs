@@ -72,23 +72,26 @@ impl<'a> GetBoardProjectionHandler<'a> {
             let mut presence = presence;
             presence.homolog_release_ready = rollout.homolog_promotion_ready();
             let active = self.runs.active_for_card(&project_id, &card_id).await?;
-            let active_run = active.as_ref().map(|snap| snap.status());
-            let input = CardReconciliationInput::new(card, presence, active_run, review, rollout);
+            let active_run = active.as_ref().map(orch_domain::AgentRunSnapshot::status);
+            let presence_snapshot = presence;
+            let input =
+                CardReconciliationInput::new(card, presence_snapshot, active_run, review, rollout);
             let next_activity = CardReconciliationPlanner::plan(input);
             let pending_gate = match &next_activity {
                 NextCardActivity::AwaitHumanGate { gate } => Some(*gate),
                 _ => None,
             };
-            let mut clarification_count = 0u32;
-            if let Ok(spec) = self.artifacts.read(&project_id, card, "spec.md").await {
-                clarification_count = count_unresolved_clarifications(&spec);
-            }
+            let clarification_count = self
+                .artifacts
+                .read(&project_id, card, "spec.md")
+                .await
+                .map_or(0, |spec| count_unresolved_clarifications(&spec));
             let pending_approval_count = flow_rows
                 .iter()
                 .filter(|row| row.card_id() == &card_id && row.blocks_gate())
                 .count() as u32;
             let session_stalled =
-                matches!(active_run, Some(AgentRunStatus::Failed) | Some(AgentRunStatus::Stopped));
+                matches!(active_run, Some(AgentRunStatus::Failed | AgentRunStatus::Stopped));
             let signals = NeedsYouSignals {
                 pending_approval_count,
                 unresolved_clarification_count: clarification_count,
@@ -102,7 +105,7 @@ impl<'a> GetBoardProjectionHandler<'a> {
             );
             let journey_steps = project_card_journey_steps(
                 card,
-                &presence,
+                presence_snapshot,
                 pending_gate,
                 session_stalled || pending_gate.is_some(),
             );
@@ -154,10 +157,10 @@ fn passes_filters(card: &orch_domain::Card, query: &GetBoardProjectionQuery) -> 
             return false;
         }
     }
-    if let Some(label_id) = query.label_id.as_deref() {
-        if !card.label_ids().iter().any(|id| id == label_id) {
-            return false;
-        }
+    if let Some(label_id) = query.label_id.as_deref()
+        && !card.label_ids().iter().any(|id| id == label_id)
+    {
+        return false;
     }
     true
 }

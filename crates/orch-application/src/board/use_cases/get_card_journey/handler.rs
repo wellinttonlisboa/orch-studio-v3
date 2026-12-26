@@ -53,9 +53,10 @@ impl<'a> GetCardJourneyHandler<'a> {
         let homolog_gate = card.approved_gates().is_approved(HumanGate::HomologDeployValidate);
         let rollout = CardRolloutPlannerSnapshot::from_record(&rollout_record, homolog_gate);
         let active = self.runs.active_for_card(&project_id, &card_id).await?;
+        let presence_snapshot = presence;
         let input = CardReconciliationInput::new(
             card,
-            presence,
+            presence_snapshot,
             active.map(|snap| snap.status()),
             review,
             rollout,
@@ -65,8 +66,12 @@ impl<'a> GetCardJourneyHandler<'a> {
             NextCardActivity::AwaitHumanGate { gate } => Some(*gate),
             _ => None,
         };
-        let steps =
-            project_card_journey_steps(card, &presence, pending_gate, pending_gate.is_some());
+        let steps = project_card_journey_steps(
+            card,
+            presence_snapshot,
+            pending_gate,
+            pending_gate.is_some(),
+        );
         let current = CardJourneyStep::from_card_phase(card.phase());
         Ok(GetCardJourneyOutput {
             card: card.clone(),

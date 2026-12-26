@@ -33,21 +33,25 @@ impl CardLabel {
         Ok(Self { id, group_id, name, swatch })
     }
 
+    /// Label id.
     #[must_use]
     pub fn id(&self) -> &CardLabelId {
         &self.id
     }
 
+    /// Parent group id.
     #[must_use]
     pub fn group_id(&self) -> &LabelGroupId {
         &self.group_id
     }
 
+    /// Display name.
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// Muted swatch token.
     #[must_use]
     pub fn swatch(&self) -> &str {
         &self.swatch

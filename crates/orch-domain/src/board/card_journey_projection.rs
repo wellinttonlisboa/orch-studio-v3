@@ -4,7 +4,6 @@ use super::card::Card;
 use super::card_artifact_presence::CardArtifactPresence;
 use super::card_journey_step::CardJourneyStep;
 use super::card_journey_step_status::CardJourneyStepStatus;
-use super::card_phase::CardPhase;
 use super::human_gate::HumanGate;
 
 /// One step on the journey with UI status.
@@ -20,7 +19,7 @@ pub struct CardJourneyStepView {
 #[must_use]
 pub fn project_card_journey_steps(
     card: &Card,
-    presence: &CardArtifactPresence,
+    presence: CardArtifactPresence,
     pending_gate: Option<HumanGate>,
     blocked: bool,
 ) -> Vec<CardJourneyStepView> {
@@ -37,7 +36,7 @@ pub fn project_card_journey_steps(
 fn step_status(
     step: CardJourneyStep,
     current: CardJourneyStep,
-    presence: &CardArtifactPresence,
+    presence: CardArtifactPresence,
     pending_gate: Option<HumanGate>,
     blocked: bool,
 ) -> CardJourneyStepStatus {
@@ -57,27 +56,25 @@ fn step_status(
 }
 
 fn gate_matches_step(gate: HumanGate, step: CardJourneyStep) -> bool {
-    match (step, gate) {
-        (CardJourneyStep::Refinement, HumanGate::Spec) => true,
-        (CardJourneyStep::TechnicalAnalysis, HumanGate::Plan) => true,
-        (CardJourneyStep::Prompts, HumanGate::Prompts) => true,
-        (CardJourneyStep::Verdict, HumanGate::Verdict) => true,
-        (
-            CardJourneyStep::Release,
-            HumanGate::HomologDeployValidate | HumanGate::ProductionDeploy,
-        ) => true,
-        _ => false,
-    }
+    matches!(
+        (step, gate),
+        (CardJourneyStep::Refinement, HumanGate::Spec)
+            | (CardJourneyStep::TechnicalAnalysis, HumanGate::Plan)
+            | (CardJourneyStep::Prompts, HumanGate::Prompts)
+            | (CardJourneyStep::Verdict, HumanGate::Verdict)
+            | (
+                CardJourneyStep::Release,
+                HumanGate::HomologDeployValidate | HumanGate::ProductionDeploy
+            )
+    )
 }
 
-fn artifacts_complete(step: CardJourneyStep, presence: &CardArtifactPresence) -> bool {
+fn artifacts_complete(step: CardJourneyStep, presence: CardArtifactPresence) -> bool {
     match step {
         CardJourneyStep::Refinement => presence.spec_md,
-        CardJourneyStep::TechnicalAnalysis => presence.plan_md,
-        CardJourneyStep::TestPlan => presence.plan_md,
-        CardJourneyStep::DevPlan => presence.tasks_md,
+        CardJourneyStep::TechnicalAnalysis | CardJourneyStep::TestPlan => presence.plan_md,
+        CardJourneyStep::DevPlan | CardJourneyStep::Implementation => presence.tasks_md,
         CardJourneyStep::Prompts => presence.prompts_dir,
-        CardJourneyStep::Implementation => presence.tasks_md,
         CardJourneyStep::ReviewAndTests => presence.review_md,
         CardJourneyStep::Verdict => true,
         CardJourneyStep::Release => presence.release_md || presence.homolog_release_ready,

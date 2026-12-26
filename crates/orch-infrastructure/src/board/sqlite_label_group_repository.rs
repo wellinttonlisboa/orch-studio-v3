@@ -146,7 +146,7 @@ fn upsert_blocking(path: &Path, group: &LabelGroup) -> Result<(), PortError> {
             group.id().as_str(),
             group.name(),
             group.project_id(),
-            group.ordinal() as i64,
+            i64::from(group.ordinal()),
             encoded,
         ],
     )
@@ -156,15 +156,17 @@ fn upsert_blocking(path: &Path, group: &LabelGroup) -> Result<(), PortError> {
 
 fn delete_blocking(path: &Path, id: &str, project_id: Option<&str>) -> Result<(), PortError> {
     let conn = open(path)?;
-    let changed = if let Some(pid) = project_id {
-        conn.execute(
-            "DELETE FROM label_groups WHERE id = ?1 AND (project_id IS NULL OR project_id = ?2)",
-            params![id, pid],
+    let changed = project_id
+        .map_or_else(
+            || conn.execute("DELETE FROM label_groups WHERE id = ?1 AND project_id IS NULL", params![id]),
+            |pid| {
+                conn.execute(
+                    "DELETE FROM label_groups WHERE id = ?1 AND (project_id IS NULL OR project_id = ?2)",
+                    params![id, pid],
+                )
+            },
         )
-    } else {
-        conn.execute("DELETE FROM label_groups WHERE id = ?1 AND project_id IS NULL", params![id])
-    }
-    .map_err(|e| PortError::Repository(e.to_string()))?;
+        .map_err(|e| PortError::Repository(e.to_string()))?;
     if changed == 0 {
         return Err(PortError::Validation("label group not found".to_owned()));
     }

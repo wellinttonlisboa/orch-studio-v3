@@ -120,6 +120,7 @@ struct CreateCardBody {
     card_type: Option<String>,
     card_size: Option<String>,
     sprint_id: Option<String>,
+    owner_handle: Option<String>,
 }
 
 async fn create_card(
@@ -140,6 +141,7 @@ async fn create_card(
             card_type: body.card_type,
             card_size: body.card_size,
             sprint_id: body.sprint_id,
+            owner_handle: body.owner_handle,
         })
         .await?;
     Ok(Json(CardDto::from(out.card)))
