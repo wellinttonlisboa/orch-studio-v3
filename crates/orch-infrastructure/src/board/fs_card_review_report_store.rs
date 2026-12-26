@@ -30,15 +30,11 @@ impl CardReviewReportStore for FsCardReviewReportStore {
         card: &Card,
     ) -> Result<CardReviewReport, PortError> {
         match self.artifacts.read(project_id, card, REPORT_JSON).await {
+            Ok(raw) if raw.trim().is_empty() => Ok(CardReviewReport::empty()),
             Ok(raw) => {
                 let stored: StoredReviewReport = serde_json::from_str(&raw)
                     .map_err(|e| PortError::Repository(format!("review json: {e}")))?;
                 stored.into_domain().map_err(PortError::Repository)
-            }
-            Err(PortError::Io(msg))
-                if msg.contains("os error 2") || msg.contains("No such file") =>
-            {
-                Ok(CardReviewReport::empty())
             }
             Err(other) => Err(other),
         }

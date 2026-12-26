@@ -43,15 +43,13 @@ impl CardRolloutStore for FsCardRolloutStore {
         };
         let bootstrap_spec = spec.as_deref();
         match self.artifacts.read(project_id, card, ROLLOUT_JSON).await {
+            Ok(raw) if raw.trim().is_empty() => {
+                Ok(CardRolloutRecord::bootstrap(card.id().clone(), bootstrap_spec))
+            }
             Ok(raw) => {
                 let stored: StoredRolloutRecord = serde_json::from_str(&raw)
                     .map_err(|e| PortError::Repository(format!("rollout json: {e}")))?;
                 stored.into_domain(card.id()).map_err(PortError::Repository)
-            }
-            Err(PortError::Io(msg))
-                if msg.contains("os error 2") || msg.contains("No such file") =>
-            {
-                Ok(CardRolloutRecord::bootstrap(card.id().clone(), bootstrap_spec))
             }
             Err(other) => Err(other),
         }
@@ -107,9 +105,6 @@ impl CardRolloutStore for FsCardRolloutStore {
 fn markdown_nonempty(result: Result<String, PortError>) -> Result<bool, PortError> {
     match result {
         Ok(body) => Ok(!body.trim().is_empty()),
-        Err(PortError::Io(msg)) if msg.contains("os error 2") || msg.contains("No such file") => {
-            Ok(false)
-        }
         Err(other) => Err(other),
     }
 }

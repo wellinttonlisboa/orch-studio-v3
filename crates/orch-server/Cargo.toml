@@ -17,6 +17,7 @@ orch-bootstrap.workspace = true
 orch-contracts.workspace = true
 orch-domain.workspace = true
 axum.workspace = true
+form_urlencoded = "1.2.2"
 serde = { workspace = true }
 serde_json.workspace = true
 tokio.workspace = true

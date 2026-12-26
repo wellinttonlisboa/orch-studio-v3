@@ -140,13 +140,13 @@ impl SpecKitStore for FsSpecKitStore {
             Self::join_spec(&root, &spec_root, &path)
         })
         .await?;
-        let bytes = tokio::fs::read(&file_path).await.map_err(|e| {
-            if e.kind() == std::io::ErrorKind::NotFound {
-                PortError::NotFound(format!("artifact not found: {}", file_path.display()))
-            } else {
-                PortError::Io(format!("read {}: {e}", file_path.display()))
+        let bytes = match tokio::fs::read(&file_path).await {
+            Ok(bytes) => bytes,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(String::new()),
+            Err(error) => {
+                return Err(PortError::Io(format!("read {}: {error}", file_path.display())));
             }
-        })?;
+        };
         String::from_utf8(bytes).map_err(|e| PortError::Validation(format!("utf-8: {e}")))
     }
 
