@@ -8,6 +8,7 @@ pub mod agent;
 pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
+pub mod automations;
 pub mod board;
 pub mod devices;
 pub mod doctor;
@@ -91,6 +92,12 @@ pub use journal::{
     SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor, micros_to_usd, usd_to_micros,
 };
 pub mod provider_usage;
+pub use automations::{
+    AutomationActionKind, AutomationError, AutomationEventKind, AutomationRun,
+    AutomationRunCreateParams, AutomationRunId, AutomationRunStatus, AutomationSourceKind,
+    CronExpression, EventTrigger, EventTriggerCreateParams, EventTriggerId, ScheduledRoutine,
+    ScheduledRoutineCreateParams, ScheduledRoutineId,
+};
 pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
     RuleSeverity,
@@ -133,9 +140,9 @@ pub use sdd::{
     parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
-    AppSettings, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DefaultAgentConfig, DeveloperProfile,
-    LanguagePreference, ProjectAgentDefaults, SettingsError, ThemePreference, UsagePrivacySettings,
-    WorkflowStage,
+    AppSettings, AttentionPreferences, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DefaultAgentConfig,
+    DeveloperProfile, LanguagePreference, ProjectAgentDefaults, SHORTCUT_ACTION_IDS, SettingsError,
+    ShortcutOverrides, ThemePreference, UsagePrivacySettings, WorkflowStage,
 };
 pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{

@@ -5,6 +5,7 @@ use specta::Types;
 use crate::agent::*;
 use crate::agent_profile::*;
 use crate::agent_session::*;
+use crate::automations::*;
 use crate::board::*;
 use crate::devices::*;
 use crate::doctor::*;

@@ -1,6 +1,9 @@
 use axum::extract::{Path, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
+use orch_application::automations::use_cases::{
+    DispatchAutomationEventHandler, DispatchAutomationEventQuery,
+};
 use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use orch_application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
 use orch_application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
@@ -165,8 +168,25 @@ async fn transition_card_journey(
             state.runtime.worktree_git(),
             state.runtime.worktree_git_sync(),
         );
-        let _ = materialize.handle(MaterializeCardWorktreeQuery { project_id: id, card_id }).await;
+        let _ = materialize
+            .handle(MaterializeCardWorktreeQuery {
+                project_id: id.clone(),
+                card_id: card_id.clone(),
+            })
+            .await;
     }
+    let dispatch = DispatchAutomationEventHandler::new(
+        state.runtime.event_triggers(),
+        state.runtime.execute_automation_action_handler(),
+    );
+    let _ = dispatch
+        .handle(DispatchAutomationEventQuery {
+            event_kind: "card_step_transitioned".to_owned(),
+            project_id: id,
+            card_id: Some(card_id),
+            stage: Some(target_step),
+        })
+        .await;
     Ok(Json(CardDto::from(&out.card)))
 }
 
@@ -266,12 +286,24 @@ async fn move_card(
     let handler = state.runtime.move_card_handler();
     handler
         .handle(MoveCardQuery {
-            project_id: id,
-            card_id,
+            project_id: id.clone(),
+            card_id: card_id.clone(),
             status: body.status,
             force_override: body.force_override.unwrap_or(false),
         })
         .await?;
+    let dispatch = DispatchAutomationEventHandler::new(
+        state.runtime.event_triggers(),
+        state.runtime.execute_automation_action_handler(),
+    );
+    let _ = dispatch
+        .handle(DispatchAutomationEventQuery {
+            event_kind: "card_moved".to_owned(),
+            project_id: id,
+            card_id: Some(card_id),
+            stage: None,
+        })
+        .await;
     Ok(())
 }
 

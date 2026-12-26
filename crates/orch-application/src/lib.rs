@@ -7,6 +7,8 @@
 pub mod agent;
 pub mod agent_profile;
 pub mod agent_session;
+/// Event triggers, scheduled routines, and automation runs.
+pub mod automations;
 #[allow(missing_docs)]
 pub mod board;
 pub mod devices;

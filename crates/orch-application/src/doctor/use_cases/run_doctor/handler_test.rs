@@ -27,6 +27,14 @@ mod tests {
         async fn probe_temp_writable(&self) -> Result<bool, PortError> {
             Ok(true)
         }
+
+        fn host_os(&self) -> &'static str {
+            "test"
+        }
+
+        fn host_arch(&self) -> &'static str {
+            "test"
+        }
     }
 
     struct StubClock;

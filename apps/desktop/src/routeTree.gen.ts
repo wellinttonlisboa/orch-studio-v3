@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './presentation/routes/__root'
 import { Route as IndexRouteImport } from './presentation/routes/index'
 import { Route as AgentsRouteImport } from './presentation/routes/agents'
+import { Route as AutomationsRouteImport } from './presentation/routes/automations'
 import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
@@ -36,6 +37,11 @@ const IndexRoute = IndexRouteImport.update({
 const AgentsRoute = AgentsRouteImport.update({
   id: '/agents',
   path: '/agents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AutomationsRoute = AutomationsRouteImport.update({
+  id: '/automations',
+  path: '/automations',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BoardRoute = BoardRouteImport.update({
@@ -122,6 +128,7 @@ const BoardCardIdRoute = BoardCardIdRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
+  '/automations': typeof AutomationsRoute
   '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
+  '/automations': typeof AutomationsRoute
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/agents': typeof AgentsRoute
+  '/automations': typeof AutomationsRoute
   '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/agents'
+    | '/automations'
     | '/board'
     | '/changes'
     | '/doctor'
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/agents'
+    | '/automations'
     | '/changes'
     | '/doctor'
     | '/git'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/agents'
+    | '/automations'
     | '/board'
     | '/changes'
     | '/doctor'
@@ -244,6 +256,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AgentsRoute: typeof AgentsRoute
+  AutomationsRoute: typeof AutomationsRoute
   BoardRoute: typeof BoardRouteWithChildren
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
@@ -274,6 +287,13 @@ declare module '@tanstack/react-router' {
       path: '/agents'
       fullPath: '/agents'
       preLoaderRoute: typeof AgentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/automations': {
+      id: '/automations'
+      path: '/automations'
+      fullPath: '/automations'
+      preLoaderRoute: typeof AutomationsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/board': {
@@ -406,6 +426,7 @@ const BoardRouteWithChildren = BoardRoute._addFileChildren(BoardRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
+  AutomationsRoute: AutomationsRoute,
   BoardRoute: BoardRouteWithChildren,
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,

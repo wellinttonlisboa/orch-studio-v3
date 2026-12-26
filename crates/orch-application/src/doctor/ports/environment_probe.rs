@@ -21,4 +21,10 @@ pub trait EnvironmentProbe: Send + Sync {
 
     /// Whether a scratch write succeeds in the temp directory.
     async fn probe_temp_writable(&self) -> Result<bool, PortError>;
+
+    /// Host OS family (`linux`, `windows`, …).
+    fn host_os(&self) -> &'static str;
+
+    /// Host CPU architecture (`x86_64`, `aarch64`, …).
+    fn host_arch(&self) -> &'static str;
 }

@@ -18,4 +18,7 @@ pub enum SettingsError {
     /// Missing or invalid agent kind slug reference.
     #[error("invalid agent kind slug: {0}")]
     InvalidAgentKindSlug(String),
+    /// Invalid attention or shortcut preference field.
+    #[error("invalid preference: {0}")]
+    InvalidPreference(String),
 }

@@ -2,21 +2,59 @@ use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use orch_application::settings::use_cases::{
+    GetAttentionAndShortcutSettingsHandler, GetAttentionAndShortcutSettingsQuery,
     GetProjectAgentDefaultsHandler, GetProjectAgentDefaultsQuery, GetSettingsHandler,
-    GetSettingsQuery, UpdateProjectAgentDefaultsHandler, UpdateProjectAgentDefaultsQuery,
-    UpdateSettingsHandler, UpdateSettingsQuery,
+    GetSettingsQuery, UpdateAttentionAndShortcutSettingsHandler,
+    UpdateAttentionAndShortcutSettingsQuery, UpdateProjectAgentDefaultsHandler,
+    UpdateProjectAgentDefaultsQuery, UpdateSettingsHandler, UpdateSettingsQuery,
 };
-use orch_contracts::settings::{AppSettingsDto, ProjectAgentDefaultsDto};
+use orch_contracts::settings::{
+    AppSettingsDto, AttentionShortcutSettingsDto, ProjectAgentDefaultsDto,
+    UpdateAttentionShortcutSettingsBody,
+};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
-    Router::new().route("/api/settings", get(get_settings).put(update_settings)).route(
-        "/api/projects/{id}/settings/agents",
-        get(get_project_agent_defaults).put(update_project_agent_defaults),
-    )
+    Router::new()
+        .route("/api/settings", get(get_settings).put(update_settings))
+        .route(
+            "/api/v3/settings/attention-shortcuts",
+            get(get_attention_shortcuts).put(update_attention_shortcuts),
+        )
+        .route(
+            "/api/projects/{id}/settings/agents",
+            get(get_project_agent_defaults).put(update_project_agent_defaults),
+        )
+}
+
+async fn get_attention_shortcuts(
+    State(state): State<AppState>,
+) -> Result<Json<AttentionShortcutSettingsDto>, ApiError> {
+    let handler =
+        GetAttentionAndShortcutSettingsHandler::new(state.runtime.attention_shortcut_settings());
+    let out = handler.handle(GetAttentionAndShortcutSettingsQuery).await?;
+    Ok(Json(AttentionShortcutSettingsDto::from(&out.settings)))
+}
+
+async fn update_attention_shortcuts(
+    State(state): State<AppState>,
+    Json(body): Json<UpdateAttentionShortcutSettingsBody>,
+) -> Result<Json<AttentionShortcutSettingsDto>, ApiError> {
+    let handler =
+        UpdateAttentionAndShortcutSettingsHandler::new(state.runtime.attention_shortcut_settings());
+    let out = handler
+        .handle(UpdateAttentionAndShortcutSettingsQuery {
+            notify_on_needs_you: body.notify_on_needs_you,
+            notify_on_gate_failure: body.notify_on_gate_failure,
+            notify_on_automation_failure: body.notify_on_automation_failure,
+            muted_project_ids: body.muted_project_ids,
+            shortcut_bindings: body.shortcut_bindings,
+        })
+        .await?;
+    Ok(Json(AttentionShortcutSettingsDto::from(&out.settings)))
 }
 
 #[derive(Deserialize)]
