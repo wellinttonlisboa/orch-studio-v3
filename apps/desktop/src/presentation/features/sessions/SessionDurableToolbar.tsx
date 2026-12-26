@@ -1,3 +1,4 @@
+import { MessageSquarePlus } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -50,9 +51,11 @@ export function SessionDurableToolbar({
                 type="button"
                 size="sm"
                 variant={sideChatOpen ? "secondary" : "outline"}
+                className="gap-2"
                 data-testid="sessions-side-chat-toggle"
                 onClick={onToggleSideChat}
               >
+                <MessageSquarePlus className="size-4" aria-hidden />
                 {t("sessions.sideChat.toggle")}
               </Button>
             </TooltipTrigger>

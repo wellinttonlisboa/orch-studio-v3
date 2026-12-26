@@ -33,7 +33,12 @@ export function SpecKitArtifactEditor({
     return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
   }
 
-  if (artifactQuery.isError) {
+  const artifactMissing =
+    artifactQuery.isError &&
+    artifactQuery.error instanceof Error &&
+    artifactQuery.error.message.includes("HTTP 404");
+
+  if (artifactQuery.isError && !artifactMissing) {
     return <p className="text-sm text-destructive">{t("specKit.artifact.loadError")}</p>;
   }
 

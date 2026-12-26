@@ -2,6 +2,7 @@
 
 use super::error::SddError;
 use super::parse_tasks_md::parse_tasks_md;
+use super::tasks_md_checkbox::{find_task_checkbox_marker, opposite_task_checkbox_marker};
 
 /// Toggles the task at `line_index` and returns updated file contents.
 pub fn toggle_tasks_md_checkbox(content: &str, line_index: u32) -> Result<String, SddError> {
@@ -16,15 +17,18 @@ pub fn toggle_tasks_md_checkbox(content: &str, line_index: u32) -> Result<String
     let line = lines
         .get(line_index as usize)
         .ok_or_else(|| SddError::TasksToggle(format!("line {line_index} out of range")))?;
-    let marker = if target.checked { "- [x] " } else { "- [ ] " };
-    let opposite = if target.checked { "- [ ] " } else { "- [x] " };
     let trimmed = line.trim_start();
     let indent = line.len().saturating_sub(trimmed.len());
-    if let Some(rest) = trimmed.strip_prefix(marker) {
-        lines[line_index as usize] = format!("{}{opposite}{rest}", &line[..indent]);
-    } else {
+    let Some((marker, checked, rest)) = find_task_checkbox_marker(trimmed) else {
         return Err(SddError::TasksToggle(format!("line {line_index} is not a checkbox task")));
+    };
+    if checked != target.checked {
+        return Err(SddError::TasksToggle(format!("line {line_index} checkbox state mismatch")));
     }
+    let opposite = opposite_task_checkbox_marker(marker).ok_or_else(|| {
+        SddError::TasksToggle(format!("line {line_index} has unsupported checkbox marker"))
+    })?;
+    lines[line_index as usize] = format!("{}{opposite}{rest}", &line[..indent]);
     let mut rebuilt = lines.join("\n");
     if content.ends_with('\n') {
         rebuilt.push('\n');

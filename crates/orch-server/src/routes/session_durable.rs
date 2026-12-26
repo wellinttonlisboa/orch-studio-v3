@@ -5,18 +5,16 @@ use axum::routing::{get, post};
 use axum::{Json, Router};
 use orch_application::agent_session::use_cases::{
     CreateSessionCheckpointHandler, CreateSessionCheckpointQuery, ExecuteSessionRewindHandler,
-    ExecuteSessionRewindQuery, GetSessionHealthHandler, GetSessionHealthQuery,
-    ListSessionCheckpointsHandler, ListSessionCheckpointsQuery, ListSideChatHandler,
-    ListSideChatQuery, PreviewSessionRewindHandler, PreviewSessionRewindQuery,
-    SendSideChatMessageHandler, SendSideChatMessageQuery, UpdateSessionBehaviorHandler,
-    UpdateSessionBehaviorQuery,
+    ExecuteSessionRewindQuery, GetSessionBehaviorHandler, GetSessionBehaviorQuery,
+    GetSessionHealthHandler, GetSessionHealthQuery, ListSessionCheckpointsHandler,
+    ListSessionCheckpointsQuery, ListSideChatHandler, ListSideChatQuery,
+    PreviewSessionRewindHandler, PreviewSessionRewindQuery, SendSideChatMessageHandler,
+    SendSideChatMessageQuery, UpdateSessionBehaviorHandler, UpdateSessionBehaviorQuery,
 };
 use orch_contracts::agent_session::{
     CreateSessionCheckpointBody, RewindPreviewDto, RewindSessionBody, SendSideChatBody,
     SessionBehaviorDto, SessionCheckpointDto, SessionHealthDto, SideChatMessageDto,
 };
-
-use orch_application::shared::ports::PortError;
 
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
@@ -148,11 +146,12 @@ async fn get_behavior(
     State(state): State<AppState>,
     Path(session_id): Path<String>,
 ) -> Result<Json<SessionBehaviorDto>, ApiError> {
-    let session_id_parsed = orch_domain::AgentSessionId::new(session_id)
-        .map_err(|e| ApiError(PortError::Validation(e.to_string())))?;
-    let policy =
-        state.runtime.session_behavior().get(&session_id_parsed).await.map_err(ApiError)?;
-    Ok(Json(policy.into()))
+    let handler = GetSessionBehaviorHandler::new(
+        state.runtime.agent_sessions(),
+        state.runtime.session_behavior(),
+    );
+    let out = handler.handle(GetSessionBehaviorQuery { session_id }).await?;
+    Ok(Json(out.policy.into()))
 }
 
 async fn update_behavior(

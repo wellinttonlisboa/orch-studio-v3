@@ -42,9 +42,10 @@ export function SessionSideChatPanel({ sessionId, open }: SessionSideChatPanelPr
       </header>
       <ScrollArea className="flex-1 p-3">
         <ul className="space-y-2">
-          {(messagesQuery.data ?? []).map((message) => (
+          {(messagesQuery.data ?? []).map((message, index) => (
             <li
-              key={`${message.role}-${message.createdAtUnixMs}`}
+              // biome-ignore lint/suspicious/noArrayIndexKey: disambiguate duplicate role/timestamp rows
+              key={`${message.role}-${message.createdAtUnixMs}-${index}`}
               className="rounded-md border border-border-hairline bg-surface-0 p-2"
             >
               <p className="text-[10px] font-semibold uppercase text-text-muted">

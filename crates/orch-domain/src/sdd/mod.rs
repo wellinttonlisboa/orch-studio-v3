@@ -7,6 +7,7 @@ mod spec_analyze_finding;
 mod spec_analyze_report;
 mod spec_artifact_entry;
 mod spec_artifact_path;
+mod tasks_md_checkbox;
 mod tasks_md_summary;
 mod tasks_md_task_item;
 mod toggle_tasks_md_checkbox;

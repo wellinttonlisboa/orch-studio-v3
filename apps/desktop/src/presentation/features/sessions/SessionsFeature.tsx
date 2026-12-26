@@ -7,6 +7,7 @@ import { useDeleteAgentSession } from "@/application/useCases/agentSession/useDe
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useStopAgentSession } from "@/application/useCases/agentSession/useStopAgentSession";
 import { useSessionHealth } from "@/application/useCases/sessionDurable/useSessionHealth";
+import { useSendSideChatMessage } from "@/application/useCases/sessionDurable/useSideChat";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
@@ -68,6 +69,7 @@ export function SessionsFeature() {
 
   const session = detailQuery.data;
   const sendMessage = useSendAgentSessionMessage(activeProjectId, selectedId);
+  const sendSideChat = useSendSideChatMessage(selectedId);
   const stopSession = useStopAgentSession(activeProjectId, selectedId);
   const healthQuery = useSessionHealth(selectedId, {
     stopping: stopSession.isPending || session?.status === "stopped",
@@ -117,6 +119,15 @@ export function SessionsFeature() {
   const onSend = async () => {
     const content = composer.trim();
     if (!content) {
+      return;
+    }
+    if (content === "/side" || content.startsWith("/side ")) {
+      setSideChatOpen(true);
+      const sideText = content === "/side" ? "" : content.slice("/side ".length).trim();
+      if (sideText) {
+        await sendSideChat.mutateAsync(sideText);
+      }
+      setComposer("");
       return;
     }
     await sendMessage.mutateAsync(content);

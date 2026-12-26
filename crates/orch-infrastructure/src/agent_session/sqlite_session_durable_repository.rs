@@ -81,14 +81,14 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
         ",
     )
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
+    let version: String = conn
         .query_row(
             "SELECT value FROM durable_session_meta WHERE key = 'schema_version'",
             [],
             |row| row.get(0),
         )
-        .unwrap_or(0);
-    if version == 0 {
+        .unwrap_or_default();
+    if version.is_empty() {
         conn.execute(
             "INSERT OR IGNORE INTO durable_session_meta (key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],

@@ -1,18 +1,13 @@
 //! Pure parser for markdown task checklists.
 
 use super::error::SddError;
+use super::tasks_md_checkbox::find_task_checkbox_marker;
 use super::tasks_md_summary::TasksMdSummary;
 use super::tasks_md_task_item::TasksMdTaskItem;
 
 fn parse_checkbox_line(line: &str) -> Option<(bool, String)> {
     let trimmed = line.trim();
-    if let Some(rest) = trimmed.strip_prefix("- [x] ").or_else(|| trimmed.strip_prefix("- [X] ")) {
-        return Some((true, rest.trim().to_owned()));
-    }
-    if let Some(rest) = trimmed.strip_prefix("- [ ] ") {
-        return Some((false, rest.trim().to_owned()));
-    }
-    None
+    find_task_checkbox_marker(trimmed).map(|(_, checked, rest)| (checked, rest.trim().to_owned()))
 }
 
 /// Parses `tasks.md` content into structured checklist rows grouped by `##` phases.
@@ -60,5 +55,16 @@ mod tests {
         let md = "- [ ] Task A\n";
         let updated = toggle_tasks_md_checkbox(md, 0).expect("toggle");
         assert!(updated.contains("- [x] Task A"));
+    }
+
+    #[test]
+    fn parses_and_toggles_uppercase_x_and_asterisk_markers() {
+        let md = "* [X] Done item\n- [ ] Todo\n";
+        let summary = parse_tasks_md(md).expect("parse");
+        assert_eq!(summary.completed, 1);
+        let toggled = toggle_tasks_md_checkbox(md, 0).expect("toggle uppercase");
+        assert!(toggled.contains("* [ ] Done item"));
+        let toggled_todo = toggle_tasks_md_checkbox(md, 1).expect("toggle todo");
+        assert!(toggled_todo.contains("- [x] Todo"));
     }
 }

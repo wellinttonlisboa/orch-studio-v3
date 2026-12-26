@@ -35,6 +35,16 @@ impl FsSpecKitStore {
         Ok(PathBuf::from(project.path().as_str()))
     }
 
+    async fn run_blocking<T, F>(f: F) -> Result<T, PortError>
+    where
+        T: Send + 'static,
+        F: FnOnce() -> Result<T, PortError> + Send + 'static,
+    {
+        tokio::task::spawn_blocking(f)
+            .await
+            .map_err(|e| PortError::Io(format!("spawn_blocking: {e}")))?
+    }
+
     fn spec_root_relative(root: &Path, card: &Card) -> Result<String, PortError> {
         let kit_relative = format!("specs/{}", card.id().as_str());
         let kit_path = resolve_safe_relative_path(root, &kit_relative)?;
@@ -94,13 +104,24 @@ impl SpecKitStore for FsSpecKitStore {
         card: &Card,
     ) -> Result<Vec<SpecArtifactEntry>, PortError> {
         let root = self.project_root(project_id).await?;
-        let spec_root = Self::spec_root_relative(&root, card)?;
-        let base = resolve_safe_relative_path(&root, &spec_root)?;
-        if !base.is_dir() {
-            return Ok(Vec::new());
-        }
+        let card = card.clone();
+        let root_for_walk = root.clone();
+        let base = Self::run_blocking(move || {
+            let spec_root = Self::spec_root_relative(&root, &card)?;
+            let base = resolve_safe_relative_path(&root, &spec_root)?;
+            if !base.is_dir() {
+                return Err(PortError::NotFound("spec directory missing".into()));
+            }
+            Ok(base)
+        })
+        .await;
+        let base = match base {
+            Ok(path) => path,
+            Err(PortError::NotFound(_)) => return Ok(Vec::new()),
+            Err(err) => return Err(err),
+        };
         let mut artifacts = Vec::new();
-        Self::walk_dir(&root, &base, &base, &mut artifacts).await?;
+        Self::walk_dir(&root_for_walk, &base, &base, &mut artifacts).await?;
         artifacts.sort_by(|a, b| a.relative_path.cmp(&b.relative_path));
         Ok(artifacts)
     }
@@ -112,11 +133,20 @@ impl SpecKitStore for FsSpecKitStore {
         path: &SpecArtifactPath,
     ) -> Result<String, PortError> {
         let root = self.project_root(project_id).await?;
-        let spec_root = Self::spec_root_relative(&root, card)?;
-        let file_path = Self::join_spec(&root, &spec_root, path)?;
-        let bytes = tokio::fs::read(&file_path)
-            .await
-            .map_err(|e| PortError::Io(format!("read {}: {e}", file_path.display())))?;
+        let card = card.clone();
+        let path = path.clone();
+        let file_path = Self::run_blocking(move || {
+            let spec_root = Self::spec_root_relative(&root, &card)?;
+            Self::join_spec(&root, &spec_root, &path)
+        })
+        .await?;
+        let bytes = tokio::fs::read(&file_path).await.map_err(|e| {
+            if e.kind() == std::io::ErrorKind::NotFound {
+                PortError::NotFound(format!("artifact not found: {}", file_path.display()))
+            } else {
+                PortError::Io(format!("read {}: {e}", file_path.display()))
+            }
+        })?;
         String::from_utf8(bytes).map_err(|e| PortError::Validation(format!("utf-8: {e}")))
     }
 
@@ -128,9 +158,15 @@ impl SpecKitStore for FsSpecKitStore {
         content: &str,
     ) -> Result<(), PortError> {
         let root = self.project_root(project_id).await?;
-        let spec_root = Self::spec_root_relative(&root, card)?;
-        let file_path = Self::join_spec(&root, &spec_root, path)?;
-        create_parent_dirs(&file_path)?;
+        let card = card.clone();
+        let path = path.clone();
+        let file_path = Self::run_blocking(move || {
+            let spec_root = Self::spec_root_relative(&root, &card)?;
+            let file_path = Self::join_spec(&root, &spec_root, &path)?;
+            create_parent_dirs(&file_path)?;
+            Ok(file_path)
+        })
+        .await?;
         tokio::fs::write(&file_path, content.as_bytes())
             .await
             .map_err(|e| PortError::Io(format!("write {}: {e}", file_path.display())))
@@ -138,9 +174,17 @@ impl SpecKitStore for FsSpecKitStore {
 
     async fn read_constitution(&self, project_id: &ProjectId) -> Result<Option<String>, PortError> {
         let root = self.project_root(project_id).await?;
-        let orch_path =
-            resolve_safe_relative_path(&root, &format!("{ORCH_DIR}/{ORCH_CONSTITUTION}"))?;
-        if orch_path.is_file() {
+        let orch_path = Self::run_blocking({
+            let root = root.clone();
+            move || resolve_safe_relative_path(&root, &format!("{ORCH_DIR}/{ORCH_CONSTITUTION}"))
+        })
+        .await?;
+        if Self::run_blocking({
+            let orch_path = orch_path.clone();
+            move || Ok(orch_path.is_file())
+        })
+        .await?
+        {
             let bytes = tokio::fs::read(&orch_path)
                 .await
                 .map_err(|e| PortError::Io(format!("read {}: {e}", orch_path.display())))?;
@@ -148,8 +192,17 @@ impl SpecKitStore for FsSpecKitStore {
                 .map_err(|e| PortError::Validation(format!("utf-8: {e}")))?;
             return Ok(Some(text));
         }
-        let kit_path = resolve_safe_relative_path(&root, SPEC_KIT_CONSTITUTION)?;
-        if kit_path.is_file() {
+        let kit_path = Self::run_blocking({
+            let root = root.clone();
+            move || resolve_safe_relative_path(&root, SPEC_KIT_CONSTITUTION)
+        })
+        .await?;
+        if Self::run_blocking({
+            let kit_path = kit_path.clone();
+            move || Ok(kit_path.is_file())
+        })
+        .await?
+        {
             let bytes = tokio::fs::read(&kit_path)
                 .await
                 .map_err(|e| PortError::Io(format!("read {}: {e}", kit_path.display())))?;
