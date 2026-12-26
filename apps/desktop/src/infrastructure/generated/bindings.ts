@@ -2403,3 +2403,81 @@ export type WorkspaceSearchHitDto = {
 	/**  Last updated instant (Unix ms). */
 	updated_at_unix_ms: number,
 };
+
+/**  Interactive permission approval row (PR-02). */
+export type InteractiveApprovalDto = {
+	id: string,
+	project_id?: string | null,
+	agent_profile_slug: string,
+	stage: string,
+	action_kind: string,
+	target: string,
+	command_or_detail?: string | null,
+	risk_rationale: string,
+	permission_ceiling_mode: string,
+	status: string,
+	session_grant_active: boolean,
+	decided_by?: string | null,
+	decision_rationale?: string | null,
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+/**  Permission evaluation request body. */
+export type EvaluateInteractivePermissionBodyDto = {
+	project_id?: string | null,
+	agent_profile_slug: string,
+	stage: string,
+	action_kind: string,
+	target: string,
+	command_or_detail?: string | null,
+	risk_rationale: string,
+};
+
+/**  Permission evaluation response. */
+export type EvaluateInteractivePermissionResultDto = {
+	allowed: boolean,
+	approval?: InteractiveApprovalDto | null,
+};
+
+/**  Decide interactive approval body. */
+export type DecideInteractiveApprovalBodyDto = {
+	decision: string,
+	decided_by: string,
+	rationale?: string | null,
+};
+
+/**  Vault secret metadata (no value). */
+export type VaultSecretMetadataDto = {
+	scope_token: string,
+	project_id?: string | null,
+	key: string,
+	label: string,
+	description?: string | null,
+	allowed_agent_profile_slugs: string[],
+	reference: string,
+	created_at_unix_ms: number,
+	updated_at_unix_ms: number,
+};
+
+/**  Upsert vault secret body. */
+export type UpsertVaultSecretBodyDto = {
+	scope: string,
+	project_id?: string | null,
+	key: string,
+	label: string,
+	description?: string | null,
+	allowed_agent_profile_slugs: string[],
+	value: string,
+};
+
+/**  Upsert vault secret response. */
+export type VaultSecretUpsertResultDto = {
+	metadata: VaultSecretMetadataDto,
+	reference: string,
+};
+
+/**  Vault adapter status. */
+export type VaultStatusDto = {
+	backend: string,
+};

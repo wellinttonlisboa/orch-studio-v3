@@ -5,6 +5,7 @@ import { useGateways } from "@/app/composition";
 import { SideNav } from "@/presentation/components/SideNav";
 import { StatusBar } from "@/presentation/components/StatusBar";
 import { TopBar } from "@/presentation/components/TopBar";
+import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -53,7 +54,8 @@ export function AppShell({ children }: { children: ReactNode }) {
       <TopBar />
       <div className="flex min-h-0 flex-1 border-t border-border-hairline">
         <SideNav />
-        <main className="min-h-0 min-w-0 flex-1 overflow-hidden bg-surface-canvas p-4 md:p-6">
+        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-canvas p-4 md:p-6">
+          <ApprovalsBanner />
           {children}
         </main>
       </div>
