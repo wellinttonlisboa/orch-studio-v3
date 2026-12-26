@@ -12,6 +12,7 @@ import type { FlowGateway } from "@/application/ports/flowGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
 import type { JournalGateway } from "@/application/ports/journalGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
+import type { LabelGroupsGateway } from "@/application/ports/labelGroupsGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
@@ -42,6 +43,7 @@ import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGatew
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
 import { createHttpJournalGateway } from "@/infrastructure/transport/http/journalGateway";
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
+import { createHttpLabelGroupsGateway } from "@/infrastructure/transport/http/labelGroupsGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
@@ -68,6 +70,7 @@ export type Gateways = {
   project: ProjectGateway;
   projectFiles: ProjectFilesGateway;
   board: BoardGateway;
+  labelGroups: LabelGroupsGateway;
   cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
   journal: JournalGateway;
@@ -120,6 +123,7 @@ export function createGateways(
     project: createHttpProjectGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
     board: createHttpBoardGateway(kind, baseUrl),
+    labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
     journal: createHttpJournalGateway(kind, baseUrl),

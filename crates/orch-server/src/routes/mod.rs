@@ -16,6 +16,7 @@ mod health;
 mod index;
 mod journal;
 mod knowledge;
+mod labels;
 mod mcp;
 mod notifications;
 mod permissions;
@@ -59,6 +60,7 @@ pub fn router(state: AppState) -> Router {
         .merge(project_files::routes())
         .merge(agent_sessions::routes())
         .merge(board::routes())
+        .merge(labels::routes())
         .merge(card_orchestration::routes())
         .merge(sdd::routes())
         .merge(session_durable::routes())

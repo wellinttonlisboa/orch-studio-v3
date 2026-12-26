@@ -1,7 +1,17 @@
-import type { BoardGateway, CreateBoardCardInput } from "@/application/ports/boardGateway";
+import type {
+  BoardGateway,
+  BoardProjectionFilters,
+  CreateBoardCardInput,
+  TransitionCardJourneyStepInput,
+} from "@/application/ports/boardGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { CardStatus } from "@/domain/board/cardStatus";
-import type { BoardDto, CardDto } from "@/infrastructure/generated/bindings";
+import type {
+  BoardDto,
+  BoardProjectionDto,
+  CardDto,
+  CardJourneyDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -10,10 +20,40 @@ import {
   putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapBoard, mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
+import {
+  mapBoard,
+  mapBoardCard,
+  mapBoardProjection,
+  mapCardJourney,
+} from "@/infrastructure/transport/mappers/boardMapper";
 
 function projectPath(projectId: string, baseUrl: string, suffix: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
+}
+
+function projectV3Path(projectId: string, baseUrl: string, suffix: string): string {
+  return apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
+}
+
+function projectionQuery(filters: BoardProjectionFilters): string {
+  const params = new URLSearchParams();
+  if (filters.groupBy) {
+    params.set("group_by", filters.groupBy);
+  }
+  if (filters.ownership) {
+    params.set("ownership", filters.ownership);
+  }
+  if (filters.search?.trim()) {
+    params.set("search", filters.search.trim());
+  }
+  if (filters.labelId) {
+    params.set("label_id", filters.labelId);
+  }
+  if (filters.viewerHandle?.trim()) {
+    params.set("viewer_handle", filters.viewerHandle.trim());
+  }
+  const query = params.toString();
+  return query ? `?${query}` : "";
 }
 
 export function createHttpBoardGateway(
@@ -51,6 +91,29 @@ export function createHttpBoardGateway(
       await deleteJson(
         projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}`),
       );
+    },
+    async getBoardProjection(projectId, filters) {
+      const dto = await getJson<BoardProjectionDto>(
+        `${projectV3Path(projectId, baseUrl, "/board/projection")}${projectionQuery(filters)}`,
+      );
+      return mapBoardProjection(dto);
+    },
+    async getCardJourney(projectId, cardId) {
+      const dto = await getJson<CardJourneyDto>(
+        projectV3Path(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}/journey`),
+      );
+      return mapCardJourney(dto);
+    },
+    async transitionJourneyStep(projectId, cardId, input: TransitionCardJourneyStepInput) {
+      const dto = await postJson<CardDto>(
+        projectV3Path(
+          projectId,
+          baseUrl,
+          `/board/cards/${encodeURIComponent(cardId)}/journey/transition`,
+        ),
+        { step: input.step, reopen: input.reopen ?? false },
+      );
+      return mapBoardCard(dto);
     },
   };
 }

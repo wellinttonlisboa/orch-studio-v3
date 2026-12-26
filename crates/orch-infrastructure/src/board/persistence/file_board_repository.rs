@@ -77,6 +77,8 @@ impl BoardRepository for FileBoardRepository {
                 sprint_id: row.sprint_id,
                 spec_dir,
                 approved_gates: ApprovedHumanGates::from_tokens(&row.approved_gates),
+                owner_handle: row.owner_handle,
+                label_ids: row.label_ids,
             })
             .map_err(|e| PortError::Repository(e.to_string()))?;
             if let Err(err) = board.add_card(card) {
@@ -117,6 +119,8 @@ impl BoardRepository for FileBoardRepository {
                     .into_iter()
                     .map(str::to_owned)
                     .collect(),
+                owner_handle: card.owner_handle().map(str::to_owned),
+                label_ids: card.label_ids().to_vec(),
             })
             .collect();
         let file = BoardFile { project_id: board.project_id().as_str().to_owned(), cards };

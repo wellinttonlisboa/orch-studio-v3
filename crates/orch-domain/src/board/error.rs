@@ -56,4 +56,33 @@ pub enum BoardError {
     /// Production release completion prerequisites were not met.
     #[error("rollout release blocked: {0}")]
     RolloutReleaseBlocked(String),
+
+    /// Label group id validation failed.
+    #[error("invalid label group id: {0}")]
+    InvalidLabelGroupId(String),
+
+    /// Label group name validation failed.
+    #[error("invalid label group name: {0}")]
+    InvalidLabelGroupName(String),
+
+    /// Card label id validation failed.
+    #[error("invalid card label id: {0}")]
+    InvalidCardLabelId(String),
+
+    /// Card label name validation failed.
+    #[error("invalid card label name: {0}")]
+    InvalidCardLabelName(String),
+
+    /// Card label swatch validation failed.
+    #[error("invalid card label swatch: {0}")]
+    InvalidCardLabelSwatch(String),
+
+    /// Journey step transition is not allowed.
+    #[error("invalid card journey transition from {from} to {to}")]
+    InvalidCardJourneyTransition {
+        /// Current step token.
+        from: &'static str,
+        /// Requested step token.
+        to: &'static str,
+    },
 }

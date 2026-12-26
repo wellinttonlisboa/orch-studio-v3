@@ -5,8 +5,14 @@ use super::spec_analyze_report::SpecAnalyzeReport;
 
 const CLARIFICATION_MARKER: &str = "[NEEDS CLARIFICATION]";
 
-fn count_clarifications(spec_md: &str) -> u32 {
+/// Counts unresolved `[NEEDS CLARIFICATION]` markers in `spec.md`.
+#[must_use]
+pub fn count_unresolved_clarifications(spec_md: &str) -> u32 {
     spec_md.match_indices(CLARIFICATION_MARKER).count() as u32
+}
+
+fn count_clarifications(spec_md: &str) -> u32 {
+    count_unresolved_clarifications(spec_md)
 }
 
 fn push_missing(findings: &mut Vec<SpecAnalyzeFinding>, code: &str, present: bool, label: &str) {

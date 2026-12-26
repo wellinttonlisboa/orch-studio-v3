@@ -264,6 +264,7 @@ mod rollout_plan_tests {
             card_type,
             card_size,
             sprint_id: None,
+            owner_handle: None,
         })
         .expect("card");
         card.approve_gate(HumanGate::Spec);

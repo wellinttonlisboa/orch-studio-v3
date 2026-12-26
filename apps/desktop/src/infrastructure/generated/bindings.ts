@@ -366,12 +366,36 @@ export type AutoFixLoopDto = {
 	last_trigger_reason?: string | null,
 };
 
+export type BoardColumnCountDto = {
+	column: string,
+	count: number,
+};
+
 /**  Kanban board on the wire. */
 export type BoardDto = {
 	/**  Owning project id. */
 	project_id: string,
 	/**  Cards on the board. */
 	cards: CardDto[],
+};
+
+export type BoardProjectionCardDto = {
+	board_column: string,
+	needs_you_reason?: string | null,
+	journey_steps: CardJourneyStepDto[],
+	pending_approval_count: number,
+	agent_profile_slug?: string | null,
+	labels: CardLabelChipDto[],
+} & CardDto;
+
+/**  Projected five-column board payload. */
+export type BoardProjectionDto = {
+	project_id: string,
+	cards: BoardProjectionCardDto[],
+	agent_working_count: number,
+	agent_working_limit: number,
+	needs_you_count: number,
+	column_counts: BoardColumnCountDto[],
 };
 
 export type CardArtifactDto = {
@@ -411,6 +435,34 @@ export type CardDto = {
 	spec_dir: string,
 	/**  Approved human gate tokens in pipeline order. */
 	approved_gates: string[],
+	/**  Optional owner handle for board **Mine** filter. */
+	owner_handle?: string | null,
+	/**  Attached delivery label ids. */
+	label_ids: string[],
+};
+
+export type CardJourneyDto = {
+	current_step: string,
+	steps: CardJourneyStepDto[],
+	pending_gate?: string | null,
+	next_activity: NextCardActivityDto,
+} & CardDto;
+
+export type CardJourneyStepDto = {
+	step: string,
+	status: string,
+};
+
+export type CardLabelChipDto = {
+	id: string,
+	name: string,
+	swatch: string,
+};
+
+export type CardLabelDto = {
+	id: string,
+	name: string,
+	swatch: string,
 };
 
 /**  Card economics summary on the wire. */
@@ -926,6 +978,14 @@ export type JournalEntryDto = {
 	output_summary?: string | null,
 	/**  Created-at timestamp (Unix ms). */
 	created_at_unix_ms: number,
+};
+
+export type LabelGroupDto = {
+	id: string,
+	name: string,
+	project_id?: string | null,
+	ordinal: number,
+	labels: CardLabelDto[],
 };
 
 /**  Filters for listing journal rows over IPC. */
@@ -1919,6 +1979,11 @@ export type TraceabilityRowDto = {
 	finding_id?: string | null,
 };
 
+export type TransitionCardJourneyStepBody = {
+	step: string,
+	reopen?: boolean,
+};
+
 /**  Fields accepted when updating an existing ADR. */
 export type UpdateAdrInputDto = {
 	/**  ADR title. */
@@ -2015,6 +2080,14 @@ export type UpdateSprintInputDto = {
 	end_date_unix_ms?: number | null,
 	/**  Optional lifecycle status token. */
 	status?: string | null,
+};
+
+export type UpsertLabelGroupBody = {
+	id: string,
+	name: string,
+	project_id?: string | null,
+	ordinal: number,
+	labels: CardLabelDto[],
 };
 
 /**  Stores secret bytes and metadata together. */

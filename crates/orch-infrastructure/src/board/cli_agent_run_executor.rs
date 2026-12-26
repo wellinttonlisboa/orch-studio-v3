@@ -381,6 +381,7 @@ mod tests {
             card_type: orch_domain::CardType::Feature,
             card_size: orch_domain::CardSize::Small,
             sprint_id: None,
+            owner_handle: None,
         })
         .expect("card")
     }

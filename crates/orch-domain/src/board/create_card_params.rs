@@ -19,4 +19,6 @@ pub struct CreateCardParams {
     pub card_size: CardSize,
     /// Optional sprint link.
     pub sprint_id: Option<String>,
+    /// Optional owner handle for **Mine** board filters.
+    pub owner_handle: Option<String>,
 }

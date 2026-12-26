@@ -4,9 +4,20 @@ use axum::{Json, Router};
 use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use orch_application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
 use orch_application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
+use orch_application::board::use_cases::get_board_projection::{
+    GetBoardProjectionHandler, GetBoardProjectionQuery,
+};
+use orch_application::board::use_cases::get_card_journey::{
+    GetCardJourneyHandler, GetCardJourneyQuery,
+};
 use orch_application::board::use_cases::move_card::MoveCardQuery;
+use orch_application::board::use_cases::transition_card_journey_step::{
+    TransitionCardJourneyStepHandler, TransitionCardJourneyStepQuery,
+};
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
-use orch_contracts::board::{BoardDto, CardDto};
+use orch_contracts::board::{
+    BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardJourneyStepBody,
+};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -18,6 +29,80 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board/cards", post(create_card))
         .route("/api/projects/{id}/board/cards/{card_id}", put(update_card).delete(delete_card))
         .route("/api/projects/{id}/board/cards/{card_id}/move", post(move_card))
+        .route("/api/v3/projects/{id}/board/projection", get(board_projection))
+        .route("/api/v3/projects/{id}/board/cards/{card_id}/journey", get(card_journey))
+        .route(
+            "/api/v3/projects/{id}/board/cards/{card_id}/journey/transition",
+            post(transition_card_journey),
+        )
+}
+
+#[derive(Deserialize)]
+struct BoardProjectionQueryParams {
+    group_by: Option<String>,
+    ownership: Option<String>,
+    search: Option<String>,
+    label_id: Option<String>,
+    viewer_handle: Option<String>,
+}
+
+async fn board_projection(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    axum::extract::Query(params): axum::extract::Query<BoardProjectionQueryParams>,
+) -> Result<Json<BoardProjectionDto>, ApiError> {
+    let handler = GetBoardProjectionHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_artifacts(),
+        state.runtime.card_review_reports(),
+        state.runtime.card_rollouts(),
+        state.runtime.agent_run_registry(),
+        state.runtime.approvals(),
+        state.runtime.label_groups(),
+    );
+    let out = handler
+        .handle(GetBoardProjectionQuery {
+            project_id: id,
+            group_by: params.group_by,
+            ownership: params.ownership,
+            search: params.search,
+            label_id: params.label_id,
+            viewer_handle: params.viewer_handle,
+        })
+        .await?;
+    Ok(Json(BoardProjectionDto::from(out)))
+}
+
+async fn card_journey(
+    State(state): State<AppState>,
+    Path((id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardJourneyDto>, ApiError> {
+    let handler = GetCardJourneyHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_artifacts(),
+        state.runtime.card_review_reports(),
+        state.runtime.card_rollouts(),
+        state.runtime.agent_run_registry(),
+    );
+    let out = handler.handle(GetCardJourneyQuery { project_id: id, card_id }).await?;
+    Ok(Json(CardJourneyDto::from(out)))
+}
+
+async fn transition_card_journey(
+    State(state): State<AppState>,
+    Path((id, card_id)): Path<(String, String)>,
+    Json(body): Json<TransitionCardJourneyStepBody>,
+) -> Result<Json<CardDto>, ApiError> {
+    let handler = TransitionCardJourneyStepHandler::new(state.runtime.boards());
+    let out = handler
+        .handle(TransitionCardJourneyStepQuery {
+            project_id: id,
+            card_id,
+            step: body.step,
+            reopen: body.reopen,
+        })
+        .await?;
+    Ok(Json(CardDto::from(&out.card)))
 }
 
 async fn board(

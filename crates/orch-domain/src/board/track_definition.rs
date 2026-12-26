@@ -27,7 +27,7 @@ impl TrackDefinition {
                     CardPhase::Prompts,
                 ],
             },
-            CardType::Feature => Self::feature_track(card_type, card_size),
+            CardType::Feature | CardType::Chore => Self::feature_track(card_type, card_size),
             CardType::Bug => Self::bug_track(card_type, card_size),
         }
     }

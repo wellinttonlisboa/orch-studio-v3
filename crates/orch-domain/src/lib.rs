@@ -54,15 +54,19 @@ pub use agent_session::{
     SessionWatchdogPolicy, SideChat, SideChatId, SideChatMessage, compute_session_health,
 };
 pub use board::{
-    ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, Card, CardArtifactPresence,
-    CardId, CardPhase, CardReconciliationInput, CardReconciliationPlanner,
-    CardReviewPlannerSnapshot, CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord,
-    CardSize, CardStatus, CardType, CreateCardParams, DeploymentStatus, FileLayerDiffSummary,
-    FlowDefinition, FlowTrack, HumanGate, NextCardActivity, RestoreCardParams, ReviewFinding,
-    ReviewFindingSeverity, ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch,
-    RolloutEnvironment, RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel,
-    TestLevelResult, TraceabilityRow, TrackDefinition, ValidationCheckKind, ValidationCheckStatus,
-    bootstrap_rollout_validation_items, canonical_spec_dir,
+    ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
+    BoardColumnProjection, Card, CardArtifactPresence, CardId, CardJourneyStep,
+    CardJourneyStepStatus, CardJourneyStepView, CardLabel, CardLabelId, CardPhase,
+    CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
+    CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSize, CardStatus,
+    CardType, CreateCardParams, DeploymentStatus, FileLayerDiffSummary, FlowDefinition, FlowTrack,
+    HumanGate, LabelGroup, LabelGroupId, NeedsYouReason, NeedsYouSignals, NextCardActivity,
+    RestoreCardParams, ReviewFinding, ReviewFindingSeverity, ReviewVerdict, RolloutDeployment,
+    RolloutDeploymentPatch, RolloutEnvironment, RolloutPercentage, RolloutPipelineUrl,
+    RolloutValidationItem, TestLevel, TestLevelResult, TraceabilityRow, TrackDefinition,
+    ValidationCheckKind, ValidationCheckStatus, bootstrap_rollout_validation_items,
+    canonical_spec_dir, project_board_column, project_card_journey_steps,
+    transition_card_journey_step,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
@@ -116,8 +120,8 @@ pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSo
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
 pub use sdd::{
     SddError, SpecAnalyzeFinding, SpecAnalyzeReport, SpecAnalyzeSeverity, SpecArtifactEntry,
-    SpecArtifactPath, TasksMdSummary, TasksMdTaskItem, parse_tasks_md, run_spec_analyze_gate,
-    toggle_tasks_md_checkbox,
+    SpecArtifactPath, TasksMdSummary, TasksMdTaskItem, count_unresolved_clarifications,
+    parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
     AppSettings, DefaultAgentConfig, DeveloperProfile, LanguagePreference, ProjectAgentDefaults,

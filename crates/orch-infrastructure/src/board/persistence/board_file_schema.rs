@@ -28,6 +28,10 @@ pub(super) struct StoredCard {
     pub(super) spec_dir: Option<String>,
     #[serde(default)]
     pub(super) approved_gates: Vec<String>,
+    #[serde(default)]
+    pub(super) owner_handle: Option<String>,
+    #[serde(default)]
+    pub(super) label_ids: Vec<String>,
 }
 
 fn default_card_type() -> String {

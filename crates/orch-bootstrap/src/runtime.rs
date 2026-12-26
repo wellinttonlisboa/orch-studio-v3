@@ -13,6 +13,7 @@ use orch_application::agent_session::ports::{
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
     CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
+    LabelGroupRepository,
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
@@ -66,7 +67,7 @@ use orch_infrastructure::agent_session::{
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
     FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
-    InMemoryAgentRunRegistry,
+    InMemoryAgentRunRegistry, SqliteLabelGroupRepository,
 };
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
@@ -129,6 +130,7 @@ pub struct OrchRuntime {
     orch_project_config_reader: Arc<dyn OrchProjectConfigReader>,
     orch_project_git_policy_writer: Arc<dyn OrchProjectGitPolicyWriter>,
     boards: Arc<dyn BoardRepository>,
+    label_groups: Arc<dyn LabelGroupRepository>,
     card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     card_artifacts: Arc<dyn CardArtifactStore>,
     card_review_reports: Arc<dyn CardReviewReportStore>,
@@ -351,6 +353,8 @@ impl OrchRuntime {
         let session_behavior: Arc<dyn SessionBehaviorRepository> = session_durable;
         let session_git_snapshot: Arc<dyn SessionGitSnapshot> =
             Arc::new(CliSessionGitSnapshot::new(Arc::clone(&projects)));
+        let label_groups: Arc<dyn LabelGroupRepository> =
+            Arc::new(SqliteLabelGroupRepository::with_db_path(config_dir.join("label_groups.db")));
         Ok(Self {
             agents,
             agent_store,
@@ -370,6 +374,7 @@ impl OrchRuntime {
             orch_project_config_reader: Arc::new(FsOrchProjectConfigReader),
             orch_project_git_policy_writer: Arc::new(FsOrchProjectGitPolicyWriter),
             boards,
+            label_groups,
             card_spec_scaffolder,
             card_artifacts,
             card_review_reports,
@@ -515,6 +520,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn boards(&self) -> &dyn BoardRepository {
         self.boards.as_ref()
+    }
+
+    /// Delivery label taxonomy repository.
+    #[must_use]
+    pub fn label_groups(&self) -> &dyn LabelGroupRepository {
+        self.label_groups.as_ref()
     }
 
     /// Shared board repository handle for parallel hub assembly.

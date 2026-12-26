@@ -9,13 +9,19 @@ test.beforeAll(async () => {
 });
 
 test.describe("Kanban v2 journey", () => {
-  test("board columns, filters, and card journey route", async ({ page }) => {
+  test("board columns, filters, journey bar, and card journey route", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("board-column-with_agent")).toBeVisible();
-    await expect(page.getByTestId("board-column-waiting")).toBeVisible();
-    await expect(page.getByTestId("board-filter-feature")).toBeVisible();
+    await expect(page.getByTestId("board-column-agent")).toBeVisible();
+    await expect(page.getByTestId("board-toolbar-status")).toBeVisible();
+    await expect(page.getByTestId("board-toolbar-type")).toBeVisible();
+    await expect(page.getByTestId("board-filter-mine")).toBeVisible();
+    await expect(page.getByTestId("board-search")).toBeVisible();
+
+    await page.getByTestId("board-toolbar-type").click();
+    await page.getByTestId("board-filter-mine").click();
 
     const title = `E2E v2 ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(title);
@@ -24,13 +30,23 @@ test.describe("Kanban v2 journey", () => {
 
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByTestId("journey-step-bar")).toBeVisible();
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
     await page.goto(`/board/${cardId}`);
     await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("card-journey-stepper")).toBeVisible();
     await expect(page.getByTestId("card-gate-1")).toBeVisible();
     await page.getByTestId("card-gate-1").click();
     await page.getByTestId("card-journey-tab-live").click();
     await expect(page.getByTestId("live-execution-panel")).toBeVisible();
+  });
+
+  test("settings delivery labels section", async ({ page }) => {
+    await seedEnglishUi(page, env.projectId);
+    await activateSampleProjectFromHub(page);
+    await page.goto("/settings");
+    await expect(page.getByTestId("settings-delivery-labels")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("settings-label-add")).toBeVisible();
   });
 });

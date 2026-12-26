@@ -9,6 +9,7 @@ mod card_review_git_diff;
 mod card_review_report_store;
 mod card_rollout_store;
 mod card_spec_scaffolder;
+mod label_group_repository;
 
 pub use agent_run_executor::AgentRunExecutor;
 pub use agent_run_registry::AgentRunRegistry;
@@ -19,3 +20,4 @@ pub use card_review_git_diff::CardReviewGitDiff;
 pub use card_review_report_store::CardReviewReportStore;
 pub use card_rollout_store::CardRolloutStore;
 pub use card_spec_scaffolder::CardSpecScaffolder;
+pub use label_group_repository::LabelGroupRepository;

@@ -19,6 +19,14 @@ const card: BoardCard = {
   specDir: ".orch-v3/specs/c1",
   approvedGates: ["spec"],
   estimatedCostUsd: 0,
+  ownerHandle: null,
+  labelIds: [],
+  boardColumn: "waiting",
+  needsYouReason: null,
+  journeySteps: [{ step: "refinement", status: "active" }],
+  labels: [],
+  pendingApprovalCount: 0,
+  agentProfileSlug: null,
 };
 
 vi.mock("@/app/composition", () => ({
@@ -29,14 +37,26 @@ vi.mock("@/app/composition", () => ({
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
     },
+    approvals: { kind: "test" },
+    project: { kind: "test", listProjects: vi.fn() },
+    settings: { kind: "test", getAppSettings: vi.fn() },
   }),
 }));
 
-vi.mock("@/application/useCases/board/useBoard", () => ({
-  useBoard: () => ({
+vi.mock("@/application/useCases/board/useCardJourney", () => ({
+  useCardJourney: () => ({
     isLoading: false,
-    data: { projectId: "p1", cards: [card] },
+    data: {
+      card,
+      currentStep: "refinement",
+      steps: [{ step: "refinement", status: "active" }],
+      pendingGate: "plan",
+    },
   }),
+}));
+
+vi.mock("@/application/useCases/agentSession/useAgentSessions", () => ({
+  useAgentSessions: () => ({ data: [] }),
 }));
 
 vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
@@ -62,6 +82,22 @@ vi.mock("@/application/useCases/cardOrchestration/useApproveCardGate", () => ({
   }),
 }));
 
+vi.mock("@/application/useCases/useActiveProject", () => ({
+  useActiveProject: () => ({ activeProjectId: "p1" }),
+}));
+
+vi.mock("@/application/useCases/approvals/useApprovalsSse", () => ({
+  useApprovalsSse: () => undefined,
+}));
+
+vi.mock("@/application/useCases/approvals/useListInteractiveApprovals", () => ({
+  useListInteractiveApprovals: () => ({ data: [] }),
+}));
+
+vi.mock("@/application/useCases/approvals/useDecideInteractiveApproval", () => ({
+  useDecideInteractiveApproval: () => ({ mutate: vi.fn(), isPending: false }),
+}));
+
 vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
   LiveExecutionPanel: () => <div data-testid="live-execution-panel-stub" />,
 }));
@@ -76,12 +112,6 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }));
 
-vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, ...props }: { children: ReactNode }) => (
-    <a href={(props as { to?: string }).to ?? "#"}>{children}</a>
-  ),
-}));
-
 function renderJourney() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
@@ -92,9 +122,10 @@ function renderJourney() {
 }
 
 describe("CardJourneyFeature", () => {
-  it("renders journey header, gates, and tabs", () => {
+  it("renders journey header, stepper, gates, and tabs", () => {
     renderJourney();
     expect(screen.getByTestId("card-journey")).toBeInTheDocument();
+    expect(screen.getByTestId("card-journey-stepper")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Journey card" })).toBeInTheDocument();
     expect(screen.getByTestId("card-gate-1")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Live" })).toBeInTheDocument();
