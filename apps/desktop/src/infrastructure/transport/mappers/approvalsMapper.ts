@@ -5,8 +5,8 @@ import type {
   InteractiveApprovalDecision,
 } from "@/domain/permissions/interactiveApproval";
 import type {
-  DecideInteractiveApprovalBodyDto,
-  EvaluateInteractivePermissionBodyDto,
+  DecideInteractiveApprovalBody,
+  EvaluateInteractivePermissionBody,
   EvaluateInteractivePermissionResultDto,
   InteractiveApprovalDto,
 } from "@/infrastructure/generated/bindings";
@@ -27,14 +27,14 @@ export function mapInteractiveApproval(dto: InteractiveApprovalDto): Interactive
     sessionGrantActive: dto.session_grant_active,
     decidedBy: dto.decided_by ?? null,
     decisionRationale: dto.decision_rationale ?? null,
-    createdAtUnixMs: dto.created_at_unix_ms,
-    updatedAtUnixMs: dto.updated_at_unix_ms,
+    createdAtUnixMs: dto.created_at_unix_ms ?? 0,
+    updatedAtUnixMs: dto.updated_at_unix_ms ?? 0,
   };
 }
 
 export function toEvaluateInteractivePermissionBody(
   input: EvaluateInteractivePermissionInput,
-): EvaluateInteractivePermissionBodyDto {
+): EvaluateInteractivePermissionBody {
   return {
     project_id: input.projectId,
     agent_profile_slug: input.agentProfileSlug,
@@ -50,7 +50,7 @@ export function mapEvaluateInteractivePermissionResult(
   dto: EvaluateInteractivePermissionResultDto,
 ): EvaluateInteractivePermissionResult {
   return {
-    allowed: dto.allowed,
+    allowed: dto.outcome === "allowed",
     approval: dto.approval ? mapInteractiveApproval(dto.approval) : null,
   };
 }
@@ -58,7 +58,7 @@ export function mapEvaluateInteractivePermissionResult(
 export function toDecideInteractiveApprovalBody(
   decision: InteractiveApprovalDecision,
   rationale?: string | null,
-): DecideInteractiveApprovalBodyDto {
+): DecideInteractiveApprovalBody {
   return {
     decision,
     decided_by: "desktop",

@@ -147,7 +147,12 @@ async fn approvals_events(
     let stream = BroadcastStream::new(receiver).filter_map(|message| {
         let event = message.ok()?;
         let data = serde_json::to_string(&event).unwrap_or_else(|_| "{}".to_owned());
-        Some(Ok(Event::default().event("approval").data(data)))
+        let event_name = match event.kind.as_str() {
+            "created" => "approval_created",
+            "decided" => "approval_decided",
+            other => other,
+        };
+        Some(Ok(Event::default().event(event_name).data(data)))
     });
     Sse::new(stream)
         .keep_alive(KeepAlive::new().interval(std::time::Duration::from_secs(15)).text("keepalive"))

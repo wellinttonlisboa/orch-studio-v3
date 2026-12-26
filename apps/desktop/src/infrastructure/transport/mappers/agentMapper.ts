@@ -44,8 +44,8 @@ export function mapDetectedAgent(dto: DetectedAgentDto_Serialize): DetectedAgent
   return {
     kind: dto.kind,
     displayName: dto.display_name,
-    executablePath: dto.executable_path,
-    version: dto.version,
+    executablePath: dto.executable_path ?? null,
+    version: dto.version ?? null,
     installed: dto.installed,
     capabilityProfile: mapCapabilityProfile(dto.capability_profile),
   };

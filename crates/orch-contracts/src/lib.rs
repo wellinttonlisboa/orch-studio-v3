@@ -44,3 +44,6 @@ pub mod terminal;
 /// Vault metadata DTOs.
 pub mod vault;
 pub mod worktree;
+
+#[doc(hidden)]
+pub mod specta_export;

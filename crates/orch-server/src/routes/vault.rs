@@ -76,7 +76,7 @@ async fn upsert_secret(
             label: body.label,
             description: body.description,
             allowed_agent_profile_slugs: allowed,
-            value: body.value.into_bytes(),
+            value: body.value.map(String::into_bytes),
         })
         .await?;
     Ok(Json(SecretMetadataDto::from(out.metadata)))

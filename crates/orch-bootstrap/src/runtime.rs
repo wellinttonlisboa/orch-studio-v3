@@ -318,8 +318,11 @@ impl OrchRuntime {
         );
         let session_permission_grants: Arc<dyn SessionPermissionGrantStore> =
             Arc::new(InMemorySessionPermissionGrantStore::new());
-        let secret_store: Arc<dyn SecretStorePort> =
-            Arc::new(CompositeSecretStore::bootstrap(&config_dir)?);
+        let secret_store: Arc<dyn SecretStorePort> = if colocate_device_store {
+            Arc::new(CompositeSecretStore::bootstrap_encrypted_fallback(&config_dir)?)
+        } else {
+            Arc::new(CompositeSecretStore::bootstrap_production(&config_dir).await?)
+        };
         let secret_metadata: Arc<dyn SecretMetadataRepository> = Arc::new(
             SqliteSecretMetadataRepository::with_db_path(config_dir.join("vault_metadata.db")),
         );

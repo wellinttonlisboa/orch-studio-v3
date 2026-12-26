@@ -15,8 +15,6 @@ use tower::ServiceExt;
 
 async fn bootstrap() -> (TempDir, Arc<OrchRuntime>) {
     let dir = TempDir::new().expect("tempdir");
-    // SAFETY: test-only env override for deterministic encrypted fallback vault.
-    unsafe { std::env::set_var("ORCH_VAULT_FORCE_FALLBACK", "1") };
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
@@ -209,6 +207,118 @@ async fn decide_approval_and_list_vault_secret() {
     let status_bytes = status_response.into_body().collect().await.expect("body").to_bytes();
     let status_value: Value = serde_json::from_slice(&status_bytes).expect("json");
     assert_eq!(status_value["backend_kind"], "encrypted_local_fallback");
+}
 
-    unsafe { std::env::remove_var("ORCH_VAULT_FORCE_FALLBACK") };
+#[tokio::test]
+async fn delete_vault_secret_via_path_route() {
+    let (dir, runtime) = bootstrap().await;
+    seed_project(&runtime, "demo", dir.path()).await;
+    let app = router(AppState::new(Arc::clone(&runtime), false));
+
+    let upsert_body = json!({
+        "scope": "project",
+        "project_id": "demo",
+        "key": "DELETE_ME",
+        "label": "Temp",
+        "description": null,
+        "allowed_agent_profile_slugs": ["implementer"],
+        "value": "secret"
+    })
+    .to_string();
+    let upsert = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/v3/vault/secrets")
+                .header("content-type", "application/json")
+                .body(Body::from(upsert_body))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(upsert.status(), StatusCode::OK);
+
+    let delete = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri("/api/v3/vault/secrets/project/DELETE_ME?project_id=demo")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(delete.status(), StatusCode::OK);
+
+    let vault_list = app
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/v3/vault/secrets?scope=project&project_id=demo")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    let vault_bytes = vault_list.into_body().collect().await.expect("body").to_bytes();
+    let vault_value: Value = serde_json::from_slice(&vault_bytes).expect("json");
+    assert_eq!(vault_value.as_array().map(Vec::len), Some(0));
+}
+
+#[tokio::test]
+async fn upsert_vault_metadata_without_value_preserves_secret() {
+    let (dir, runtime) = bootstrap().await;
+    seed_project(&runtime, "demo", dir.path()).await;
+    let app = router(AppState::new(Arc::clone(&runtime), false));
+
+    let create = json!({
+        "scope": "project",
+        "project_id": "demo",
+        "key": "ROTATE_LABEL_ONLY",
+        "label": "Before",
+        "description": null,
+        "allowed_agent_profile_slugs": ["implementer"],
+        "value": "sekret"
+    })
+    .to_string();
+    let create_response = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/v3/vault/secrets")
+                .header("content-type", "application/json")
+                .body(Body::from(create))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(create_response.status(), StatusCode::OK);
+
+    let metadata_only = json!({
+        "scope": "project",
+        "project_id": "demo",
+        "key": "ROTATE_LABEL_ONLY",
+        "label": "After",
+        "description": "updated",
+        "allowed_agent_profile_slugs": ["implementer"]
+    })
+    .to_string();
+    let update_response = app
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/v3/vault/secrets")
+                .header("content-type", "application/json")
+                .body(Body::from(metadata_only))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(update_response.status(), StatusCode::OK);
+    let update_bytes = update_response.into_body().collect().await.expect("body").to_bytes();
+    let update_value: Value = serde_json::from_slice(&update_bytes).expect("json");
+    assert_eq!(update_value["label"], "After");
 }

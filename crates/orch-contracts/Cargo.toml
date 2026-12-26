@@ -11,9 +11,29 @@ repository.workspace = true
 [lints]
 workspace = true
 
+[[bin]]
+name = "export_bindings"
+path = "src/bin/export_bindings.rs"
+required-features = ["export-bindings"]
+
+[features]
+export-bindings = ["specta-typescript", "specta-serde", "specta-util"]
+
 [dependencies]
 orch-domain.workspace = true
 orch-application.workspace = true
 serde.workspace = true
 specta.workspace = true
 utoipa.workspace = true
+
+[dependencies.specta-typescript]
+workspace = true
+optional = true
+
+[dependencies.specta-serde]
+workspace = true
+optional = true
+
+[dependencies.specta-util]
+workspace = true
+optional = true

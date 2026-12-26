@@ -4,11 +4,10 @@ import type {
   VaultSecretUpsertInput,
   VaultSecretUpsertResult,
 } from "@/domain/vault/vaultSecret";
-import type { VaultStatus } from "@/domain/vault/vaultStatus";
+import type { VaultBackendKind, VaultStatus } from "@/domain/vault/vaultStatus";
 import type {
-  UpsertVaultSecretBodyDto,
+  UpsertSecretBody,
   VaultSecretMetadataDto,
-  VaultSecretUpsertResultDto,
   VaultStatusDto,
 } from "@/infrastructure/generated/bindings";
 
@@ -29,35 +28,37 @@ export function mapVaultSecretMetadata(dto: VaultSecretMetadataDto): VaultSecret
   const parsed = parseScopeToken(dto.scope_token);
   return {
     scopeToken: dto.scope_token,
-    projectId: dto.project_id ?? parsed.projectId,
+    projectId: parsed.projectId,
     key: dto.key,
     label: dto.label,
     description: dto.description ?? null,
     allowedAgentProfileSlugs: dto.allowed_agent_profile_slugs,
     reference: dto.reference,
-    createdAtUnixMs: dto.created_at_unix_ms,
-    updatedAtUnixMs: dto.updated_at_unix_ms,
+    createdAtUnixMs: dto.created_at_unix_ms ?? 0,
+    updatedAtUnixMs: dto.updated_at_unix_ms ?? 0,
   };
 }
 
-export function toUpsertVaultSecretBody(input: VaultSecretUpsertInput): UpsertVaultSecretBodyDto {
-  return {
+export function toUpsertVaultSecretBody(input: VaultSecretUpsertInput): UpsertSecretBody {
+  const body: UpsertSecretBody = {
     scope: input.scope,
     project_id: input.projectId,
     key: input.key,
     label: input.label,
     description: input.description,
     allowed_agent_profile_slugs: input.allowedAgentProfileSlugs,
-    value: input.value,
   };
+  if (input.value != null && input.value.length > 0) {
+    body.value = input.value;
+  }
+  return body;
 }
 
-export function mapVaultSecretUpsertResult(
-  dto: VaultSecretUpsertResultDto,
-): VaultSecretUpsertResult {
+export function mapVaultSecretUpsertResult(dto: VaultSecretMetadataDto): VaultSecretUpsertResult {
+  const metadata = mapVaultSecretMetadata(dto);
   return {
-    metadata: mapVaultSecretMetadata(dto.metadata),
-    reference: dto.reference,
+    metadata,
+    reference: metadata.reference,
   };
 }
 
@@ -80,8 +81,15 @@ export function vaultDeleteQuery(input: VaultDeleteSecretInput): string {
   return params.toString();
 }
 
+function mapBackendKind(token: string): VaultBackendKind {
+  if (token === "os_keychain" || token === "encrypted_local_fallback") {
+    return token;
+  }
+  return "encrypted_local_fallback";
+}
+
 export function mapVaultStatus(dto: VaultStatusDto): VaultStatus {
   return {
-    backend: dto.backend as VaultStatus["backend"],
+    backend: mapBackendKind(dto.backend_kind),
   };
 }

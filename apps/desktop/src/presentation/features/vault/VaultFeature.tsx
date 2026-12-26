@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useListAgentProfiles } from "@/application/useCases/agentProfile/useListAgentProfiles";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import { useDeleteVaultSecret } from "@/application/useCases/vault/useDeleteVaultSecret";
@@ -105,30 +106,45 @@ export function VaultFeature() {
 
   const save = () => {
     const scopeKind = isGlobal ? "global" : "project";
-    void upsertMutation.mutateAsync({
-      scope: scopeKind,
+    const trimmedKey = editor.key.trim();
+    const input = {
+      scope: scopeKind as "global" | "project",
       projectId: isGlobal ? null : activeProjectId,
-      key: editor.key.trim(),
+      key: trimmedKey,
       label: editor.label.trim(),
       description: editor.description.trim() ? editor.description.trim() : null,
       allowedAgentProfileSlugs: editor.allowedAgentProfileSlugs,
-      value: editor.value,
+      ...(editor.isNew || editor.value.length > 0 ? { value: editor.value } : {}),
+    };
+    upsertMutation.mutate(input, {
+      onSuccess: () => {
+        setSelectedKey(trimmedKey);
+        setEditor((state) => ({ ...state, value: "", isNew: false }));
+      },
     });
+  };
+
+  const copyReference = (reference: string) => {
+    void navigator.clipboard.writeText(reference).then(
+      () => toast.success(t("vault.toast.referenceCopied")),
+      () => toast.error(t("vault.toast.error")),
+    );
   };
 
   const confirmDelete = () => {
     if (!deleteTarget) return;
     const scopeKind = isGlobal ? "global" : "project";
-    void deleteMutation.mutateAsync(
+    const deletedKey = deleteTarget.key;
+    deleteMutation.mutate(
       {
         scope: scopeKind,
         projectId: isGlobal ? null : activeProjectId,
-        key: deleteTarget.key,
+        key: deletedKey,
       },
       {
         onSuccess: () => {
           setDeleteTarget(null);
-          if (selectedKey === deleteTarget.key) {
+          if (selectedKey === deletedKey) {
             startNew();
           }
         },
@@ -267,6 +283,17 @@ export function VaultFeature() {
                 <Badge variant="secondary" className="font-mono text-xs font-normal">
                   {listQuery.data.find((r) => r.key === selectedKey)?.reference}
                 </Badge>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const reference = listQuery.data?.find((r) => r.key === selectedKey)?.reference;
+                    if (reference) copyReference(reference);
+                  }}
+                >
+                  {t("vault.action.copyReference")}
+                </Button>
               </div>
             ) : null}
             <div className="flex flex-wrap gap-2">

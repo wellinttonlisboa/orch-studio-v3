@@ -52,9 +52,12 @@ impl<'a> EvaluateInteractivePermissionHandler<'a> {
         }
 
         let now = domain_unix_ms(self.clock)?;
-        let approval_id =
-            InteractiveApprovalId::new(format!("iap-{now}-{}", query.action.kind().as_str()))
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+        let suffix: u128 = rand::random();
+        let approval_id = InteractiveApprovalId::new(format!(
+            "iap-{now}-{}-{suffix:032x}",
+            query.action.kind().as_str()
+        ))
+        .map_err(|e| PortError::Validation(e.to_string()))?;
 
         let evaluation = evaluate_permission(
             profile.permission_ceiling(),

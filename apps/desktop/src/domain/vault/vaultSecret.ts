@@ -18,8 +18,8 @@ export interface VaultSecretUpsertInput {
   label: string;
   description: string | null;
   allowedAgentProfileSlugs: string[];
-  /** Plain-text secret value — sent once on write, never returned on read. */
-  value: string;
+  /** Plain-text secret value — required on create; omit on metadata-only updates. */
+  value?: string;
 }
 
 export interface VaultSecretUpsertResult {

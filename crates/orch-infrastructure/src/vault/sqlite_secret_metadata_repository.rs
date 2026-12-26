@@ -10,7 +10,7 @@ use rusqlite::{Connection, Row, params};
 
 use crate::shared::safe_project_path::guard_persistence_file_path;
 
-const SCHEMA_VERSION: u32 = 1;
+const SCHEMA_VERSION: u32 = 2;
 
 /// SQLite metadata for vault secrets.
 pub struct SqliteSecretMetadataRepository {
@@ -50,7 +50,7 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
         );
         CREATE TABLE IF NOT EXISTS vault_secret_metadata (
             scope_kind TEXT NOT NULL,
-            project_id TEXT,
+            project_id TEXT NOT NULL DEFAULT '',
             secret_key TEXT NOT NULL,
             label TEXT NOT NULL,
             description TEXT,
@@ -73,26 +73,68 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
             params![SCHEMA_VERSION.to_string()],
         )
         .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
+    } else if version < i64::from(SCHEMA_VERSION) {
+        migrate_to_v2(conn)?;
+        conn.execute(
+            "UPDATE vault_meta SET value = ?1 WHERE key = 'schema_version'",
+            params![SCHEMA_VERSION.to_string()],
+        )
+        .map_err(|e| PortError::Repository(format!("bump schema version: {e}")))?;
     }
     Ok(())
 }
 
-fn encode_scope(scope: &SecretScope) -> (String, Option<String>) {
+fn migrate_to_v2(conn: &Connection) -> Result<(), PortError> {
+    conn.execute_batch(
+        "
+        CREATE TABLE vault_secret_metadata_v2 (
+            scope_kind TEXT NOT NULL,
+            project_id TEXT NOT NULL DEFAULT '',
+            secret_key TEXT NOT NULL,
+            label TEXT NOT NULL,
+            description TEXT,
+            allowed_slugs_json TEXT NOT NULL,
+            created_at_unix_ms INTEGER NOT NULL,
+            updated_at_unix_ms INTEGER NOT NULL,
+            PRIMARY KEY (scope_kind, project_id, secret_key)
+        );
+        INSERT INTO vault_secret_metadata_v2 (
+            scope_kind, project_id, secret_key, label, description, allowed_slugs_json,
+            created_at_unix_ms, updated_at_unix_ms
+        )
+        SELECT
+            scope_kind,
+            COALESCE(project_id, ''),
+            secret_key,
+            label,
+            description,
+            allowed_slugs_json,
+            created_at_unix_ms,
+            updated_at_unix_ms
+        FROM vault_secret_metadata;
+        DROP TABLE vault_secret_metadata;
+        ALTER TABLE vault_secret_metadata_v2 RENAME TO vault_secret_metadata;
+        ",
+    )
+    .map_err(|e| PortError::Repository(format!("migrate vault metadata v2: {e}")))
+}
+
+fn encode_scope(scope: &SecretScope) -> (String, String) {
     match scope {
-        SecretScope::Global => ("global".to_owned(), None),
-        SecretScope::Project(id) => ("project".to_owned(), Some(id.as_str().to_owned())),
+        SecretScope::Global => ("global".to_owned(), String::new()),
+        SecretScope::Project(id) => ("project".to_owned(), id.as_str().to_owned()),
     }
 }
 
-fn decode_scope(kind: &str, project_id: Option<String>) -> Result<SecretScope, PortError> {
+fn decode_scope(kind: &str, project_id: String) -> Result<SecretScope, PortError> {
     match kind {
         "global" => Ok(SecretScope::Global),
         "project" => {
-            let pid = project_id.ok_or_else(|| {
-                PortError::Repository("project scope row missing project_id".into())
-            })?;
+            if project_id.is_empty() {
+                return Err(PortError::Repository("project scope row missing project_id".into()));
+            }
             Ok(SecretScope::Project(
-                orch_domain::ProjectId::new(pid)
+                orch_domain::ProjectId::new(project_id)
                     .map_err(|e| PortError::Repository(e.to_string()))?,
             ))
         }
@@ -120,7 +162,7 @@ fn row_get<T: rusqlite::types::FromSql>(row: &Row<'_>, idx: usize) -> Result<T, 
 }
 
 fn row_to_metadata(row: &Row<'_>) -> Result<SecretMetadata, PortError> {
-    let scope = decode_scope(&row_get::<String>(row, 0)?, row_get(row, 1)?)?;
+    let scope = decode_scope(&row_get::<String>(row, 0)?, row_get::<String>(row, 1)?)?;
     let key = SecretKey::new(row_get::<String>(row, 2)?)
         .map_err(|e: SecretVaultError| PortError::Repository(e.to_string()))?;
     let allowed = decode_slugs(&row_get::<String>(row, 5)?)?;
@@ -206,13 +248,13 @@ impl SecretMetadataRepository for SqliteSecretMetadataRepository {
 fn list_blocking(
     path: &Path,
     scope_kind: String,
-    project_id: Option<String>,
+    project_id: String,
 ) -> Result<Vec<SecretMetadata>, PortError> {
     let conn = open(path)?;
     let mut stmt = conn
         .prepare(&format!(
             "SELECT {SELECT_COLS} FROM vault_secret_metadata WHERE scope_kind = ?1 AND
-             ((?2 IS NULL AND project_id IS NULL) OR project_id = ?2) ORDER BY secret_key"
+             project_id = ?2 ORDER BY secret_key"
         ))
         .map_err(|e| PortError::Repository(format!("prepare list: {e}")))?;
     let mut rows = stmt
@@ -228,14 +270,14 @@ fn list_blocking(
 fn find_blocking(
     path: &Path,
     scope_kind: String,
-    project_id: Option<String>,
+    project_id: String,
     key: String,
 ) -> Result<Option<SecretMetadata>, PortError> {
     let conn = open(path)?;
     let mut stmt = conn
         .prepare(&format!(
             "SELECT {SELECT_COLS} FROM vault_secret_metadata WHERE scope_kind = ?1 AND
-             ((?2 IS NULL AND project_id IS NULL) OR project_id = ?2) AND secret_key = ?3"
+             project_id = ?2 AND secret_key = ?3"
         ))
         .map_err(|e| PortError::Repository(format!("prepare find: {e}")))?;
     let mut rows = stmt
@@ -277,13 +319,13 @@ fn save_blocking(path: &Path, metadata: &SecretMetadata) -> Result<(), PortError
 fn delete_blocking(
     path: &Path,
     scope_kind: String,
-    project_id: Option<String>,
+    project_id: String,
     key: String,
 ) -> Result<(), PortError> {
     let conn = open(path)?;
     conn.execute(
         "DELETE FROM vault_secret_metadata WHERE scope_kind = ?1 AND
-         ((?2 IS NULL AND project_id IS NULL) OR project_id = ?2) AND secret_key = ?3",
+         project_id = ?2 AND secret_key = ?3",
         params![scope_kind, project_id, key],
     )
     .map_err(|e| PortError::Repository(format!("delete vault metadata: {e}")))?;
@@ -333,8 +375,29 @@ mod tests {
             1,
         );
         save_blocking(&path, &meta).expect("save");
-        let listed = list_blocking(&path, "global".to_owned(), None).expect("list");
+        let listed = list_blocking(&path, "global".to_owned(), String::new()).expect("list");
         assert_eq!(listed.len(), 1);
         assert_eq!(listed[0].key().as_str(), "OPENAI_API_KEY");
+    }
+
+    #[test]
+    fn global_resave_updates_single_row() {
+        let file = NamedTempFile::new().expect("temp");
+        let path = file.path().to_path_buf();
+        let slug = AgentProfileSlug::new("implementer").expect("slug");
+        let mut meta = SecretMetadata::new(
+            SecretScope::Global,
+            SecretKey::new("OPENAI_API_KEY").expect("key"),
+            "OpenAI",
+            None,
+            vec![slug.clone()],
+            1,
+        );
+        save_blocking(&path, &meta).expect("save");
+        meta.update_details("OpenAI v2".to_owned(), None, vec![slug], 2);
+        save_blocking(&path, &meta).expect("resave");
+        let listed = list_blocking(&path, "global".to_owned(), String::new()).expect("list");
+        assert_eq!(listed.len(), 1);
+        assert_eq!(listed[0].label(), "OpenAI v2");
     }
 }
