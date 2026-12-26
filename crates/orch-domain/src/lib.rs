@@ -110,6 +110,7 @@ pub use project::{
     ProjectAnalysis, ProjectCatalogFields, ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry,
     ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind,
     ProjectPath, SpecKitPresence, UpdateProjectGitPolicy, WorkspaceOverlay, WorkspacePath,
+    fallback_project_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{
@@ -140,7 +141,8 @@ pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,
 };
 pub use worktree::{
-    AssistedExitPlan, BlockedReason, CardWorktree, CardWorktreeSpec, PreviewBaseBranchChange,
-    SyncWorktreeOutcome, WorktreeDriftStatus, WorktreeError, format_card_branch_name,
-    resolve_card_base_branch,
+    AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, CardWorktree, CardWorktreeSpec,
+    LazyCardWorktreeSpecInput, PreviewBaseBranchChange, RestoreCardWorktreeSpecInput,
+    SyncWorktreeOutcome, WorktreeDriftSnapshot, WorktreeDriftStatus, WorktreeError,
+    format_card_branch_name, resolve_card_base_branch,
 };

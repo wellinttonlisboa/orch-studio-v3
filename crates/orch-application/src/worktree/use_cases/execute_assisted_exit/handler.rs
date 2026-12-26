@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{CardId, ProjectId, ProjectPath};
 
 use super::output::ExecuteAssistedExitOutput;
@@ -69,16 +68,17 @@ impl<'a> ExecuteAssistedExitHandler<'a> {
                 spec.base_branch().as_str(),
             )
             .await?;
-        let plan = orch_domain::AssistedExitPlan::new(
-            pr_url.is_some(),
-            spec.base_branch().as_str(),
-            spec.branch_name().as_str(),
+        let plan = orch_domain::AssistedExitPlanSnapshot {
+            ready: pr_url.is_some(),
+            target_base_branch: spec.base_branch().as_str().to_owned(),
+            feature_branch: spec.branch_name().as_str().to_owned(),
             pr_url,
-            gh_preview,
-            vec![],
-            true,
-            0,
-        );
+            gh_command_preview: gh_preview,
+            blockers: vec![],
+            clean_working_tree: true,
+            drift_behind: 0,
+        }
+        .into_plan();
         Ok(ExecuteAssistedExitOutput { plan })
     }
 }

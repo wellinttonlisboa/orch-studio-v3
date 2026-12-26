@@ -1,25 +1,25 @@
-#![allow(missing_docs)]
 use orch_domain::WorktreeDriftStatus;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Drift between a card branch and its integration base.
 pub struct WorktreeDriftStatusDto {
-    /// Wire field `behind_count`.
+    /// behind_count field on the wire.
     pub behind_count: u32,
-    /// Wire field `ahead_count`.
+    /// ahead_count field on the wire.
     pub ahead_count: u32,
-    /// Wire field `base_branch`.
+    /// base_branch field on the wire.
     pub base_branch: String,
-    /// Wire field `base_sha`.
+    /// base_sha field on the wire.
     pub base_sha: String,
-    /// Wire field `latest_base_sha`.
+    /// latest_base_sha field on the wire.
     pub latest_base_sha: String,
-    /// Wire field `dirty_files`.
+    /// dirty_files field on the wire.
     pub dirty_files: Vec<String>,
-    /// Wire field `has_conflicts`.
+    /// has_conflicts field on the wire.
     pub has_conflicts: bool,
-    /// Wire field `offline_fallback`.
+    /// offline_fallback field on the wire.
     pub offline_fallback: bool,
 }
 

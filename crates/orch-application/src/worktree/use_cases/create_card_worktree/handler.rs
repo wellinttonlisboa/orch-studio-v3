@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 //! [`CreateCardWorktreeHandler`].
 
 use orch_domain::{CardId, CardWorktree, ProjectId, ProjectPath};

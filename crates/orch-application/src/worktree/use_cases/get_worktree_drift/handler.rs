@@ -1,5 +1,4 @@
-#![allow(missing_docs)]
-use orch_domain::{CardId, ProjectId, ProjectPath, WorktreeDriftStatus};
+use orch_domain::{CardId, ProjectId, ProjectPath, WorktreeDriftSnapshot};
 
 use super::output::GetWorktreeDriftOutput;
 use super::query::GetWorktreeDriftQuery;
@@ -45,16 +44,17 @@ impl<'a> GetWorktreeDriftHandler<'a> {
             .await?
             .ok_or_else(|| PortError::Validation("worktree spec not found".into()))?;
         if !spec.materialized() {
-            let drift = WorktreeDriftStatus::new(
-                0,
-                0,
-                spec.base_branch().as_str(),
-                spec.base_sha(),
-                spec.base_sha(),
-                vec![],
-                false,
-                false,
-            );
+            let drift = WorktreeDriftSnapshot {
+                behind_count: 0,
+                ahead_count: 0,
+                base_branch: spec.base_branch().as_str().to_owned(),
+                base_sha: spec.base_sha().to_owned(),
+                latest_base_sha: spec.base_sha().to_owned(),
+                dirty_files: vec![],
+                has_conflicts: false,
+                offline_fallback: false,
+            }
+            .into_status();
             return Ok(GetWorktreeDriftOutput { drift });
         }
         let root = ProjectPath::new(project.path().as_str())
@@ -72,16 +72,17 @@ impl<'a> GetWorktreeDriftHandler<'a> {
             .rev_list_ahead_behind(&root, spec.branch_name().as_str(), &latest_sha)
             .await?;
         let dirty_files = self.git_sync.list_dirty_files(&worktree_abs).await?;
-        let drift = WorktreeDriftStatus::new(
-            behind,
-            ahead,
-            branch,
-            spec.base_sha(),
-            latest_sha,
+        let drift = WorktreeDriftSnapshot {
+            behind_count: behind,
+            ahead_count: ahead,
+            base_branch: branch.to_owned(),
+            base_sha: spec.base_sha().to_owned(),
+            latest_base_sha: latest_sha,
             dirty_files,
-            false,
-            !fetched,
-        );
+            has_conflicts: false,
+            offline_fallback: !fetched,
+        }
+        .into_status();
         Ok(GetWorktreeDriftOutput { drift })
     }
 }

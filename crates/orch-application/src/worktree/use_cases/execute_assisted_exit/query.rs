@@ -1,10 +1,10 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
+/// Opens or prepares a pull request for assisted exit.
 pub struct ExecuteAssistedExitQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
-    /// Use-case field `title`.
+    /// Optional pull request title.
     pub title: Option<String>,
 }

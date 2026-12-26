@@ -1,8 +1,9 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { useCardWorktreeSpec } from "@/application/useCases/worktree/useCardWorktreeSpec";
 import { useChangeCardBaseBranch } from "@/application/useCases/worktree/useChangeCardBaseBranch";
+import { useEnsureCardWorktreeSpec } from "@/application/useCases/worktree/useEnsureCardWorktreeSpec";
 import {
   branchNameFromPickerValue,
   branchPickerDisplayValue,
@@ -19,13 +20,22 @@ type CardWorkbenchGitHeaderProps = {
 export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHeaderProps) {
   const { t } = useTranslation();
   const specQuery = useCardWorktreeSpec(projectId, cardId);
+  const ensureSpec = useEnsureCardWorktreeSpec(projectId, cardId);
   const changeBase = useChangeCardBaseBranch(projectId, cardId);
   const hubQuery = useProjectsHub();
   const entry = hubQuery.data?.find((row) => row.id === projectId);
   const defaultRemote = entry?.git.defaultRemote ?? "origin";
   const branches = entry ? [...entry.git.localBranches, ...entry.git.remoteBranches] : [];
 
-  const spec = specQuery.data;
+  const spec = specQuery.data ?? ensureSpec.data;
+
+  useEffect(() => {
+    if (!specQuery.isFetched || specQuery.data || ensureSpec.isPending || ensureSpec.isSuccess) {
+      return;
+    }
+    void ensureSpec.mutateAsync({});
+  }, [specQuery.isFetched, specQuery.data, ensureSpec.isPending, ensureSpec.isSuccess, ensureSpec]);
+
   const displayValue = useMemo(() => {
     if (!spec) {
       return null;
@@ -34,6 +44,15 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
   }, [spec, defaultRemote]);
 
   const [pendingOverride, setPendingOverride] = useState<string | null>(null);
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: clear optimistic picker when server base changes
+  useEffect(() => {
+    setPendingOverride(null);
+  }, [spec?.baseBranch]);
+
+  if (specQuery.isLoading && !spec) {
+    return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
+  }
 
   if (!spec || !displayValue) {
     return null;
@@ -45,10 +64,13 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
     if (!branch || branch === spec.baseBranch) {
       return;
     }
-    void changeBase.mutateAsync({
-      newBaseBranch: branch,
-      overrideReason: "card_workbench",
-    });
+    void changeBase
+      .mutateAsync({
+        newBaseBranch: branch,
+        overrideReason: "card_workbench",
+      })
+      .then(() => setPendingOverride(null))
+      .catch(() => setPendingOverride(null));
   };
 
   const policyHint = spec.baseFromPolicy

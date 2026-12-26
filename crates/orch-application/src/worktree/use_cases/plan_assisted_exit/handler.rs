@@ -1,5 +1,4 @@
-#![allow(missing_docs)]
-use orch_domain::{AssistedExitPlan, BlockedReason, CardId, ProjectId, ProjectPath};
+use orch_domain::{AssistedExitPlanSnapshot, BlockedReason, CardId, ProjectId, ProjectPath};
 
 use super::output::PlanAssistedExitOutput;
 use super::query::PlanAssistedExitQuery;
@@ -87,16 +86,17 @@ impl<'a> PlanAssistedExitHandler<'a> {
         );
         let ready = blockers.is_empty();
         let _ = root;
-        let plan = AssistedExitPlan::new(
+        let plan = AssistedExitPlanSnapshot {
             ready,
-            spec.base_branch().as_str(),
-            spec.branch_name().as_str(),
-            None,
-            Some(gh_preview),
+            target_base_branch: spec.base_branch().as_str().to_owned(),
+            feature_branch: spec.branch_name().as_str().to_owned(),
+            pr_url: None,
+            gh_command_preview: Some(gh_preview),
             blockers,
-            clean,
-            drift.behind_count(),
-        );
+            clean_working_tree: clean,
+            drift_behind: drift.behind_count(),
+        }
+        .into_plan();
         Ok(PlanAssistedExitOutput { plan })
     }
 }

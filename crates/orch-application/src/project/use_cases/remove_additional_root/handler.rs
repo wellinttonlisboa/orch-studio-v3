@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{AdditionalRootId, ProjectId, ProjectPath};
 
 use super::query::RemoveAdditionalRootQuery;

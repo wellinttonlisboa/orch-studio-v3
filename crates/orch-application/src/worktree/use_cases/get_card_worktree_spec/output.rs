@@ -1,9 +1,9 @@
 //! Output.
-#![allow(missing_docs)]
 
 use orch_domain::CardWorktreeSpec;
 
+/// Worktree spec when one exists for the card.
 pub struct GetCardWorktreeSpecOutput {
-    /// Use-case field `spec`.
+    /// Spec.
     pub spec: Option<CardWorktreeSpec>,
 }

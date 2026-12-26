@@ -1,19 +1,21 @@
-#![allow(missing_docs)]
+//! Transport DTO for an additional workspace root.
+
 use orch_domain::AdditionalRoot;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Additional workspace root on the wire.
 pub struct AdditionalRootDto {
-    /// Wire field.
+    /// Stable root identifier.
     pub id: String,
-    /// Wire field.
+    /// Human-readable label in the UI.
     pub label: String,
-    /// Wire field.
+    /// Absolute filesystem path.
     pub path: String,
-    /// Wire field.
+    /// Whether the root is read-only for agents.
     pub read_only: bool,
-    /// Wire field.
+    /// Overlay mode (`none`, `copy`, etc.).
     pub overlay_mode: String,
 }
 

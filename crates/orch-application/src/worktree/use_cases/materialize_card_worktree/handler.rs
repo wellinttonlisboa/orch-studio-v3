@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 //! [`MaterializeCardWorktreeHandler`].
 
 use orch_domain::{CardId, CardWorktree, ProjectId, ProjectPath};

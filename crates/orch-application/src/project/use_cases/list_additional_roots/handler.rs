@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{ProjectId, ProjectPath};
 
 use super::output::ListAdditionalRootsOutput;

@@ -104,6 +104,7 @@ async fn put_worktree_spec(
         state.runtime.boards(),
         state.runtime.orch_project_config_reader(),
         state.runtime.worktree_specs(),
+        state.runtime.git_workspace_inspector(),
     );
     let out = handler
         .handle(EnsureCardWorktreeSpecQuery {

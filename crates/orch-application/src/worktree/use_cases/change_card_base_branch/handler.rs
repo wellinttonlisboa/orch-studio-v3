@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{CardId, GitBranchName, ProjectId, ProjectPath};
 
 use super::output::ChangeCardBaseBranchOutput;

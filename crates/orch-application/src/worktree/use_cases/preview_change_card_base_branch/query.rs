@@ -1,10 +1,10 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
+/// Preview impact of changing a card integration base branch.
 pub struct PreviewChangeCardBaseBranchQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
-    /// Use-case field `new_base_branch`.
+    /// Target integration branch name.
     pub new_base_branch: String,
 }

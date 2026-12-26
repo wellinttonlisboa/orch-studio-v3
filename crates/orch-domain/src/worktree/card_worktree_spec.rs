@@ -1,6 +1,6 @@
 //! [`CardWorktreeSpec`] — layer-2 worktree intent and materialization state.
 
-use super::error::WorktreeError;
+use super::restore_card_worktree_spec_input::RestoreCardWorktreeSpecInput;
 use crate::board::CardId;
 use crate::git::GitBranchName;
 
@@ -19,10 +19,7 @@ pub struct CardWorktreeSpec {
 }
 
 impl CardWorktreeSpec {
-    /// Creates a lazy (unmaterialized) spec.
-    #[allow(clippy::too_many_arguments)]
-    /// `lazy` accessor.
-    pub fn lazy(
+    pub(crate) fn from_lazy_parts(
         card_id: CardId,
         base_remote: impl Into<String>,
         base_branch: GitBranchName,
@@ -30,22 +27,33 @@ impl CardWorktreeSpec {
         worktree_relative_path: impl Into<String>,
         base_from_policy: bool,
         override_reason: Option<String>,
-    ) -> Result<Self, WorktreeError> {
-        let worktree_path = worktree_relative_path.into();
-        if worktree_path.trim().is_empty() {
-            return Err(WorktreeError::InvalidPath(worktree_path));
-        }
-        Ok(Self {
+    ) -> Self {
+        Self {
             card_id,
             base_remote: base_remote.into(),
             base_branch,
             base_sha: String::new(),
             branch_name,
-            worktree_path,
+            worktree_path: worktree_relative_path.into(),
             materialized: false,
             base_from_policy,
             override_reason,
-        })
+        }
+    }
+
+    /// Rehydrates a persisted worktree spec from storage.
+    pub(crate) fn from_restore_input(input: RestoreCardWorktreeSpecInput) -> Self {
+        Self {
+            card_id: input.card_id,
+            base_remote: input.base_remote,
+            base_branch: input.base_branch,
+            base_sha: input.base_sha,
+            branch_name: input.branch_name,
+            worktree_path: input.worktree_path,
+            materialized: input.materialized,
+            base_from_policy: input.base_from_policy,
+            override_reason: input.override_reason,
+        }
     }
 
     /// Marks the spec materialized after worktree creation.
@@ -72,88 +80,57 @@ impl CardWorktreeSpec {
         self.override_reason = override_reason;
     }
 
+    /// Owning card identifier.
     #[must_use]
-    /// `card_id` accessor.
     pub fn card_id(&self) -> &CardId {
         &self.card_id
     }
 
+    /// Default remote for the integration branch.
     #[must_use]
-    /// `base_remote` accessor.
     pub fn base_remote(&self) -> &str {
         &self.base_remote
     }
 
+    /// Integration branch used as the worktree base.
     #[must_use]
-    /// `base_branch` accessor.
     pub fn base_branch(&self) -> &GitBranchName {
         &self.base_branch
     }
 
+    /// Resolved SHA of the integration branch at materialization or sync.
     #[must_use]
-    /// `base_sha` accessor.
     pub fn base_sha(&self) -> &str {
         &self.base_sha
     }
 
+    /// Feature branch checked out in the worktree.
     #[must_use]
-    /// `branch_name` accessor.
     pub fn branch_name(&self) -> &GitBranchName {
         &self.branch_name
     }
 
+    /// Repo-relative worktree directory path.
     #[must_use]
-    /// `worktree_path` accessor.
     pub fn worktree_path(&self) -> &str {
         &self.worktree_path
     }
 
+    /// Whether the worktree directory exists on disk.
     #[must_use]
-    /// `materialized` accessor.
     pub const fn materialized(&self) -> bool {
         self.materialized
     }
 
+    /// Whether the base branch was inherited from project policy.
     #[must_use]
-    /// `base_from_policy` accessor.
     pub const fn base_from_policy(&self) -> bool {
         self.base_from_policy
     }
 
+    /// Optional human reason for a per-card base override.
     #[must_use]
-    /// `override_reason` accessor.
     pub fn override_reason(&self) -> Option<&str> {
         self.override_reason.as_deref()
-    }
-
-    /// Rehydrates a stored spec.
-    #[allow(clippy::too_many_arguments)]
-    /// `restore` accessor.
-    pub fn restore(
-        card_id: CardId,
-        base_remote: impl Into<String>,
-        base_branch: GitBranchName,
-        base_sha: impl Into<String>,
-        branch_name: GitBranchName,
-        worktree_path: impl Into<String>,
-        materialized: bool,
-        base_from_policy: bool,
-        override_reason: Option<String>,
-    ) -> Result<Self, WorktreeError> {
-        let worktree_path = worktree_path.into();
-        if worktree_path.trim().is_empty() {
-            return Err(WorktreeError::InvalidPath(worktree_path));
-        }
-        Ok(Self {
-            card_id,
-            base_remote: base_remote.into(),
-            base_branch,
-            base_sha: base_sha.into(),
-            branch_name,
-            worktree_path,
-            materialized,
-            base_from_policy,
-            override_reason,
-        })
     }
 }

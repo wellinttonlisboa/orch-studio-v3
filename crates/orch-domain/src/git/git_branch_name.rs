@@ -10,6 +10,11 @@ impl GitBranchName {
     /// Parses and validates a branch name (rejects flag injection and invalid ref syntax).
     pub fn new(raw: impl Into<String>) -> Result<Self, GitError> {
         let value = raw.into();
+        if value != value.trim() {
+            return Err(GitError::InvalidBranchName(
+                "branch name must not have leading or trailing whitespace".to_owned(),
+            ));
+        }
         validate_branch_name(&value)?;
         Ok(Self(value))
     }
@@ -22,22 +27,21 @@ impl GitBranchName {
 }
 
 fn validate_branch_name(raw: &str) -> Result<(), GitError> {
-    let trimmed = raw.trim();
-    if trimmed.is_empty() {
+    if raw.is_empty() {
         return Err(GitError::InvalidBranchName("empty branch name".to_owned()));
     }
-    if trimmed.starts_with('-') {
+    if raw.starts_with('-') {
         return Err(GitError::InvalidBranchName("branch name must not start with '-'".to_owned()));
     }
-    if trimmed.contains("..") {
+    if raw.contains("..") {
         return Err(GitError::InvalidBranchName("branch name must not contain '..'".to_owned()));
     }
-    if trimmed.chars().any(char::is_control) || trimmed.chars().any(char::is_whitespace) {
+    if raw.chars().any(char::is_control) || raw.chars().any(char::is_whitespace) {
         return Err(GitError::InvalidBranchName(
             "branch name must not contain whitespace or control characters".to_owned(),
         ));
     }
-    if trimmed.contains("@{") || trimmed.ends_with('.') || trimmed.ends_with('/') {
+    if raw.contains("@{") || raw.ends_with('.') || raw.ends_with('/') {
         return Err(GitError::InvalidBranchName(
             "branch name contains invalid ref characters".to_owned(),
         ));
@@ -66,5 +70,11 @@ mod tests {
     #[test]
     fn rejects_traversal_patterns() {
         assert!(GitBranchName::new("../main").is_err());
+    }
+
+    #[test]
+    fn rejects_leading_trailing_whitespace() {
+        assert!(GitBranchName::new(" develop").is_err());
+        assert!(GitBranchName::new("develop ").is_err());
     }
 }

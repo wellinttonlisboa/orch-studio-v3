@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{CardId, ProjectId, ProjectPath, SyncWorktreeOutcome};
 
 use super::output::SyncWorktreeWithBaseOutput;

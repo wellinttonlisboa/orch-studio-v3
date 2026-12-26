@@ -1,8 +1,8 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
 use orch_domain::AdditionalRoot;
 
+/// All additional roots configured on the project.
 pub struct ListAdditionalRootsOutput {
-    /// Use-case field `roots`.
+    /// Roots.
     pub roots: Vec<AdditionalRoot>,
 }

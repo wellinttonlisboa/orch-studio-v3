@@ -1,8 +1,8 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
 use orch_domain::CardWorktreeSpec;
 
+/// Updated worktree spec after a base-branch change.
 pub struct ChangeCardBaseBranchOutput {
-    /// Use-case field `spec`.
+    /// Spec.
     pub spec: CardWorktreeSpec,
 }

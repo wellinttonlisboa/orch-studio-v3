@@ -1,9 +1,9 @@
 //! Query input.
-#![allow(missing_docs)]
 
+/// Creates the on-disk git worktree for a card.
 pub struct MaterializeCardWorktreeQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
 }

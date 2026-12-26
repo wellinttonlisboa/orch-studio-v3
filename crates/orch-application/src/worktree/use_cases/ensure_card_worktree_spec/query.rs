@@ -1,14 +1,13 @@
 //! Query input.
-#![allow(missing_docs)]
 
 /// Ensures a lazy worktree spec exists for a card.
 pub struct EnsureCardWorktreeSpecQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
-    /// Use-case field `base_branch_override`.
+    /// Optional per-card base branch override.
     pub base_branch_override: Option<String>,
-    /// Use-case field `override_reason`.
+    /// Optional reason for a base-branch override.
     pub override_reason: Option<String>,
 }

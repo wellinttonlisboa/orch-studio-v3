@@ -1,6 +1,5 @@
 //! Worktree lifecycle use-case handlers.
 
-#[allow(missing_docs)]
 pub mod change_card_base_branch;
 pub mod create_card_worktree;
 pub mod ensure_card_worktree_spec;

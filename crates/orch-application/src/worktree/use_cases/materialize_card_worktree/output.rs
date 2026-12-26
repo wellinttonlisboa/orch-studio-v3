@@ -1,9 +1,9 @@
 //! Output.
-#![allow(missing_docs)]
 
 use orch_domain::CardWorktreeSpec;
 
+/// Materialized worktree spec after creation.
 pub struct MaterializeCardWorktreeOutput {
-    /// Use-case field `spec`.
+    /// Spec.
     pub spec: CardWorktreeSpec,
 }

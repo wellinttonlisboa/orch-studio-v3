@@ -44,6 +44,15 @@ curl -sf -X PUT "http://127.0.0.1:9470/api/settings" \
   -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null,"global_agent_kind":null,"stage_agent_kinds":{}}' \
   >/dev/null || true
 
+if [[ ! -d "$PROJECT_DIR/.orch-v3" ]]; then
+  mkdir -p "$PROJECT_DIR/.orch-v3"
+  cat >"$PROJECT_DIR/.orch-v3/project.toml" <<'TOML'
+[git]
+default_remote = "origin"
+default_base_branch = "main"
+TOML
+fi
+
 if [[ ! -f "$DATA_DIR/.seeded" ]]; then
   curl -sf -X POST "http://127.0.0.1:9470/api/projects" \
     -H "Content-Type: application/json" \

@@ -167,15 +167,16 @@ async fn create_card(
         state.runtime.boards(),
         state.runtime.orch_project_config_reader(),
         state.runtime.worktree_specs(),
+        state.runtime.git_workspace_inspector(),
     );
-    let _ = ensure
+    ensure
         .handle(EnsureCardWorktreeSpecQuery {
             project_id: id,
             card_id: out.card.id().as_str().to_owned(),
             base_branch_override: body.base_branch_override,
             override_reason: body.base_override_reason,
         })
-        .await;
+        .await?;
     Ok(Json(CardDto::from(out.card)))
 }
 

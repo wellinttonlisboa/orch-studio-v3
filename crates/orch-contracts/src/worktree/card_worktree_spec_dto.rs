@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 //! [`CardWorktreeSpecDto`].
 
 use orch_domain::CardWorktreeSpec;
@@ -6,24 +5,25 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Layer-2 card worktree spec on the wire.
 pub struct CardWorktreeSpecDto {
-    /// Wire field `card_id`.
+    /// card_id field on the wire.
     pub card_id: String,
-    /// Wire field `base_remote`.
+    /// base_remote field on the wire.
     pub base_remote: String,
-    /// Wire field `base_branch`.
+    /// base_branch field on the wire.
     pub base_branch: String,
-    /// Wire field `base_sha`.
+    /// base_sha field on the wire.
     pub base_sha: String,
-    /// Wire field `branch_name`.
+    /// branch_name field on the wire.
     pub branch_name: String,
-    /// Wire field `worktree_path`.
+    /// worktree_path field on the wire.
     pub worktree_path: String,
-    /// Wire field `materialized`.
+    /// materialized field on the wire.
     pub materialized: bool,
-    /// Wire field `base_from_policy`.
+    /// base_from_policy field on the wire.
     pub base_from_policy: bool,
-    /// Wire field `override_reason`.
+    /// override_reason field on the wire.
     pub override_reason: Option<String>,
 }
 

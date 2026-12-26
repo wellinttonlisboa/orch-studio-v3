@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 //! [`ListWorktreesHandler`].
 
 use std::path::Path;

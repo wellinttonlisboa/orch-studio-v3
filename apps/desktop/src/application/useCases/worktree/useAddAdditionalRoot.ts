@@ -3,7 +3,7 @@ import { useGateways } from "@/app/composition";
 import type { AdditionalRoot } from "@/domain/worktree/additionalRoot";
 
 export function useAddAdditionalRoot(projectId: string | null) {
-  const { worktree } = useGateways();
+  const { worktree, project } = useGateways();
   const queryClient = useQueryClient();
 
   return useMutation({
@@ -11,9 +11,12 @@ export function useAddAdditionalRoot(projectId: string | null) {
       worktree.addAdditionalRoot(projectId as string, input),
     onSuccess: async () => {
       if (projectId) {
-        await queryClient.invalidateQueries({
-          queryKey: ["worktree", "additionalRoots", projectId, worktree.kind],
-        });
+        await Promise.all([
+          queryClient.invalidateQueries({
+            queryKey: ["worktree", "additionalRoots", projectId, worktree.kind],
+          }),
+          queryClient.invalidateQueries({ queryKey: ["projects", "hub", project.kind] }),
+        ]);
       }
     },
   });

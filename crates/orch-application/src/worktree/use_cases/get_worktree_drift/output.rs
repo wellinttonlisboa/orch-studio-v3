@@ -1,8 +1,8 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
 use orch_domain::WorktreeDriftStatus;
 
+/// Drift snapshot for a card worktree.
 pub struct GetWorktreeDriftOutput {
-    /// Use-case field `drift`.
+    /// Drift.
     pub drift: WorktreeDriftStatus,
 }

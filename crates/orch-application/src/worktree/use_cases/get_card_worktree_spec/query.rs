@@ -1,9 +1,9 @@
 //! Query input.
-#![allow(missing_docs)]
 
+/// Loads the persisted worktree spec for a card.
 pub struct GetCardWorktreeSpecQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
 }

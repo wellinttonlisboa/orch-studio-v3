@@ -1,24 +1,25 @@
-#![allow(missing_docs)]
-//! [`EnsureCardWorktreeSpecHandler`].
+//! Ensures a lazy [`orch_domain::CardWorktreeSpec`] exists for a board card.
 
 use orch_domain::{
-    CardId, CardWorktreeSpec, GitBranchName, ProjectId, ProjectPath, format_card_branch_name,
-    resolve_card_base_branch,
+    CardId, GitBranchName, LazyCardWorktreeSpecInput, ProjectGitPolicy, ProjectId, ProjectPath,
+    fallback_project_git_policy, format_card_branch_name, resolve_card_base_branch,
 };
 
 use super::output::EnsureCardWorktreeSpecOutput;
 use super::query::EnsureCardWorktreeSpecQuery;
 use crate::board::ports::BoardRepository;
+use crate::git::ports::GitWorkspaceInspector;
 use crate::project::ports::{OrchProjectConfigReader, ProjectRepository};
 use crate::shared::ports::PortError;
 use crate::worktree::ports::CardWorktreeSpecRepository;
 
-/// `EnsureCardWorktreeSpecHandler` application handler.
+/// Ensures a lazy worktree spec exists for a card.
 pub struct EnsureCardWorktreeSpecHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
     config: &'a dyn OrchProjectConfigReader,
     specs: &'a dyn CardWorktreeSpecRepository,
+    git_inspector: &'a dyn GitWorkspaceInspector,
 }
 
 impl<'a> EnsureCardWorktreeSpecHandler<'a> {
@@ -29,8 +30,9 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
         boards: &'a dyn BoardRepository,
         config: &'a dyn OrchProjectConfigReader,
         specs: &'a dyn CardWorktreeSpecRepository,
+        git_inspector: &'a dyn GitWorkspaceInspector,
     ) -> Self {
-        Self { projects, boards, config, specs }
+        Self { projects, boards, config, specs, git_inspector }
     }
 
     /// Runs the use case.
@@ -61,9 +63,15 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
         let root = ProjectPath::new(project.path().as_str())
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let snapshot = self.config.read(&root).await?;
-        let policy = snapshot
-            .git_policy()
-            .ok_or_else(|| PortError::Validation("project git policy is not configured".into()))?;
+        let fallback_policy;
+        let policy: &ProjectGitPolicy = if let Some(configured) = snapshot.git_policy() {
+            configured
+        } else {
+            let inspection = self.git_inspector.inspect(&root).await?;
+            fallback_policy = fallback_project_git_policy(&inspection)
+                .map_err(|e| PortError::Validation(e.to_string()))?;
+            &fallback_policy
+        };
         let explicit = match query.base_branch_override {
             Some(branch) => {
                 Some(GitBranchName::new(branch).map_err(|e| PortError::Validation(e.to_string()))?)
@@ -77,15 +85,16 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
             format_card_branch_name(policy, card.card_type(), card.id(), card.title())
                 .map_err(|e| PortError::Validation(e.to_string()))?;
         let worktree_path = format!(".orch-v3/worktrees/{}", card_id.as_str());
-        let spec = CardWorktreeSpec::lazy(
+        let spec = LazyCardWorktreeSpecInput {
             card_id,
-            policy.default_remote(),
+            base_remote: policy.default_remote().to_owned(),
             base_branch,
             branch_name,
-            worktree_path,
-            from_policy,
-            query.override_reason,
-        )
+            worktree_relative_path: worktree_path,
+            base_from_policy: from_policy,
+            override_reason: query.override_reason,
+        }
+        .into_spec()
         .map_err(|e| PortError::Validation(e.to_string()))?;
         self.specs.save(&project_id, &spec).await?;
         Ok(EnsureCardWorktreeSpecOutput { spec })

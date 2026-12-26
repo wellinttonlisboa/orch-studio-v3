@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 //! [`RemoveCardWorktreeHandler`].
 
 use std::path::Path;

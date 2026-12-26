@@ -89,8 +89,12 @@ impl FsAdditionalRootRepository {
             resolve_safe_relative_path(project_root, relative_or_abs)?
         };
         let canonical = tokio::task::spawn_blocking(move || {
-            std::fs::canonicalize(&resolved)
-                .map_err(|e| format!("invalid additional root path: {e}"))
+            let canonical = std::fs::canonicalize(&resolved)
+                .map_err(|e| format!("invalid additional root path: {e}"))?;
+            if !canonical.is_dir() {
+                return Err("additional root path must be a directory".to_owned());
+            }
+            Ok(canonical)
         })
         .await
         .map_err(|e| PortError::Io(e.to_string()))?
@@ -180,5 +184,38 @@ impl AdditionalRootRepository for FsAdditionalRootRepository {
             .await
             .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))?;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use orch_domain::{AdditionalRootId, OverlayMode};
+
+    #[tokio::test]
+    async fn rejects_file_paths_for_additional_roots() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let file_path = dir.path().join("not-a-dir.txt");
+        tokio::fs::write(&file_path, b"x").await.expect("write");
+        let err =
+            FsAdditionalRootRepository::validate_path(dir.path(), file_path.to_str().expect("p"))
+                .await
+                .expect_err("file must be rejected");
+        assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[tokio::test]
+    async fn accepts_directory_paths_for_additional_roots() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let sub = dir.path().join("extra");
+        tokio::fs::create_dir(&sub).await.expect("mkdir");
+        let validated = FsAdditionalRootRepository::validate_path(dir.path(), "extra")
+            .await
+            .expect("directory ok");
+        assert!(Path::new(&validated).is_dir());
+        let id = AdditionalRootId::new("root-1").expect("id");
+        let root = AdditionalRoot::new(id, "Extra", &validated, false, OverlayMode::ReadOnlyMount)
+            .expect("root");
+        assert_eq!(root.path(), validated);
     }
 }

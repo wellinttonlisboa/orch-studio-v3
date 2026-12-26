@@ -1,9 +1,9 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
+/// Rebases or merges a card branch onto its integration base.
 pub struct SyncWorktreeWithBaseQuery {
-    /// Use-case field `project_id`.
+    /// Project identifier.
     pub project_id: String,
-    /// Use-case field `card_id`.
+    /// Board card identifier.
     pub card_id: String,
     /// `rebase` or `merge`.
     pub mode: String,

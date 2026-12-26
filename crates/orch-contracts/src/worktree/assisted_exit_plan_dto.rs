@@ -1,17 +1,37 @@
-#![allow(missing_docs)]
+//! Assisted exit plan and blocker DTOs.
+
 use orch_domain::{AssistedExitPlan, BlockedReason};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+/// Reason assisted exit cannot proceed.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum BlockedReasonDto {
-    DirtyWorkingTree { files: Vec<String> },
-    DriftBehind { behind_count: u32 },
+    /// Uncommitted paths in the worktree.
+    DirtyWorkingTree {
+        /// Dirty file paths relative to the worktree.
+        files: Vec<String>,
+    },
+    /// Card branch is behind the integration base.
+    DriftBehind {
+        /// Number of commits behind.
+        behind_count: u32,
+    },
+    /// Unresolved merge or rebase conflicts.
     HasConflicts,
+    /// Feature branch has not been pushed to the remote.
     NotPushed,
-    VerificationFailed { detail: String },
-    Other { message: String },
+    /// Automated verification failed before exit.
+    VerificationFailed {
+        /// Failure detail for the UI.
+        detail: String,
+    },
+    /// Catch-all blocker with a message.
+    Other {
+        /// Human-readable blocker message.
+        message: String,
+    },
 }
 
 impl From<BlockedReason> for BlockedReasonDto {
@@ -28,22 +48,23 @@ impl From<BlockedReason> for BlockedReasonDto {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Assisted exit readiness plan on the wire.
 pub struct AssistedExitPlanDto {
-    /// Wire field `ready`.
+    /// Whether a pull request can be opened now.
     pub ready: bool,
-    /// Wire field `target_base_branch`.
+    /// Pull request target base branch.
     pub target_base_branch: String,
-    /// Wire field `feature_branch`.
+    /// Card feature branch name.
     pub feature_branch: String,
-    /// Wire field `pr_url`.
+    /// Opened pull request URL when creation succeeded.
     pub pr_url: Option<String>,
-    /// Wire field `gh_command_preview`.
+    /// Suggested `gh` command when CLI auth is unavailable.
     pub gh_command_preview: Option<String>,
-    /// Wire field `blockers`.
+    /// Blocking reasons preventing exit.
     pub blockers: Vec<BlockedReasonDto>,
-    /// Wire field `clean_working_tree`.
+    /// Whether the working tree is clean.
     pub clean_working_tree: bool,
-    /// Wire field `drift_behind`.
+    /// Commits behind the integration base.
     pub drift_behind: u32,
 }
 

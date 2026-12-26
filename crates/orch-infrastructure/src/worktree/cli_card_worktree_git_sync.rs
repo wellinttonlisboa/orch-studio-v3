@@ -169,7 +169,18 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
         validate_branch(base_branch)?;
         let root = Path::new(repo_root.as_str());
         let output = Command::new("gh")
-            .args(["pr", "create", "--base", base_branch, "--head", head_branch, "--title", title])
+            .args([
+                "pr",
+                "create",
+                "--base",
+                base_branch,
+                "--head",
+                head_branch,
+                "--title",
+                title,
+                "--body",
+                "",
+            ])
             .current_dir(root)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
@@ -201,10 +212,88 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
 
     async fn abort_rebase_if_needed(&self, worktree_path: &str) -> Result<(), PortError> {
         let path = Path::new(worktree_path);
-        let git_dir = path.join(".git");
-        if git_dir.join("rebase-merge").exists() || git_dir.join("rebase-apply").exists() {
-            let _ = Self::run_git(path, &["rebase", "--abort"]).await;
-        }
+        let _ = Self::run_git(path, &["rebase", "--abort"]).await;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::process::Command as StdCommand;
+
+    fn run_git_sync(cwd: &Path, args: &[&str]) {
+        let status = StdCommand::new("git").args(args).current_dir(cwd).status().expect("git");
+        assert!(status.success(), "git {:?} failed in {}", args, cwd.display());
+    }
+
+    #[test]
+    fn abort_rebase_cleans_up_conflict_in_linked_worktree() {
+        let base = tempfile::tempdir().expect("tempdir");
+        let main_repo = base.path().join("main");
+        std::fs::create_dir(&main_repo).expect("mkdir");
+        run_git_sync(&main_repo, &["init", "-b", "main"]);
+        run_git_sync(
+            &main_repo,
+            &[
+                "-c",
+                "user.email=e2e@test",
+                "-c",
+                "user.name=E2E",
+                "commit",
+                "--allow-empty",
+                "-m",
+                "init",
+            ],
+        );
+        std::fs::write(main_repo.join("conflict.txt"), "base\n").expect("write");
+        run_git_sync(&main_repo, &["add", "conflict.txt"]);
+        run_git_sync(
+            &main_repo,
+            &["-c", "user.email=e2e@test", "-c", "user.name=E2E", "commit", "-m", "base file"],
+        );
+
+        let worktree_path = base.path().join("wt");
+        run_git_sync(
+            &main_repo,
+            &["worktree", "add", "-b", "feature/wt", worktree_path.to_str().expect("path"), "HEAD"],
+        );
+        std::fs::write(worktree_path.join("conflict.txt"), "feature\n").expect("write");
+        run_git_sync(&worktree_path, &["add", "conflict.txt"]);
+        run_git_sync(
+            &worktree_path,
+            &["-c", "user.email=e2e@test", "-c", "user.name=E2E", "commit", "-m", "feature change"],
+        );
+
+        std::fs::write(main_repo.join("conflict.txt"), "main\n").expect("write main");
+        run_git_sync(&main_repo, &["add", "conflict.txt"]);
+        run_git_sync(
+            &main_repo,
+            &["-c", "user.email=e2e@test", "-c", "user.name=E2E", "commit", "-m", "main change"],
+        );
+
+        let rebase = StdCommand::new("git")
+            .args(["rebase", "main"])
+            .current_dir(&worktree_path)
+            .status()
+            .expect("rebase");
+        assert!(!rebase.success(), "expected rebase to conflict");
+
+        let rt = tokio::runtime::Runtime::new().expect("runtime");
+        rt.block_on(async {
+            CliCardWorktreeGitSync
+                .abort_rebase_if_needed(worktree_path.to_str().expect("wt path"))
+                .await
+                .expect("abort");
+        });
+
+        let status_out = StdCommand::new("git")
+            .args(["status", "--porcelain"])
+            .current_dir(&worktree_path)
+            .output()
+            .expect("status");
+        assert!(status_out.status.success());
+        let porcelain = String::from_utf8_lossy(&status_out.stdout);
+        assert!(!porcelain.contains("rebase"), "worktree should not remain in rebase");
     }
 }

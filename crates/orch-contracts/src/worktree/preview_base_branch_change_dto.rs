@@ -1,17 +1,17 @@
-#![allow(missing_docs)]
 use orch_domain::PreviewBaseBranchChange;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+/// Preview of changing a card integration base branch.
 pub struct PreviewBaseBranchChangeDto {
-    /// Wire field `old_base_branch`.
+    /// old_base_branch field on the wire.
     pub old_base_branch: String,
-    /// Wire field `new_base_branch`.
+    /// new_base_branch field on the wire.
     pub new_base_branch: String,
-    /// Wire field `commits_to_replay`.
+    /// commits_to_replay field on the wire.
     pub commits_to_replay: Vec<String>,
-    /// Wire field `potential_conflict_warning`.
+    /// potential_conflict_warning field on the wire.
     pub potential_conflict_warning: bool,
 }
 

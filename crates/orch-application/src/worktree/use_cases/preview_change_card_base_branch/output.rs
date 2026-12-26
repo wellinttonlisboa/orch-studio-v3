@@ -1,8 +1,8 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
 use orch_domain::PreviewBaseBranchChange;
 
+/// Non-mutating preview of a base-branch change.
 pub struct PreviewChangeCardBaseBranchOutput {
-    /// Use-case field `preview`.
+    /// Preview.
     pub preview: PreviewBaseBranchChange,
 }

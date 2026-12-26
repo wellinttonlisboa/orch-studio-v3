@@ -7,7 +7,9 @@ use std::sync::Arc;
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_application::worktree::ports::CardWorktreeSpecRepository;
-use orch_domain::{CardId, CardWorktreeSpec, GitBranchName, ProjectId};
+use orch_domain::{
+    CardId, CardWorktreeSpec, GitBranchName, ProjectId, RestoreCardWorktreeSpecInput,
+};
 
 use super::card_worktree_spec_schema::StoredCardWorktreeSpec;
 use crate::shared::safe_project_path::atomic_write;
@@ -59,17 +61,18 @@ impl FileCardWorktreeSpecRepository {
             .map_err(|e| PortError::Repository(e.to_string()))?;
         let branch_name = GitBranchName::new(row.branch_name)
             .map_err(|e| PortError::Repository(e.to_string()))?;
-        CardWorktreeSpec::restore(
+        RestoreCardWorktreeSpecInput {
             card_id,
-            row.base_remote,
+            base_remote: row.base_remote,
             base_branch,
-            row.base_sha,
+            base_sha: row.base_sha,
             branch_name,
-            row.worktree_path,
-            row.materialized,
-            row.base_from_policy,
-            row.override_reason,
-        )
+            worktree_path: row.worktree_path,
+            materialized: row.materialized,
+            base_from_policy: row.base_from_policy,
+            override_reason: row.override_reason,
+        }
+        .into_spec()
         .map_err(|e| PortError::Repository(e.to_string()))
     }
 }

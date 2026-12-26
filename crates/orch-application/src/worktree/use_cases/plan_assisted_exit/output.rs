@@ -1,8 +1,8 @@
-//! Slice DTO.
-#![allow(missing_docs)]
+//! Query input for the use case.
 use orch_domain::AssistedExitPlan;
 
+/// Assisted exit readiness plan without side effects.
 pub struct PlanAssistedExitOutput {
-    /// Use-case field `plan`.
+    /// Plan.
     pub plan: AssistedExitPlan,
 }

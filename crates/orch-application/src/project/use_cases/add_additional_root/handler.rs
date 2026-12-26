@@ -1,4 +1,3 @@
-#![allow(missing_docs)]
 use orch_domain::{AdditionalRoot, AdditionalRootId, OverlayMode, ProjectId, ProjectPath};
 
 use super::output::AddAdditionalRootOutput;

@@ -1,14 +1,25 @@
-#![allow(missing_docs)]
+//! Sync-with-base outcome DTO.
+
 use orch_domain::SyncWorktreeOutcome;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+/// Result of rebasing or merging onto the integration base.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum SyncWorktreeOutcomeDto {
+    /// Sync completed without conflicts.
     Synced,
-    Conflicts { files: Vec<String> },
-    Blocked { reason: String },
+    /// Sync stopped due to merge conflicts.
+    Conflicts {
+        /// Conflicted paths relative to the worktree.
+        files: Vec<String>,
+    },
+    /// Sync could not start or finish.
+    Blocked {
+        /// Why the sync was blocked.
+        reason: String,
+    },
 }
 
 impl From<SyncWorktreeOutcome> for SyncWorktreeOutcomeDto {

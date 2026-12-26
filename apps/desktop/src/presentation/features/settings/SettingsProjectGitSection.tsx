@@ -57,12 +57,13 @@ export function SettingsProjectGitSection({ activeProjectId }: SettingsProjectGi
 
   if (!entry?.layout.orchInitialized) {
     return (
-      <section className="space-y-2">
+      <section className="space-y-4">
         <PanelHeader
           title={t("settings.projectGit.title")}
           description={t("settings.projectGit.subtitle")}
         />
         <p className="text-sm text-text-secondary">{t("settings.projectGit.orchRequired")}</p>
+        <SettingsAdditionalRootsSection activeProjectId={activeProjectId} />
       </section>
     );
   }
