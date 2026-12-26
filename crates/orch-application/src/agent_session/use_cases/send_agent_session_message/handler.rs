@@ -194,6 +194,14 @@ mod tests {
         async fn delete(&self, _: &ProjectId, _: &AgentSessionId) -> Result<(), PortError> {
             Ok(())
         }
+
+        async fn find_by_id(
+            &self,
+            session_id: &AgentSessionId,
+        ) -> Result<Option<AgentSession>, PortError> {
+            let session = self.inner.lock().await;
+            Ok(session.as_ref().filter(|s| s.id() == session_id).cloned())
+        }
     }
 
     struct StopStubRunner {

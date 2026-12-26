@@ -27,4 +27,10 @@ pub trait AgentSessionRepository: Send + Sync {
         project_id: &ProjectId,
         session_id: &AgentSessionId,
     ) -> Result<(), PortError>;
+
+    /// Locates a session across registered projects.
+    async fn find_by_id(
+        &self,
+        session_id: &AgentSessionId,
+    ) -> Result<Option<AgentSession>, PortError>;
 }

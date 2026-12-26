@@ -167,4 +167,18 @@ impl AgentSessionRepository for FileAgentSessionRepository {
             Err(err) => Err(PortError::Io(format!("remove {}: {err}", path.display()))),
         }
     }
+
+    async fn find_by_id(
+        &self,
+        session_id: &AgentSessionId,
+    ) -> Result<Option<AgentSession>, PortError> {
+        let projects = self.projects.list().await?;
+        for project in projects {
+            let project_id = project.id();
+            if let Some(session) = self.get(project_id, session_id).await? {
+                return Ok(Some(session));
+            }
+        }
+        Ok(None)
+    }
 }
