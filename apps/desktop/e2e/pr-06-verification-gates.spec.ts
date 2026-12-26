@@ -75,6 +75,7 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await page.goto("/settings");
+    await page.getByTestId("settings-nav-stageHooks").click();
     await expect(page.getByTestId("settings-stage-hooks")).toBeVisible({ timeout: 15_000 });
 
     const hookName = `E2E Hook ${Date.now()}`;

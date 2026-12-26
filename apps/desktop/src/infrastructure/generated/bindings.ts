@@ -394,10 +394,32 @@ export type AttentionItemDto = {
 	acknowledged_at_unix_ms?: number | null,
 };
 
+export type AttentionShortcutSettingsDto = {
+	notify_on_needs_you: boolean,
+	notify_on_gate_failure: boolean,
+	notify_on_automation_failure: boolean,
+	muted_project_ids: string[],
+	shortcut_bindings: { [key in string]: string },
+};
+
 export type AutoFixLoopDto = {
 	iteration: number,
 	max_iterations: number,
 	last_trigger_reason?: string | null,
+};
+
+export type AutomationRunDto = {
+	id: string,
+	source_kind: string,
+	source_id: string,
+	source_name: string,
+	project_id?: string | null,
+	action_kind: string,
+	status: string,
+	summary: string,
+	duration_ms: number | null,
+	started_at_unix_ms: number | null,
+	finished_at_unix_ms: number | null,
 };
 
 /**  Reason assisted exit cannot proceed. */
@@ -731,11 +753,17 @@ export type CreateStandaloneRagProjectResultDto = {
 	rag_config: RagConfigDto,
 };
 
+/**  Wire DTO for `DailyUsagePointDto`. */
 export type DailyUsagePointDto = {
+	/**  `date` wire field. */
 	date: string,
+	/**  `cost_usd_micros` wire field. */
 	cost_usd_micros: number,
+	/**  `input_tokens` wire field. */
 	input_tokens: number,
+	/**  `output_tokens` wire field. */
 	output_tokens: number,
+	/**  `provider_breakdown` wire field. */
 	provider_breakdown: ProviderUsageSliceDto[],
 };
 
@@ -878,6 +906,19 @@ export type EvaluateInteractivePermissionResultDto = {
 	outcome: string,
 	/**  Persisted approval when required. */
 	approval?: InteractiveApprovalDto | null,
+};
+
+export type EventTriggerDto = {
+	id: string,
+	project_id?: string | null,
+	name: string,
+	event_kind: string,
+	stage_filter?: string | null,
+	action_kind: string,
+	action_payload?: string | null,
+	enabled: boolean,
+	created_at_unix_ms: number | null,
+	updated_at_unix_ms: number | null,
 };
 
 export type FileLayerDiffDto = {
@@ -1091,19 +1132,31 @@ export type JournalEntryDto = {
 	created_at_unix_ms: number,
 };
 
+/**  Wire DTO for `JournalTelemetryBucketDto`. */
 export type JournalTelemetryBucketDto = {
+	/**  `key` wire field. */
 	key: string,
+	/**  `run_count` wire field. */
 	run_count: number,
+	/**  `success_rate_basis_points` wire field. */
 	success_rate_basis_points: number,
+	/**  `total_duration_ms` wire field. */
 	total_duration_ms: number,
+	/**  `total_input_tokens` wire field. */
 	total_input_tokens: number,
+	/**  `total_output_tokens` wire field. */
 	total_output_tokens: number,
+	/**  `total_cost_usd_micros` wire field. */
 	total_cost_usd_micros: number,
 };
 
+/**  Wire DTO for `JournalTelemetrySummaryDto`. */
 export type JournalTelemetrySummaryDto = {
+	/**  `window` wire field. */
 	window: string,
+	/**  `by_agent_profile` wire field. */
 	by_agent_profile: JournalTelemetryBucketDto[],
+	/**  `by_stage` wire field. */
 	by_stage: JournalTelemetryBucketDto[],
 };
 
@@ -1542,27 +1595,45 @@ export type ProviderModelCatalogDto = {
 	models: ModelEntryDto[],
 };
 
+/**  Wire DTO for `ProviderQuotaSnapshotDto`. */
 export type ProviderQuotaSnapshotDto = {
+	/**  `provider_id` wire field. */
 	provider_id: string,
+	/**  `display_name` wire field. */
 	display_name: string,
+	/**  `window_5h_used_pct` wire field. */
 	window_5h_used_pct?: number | null,
+	/**  `window_weekly_used_pct` wire field. */
 	window_weekly_used_pct?: number | null,
+	/**  `remaining_balance_usd_micros` wire field. */
 	remaining_balance_usd_micros?: number | null,
+	/**  `status` wire field. */
 	status: string,
+	/**  `reset_at_unix_ms` wire field. */
 	reset_at_unix_ms?: number | null,
+	/**  `collected_at_unix_ms` wire field. */
 	collected_at_unix_ms: number,
 };
 
+/**  Wire DTO for `ProviderUsageOverviewDto`. */
 export type ProviderUsageOverviewDto = {
+	/**  `window` wire field. */
 	window: string,
+	/**  `daily_series` wire field. */
 	daily_series: DailyUsagePointDto[],
+	/**  `quota_snapshots` wire field. */
 	quota_snapshots: ProviderQuotaSnapshotDto[],
 };
 
+/**  Wire DTO for `ProviderUsageSliceDto`. */
 export type ProviderUsageSliceDto = {
+	/**  `provider_id` wire field. */
 	provider_id: string,
+	/**  `cost_usd_micros` wire field. */
 	cost_usd_micros: number,
+	/**  `input_tokens` wire field. */
 	input_tokens: number,
+	/**  `output_tokens` wire field. */
 	output_tokens: number,
 };
 
@@ -1815,6 +1886,20 @@ export type SaveAgentProfileBody = {
 	allowed_mcp_servers: string[],
 	/**  `system_instructions` on the wire. */
 	system_instructions?: string | null,
+};
+
+export type ScheduledRoutineDto = {
+	id: string,
+	project_id?: string | null,
+	name: string,
+	cron_expression: string,
+	action_kind: string,
+	action_payload?: string | null,
+	enabled: boolean,
+	last_run_at_unix_ms?: number | null,
+	next_run_at_unix_ms?: number | null,
+	created_at_unix_ms: number | null,
+	updated_at_unix_ms: number | null,
 };
 
 /**  Vault metadata row. */
@@ -2074,6 +2159,22 @@ export type SubmitCardVerdictBody = {
 	notes?: string | null,
 };
 
+export type SupportBundleDto = {
+	version: string,
+	os: string,
+	arch: string,
+	generated_at_unix_ms: number | null,
+	doctor: DoctorReportDto,
+	config_disk_usage_bytes: number | null,
+	config_entries_scanned: number | null,
+	worktree_count: number | null,
+	agents_detected: number | null,
+	agents_available: number | null,
+	agent_profiles_count: number | null,
+	journal_error_count_recent: number | null,
+	recent_journal_error_summaries: string[],
+};
+
 /**  Result of rebasing or merging onto the integration base. */
 export type SyncWorktreeOutcomeDto = 
 /**  Sync completed without conflicts. */
@@ -2222,6 +2323,14 @@ export type UpdateAdrInputDto = {
 	status?: string | null,
 };
 
+export type UpdateAttentionShortcutSettingsBody = {
+	notify_on_needs_you: boolean,
+	notify_on_gate_failure: boolean,
+	notify_on_automation_failure: boolean,
+	muted_project_ids: string[],
+	shortcut_bindings: { [key in string]: string },
+};
+
 /**  Request body for updating validation rows. */
 export type UpdateCardRolloutValidationBody = {
 	/**  Existing row id (omit when adding). */
@@ -2308,10 +2417,25 @@ export type UpdateSprintInputDto = {
 	status?: string | null,
 };
 
+/**  Wire DTO for `UpdateUsagePrivacySettingsBody`. */
 export type UpdateUsagePrivacySettingsBody = {
+	/**  `redact_vault_secrets` wire field. */
 	redact_vault_secrets: boolean,
+	/**  `quota_polling_enabled` wire field. */
 	quota_polling_enabled: boolean,
+	/**  `quota_polling_interval_secs` wire field. */
 	quota_polling_interval_secs: number,
+};
+
+export type UpsertEventTriggerBody = {
+	id: string,
+	project_id?: string | null,
+	name: string,
+	event_kind: string,
+	stage_filter?: string | null,
+	action_kind: string,
+	action_payload?: string | null,
+	enabled: boolean,
 };
 
 export type UpsertLabelGroupBody = {
@@ -2320,6 +2444,16 @@ export type UpsertLabelGroupBody = {
 	project_id?: string | null,
 	ordinal: number,
 	labels: CardLabelDto[],
+};
+
+export type UpsertScheduledRoutineBody = {
+	id: string,
+	project_id?: string | null,
+	name: string,
+	cron_expression: string,
+	action_kind: string,
+	action_payload?: string | null,
+	enabled: boolean,
 };
 
 /**  Stores secret bytes and metadata together. */
@@ -2388,9 +2522,13 @@ export type UpsertVerificationGateBody = {
 	rubric_criteria: string[],
 };
 
+/**  Wire DTO for `UsagePrivacySettingsDto`. */
 export type UsagePrivacySettingsDto = {
+	/**  `redact_vault_secrets` wire field. */
 	redact_vault_secrets: boolean,
+	/**  `quota_polling_enabled` wire field. */
 	quota_polling_enabled: boolean,
+	/**  `quota_polling_interval_secs` wire field. */
 	quota_polling_interval_secs: number,
 };
 

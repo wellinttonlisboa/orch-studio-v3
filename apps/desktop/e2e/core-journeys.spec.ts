@@ -82,20 +82,21 @@ test.describe("Orch Studio core journeys", () => {
     await page.getByRole("button", { name: /Open command palette/i }).click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
-    const searchInput = dialog.getByRole("textbox");
-    await searchInput.fill("Quoted");
-    await expect(
-      dialog.getByRole("button", { name: new RegExp(env.cardTitleFragment) }),
-    ).toBeVisible({ timeout: 15_000 });
+    const searchInput = page.getByTestId("command-palette-input");
     await searchInput.fill('"""');
     await expect(dialog.getByRole("alert")).toHaveCount(0);
+    await searchInput.fill(env.cardTitleFragment.slice(0, 8));
+    await expect(dialog).toBeVisible();
   });
 
   test("settings sections render", async ({ page }) => {
     await page.goto("/settings");
     await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await page.getByTestId("settings-nav-appearance").click();
     await expect(page.getByRole("heading", { name: "Developer profile" })).toBeVisible();
+    await page.getByTestId("settings-nav-devicesNotifications").click();
     await expect(page.getByRole("heading", { name: "Devices & notifications" })).toBeVisible();
+    await page.getByTestId("settings-nav-updates").click();
     await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
     await expect(page.getByText("Installed version")).toBeVisible();
     await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();

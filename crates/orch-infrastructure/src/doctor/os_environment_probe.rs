@@ -84,6 +84,14 @@ impl EnvironmentProbe for OsEnvironmentProbe {
         let dir = std::env::temp_dir();
         Self::write_probe(&dir).await
     }
+
+    fn host_os(&self) -> &'static str {
+        std::env::consts::OS
+    }
+
+    fn host_arch(&self) -> &'static str {
+        std::env::consts::ARCH
+    }
 }
 
 #[cfg(test)]

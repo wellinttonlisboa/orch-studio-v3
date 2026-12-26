@@ -10,6 +10,11 @@ use orch_application::agent_session::ports::{
     AgentSessionRepository, AgentSessionTurnRunner, SessionBehaviorRepository,
     SessionCheckpointRepository, SessionGitSnapshot, SideChatRepository,
 };
+use orch_application::automations::ports::{
+    AutomationActionExecutor, AutomationRunRepository, EventTriggerRepository,
+    ScheduledRoutineRepository,
+};
+use orch_application::automations::use_cases::ExecuteAutomationActionHandler;
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewChecksRunner,
     CardReviewGitDiff, CardReviewReportStore, CardRolloutStore, CardSpecScaffolder,
@@ -17,7 +22,7 @@ use orch_application::board::ports::{
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
-use orch_application::doctor::ports::EnvironmentProbe;
+use orch_application::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::git::ports::{GitRepository, GitWorkspaceInspector};
@@ -46,7 +51,8 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::read_model::ports::ReadModelIndex;
 use orch_application::sdd::ports::SpecKitStore;
 use orch_application::settings::ports::{
-    AppSettingsRepository, ProjectAgentDefaultsRepository, UsagePrivacySettingsRepository,
+    AppSettingsRepository, AttentionShortcutSettingsRepository, ProjectAgentDefaultsRepository,
+    UsagePrivacySettingsRepository,
 };
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
@@ -78,6 +84,10 @@ use orch_infrastructure::agent_session::{
     CliAgentSessionTurnRunner, CliSessionGitSnapshot, FileAgentSessionRepository,
     SqliteSessionDurableRepository,
 };
+use orch_infrastructure::automations::{
+    AutomationActionExecutorDeps, SqliteAutomationRunRepository, SqliteEventTriggerRepository,
+    SqliteScheduledRoutineRepository, TokioAutomationActionExecutor,
+};
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository,
     FileCardSpecScaffolder, FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore,
@@ -86,7 +96,7 @@ use orch_infrastructure::board::{
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
 };
-use orch_infrastructure::doctor::OsEnvironmentProbe;
+use orch_infrastructure::doctor::{FsConfigDiskUsage, OsEnvironmentProbe};
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
 use orch_infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use orch_infrastructure::journal::SqliteJournalEntryRepository;
@@ -115,8 +125,8 @@ use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspac
 use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use orch_infrastructure::sdd::FsSpecKitStore;
 use orch_infrastructure::settings::{
-    FileAppSettingsRepository, FileProjectAgentDefaultsRepository,
-    FileUsagePrivacySettingsRepository,
+    FileAppSettingsRepository, FileAttentionShortcutSettingsRepository,
+    FileProjectAgentDefaultsRepository, FileUsagePrivacySettingsRepository,
 };
 use orch_infrastructure::skills::{
     FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
@@ -223,7 +233,14 @@ pub struct OrchRuntime {
     stage_hook_runner: Arc<dyn StageHookRunnerPort>,
     usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository>,
     vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    config_disk_usage: Arc<dyn ConfigDiskUsagePort>,
     provider_usage_collector: Arc<dyn ProviderUsageCollectorPort>,
+    config_dir: PathBuf,
+    event_triggers: Arc<dyn EventTriggerRepository>,
+    scheduled_routines: Arc<dyn ScheduledRoutineRepository>,
+    automation_runs: Arc<dyn AutomationRunRepository>,
+    automation_action_executor: Arc<dyn AutomationActionExecutor>,
+    attention_shortcut_settings: Arc<dyn AttentionShortcutSettingsRepository>,
 }
 
 impl OrchRuntime {
@@ -448,11 +465,47 @@ impl OrchRuntime {
             };
         let usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository> =
             Arc::new(FileUsagePrivacySettingsRepository::new(config_dir.clone()));
+        let config_disk_usage: Arc<dyn ConfigDiskUsagePort> = Arc::new(FsConfigDiskUsage);
         let vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort> =
             Arc::new(VaultSecretRedactionSource::new(
                 Arc::clone(&secret_metadata),
                 Arc::clone(&secret_store),
             ));
+        let environment: Arc<dyn EnvironmentProbe> = Arc::new(OsEnvironmentProbe);
+        let workspace_inspector: Arc<dyn WorkspaceInspector> = Arc::new(FsWorkspaceInspector);
+        let orch_project_config_reader: Arc<dyn OrchProjectConfigReader> =
+            Arc::new(FsOrchProjectConfigReader);
+        let journal_entries: Arc<dyn JournalEntryRepository> =
+            Arc::new(SqliteJournalEntryRepository::with_db_path(config_dir.join("journal.db")));
+        let automations_db = config_dir.join("automations.db");
+        let event_triggers: Arc<dyn EventTriggerRepository> =
+            Arc::new(SqliteEventTriggerRepository::with_db_path(automations_db.clone()));
+        let scheduled_routines: Arc<dyn ScheduledRoutineRepository> =
+            Arc::new(SqliteScheduledRoutineRepository::with_db_path(automations_db.clone()));
+        let automation_runs: Arc<dyn AutomationRunRepository> =
+            Arc::new(SqliteAutomationRunRepository::with_db_path(automations_db));
+        let automation_action_executor: Arc<dyn AutomationActionExecutor> =
+            Arc::new(TokioAutomationActionExecutor::new(AutomationActionExecutorDeps {
+                environment: Arc::clone(&environment),
+                agents: Arc::clone(&agents),
+                clock: Arc::clone(&clock),
+                projects: Arc::clone(&projects),
+                inspector: Arc::clone(&workspace_inspector),
+                git_inspector: Arc::clone(&git_workspace_inspector),
+                project_config: Arc::clone(&orch_project_config_reader),
+                verification_gates: Arc::clone(&verification_gates),
+                verification_runs: Arc::clone(&verification_runs),
+                verification_runner: Arc::clone(&verification_runner),
+                journal: Arc::clone(&journal_entries),
+                usage_privacy: Arc::clone(&usage_privacy_settings),
+                vault_redaction: Arc::clone(&vault_secret_redaction),
+                worktrees: Arc::clone(&worktrees),
+                stage_hook_runner: Arc::clone(&stage_hook_runner),
+                boards: Arc::clone(&boards),
+                sprints: Arc::clone(&sprints),
+            }));
+        let attention_shortcut_settings: Arc<dyn AttentionShortcutSettingsRepository> =
+            Arc::new(FileAttentionShortcutSettingsRepository::new(config_dir.clone()));
         let provider_usage_collector: Arc<dyn ProviderUsageCollectorPort> = Arc::new(
             DetectedCliProviderUsageCollector::new(Arc::clone(&agents), Arc::clone(&clock)),
         );
@@ -465,14 +518,14 @@ impl OrchRuntime {
             canonical_rules,
             projects,
             workspace: Arc::new(LocalProjectWorkspace),
-            environment: Arc::new(OsEnvironmentProbe),
-            workspace_inspector: Arc::new(FsWorkspaceInspector),
+            environment: Arc::clone(&environment),
+            workspace_inspector: Arc::clone(&workspace_inspector),
             project_initializer: Arc::new(FsProjectInitializer::new(Arc::clone(
                 &git_workspace_inspector,
             ))),
             git_repository_cloner: Arc::new(CliGitRepositoryCloner),
             git_workspace_inspector,
-            orch_project_config_reader: Arc::new(FsOrchProjectConfigReader),
+            orch_project_config_reader: Arc::clone(&orch_project_config_reader),
             orch_project_git_policy_writer: Arc::new(FsOrchProjectGitPolicyWriter),
             boards,
             label_groups,
@@ -488,9 +541,7 @@ impl OrchRuntime {
             pty: Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>,
             terminal_sessions: Arc::new(InMemoryTerminalSessionStore::new())
                 as Arc<dyn TerminalSessionStore>,
-            journal_entries: Arc::new(SqliteJournalEntryRepository::with_db_path(
-                config_dir.join("journal.db"),
-            )) as Arc<dyn JournalEntryRepository>,
+            journal_entries,
             clock,
             sprints,
             adrs,
@@ -542,7 +593,14 @@ impl OrchRuntime {
             stage_hook_runner,
             usage_privacy_settings,
             vault_secret_redaction,
+            config_disk_usage,
             provider_usage_collector,
+            config_dir,
+            event_triggers,
+            scheduled_routines,
+            automation_runs,
+            automation_action_executor,
+            attention_shortcut_settings,
         })
     }
 
@@ -808,6 +866,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn vault_secret_redaction(&self) -> &dyn VaultSecretRedactionSourcePort {
         self.vault_secret_redaction.as_ref()
+    }
+
+    /// Config directory disk usage probe.
+    #[must_use]
+    pub fn config_disk_usage(&self) -> &dyn ConfigDiskUsagePort {
+        self.config_disk_usage.as_ref()
     }
 
     /// Provider quota collector port.
@@ -1127,5 +1191,54 @@ impl OrchRuntime {
     #[must_use]
     pub fn move_card_handler(&self) -> MoveCardHandler<'_> {
         MoveCardHandler::new(self.boards(), self.evaluate_card_gates_handler())
+    }
+
+    /// Orch Studio config directory root.
+    #[must_use]
+    pub fn config_dir(&self) -> &std::path::Path {
+        &self.config_dir
+    }
+
+    /// Event trigger configuration repository.
+    #[must_use]
+    pub fn event_triggers(&self) -> &dyn EventTriggerRepository {
+        self.event_triggers.as_ref()
+    }
+
+    /// Scheduled routine configuration repository.
+    #[must_use]
+    pub fn scheduled_routines(&self) -> &dyn ScheduledRoutineRepository {
+        self.scheduled_routines.as_ref()
+    }
+
+    /// Automation run history repository.
+    #[must_use]
+    pub fn automation_runs(&self) -> &dyn AutomationRunRepository {
+        self.automation_runs.as_ref()
+    }
+
+    /// Runs automation side effects (doctor, gates, commands).
+    #[must_use]
+    pub fn automation_action_executor(&self) -> &dyn AutomationActionExecutor {
+        self.automation_action_executor.as_ref()
+    }
+
+    /// Attention notification and keyboard shortcut preferences.
+    #[must_use]
+    pub fn attention_shortcut_settings(&self) -> &dyn AttentionShortcutSettingsRepository {
+        self.attention_shortcut_settings.as_ref()
+    }
+
+    /// Pre-wired handler that records automation runs and journal rows.
+    #[must_use]
+    pub fn execute_automation_action_handler(&self) -> ExecuteAutomationActionHandler<'_> {
+        ExecuteAutomationActionHandler::new(
+            self.automation_action_executor(),
+            self.automation_runs(),
+            self.journal_entries(),
+            self.usage_privacy_settings(),
+            self.vault_secret_redaction(),
+            self.clock(),
+        )
     }
 }

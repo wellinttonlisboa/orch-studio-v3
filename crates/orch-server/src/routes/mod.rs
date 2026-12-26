@@ -5,6 +5,7 @@ pub mod api_error;
 mod agent_profiles;
 mod agent_sessions;
 mod agents;
+mod automations;
 mod board;
 mod card_orchestration;
 mod devices;
@@ -32,6 +33,7 @@ mod settings;
 mod skills;
 mod sprints;
 mod stage_hooks;
+mod support_bundle;
 mod terminal;
 mod terminals;
 mod usage;
@@ -88,6 +90,8 @@ pub fn router(state: AppState) -> Router {
         .merge(worktree_policy::routes())
         .merge(verification::routes())
         .merge(stage_hooks::routes())
+        .merge(automations::routes())
+        .merge(support_bundle::routes())
         .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())

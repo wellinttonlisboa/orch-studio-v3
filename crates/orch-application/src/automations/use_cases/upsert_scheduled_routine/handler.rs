@@ -1,0 +1,55 @@
+//! [`UpsertScheduledRoutineHandler`].
+
+use orch_domain::{
+    AutomationActionKind, CronExpression, ScheduledRoutine, ScheduledRoutineCreateParams,
+    ScheduledRoutineId,
+};
+
+use super::query::UpsertScheduledRoutineQuery;
+use crate::automations::ports::ScheduledRoutineRepository;
+use crate::shared::ports::{Clock, PortError};
+
+/// Creates or updates a scheduled automation routine.
+pub struct UpsertScheduledRoutineHandler<'a> {
+    routines: &'a dyn ScheduledRoutineRepository,
+    clock: &'a dyn Clock,
+}
+
+impl<'a> UpsertScheduledRoutineHandler<'a> {
+    /// Creates the handler.
+    #[must_use]
+    pub const fn new(routines: &'a dyn ScheduledRoutineRepository, clock: &'a dyn Clock) -> Self {
+        Self { routines, clock }
+    }
+
+    /// Validates schedule fields and upserts the routine.
+    pub async fn handle(&self, query: UpsertScheduledRoutineQuery) -> Result<(), PortError> {
+        let id =
+            ScheduledRoutineId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let now = i64::try_from(self.clock.unix_millis())
+            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let existing = self.routines.find_by_id(&id).await?;
+        let created_at = existing.as_ref().map_or(now, ScheduledRoutine::created_at_unix_ms);
+        let last_run = existing.as_ref().and_then(ScheduledRoutine::last_run_at_unix_ms);
+        let cron = CronExpression::parse(query.cron_expression)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let next_run = cron.next_run_after_ms(now);
+        let action_kind = AutomationActionKind::from_str_token(&query.action_kind)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let routine = ScheduledRoutine::new(ScheduledRoutineCreateParams {
+            id,
+            project_id: query.project_id,
+            name: query.name,
+            cron_expression: cron,
+            action_kind,
+            action_payload: query.action_payload,
+            enabled: query.enabled,
+            last_run_at_unix_ms: last_run,
+            next_run_at_unix_ms: next_run,
+            created_at_unix_ms: created_at,
+            updated_at_unix_ms: now,
+        })
+        .map_err(|e| PortError::Validation(e.to_string()))?;
+        self.routines.upsert(&routine).await
+    }
+}

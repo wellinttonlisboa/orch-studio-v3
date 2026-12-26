@@ -3,7 +3,8 @@ import { render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { GatewaysProvider } from "@/app/composition";
 import "@/i18n";
-import { CommandPalette } from "@/presentation/components/CommandPalette";
+import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
+import { CommandPaletteProvider } from "@/presentation/components/commandPaletteContext";
 
 const queryClient = new QueryClient();
 
@@ -12,7 +13,9 @@ describe("CommandPalette", () => {
     render(
       <QueryClientProvider client={queryClient}>
         <GatewaysProvider>
-          <CommandPalette />
+          <CommandPaletteProvider>
+            <CommandPaletteTrigger />
+          </CommandPaletteProvider>
         </GatewaysProvider>
       </QueryClientProvider>,
     );

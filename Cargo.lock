@@ -1226,6 +1226,7 @@ dependencies = [
 name = "orch-server"
 version = "3.0.0"
 dependencies = [
+ "async-trait",
  "axum",
  "http",
  "http-body-util",

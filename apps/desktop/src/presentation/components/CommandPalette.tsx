@@ -1,47 +1,117 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useVirtualizer } from "@tanstack/react-virtual";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
+import { useAttentionSettings } from "@/application/useCases/settings/useAttentionSettings";
+import { useExportSupportBundle } from "@/application/useCases/settings/useExportSupportBundle";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
 import { SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
 import type { WorkspaceSearchHit } from "@/domain/read_model/workspaceSearchHit";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/presentation/components/ui/dialog";
-import { Input } from "@/presentation/components/ui/input";
-import { cn } from "@/presentation/lib/cn";
+  type CommandPaletteMode,
+  useCommandPalette,
+} from "@/presentation/components/commandPaletteContext";
+import {
+  Command,
+  CommandDialog,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from "@/presentation/components/ui/command";
+import {
+  DEFAULT_SHORTCUT_CHORDS,
+  keyboardEventMatchesChord,
+  shouldIgnoreGlobalShortcut,
+} from "@/presentation/lib/keyboardChord";
 import { resolveTheme, type ThemePreference, useUiStore } from "@/stores/uiStore";
-
-type PaletteItem = {
-  id: string;
-  label: string;
-  hint?: string;
-  run: () => void;
-};
 
 const SEARCH_DEBOUNCE_MS = 250;
 const SEARCH_MIN_CHARS = 2;
+const VIRTUALIZE_MIN_ITEMS = 24;
+
+type PaletteRow =
+  | { kind: "action"; id: string; label: string; hint?: string; run: () => void }
+  | { kind: "heading"; id: string; label: string };
+
+function chordForAction(actionId: string, bindings: Record<string, string> | undefined): string {
+  return bindings?.[actionId]?.trim() || DEFAULT_SHORTCUT_CHORDS[actionId] || "";
+}
+
+function formatChordLabel(chord: string): string {
+  if (!chord) {
+    return "";
+  }
+  const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+  return chord
+    .split("+")
+    .map((part) => {
+      if (part === "mod") {
+        return isMac ? "⌘" : "Ctrl";
+      }
+      if (part === "meta") {
+        return "⌘";
+      }
+      if (part === "ctrl" || part === "control") {
+        return "Ctrl";
+      }
+      return part.length === 1 ? part.toUpperCase() : part;
+    })
+    .join(isMac ? "" : "+");
+}
+
+export function CommandPaletteTrigger() {
+  const { t } = useTranslation();
+  const { togglePalette } = useCommandPalette();
+  const attention = useAttentionSettings();
+  const chord = chordForAction("command_palette", attention.data?.shortcutBindings);
+  const shortcutLabel = formatChordLabel(chord) || "⌘K";
+
+  return (
+    <button
+      type="button"
+      className="hidden items-center gap-2 rounded-md border border-border-hairline bg-surface-1 px-2 py-1 text-xs text-text-secondary hover:text-text-primary sm:flex"
+      aria-label={t("commandPalette.trigger", { shortcut: shortcutLabel })}
+      data-testid="command-palette-trigger"
+      onClick={() => togglePalette("default")}
+    >
+      <span>{t("commandPalette.placeholder")}</span>
+      <kbd className="rounded border border-border-hairline bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]">
+        {shortcutLabel}
+      </kbd>
+    </button>
+  );
+}
 
 export function CommandPalette() {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const { readModel } = useGateways();
-  const [open, setOpen] = useState(false);
+  const { open, mode, setOpen, togglePalette, openPalette } = useCommandPalette();
   const [query, setQuery] = useState("");
-  const [selected, setSelected] = useState(0);
   const [searchHits, setSearchHits] = useState<WorkspaceSearchHit[]>([]);
   const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<Error | null>(null);
+  const attentionQuery = useAttentionSettings();
+  const bindings = attentionQuery.data?.shortcutBindings;
+
   const activeProjectId = useUiStore((s) => s.activeProjectId);
   const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const setThemePreference = useUiStore((s) => s.setThemePreference);
+  const { projectsQuery } = useActiveProject();
   const rescan = useRescanAgents();
   const syncRules = useSyncAgentRules();
+  const exportBundle = useExportSupportBundle();
+
+  const closePalette = useCallback(() => {
+    setOpen(false);
+    setQuery("");
+    setSearchHits([]);
+  }, [setOpen]);
 
   const navigateSearchHit = useCallback(
     (hit: WorkspaceSearchHit) => {
@@ -64,21 +134,77 @@ export function CommandPalette() {
         default:
           navigate({ to: "/knowledge" });
       }
+      closePalette();
     },
-    [activeProjectId, navigate, setActiveProjectId],
+    [activeProjectId, closePalette, navigate, setActiveProjectId],
   );
 
-  const commandItems = useMemo((): PaletteItem[] => {
-    const nav: PaletteItem[] = SIDEBAR_NAV_ITEMS.map((item) => ({
+  const runAction = useCallback(
+    (run: () => void) => {
+      run();
+      closePalette();
+    },
+    [closePalette],
+  );
+
+  const defaultActions = useMemo((): PaletteRow[] => {
+    const nav: PaletteRow[] = SIDEBAR_NAV_ITEMS.map((item) => ({
+      kind: "action",
       id: `nav-${item.id}`,
       label: t(item.labelKey),
       run: () => navigate({ to: item.to }),
     }));
-    const actions: PaletteItem[] = [
+    const actions: PaletteRow[] = [
       {
+        kind: "action",
+        id: "switch-project",
+        label: t("commandPalette.action.switchProject"),
+        hint: formatChordLabel(chordForAction("project_switcher", bindings)),
+        run: () => openPalette("projectSwitcher"),
+      },
+      {
+        kind: "action",
+        id: "new-card",
+        label: t("commandPalette.action.newCard"),
+        hint: formatChordLabel(chordForAction("new_card", bindings)),
+        run: () => {
+          navigate({ to: "/board" });
+          window.setTimeout(() => {
+            document
+              .querySelector<HTMLInputElement>('[data-testid="board-new-card-title"]')
+              ?.focus();
+          }, 100);
+        },
+      },
+      {
+        kind: "action",
+        id: "new-terminal",
+        label: t("commandPalette.action.newTerminal"),
+        hint: formatChordLabel(chordForAction("new_terminal", bindings)),
+        run: () => navigate({ to: "/terminal" }),
+      },
+      {
+        kind: "action",
+        id: "agent-profiles",
+        label: t("commandPalette.action.agentProfiles"),
+        run: () => navigate({ to: "/agents" }),
+      },
+      {
+        kind: "action",
+        id: "run-doctor",
+        label: t("commandPalette.action.runDoctor"),
+        run: () => navigate({ to: "/doctor" }),
+      },
+      {
+        kind: "action",
+        id: "export-support-bundle",
+        label: t("commandPalette.action.exportSupportBundle"),
+        run: () => exportBundle.mutate(),
+      },
+      {
+        kind: "action",
         id: "agents-rescan",
         label: t("commandPalette.action.rescanAgents"),
-        hint: t("commandPalette.shortcut.hint"),
         run: () => {
           rescan.mutate();
         },
@@ -86,38 +212,55 @@ export function CommandPalette() {
     ];
     if (activeProjectId) {
       actions.push({
+        kind: "action",
         id: "agents-sync-rules",
         label: t("commandPalette.action.syncRules"),
-        run: () => {
-          syncRules.mutate({ projectId: activeProjectId });
-        },
+        run: () => syncRules.mutate({ projectId: activeProjectId }),
       });
     }
-    const themes: PaletteItem[] = (["light", "dark", "system"] as ThemePreference[]).map(
-      (mode) => ({
-        id: `theme-${mode}`,
-        label: t(`commandPalette.theme.${mode}`),
+    const themes: PaletteRow[] = (["light", "dark", "system"] as ThemePreference[]).map(
+      (theme) => ({
+        kind: "action",
+        id: `theme-${theme}`,
+        label: t(`commandPalette.theme.${theme}`),
         run: () => {
-          setThemePreference(mode);
+          setThemePreference(theme);
           const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          const resolved = resolveTheme(mode, prefersDark);
+          const resolved = resolveTheme(theme, prefersDark);
           document.documentElement.classList.toggle("dark", resolved === "dark");
         },
       }),
     );
     return [...nav, ...actions, ...themes];
-  }, [activeProjectId, navigate, rescan, setThemePreference, syncRules, t]);
+  }, [
+    activeProjectId,
+    bindings,
+    exportBundle,
+    navigate,
+    rescan,
+    setThemePreference,
+    syncRules,
+    t,
+    openPalette,
+  ]);
 
-  const filteredCommands = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    if (!q) {
-      return commandItems;
-    }
-    return commandItems.filter((item) => item.label.toLowerCase().includes(q));
-  }, [commandItems, query]);
+  const projectRows = useMemo((): PaletteRow[] => {
+    const projects = projectsQuery.data ?? [];
+    return projects.map((project) => ({
+      kind: "action",
+      id: `project-${project.id}`,
+      label: project.displayName,
+      hint: project.id === activeProjectId ? t("commandPalette.projectSwitcher.active") : undefined,
+      run: () => {
+        setActiveProjectId(project.id);
+        navigate({ to: "/board" });
+      },
+    }));
+  }, [activeProjectId, navigate, projectsQuery.data, setActiveProjectId, t]);
 
-  const workspaceItems = useMemo((): PaletteItem[] => {
+  const workspaceRows = useMemo((): PaletteRow[] => {
     return searchHits.map((hit) => ({
+      kind: "action",
       id: `search-${hit.projectId}-${hit.kind}-${hit.entityId}`,
       label: hit.title,
       hint: t(`commandPalette.search.kind.${hit.kind}`),
@@ -125,16 +268,21 @@ export function CommandPalette() {
     }));
   }, [navigateSearchHit, searchHits, t]);
 
-  const paletteItems = useMemo(
-    () => [...workspaceItems, ...filteredCommands],
-    [filteredCommands, workspaceItems],
-  );
+  const paletteRows = useMemo(() => {
+    if (mode === "projectSwitcher") {
+      return projectRows;
+    }
+    const q = query.trim().toLowerCase();
+    const commands = q
+      ? defaultActions.filter((row) => row.kind === "action" && row.label.toLowerCase().includes(q))
+      : defaultActions;
+    return [...workspaceRows, ...commands];
+  }, [defaultActions, mode, projectRows, query, workspaceRows]);
 
   useEffect(() => {
     const q = query.trim();
-    if (!open || q.length < SEARCH_MIN_CHARS) {
+    if (!open || mode !== "default" || q.length < SEARCH_MIN_CHARS) {
       setSearchHits([]);
-      setSearchError(null);
       setSearching(false);
       return;
     }
@@ -144,165 +292,212 @@ export function CommandPalette() {
       readModel
         .searchWorkspace({ query: q, projectId: activeProjectId, limit: 20 })
         .then((hits) => {
-          if (cancelled) {
-            return;
+          if (!cancelled) {
+            setSearchHits(hits);
           }
-          setSearchHits(hits);
-          setSearchError(null);
-        })
-        .catch((error: unknown) => {
-          if (cancelled) {
-            return;
-          }
-          setSearchHits([]);
-          setSearchError(error instanceof Error ? error : new Error(String(error)));
         })
         .finally(() => {
-          if (cancelled) {
-            return;
+          if (!cancelled) {
+            setSearching(false);
           }
-          setSearching(false);
         });
     }, SEARCH_DEBOUNCE_MS);
     return () => {
       cancelled = true;
       window.clearTimeout(handle);
     };
-  }, [activeProjectId, open, query, readModel]);
+  }, [activeProjectId, mode, open, query, readModel]);
 
-  const runItem = useCallback(
-    (index: number) => {
-      const item = paletteItems[index];
-      if (!item) {
-        return;
-      }
-      item.run();
-      setOpen(false);
+  useEffect(() => {
+    if (!open) {
       setQuery("");
-      setSelected(0);
       setSearchHits([]);
-      setSearchError(null);
-    },
-    [paletteItems],
-  );
+    }
+  }, [open]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      const mod = event.metaKey || event.ctrlKey;
-      if (mod && event.key.toLowerCase() === "k") {
-        const target = event.target;
-        if (!event.metaKey && target instanceof Element && target.closest(".xterm") !== null) {
-          return;
+      if (shouldIgnoreGlobalShortcut(event)) {
+        return;
+      }
+      const tryToggle = (actionId: string, paletteMode: CommandPaletteMode) => {
+        const chord = chordForAction(actionId, bindings);
+        if (chord && keyboardEventMatchesChord(event, chord)) {
+          event.preventDefault();
+          togglePalette(paletteMode);
         }
+      };
+      tryToggle("command_palette", "default");
+      tryToggle("project_switcher", "projectSwitcher");
+      if (keyboardEventMatchesChord(event, chordForAction("new_card", bindings))) {
         event.preventDefault();
-        setOpen((value) => !value);
-        return;
+        navigate({ to: "/board" });
       }
-      if (!open) {
-        return;
-      }
-      if (event.key === "Escape") {
+      if (keyboardEventMatchesChord(event, chordForAction("new_terminal", bindings))) {
         event.preventDefault();
-        setOpen(false);
-        return;
-      }
-      if (event.key === "ArrowDown") {
-        event.preventDefault();
-        setSelected((i) => Math.min(i + 1, Math.max(paletteItems.length - 1, 0)));
-      }
-      if (event.key === "ArrowUp") {
-        event.preventDefault();
-        setSelected((i) => Math.max(i - 1, 0));
-      }
-      if (event.key === "Enter") {
-        event.preventDefault();
-        runItem(selected);
+        navigate({ to: "/terminal" });
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, paletteItems.length, runItem, selected]);
+  }, [bindings, navigate, togglePalette]);
 
-  const shortcutLabel =
-    typeof navigator !== "undefined" && /Mac/i.test(navigator.platform) ? "⌘K" : "Ctrl+K";
-
-  const showWorkspaceSection = query.trim().length >= SEARCH_MIN_CHARS;
-  const emptyMessage =
-    showWorkspaceSection && paletteItems.length === 0
-      ? searching
-        ? t("commandPalette.search.loading")
-        : t("commandPalette.search.empty")
-      : t("commandPalette.empty");
+  const actionRows = paletteRows.filter(
+    (row): row is Extract<PaletteRow, { kind: "action" }> => row.kind === "action",
+  );
+  const useVirtual = actionRows.length >= VIRTUALIZE_MIN_ITEMS;
 
   return (
-    <>
-      <button
-        type="button"
-        className="hidden items-center gap-2 rounded-md border border-border-hairline bg-surface-1 px-2 py-1 text-xs text-text-secondary hover:text-text-primary sm:flex"
-        aria-label={t("commandPalette.trigger", { shortcut: shortcutLabel })}
-        onClick={() => setOpen(true)}
-      >
-        <span>{t("commandPalette.placeholder")}</span>
-        <kbd className="rounded border border-border-hairline bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]">
-          {shortcutLabel}
-        </kbd>
-      </button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="gap-3 p-0 sm:max-w-lg" showCloseButton={false}>
-          <DialogHeader className="sr-only">
-            <DialogTitle>{t("commandPalette.title")}</DialogTitle>
-            <DialogDescription>{t("commandPalette.description")}</DialogDescription>
-          </DialogHeader>
-          <div className="border-b border-border-hairline p-3">
-            <Input
-              autoFocus
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setSelected(0);
-              }}
-              placeholder={t("commandPalette.inputPlaceholder")}
-              aria-label={t("commandPalette.inputPlaceholder")}
-              className="border-0 shadow-none focus-visible:ring-0"
-            />
-          </div>
-          <div className="max-h-72 overflow-auto p-2">
-            {showWorkspaceSection && workspaceItems.length > 0 ? (
-              <p className="px-3 pb-1 text-[10px] font-medium uppercase tracking-wide text-text-secondary">
-                {t("commandPalette.search.section")}
-              </p>
-            ) : null}
-            {paletteItems.map((item, index) => (
-              <button
-                key={item.id}
-                type="button"
-                aria-current={index === selected ? "true" : undefined}
-                className={cn(
-                  "flex w-full items-center justify-between rounded-md px-3 py-2 text-left text-sm",
-                  index === selected ? "bg-accent-muted text-text-primary" : "text-text-secondary",
+    <CommandDialog
+      open={open}
+      onOpenChange={setOpen}
+      title={
+        mode === "projectSwitcher"
+          ? t("commandPalette.projectSwitcher.title")
+          : t("commandPalette.title")
+      }
+      description={t("commandPalette.description")}
+      className="sm:max-w-lg"
+    >
+      <div data-testid="command-palette-dialog" className="contents">
+        <Command shouldFilter={mode === "projectSwitcher"}>
+          <CommandInput
+            value={query}
+            onValueChange={setQuery}
+            placeholder={
+              mode === "projectSwitcher"
+                ? t("commandPalette.projectSwitcher.placeholder")
+                : t("commandPalette.inputPlaceholder")
+            }
+            data-testid="command-palette-input"
+          />
+          <CommandList>
+            <CommandEmpty>
+              {searching
+                ? t("commandPalette.search.loading")
+                : mode === "projectSwitcher"
+                  ? t("commandPalette.projectSwitcher.empty")
+                  : t("commandPalette.empty")}
+            </CommandEmpty>
+            {mode === "projectSwitcher" ? (
+              <CommandGroup heading={t("commandPalette.projectSwitcher.section")}>
+                {useVirtual ? (
+                  <VirtualCommandItems items={actionRows} onSelect={(row) => runAction(row.run)} />
+                ) : (
+                  actionRows.map((row) => (
+                    <CommandItem
+                      key={row.id}
+                      value={row.label}
+                      onSelect={() => runAction(row.run)}
+                      data-testid={`command-palette-item-${row.id}`}
+                    >
+                      <span className="flex-1">{row.label}</span>
+                      {row.hint ? (
+                        <span className="text-xs text-text-muted">{row.hint}</span>
+                      ) : null}
+                    </CommandItem>
+                  ))
                 )}
-                onMouseEnter={() => setSelected(index)}
-                onClick={() => {
-                  runItem(index);
-                }}
-              >
-                <span>{item.label}</span>
-                {item.hint ? (
-                  <kbd className="text-[10px] text-text-secondary">{item.hint}</kbd>
+              </CommandGroup>
+            ) : (
+              <>
+                {workspaceRows.length > 0 ? (
+                  <CommandGroup heading={t("commandPalette.search.section")}>
+                    {workspaceRows.map((row) => (
+                      <CommandItem
+                        key={row.id}
+                        value={row.label}
+                        onSelect={() => {
+                          if (row.kind === "action") {
+                            runAction(row.run);
+                          }
+                        }}
+                      >
+                        <span className="flex-1">{row.label}</span>
+                        {row.kind === "action" && row.hint ? (
+                          <span className="text-xs text-text-muted">{row.hint}</span>
+                        ) : null}
+                      </CommandItem>
+                    ))}
+                  </CommandGroup>
                 ) : null}
-              </button>
-            ))}
-            {paletteItems.length === 0 ? (
-              <p className="px-3 py-6 text-center text-sm text-text-secondary">{emptyMessage}</p>
-            ) : null}
-            {searchError ? (
-              <p className="px-3 py-2 text-sm text-destructive" role="alert">
-                {searchError.message}
-              </p>
-            ) : null}
-          </div>
-        </DialogContent>
-      </Dialog>
-    </>
+                <CommandSeparator />
+                <CommandGroup heading={t("commandPalette.commands.section")}>
+                  {useVirtual ? (
+                    <VirtualCommandItems
+                      items={actionRows.filter((row) => !row.id.startsWith("search-"))}
+                      onSelect={(row) => runAction(row.run)}
+                    />
+                  ) : (
+                    actionRows
+                      .filter((row) => !row.id.startsWith("search-"))
+                      .map((row) => (
+                        <CommandItem
+                          key={row.id}
+                          value={row.label}
+                          onSelect={() => runAction(row.run)}
+                          data-testid={`command-palette-item-${row.id}`}
+                        >
+                          <span className="flex-1">{row.label}</span>
+                          {row.hint ? (
+                            <span className="text-xs text-text-muted">{row.hint}</span>
+                          ) : null}
+                        </CommandItem>
+                      ))
+                  )}
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+        </Command>
+      </div>
+    </CommandDialog>
+  );
+}
+
+function VirtualCommandItems({
+  items,
+  onSelect,
+}: {
+  items: Extract<PaletteRow, { kind: "action" }>[];
+  onSelect: (row: Extract<PaletteRow, { kind: "action" }>) => void;
+}) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const virtualizer = useVirtualizer({
+    count: items.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 36,
+    overscan: 8,
+  });
+
+  return (
+    <div ref={parentRef} className="max-h-72 overflow-auto">
+      <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+        {virtualizer.getVirtualItems().map((virtualRow) => {
+          const row = items[virtualRow.index];
+          if (!row) {
+            return null;
+          }
+          return (
+            <CommandItem
+              key={row.id}
+              value={row.label}
+              onSelect={() => onSelect(row)}
+              data-testid={`command-palette-item-${row.id}`}
+              style={{
+                position: "absolute",
+                top: 0,
+                left: 0,
+                width: "100%",
+                transform: `translateY(${virtualRow.start}px)`,
+              }}
+            >
+              <span className="flex-1">{row.label}</span>
+              {row.hint ? <span className="text-xs text-text-muted">{row.hint}</span> : null}
+            </CommandItem>
+          );
+        })}
+      </div>
+    </div>
   );
 }

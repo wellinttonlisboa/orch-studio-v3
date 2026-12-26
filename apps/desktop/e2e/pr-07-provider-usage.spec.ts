@@ -45,6 +45,7 @@ test.describe("PR-07 provider usage, telemetry & privacy", () => {
   test("settings usage & quotas section", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await page.goto("/settings");
+    await page.getByTestId("settings-nav-usageQuotas").click();
     await expect(page.getByTestId("settings-usage-quotas")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("settings-redact-vault-secrets")).toBeVisible();
     await expect(page.getByTestId("settings-quota-polling-enabled")).toBeVisible();

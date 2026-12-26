@@ -4,6 +4,8 @@ import type { AgentProfileGateway } from "@/application/ports/agentProfileGatewa
 import type { AgentSessionGateway } from "@/application/ports/agentSessionGateway";
 import type { ApprovalsGateway } from "@/application/ports/approvalsGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
+import type { AttentionSettingsGateway } from "@/application/ports/attentionSettingsGateway";
+import type { AutomationsGateway } from "@/application/ports/automationsGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
@@ -27,6 +29,7 @@ import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { SpecKitGateway } from "@/application/ports/specKitGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { StageHooksGateway } from "@/application/ports/stageHooksGateway";
+import type { SupportBundleGateway } from "@/application/ports/supportBundleGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
@@ -38,6 +41,8 @@ import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/a
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
 import { createHttpApprovalsGateway } from "@/infrastructure/transport/http/approvalsGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
+import { createHttpAttentionSettingsGateway } from "@/infrastructure/transport/http/attentionSettingsGateway";
+import { createHttpAutomationsGateway } from "@/infrastructure/transport/http/automationsGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
 import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
@@ -62,6 +67,7 @@ import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsG
 import { createHttpSpecKitGateway } from "@/infrastructure/transport/http/specKitGateway";
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpStageHooksGateway } from "@/infrastructure/transport/http/stageHooksGateway";
+import { createHttpSupportBundleGateway } from "@/infrastructure/transport/http/supportBundleGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
 import { createHttpVaultGateway } from "@/infrastructure/transport/http/vaultGateway";
@@ -96,6 +102,9 @@ export type Gateways = {
   devices: DevicesGateway;
   notifications: NotificationsGateway;
   approvals: ApprovalsGateway;
+  automations: AutomationsGateway;
+  attentionSettings: AttentionSettingsGateway;
+  supportBundle: SupportBundleGateway;
   vault: VaultGateway;
   specKit: SpecKitGateway;
   sessionDurable: SessionDurableGateway;
@@ -153,6 +162,9 @@ export function createGateways(
     devices: createHttpDevicesGateway(kind, baseUrl),
     notifications: createHttpNotificationsGateway(kind, baseUrl),
     approvals: createHttpApprovalsGateway(kind, baseUrl),
+    automations: createHttpAutomationsGateway(kind, baseUrl),
+    attentionSettings: createHttpAttentionSettingsGateway(kind, baseUrl),
+    supportBundle: createHttpSupportBundleGateway(kind, baseUrl),
     vault: createHttpVaultGateway(kind, baseUrl),
     specKit: createHttpSpecKitGateway(kind, baseUrl),
     sessionDurable: createHttpSessionDurableGateway(kind, baseUrl),

@@ -6,6 +6,8 @@ pub mod agent;
 pub mod agent_profile;
 /// Free-form agent session DTOs.
 pub mod agent_session;
+/// Automation triggers, routines, and run history DTOs.
+pub mod automations;
 #[allow(missing_docs)]
 pub mod board;
 /// Doctor DTOs.

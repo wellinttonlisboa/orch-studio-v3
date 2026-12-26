@@ -14,6 +14,7 @@ import {
   Sparkles,
   Stethoscope,
   Terminal,
+  Zap,
 } from "lucide-react";
 
 import type { SidebarNavGroupId, SidebarNavItemDef, SidebarNavItemId } from "./sidebarNavItem";
@@ -122,6 +123,14 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     to: "/vault",
     labelKey: "nav.vault",
     icon: Lock,
+    group: "workspace",
+    canHide: true,
+  },
+  {
+    id: "automations",
+    to: "/automations",
+    labelKey: "nav.automations",
+    icon: Zap,
     group: "workspace",
     canHide: true,
   },

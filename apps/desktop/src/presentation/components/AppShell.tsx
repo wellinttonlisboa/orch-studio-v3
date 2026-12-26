@@ -2,6 +2,8 @@ import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
+import { CommandPalette } from "@/presentation/components/CommandPalette";
+import { CommandPaletteProvider } from "@/presentation/components/commandPaletteContext";
 import { SideNav } from "@/presentation/components/SideNav";
 import { StatusBar } from "@/presentation/components/StatusBar";
 import { TopBar } from "@/presentation/components/TopBar";
@@ -50,16 +52,19 @@ export function AppShell({ children }: { children: ReactNode }) {
   }, [i18n, locale]);
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-docked">
-      <TopBar />
-      <div className="flex min-h-0 flex-1 border-t border-border-hairline">
-        <SideNav />
-        <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-canvas p-4 md:p-6">
-          <ApprovalsBanner />
-          {children}
-        </main>
+    <CommandPaletteProvider>
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-docked">
+        <TopBar />
+        <CommandPalette />
+        <div className="flex min-h-0 flex-1 border-t border-border-hairline">
+          <SideNav />
+          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-canvas p-4 md:p-6">
+            <ApprovalsBanner />
+            {children}
+          </main>
+        </div>
+        <StatusBar />
       </div>
-      <StatusBar />
-    </div>
+    </CommandPaletteProvider>
   );
 }

@@ -25,6 +25,7 @@ tracing.workspace = true
 tokio-stream = { version = "0.1.17", features = ["sync"] }
 
 [dev-dependencies]
+async-trait.workspace = true
 http = "1.2.0"
 http-body-util = "0.1.2"
 orch-bootstrap.workspace = true
