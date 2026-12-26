@@ -31,7 +31,7 @@ async fn create_list_and_delete_session() {
     );
     seed_project(runtime.as_ref(), "demo", dir.path().to_string_lossy().as_ref()).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let create = app
         .clone()
         .oneshot(

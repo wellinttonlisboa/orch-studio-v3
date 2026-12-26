@@ -30,7 +30,7 @@ async fn list_attention_requires_existing_project() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let missing = app
         .clone()
@@ -67,7 +67,7 @@ async fn list_attention_ok_with_active_board_cards() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState { runtime: Arc::clone(&runtime), device_auth_enabled: false });
+    let app = router(AppState::new(Arc::clone(&runtime), false));
 
     let create_card = app
         .clone()

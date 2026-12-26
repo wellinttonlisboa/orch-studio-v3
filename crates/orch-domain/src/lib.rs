@@ -17,6 +17,7 @@ pub mod journal;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
+pub mod permissions;
 pub mod project;
 pub mod project_files;
 pub mod quality;
@@ -26,6 +27,7 @@ pub mod settings;
 pub mod skills;
 pub mod sprints;
 pub mod terminal;
+pub mod vault;
 pub mod worktree;
 
 pub use agent::{
@@ -90,6 +92,11 @@ pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
     AttentionTarget, NotificationError, PushSubscription, SubscriptionId,
 };
+pub use permissions::{
+    InteractiveApprovalDecision, InteractiveApprovalId, InteractiveApprovalRecord,
+    InteractiveApprovalRequest, InteractiveApprovalStatus, PermissionEvaluation, PermissionMode,
+    PermissionsError, RequestedAction, RequestedActionKind, evaluate_permission,
+};
 pub use project::{
     ConstitutionSource, DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest,
     OrchHubLabel, OrchWorkspaceLayout, Project, ProjectAnalysis, ProjectCatalogFields,
@@ -116,5 +123,8 @@ pub use terminal::{
     CliProviderId, ShellWorkingDirectory, TerminalError, TerminalScope, TerminalSession,
     TerminalSessionCreateParams, TerminalSessionId, TerminalSessionState, TerminalSessionStatus,
     TerminalSessionTitle,
+};
+pub use vault::{
+    SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,
 };
 pub use worktree::{CardWorktree, WorktreeError};

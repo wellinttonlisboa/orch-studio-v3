@@ -39,7 +39,7 @@ fn custom_profile_body(slug: &str, name: &str) -> String {
 }
 
 async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let response = app
         .oneshot(
             Request::builder()
@@ -69,7 +69,7 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &Path)
 #[tokio::test]
 async fn list_agent_profiles_seeds_six_builtins() {
     let (_dir, runtime) = bootstrap().await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let response = app
         .oneshot(
             Request::builder()
@@ -91,7 +91,7 @@ async fn list_agent_profiles_seeds_six_builtins() {
 async fn custom_profile_crud_round_trip() {
     let (_dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let create = app
         .clone()
@@ -155,7 +155,7 @@ async fn custom_profile_crud_round_trip() {
 async fn update_builtin_profile_preserves_flag() {
     let (_dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let body = custom_profile_body("refiner", "Refiner Updated");
     let response = app
         .oneshot(
@@ -182,7 +182,7 @@ async fn project_override_save_clear_and_list() {
     seed_project(runtime.as_ref(), "demo", &workspace).await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let override_body = json!({
         "provider_id": null,
@@ -255,7 +255,7 @@ async fn project_override_save_clear_and_list() {
 #[tokio::test]
 async fn list_provider_models_includes_generic_fallback() {
     let (_dir, runtime) = bootstrap().await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let response = app
         .oneshot(
             Request::builder()

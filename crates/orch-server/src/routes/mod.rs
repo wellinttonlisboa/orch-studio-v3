@@ -18,6 +18,7 @@ mod journal;
 mod knowledge;
 mod mcp;
 mod notifications;
+mod permissions;
 mod project_files;
 mod project_init;
 mod projects;
@@ -29,6 +30,7 @@ mod skills;
 mod sprints;
 mod terminal;
 mod terminals;
+mod vault;
 
 use axum::Router;
 use axum::middleware;
@@ -70,6 +72,8 @@ pub fn router(state: AppState) -> Router {
         .merge(index::routes())
         .merge(devices::routes())
         .merge(notifications::routes())
+        .merge(permissions::routes())
+        .merge(vault::routes())
         .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
