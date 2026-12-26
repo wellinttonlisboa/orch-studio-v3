@@ -30,7 +30,9 @@ use orch_application::verification::use_cases::{
     RunVerificationGateHandler, RunVerificationGateQuery,
 };
 use orch_application::worktree::ports::WorktreeMetadataRepository;
-use orch_application::worktree::resolve_card_command_working_directory;
+use orch_application::worktree::{
+    resolve_card_command_working_directory, resolve_project_command_working_directory,
+};
 use orch_domain::{
     AutomationActionKind, AutomationRunStatus, CardId, CheckSeverity, GateOutcome, HealthStatus,
     ProjectId,
@@ -189,25 +191,25 @@ impl TokioAutomationActionExecutor {
             .project_id
             .as_ref()
             .ok_or_else(|| PortError::Validation("project_id required".into()))?;
-        let card_id_raw = request
-            .card_id
-            .as_ref()
-            .ok_or_else(|| PortError::Validation("card_id required".into()))?;
         let command =
             request.action_payload.as_deref().filter(|value| !value.trim().is_empty()).ok_or_else(
                 || PortError::Validation("command required in action_payload".into()),
             )?;
         let pid =
             ProjectId::new(project_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(card_id_raw.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        let working_directory = resolve_card_command_working_directory(
-            self.deps.projects.as_ref(),
-            self.deps.worktrees.as_ref(),
-            &pid,
-            &card_id,
-        )
-        .await?;
+        let working_directory = if let Some(card_id_raw) = request.card_id.as_ref() {
+            let card_id = CardId::new(card_id_raw.clone())
+                .map_err(|e| PortError::Validation(e.to_string()))?;
+            resolve_card_command_working_directory(
+                self.deps.projects.as_ref(),
+                self.deps.worktrees.as_ref(),
+                &pid,
+                &card_id,
+            )
+            .await?
+        } else {
+            resolve_project_command_working_directory(self.deps.projects.as_ref(), &pid).await?
+        };
         let result = self
             .deps
             .stage_hook_runner

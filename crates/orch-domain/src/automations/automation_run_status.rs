@@ -1,6 +1,6 @@
 //! [`AutomationRunStatus`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Outcome of an automation execution.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

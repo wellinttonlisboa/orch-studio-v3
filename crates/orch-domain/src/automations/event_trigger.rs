@@ -3,8 +3,8 @@
 use crate::board::CardJourneyStep;
 
 use super::automation_action_kind::AutomationActionKind;
+use super::automation_error::AutomationError;
 use super::automation_event_kind::AutomationEventKind;
-use super::error::AutomationError;
 use super::event_trigger_create_params::EventTriggerCreateParams;
 use super::event_trigger_id::EventTriggerId;
 
@@ -53,51 +53,61 @@ impl EventTrigger {
         })
     }
 
+    /// Stable trigger identifier.
     #[must_use]
     pub fn id(&self) -> &EventTriggerId {
         &self.id
     }
 
+    /// Optional project scope; global when absent.
     #[must_use]
     pub fn project_id(&self) -> Option<&str> {
         self.project_id.as_deref()
     }
 
+    /// Human-readable trigger name.
     #[must_use]
     pub fn name(&self) -> &str {
         &self.name
     }
 
+    /// Board event that can fire this trigger.
     #[must_use]
     pub const fn event_kind(&self) -> AutomationEventKind {
         self.event_kind
     }
 
+    /// Optional journey stage filter for transition events.
     #[must_use]
     pub const fn stage_filter(&self) -> Option<CardJourneyStep> {
         self.stage_filter
     }
 
+    /// Action executed when the trigger matches.
     #[must_use]
     pub const fn action_kind(&self) -> AutomationActionKind {
         self.action_kind
     }
 
+    /// Optional action payload (for example a shell command).
     #[must_use]
     pub fn action_payload(&self) -> Option<&str> {
         self.action_payload.as_deref()
     }
 
+    /// Whether this trigger is eligible to run.
     #[must_use]
     pub const fn enabled(&self) -> bool {
         self.enabled
     }
 
+    /// Epoch millis when the trigger was created.
     #[must_use]
     pub const fn created_at_unix_ms(&self) -> i64 {
         self.created_at_unix_ms
     }
 
+    /// Epoch millis when the trigger was last updated.
     #[must_use]
     pub const fn updated_at_unix_ms(&self) -> i64 {
         self.updated_at_unix_ms

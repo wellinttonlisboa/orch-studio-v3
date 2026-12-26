@@ -11,6 +11,14 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return target.isContentEditable;
 }
 
+/** Returns true when Settings `/` quick-search should not steal focus (modifiers or editable targets). */
+export function shouldIgnoreSlashQuickSearch(event: KeyboardEvent): boolean {
+  if (event.metaKey || event.ctrlKey) {
+    return true;
+  }
+  return shouldIgnoreGlobalShortcut(event);
+}
+
 /** Returns true when a global shortcut should be ignored (focused field, xterm, modifiers). */
 export function shouldIgnoreGlobalShortcut(event: KeyboardEvent): boolean {
   if (event.altKey || event.shiftKey) {

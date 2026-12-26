@@ -1,6 +1,6 @@
 //! [`AutomationEventKind`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Board or delivery events that may fire automations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

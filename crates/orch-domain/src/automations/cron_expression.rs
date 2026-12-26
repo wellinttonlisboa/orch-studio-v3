@@ -1,6 +1,6 @@
 //! Cron and `@every` schedule validation.
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Parsed schedule after validation.
 #[derive(Debug, Clone, PartialEq, Eq)]

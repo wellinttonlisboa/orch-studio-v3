@@ -24,7 +24,7 @@ import {
   settingsSectionsForGroup,
 } from "@/presentation/features/settings/settingsCatalog";
 import { cn } from "@/presentation/lib/cn";
-import { shouldIgnoreGlobalShortcut } from "@/presentation/lib/keyboardChord";
+import { shouldIgnoreSlashQuickSearch } from "@/presentation/lib/keyboardChord";
 
 export function SettingsFeature() {
   const { t } = useTranslation();
@@ -49,7 +49,7 @@ export function SettingsFeature() {
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "/" || shouldIgnoreGlobalShortcut(event)) {
+      if (event.key !== "/" || shouldIgnoreSlashQuickSearch(event)) {
         return;
       }
       event.preventDefault();

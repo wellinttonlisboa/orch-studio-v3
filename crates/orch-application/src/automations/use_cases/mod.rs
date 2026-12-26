@@ -1,4 +1,5 @@
 //! Automation use cases.
+#![allow(missing_docs)]
 
 mod delete_event_trigger;
 mod delete_scheduled_routine;

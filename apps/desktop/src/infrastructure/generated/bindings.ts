@@ -2172,6 +2172,7 @@ export type SupportBundleDto = {
 	agents_available: number | null,
 	agent_profiles_count: number | null,
 	journal_error_count_recent: number | null,
+	recent_journal_error_summaries: string[],
 };
 
 /**  Result of rebasing or merging onto the integration base. */

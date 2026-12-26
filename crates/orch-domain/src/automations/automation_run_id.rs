@@ -1,6 +1,6 @@
 //! [`AutomationRunId`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Stable id for an automation run history row.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

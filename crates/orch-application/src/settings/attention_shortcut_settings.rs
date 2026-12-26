@@ -1,7 +1,5 @@
 //! [`AttentionAndShortcutSettings`] read model.
 
-#![allow(missing_docs)]
-
 use orch_domain::{AttentionPreferences, ShortcutOverrides};
 
 /// Combined attention + shortcut preferences.
@@ -27,11 +25,13 @@ impl AttentionAndShortcutSettings {
         }
     }
 
+    /// Notification routing and mute-list preferences.
     #[must_use]
     pub fn attention(&self) -> &AttentionPreferences {
         &self.attention
     }
 
+    /// User overrides for global keyboard chords.
     #[must_use]
     pub fn shortcuts(&self) -> &ShortcutOverrides {
         &self.shortcuts

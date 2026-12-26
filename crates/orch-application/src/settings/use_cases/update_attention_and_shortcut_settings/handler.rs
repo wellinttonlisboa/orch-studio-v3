@@ -8,16 +8,19 @@ use crate::settings::attention_shortcut_settings::AttentionAndShortcutSettings;
 use crate::settings::ports::AttentionShortcutSettingsRepository;
 use crate::shared::ports::PortError;
 
+/// Persists attention notification and shortcut override settings.
 pub struct UpdateAttentionAndShortcutSettingsHandler<'a> {
     settings: &'a dyn AttentionShortcutSettingsRepository,
 }
 
 impl<'a> UpdateAttentionAndShortcutSettingsHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(settings: &'a dyn AttentionShortcutSettingsRepository) -> Self {
         Self { settings }
     }
 
+    /// Validates input and saves settings.
     pub async fn handle(
         &self,
         query: UpdateAttentionAndShortcutSettingsQuery,

@@ -1,10 +1,10 @@
-#![allow(missing_docs)]
+//! Export a redacted support bundle for diagnostics.
 
 mod deps;
-mod disk_usage;
 mod handler;
 mod output;
 mod query;
+mod redact_bundle;
 
 pub use deps::ExportSupportBundleDeps;
 pub use handler::ExportSupportBundleHandler;

@@ -8,13 +8,14 @@ use orch_domain::{
 
 use super::input::ExecuteAutomationActionInput;
 use super::output::ExecuteAutomationActionOutput;
-use crate::automations::metadata_redactor::{redact_optional, redactor_from_vault_metadata};
 use crate::automations::ports::{
     AutomationActionExecutor, AutomationActionRequest, AutomationRunRepository,
 };
-use crate::journal::ports::JournalEntryRepository;
+use crate::journal::use_cases::record_journal_entry::{JournalWriteDeps, record_with_redaction};
+use crate::settings::ports::UsagePrivacySettingsRepository;
 use crate::shared::ports::{Clock, PortError};
-use crate::vault::ports::SecretMetadataRepository;
+use crate::vault::build_secret_redactor::{build_secret_redactor, redact_text};
+use crate::vault::ports::VaultSecretRedactionSourcePort;
 
 fn truncate_summary(text: &str) -> String {
     const LIMIT: usize = 500;
@@ -31,8 +32,8 @@ fn truncate_summary(text: &str) -> String {
 pub struct ExecuteAutomationActionHandler<'a> {
     executor: &'a dyn AutomationActionExecutor,
     runs: &'a dyn AutomationRunRepository,
-    journal: &'a dyn JournalEntryRepository,
-    secret_metadata: &'a dyn SecretMetadataRepository,
+    journal_write: JournalWriteDeps<'a>,
+    vault_redaction: &'a dyn VaultSecretRedactionSourcePort,
     clock: &'a dyn Clock,
 }
 
@@ -42,11 +43,18 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
     pub const fn new(
         executor: &'a dyn AutomationActionExecutor,
         runs: &'a dyn AutomationRunRepository,
-        journal: &'a dyn JournalEntryRepository,
-        secret_metadata: &'a dyn SecretMetadataRepository,
+        journal: &'a dyn crate::journal::ports::JournalEntryRepository,
+        usage_privacy: &'a dyn UsagePrivacySettingsRepository,
+        vault_redaction: &'a dyn VaultSecretRedactionSourcePort,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { executor, runs, journal, secret_metadata, clock }
+        Self {
+            executor,
+            runs,
+            journal_write: JournalWriteDeps::new(journal, usage_privacy, vault_redaction),
+            vault_redaction,
+            clock,
+        }
     }
 
     /// Runs the action and persists run + journal rows.
@@ -70,8 +78,8 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             .await?;
         let finished_at = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Validation("clock out of range".into()))?;
-        let redactor = redactor_from_vault_metadata(self.secret_metadata).await?;
-        let summary = redact_optional(&redactor, &truncate_summary(&result.summary));
+        let redactor = build_secret_redactor(self.vault_redaction).await?;
+        let summary = redact_text(&redactor, &truncate_summary(&result.summary));
         let source_id = input.source_id.clone();
         let run = AutomationRun::new(AutomationRunCreateParams {
             id: run_id,
@@ -124,18 +132,12 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             .map(|raw| CardId::new(raw.clone()))
             .transpose()
             .map_err(|e| PortError::Validation(e.to_string()))?;
-        let redactor = redactor_from_vault_metadata(self.secret_metadata).await?;
-        let title = redact_optional(
-            &redactor,
-            &format!("automation ({}): {summary}", input.action_kind.as_str()),
-        );
-        let output_summary = redact_optional(&redactor, summary);
         let record = JournalEntryRecord {
             id: journal_id,
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
             actor_name: "automation".into(),
-            command_or_title: title,
+            command_or_title: format!("automation ({}): {summary}", input.action_kind.as_str()),
             working_directory: String::new(),
             git_branch: None,
             cli_provider: None,
@@ -153,10 +155,10 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             input_tokens: None,
             output_tokens: None,
             cache_read_tokens: None,
-            output_summary: Some(output_summary),
+            output_summary: Some(summary.to_owned()),
             created_at_unix_ms,
         };
-        let _ = self.journal.record(record).await?;
+        let _ = record_with_redaction(&self.journal_write, record).await?;
         Ok(())
     }
 }

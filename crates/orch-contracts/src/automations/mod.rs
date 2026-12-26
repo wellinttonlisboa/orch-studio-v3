@@ -1,7 +1,5 @@
 //! Automation HTTP / IPC DTOs.
 
-#![allow(missing_docs)]
-
 mod automation_run_dto;
 mod event_trigger_dto;
 mod scheduled_routine_dto;

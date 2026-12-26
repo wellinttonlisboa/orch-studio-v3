@@ -13,4 +13,5 @@ export type SupportBundle = {
   agentsAvailable: number;
   agentProfilesCount: number;
   journalErrorCountRecent: number;
+  recentJournalErrorSummaries: string[];
 };

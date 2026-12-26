@@ -1,6 +1,6 @@
 //! [`AutomationActionKind`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Side effect executed when a trigger or routine runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

@@ -1,6 +1,6 @@
 //! [`ScheduledRoutineId`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Stable id for a scheduled routine row.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]

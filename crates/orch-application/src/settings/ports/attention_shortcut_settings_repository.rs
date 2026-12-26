@@ -1,7 +1,5 @@
 //! [`AttentionShortcutSettingsRepository`].
 
-#![allow(missing_docs)]
-
 use async_trait::async_trait;
 
 use crate::settings::attention_shortcut_settings::AttentionAndShortcutSettings;

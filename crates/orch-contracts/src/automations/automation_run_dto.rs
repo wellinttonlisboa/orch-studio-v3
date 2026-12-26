@@ -1,3 +1,5 @@
+#![allow(missing_docs)]
+
 use orch_domain::AutomationRun;
 use serde::{Deserialize, Serialize};
 use specta::Type;

@@ -1,6 +1,6 @@
 //! [`AutomationSourceKind`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Whether a run originated from an event trigger or scheduled routine.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]

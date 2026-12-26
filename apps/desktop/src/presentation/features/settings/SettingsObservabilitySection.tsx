@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
 import { useExportSupportBundle } from "@/application/useCases/settings/useExportSupportBundle";
+import { useSupportBundlePreview } from "@/application/useCases/settings/useSupportBundlePreview";
 import { Button } from "@/presentation/components/ui/button";
 
 function formatBytes(bytes: number): string {
@@ -16,15 +15,8 @@ function formatBytes(bytes: number): string {
 
 export function SettingsObservabilitySection() {
   const { t } = useTranslation();
-  const { supportBundle } = useGateways();
   const exportBundle = useExportSupportBundle();
-
-  const previewQuery = useQuery({
-    queryKey: ["supportBundle", "preview", supportBundle.kind],
-    queryFn: () => supportBundle.fetchSupportBundle(),
-    staleTime: 60_000,
-  });
-
+  const previewQuery = useSupportBundlePreview();
   const bundle = previewQuery.data;
 
   return (

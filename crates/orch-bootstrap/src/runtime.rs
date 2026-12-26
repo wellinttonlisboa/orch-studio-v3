@@ -22,7 +22,7 @@ use orch_application::board::ports::{
 };
 use orch_application::board::use_cases::move_card::MoveCardHandler;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
-use orch_application::doctor::ports::EnvironmentProbe;
+use orch_application::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::git::ports::{GitRepository, GitWorkspaceInspector};
@@ -96,7 +96,7 @@ use orch_infrastructure::board::{
 use orch_infrastructure::devices::{
     FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
 };
-use orch_infrastructure::doctor::OsEnvironmentProbe;
+use orch_infrastructure::doctor::{FsConfigDiskUsage, OsEnvironmentProbe};
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
 use orch_infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use orch_infrastructure::journal::SqliteJournalEntryRepository;
@@ -233,6 +233,7 @@ pub struct OrchRuntime {
     stage_hook_runner: Arc<dyn StageHookRunnerPort>,
     usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository>,
     vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    config_disk_usage: Arc<dyn ConfigDiskUsagePort>,
     provider_usage_collector: Arc<dyn ProviderUsageCollectorPort>,
     config_dir: PathBuf,
     event_triggers: Arc<dyn EventTriggerRepository>,
@@ -464,6 +465,7 @@ impl OrchRuntime {
             };
         let usage_privacy_settings: Arc<dyn UsagePrivacySettingsRepository> =
             Arc::new(FileUsagePrivacySettingsRepository::new(config_dir.clone()));
+        let config_disk_usage: Arc<dyn ConfigDiskUsagePort> = Arc::new(FsConfigDiskUsage);
         let vault_secret_redaction: Arc<dyn VaultSecretRedactionSourcePort> =
             Arc::new(VaultSecretRedactionSource::new(
                 Arc::clone(&secret_metadata),
@@ -591,6 +593,7 @@ impl OrchRuntime {
             stage_hook_runner,
             usage_privacy_settings,
             vault_secret_redaction,
+            config_disk_usage,
             provider_usage_collector,
             config_dir,
             event_triggers,
@@ -863,6 +866,12 @@ impl OrchRuntime {
     #[must_use]
     pub fn vault_secret_redaction(&self) -> &dyn VaultSecretRedactionSourcePort {
         self.vault_secret_redaction.as_ref()
+    }
+
+    /// Config directory disk usage probe.
+    #[must_use]
+    pub fn config_disk_usage(&self) -> &dyn ConfigDiskUsagePort {
+        self.config_disk_usage.as_ref()
     }
 
     /// Provider quota collector port.
@@ -1227,7 +1236,8 @@ impl OrchRuntime {
             self.automation_action_executor(),
             self.automation_runs(),
             self.journal_entries(),
-            self.secret_metadata(),
+            self.usage_privacy_settings(),
+            self.vault_secret_redaction(),
             self.clock(),
         )
     }

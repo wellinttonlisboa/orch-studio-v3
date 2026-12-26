@@ -16,5 +16,6 @@ export function mapSupportBundle(dto: SupportBundleDto): SupportBundle {
     agentsAvailable: dto.agents_available ?? 0,
     agentProfilesCount: dto.agent_profiles_count ?? 0,
     journalErrorCountRecent: dto.journal_error_count_recent ?? 0,
+    recentJournalErrorSummaries: dto.recent_journal_error_summaries ?? [],
   };
 }

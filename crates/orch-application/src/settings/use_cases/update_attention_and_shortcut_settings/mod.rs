@@ -1,4 +1,4 @@
-#![allow(missing_docs)]
+//! Updates attention notification and shortcut override settings.
 
 mod handler;
 mod output;

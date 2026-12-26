@@ -1,21 +1,36 @@
-//! Bounded config directory size probe.
+//! [`ConfigDiskUsagePort`] via blocking directory walk.
 
 use std::path::Path;
 
-use crate::shared::ports::PortError;
+use async_trait::async_trait;
+use orch_application::doctor::ports::{ConfigDiskUsagePort, ConfigDiskUsageSnapshot};
+use orch_application::shared::ports::PortError;
 
 const MAX_DEPTH: usize = 6;
 const MAX_ENTRIES: u32 = 4_000;
 
-/// Summarizes disk usage under `root` without following symlinks.
-pub fn measure_config_dir_blocking(root: &Path) -> Result<(u64, u32), PortError> {
+/// Filesystem adapter for config disk usage probes.
+#[derive(Debug, Clone, Default)]
+pub struct FsConfigDiskUsage;
+
+#[async_trait]
+impl ConfigDiskUsagePort for FsConfigDiskUsage {
+    async fn measure_config_dir(&self, root: &Path) -> Result<ConfigDiskUsageSnapshot, PortError> {
+        let root = root.to_path_buf();
+        tokio::task::spawn_blocking(move || measure_config_dir_blocking(&root))
+            .await
+            .map_err(|e| PortError::Repository(format!("join disk usage: {e}")))?
+    }
+}
+
+fn measure_config_dir_blocking(root: &Path) -> Result<ConfigDiskUsageSnapshot, PortError> {
     if !root.is_dir() {
-        return Ok((0, 0));
+        return Ok(ConfigDiskUsageSnapshot { total_bytes: 0, entries_scanned: 0 });
     }
     let mut total_bytes = 0_u64;
     let mut scanned = 0_u32;
     walk_dir(root, 0, &mut total_bytes, &mut scanned)?;
-    Ok((total_bytes, scanned))
+    Ok(ConfigDiskUsageSnapshot { total_bytes, entries_scanned: scanned })
 }
 
 fn walk_dir(

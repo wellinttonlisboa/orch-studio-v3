@@ -1,6 +1,6 @@
 //! [`EventTriggerId`].
 
-use super::error::AutomationError;
+use super::automation_error::AutomationError;
 
 /// Stable id for an event trigger row.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
