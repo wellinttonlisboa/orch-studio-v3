@@ -54,7 +54,8 @@ test.describe("Fix-03 UX polish", () => {
     await page.goto("/terminal");
     await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("terminal-new").click();
-    await expect(page.locator(".xterm-rows").first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("terminal-surface")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".xterm").first()).toBeVisible({ timeout: 15_000 });
   });
 
   test("sidebar shows Agents label and changes breadcrumb", async ({ page }) => {
@@ -62,6 +63,6 @@ test.describe("Fix-03 UX polish", () => {
     await expect(page.getByTestId("sidebar-nav-agents")).toBeVisible();
     await expect(page.getByTestId("sidebar-nav-scroll")).toBeVisible();
     await page.goto("/changes");
-    await expect(page.getByText("Changes", { exact: true })).toBeVisible();
+    await expect(page.locator("header").getByText("Changes", { exact: true }).last()).toBeVisible();
   });
 });
