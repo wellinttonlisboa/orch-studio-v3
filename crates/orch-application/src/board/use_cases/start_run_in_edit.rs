@@ -1,6 +1,6 @@
 //! Starts an agent run as part of a board edit.
 
-use orch_domain::{AgentRunSnapshot, AgentTask, Card, CardId, CardPhase, ProjectId};
+use orch_domain::{AgentRunSnapshot, AgentTask, Card, CardId, CardStage, ProjectId};
 
 use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardEdit};
 use crate::shared::ports::PortError;
@@ -29,11 +29,11 @@ pub(super) async fn start_run_in_edit(
     executor: &dyn AgentRunExecutor,
     project_id: &ProjectId,
     card: &Card,
-    phase: CardPhase,
+    stage: CardStage,
     working_directory: &str,
     task: AgentTask,
 ) -> Result<AgentRunSnapshot, PortError> {
-    let snapshot = executor.start(project_id, card, phase, working_directory, task).await?;
+    let snapshot = executor.start(project_id, card, stage, working_directory, task).await?;
     if let Err(error) = edit.save().await {
         let _ = executor.stop(snapshot.id()).await;
         return Err(error);

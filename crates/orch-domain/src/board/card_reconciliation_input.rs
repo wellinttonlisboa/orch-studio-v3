@@ -1,6 +1,5 @@
 //! [`CardReconciliationInput`] — planner inputs (pure data).
 
-use super::approved_human_gates::ApprovedHumanGates;
 use super::card::Card;
 use super::card_artifact_presence::CardArtifactPresence;
 use super::card_review_planner_snapshot::CardReviewPlannerSnapshot;
@@ -12,7 +11,7 @@ use crate::agent_run::AgentRunStatus;
 pub struct CardReconciliationInput<'a> {
     card: &'a Card,
     artifacts: CardArtifactPresence,
-    active_run: Option<AgentRunStatus>,
+    last_run: Option<AgentRunStatus>,
     review: CardReviewPlannerSnapshot,
     rollout: CardRolloutPlannerSnapshot,
 }
@@ -23,11 +22,11 @@ impl<'a> CardReconciliationInput<'a> {
     pub const fn new(
         card: &'a Card,
         artifacts: CardArtifactPresence,
-        active_run: Option<AgentRunStatus>,
+        last_run: Option<AgentRunStatus>,
         review: CardReviewPlannerSnapshot,
         rollout: CardRolloutPlannerSnapshot,
     ) -> Self {
-        Self { card, artifacts, active_run, review, rollout }
+        Self { card, artifacts, last_run, review, rollout }
     }
 
     /// Card under planning.
@@ -42,16 +41,10 @@ impl<'a> CardReconciliationInput<'a> {
         self.artifacts
     }
 
-    /// Active agent run status when present.
+    /// The run in progress or, without one, how the last run of the current stage ended.
     #[must_use]
-    pub const fn active_run(&self) -> Option<AgentRunStatus> {
-        self.active_run
-    }
-
-    /// Approved gates on the card.
-    #[must_use]
-    pub fn approved_gates(&self) -> &ApprovedHumanGates {
-        self.card.approved_gates()
+    pub const fn last_run(&self) -> Option<AgentRunStatus> {
+        self.last_run
     }
 
     /// Guided review snapshot for Gate 4 planning.

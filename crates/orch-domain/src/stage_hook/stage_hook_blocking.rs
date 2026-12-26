@@ -27,7 +27,7 @@ pub fn pre_stage_transition_blocked(
 mod tests {
     use super::*;
     use crate::CardId;
-    use crate::board::CardJourneyStep;
+    use crate::board::CardStage;
     use crate::stage_hook::{
         HookTiming, StageHook, StageHookCreateParams, StageHookExecution,
         StageHookExecutionCreateParams, StageHookId,
@@ -37,7 +37,7 @@ mod tests {
         StageHook::new(StageHookCreateParams {
             id: StageHookId::new("h1").expect("id"),
             project_id: None,
-            stage: CardJourneyStep::Implementation,
+            stage: CardStage::Implement,
             timing: HookTiming::PreStage,
             name: "t".into(),
             command: "true".into(),
@@ -52,7 +52,7 @@ mod tests {
         StageHookExecution::new(StageHookExecutionCreateParams {
             hook_id: StageHookId::new("h1").expect("id"),
             card_id: CardId::new("c1").expect("card"),
-            stage: CardJourneyStep::Implementation,
+            stage: CardStage::Implement,
             timing: HookTiming::PreStage,
             exit_code: i32::from(!succeeded),
             stdout_excerpt: String::new(),

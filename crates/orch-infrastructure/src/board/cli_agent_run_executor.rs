@@ -14,7 +14,7 @@ use orch_application::shared::ports::PortError;
 use orch_application::vault::ports::VaultSecretRedactionSourcePort;
 use orch_domain::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
-    Card, CardId, CardPhase, ProjectId, SecretRedactor,
+    Card, CardId, CardStage, ProjectId, SecretRedactor,
 };
 use tokio::io::{AsyncBufReadExt, BufReader};
 use tokio::process::Child;
@@ -40,7 +40,7 @@ struct RunHandle {
     stop_signal: Arc<Mutex<Option<oneshot::Sender<()>>>>,
     project_id: ProjectId,
     card: Card,
-    phase: CardPhase,
+    stage: CardStage,
     working_directory: String,
 }
 
@@ -296,7 +296,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         &self,
         project_id: &ProjectId,
         card: &Card,
-        phase: CardPhase,
+        stage: CardStage,
         working_directory: &str,
         task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError> {
@@ -333,13 +333,13 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
             id: run_id.clone(),
             card_id: card.id().clone(),
-            phase,
+            stage,
             provider_slug: provider_slug.to_owned(),
             status: AgentRunStatus::Running,
             input_tokens: 0,
             output_tokens: 0,
             estimated_cost_usd: 0.0,
-            current_task: phase.as_str().to_owned(),
+            current_task: stage.as_str().to_owned(),
             started_at_unix_ms: started,
         });
         let (stop_tx, stop_rx) = oneshot::channel();
@@ -354,7 +354,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                     stop_signal: Arc::clone(&stop_signal),
                     project_id: project_id.clone(),
                     card: card.clone(),
-                    phase,
+                    stage,
                     working_directory: working_directory.to_owned(),
                 },
             );
@@ -435,7 +435,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                 AgentRunEvent::Failed { message: message.clone() },
                                 handle.project_id.clone(),
                                 handle.card.clone(),
-                                handle.phase,
+                                handle.stage,
                                 handle.working_directory.clone(),
                                 Some(message),
                             ))
@@ -464,7 +464,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                     },
                                     handle.project_id.clone(),
                                     handle.card.clone(),
-                                    handle.phase,
+                                    handle.stage,
                                     handle.working_directory.clone(),
                                     if terminal == AgentRunStatus::Failed {
                                         Some(format!("exit {:?}", status.code()))
@@ -485,7 +485,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                     AgentRunEvent::Failed { message: err.to_string() },
                                     handle.project_id.clone(),
                                     handle.card.clone(),
-                                    handle.phase,
+                                    handle.stage,
                                     handle.working_directory.clone(),
                                     Some(err.to_string()),
                                 ))
@@ -506,7 +506,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 tail_event,
                 project_id,
                 card,
-                phase,
+                stage,
                 _working_directory,
                 failure_message,
             )) = follow_up
@@ -520,7 +520,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                     let outcome = AgentRunOutcome {
                         project_id,
                         card,
-                        phase,
+                        stage,
                         provider_slug: provider_slug_spawn,
                         run_id: run_id_spawn.clone(),
                         terminal_status: terminal,
@@ -699,7 +699,7 @@ mod tests {
         let card = sample_card("c1");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
-            .start(&project_id, &card, CardPhase::Specify, ".", task("hello-run"))
+            .start(&project_id, &card, CardStage::Specify, ".", task("hello-run"))
             .await
             .expect("start");
         let mut rx = exec.subscribe(snap.id()).await.expect("sub");
@@ -723,7 +723,7 @@ mod tests {
         }
         assert!(registry.active_for_card(&project_id, card.id()).await.expect("active").is_none());
         let second = exec
-            .start(&project_id, &card, CardPhase::Specify, ".", task("again"))
+            .start(&project_id, &card, CardStage::Specify, ".", task("again"))
             .await
             .expect("second start");
         assert_ne!(snap.id().as_str(), second.id().as_str());
@@ -745,7 +745,7 @@ mod tests {
         let card = sample_card("c-sleep");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
-            .start(&project_id, &card, CardPhase::Specify, ".", task("ignored"))
+            .start(&project_id, &card, CardStage::Specify, ".", task("ignored"))
             .await
             .expect("start");
         let started = Instant::now();
@@ -776,7 +776,7 @@ mod tests {
         let card = sample_card("c-spawn-fail");
         let project_id = ProjectId::new("p1").expect("id");
         let err = exec
-            .start(&project_id, &card, CardPhase::Specify, ".", task("prompt"))
+            .start(&project_id, &card, CardStage::Specify, ".", task("prompt"))
             .await
             .expect_err("spawn should fail");
         assert!(matches!(err, PortError::Agent(_)));

@@ -1,12 +1,12 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type { HookTiming } from "@/domain/stageHook/hookTiming";
 import type { StageHook, UpsertStageHookInput } from "@/domain/stageHook/stageHook";
 import type { StageHookExecution } from "@/domain/stageHook/stageHookExecution";
 
 export type ListStageHooksParams = {
   projectId?: string | null;
-  stage?: CardJourneyStep;
+  stage?: CardWorkStage;
   timing?: HookTiming;
 };
 

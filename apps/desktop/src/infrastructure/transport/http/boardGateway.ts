@@ -2,10 +2,8 @@ import type {
   BoardGateway,
   BoardProjectionFilters,
   CreateBoardCardInput,
-  TransitionCardJourneyStepInput,
 } from "@/application/ports/boardGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { CardStatus } from "@/domain/board/cardStatus";
 import type {
   BoardDto,
   BoardProjectionDto,
@@ -82,12 +80,6 @@ export function createHttpBoardGateway(
         description: description ?? null,
       });
     },
-    async moveCard(projectId, cardId, status: CardStatus) {
-      await postJson(
-        projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}/move`),
-        { status },
-      );
-    },
     async deleteCard(projectId, cardId) {
       await deleteJson(
         projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}`),
@@ -105,14 +97,14 @@ export function createHttpBoardGateway(
       );
       return mapCardJourney(dto);
     },
-    async transitionJourneyStep(projectId, cardId, input: TransitionCardJourneyStepInput) {
+    async transitionStage(projectId, cardId, stage) {
       const dto = await postJson<CardDto>(
         projectV3Path(
           projectId,
           baseUrl,
           `/board/cards/${encodeURIComponent(cardId)}/journey/transition`,
         ),
-        { step: input.step, reopen: input.reopen ?? false },
+        { stage },
       );
       return mapBoardCard(dto);
     },

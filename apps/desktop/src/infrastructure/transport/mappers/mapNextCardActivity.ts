@@ -5,13 +5,8 @@ export function mapNextCardActivity(dto: NextCardActivityDto): NextCardActivity 
   switch (dto.kind) {
     case "scaffold_spec":
       return { kind: "scaffold_spec" };
-    case "run_skill":
-      return {
-        kind: "run_skill",
-        phase: dto.phase,
-        skillName: dto.skill_name,
-        promptSummary: dto.prompt_summary,
-      };
+    case "run_stage":
+      return { kind: "run_stage", stage: dto.stage };
     case "await_human_gate":
       return { kind: "await_human_gate", gate: dto.gate };
     case "test_run":
@@ -19,9 +14,7 @@ export function mapNextCardActivity(dto: NextCardActivityDto): NextCardActivity 
     case "code_scan":
       return { kind: "code_scan" };
     case "trigger_auto_fix":
-      return { kind: "trigger_auto_fix", reason: dto.reason };
-    case "ready_for_review":
-      return { kind: "ready_for_review" };
+      return { kind: "trigger_auto_fix" };
     case "record_homolog_deployment":
       return { kind: "record_homolog_deployment" };
     case "complete_homolog_validation":

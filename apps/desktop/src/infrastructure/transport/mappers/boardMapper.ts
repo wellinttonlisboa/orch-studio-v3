@@ -3,10 +3,13 @@ import { parseBoardColumn } from "@/domain/board/boardColumn";
 import type { BoardProjection } from "@/domain/board/boardProjection";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardJourney } from "@/domain/board/cardJourney";
-import { parseCardJourneyStep, parseCardJourneyStepStatus } from "@/domain/board/cardJourneyStep";
-import { parseCardPhase } from "@/domain/board/cardPhase";
 import { parseCardSize } from "@/domain/board/cardSize";
-import { parseCardStatus } from "@/domain/board/cardStatus";
+import {
+  type CardStageView,
+  parseCardStage,
+  parseCardStageProgress,
+  parseCardWorkStage,
+} from "@/domain/board/cardStage";
 import { parseCardType } from "@/domain/board/cardType";
 import { parseNeedsYouReason } from "@/domain/board/needsYouReason";
 import type {
@@ -15,13 +18,14 @@ import type {
   BoardProjectionDto,
   CardDto,
   CardJourneyDto,
+  CardStageDto,
 } from "@/infrastructure/generated/bindings";
 import { mapNextCardActivity } from "@/infrastructure/transport/mappers/mapNextCardActivity";
 
 const EMPTY_PROJECTION_FIELDS = {
   boardColumn: null,
   needsYouReason: null,
-  journeySteps: [],
+  stages: [],
   labels: [],
   pendingApprovalCount: 0,
   agentProfileSlug: null,
@@ -29,35 +33,28 @@ const EMPTY_PROJECTION_FIELDS = {
   BoardCard,
   | "boardColumn"
   | "needsYouReason"
-  | "journeySteps"
+  | "stages"
   | "labels"
   | "pendingApprovalCount"
   | "agentProfileSlug"
 >;
 
 export function mapBoardCard(dto: CardDto): BoardCard {
-  const status = parseCardStatus(dto.status);
-  if (!status) {
-    throw new Error(`Unknown card status: ${dto.status}`);
-  }
   const cardType = parseCardType(dto.card_type);
   const cardSize = parseCardSize(dto.card_size);
-  const phase = parseCardPhase(dto.phase);
-  if (!cardType || !cardSize || !phase) {
+  const stage = parseCardStage(dto.stage);
+  if (!cardType || !cardSize || !stage) {
     throw new Error("Invalid card orchestration fields on wire DTO");
   }
-  const activePhases = dto.active_phases
-    .map((token) => parseCardPhase(token))
-    .filter((value): value is NonNullable<typeof value> => value !== null);
+  const activeStages = dto.active_stages.map(parseCardStage).filter((value) => value !== null);
   return {
     id: dto.id,
     title: dto.title,
     description: dto.description ?? "",
-    status,
     cardType,
     cardSize,
-    phase,
-    activePhases,
+    stage,
+    activeStages,
     sprintId: dto.sprint_id ?? null,
     specDir: dto.spec_dir,
     approvedGates: dto.approved_gates ?? [],
@@ -68,28 +65,33 @@ export function mapBoardCard(dto: CardDto): BoardCard {
   };
 }
 
-function mapBoardProjectionCard(dto: BoardProjectionCardDto): BoardCard {
-  const base = mapBoardCard(dto);
+/** Fields computed by the backend, the same on every screen. */
+function mapSituation(dto: {
+  board_column: string;
+  needs_you_reason?: string | null;
+  stages: CardStageDto[];
+}): Pick<BoardCard, "boardColumn" | "needsYouReason" | "stages"> {
   const boardColumn = parseBoardColumn(dto.board_column);
   if (!boardColumn) {
     throw new Error(`Unknown board column: ${dto.board_column}`);
   }
-  const needsYouReason = dto.needs_you_reason ? parseNeedsYouReason(dto.needs_you_reason) : null;
-  const journeySteps = dto.journey_steps
-    .map((stepDto) => {
-      const step = parseCardJourneyStep(stepDto.step);
-      const status = parseCardJourneyStepStatus(stepDto.status);
-      if (!step || !status) {
-        return null;
-      }
-      return { step, status };
-    })
-    .filter((value): value is NonNullable<typeof value> => value !== null);
   return {
-    ...base,
     boardColumn,
-    needsYouReason,
-    journeySteps,
+    needsYouReason: dto.needs_you_reason ? parseNeedsYouReason(dto.needs_you_reason) : null,
+    stages: dto.stages.flatMap(mapStageView),
+  };
+}
+
+function mapStageView(dto: CardStageDto): CardStageView[] {
+  const stage = parseCardWorkStage(dto.stage);
+  const progress = parseCardStageProgress(dto.progress);
+  return stage && progress ? [{ stage, progress }] : [];
+}
+
+function mapBoardProjectionCard(dto: BoardProjectionCardDto): BoardCard {
+  return {
+    ...mapBoardCard(dto),
+    ...mapSituation(dto),
     labels: dto.labels.map((label) => ({
       id: label.id,
       name: label.name,
@@ -120,24 +122,8 @@ export function mapBoardProjection(dto: BoardProjectionDto): BoardProjection {
 }
 
 export function mapCardJourney(dto: CardJourneyDto): CardJourney {
-  const currentStep = parseCardJourneyStep(dto.current_step);
-  if (!currentStep) {
-    throw new Error(`Unknown journey step: ${dto.current_step}`);
-  }
-  const steps = dto.steps
-    .map((stepDto) => {
-      const step = parseCardJourneyStep(stepDto.step);
-      const status = parseCardJourneyStepStatus(stepDto.status);
-      if (!step || !status) {
-        return null;
-      }
-      return { step, status };
-    })
-    .filter((value): value is NonNullable<typeof value> => value !== null);
   return {
-    card: mapBoardCard(dto),
-    currentStep,
-    steps,
+    card: { ...mapBoardCard(dto), ...mapSituation(dto) },
     pendingGate: dto.pending_gate ?? null,
     nextActivity: mapNextCardActivity(dto.next_activity),
   };

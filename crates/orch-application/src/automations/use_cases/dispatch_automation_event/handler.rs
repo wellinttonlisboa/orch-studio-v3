@@ -1,6 +1,6 @@
 //! [`DispatchAutomationEventHandler`].
 
-use orch_domain::{AutomationEventKind, AutomationSourceKind, CardJourneyStep};
+use orch_domain::{AutomationEventKind, AutomationSourceKind, CardStage};
 
 use super::output::DispatchAutomationEventOutput;
 use super::query::DispatchAutomationEventQuery;
@@ -36,8 +36,8 @@ impl<'a> DispatchAutomationEventHandler<'a> {
         let stage = match query.stage {
             None => None,
             Some(raw) => Some(
-                CardJourneyStep::from_str_token(&raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid journey step: {raw}")))?,
+                CardStage::from_work_token(&raw)
+                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))?,
             ),
         };
         let triggers =

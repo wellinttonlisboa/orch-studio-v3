@@ -9,8 +9,8 @@ use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::agent::AgentError;
 use orch_domain::{
-    AgentKindSlug, AgentProfileSlug, ModelId, PermissionCeiling, ProjectAgentOverride, ProjectId,
-    ReasoningEffort, StageBinding,
+    AgentKindSlug, AgentProfileSlug, CardStage, ModelId, PermissionCeiling, ProjectAgentOverride,
+    ProjectId, ReasoningEffort,
 };
 
 use super::agent_override_toml_schema::StoredAgentOverride;
@@ -172,7 +172,7 @@ fn map_agent_slug(err: AgentError) -> PortError {
     PortError::Repository(err.to_string())
 }
 
-fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<StageBinding>>, PortError> {
+fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<CardStage>>, PortError> {
     match raw {
         None => Ok(None),
         Some(tokens) if tokens.is_empty() => Ok(None),
@@ -180,8 +180,8 @@ fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<StageBinding>>
             let mut out = Vec::with_capacity(tokens.len());
             for token in tokens {
                 out.push(
-                    StageBinding::from_str_token(&token)
-                        .map_err(|e| PortError::Repository(e.to_string()))?,
+                    CardStage::from_work_token(&token)
+                        .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?,
                 );
             }
             Ok(Some(out))

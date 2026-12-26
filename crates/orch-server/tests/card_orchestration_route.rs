@@ -58,6 +58,18 @@ async fn pass_all_rollout_validations(app: axum::Router, card_id: &str) {
     }
 }
 
+/// Takes a card straight to its release.
+async fn approve_verdict(app: &axum::Router, card_id: &str) {
+    let request = Request::builder()
+        .method("POST")
+        .uri(format!("/api/projects/demo/board/cards/{card_id}/gates/approve"))
+        .header("content-type", "application/json")
+        .body(Body::from(json!({ "gate": "verdict" }).to_string()))
+        .expect("request");
+    let response = app.clone().oneshot(request).await.expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+}
+
 async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &std::path::Path) {
     let project = Project::with_default_catalog(
         ProjectId::new(project_id).expect("id"),
@@ -244,6 +256,7 @@ async fn rollout_homolog_to_production_flow() {
         serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("id").to_owned();
+    approve_verdict(&app, &card_id).await;
 
     let rollout_get = app
         .clone()
@@ -382,7 +395,7 @@ async fn rollout_homolog_to_production_flow() {
         serde_json::from_slice(&complete.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
     assert_eq!(
-        done_card.get("card").and_then(|c| c.get("status")).and_then(|v| v.as_str()),
+        done_card.get("card").and_then(|c| c.get("stage")).and_then(|v| v.as_str()),
         Some("done")
     );
 
@@ -422,6 +435,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
         serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("id").to_owned();
+    approve_verdict(&app, &card_id).await;
 
     for (environment, version) in [("homolog", "0.0.1-rc1"), ("production", "0.0.1")] {
         let deploy = app

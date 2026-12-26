@@ -1,24 +1,19 @@
-use orch_domain::{AgentRunStatus, CardId, CardStatus, ProjectId};
+use orch_domain::{AgentRunStatus, CardId, ProjectId};
 
 use super::output::StopCardLiveRunOutput;
 use super::query::StopCardLiveRunQuery;
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository};
+use crate::board::ports::{AgentRunExecutor, AgentRunRegistry};
 use crate::shared::ports::PortError;
 
 pub struct StopCardLiveRunHandler<'a> {
-    boards: &'a dyn BoardRepository,
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
 }
 
 impl<'a> StopCardLiveRunHandler<'a> {
     #[must_use]
-    pub const fn new(
-        boards: &'a dyn BoardRepository,
-        executor: &'a dyn AgentRunExecutor,
-        runs: &'a dyn AgentRunRegistry,
-    ) -> Self {
-        Self { boards, executor, runs }
+    pub const fn new(executor: &'a dyn AgentRunExecutor, runs: &'a dyn AgentRunRegistry) -> Self {
+        Self { executor, runs }
     }
 
     pub async fn handle(
@@ -42,11 +37,6 @@ impl<'a> StopCardLiveRunHandler<'a> {
             .ok_or_else(|| PortError::Validation("run not found".to_owned()))?;
         snapshot.set_status(AgentRunStatus::Stopped);
         self.runs.upsert(&project_id, snapshot.clone()).await?;
-        let mut edit = self.boards.edit(&project_id).await?;
-        if let Some(card) = edit.board_mut().card_mut(&card_id) {
-            let _ = card.transition_to(CardStatus::Waiting);
-        }
-        edit.save().await?;
         Ok(StopCardLiveRunOutput { snapshot })
     }
 }

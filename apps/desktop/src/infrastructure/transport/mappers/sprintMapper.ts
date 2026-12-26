@@ -49,7 +49,7 @@ export function mapSprintReport(dto: SprintReportDto): SprintReport {
   return {
     sprintId: dto.sprint_id,
     totalLinkedCards: dto.total_linked_cards,
-    cardsByStatus: dto.cards_by_status,
+    cardsByStage: dto.cards_by_stage,
     doneCount: dto.done_count,
     completionRatio: dto.completion_ratio ?? 0,
   };

@@ -10,11 +10,10 @@ const sampleCard: BoardCard = {
   id: "card-1",
   title: "Ship Kanban v2",
   description: "",
-  status: "with_agent",
   cardType: "feature",
   cardSize: "medium",
-  phase: "specify",
-  activePhases: ["specify", "analysis"],
+  stage: "specify",
+  activeStages: ["specify", "analysis"],
   sprintId: null,
   specDir: ".orch-v3/specs/card-1",
   approvedGates: [],
@@ -23,9 +22,9 @@ const sampleCard: BoardCard = {
   labelIds: [],
   boardColumn: "agent",
   needsYouReason: null,
-  journeySteps: [
-    { step: "refinement", status: "active" },
-    { step: "analysis", status: "pending" },
+  stages: [
+    { stage: "specify", progress: "active" },
+    { stage: "analysis", progress: "pending" },
   ],
   labels: [],
   pendingApprovalCount: 0,
@@ -39,7 +38,7 @@ function renderKanban(ui: ReactElement) {
 describe("KanbanCard", () => {
   it("renders card metadata and test id", () => {
     renderKanban(<KanbanCard card={sampleCard} onOpen={vi.fn()} />);
-    expect(screen.getByTestId("journey-step-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("card-stage-bar")).toBeInTheDocument();
     expect(screen.getByTestId("kanban-card")).toBeInTheDocument();
     expect(screen.getByText("Ship Kanban v2")).toBeInTheDocument();
     expect(screen.getByText("card-1")).toBeInTheDocument();

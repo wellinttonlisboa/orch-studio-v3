@@ -11,7 +11,7 @@ use crate::shared::ports::PortError;
 use crate::sprints::ports::SprintRepository;
 use crate::sprints::scope_parse::parse_scope;
 
-/// Aggregates linked card statuses into a sprint report.
+/// Aggregates linked card stages into a sprint report.
 pub struct ComputeSprintReportHandler<'a> {
     boards: &'a dyn BoardRepository,
     sprints: &'a dyn SprintRepository,
@@ -25,7 +25,7 @@ impl<'a> ComputeSprintReportHandler<'a> {
         Self { boards, sprints }
     }
 
-    /// Loads the sprint and counts card statuses (missing cards under `"missing"`).
+    /// Loads the sprint and counts card stages (missing cards under `"missing"`).
     pub async fn handle(
         &self,
         query: ComputeSprintReportQuery,
@@ -49,12 +49,12 @@ impl<'a> ComputeSprintReportHandler<'a> {
             let board = board_cache
                 .get(project_id)
                 .ok_or_else(|| PortError::Repository("internal board cache miss".into()))?;
-            let status_key = board
+            let stage_key = board
                 .cards()
                 .iter()
                 .find(|c| c.id() == link.card_id())
-                .map_or("missing", |c| c.status().as_str());
-            *counts.entry(status_key).or_insert(0) += 1;
+                .map_or("missing", |c| c.stage().as_str());
+            *counts.entry(stage_key).or_insert(0) += 1;
         }
         let report = SprintReport::from_counts(sprint.id().clone(), counts);
         Ok(ComputeSprintReportOutput { report })
@@ -70,7 +70,7 @@ mod tests {
 
     use async_trait::async_trait;
     use orch_domain::{
-        Card, CardId, CardStatus, ProjectId, Sprint, SprintCardLink, SprintId, SprintScope,
+        Card, CardId, CardStage, ProjectId, Sprint, SprintCardLink, SprintId, SprintScope,
     };
 
     use super::*;
@@ -129,8 +129,7 @@ mod tests {
         let missing = CardId::new("card-gone").expect("cid");
         let mut board = Board::new(pid.clone());
         let mut card = Card::new(present.clone(), "Present").expect("card");
-        card.transition_to(CardStatus::WithAgent).expect("status");
-        card.transition_to(CardStatus::Done).expect("status");
+        card.go_to(CardStage::Done).expect("done");
         board.add_card(card).expect("add");
 
         let mut sprint = Sprint::new(
@@ -160,8 +159,8 @@ mod tests {
             .expect("report");
 
         assert_eq!(boards.loads.load(Ordering::SeqCst), 1);
-        let by_status = out.report.cards_by_status();
-        assert_eq!(by_status.get("done"), Some(&1));
-        assert_eq!(by_status.get("missing"), Some(&1));
+        let by_stage = out.report.cards_by_stage();
+        assert_eq!(by_stage.get("done"), Some(&1));
+        assert_eq!(by_stage.get("missing"), Some(&1));
     }
 }

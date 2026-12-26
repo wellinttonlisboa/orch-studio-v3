@@ -18,7 +18,7 @@ import { useUpdateUsagePrivacySettings } from "@/application/useCases/providerUs
 import { useUsagePrivacySettings } from "@/application/useCases/providerUsage/useUsagePrivacySettings";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useProjects } from "@/application/useCases/useProjects";
-import { CARD_JOURNEY_STEP_ORDER } from "@/domain/board/cardJourneyStep";
+import { CARD_WORK_STAGES } from "@/domain/board/cardStage";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
 import type { JournalTelemetryBucket } from "@/domain/providerUsage/journalTelemetryBucket";
 import { OrchActiveCliSelector } from "@/presentation/components/orch/OrchActiveCliSelector";
@@ -155,7 +155,7 @@ export function JournalView({
       return boardQuery.data.cards.map((card) => ({
         id: card.id,
         label: card.title,
-        subtitle: card.status,
+        subtitle: t(`cardStage.${card.stage}`),
       }));
     }
     const fromRows = new Map<string, OrchEntityPickerItem>();
@@ -165,7 +165,7 @@ export function JournalView({
       }
     }
     return [...fromRows.values()];
-  }, [boardQuery.data, listQuery.data]);
+  }, [boardQuery.data, listQuery.data, t]);
 
   const rows = useMemo(() => {
     const raw = listQuery.data ?? [];
@@ -226,9 +226,9 @@ export function JournalView({
 
   const stageItems: OrchEntityPickerItem[] = useMemo(
     () =>
-      CARD_JOURNEY_STEP_ORDER.map((step) => ({
+      CARD_WORK_STAGES.map((step) => ({
         id: step,
-        label: t(`cardJourney.steps.${step}`),
+        label: t(`cardStage.${step}`),
       })),
     [t],
   );

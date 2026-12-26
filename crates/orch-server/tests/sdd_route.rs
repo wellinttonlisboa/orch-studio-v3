@@ -42,7 +42,7 @@ async fn spec_task_toggle_and_analyze_and_path_traversal_rejected() {
                 "id": "card-1",
                 "title": "Card",
                 "description": "",
-                "status": "with_you",
+                "stage": "tasks",
             }]
         }))
         .expect("json"),

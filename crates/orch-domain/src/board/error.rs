@@ -13,15 +13,6 @@ pub enum BoardError {
     #[error("invalid card title: {0}")]
     InvalidCardTitle(String),
 
-    /// Illegal status transition.
-    #[error("invalid card status transition from {from} to {to}")]
-    InvalidCardStatusTransition {
-        /// Current status label.
-        from: &'static str,
-        /// Requested status label.
-        to: &'static str,
-    },
-
     /// Duplicate card id on the same board.
     #[error("duplicate card id on board: {0}")]
     DuplicateCardId(String),
@@ -30,11 +21,11 @@ pub enum BoardError {
     #[error("card not found: {0}")]
     CardNotFound(String),
 
-    /// Target phase is skipped for this card's type and size.
-    #[error("inactive card phase {phase} for type {card_type} and size {card_size}")]
-    InactiveCardPhase {
-        /// Requested phase token.
-        phase: &'static str,
+    /// Target stage is skipped for this card's type and size.
+    #[error("inactive card stage {stage} for type {card_type} and size {card_size}")]
+    InactiveCardStage {
+        /// Requested stage token.
+        stage: &'static str,
         /// Card type token.
         card_type: &'static str,
         /// Card size token.
@@ -52,10 +43,6 @@ pub enum BoardError {
     /// Homolog → production promotion prerequisites were not met.
     #[error("rollout promotion blocked: {0}")]
     RolloutPromotionBlocked(String),
-
-    /// Production release completion prerequisites were not met.
-    #[error("rollout release blocked: {0}")]
-    RolloutReleaseBlocked(String),
 
     /// Label group id validation failed.
     #[error("invalid label group id: {0}")]
@@ -77,12 +64,20 @@ pub enum BoardError {
     #[error("invalid card label swatch: {0}")]
     InvalidCardLabelSwatch(String),
 
-    /// Journey step transition is not allowed.
-    #[error("invalid card journey transition from {from} to {to}")]
-    InvalidCardJourneyTransition {
-        /// Current step token.
+    /// A card moves by hand one stage ahead or back to an earlier one.
+    #[error("invalid card stage transition from {from} to {to}")]
+    InvalidCardStageTransition {
+        /// Current stage token.
         from: &'static str,
-        /// Requested step token.
+        /// Requested stage token.
         to: &'static str,
     },
+
+    /// Only a card in release goes to production or is delivered.
+    #[error("card is not in release")]
+    NotInRelease,
+
+    /// A card is delivered from production, not from homologation.
+    #[error("card is not in production")]
+    NotInProduction,
 }

@@ -1,6 +1,6 @@
 //! [`VerificationGate`] aggregate.
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 use crate::project::ProjectId;
 
 use super::error::VerificationError;
@@ -13,7 +13,7 @@ use super::verification_gate_id::VerificationGateId;
 pub struct VerificationGate {
     id: VerificationGateId,
     project_id: ProjectId,
-    stage: CardJourneyStep,
+    stage: CardStage,
     name: String,
     command: String,
     stop_limits: StopLimits,
@@ -65,7 +65,7 @@ impl VerificationGate {
 
     /// Journey stage this gate applies to.
     #[must_use]
-    pub const fn stage(&self) -> CardJourneyStep {
+    pub const fn stage(&self) -> CardStage {
         self.stage
     }
 

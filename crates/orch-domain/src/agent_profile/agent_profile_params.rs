@@ -7,7 +7,7 @@ use super::agent_profile_slug::AgentProfileSlug;
 use super::model_id::ModelId;
 use super::permission_ceiling::PermissionCeiling;
 use super::reasoning_effort::ReasoningEffort;
-use super::stage_binding::StageBinding;
+use crate::board::CardStage;
 
 /// Validated fields required to construct an agent profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -29,7 +29,7 @@ pub struct AgentProfileParams {
     /// Autonomy ceiling.
     pub permission_ceiling: PermissionCeiling,
     /// Journey stage bindings.
-    pub stage_bindings: Vec<StageBinding>,
+    pub stage_bindings: Vec<CardStage>,
     /// Linked skill slugs.
     pub skill_ids: Vec<String>,
     /// Allowed MCP server ids.

@@ -7,8 +7,8 @@ use super::error::AgentProfileError;
 use super::model_id::ModelId;
 use super::permission_ceiling::PermissionCeiling;
 use super::reasoning_effort::ReasoningEffort;
-use super::stage_binding::StageBinding;
 use crate::AgentKindSlug;
+use crate::board::CardStage;
 
 /// Global agent profile stored in SQLite (optionally overridden per project).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,7 +21,7 @@ pub struct AgentProfile {
     model_id: ModelId,
     reasoning_effort: ReasoningEffort,
     permission_ceiling: PermissionCeiling,
-    stage_bindings: Vec<StageBinding>,
+    stage_bindings: Vec<CardStage>,
     skill_ids: Vec<String>,
     allowed_mcp_servers: Vec<String>,
     system_instructions: Option<String>,
@@ -107,7 +107,7 @@ impl AgentProfile {
 
     #[must_use]
     /// Returns `stage_bindings`.
-    pub fn stage_bindings(&self) -> &[StageBinding] {
+    pub fn stage_bindings(&self) -> &[CardStage] {
         &self.stage_bindings
     }
 

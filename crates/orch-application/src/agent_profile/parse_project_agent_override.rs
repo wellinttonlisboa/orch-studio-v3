@@ -2,8 +2,8 @@
 
 use orch_domain::agent::AgentError;
 use orch_domain::{
-    AgentKindSlug, AgentProfileError, AgentProfileSlug, ModelId, PermissionCeiling,
-    ProjectAgentOverride, ReasoningEffort, StageBinding,
+    AgentKindSlug, AgentProfileError, AgentProfileSlug, CardStage, ModelId, PermissionCeiling,
+    ProjectAgentOverride, ReasoningEffort,
 };
 
 use crate::shared::ports::PortError;
@@ -85,14 +85,17 @@ fn optional_ceiling(raw: Option<String>) -> Result<Option<PermissionCeiling>, Po
     }
 }
 
-fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<StageBinding>>, PortError> {
+fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<CardStage>>, PortError> {
     match raw {
         None => Ok(None),
         Some(tokens) if tokens.is_empty() => Ok(None),
         Some(tokens) => {
             let mut stages = Vec::with_capacity(tokens.len());
             for token in tokens {
-                stages.push(StageBinding::from_str_token(&token).map_err(map_validation)?);
+                stages.push(
+                    CardStage::from_work_token(&token)
+                        .ok_or_else(|| PortError::Validation(format!("invalid stage: {token}")))?,
+                );
             }
             Ok(Some(stages))
         }

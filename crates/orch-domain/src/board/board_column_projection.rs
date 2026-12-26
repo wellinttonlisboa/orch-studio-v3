@@ -1,22 +1,23 @@
 //! Pure rules deriving [`super::board_column::BoardColumn`] from card state.
 
 use super::board_column::BoardColumn;
-use super::card::Card;
-use super::card_journey_step::CardJourneyStep;
-use super::card_phase::CardPhase;
-use super::card_status::CardStatus;
+use super::card_stage::CardStage;
 use super::needs_you_reason::NeedsYouReason;
 
-/// Signals that force **Needs you** projection.
+/// What happens around a card right now.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub struct NeedsYouSignals {
-    /// Pending flow or permission approvals on the card.
+pub struct CardSignals {
+    /// An agent is working on the card.
+    pub agent_running: bool,
+    /// Pending flow approvals on the card.
     pub pending_approval_count: u32,
+    /// Blocking questions without an answer.
+    pub open_question_count: u32,
     /// Count of `[NEEDS CLARIFICATION]` markers in `spec.md`.
     pub unresolved_clarification_count: u32,
-    /// Linked agent session is stalled.
-    pub session_stalled: bool,
-    /// Reconciliation recommends awaiting a human gate.
+    /// The last run of the current stage failed.
+    pub last_run_failed: bool,
+    /// The next step is a decision of a person.
     pub awaiting_human_gate: bool,
 }
 
@@ -29,103 +30,81 @@ pub struct BoardColumnProjection {
     pub needs_you_reason: Option<NeedsYouReason>,
 }
 
-/// Derives the Kanban column from live card state and orchestration signals.
+/// Derives the board column. A delivered card waits for nothing, and while an agent works there is
+/// nothing to decide yet.
 #[must_use]
-pub fn project_board_column(
-    card: &Card,
-    agent_run_active: bool,
-    signals: NeedsYouSignals,
-) -> BoardColumnProjection {
-    if let Some(reason) = resolve_needs_you(card, signals) {
+pub fn project_board_column(stage: CardStage, signals: CardSignals) -> BoardColumnProjection {
+    let at = |column| BoardColumnProjection { column, needs_you_reason: None };
+    if stage == CardStage::Done {
+        return at(BoardColumn::Delivered);
+    }
+    if signals.agent_running {
+        return at(BoardColumn::AgentWorking);
+    }
+    if let Some(reason) = needs_you(signals) {
         return BoardColumnProjection {
             column: BoardColumn::NeedsYou,
             needs_you_reason: Some(reason),
         };
     }
-    if agent_run_active {
-        return BoardColumnProjection { column: BoardColumn::AgentWorking, needs_you_reason: None };
-    }
-    if card.status() == CardStatus::Done {
-        return BoardColumnProjection { column: BoardColumn::Delivered, needs_you_reason: None };
-    }
-    let journey_step = CardJourneyStep::from_card_phase(card.phase());
-    if journey_step == CardJourneyStep::Release
-        || card.status() == CardStatus::Staging
-        || matches!(card.phase(), CardPhase::Homolog | CardPhase::Production)
-    {
-        return BoardColumnProjection {
-            column: BoardColumn::InHomologation,
-            needs_you_reason: None,
-        };
-    }
-    if card.status() == CardStatus::WithAgent {
-        return BoardColumnProjection { column: BoardColumn::AgentWorking, needs_you_reason: None };
-    }
-    BoardColumnProjection { column: BoardColumn::ReadyToContinue, needs_you_reason: None }
+    at(if stage == CardStage::Release {
+        BoardColumn::InHomologation
+    } else {
+        BoardColumn::ReadyToContinue
+    })
 }
 
-fn resolve_needs_you(card: &Card, signals: NeedsYouSignals) -> Option<NeedsYouReason> {
-    if signals.pending_approval_count > 0 {
-        return Some(NeedsYouReason::PendingApproval);
-    }
-    if signals.unresolved_clarification_count > 0 {
-        return Some(NeedsYouReason::UnresolvedClarification);
-    }
-    if signals.session_stalled {
-        return Some(NeedsYouReason::StalledSession);
-    }
-    if signals.awaiting_human_gate {
-        return Some(NeedsYouReason::HumanGate);
-    }
-    if card.status() == CardStatus::WithYou {
-        return Some(NeedsYouReason::StatusWithYou);
-    }
-    None
+fn needs_you(signals: CardSignals) -> Option<NeedsYouReason> {
+    [
+        (signals.pending_approval_count > 0, NeedsYouReason::PendingApproval),
+        (signals.open_question_count > 0, NeedsYouReason::OpenQuestion),
+        (signals.unresolved_clarification_count > 0, NeedsYouReason::UnresolvedClarification),
+        (signals.last_run_failed, NeedsYouReason::FailedRun),
+        (signals.awaiting_human_gate, NeedsYouReason::HumanGate),
+    ]
+    .into_iter()
+    .find_map(|(waits, reason)| waits.then_some(reason))
 }
 
 #[cfg(test)]
 mod tests {
-    use super::*;
-    use crate::board::{Card, CardId, CardSize, CardStatus, CardType, CreateCardParams};
+    use super::{CardSignals, project_board_column};
+    use crate::board::{BoardColumn, CardStage, NeedsYouReason};
 
-    fn sample_card() -> Card {
-        Card::create(CreateCardParams {
-            id: CardId::new("c1").expect("id"),
-            title: "T".to_owned(),
-            description: None,
-            card_type: CardType::Feature,
-            card_size: CardSize::Medium,
-            sprint_id: None,
-            owner_handle: None,
-        })
-        .expect("card")
+    fn column(stage: CardStage, signals: CardSignals) -> BoardColumn {
+        project_board_column(stage, signals).column
     }
 
     #[test]
-    fn pending_approval_forces_needs_you() {
-        let card = sample_card();
-        let out = project_board_column(
-            &card,
-            false,
-            NeedsYouSignals { pending_approval_count: 1, ..Default::default() },
-        );
-        assert_eq!(out.column, BoardColumn::NeedsYou);
-        assert_eq!(out.needs_you_reason, Some(NeedsYouReason::PendingApproval));
+    fn the_stage_decides_when_nothing_happens() {
+        let quiet = CardSignals::default();
+        assert_eq!(column(CardStage::Specify, quiet), BoardColumn::ReadyToContinue);
+        assert_eq!(column(CardStage::Verdict, quiet), BoardColumn::ReadyToContinue);
+        assert_eq!(column(CardStage::Release, quiet), BoardColumn::InHomologation);
+        assert_eq!(column(CardStage::Done, quiet), BoardColumn::Delivered);
     }
 
     #[test]
-    fn active_run_projects_agent_working() {
-        let card = sample_card();
-        let out = project_board_column(&card, true, NeedsYouSignals::default());
-        assert_eq!(out.column, BoardColumn::AgentWorking);
+    fn a_working_agent_comes_before_decisions_and_neither_reaches_a_delivered_card() {
+        let busy = CardSignals {
+            agent_running: true,
+            awaiting_human_gate: true,
+            ..CardSignals::default()
+        };
+        assert_eq!(column(CardStage::Implement, busy), BoardColumn::AgentWorking);
+        assert_eq!(column(CardStage::Done, busy), BoardColumn::Delivered);
     }
 
     #[test]
-    fn done_projects_delivered() {
-        let mut card = sample_card();
-        card.transition_to(CardStatus::WithAgent).expect("agent");
-        card.transition_to(CardStatus::Done).expect("done");
-        let out = project_board_column(&card, false, NeedsYouSignals::default());
-        assert_eq!(out.column, BoardColumn::Delivered);
+    fn the_most_pressing_reason_is_the_one_shown() {
+        let signals = CardSignals {
+            open_question_count: 1,
+            last_run_failed: true,
+            awaiting_human_gate: true,
+            ..CardSignals::default()
+        };
+        let shown = project_board_column(CardStage::Release, signals);
+        assert_eq!(shown.column, BoardColumn::NeedsYou);
+        assert_eq!(shown.needs_you_reason, Some(NeedsYouReason::OpenQuestion));
     }
 }

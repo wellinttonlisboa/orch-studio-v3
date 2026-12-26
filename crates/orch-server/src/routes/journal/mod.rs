@@ -11,7 +11,7 @@ use orch_application::journal::use_cases::record_journal_entry::{
     RecordJournalEntryHandler, RecordJournalEntryQuery,
 };
 use orch_contracts::journal::JournalEntryDto;
-use orch_domain::CardJourneyStep;
+use orch_domain::CardStage;
 use orch_domain::{CardId, CliProviderId, ProjectId, TerminalScope, TerminalSessionId};
 use orch_domain::{
     JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
@@ -165,7 +165,7 @@ fn map_record(
         stage: body
             .stage
             .map(|raw| {
-                CardJourneyStep::from_str_token(&raw)
+                CardStage::from_work_token(&raw)
                     .ok_or_else(|| PortError::Validation("invalid stage".into()))
             })
             .transpose()?,

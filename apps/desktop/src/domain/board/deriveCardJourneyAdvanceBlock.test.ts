@@ -1,64 +1,57 @@
 import { describe, expect, it } from "vitest";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
 
+const READY = {
+  stage: "analysis",
+  nextStage: "tasks",
+  pendingGate: null,
+  nextActivity: { kind: "run_stage", stage: "tasks" },
+  openBlockingQuestionCount: 0,
+} as const;
+
+function reasonFor(change: Partial<Parameters<typeof deriveCardJourneyAdvanceBlock>[0]>) {
+  const guard = deriveCardJourneyAdvanceBlock({ ...READY, ...change });
+  return guard.blocked ? guard.reason : null;
+}
+
 describe("deriveCardJourneyAdvanceBlock", () => {
-  it("blocks when agent holds the card", () => {
-    const guard = deriveCardJourneyAdvanceBlock({
-      nextStep: "analysis",
-      cardStatus: "with_agent",
-      approvedGates: ["spec"],
-      pendingGate: null,
-      nextActivity: null,
-      openBlockingQuestionCount: 0,
-    });
-    expect(guard).toEqual({
-      blocked: true,
-      reason: { key: "cardJourney.transition.blocked.withAgent" },
+  it("allows advancing once the work of the stage is there", () => {
+    expect(reasonFor({})).toBeNull();
+  });
+
+  it("waits for a running agent", () => {
+    expect(reasonFor({ nextActivity: { kind: "wait_for_agent_slot" } })).toEqual({
+      key: "cardJourney.transition.blocked.withAgent",
     });
   });
 
-  it("blocks when blocking questions remain open", () => {
-    const guard = deriveCardJourneyAdvanceBlock({
-      nextStep: "analysis",
-      cardStatus: "waiting",
-      approvedGates: ["spec"],
-      pendingGate: null,
-      nextActivity: null,
-      openBlockingQuestionCount: 2,
+  it("waits for answers and decisions", () => {
+    expect(reasonFor({ openBlockingQuestionCount: 2 })).toEqual({
+      key: "cardJourney.transition.blocked.openQuestions",
+      count: 2,
     });
-    expect(guard.blocked).toBe(true);
-    if (guard.blocked) {
-      expect(guard.reason).toEqual({
-        key: "cardJourney.transition.blocked.openQuestions",
-        count: 2,
-      });
-    }
-  });
-
-  it("blocks when a required gate is still pending", () => {
-    const guard = deriveCardJourneyAdvanceBlock({
-      nextStep: "analysis",
-      cardStatus: "waiting",
-      approvedGates: ["spec"],
-      pendingGate: "plan",
-      nextActivity: { kind: "await_human_gate", gate: "plan" },
-      openBlockingQuestionCount: 0,
-    });
-    expect(guard).toEqual({
-      blocked: true,
-      reason: { key: "cardJourney.transition.blocked.pendingGate", gate: "plan" },
+    expect(reasonFor({ pendingGate: "plan" })).toEqual({
+      key: "cardJourney.transition.blocked.pendingGate",
+      gate: "plan",
     });
   });
 
-  it("allows advance when prerequisites are satisfied", () => {
-    const guard = deriveCardJourneyAdvanceBlock({
-      nextStep: "analysis",
-      cardStatus: "waiting",
-      approvedGates: ["spec", "plan"],
-      pendingGate: null,
-      nextActivity: { kind: "test_run" },
-      openBlockingQuestionCount: 0,
+  it("asks for the document of the stage, but trusts code written by hand", () => {
+    expect(reasonFor({ nextActivity: { kind: "run_stage", stage: "analysis" } })).toEqual({
+      key: "cardJourney.transition.blocked.missingDocument",
     });
-    expect(guard).toEqual({ blocked: false });
+    expect(
+      reasonFor({
+        stage: "implement",
+        nextStage: "review",
+        nextActivity: { kind: "run_stage", stage: "implement" },
+      }),
+    ).toBeNull();
+  });
+
+  it("has nowhere to go from the last stage", () => {
+    expect(reasonFor({ nextStage: null })).toEqual({
+      key: "cardJourney.transition.blocked.noNextStep",
+    });
   });
 });

@@ -1,6 +1,6 @@
 //! [`EvaluateInteractivePermissionQuery`].
 
-use orch_domain::StageBinding;
+use orch_domain::CardStage;
 use orch_domain::{AgentProfileSlug, ProjectId, RequestedAction};
 
 /// Input for autonomous permission evaluation / approval creation.
@@ -10,7 +10,7 @@ pub struct EvaluateInteractivePermissionQuery {
     /// Agent profile initiating the action.
     pub agent_profile_slug: AgentProfileSlug,
     /// Workflow stage.
-    pub stage: StageBinding,
+    pub stage: CardStage,
     /// Requested operation.
     pub action: RequestedAction,
 }

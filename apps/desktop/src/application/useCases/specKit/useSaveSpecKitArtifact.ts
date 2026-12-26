@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
+import { invalidateCardSituation } from "@/application/useCases/board/invalidateCardSituation";
 import { specKitQueryKeys } from "@/application/useCases/specKit/specKitQueryKeys";
 export function useSaveSpecKitArtifact(projectId: string, cardId: string, relativePath: string) {
   const { specKit } = useGateways();
@@ -14,6 +15,7 @@ export function useSaveSpecKitArtifact(projectId: string, cardId: string, relati
       void queryClient.invalidateQueries({
         queryKey: specKitQueryKeys.artifacts(projectId, cardId, specKit.kind),
       });
+      void invalidateCardSituation(queryClient, projectId, cardId);
     },
   });
 }

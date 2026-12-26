@@ -12,8 +12,8 @@ export function formatCardJourneyAdvanceBlockHint(
       return t("cardJourney.transition.blocked.openQuestions", { count: reason.count });
     case "cardJourney.transition.blocked.pendingGate":
       return t("cardJourney.transition.blocked.pendingGate", { gate: reason.gate });
-    case "cardJourney.transition.blocked.agentBusy":
-      return t("cardJourney.transition.blocked.agentBusy");
+    case "cardJourney.transition.blocked.missingDocument":
+      return t("cardJourney.transition.blocked.missingDocument");
     case "cardJourney.transition.blocked.noNextStep":
       return t("cardJourney.transition.blocked.noNextStep");
     default: {

@@ -13,9 +13,8 @@ use orch_application::board::use_cases::get_board_projection::{
 use orch_application::board::use_cases::get_card_journey::{
     GetCardJourneyHandler, GetCardJourneyQuery,
 };
-use orch_application::board::use_cases::move_card::MoveCardQuery;
-use orch_application::board::use_cases::transition_card_journey_step::{
-    TransitionCardJourneyStepHandler, TransitionCardJourneyStepQuery,
+use orch_application::board::use_cases::transition_card_stage::{
+    TransitionCardStageHandler, TransitionCardStageQuery,
 };
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
 use orch_application::stage_hook::use_cases::{ExecuteStageHooksHandler, ExecuteStageHooksQuery};
@@ -26,9 +25,9 @@ use orch_application::worktree::use_cases::materialize_card_worktree::{
     MaterializeCardWorktreeHandler, MaterializeCardWorktreeQuery,
 };
 use orch_contracts::board::{
-    BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardJourneyStepBody,
+    BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardStageBody,
 };
-use orch_domain::HookTiming;
+use orch_domain::{CardStage, HookTiming};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -39,12 +38,11 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board", get(board))
         .route("/api/projects/{id}/board/cards", post(create_card))
         .route("/api/projects/{id}/board/cards/{card_id}", put(update_card).delete(delete_card))
-        .route("/api/projects/{id}/board/cards/{card_id}/move", post(move_card))
         .route("/api/v3/projects/{id}/board/projection", get(board_projection))
         .route("/api/v3/projects/{id}/board/cards/{card_id}/journey", get(card_journey))
         .route(
             "/api/v3/projects/{id}/board/cards/{card_id}/journey/transition",
-            post(transition_card_journey),
+            post(transition_card_stage),
         )
 }
 
@@ -64,11 +62,7 @@ async fn board_projection(
 ) -> Result<Json<BoardProjectionDto>, ApiError> {
     let handler = GetBoardProjectionHandler::new(
         state.runtime.boards(),
-        state.runtime.card_artifacts(),
-        state.runtime.card_review_reports(),
-        state.runtime.card_rollouts(),
-        state.runtime.agent_run_registry(),
-        state.runtime.approvals(),
+        state.runtime.card_situations(),
         state.runtime.label_groups(),
     );
     let out = handler
@@ -88,34 +82,18 @@ async fn card_journey(
     State(state): State<AppState>,
     Path((id, card_id)): Path<(String, String)>,
 ) -> Result<Json<CardJourneyDto>, ApiError> {
-    let handler = GetCardJourneyHandler::new(
-        state.runtime.boards(),
-        state.runtime.card_artifacts(),
-        state.runtime.card_review_reports(),
-        state.runtime.card_rollouts(),
-        state.runtime.agent_run_registry(),
-    );
+    let handler =
+        GetCardJourneyHandler::new(state.runtime.boards(), state.runtime.card_situations());
     let out = handler.handle(GetCardJourneyQuery { project_id: id, card_id }).await?;
     Ok(Json(CardJourneyDto::from(out)))
 }
 
-async fn transition_card_journey(
+async fn transition_card_stage(
     State(state): State<AppState>,
     Path((id, card_id)): Path<(String, String)>,
-    Json(body): Json<TransitionCardJourneyStepBody>,
+    Json(body): Json<TransitionCardStageBody>,
 ) -> Result<Json<CardDto>, ApiError> {
-    let journey_handler = GetCardJourneyHandler::new(
-        state.runtime.boards(),
-        state.runtime.card_artifacts(),
-        state.runtime.card_review_reports(),
-        state.runtime.card_rollouts(),
-        state.runtime.agent_run_registry(),
-    );
-    let journey_before = journey_handler
-        .handle(GetCardJourneyQuery { project_id: id.clone(), card_id: card_id.clone() })
-        .await?;
-    let previous_step = journey_before.current_step.as_str().to_owned();
-    let target_step = body.step.clone();
+    let target = body.stage;
 
     let hook_runner = ExecuteStageHooksHandler::new(
         state.runtime.stage_hooks(),
@@ -134,33 +112,33 @@ async fn transition_card_journey(
         .handle(ExecuteStageHooksQuery {
             project_id: id.clone(),
             card_id: card_id.clone(),
-            stage: target_step.clone(),
+            stage: target.clone(),
             timing: HookTiming::PreStage,
         })
         .await?;
 
-    let handler = TransitionCardJourneyStepHandler::new(state.runtime.boards());
+    let handler = TransitionCardStageHandler::new(state.runtime.boards());
     let out = handler
-        .handle(TransitionCardJourneyStepQuery {
+        .handle(TransitionCardStageQuery {
             project_id: id.clone(),
             card_id: card_id.clone(),
-            step: body.step.clone(),
-            reopen: body.reopen,
+            stage: target.clone(),
         })
         .await?;
 
-    if !body.reopen && previous_step != target_step {
+    let went_ahead = out.card.stage() > out.from;
+    if went_ahead {
         let _ = hook_runner
             .handle(ExecuteStageHooksQuery {
                 project_id: id.clone(),
                 card_id: card_id.clone(),
-                stage: previous_step,
+                stage: out.from.as_str().to_owned(),
                 timing: HookTiming::PostStage,
             })
             .await;
     }
 
-    if body.step == "implement" && !body.reopen {
+    if went_ahead && out.card.stage() == CardStage::Implement {
         let materialize = MaterializeCardWorktreeHandler::new(
             state.runtime.projects(),
             state.runtime.worktree_specs(),
@@ -181,10 +159,10 @@ async fn transition_card_journey(
     );
     let _ = dispatch
         .handle(DispatchAutomationEventQuery {
-            event_kind: "card_step_transitioned".to_owned(),
+            event_kind: "card_stage_changed".to_owned(),
             project_id: id,
             card_id: Some(card_id),
-            stage: Some(target_step),
+            stage: Some(target),
         })
         .await;
     Ok(Json(CardDto::from(&out.card)))
@@ -269,41 +247,6 @@ async fn update_card(
             description: body.description,
         })
         .await?;
-    Ok(())
-}
-
-#[derive(Deserialize)]
-struct MoveCardBody {
-    status: String,
-    force_override: Option<bool>,
-}
-
-async fn move_card(
-    State(state): State<AppState>,
-    Path((id, card_id)): Path<(String, String)>,
-    Json(body): Json<MoveCardBody>,
-) -> Result<(), ApiError> {
-    let handler = state.runtime.move_card_handler();
-    handler
-        .handle(MoveCardQuery {
-            project_id: id.clone(),
-            card_id: card_id.clone(),
-            status: body.status,
-            force_override: body.force_override.unwrap_or(false),
-        })
-        .await?;
-    let dispatch = DispatchAutomationEventHandler::new(
-        state.runtime.event_triggers(),
-        state.runtime.execute_automation_action_handler(),
-    );
-    let _ = dispatch
-        .handle(DispatchAutomationEventQuery {
-            event_kind: "card_moved".to_owned(),
-            project_id: id,
-            card_id: Some(card_id),
-            stage: None,
-        })
-        .await;
     Ok(())
 }
 

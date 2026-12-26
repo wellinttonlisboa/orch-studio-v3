@@ -5,7 +5,7 @@ use super::aggregate::AgentProfile;
 use super::effective_agent_profile::EffectiveAgentProfile;
 use super::effective_profile_source::EffectiveProfileSource;
 use super::project_agent_override::ProjectAgentOverride;
-use super::stage_binding::StageBinding;
+use crate::board::CardStage;
 
 /// Applies optional project overrides on top of a global profile.
 #[must_use]
@@ -17,7 +17,7 @@ pub fn resolve_effective_agent_profile(
         return EffectiveAgentProfile::from_global(global, EffectiveProfileSource::Inherited);
     };
 
-    let stage_bindings: Vec<StageBinding> = match override_doc.stage_bindings() {
+    let stage_bindings: Vec<CardStage> = match override_doc.stage_bindings() {
         Some(stages) if !stages.is_empty() => stages.to_vec(),
         _ => global.stage_bindings().to_vec(),
     };

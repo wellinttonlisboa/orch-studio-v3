@@ -6,7 +6,7 @@ use super::interactive_approval_id::InteractiveApprovalId;
 use super::interactive_approval_request::InteractiveApprovalRequest;
 use super::permission_mode::PermissionMode;
 use super::requested_action::RequestedAction;
-use crate::agent_profile::StageBinding;
+use crate::board::CardStage;
 use crate::{AgentProfileSlug, ProjectId};
 
 /// Outcome of permission evaluation.
@@ -24,7 +24,7 @@ pub fn evaluate_permission(
     permission_ceiling: PermissionCeiling,
     project_id: Option<ProjectId>,
     agent_profile_slug: AgentProfileSlug,
-    stage: StageBinding,
+    stage: CardStage,
     action: &RequestedAction,
     approval_id: InteractiveApprovalId,
     now_unix_ms: i64,
@@ -54,7 +54,7 @@ pub fn evaluate_permission(
 mod tests {
     use super::*;
     use crate::RequestedActionKind;
-    use crate::agent_profile::StageBinding;
+    use crate::board::CardStage;
 
     fn sample_action(kind: RequestedActionKind) -> RequestedAction {
         RequestedAction::new(kind, "/tmp/demo", None, "test rationale")
@@ -69,7 +69,7 @@ mod tests {
             PermissionCeiling::ReadOnly,
             None,
             slug,
-            StageBinding::Specify,
+            CardStage::Specify,
             &action,
             id,
             1,
@@ -90,7 +90,7 @@ mod tests {
             PermissionCeiling::WorkspaceWrite,
             None,
             slug,
-            StageBinding::Implement,
+            CardStage::Implement,
             &action,
             id,
             1,
@@ -107,7 +107,7 @@ mod tests {
             PermissionCeiling::WorkspaceWrite,
             None,
             slug,
-            StageBinding::Implement,
+            CardStage::Implement,
             &action,
             id,
             1,

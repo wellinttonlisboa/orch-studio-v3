@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { usePendingApprovalsCount } from "@/application/useCases/approvals/usePendingApprovalsCount";
-import { useBoard } from "@/application/useCases/board/useBoard";
+import { useBoardProjection } from "@/application/useCases/board/useBoardProjection";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
 import { useProjectAttentionItems } from "@/application/useCases/notifications/useProjectAttentionItems";
@@ -10,10 +10,12 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
 
+const ALL_CARDS = {};
+
 export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
-  const board = useBoard(activeProjectId);
+  const board = useBoardProjection(activeProjectId, ALL_CARDS);
   const doctor = useDoctorReport(activeProjectId);
   const flow = useFlowSummary(activeProjectId);
   const attention = useProjectAttentionItems(activeProjectId);
@@ -23,7 +25,10 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
     return null;
   }
 
-  const blockedCards = board.data?.cards.filter((card) => card.status === "with_you").length ?? 0;
+  // Gates, failed runs, approvals, and questions already come as items of their own.
+  const cardsToClarify =
+    board.data?.cards.filter((card) => card.needsYouReason === "unresolved_clarification").length ??
+    0;
   const doctorIssues =
     doctor.data?.checks.filter((check) => check.severity === "fail" || check.severity === "warn")
       .length ?? 0;
@@ -33,7 +38,8 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
     (item) => item.kind !== "pending_approval" && item.kind !== "blocking_question",
   ).length;
   const permissionApprovals = interactiveApprovals.data ?? 0;
-  const total = blockedCards + doctorIssues + flowItems + attentionOnlyCount + permissionApprovals;
+  const total =
+    cardsToClarify + doctorIssues + flowItems + attentionOnlyCount + permissionApprovals;
 
   const body = (
     <div
@@ -68,10 +74,10 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
         )
       ) : !collapsed ? (
         <ul className="mt-2 space-y-1 text-[11px] text-text-secondary">
-          {blockedCards > 0 ? (
+          {cardsToClarify > 0 ? (
             <li>
               <Link to="/board" className="hover:text-text-primary">
-                {t("nav.needsYou.blockedCards", { count: blockedCards })}
+                {t("nav.needsYou.cardsToClarify", { count: cardsToClarify })}
               </Link>
             </li>
           ) : null}

@@ -2,13 +2,12 @@ import { cva } from "class-variance-authority";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
-import type { BoardColumn } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
-import type { CardStatus } from "@/domain/board/cardStatus";
+import type { CardStage } from "@/domain/board/cardStage";
 import { TypeChip } from "@/presentation/components/orch/TypeChip";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Card } from "@/presentation/components/ui/card";
-import { StepBar } from "@/presentation/components/ui/step-bar";
+import { StageBar } from "@/presentation/components/ui/stage-bar";
 import { cn } from "@/presentation/lib/cn";
 
 const kanbanCardAccent = cva(
@@ -31,14 +30,14 @@ type KanbanCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   onOpen?: () => void;
 };
 
-/** Kanban v2 card with column accent, metadata, and nine-step journey bar. */
+/** Kanban v2 card with column accent, metadata, and stage progress. */
 export function KanbanCard({ card, onOpen, className, ...props }: KanbanCardProps) {
   const { t } = useTranslation();
-  const column = card.boardColumn ?? statusToBoardColumn(card.status);
+  const column = card.boardColumn ?? "waiting";
   const accent = column;
   const needsYou = column === "you" && card.needsYouReason;
 
-  const stepLabel = (step: string) => t(`cardJourney.steps.${step}`);
+  const stageLabel = (stage: CardStage) => t(`cardStage.${stage}`);
 
   return (
     <motion.article
@@ -95,31 +94,12 @@ export function KanbanCard({ card, onOpen, className, ...props }: KanbanCardProp
                 {t("board.card.cost", { value: card.estimatedCostUsd.toFixed(2) })}
               </p>
             ) : null}
-            <StepBar
-              steps={card.journeySteps}
-              stepLabel={stepLabel}
-              currentStep={card.journeySteps.find((s) => s.status === "active")?.step}
-            />
+            <StageBar stages={card.stages} stageLabel={stageLabel} currentStage={card.stage} />
           </motion.div>
         </button>
       </Card>
     </motion.article>
   );
-}
-
-function statusToBoardColumn(status: CardStatus): BoardColumn {
-  switch (status) {
-    case "with_agent":
-      return "agent";
-    case "with_you":
-      return "you";
-    case "staging":
-      return "homolog";
-    case "done":
-      return "done";
-    default:
-      return "waiting";
-  }
 }
 
 export { kanbanCardAccent };

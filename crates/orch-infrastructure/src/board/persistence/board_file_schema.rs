@@ -15,13 +15,13 @@ pub(super) struct StoredCard {
     pub(super) title: String,
     #[serde(default)]
     pub(super) description: String,
-    pub(super) status: String,
     #[serde(default = "default_card_type")]
     pub(super) card_type: String,
     #[serde(default = "default_card_size")]
     pub(super) card_size: String,
-    #[serde(default = "default_card_phase")]
-    pub(super) phase: String,
+    /// Missing in a card this version cannot read.
+    #[serde(default)]
+    pub(super) stage: String,
     #[serde(default)]
     pub(super) sprint_id: Option<String>,
     #[serde(default)]
@@ -40,8 +40,4 @@ fn default_card_type() -> String {
 
 fn default_card_size() -> String {
     "medium".to_owned()
-}
-
-fn default_card_phase() -> String {
-    "specify".to_owned()
 }

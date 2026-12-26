@@ -1,5 +1,4 @@
 import { describe, expect, it } from "vitest";
-import { parseCardStatus } from "@/domain/board/cardStatus";
 import { mapRuleSyncReport } from "@/infrastructure/transport/mappers/agentMapper";
 import { mapBoardCard } from "@/infrastructure/transport/mappers/boardMapper";
 import { mapDoctorReport } from "@/infrastructure/transport/mappers/doctorMapper";
@@ -23,35 +22,16 @@ describe("mapRuleSyncReport", () => {
   });
 });
 
-describe("parseCardStatus", () => {
-  it("accepts stable wire tokens", () => {
-    expect(parseCardStatus("with_agent")).toBe("with_agent");
-    expect(parseCardStatus("staging")).toBe("staging");
-    expect(parseCardStatus("done")).toBe("done");
-  });
-
-  it("maps legacy v1 tokens", () => {
-    expect(parseCardStatus("in_progress")).toBe("with_agent");
-    expect(parseCardStatus("blocked")).toBe("with_you");
-    expect(parseCardStatus("backlog")).toBe("waiting");
-  });
-
-  it("rejects unknown tokens", () => {
-    expect(parseCardStatus("todo")).toBeNull();
-  });
-});
-
 describe("mapBoardCard", () => {
   it("maps DTO fields to domain card", () => {
     const card = mapBoardCard({
       id: "c1",
       title: "Ship slice",
-      status: "blocked",
       description: "",
       card_type: "feature",
       card_size: "medium",
-      phase: "specify",
-      active_phases: ["specify", "analysis", "tasks"],
+      stage: "specify",
+      active_stages: ["specify", "analysis", "tasks"],
       sprint_id: null,
       spec_dir: ".orch-v3/specs/c1",
       approved_gates: ["spec"],
@@ -61,10 +41,9 @@ describe("mapBoardCard", () => {
     expect(card).toMatchObject({
       id: "c1",
       title: "Ship slice",
-      status: "with_you",
       description: "",
       cardType: "feature",
-      phase: "specify",
+      stage: "specify",
       approvedGates: ["spec"],
       ownerHandle: "dev",
       labelIds: ["lbl1"],

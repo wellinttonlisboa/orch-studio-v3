@@ -1,6 +1,6 @@
 //! [`StageHookExecutionCreateParams`].
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 
 use super::hook_timing::HookTiming;
 use super::stage_hook_id::StageHookId;
@@ -13,7 +13,7 @@ pub struct StageHookExecutionCreateParams {
     /// Card id.
     pub card_id: CardId,
     /// Journey stage.
-    pub stage: CardJourneyStep,
+    pub stage: CardStage,
     /// Timing.
     pub timing: HookTiming,
     /// Exit code.

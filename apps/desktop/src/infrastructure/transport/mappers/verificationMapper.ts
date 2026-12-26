@@ -1,4 +1,4 @@
-import { parseCardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { parseCardWorkStage } from "@/domain/board/cardStage";
 import { parseGateOutcome } from "@/domain/verification/gateOutcome";
 import type { VerificationGate } from "@/domain/verification/verificationGate";
 import type { GateAttempt, VerificationRun } from "@/domain/verification/verificationRun";
@@ -10,7 +10,7 @@ import type {
 } from "@/infrastructure/generated/bindings";
 
 function requireStep(raw: string): VerificationGate["stage"] {
-  const step = parseCardJourneyStep(raw);
+  const step = parseCardWorkStage(raw);
   if (!step) {
     throw new Error(`invalid journey step: ${raw}`);
   }

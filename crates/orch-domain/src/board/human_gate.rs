@@ -1,5 +1,7 @@
 //! [`HumanGate`] — fixed human decision points in the pipeline.
 
+use super::card_stage::CardStage;
+
 /// Human approval gate before automation may proceed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HumanGate {
@@ -18,6 +20,12 @@ pub enum HumanGate {
 }
 
 impl HumanGate {
+    /// Stage the decision closes, or `None` for those the rollout takes.
+    #[must_use]
+    pub fn stage(self) -> Option<CardStage> {
+        CardStage::WORK.into_iter().find(|stage| stage.human_gate() == Some(self))
+    }
+
     /// Stable API token.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

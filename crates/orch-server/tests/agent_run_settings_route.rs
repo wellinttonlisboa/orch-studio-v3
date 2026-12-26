@@ -13,7 +13,7 @@ use orch_application::shared::ports::PortError;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
-    Card, CardPhase, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
+    Card, CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
 };
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -34,20 +34,20 @@ impl AgentRunExecutor for RecordingExecutor {
         &self,
         _: &ProjectId,
         card: &Card,
-        phase: CardPhase,
+        stage: CardStage,
         _: &str,
         task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError> {
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
             id: AgentRunId::new("run-1").expect("id"),
             card_id: card.id().clone(),
-            phase,
+            stage,
             provider_slug: task.provider_slug.clone(),
             status: AgentRunStatus::Completed,
             input_tokens: 0,
             output_tokens: 0,
             estimated_cost_usd: 0.0,
-            current_task: phase.as_str().to_owned(),
+            current_task: stage.as_str().to_owned(),
             started_at_unix_ms: 1,
         });
         self.tasks.lock().expect("tasks").push(task);
@@ -126,14 +126,14 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
     // Agents only get servers that answered on this machine.
     send(&app, "POST", "/api/projects/demo/mcp/servers/docs-test/check", json!(null)).await;
 
-    for phase in ["specify", "implement"] {
+    for stage in ["specify", "implement"] {
         let card =
-            send(&app, "POST", "/api/projects/demo/board/cards", json!({ "title": phase })).await;
+            send(&app, "POST", "/api/projects/demo/board/cards", json!({ "title": stage })).await;
         let uri = format!(
             "/api/projects/demo/board/cards/{}/runs",
             card["id"].as_str().expect("card id")
         );
-        send(&app, "POST", &uri, json!({ "provider_slug": "codex_cli", "phase": phase })).await;
+        send(&app, "POST", &uri, json!({ "provider_slug": "codex_cli", "stage": stage })).await;
     }
 
     let tasks = executor.tasks.lock().expect("tasks").clone();

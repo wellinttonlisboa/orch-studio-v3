@@ -1,6 +1,6 @@
 //! [`StageHook`] aggregate.
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 
 use super::error::StageHookError;
 use super::hook_timing::HookTiming;
@@ -12,7 +12,7 @@ use super::stage_hook_id::StageHookId;
 pub struct StageHook {
     id: StageHookId,
     project_id: Option<String>,
-    stage: CardJourneyStep,
+    stage: CardStage,
     timing: HookTiming,
     name: String,
     command: String,
@@ -65,7 +65,7 @@ impl StageHook {
 
     /// Journey stage bound to this hook.
     #[must_use]
-    pub const fn stage(&self) -> CardJourneyStep {
+    pub const fn stage(&self) -> CardStage {
         self.stage
     }
 

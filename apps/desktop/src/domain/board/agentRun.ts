@@ -2,7 +2,7 @@
 export interface AgentRunSnapshot {
   id: string;
   cardId: string;
-  phase: string;
+  stage: string;
   providerSlug: string;
   status: string;
   inputTokens: number;

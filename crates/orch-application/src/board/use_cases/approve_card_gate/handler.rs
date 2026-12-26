@@ -1,10 +1,16 @@
-use orch_domain::{CardId, CardPhase, CardStatus, HumanGate, ProjectId};
+//! [`ApproveCardGateHandler`].
+
+use orch_domain::{CardId, HumanGate, ProjectId};
 
 use super::output::ApproveCardGateOutput;
 use super::query::ApproveCardGateQuery;
 use crate::board::ports::BoardRepository;
 use crate::shared::ports::PortError;
 
+/// Code of a decision taken in the rollout, which checks the environments first.
+const DECIDED_IN_ROLLOUT: &str = "card.gate_decided_in_rollout";
+
+/// Records the approval of a gate.
 pub struct ApproveCardGateHandler<'a> {
     boards: &'a dyn BoardRepository,
 }
@@ -29,12 +35,11 @@ impl<'a> ApproveCardGateHandler<'a> {
             .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
-        card.approve_gate(gate);
-        advance_after_gate(card, gate)?;
-        if card.status() != CardStatus::WithAgent {
-            card.transition_to(CardStatus::Waiting)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+        if gate.stage().is_none() {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: DECIDED_IN_ROLLOUT, subject });
         }
+        card.approve_gate(gate);
         let saved = card.clone();
         edit.save().await?;
         Ok(ApproveCardGateOutput { card: saved })
@@ -44,26 +49,4 @@ impl<'a> ApproveCardGateHandler<'a> {
 fn parse_gate(raw: &str) -> Result<HumanGate, PortError> {
     HumanGate::from_str_token(raw)
         .ok_or_else(|| PortError::Validation(format!("invalid gate: {raw}")))
-}
-
-fn advance_after_gate(card: &mut orch_domain::Card, gate: HumanGate) -> Result<(), PortError> {
-    let target_phase = match gate {
-        HumanGate::Spec => Some(CardPhase::Analysis),
-        HumanGate::Plan => Some(CardPhase::Prompts),
-        HumanGate::Prompts => Some(CardPhase::Implement),
-        HumanGate::Verdict => Some(CardPhase::Homolog),
-        HumanGate::HomologDeployValidate | HumanGate::ProductionDeploy => None,
-    };
-    if let Some(phase) = target_phase
-        && card.flow_track().is_phase_active(phase)
-    {
-        card.set_phase(phase).map_err(|e| PortError::Validation(e.to_string()))?;
-    } else if gate == HumanGate::Spec {
-        let next = card
-            .flow_track()
-            .next_active_phase(CardPhase::Specify)
-            .ok_or_else(|| PortError::Validation("no phase after specify".to_owned()))?;
-        card.set_phase(next).map_err(|e| PortError::Validation(e.to_string()))?;
-    }
-    Ok(())
 }

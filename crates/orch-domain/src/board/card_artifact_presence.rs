@@ -1,5 +1,7 @@
 //! [`CardArtifactPresence`] — which spec artifacts exist for reconciliation.
 
+use super::card_stage::CardStage;
+
 /// Presence flags under `.orch-v3/specs/<card>/`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct CardArtifactPresence {
@@ -15,33 +17,23 @@ pub struct CardArtifactPresence {
     pub review_md: bool,
     /// `release.md` exists and is non-empty.
     pub release_md: bool,
-    /// Rollout / homolog release record is ready on disk.
-    pub homolog_release_ready: bool,
 }
 
 impl CardArtifactPresence {
-    /// Whether the relative artifact for a phase is satisfied.
+    /// Whether the document `stage` produces exists. Test design writes into the plan of the
+    /// analysis, so it has none of its own to look for.
     #[must_use]
-    pub fn satisfies_phase(
-        self,
-        phase: super::card_phase::CardPhase,
-        track: super::FlowTrack,
-    ) -> bool {
-        if !track.is_phase_active(phase) {
-            return true;
-        }
-        match phase {
-            super::card_phase::CardPhase::Specify => self.spec_md,
-            super::card_phase::CardPhase::Analysis | super::card_phase::CardPhase::TestDesign => {
-                self.plan_md
+    pub const fn has_document_of(self, stage: CardStage) -> bool {
+        match stage {
+            CardStage::Specify => self.spec_md,
+            CardStage::Analysis => self.plan_md,
+            CardStage::Tasks => self.tasks_md,
+            CardStage::Prompts => self.prompts_dir,
+            CardStage::Review => self.review_md,
+            CardStage::Release => self.release_md,
+            CardStage::TestDesign | CardStage::Implement | CardStage::Verdict | CardStage::Done => {
+                false
             }
-            super::card_phase::CardPhase::Tasks => self.tasks_md,
-            super::card_phase::CardPhase::Prompts => self.prompts_dir,
-            super::card_phase::CardPhase::Review => self.review_md,
-            super::card_phase::CardPhase::Implement
-            | super::card_phase::CardPhase::Verdict
-            | super::card_phase::CardPhase::Homolog
-            | super::card_phase::CardPhase::Production => true,
         }
     }
 }

@@ -4,7 +4,7 @@ import { useDeleteStageHook } from "@/application/useCases/stageHook/useDeleteSt
 import { useStageHooks } from "@/application/useCases/stageHook/useStageHooks";
 import { useUpsertStageHook } from "@/application/useCases/stageHook/useUpsertStageHook";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { CARD_JOURNEY_STEP_ORDER, type CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
 import type { HookTiming } from "@/domain/stageHook/hookTiming";
 import {
   OrchEntityPicker,
@@ -27,7 +27,7 @@ const defaultDraft = {
   id: newHookId(),
   name: "",
   command: "",
-  stage: "implement" as CardJourneyStep,
+  stage: "implement" as CardWorkStage,
   timing: "pre_stage" as HookTiming,
   timeoutSecs: 60,
   failClosed: true,
@@ -55,9 +55,9 @@ export function SettingsStageHooksSection() {
 
   const stepItems: OrchEntityPickerItem[] = useMemo(
     () =>
-      CARD_JOURNEY_STEP_ORDER.map((step) => ({
+      CARD_WORK_STAGES.map((step) => ({
         id: step,
-        label: t(`cardJourney.steps.${step}`),
+        label: t(`cardStage.${step}`),
       })),
     [t],
   );
@@ -169,7 +169,7 @@ export function SettingsStageHooksSection() {
               >
                 <div className="flex min-w-0 flex-wrap items-center gap-2">
                   <span className="font-medium">{hook.name}</span>
-                  <Badge variant="outline">{t(`cardJourney.steps.${hook.stage}`)}</Badge>
+                  <Badge variant="outline">{t(`cardStage.${hook.stage}`)}</Badge>
                   {!hook.enabled ? (
                     <Badge variant="outline">{t("settings.stageHooks.disabled")}</Badge>
                   ) : null}
@@ -219,7 +219,7 @@ export function SettingsStageHooksSection() {
                 value={draft.stage}
                 onValueChange={(id) => {
                   if (id) {
-                    setDraft({ ...draft, stage: id as CardJourneyStep });
+                    setDraft({ ...draft, stage: id as CardWorkStage });
                   }
                 }}
                 placeholder={t("settings.stageHooks.stagePlaceholder")}

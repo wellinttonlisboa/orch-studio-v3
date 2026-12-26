@@ -5,8 +5,8 @@ use std::path::PathBuf;
 use orch_application::automations::ports::EventTriggerRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    AutomationActionKind, AutomationEventKind, CardJourneyStep, EventTrigger,
-    EventTriggerCreateParams, EventTriggerId,
+    AutomationActionKind, AutomationEventKind, CardStage, EventTrigger, EventTriggerCreateParams,
+    EventTriggerId,
 };
 use rusqlite::{Row, params};
 
@@ -40,9 +40,7 @@ fn row_to_trigger(row: &Row<'_>) -> rusqlite::Result<EventTrigger> {
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let stage_filter = match stage_filter_raw {
         None => None,
-        Some(raw) => {
-            Some(CardJourneyStep::from_str_token(&raw).ok_or(rusqlite::Error::InvalidQuery)?)
-        }
+        Some(raw) => Some(CardStage::from_work_token(&raw).ok_or(rusqlite::Error::InvalidQuery)?),
     };
     let action_kind = AutomationActionKind::from_str_token(&action_kind_raw)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
@@ -134,7 +132,7 @@ fn upsert_blocking(path: &std::path::Path, trigger: &EventTrigger) -> Result<(),
             trigger.project_id(),
             trigger.name(),
             trigger.event_kind().as_str(),
-            trigger.stage_filter().map(CardJourneyStep::as_str),
+            trigger.stage_filter().map(CardStage::as_str),
             trigger.action_kind().as_str(),
             trigger.action_payload(),
             i64::from(trigger.enabled()),

@@ -190,6 +190,12 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
             key TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
         );
+        ",
+    )
+    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
+    drop_outdated_cards(conn)?;
+    conn.execute_batch(
+        "
         CREATE TABLE IF NOT EXISTS indexed_projects (
             project_id TEXT PRIMARY KEY NOT NULL
         );
@@ -198,7 +204,7 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
             card_id TEXT NOT NULL,
             title TEXT NOT NULL,
             description TEXT NOT NULL,
-            status TEXT NOT NULL,
+            stage TEXT NOT NULL,
             updated_at_unix_ms INTEGER NOT NULL,
             PRIMARY KEY (project_id, card_id)
         );
@@ -245,6 +251,16 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
     )
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     set_meta(conn, "schema_version", &ReadModelStatus::CURRENT_SCHEMA_VERSION.to_string())?;
+    Ok(())
+}
+
+/// The index is rebuilt from the boards, so a table of another shape is dropped, not converted.
+fn drop_outdated_cards(conn: &Connection) -> Result<(), PortError> {
+    let stored = get_meta(conn, "schema_version")?.and_then(|raw| raw.parse::<u32>().ok());
+    if stored.is_some_and(|version| version < ReadModelStatus::CURRENT_SCHEMA_VERSION) {
+        conn.execute_batch("DROP TABLE IF EXISTS cards;")
+            .map_err(|e| PortError::Repository(format!("drop cards: {e}")))?;
+    }
     Ok(())
 }
 
@@ -366,14 +382,14 @@ fn index_project_rows(
     for card in bundle.board.cards() {
         let updated = 0_i64;
         conn.execute(
-            "INSERT OR REPLACE INTO cards(project_id, card_id, title, description, status, updated_at_unix_ms)
+            "INSERT OR REPLACE INTO cards(project_id, card_id, title, description, stage, updated_at_unix_ms)
              VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
             params![
                 pid,
                 card.id().as_str(),
                 card.title(),
                 card.description(),
-                card.status().as_str(),
+                card.stage().as_str(),
                 updated,
             ],
         )

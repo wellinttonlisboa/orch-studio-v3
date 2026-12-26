@@ -1,10 +1,10 @@
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type { HookTiming } from "@/domain/stageHook/hookTiming";
 
 export type StageHookExecution = {
   hookId: string;
   cardId: string;
-  stage: CardJourneyStep;
+  stage: CardWorkStage;
   timing: HookTiming;
   exitCode: number;
   stdoutExcerpt: string;

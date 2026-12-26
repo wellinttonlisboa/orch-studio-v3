@@ -1,6 +1,6 @@
 //! [`JournalEntryRecord`] construction input.
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
@@ -39,7 +39,7 @@ pub struct JournalEntryRecord {
     /// Agent profile id when the run used a profile.
     pub agent_profile_id: Option<String>,
     /// Journey stage when tied to card flow.
-    pub stage: Option<CardJourneyStep>,
+    pub stage: Option<CardStage>,
     /// Outcome.
     pub status: JournalEntryStatus,
     /// Exit code when known.

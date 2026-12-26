@@ -1,6 +1,6 @@
 //! [`EventTrigger`] aggregate.
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 
 use super::automation_action_kind::AutomationActionKind;
 use super::automation_error::AutomationError;
@@ -15,7 +15,7 @@ pub struct EventTrigger {
     project_id: Option<String>,
     name: String,
     event_kind: AutomationEventKind,
-    stage_filter: Option<CardJourneyStep>,
+    stage_filter: Option<CardStage>,
     action_kind: AutomationActionKind,
     action_payload: Option<String>,
     enabled: bool,
@@ -79,7 +79,7 @@ impl EventTrigger {
 
     /// Optional journey stage filter for transition events.
     #[must_use]
-    pub const fn stage_filter(&self) -> Option<CardJourneyStep> {
+    pub const fn stage_filter(&self) -> Option<CardStage> {
         self.stage_filter
     }
 
@@ -119,7 +119,7 @@ impl EventTrigger {
         &self,
         event_kind: AutomationEventKind,
         project_id: &str,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
     ) -> bool {
         if !self.enabled || self.event_kind != event_kind {
             return false;
@@ -140,14 +140,14 @@ impl EventTrigger {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::board::CardJourneyStep;
+    use crate::board::CardStage;
 
-    fn sample(id: &str, project: Option<&str>, stage: Option<CardJourneyStep>) -> EventTrigger {
+    fn sample(id: &str, project: Option<&str>, stage: Option<CardStage>) -> EventTrigger {
         EventTrigger::new(EventTriggerCreateParams {
             id: EventTriggerId::new(id).expect("id"),
             project_id: project.map(str::to_owned),
             name: "t".into(),
-            event_kind: AutomationEventKind::CardMoved,
+            event_kind: AutomationEventKind::CardStageChanged,
             stage_filter: stage,
             action_kind: AutomationActionKind::RunDoctor,
             action_payload: None,
@@ -161,17 +161,17 @@ mod tests {
     #[test]
     fn global_trigger_matches_any_project() {
         let trigger = sample("t1", None, None);
-        assert!(trigger.matches_event(AutomationEventKind::CardMoved, "demo", None));
+        assert!(trigger.matches_event(AutomationEventKind::CardStageChanged, "demo", None));
     }
 
     #[test]
     fn stage_filter_requires_stage() {
-        let trigger = sample("t2", None, Some(CardJourneyStep::Implementation));
-        assert!(!trigger.matches_event(AutomationEventKind::CardMoved, "demo", None));
+        let trigger = sample("t2", None, Some(CardStage::Implement));
+        assert!(!trigger.matches_event(AutomationEventKind::CardStageChanged, "demo", None));
         assert!(trigger.matches_event(
-            AutomationEventKind::CardMoved,
+            AutomationEventKind::CardStageChanged,
             "demo",
-            Some(CardJourneyStep::Implementation)
+            Some(CardStage::Implement)
         ));
     }
 }

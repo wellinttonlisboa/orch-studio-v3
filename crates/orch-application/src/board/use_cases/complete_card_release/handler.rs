@@ -1,21 +1,37 @@
 //! [`CompleteCardReleaseHandler`].
 
-use orch_domain::{CardId, CardPhase, CardStatus, CardType, HumanGate, ProjectId};
+use orch_domain::{CardId, CardType, FlowGate, ProjectId};
 
 use super::output::CompleteCardReleaseOutput;
 use super::query::CompleteCardReleaseQuery;
 use crate::board::ports::{BoardRepository, CardRolloutStore};
+use crate::flow::use_cases::evaluate_card_gates::{
+    EvaluateCardGatesHandler, EvaluateCardGatesQuery,
+};
 use crate::shared::ports::PortError;
 
+/// Code of a delivery refused because the card did not reach production.
+const NOT_IN_PRODUCTION: &str = "card.not_in_production";
+/// Code of a delivery refused because there is no production deployment yet.
+const NOT_DEPLOYED: &str = "card.production_not_deployed";
+/// Code of a delivery refused because something on the card is still open.
+const COMPLETION_BLOCKED: &str = "card.completion_blocked";
+
+/// Closes the release of a card, the only way to deliver it.
 pub struct CompleteCardReleaseHandler<'a> {
     boards: &'a dyn BoardRepository,
     rollouts: &'a dyn CardRolloutStore,
+    gates: EvaluateCardGatesHandler<'a>,
 }
 
 impl<'a> CompleteCardReleaseHandler<'a> {
     #[must_use]
-    pub const fn new(boards: &'a dyn BoardRepository, rollouts: &'a dyn CardRolloutStore) -> Self {
-        Self { boards, rollouts }
+    pub const fn new(
+        boards: &'a dyn BoardRepository,
+        rollouts: &'a dyn CardRolloutStore,
+        gates: EvaluateCardGatesHandler<'a>,
+    ) -> Self {
+        Self { boards, rollouts, gates }
     }
 
     pub async fn handle(
@@ -32,9 +48,23 @@ impl<'a> CompleteCardReleaseHandler<'a> {
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let mut record = self.rollouts.load(&project_id, card, None).await?;
-        record
-            .ensure_production_release_ready()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        if !record.production_release_ready() {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: NOT_DEPLOYED, subject });
+        }
+        if card.deliver().is_err() {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: NOT_IN_PRODUCTION, subject });
+        }
+        let checks = EvaluateCardGatesQuery {
+            project_id: project_id.as_str().to_owned(),
+            card_id: card_id.as_str().to_owned(),
+            gate: FlowGate::CompleteCard.as_str().to_owned(),
+        };
+        if !self.gates.handle(checks).await?.evaluation.allowed() {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: COMPLETION_BLOCKED, subject });
+        }
         let needs_postmortem = card.card_type() == CardType::Hotfix;
         let summary = query.postmortem_summary.unwrap_or_else(|| {
             "Hotfix released to production. Capture incident timeline and prevention actions."
@@ -45,14 +75,6 @@ impl<'a> CompleteCardReleaseHandler<'a> {
         let postmortem_ref = if needs_postmortem { Some(summary.as_str()) } else { None };
         self.rollouts.write_release_artifacts(&project_id, card, &record, postmortem_ref).await?;
         self.rollouts.save(&project_id, card, &record).await?;
-        if card.flow_track().is_phase_active(CardPhase::Production)
-            && card.phase() != CardPhase::Production
-        {
-            card.set_phase(CardPhase::Production)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
-        }
-        card.approve_gate(HumanGate::ProductionDeploy);
-        card.transition_to(CardStatus::Done).map_err(|e| PortError::Validation(e.to_string()))?;
         let saved = card.clone();
         edit.save().await?;
         Ok(CompleteCardReleaseOutput { card: saved, record })

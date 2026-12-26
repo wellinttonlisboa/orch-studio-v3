@@ -6,8 +6,9 @@ use async_trait::async_trait;
 use orch_application::permissions::ports::InteractiveApprovalRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    AgentProfileSlug, InteractiveApprovalId, InteractiveApprovalRecord, InteractiveApprovalRequest,
-    InteractiveApprovalStatus, PermissionMode, ProjectId, RequestedActionKind, StageBinding,
+    AgentProfileSlug, CardStage, InteractiveApprovalId, InteractiveApprovalRecord,
+    InteractiveApprovalRequest, InteractiveApprovalStatus, PermissionMode, ProjectId,
+    RequestedActionKind,
 };
 use rusqlite::{Connection, Row, params};
 
@@ -109,8 +110,9 @@ fn row_to_request(row: &Row<'_>) -> Result<InteractiveApprovalRequest, PortError
     };
     let agent_profile_slug = AgentProfileSlug::new(row_get::<String>(row, 2)?)
         .map_err(|e| PortError::Repository(e.to_string()))?;
-    let stage = StageBinding::from_str_token(&row_get::<String>(row, 3)?)
-        .map_err(|e| PortError::Repository(e.to_string()))?;
+    let stage_raw = row_get::<String>(row, 3)?;
+    let stage = CardStage::from_work_token(&stage_raw)
+        .ok_or_else(|| PortError::Repository(format!("invalid stage: {stage_raw}")))?;
     let action_kind = RequestedActionKind::from_str_token(&row_get::<String>(row, 4)?)
         .map_err(|e| PortError::Repository(e.to_string()))?;
     let permission_ceiling_mode = PermissionMode::from_str_token(&row_get::<String>(row, 8)?)
@@ -319,7 +321,7 @@ mod tests {
             id,
             None,
             slug,
-            StageBinding::Specify,
+            CardStage::Specify,
             &action,
             PermissionMode::ReadOnly,
             1,

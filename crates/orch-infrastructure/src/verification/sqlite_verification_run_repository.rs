@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use orch_application::shared::ports::PortError;
 use orch_application::verification::ports::VerificationRunRepository;
 use orch_domain::{
-    CardId, CardJourneyStep, GateAttempt, GateOutcome, VerificationGateId, VerificationRun,
+    CardId, CardStage, GateAttempt, GateOutcome, VerificationGateId, VerificationRun,
     VerificationRunCreateParams, VerificationRunId,
 };
 use rusqlite::{Connection, Row, params};
 
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::rename_first_stage;
+
+const SCHEMA_VERSION: u32 = 2;
 
 pub struct SqliteVerificationRunRepository {
     db_path: PathBuf,
@@ -63,14 +65,17 @@ fn open(path: &Path) -> Result<Connection, PortError> {
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     let version: i64 = conn
         .query_row(
-            "SELECT value FROM verification_run_meta WHERE key = 'schema_version'",
+            "SELECT CAST(value AS INTEGER) FROM verification_run_meta WHERE key = \'schema_version\'",
             [],
             |row| row.get(0),
         )
         .unwrap_or(0);
-    if version == 0 {
+    if version == 1 {
+        rename_first_stage(&conn, "verification_runs", "stage")?;
+    }
+    if version < i64::from(SCHEMA_VERSION) {
         conn.execute(
-            "INSERT OR IGNORE INTO verification_run_meta (key, value) VALUES ('schema_version', ?1)",
+            "INSERT OR REPLACE INTO verification_run_meta (key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],
         )
         .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
@@ -133,7 +138,7 @@ fn row_to_run(row: &Row<'_>) -> rusqlite::Result<VerificationRun> {
     let gate_id = VerificationGateId::new(gate_raw)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let stage =
-        CardJourneyStep::from_str_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
+        CardStage::from_work_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
     let outcome =
         GateOutcome::from_str_token(&outcome_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
     let attempts = attempts_from_json(&attempts_json)
@@ -187,7 +192,7 @@ fn list_blocking(
     path: &Path,
     project_id: &orch_domain::ProjectId,
     card_id: &CardId,
-    stage: Option<CardJourneyStep>,
+    stage: Option<CardStage>,
 ) -> Result<Vec<VerificationRun>, PortError> {
     let conn = open(path)?;
     let mut out = Vec::new();
@@ -244,7 +249,7 @@ impl VerificationRunRepository for SqliteVerificationRunRepository {
         &self,
         project_id: &orch_domain::ProjectId,
         card_id: &CardId,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
     ) -> Result<Vec<VerificationRun>, PortError> {
         let path = self.db_path.clone();
         let project = project_id.clone();

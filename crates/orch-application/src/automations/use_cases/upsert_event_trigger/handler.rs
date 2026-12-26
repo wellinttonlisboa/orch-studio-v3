@@ -1,8 +1,8 @@
 //! [`UpsertEventTriggerHandler`].
 
 use orch_domain::{
-    AutomationActionKind, AutomationEventKind, CardJourneyStep, EventTrigger,
-    EventTriggerCreateParams, EventTriggerId,
+    AutomationActionKind, AutomationEventKind, CardStage, EventTrigger, EventTriggerCreateParams,
+    EventTriggerId,
 };
 
 use super::query::UpsertEventTriggerQuery;
@@ -37,8 +37,8 @@ impl<'a> UpsertEventTriggerHandler<'a> {
         let stage_filter = match query.stage_filter {
             None => None,
             Some(raw) => Some(
-                CardJourneyStep::from_str_token(&raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid journey step: {raw}")))?,
+                CardStage::from_work_token(&raw)
+                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))?,
             ),
         };
         let action_kind = AutomationActionKind::from_str_token(&query.action_kind)

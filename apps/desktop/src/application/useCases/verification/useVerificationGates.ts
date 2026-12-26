@@ -1,14 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
-export function useVerificationGates(projectId: string | null, stage: CardJourneyStep | null) {
+export function useVerificationGates(projectId: string | null, stage: CardWorkStage | null) {
   const { verification } = useGateways();
 
   return useQuery({
     queryKey: ["verificationGates", projectId, stage, verification.kind],
     enabled: Boolean(projectId) && Boolean(stage),
-    queryFn: () =>
-      verification.listVerificationGates(projectId as string, stage as CardJourneyStep),
+    queryFn: () => verification.listVerificationGates(projectId as string, stage as CardWorkStage),
   });
 }

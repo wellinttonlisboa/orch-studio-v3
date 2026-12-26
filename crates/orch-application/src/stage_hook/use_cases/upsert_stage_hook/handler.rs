@@ -1,6 +1,6 @@
 //! [`UpsertStageHookHandler`].
 
-use orch_domain::{CardJourneyStep, HookTiming, StageHook, StageHookCreateParams, StageHookId};
+use orch_domain::{CardStage, HookTiming, StageHook, StageHookCreateParams, StageHookId};
 
 use super::query::UpsertStageHookQuery;
 use crate::shared::ports::PortError;
@@ -21,9 +21,8 @@ impl<'a> UpsertStageHookHandler<'a> {
     /// Creates or updates the hook from the query payload.
     pub async fn handle(&self, query: UpsertStageHookQuery) -> Result<(), PortError> {
         let id = StageHookId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let stage = CardJourneyStep::from_str_token(&query.stage).ok_or_else(|| {
-            PortError::Validation(format!("invalid journey step: {}", query.stage))
-        })?;
+        let stage = CardStage::from_work_token(&query.stage)
+            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
         let timing = HookTiming::from_str_token(&query.timing).ok_or_else(|| {
             PortError::Validation(format!("invalid hook timing: {}", query.timing))
         })?;

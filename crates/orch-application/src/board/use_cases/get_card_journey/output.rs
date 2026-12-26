@@ -1,10 +1,10 @@
-use orch_domain::{Card, CardJourneyStep, CardJourneyStepView, HumanGate, NextCardActivity};
+use orch_domain::{BoardColumnProjection, Card, CardStageView, HumanGate, NextCardActivity};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct GetCardJourneyOutput {
     pub card: Card,
-    pub steps: Vec<CardJourneyStepView>,
-    pub current_step: CardJourneyStep,
+    pub projection: BoardColumnProjection,
+    pub stages: Vec<CardStageView>,
     pub pending_gate: Option<HumanGate>,
     pub next_activity: NextCardActivity,
 }

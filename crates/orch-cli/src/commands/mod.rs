@@ -9,7 +9,6 @@ pub mod approvals_commands;
 pub mod board_add_card;
 pub mod board_cli;
 pub mod board_get;
-pub mod board_move_card;
 pub mod devices_cli;
 pub mod devices_commands;
 pub mod doctor_cli;

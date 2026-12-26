@@ -3,14 +3,14 @@
 use super::agent_run_id::AgentRunId;
 use super::agent_run_snapshot_params::AgentRunSnapshotParams;
 use super::agent_run_status::AgentRunStatus;
-use crate::board::{CardId, CardPhase};
+use crate::board::{CardId, CardStage};
 
 /// Point-in-time agent run state for UI and APIs.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AgentRunSnapshot {
     id: AgentRunId,
     card_id: CardId,
-    phase: CardPhase,
+    stage: CardStage,
     provider_slug: String,
     status: AgentRunStatus,
     input_tokens: u64,
@@ -27,7 +27,7 @@ impl AgentRunSnapshot {
         Self {
             id: params.id,
             card_id: params.card_id,
-            phase: params.phase,
+            stage: params.stage,
             provider_slug: params.provider_slug,
             status: params.status,
             input_tokens: params.input_tokens,
@@ -50,10 +50,10 @@ impl AgentRunSnapshot {
         &self.card_id
     }
 
-    /// Active phase.
+    /// Active stage.
     #[must_use]
-    pub const fn phase(&self) -> CardPhase {
-        self.phase
+    pub const fn stage(&self) -> CardStage {
+        self.stage
     }
 
     /// Provider slug.

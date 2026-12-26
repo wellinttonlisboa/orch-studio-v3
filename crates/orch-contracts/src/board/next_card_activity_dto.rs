@@ -10,8 +10,8 @@ use specta::Type;
 pub enum NextCardActivityDto {
     /// Scaffold `spec.md`.
     ScaffoldSpec,
-    /// Run agent skill.
-    RunSkill { phase: String, skill_name: String, prompt_summary: String },
+    /// Run an agent on a stage.
+    RunStage { stage: String },
     /// Await human gate approval.
     AwaitHumanGate { gate: String },
     /// Run automated tests and collect evidence.
@@ -19,9 +19,7 @@ pub enum NextCardActivityDto {
     /// Run static analysis / architecture scan.
     CodeScan,
     /// Start an auto-fix agent iteration.
-    TriggerAutoFix { reason: String },
-    /// Ready for code review.
-    ReadyForReview,
+    TriggerAutoFix,
     /// Record homolog deployment metadata.
     RecordHomologDeployment,
     /// Complete homolog validation checklist.
@@ -42,16 +40,15 @@ impl From<NextCardActivity> for NextCardActivityDto {
     fn from(value: NextCardActivity) -> Self {
         match value {
             NextCardActivity::ScaffoldSpec => Self::ScaffoldSpec,
-            NextCardActivity::RunSkill { phase, skill_name, prompt_summary } => {
-                Self::RunSkill { phase: phase.as_str().to_owned(), skill_name, prompt_summary }
+            NextCardActivity::RunStage { stage } => {
+                Self::RunStage { stage: stage.as_str().to_owned() }
             }
             NextCardActivity::AwaitHumanGate { gate } => {
                 Self::AwaitHumanGate { gate: gate.as_str().to_owned() }
             }
             NextCardActivity::TestRun => Self::TestRun,
             NextCardActivity::CodeScan => Self::CodeScan,
-            NextCardActivity::TriggerAutoFix { reason } => Self::TriggerAutoFix { reason },
-            NextCardActivity::ReadyForReview => Self::ReadyForReview,
+            NextCardActivity::TriggerAutoFix => Self::TriggerAutoFix,
             NextCardActivity::RecordHomologDeployment => Self::RecordHomologDeployment,
             NextCardActivity::CompleteHomologValidation => Self::CompleteHomologValidation,
             NextCardActivity::PromoteToProduction => Self::PromoteToProduction,

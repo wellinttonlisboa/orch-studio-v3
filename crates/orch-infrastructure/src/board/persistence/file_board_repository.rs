@@ -8,7 +8,7 @@ use orch_application::board::ports::{BoardEdit, BoardRepository};
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    ApprovedHumanGates, Board, Card, CardId, CardPhase, CardSize, CardStatus, CardType, ProjectId,
+    ApprovedHumanGates, Board, Card, CardId, CardSize, CardStage, CardType, ProjectId,
     RestoreCardParams, canonical_spec_dir,
 };
 use tracing::warn;
@@ -128,10 +128,9 @@ fn restore_card(row: StoredCard) -> Option<Card> {
         id,
         title: row.title,
         description: row.description,
-        status: CardStatus::from_str_token(&row.status).unwrap_or(CardStatus::Waiting),
         card_type: CardType::from_str_token(&row.card_type).unwrap_or_default(),
         card_size: CardSize::from_str_token(&row.card_size).unwrap_or_default(),
-        phase: CardPhase::from_str_token(&row.phase).unwrap_or(CardPhase::Specify),
+        stage: CardStage::from_str_token(&row.stage)?,
         sprint_id: row.sprint_id,
         spec_dir,
         approved_gates: ApprovedHumanGates::from_tokens(&row.approved_gates),
@@ -146,10 +145,9 @@ fn stored_card(card: &Card) -> StoredCard {
         id: card.id().as_str().to_owned(),
         title: card.title().to_owned(),
         description: card.description().to_owned(),
-        status: card.status().as_str().to_owned(),
         card_type: card.card_type().as_str().to_owned(),
         card_size: card.card_size().as_str().to_owned(),
-        phase: card.phase().as_str().to_owned(),
+        stage: card.stage().as_str().to_owned(),
         sprint_id: card.sprint_id().map(str::to_owned),
         spec_dir: Some(card.spec_dir().to_owned()),
         approved_gates: card.approved_gates().tokens().into_iter().map(str::to_owned).collect(),
@@ -166,7 +164,7 @@ mod tests {
     use crate::project::persistence::FileProjectRepository;
 
     #[tokio::test]
-    async fn reloads_cards_in_every_status_without_transition_errors() {
+    async fn reloads_cards_in_every_stage() {
         let dir = tempfile::tempdir().expect("temp");
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
@@ -175,13 +173,9 @@ mod tests {
         tokio::fs::create_dir_all(&orch).await.expect("orch");
         let board_json = serde_json::json!({
             "project_id": "demo",
-            "cards": [
-                {"id": "c-waiting", "title": "B", "description": "", "status": "waiting"},
-                {"id": "c-agent", "title": "P", "description": "", "status": "with_agent"},
-                {"id": "c-staging", "title": "S", "description": "", "status": "staging"},
-                {"id": "c-you", "title": "X", "description": "", "status": "with_you"},
-                {"id": "c-done", "title": "D", "description": "", "status": "done"},
-            ]
+            "cards": CardStage::WORK.into_iter().chain([CardStage::Done]).map(|stage| {
+                serde_json::json!({"id": stage.as_str(), "title": "C", "stage": stage.as_str()})
+            }).collect::<Vec<_>>()
         });
         tokio::fs::write(
             orch.join("board.json"),
@@ -201,8 +195,8 @@ mod tests {
         let boards = FileBoardRepository::new(Arc::new(projects), dir.path().join("locks"));
 
         let board = boards.load(project.id()).await.expect("load");
-        assert_eq!(board.cards().len(), 5);
-        assert!(board.cards().iter().any(|c| c.status() == CardStatus::Done));
+        assert_eq!(board.cards().len(), 10);
+        assert!(board.cards().iter().all(|card| card.id().as_str() == card.stage().as_str()));
     }
 
     async fn demo(dir: &tempfile::TempDir) -> (ProjectId, Arc<dyn ProjectRepository>) {
@@ -289,8 +283,8 @@ mod tests {
         let orch = dir.path().join("ws").join(ORCH_DIR);
         tokio::fs::create_dir_all(&orch).await.expect("orch");
         let stored = br#"{"project_id":"demo","cards":[
-            {"id":"ok","title":"A","description":"","status":"waiting"},
-            {"id":"broken","title":" ","description":"","status":"waiting"}]}"#;
+            {"id":"ok","title":"A","stage":"tasks"},
+            {"id":"broken","title":"B","stage":"nowhere"}]}"#;
         tokio::fs::write(orch.join(BOARD_FILE), stored).await.expect("write");
         let boards = repository(&dir, &projects);
         assert_eq!(boards.load(&id).await.expect("load").cards().len(), 1);

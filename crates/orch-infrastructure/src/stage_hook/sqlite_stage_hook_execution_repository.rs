@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use orch_application::shared::ports::PortError;
 use orch_application::stage_hook::ports::StageHookExecutionRepository;
 use orch_domain::{
-    CardId, CardJourneyStep, HookTiming, ProjectId, StageHookExecution,
-    StageHookExecutionCreateParams, StageHookId,
+    CardId, CardStage, HookTiming, ProjectId, StageHookExecution, StageHookExecutionCreateParams,
+    StageHookId,
 };
 use rusqlite::{Connection, Row, params};
 
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::rename_first_stage;
+
+const SCHEMA_VERSION: u32 = 2;
 
 pub struct SqliteStageHookExecutionRepository {
     db_path: PathBuf,
@@ -55,14 +57,17 @@ fn open(path: &Path) -> Result<Connection, PortError> {
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     let version: i64 = conn
         .query_row(
-            "SELECT value FROM stage_hook_execution_meta WHERE key = 'schema_version'",
+            "SELECT CAST(value AS INTEGER) FROM stage_hook_execution_meta WHERE key = \'schema_version\'",
             [],
             |row| row.get(0),
         )
         .unwrap_or(0);
-    if version == 0 {
+    if version == 1 {
+        rename_first_stage(&conn, "stage_hook_executions", "stage")?;
+    }
+    if version < i64::from(SCHEMA_VERSION) {
         conn.execute(
-            "INSERT OR IGNORE INTO stage_hook_execution_meta (key, value) VALUES ('schema_version', ?1)",
+            "INSERT OR REPLACE INTO stage_hook_execution_meta (key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],
         )
         .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
@@ -86,7 +91,7 @@ fn row_to_execution(row: &Row<'_>) -> rusqlite::Result<StageHookExecution> {
     let card_id =
         CardId::new(card_raw).map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let stage =
-        CardJourneyStep::from_str_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
+        CardStage::from_work_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
     let timing =
         HookTiming::from_str_token(&timing_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
     StageHookExecution::new(StageHookExecutionCreateParams {

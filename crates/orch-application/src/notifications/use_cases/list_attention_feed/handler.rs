@@ -2,7 +2,7 @@
 
 use orch_domain::{
     AgentQuestionStatus, ApprovalStatus, AttentionItem, AttentionItemId, AttentionItemParams,
-    AttentionKind, AttentionSeverity, AttentionTarget, CardStatus, ProjectId,
+    AttentionKind, AttentionSeverity, AttentionTarget, CardStage, ProjectId,
 };
 
 use super::output::ListAttentionFeedOutput;
@@ -105,7 +105,8 @@ impl<'a> ListAttentionFeedHandler<'a> {
             }
             let board = self.boards.load(&project_id).await?;
             for card in board.cards() {
-                if !matches!(card.status(), CardStatus::WithAgent | CardStatus::WithYou) {
+                // Before production there is nothing to complete yet.
+                if card.stage() == CardStage::Done || !card.is_in_production() {
                     continue;
                 }
                 let eval = self

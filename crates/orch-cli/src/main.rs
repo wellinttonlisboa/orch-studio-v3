@@ -77,9 +77,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 BoardCommands::Add { project_id, title } => {
                     commands::board_add_card::run(&rt, project_id, title).await;
                 }
-                BoardCommands::Move { project_id, card_id, status } => {
-                    commands::board_move_card::run(&rt, project_id, card_id, status).await;
-                }
             }
         }
         Some(Commands::Git { command }) => {

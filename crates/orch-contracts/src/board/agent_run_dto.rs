@@ -8,7 +8,7 @@ use specta::Type;
 pub struct AgentRunSnapshotDto {
     pub id: String,
     pub card_id: String,
-    pub phase: String,
+    pub stage: String,
     pub provider_slug: String,
     pub status: String,
     pub input_tokens: u64,
@@ -23,7 +23,7 @@ impl From<AgentRunSnapshot> for AgentRunSnapshotDto {
         Self {
             id: s.id().as_str().to_owned(),
             card_id: s.card_id().as_str().to_owned(),
-            phase: s.phase().as_str().to_owned(),
+            stage: s.stage().as_str().to_owned(),
             provider_slug: s.provider_slug().to_owned(),
             status: s.status().as_str().to_owned(),
             input_tokens: s.input_tokens(),

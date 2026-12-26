@@ -5,10 +5,8 @@ use super::automation_error::AutomationError;
 /// Board or delivery events that may fire automations.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum AutomationEventKind {
-    /// Kanban card status changed.
-    CardMoved,
-    /// Card journey step advanced or reopened.
-    CardStepTransitioned,
+    /// Card went ahead or back to another stage.
+    CardStageChanged,
     /// Git worktree drift detected for a card.
     GitDriftDetected,
     /// Pull request opened (external signal).
@@ -24,8 +22,7 @@ impl AutomationEventKind {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::CardMoved => "card_moved",
-            Self::CardStepTransitioned => "card_step_transitioned",
+            Self::CardStageChanged => "card_stage_changed",
             Self::GitDriftDetected => "git_drift_detected",
             Self::PullRequestOpened => "pull_request_opened",
             Self::CiFailed => "ci_failed",
@@ -36,8 +33,7 @@ impl AutomationEventKind {
     /// Parses an API / persistence token.
     pub fn from_str_token(raw: &str) -> Result<Self, AutomationError> {
         match raw {
-            "card_moved" => Ok(Self::CardMoved),
-            "card_step_transitioned" => Ok(Self::CardStepTransitioned),
+            "card_stage_changed" => Ok(Self::CardStageChanged),
             "git_drift_detected" => Ok(Self::GitDriftDetected),
             "pull_request_opened" => Ok(Self::PullRequestOpened),
             "ci_failed" => Ok(Self::CiFailed),

@@ -5,7 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::card_dto::CardDto;
-use super::card_journey_step_dto::CardJourneyStepDto;
+use super::card_stage_dto::CardStageDto;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct BoardProjectionCardDto {
@@ -14,7 +14,7 @@ pub struct BoardProjectionCardDto {
     pub board_column: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub needs_you_reason: Option<String>,
-    pub journey_steps: Vec<CardJourneyStepDto>,
+    pub stages: Vec<CardStageDto>,
     pub pending_approval_count: u32,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub agent_profile_slug: Option<String>,
@@ -37,7 +37,7 @@ impl From<BoardProjectionCard> for BoardProjectionCardDto {
                 .projection
                 .needs_you_reason
                 .map(|reason| reason.as_str().to_owned()),
-            journey_steps: value.journey_steps.into_iter().map(CardJourneyStepDto::from).collect(),
+            stages: value.stages.into_iter().map(CardStageDto::from).collect(),
             pending_approval_count: value.pending_approval_count,
             agent_profile_slug: value.agent_profile_slug,
             labels: value

@@ -13,7 +13,7 @@ test.describe("Kanban v2 journey", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("board-column-with_agent")).toBeVisible();
+    await expect(page.getByTestId("board-column-agent")).toBeVisible();
     await expect(page.getByTestId("board-column-agent")).toBeVisible();
     await expect(page.getByTestId("board-toolbar-status")).toBeVisible();
     await expect(page.getByTestId("board-toolbar-type")).toBeVisible();
@@ -30,7 +30,7 @@ test.describe("Kanban v2 journey", () => {
 
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
-    await expect(card.getByTestId("journey-step-bar")).toBeVisible();
+    await expect(card.getByTestId("card-stage-bar")).toBeVisible();
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
     await page.goto(`/board/${cardId}`);

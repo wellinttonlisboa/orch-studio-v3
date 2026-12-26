@@ -107,7 +107,7 @@ impl AgentRunRegistry for InMemoryAgentRunRegistry {
 #[cfg(test)]
 mod tests {
     use orch_domain::{
-        AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, CardId, CardPhase,
+        AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, CardId, CardStage,
         ProjectId,
     };
 
@@ -123,7 +123,7 @@ mod tests {
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
             id: run_id.clone(),
             card_id,
-            phase: CardPhase::Specify,
+            stage: CardStage::Specify,
             provider_slug: "mock".to_owned(),
             status: AgentRunStatus::Running,
             input_tokens: 0,

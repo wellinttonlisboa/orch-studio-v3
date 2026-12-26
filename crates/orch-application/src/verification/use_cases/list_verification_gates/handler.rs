@@ -1,6 +1,6 @@
 //! [`ListVerificationGatesHandler`].
 
-use orch_domain::{CardJourneyStep, ProjectId};
+use orch_domain::{CardStage, ProjectId};
 
 use super::output::ListVerificationGatesOutput;
 use super::query::ListVerificationGatesQuery;
@@ -32,7 +32,7 @@ impl<'a> ListVerificationGatesHandler<'a> {
     }
 }
 
-fn parse_stage(raw: &str) -> Result<CardJourneyStep, PortError> {
-    CardJourneyStep::from_str_token(raw)
-        .ok_or_else(|| PortError::Validation(format!("invalid journey step: {raw}")))
+fn parse_stage(raw: &str) -> Result<CardStage, PortError> {
+    CardStage::from_work_token(raw)
+        .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))
 }

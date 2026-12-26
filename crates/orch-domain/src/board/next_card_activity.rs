@@ -1,6 +1,6 @@
 //! [`NextCardActivity`] — recommended orchestration action.
 
-use super::card_phase::CardPhase;
+use super::card_stage::CardStage;
 use super::human_gate::HumanGate;
 
 /// Deterministic next step from the reconciliation planner.
@@ -8,14 +8,10 @@ use super::human_gate::HumanGate;
 pub enum NextCardActivity {
     /// Scaffold initial `spec.md`.
     ScaffoldSpec,
-    /// Run an agent skill for a pipeline phase.
-    RunSkill {
-        /// Target pipeline phase.
-        phase: CardPhase,
-        /// Skill / subcommand identifier.
-        skill_name: String,
-        /// Short human summary for UI.
-        prompt_summary: String,
+    /// Run an agent on a stage.
+    RunStage {
+        /// Stage to work on.
+        stage: CardStage,
     },
     /// Pause until a human gate is approved.
     AwaitHumanGate {
@@ -27,12 +23,7 @@ pub enum NextCardActivity {
     /// Run static analysis / architecture scan for the change.
     CodeScan,
     /// Launch an auto-fix agent iteration for open blocker/major findings.
-    TriggerAutoFix {
-        /// Short reason shown in UI.
-        reason: String,
-    },
-    /// Implementation artifacts ready for guided review checks.
-    ReadyForReview,
+    TriggerAutoFix,
     /// Record or update the homolog deployment (version, flag, pipeline).
     RecordHomologDeployment,
     /// Complete homolog validation checklist (criteria + regression).
@@ -43,8 +34,8 @@ pub enum NextCardActivity {
     RecordProductionDeployment,
     /// Generate `release.md` (and hotfix `postmortem.md`) and close the card.
     CompleteRelease,
-    /// Card journey complete through production.
+    /// Card delivered.
     Complete,
-    /// Agent slot occupied or planner idle.
+    /// An agent is working on the card.
     WaitForAgentSlot,
 }

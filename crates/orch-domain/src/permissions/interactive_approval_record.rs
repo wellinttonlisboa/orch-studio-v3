@@ -1,6 +1,6 @@
 //! Persistence record for [`super::interactive_approval_request::InteractiveApprovalRequest`].
 
-use crate::agent_profile::StageBinding;
+use crate::board::CardStage;
 use crate::{AgentProfileSlug, ProjectId};
 
 use super::interactive_approval_id::InteractiveApprovalId;
@@ -17,7 +17,7 @@ pub struct InteractiveApprovalRecord {
     /// Agent profile slug that initiated the action.
     pub agent_profile_slug: AgentProfileSlug,
     /// Workflow stage at request time.
-    pub stage: StageBinding,
+    pub stage: CardStage,
     /// Requested action kind.
     pub action_kind: RequestedActionKind,
     /// Primary target string.

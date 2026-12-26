@@ -14,7 +14,7 @@ pub struct ReadModelStatus {
 
 impl ReadModelStatus {
     /// Current v3 schema version for the global workspace index.
-    pub const CURRENT_SCHEMA_VERSION: u32 = 1;
+    pub const CURRENT_SCHEMA_VERSION: u32 = 2;
 
     /// Builds a status snapshot.
     pub const fn new(

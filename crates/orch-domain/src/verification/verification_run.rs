@@ -1,6 +1,6 @@
 //! [`VerificationRun`] aggregate for a gate execution timeline.
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 
 use super::error::VerificationError;
 use super::gate_attempt::GateAttempt;
@@ -15,7 +15,7 @@ pub struct VerificationRun {
     run_id: VerificationRunId,
     card_id: CardId,
     gate_id: VerificationGateId,
-    stage: CardJourneyStep,
+    stage: CardStage,
     attempts: Vec<GateAttempt>,
     outcome: GateOutcome,
     started_at_unix_ms: i64,
@@ -60,7 +60,7 @@ impl VerificationRun {
 
     /// Journey stage for this run.
     #[must_use]
-    pub const fn stage(&self) -> CardJourneyStep {
+    pub const fn stage(&self) -> CardStage {
         self.stage
     }
 

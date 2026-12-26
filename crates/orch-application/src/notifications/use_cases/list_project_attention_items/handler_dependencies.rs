@@ -1,6 +1,7 @@
 //! Dependencies for [`super::handler::ListProjectAttentionItemsHandler`].
 
 use crate::board::ports::{AgentRunRegistry, BoardRepository, CardRolloutStore};
+use crate::board::situation::CardSituationReader;
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
@@ -12,6 +13,8 @@ pub struct ListProjectAttentionItemsDependencies<'a> {
     pub projects: &'a dyn ProjectRepository,
     /// Board persistence.
     pub boards: &'a dyn BoardRepository,
+    /// What is going on around the cards.
+    pub situations: CardSituationReader<'a>,
     /// Rollout store.
     pub rollouts: &'a dyn CardRolloutStore,
     /// Agent run registry.

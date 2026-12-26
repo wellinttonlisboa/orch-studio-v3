@@ -80,8 +80,8 @@ mod tests {
     use orch_application::agent::ports::AgentRegistry;
     use orch_domain::{
         AgentExecutionSettings, AgentKindSlug, AgentProfile, AgentProfileId, AgentProfileParams,
-        AgentProfileSlug, AgentTask, ConnectedMcpServer, McpServerId, McpTransport, ModelEntry,
-        ModelId, PermissionCeiling, ProviderModelCatalog, ReasoningEffort, StageBinding,
+        AgentProfileSlug, AgentTask, CardStage, ConnectedMcpServer, McpServerId, McpTransport,
+        ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog, ReasoningEffort,
     };
 
     use tempfile::TempDir;
@@ -115,7 +115,7 @@ mod tests {
             model_id,
             reasoning_effort: ReasoningEffort::High,
             permission_ceiling: ceiling,
-            stage_bindings: vec![StageBinding::Implement],
+            stage_bindings: vec![CardStage::Implement],
             skill_ids: vec![],
             allowed_mcp_servers: vec![],
             system_instructions: Some("be brief".to_owned()),

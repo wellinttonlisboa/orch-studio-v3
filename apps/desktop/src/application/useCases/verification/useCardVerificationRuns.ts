@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export function useCardVerificationRuns(
   projectId: string | null,
   cardId: string | null,
-  stage: CardJourneyStep | null,
+  stage: CardWorkStage | null,
 ) {
   const { verification } = useGateways();
 

@@ -1,7 +1,7 @@
 //! [`UpsertVerificationGateHandler`].
 
 use orch_domain::{
-    CardJourneyStep, ProjectId, StopLimits, VerificationGate, VerificationGateCreateParams,
+    CardStage, ProjectId, StopLimits, VerificationGate, VerificationGateCreateParams,
     VerificationGateId,
 };
 
@@ -27,9 +27,8 @@ impl<'a> UpsertVerificationGateHandler<'a> {
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let id =
             VerificationGateId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let stage = CardJourneyStep::from_str_token(&query.stage).ok_or_else(|| {
-            PortError::Validation(format!("invalid journey step: {}", query.stage))
-        })?;
+        let stage = CardStage::from_work_token(&query.stage)
+            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
         let stop_limits =
             StopLimits::new(query.max_attempts, query.no_progress_window, query.timeout_secs)
                 .map_err(|e| PortError::Validation(e.to_string()))?;

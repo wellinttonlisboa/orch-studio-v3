@@ -2,7 +2,7 @@
 export interface SprintReport {
   sprintId: string;
   totalLinkedCards: number;
-  cardsByStatus: Record<string, number>;
+  cardsByStage: Record<string, number>;
   doneCount: number;
   completionRatio: number;
 }

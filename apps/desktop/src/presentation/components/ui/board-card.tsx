@@ -1,17 +1,17 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { motion } from "motion/react";
 import type { ComponentProps, ReactNode } from "react";
-import type { CardStatus } from "@/domain/board/cardStatus";
+import type { BoardColumn } from "@/domain/board/boardColumn";
 import { Card } from "@/presentation/components/ui/card";
 import { cn } from "@/presentation/lib/cn";
 
 const boardCardVariants = cva("gap-3 py-3 shadow-sm transition-shadow hover:shadow-md", {
   variants: {
-    status: {
-      with_agent: "border-l-[3px] border-l-primary/80",
-      with_you: "border-l-[3px] border-l-destructive",
+    column: {
+      agent: "border-l-[3px] border-l-primary/80",
+      you: "border-l-[3px] border-l-destructive",
       waiting: "",
-      staging: "border-l-[3px] border-l-board-staging-accent",
+      homolog: "border-l-[3px] border-l-board-staging-accent",
       done: "border-l-[3px] border-l-project-ready-accent/70 opacity-90",
     },
   },
@@ -19,12 +19,12 @@ const boardCardVariants = cva("gap-3 py-3 shadow-sm transition-shadow hover:shad
 
 type BoardCardProps = ComponentProps<"div"> &
   VariantProps<typeof boardCardVariants> & {
-    status: CardStatus;
+    column: BoardColumn;
     children?: ReactNode;
   };
 
 /** Kanban card composed from official shadcn/ui `Card` with motion. */
-function BoardCard({ className, status, children, ...props }: BoardCardProps) {
+function BoardCard({ className, column, children, ...props }: BoardCardProps) {
   return (
     <motion.article
       layout
@@ -35,7 +35,7 @@ function BoardCard({ className, status, children, ...props }: BoardCardProps) {
     >
       <Card
         data-slot="board-card"
-        className={cn(boardCardVariants({ status }), className)}
+        className={cn(boardCardVariants({ column }), className)}
         {...props}
       >
         {children}

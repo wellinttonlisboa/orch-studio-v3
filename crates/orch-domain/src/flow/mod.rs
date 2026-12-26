@@ -31,7 +31,7 @@ pub use approval_scope::ApprovalScope;
 pub use approval_status::ApprovalStatus;
 pub use card_gate_context::{CardGateContext, WorktreeGateStatus};
 pub use error::FlowError;
-pub use evaluate_flow_gates::{evaluate_flow_gates, gate_for_status_transition};
+pub use evaluate_flow_gates::evaluate_flow_gates;
 pub use flow_gate::FlowGate;
 pub use gate_evaluation::GateEvaluation;
 pub use guardrail_check::GuardrailCheck;

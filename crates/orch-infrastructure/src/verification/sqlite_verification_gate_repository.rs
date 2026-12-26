@@ -5,12 +5,14 @@ use std::path::{Path, PathBuf};
 use orch_application::shared::ports::PortError;
 use orch_application::verification::ports::VerificationGateRepository;
 use orch_domain::{
-    CardJourneyStep, ProjectId, StopLimits, VerificationGate, VerificationGateCreateParams,
+    CardStage, ProjectId, StopLimits, VerificationGate, VerificationGateCreateParams,
     VerificationGateId,
 };
 use rusqlite::{Connection, Row, params};
 
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::rename_first_stage;
+
+const SCHEMA_VERSION: u32 = 2;
 
 pub struct SqliteVerificationGateRepository {
     db_path: PathBuf,
@@ -54,14 +56,17 @@ fn open(path: &Path) -> Result<Connection, PortError> {
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     let version: i64 = conn
         .query_row(
-            "SELECT value FROM verification_gate_meta WHERE key = 'schema_version'",
+            "SELECT CAST(value AS INTEGER) FROM verification_gate_meta WHERE key = \'schema_version\'",
             [],
             |row| row.get(0),
         )
         .unwrap_or(0);
-    if version == 0 {
+    if version == 1 {
+        rename_first_stage(&conn, "verification_gates", "stage")?;
+    }
+    if version < i64::from(SCHEMA_VERSION) {
         conn.execute(
-            "INSERT OR IGNORE INTO verification_gate_meta (key, value) VALUES ('schema_version', ?1)",
+            "INSERT OR REPLACE INTO verification_gate_meta (key, value) VALUES ('schema_version', ?1)",
             params![SCHEMA_VERSION.to_string()],
         )
         .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
@@ -86,7 +91,7 @@ fn row_to_gate(row: &Row<'_>) -> rusqlite::Result<VerificationGate> {
     let project_id = ProjectId::new(project_raw)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     let stage =
-        CardJourneyStep::from_str_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
+        CardStage::from_work_token(&stage_raw).ok_or_else(|| rusqlite::Error::InvalidQuery)?;
     let stop_limits =
         StopLimits::new(max_attempts as u32, no_progress_window as u32, timeout_secs as u64)
             .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
@@ -109,7 +114,7 @@ fn row_to_gate(row: &Row<'_>) -> rusqlite::Result<VerificationGate> {
 fn list_blocking(
     path: &Path,
     project_id: &ProjectId,
-    stage: Option<CardJourneyStep>,
+    stage: Option<CardStage>,
 ) -> Result<Vec<VerificationGate>, PortError> {
     let conn = open(path)?;
     let mut out = Vec::new();
@@ -229,7 +234,7 @@ impl VerificationGateRepository for SqliteVerificationGateRepository {
     async fn list(
         &self,
         project_id: &ProjectId,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
     ) -> Result<Vec<VerificationGate>, PortError> {
         let path = self.db_path.clone();
         let project = project_id.clone();

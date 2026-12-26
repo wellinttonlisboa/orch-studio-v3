@@ -44,7 +44,7 @@ pub use agent::{
 pub use agent_profile::{
     AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
     AgentProfileSlug, EffectiveAgentProfile, EffectiveProfileSource, ModelEntry, ModelId,
-    PermissionCeiling, ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort, StageBinding,
+    PermissionCeiling, ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort,
     builtin_agent_profiles, resolve_effective_agent_profile, select_stage_profile,
 };
 pub use agent_run::{
@@ -64,18 +64,17 @@ pub use api_access::{
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
-    BoardColumnProjection, Card, CardArtifactPresence, CardId, CardJourneyStep,
-    CardJourneyStepStatus, CardJourneyStepView, CardLabel, CardLabelId, CardPhase,
+    BoardColumnProjection, Card, CardArtifactPresence, CardId, CardLabel, CardLabelId,
     CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
-    CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSize, CardStatus,
-    CardType, CreateCardParams, DeploymentStatus, FileLayerDiffSummary, FlowDefinition, FlowTrack,
-    HumanGate, LabelGroup, LabelGroupId, NeedsYouReason, NeedsYouSignals, NextCardActivity,
-    RestoreCardParams, ReviewFinding, ReviewFindingSeverity, ReviewVerdict, RolloutDeployment,
-    RolloutDeploymentPatch, RolloutEnvironment, RolloutPercentage, RolloutPipelineUrl,
-    RolloutValidationItem, TestLevel, TestLevelResult, TraceabilityRow, TrackDefinition,
-    ValidationCheckKind, ValidationCheckStatus, bootstrap_rollout_validation_items,
-    canonical_spec_dir, project_board_column, project_card_journey_steps,
-    transition_card_journey_step,
+    CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSignals, CardSize,
+    CardStage, CardStageProgress, CardStageView, CardType, CreateCardParams, DeploymentStatus,
+    FileLayerDiffSummary, FlowDefinition, FlowTrack, HumanGate, LabelGroup, LabelGroupId,
+    NeedsYouReason, NextCardActivity, RestoreCardParams, ReviewFinding, ReviewFindingSeverity,
+    ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch, RolloutEnvironment,
+    RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel, TestLevelResult,
+    TraceabilityRow, TrackDefinition, ValidationCheckKind, ValidationCheckStatus,
+    bootstrap_rollout_validation_items, canonical_spec_dir, project_board_column,
+    project_card_stages,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
@@ -86,7 +85,7 @@ pub use flow::{
     AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionRecord, AgentQuestionStatus,
     ApprovalId, ApprovalRequest, ApprovalRequestRecord, ApprovalScope, ApprovalStatus,
     CardGateContext, FlowError, FlowGate, GateEvaluation, GuardrailCheck, GuardrailCheckId,
-    GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
+    GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates,
 };
 pub use git::{
     CommitMessage, GitBranchCatalog, GitBranchName, GitChangedFile, GitError, GitFileChangeKind,

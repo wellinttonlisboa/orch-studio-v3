@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use orch_domain::{
-    AgentRunStatus, CardStatus, OrchHubLabel, Project, ProjectHubEntry, ProjectHubEntryParts,
+    AgentRunStatus, CardStage, OrchHubLabel, Project, ProjectHubEntry, ProjectHubEntryParts,
     ProjectHubOperationalCounts,
 };
 use tokio::sync::Semaphore;
@@ -84,7 +84,7 @@ async fn build_hub_entry(
 
     let board = deps.boards.load(project.id()).await?;
     let active_cards =
-        board.cards().iter().filter(|card| card.status() != CardStatus::Done).count() as u32;
+        board.cards().iter().filter(|card| card.stage() != CardStage::Done).count() as u32;
 
     let vault_secret_count = CountVaultSecretsForHubHandler::new(deps.vault_metadata.as_ref())
         .handle(CountVaultSecretsForHubQuery { project_id: project.id().clone() })

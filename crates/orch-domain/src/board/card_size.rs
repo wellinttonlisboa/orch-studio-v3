@@ -1,6 +1,6 @@
 //! [`CardSize`] — delivery scope for flow tracks.
 
-/// Relative size of a card; controls which phases are active.
+/// Relative size of a card; controls which stages are active.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum CardSize {
     /// Minimal path (skips analysis and test design).
@@ -8,7 +8,7 @@ pub enum CardSize {
     /// Standard path (default).
     #[default]
     Medium,
-    /// Full ten-phase pipeline.
+    /// Full ten-stage pipeline.
     Large,
 }
 

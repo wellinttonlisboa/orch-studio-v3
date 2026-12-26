@@ -4,7 +4,7 @@ import { useCardStageHookExecutions } from "@/application/useCases/stageHook/use
 import { useCardVerificationRuns } from "@/application/useCases/verification/useCardVerificationRuns";
 import { useRunVerificationGate } from "@/application/useCases/verification/useRunVerificationGate";
 import { useVerificationGates } from "@/application/useCases/verification/useVerificationGates";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type { GateOutcome } from "@/domain/verification/gateOutcome";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
@@ -13,7 +13,7 @@ import { PanelHeader } from "@/presentation/components/ui/panel-header";
 type CardJourneyVerificationPanelProps = {
   projectId: string;
   cardId: string;
-  currentStep: CardJourneyStep;
+  stage: CardWorkStage;
 };
 
 function outcomeVariant(outcome: GateOutcome): "default" | "secondary" | "outline" | "destructive" {
@@ -29,11 +29,11 @@ function outcomeVariant(outcome: GateOutcome): "default" | "secondary" | "outlin
 export function CardJourneyVerificationPanel({
   projectId,
   cardId,
-  currentStep,
+  stage,
 }: CardJourneyVerificationPanelProps) {
   const { t } = useTranslation();
-  const gatesQuery = useVerificationGates(projectId, currentStep);
-  const runsQuery = useCardVerificationRuns(projectId, cardId, currentStep);
+  const gatesQuery = useVerificationGates(projectId, stage);
+  const runsQuery = useCardVerificationRuns(projectId, cardId, stage);
   const hookExecQuery = useCardStageHookExecutions(projectId, cardId, 10);
   const runGate = useRunVerificationGate(projectId, cardId);
 
@@ -41,8 +41,8 @@ export function CardJourneyVerificationPanel({
   const runs = runsQuery.data ?? [];
   const hookExecutions = useMemo(() => {
     const list = hookExecQuery.data ?? [];
-    return list.filter((row) => row.stage === currentStep).slice(0, 5);
-  }, [hookExecQuery.data, currentStep]);
+    return list.filter((row) => row.stage === stage).slice(0, 5);
+  }, [hookExecQuery.data, stage]);
 
   return (
     <section
@@ -52,7 +52,7 @@ export function CardJourneyVerificationPanel({
       <PanelHeader
         title={t("cardJourney.verification.title")}
         description={t("cardJourney.verification.subtitle", {
-          stage: t(`cardJourney.steps.${currentStep}`),
+          stage: t(`cardStage.${stage}`),
         })}
       />
 
@@ -77,7 +77,7 @@ export function CardJourneyVerificationPanel({
                 size="sm"
                 disabled={runGate.isPending}
                 data-testid={`card-verification-gate-run-${gate.id}`}
-                onClick={() => void runGate.mutateAsync({ gateId: gate.id, stage: currentStep })}
+                onClick={() => void runGate.mutateAsync({ gateId: gate.id, stage })}
               >
                 {t("cardJourney.verification.runGate")}
               </Button>

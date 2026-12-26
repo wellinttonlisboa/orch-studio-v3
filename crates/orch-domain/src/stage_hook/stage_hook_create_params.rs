@@ -1,6 +1,6 @@
 //! [`StageHookCreateParams`] for constructing stage hooks.
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 
 use super::hook_timing::HookTiming;
 use super::stage_hook_id::StageHookId;
@@ -13,7 +13,7 @@ pub struct StageHookCreateParams {
     /// Optional project scope.
     pub project_id: Option<String>,
     /// Journey stage.
-    pub stage: CardJourneyStep,
+    pub stage: CardStage,
     /// Pre/post timing.
     pub timing: HookTiming,
     /// Display name.

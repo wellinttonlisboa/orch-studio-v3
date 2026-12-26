@@ -8,5 +8,7 @@ export function useBoardProjection(projectId: string | null, filters: BoardProje
     queryKey: ["boardProjection", projectId, board.kind, filters],
     enabled: Boolean(projectId),
     queryFn: () => board.getBoardProjection(projectId as string, filters),
+    // Runs end on their own; nothing else tells the board.
+    refetchInterval: (query) => (query.state.data?.agentWorkingCount ? 3_000 : false),
   });
 }

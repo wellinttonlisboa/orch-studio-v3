@@ -5,7 +5,9 @@ use std::path::Path;
 use orch_application::shared::ports::PortError;
 use rusqlite::Connection;
 
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::{rename_first_stage, rename_stored_token};
+
+const SCHEMA_VERSION: u32 = 2;
 
 pub(super) fn open(path: &Path) -> Result<Connection, PortError> {
     if let Some(parent) = path.parent() {
@@ -64,16 +66,56 @@ pub(super) fn open(path: &Path) -> Result<Connection, PortError> {
     )
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     let version: i64 = conn
-        .query_row("SELECT value FROM automation_meta WHERE key = 'schema_version'", [], |row| {
-            row.get(0)
-        })
+        .query_row(
+            "SELECT CAST(value AS INTEGER) FROM automation_meta WHERE key = \'schema_version\'",
+            [],
+            |row| row.get(0),
+        )
         .unwrap_or(0);
-    if version == 0 {
+    if version == 1 {
+        rename_first_stage(&conn, "event_triggers", "stage_filter")?;
+        for old in ["card_moved", "card_step_transitioned"] {
+            rename_stored_token(&conn, "event_triggers", "event_kind", old, "card_stage_changed")?;
+        }
+    }
+    if version < i64::from(SCHEMA_VERSION) {
         conn.execute(
-            "INSERT OR IGNORE INTO automation_meta (key, value) VALUES ('schema_version', ?1)",
+            "INSERT OR REPLACE INTO automation_meta (key, value) VALUES ('schema_version', ?1)",
             rusqlite::params![SCHEMA_VERSION.to_string()],
         )
         .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
     }
     Ok(conn)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::open;
+
+    #[test]
+    fn triggers_stored_before_the_single_stage_keep_working() {
+        let dir = tempfile::tempdir().expect("temp");
+        let path = dir.path().join("automations.db");
+        let conn = open(&path).expect("open");
+        conn.execute_batch(
+            "UPDATE automation_meta SET value = '1' WHERE key = 'schema_version';
+             INSERT INTO event_triggers VALUES
+                 ('a', NULL, 'A', 'card_moved', NULL, 'notify', NULL, 1, 0, 0),
+                 ('b', NULL, 'B', 'card_step_transitioned', 'refinement', 'notify', NULL, 1, 0, 0),
+                 ('c', NULL, 'C', 'ci_failed', 'review', 'notify', NULL, 1, 0, 0);",
+        )
+        .expect("rows of version 1");
+        drop(conn);
+
+        let conn = open(&path).expect("reopen");
+        let mut rows = conn
+            .prepare("SELECT event_kind || ':' || COALESCE(stage_filter, '') FROM event_triggers")
+            .expect("prepare");
+        let rows: Vec<String> = rows
+            .query_map([], |row| row.get(0))
+            .expect("query")
+            .collect::<Result<_, _>>()
+            .expect("rows");
+        assert_eq!(rows, ["card_stage_changed:", "card_stage_changed:specify", "ci_failed:review"]);
+    }
 }

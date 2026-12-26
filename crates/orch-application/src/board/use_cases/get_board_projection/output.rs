@@ -1,6 +1,6 @@
 //! [`GetBoardProjectionOutput`].
 
-use orch_domain::{BoardColumn, BoardColumnProjection, Card, CardJourneyStepView, NeedsYouReason};
+use orch_domain::{BoardColumn, BoardColumnProjection, Card, CardStageView, NeedsYouReason};
 
 /// One projected card on the board.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -9,8 +9,8 @@ pub struct BoardProjectionCard {
     pub card: Card,
     /// Derived column projection.
     pub projection: BoardColumnProjection,
-    /// Nine-step journey snapshot.
-    pub journey_steps: Vec<CardJourneyStepView>,
+    /// Progress through the stages.
+    pub stages: Vec<CardStageView>,
     /// Pending flow approvals on this card.
     pub pending_approval_count: u32,
     /// Linked agent profile slug when set.

@@ -2,7 +2,7 @@
 
 use super::agent_run_id::AgentRunId;
 use super::agent_run_status::AgentRunStatus;
-use crate::board::{CardId, CardPhase};
+use crate::board::{CardId, CardStage};
 
 /// Inputs required to build a new [`AgentRunSnapshot`].
 #[derive(Debug, Clone, PartialEq)]
@@ -11,8 +11,8 @@ pub struct AgentRunSnapshotParams {
     pub id: AgentRunId,
     /// Owning card.
     pub card_id: CardId,
-    /// Active phase.
-    pub phase: CardPhase,
+    /// Active stage.
+    pub stage: CardStage,
     /// Agent provider slug.
     pub provider_slug: String,
     /// Current status.

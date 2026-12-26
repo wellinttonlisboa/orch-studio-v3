@@ -6,7 +6,7 @@ use super::agent_profile_slug::AgentProfileSlug;
 use super::model_id::ModelId;
 use super::permission_ceiling::PermissionCeiling;
 use super::reasoning_effort::ReasoningEffort;
-use super::stage_binding::StageBinding;
+use crate::board::CardStage;
 
 /// Optional overrides stored at `.orch-v3/agents/<slug>.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,7 +22,7 @@ pub struct ProjectAgentOverride {
     /// Permission ceiling override.
     pub permission_ceiling: Option<PermissionCeiling>,
     /// Stage bindings override.
-    pub stage_bindings: Option<Vec<StageBinding>>,
+    pub stage_bindings: Option<Vec<CardStage>>,
     /// Skill id override list.
     pub skill_ids: Option<Vec<String>>,
     /// MCP server allowlist override.
@@ -79,7 +79,7 @@ impl ProjectAgentOverride {
 
     #[must_use]
     /// Returns `stage_bindings`.
-    pub fn stage_bindings(&self) -> Option<&[StageBinding]> {
+    pub fn stage_bindings(&self) -> Option<&[CardStage]> {
         self.stage_bindings.as_deref()
     }
 

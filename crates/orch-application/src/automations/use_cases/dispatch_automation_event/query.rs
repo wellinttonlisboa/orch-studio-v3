@@ -3,7 +3,7 @@
 /// Board event context used to match automation triggers.
 #[derive(Debug, Clone)]
 pub struct DispatchAutomationEventQuery {
-    /// Event kind token (for example `card_moved`).
+    /// Event kind token (for example `card_stage_changed`).
     pub event_kind: String,
     /// Project where the event occurred.
     pub project_id: String,

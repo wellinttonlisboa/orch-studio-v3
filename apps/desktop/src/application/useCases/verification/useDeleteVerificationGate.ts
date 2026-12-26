@@ -1,14 +1,14 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
 import { invalidateVerificationGateQueries } from "@/application/useCases/verification/invalidateVerificationQueries";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export function useDeleteVerificationGate(projectId: string | null) {
   const { verification, board } = useGateways();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ gateId, stage }: { gateId: string; stage: CardJourneyStep }) =>
+    mutationFn: ({ gateId, stage }: { gateId: string; stage: CardWorkStage }) =>
       verification.deleteVerificationGate(projectId as string, gateId).then(() => stage),
     onSuccess: async (stage) => {
       if (!projectId) {

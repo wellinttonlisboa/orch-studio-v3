@@ -1,6 +1,6 @@
 //! [`JournalEntry`] aggregate.
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
@@ -26,7 +26,7 @@ pub struct JournalEntry {
     card_id: Option<CardId>,
     terminal_id: Option<TerminalSessionId>,
     agent_profile_id: Option<String>,
-    stage: Option<CardJourneyStep>,
+    stage: Option<CardStage>,
     status: JournalEntryStatus,
     exit_code: Option<i32>,
     duration_ms: Option<i64>,
@@ -151,7 +151,7 @@ impl JournalEntry {
 
     /// Journey stage.
     #[must_use]
-    pub const fn stage(&self) -> Option<CardJourneyStep> {
+    pub const fn stage(&self) -> Option<CardStage> {
         self.stage
     }
 

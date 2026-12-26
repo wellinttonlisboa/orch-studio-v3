@@ -16,8 +16,8 @@ use orch_contracts::permissions::{
     EvaluateInteractivePermissionResultDto, InteractiveApprovalDto, InteractiveApprovalEventDto,
 };
 use orch_domain::{
-    AgentProfileSlug, InteractiveApprovalDecision, InteractiveApprovalStatus, PermissionEvaluation,
-    ProjectId, RequestedAction, RequestedActionKind, StageBinding,
+    AgentProfileSlug, CardStage, InteractiveApprovalDecision, InteractiveApprovalStatus,
+    PermissionEvaluation, ProjectId, RequestedAction, RequestedActionKind,
 };
 use serde::Deserialize;
 use tokio_stream::StreamExt;
@@ -73,8 +73,11 @@ async fn evaluate_permission(
     let agent_profile_slug = AgentProfileSlug::new(body.agent_profile_slug).map_err(|e| {
         ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
     })?;
-    let stage = StageBinding::from_str_token(&body.stage).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
+    let stage = CardStage::from_work_token(&body.stage).ok_or_else(|| {
+        ApiError(orch_application::shared::ports::PortError::Validation(format!(
+            "invalid stage: {}",
+            body.stage
+        )))
     })?;
     let action_kind = RequestedActionKind::from_str_token(&body.action_kind).map_err(|e| {
         ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))

@@ -1,9 +1,9 @@
-use orch_domain::{CardId, CardJourneyStep, HookTiming, ProjectId};
+use orch_domain::{CardId, CardStage, HookTiming, ProjectId};
 
 pub(super) struct HookJournalWrite {
     pub project_id: ProjectId,
     pub card_id: CardId,
-    pub stage: CardJourneyStep,
+    pub stage: CardStage,
     pub hook_name: String,
     pub timing: HookTiming,
     pub succeeded: bool,

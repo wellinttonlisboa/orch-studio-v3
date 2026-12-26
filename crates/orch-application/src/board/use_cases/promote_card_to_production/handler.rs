@@ -1,12 +1,18 @@
 //! [`PromoteCardToProductionHandler`].
 
-use orch_domain::{CardId, CardPhase, CardStatus, HumanGate, ProjectId};
+use orch_domain::{CardId, ProjectId};
 
 use super::output::PromoteCardToProductionOutput;
 use super::query::PromoteCardToProductionQuery;
 use crate::board::ports::{BoardRepository, CardRolloutStore};
 use crate::shared::ports::PortError;
 
+/// Code of a promotion refused because the card is not in release.
+const NOT_IN_RELEASE: &str = "card.not_in_release";
+/// Code of a promotion refused because homologation is not deployed or not fully validated.
+const NOT_VALIDATED: &str = "card.homolog_not_validated";
+
+/// Takes a card from homologation to production.
 pub struct PromoteCardToProductionHandler<'a> {
     boards: &'a dyn BoardRepository,
     rollouts: &'a dyn CardRolloutStore,
@@ -32,20 +38,15 @@ impl<'a> PromoteCardToProductionHandler<'a> {
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let record = self.rollouts.load(&project_id, card, None).await?;
-        record
-            .ensure_homolog_promotion_ready()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        if !card.flow_track().is_phase_active(CardPhase::Homolog) {
-            return Err(PortError::Validation(
-                "homolog phase is inactive for this card track".to_owned(),
-            ));
+        if !record.homolog_promotion_ready() {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: NOT_VALIDATED, subject });
         }
-        card.approve_gate(HumanGate::HomologDeployValidate);
-        card.set_phase(CardPhase::Production).map_err(|e| PortError::Validation(e.to_string()))?;
-        if card.status() != CardStatus::WithAgent {
-            card.transition_to(CardStatus::Staging)
-                .or_else(|_| card.transition_to(CardStatus::WithYou))
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+        if card.promote_to_production().is_err() {
+            return Err(PortError::Refused {
+                code: NOT_IN_RELEASE,
+                subject: card.title().to_owned(),
+            });
         }
         self.rollouts.save(&project_id, card, &record).await?;
         let saved = card.clone();

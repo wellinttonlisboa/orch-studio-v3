@@ -1,23 +1,16 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
+import { invalidateCardSituation } from "@/application/useCases/board/invalidateCardSituation";
 
 export function useApproveCardGate(projectId: string | null, cardId: string) {
-  const { board, cardOrchestration } = useGateways();
+  const { cardOrchestration } = useGateways();
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (gate: string) => cardOrchestration.approveGate(projectId as string, cardId, gate),
     onSuccess: async () => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
-        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
-        queryClient.invalidateQueries({
-          queryKey: ["cardJourney", projectId, cardId, board.kind],
-        }),
-        queryClient.invalidateQueries({
-          queryKey: ["cardOrchestration", "reconcile", projectId, cardId, cardOrchestration.kind],
-        }),
-      ]);
+      await invalidateCardSituation(queryClient, projectId as string, cardId);
     },
   });
 }

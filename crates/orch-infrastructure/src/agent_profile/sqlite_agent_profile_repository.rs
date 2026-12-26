@@ -7,7 +7,7 @@ use orch_application::shared::ports::PortError;
 use orch_domain::agent::AgentError;
 use orch_domain::{
     AgentKindSlug, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
-    AgentProfileSlug, ModelId, PermissionCeiling, ReasoningEffort, StageBinding,
+    AgentProfileSlug, CardStage, ModelId, PermissionCeiling, ReasoningEffort,
 };
 use rusqlite::{Connection, Row, params};
 
@@ -96,19 +96,19 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
     Ok(())
 }
 
-fn encode_stages(stages: &[StageBinding]) -> Result<String, PortError> {
+fn encode_stages(stages: &[CardStage]) -> Result<String, PortError> {
     let tokens: Vec<&str> = stages.iter().map(|s| s.as_str()).collect();
     serde_json::to_string(&tokens).map_err(|e| PortError::Repository(format!("encode stages: {e}")))
 }
 
-fn decode_stages(raw: &str) -> Result<Vec<StageBinding>, PortError> {
+fn decode_stages(raw: &str) -> Result<Vec<CardStage>, PortError> {
     let tokens: Vec<String> = serde_json::from_str(raw)
         .map_err(|e| PortError::Repository(format!("decode stages: {e}")))?;
     let mut out = Vec::with_capacity(tokens.len());
     for token in tokens {
         out.push(
-            StageBinding::from_str_token(&token)
-                .map_err(|e| PortError::Repository(e.to_string()))?,
+            CardStage::from_work_token(&token)
+                .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?,
         );
     }
     Ok(out)

@@ -10,7 +10,7 @@ use super::aggregate::AgentProfile;
 use super::model_id::ModelId;
 use super::permission_ceiling::PermissionCeiling;
 use super::reasoning_effort::ReasoningEffort;
-use super::stage_binding::StageBinding;
+use crate::board::CardStage;
 
 use super::error::AgentProfileError;
 
@@ -23,7 +23,7 @@ fn builtin_profile(
     name: &str,
     role: &str,
     permission_ceiling: PermissionCeiling,
-    stages: &[StageBinding],
+    stages: &[CardStage],
     reasoning_effort: ReasoningEffort,
 ) -> Result<AgentProfile, AgentProfileError> {
     let slug_vo = AgentProfileSlug::new(slug)?;
@@ -56,7 +56,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "Refiner",
             "Specification refinement",
             PermissionCeiling::ReadOnly,
-            &[StageBinding::Specify],
+            &[CardStage::Specify],
             ReasoningEffort::High,
         )?,
         builtin_profile(
@@ -64,7 +64,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "Architect",
             "Architecture and task planning",
             PermissionCeiling::ReadOnly,
-            &[StageBinding::Analysis, StageBinding::Tasks],
+            &[CardStage::Analysis, CardStage::Tasks],
             ReasoningEffort::High,
         )?,
         builtin_profile(
@@ -72,7 +72,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "Implementer",
             "Implementation and prompts",
             PermissionCeiling::WorkspaceWrite,
-            &[StageBinding::Prompts, StageBinding::Implement],
+            &[CardStage::Prompts, CardStage::Implement],
             ReasoningEffort::Medium,
         )?,
         builtin_profile(
@@ -80,7 +80,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "QA",
             "Test design and review",
             PermissionCeiling::WorkspaceWrite,
-            &[StageBinding::TestDesign, StageBinding::Review],
+            &[CardStage::TestDesign, CardStage::Review],
             ReasoningEffort::High,
         )?,
         builtin_profile(
@@ -88,7 +88,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "Reviewer",
             "Review and verdict support",
             PermissionCeiling::ReadOnly,
-            &[StageBinding::Review, StageBinding::Verdict],
+            &[CardStage::Review, CardStage::Verdict],
             ReasoningEffort::High,
         )?,
         builtin_profile(
@@ -96,7 +96,7 @@ pub fn builtin_agent_profiles() -> Result<Vec<AgentProfile>, AgentProfileError> 
             "Release / SRE",
             "Controlled release operations",
             PermissionCeiling::ApprovalRequired,
-            &[StageBinding::Release],
+            &[CardStage::Release],
             ReasoningEffort::Medium,
         )?,
     ])

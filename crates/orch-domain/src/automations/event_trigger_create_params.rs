@@ -1,6 +1,6 @@
 //! [`EventTriggerCreateParams`].
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 
 use super::automation_action_kind::AutomationActionKind;
 use super::automation_event_kind::AutomationEventKind;
@@ -18,7 +18,7 @@ pub struct EventTriggerCreateParams {
     /// Subscribed event kind.
     pub event_kind: AutomationEventKind,
     /// Optional journey stage filter.
-    pub stage_filter: Option<CardJourneyStep>,
+    pub stage_filter: Option<CardStage>,
     /// Action to execute.
     pub action_kind: AutomationActionKind,
     /// Optional command / gate id payload.

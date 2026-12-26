@@ -1,8 +1,6 @@
 //! [`RecordCardDeploymentHandler`].
 
-use orch_domain::{
-    CardId, CardPhase, DeploymentStatus, ProjectId, RolloutDeploymentPatch, RolloutEnvironment,
-};
+use orch_domain::{CardId, DeploymentStatus, ProjectId, RolloutDeploymentPatch};
 
 use super::output::RecordCardDeploymentOutput;
 use super::query::RecordCardDeploymentQuery;
@@ -44,13 +42,11 @@ impl<'a> RecordCardDeploymentHandler<'a> {
             query.notes,
         )
         .map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut edit = self.boards.edit(&project_id).await?;
-        let card = edit
-            .board_mut()
-            .card_mut(&card_id)
+        let board = self.boards.load(&project_id).await?;
+        let card = board
+            .card(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let mut record = self.rollouts.load(&project_id, card, None).await?;
-        let environment = params.environment();
         let mut deployment = params.into_deployment();
         if matches!(deployment.status(), DeploymentStatus::Deployed | DeploymentStatus::Verified) {
             deployment.apply_patch(RolloutDeploymentPatch::new(
@@ -64,15 +60,7 @@ impl<'a> RecordCardDeploymentHandler<'a> {
             ));
         }
         record.record_deployment(deployment);
-        if environment == RolloutEnvironment::Production
-            && !card.flow_track().is_phase_active(CardPhase::Homolog)
-            && card.phase() != CardPhase::Production
-        {
-            card.set_phase(CardPhase::Production)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
-        }
         self.rollouts.save(&project_id, card, &record).await?;
-        edit.save().await?;
         Ok(RecordCardDeploymentOutput { record })
     }
 }

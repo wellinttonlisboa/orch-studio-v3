@@ -1,13 +1,13 @@
 import type { AutomationActionKind } from "@/domain/automations/automationActionKind";
 import type { AutomationEventKind } from "@/domain/automations/automationEventKind";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export type EventTrigger = {
   id: string;
   projectId: string | null;
   name: string;
   eventKind: AutomationEventKind;
-  stageFilter: CardJourneyStep | null;
+  stageFilter: CardWorkStage | null;
   actionKind: AutomationActionKind;
   actionPayload: string | null;
   enabled: boolean;
@@ -20,7 +20,7 @@ export type UpsertEventTriggerInput = {
   projectId: string | null;
   name: string;
   eventKind: AutomationEventKind;
-  stageFilter: CardJourneyStep | null;
+  stageFilter: CardWorkStage | null;
   actionKind: AutomationActionKind;
   actionPayload: string | null;
   enabled: boolean;

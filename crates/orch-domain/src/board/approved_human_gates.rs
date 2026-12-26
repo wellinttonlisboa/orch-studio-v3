@@ -1,5 +1,6 @@
 //! [`ApprovedHumanGates`] — human gate sign-offs recorded on a card.
 
+use super::card_stage::CardStage;
 use super::human_gate::HumanGate;
 
 /// Gate approvals accumulated over a card's journey.
@@ -22,6 +23,11 @@ impl ApprovedHumanGates {
         }
     }
 
+    /// Takes back the approvals of `stage` and of everything after it, rollout included.
+    pub fn revoke_from(&mut self, stage: CardStage) {
+        self.gates.retain(|gate| gate.stage().is_some_and(|own| own < stage));
+    }
+
     /// Whether `gate` was approved.
     #[must_use]
     pub fn is_approved(&self, gate: HumanGate) -> bool {
@@ -39,7 +45,7 @@ impl ApprovedHumanGates {
     pub fn from_tokens(tokens: &[String]) -> Self {
         let mut gates = Self::new();
         for raw in tokens {
-            if let Some(gate) = gate_from_token(raw) {
+            if let Some(gate) = HumanGate::from_str_token(raw) {
                 gates.approve(gate);
             }
         }
@@ -50,17 +56,5 @@ impl ApprovedHumanGates {
     #[must_use]
     pub fn tokens(&self) -> Vec<&'static str> {
         self.ordered().into_iter().map(HumanGate::as_str).collect()
-    }
-}
-
-fn gate_from_token(raw: &str) -> Option<HumanGate> {
-    match raw {
-        "spec" => Some(HumanGate::Spec),
-        "plan" => Some(HumanGate::Plan),
-        "prompts" => Some(HumanGate::Prompts),
-        "verdict" => Some(HumanGate::Verdict),
-        "homolog_deploy_validate" => Some(HumanGate::HomologDeployValidate),
-        "production_deploy" => Some(HumanGate::ProductionDeploy),
-        _ => None,
     }
 }

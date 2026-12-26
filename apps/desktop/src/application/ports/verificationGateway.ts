@@ -1,5 +1,5 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type {
   UpsertVerificationGateInput,
   VerificationGate,
@@ -8,13 +8,13 @@ import type { VerificationRun } from "@/domain/verification/verificationRun";
 
 export type VerificationGateway = {
   readonly kind: TransportKind;
-  listVerificationGates(projectId: string, stage?: CardJourneyStep): Promise<VerificationGate[]>;
+  listVerificationGates(projectId: string, stage?: CardWorkStage): Promise<VerificationGate[]>;
   upsertVerificationGate(input: UpsertVerificationGateInput): Promise<VerificationGate>;
   deleteVerificationGate(projectId: string, gateId: string): Promise<void>;
   runVerificationGate(projectId: string, cardId: string, gateId: string): Promise<VerificationRun>;
   listCardVerificationRuns(
     projectId: string,
     cardId: string,
-    stage?: CardJourneyStep,
+    stage?: CardWorkStage,
   ): Promise<VerificationRun[]>;
 };

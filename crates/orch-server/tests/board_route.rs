@@ -37,7 +37,7 @@ async fn board_get_succeeds_when_persisted_card_is_already_done() {
                 "id": "card-done",
                 "title": "Persisted done",
                 "description": "",
-                "status": "done",
+                "stage": "done",
             }]
         }))
         .expect("json"),
@@ -60,82 +60,10 @@ async fn board_get_succeeds_when_persisted_card_is_already_done() {
         .await
         .expect("response");
     assert_eq!(board.status(), StatusCode::OK);
-}
-
-#[tokio::test]
-async fn board_reload_succeeds_after_card_moves_to_done() {
-    let dir = TempDir::new().expect("tempdir");
-    let config = dir.path().join("cfg");
-    let workspace = dir.path().join("ws");
-    std::fs::create_dir_all(&workspace).expect("workspace");
-
-    let runtime =
-        Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
-    seed_project(runtime.as_ref(), "demo", &workspace).await;
-
-    let app = support::local_client_router(runtime);
-
-    let create = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("POST")
-                .uri("/api/projects/demo/board/cards")
-                .header("content-type", "application/json")
-                .body(Body::from(r#"{"title":"Reload me"}"#))
-                .expect("request"),
-        )
-        .await
-        .expect("response");
-    assert_eq!(create.status(), StatusCode::OK);
-    let created: Value =
-        serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
-            .expect("json");
-    let card_id = created.get("id").and_then(|v| v.as_str()).expect("card id").to_owned();
-
-    for status in ["with_agent", "staging", "done"] {
-        let payload = if status == "done" {
-            json!({ "status": status, "force_override": true })
-        } else {
-            json!({ "status": status })
-        };
-        let move_resp = app
-            .clone()
-            .oneshot(
-                Request::builder()
-                    .method("POST")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/move"))
-                    .header("content-type", "application/json")
-                    .body(Body::from(payload.to_string()))
-                    .expect("request"),
-            )
-            .await
-            .expect("response");
-        assert_eq!(move_resp.status(), StatusCode::OK, "move to {status}");
-    }
-
-    let board = app
-        .oneshot(
-            Request::builder()
-                .method("GET")
-                .uri("/api/projects/demo/board")
-                .body(Body::empty())
-                .expect("request"),
-        )
-        .await
-        .expect("response");
-    assert_eq!(board.status(), StatusCode::OK);
     let body: Value =
         serde_json::from_slice(&board.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
-    let has_done = body
-        .get("cards")
-        .and_then(|v| v.as_array())
-        .expect("cards")
-        .iter()
-        .filter_map(|card| card.get("status").and_then(|s| s.as_str()))
-        .any(|status| status == "done");
-    assert!(has_done);
+    assert_eq!(body["cards"][0]["stage"], "done");
 }
 
 #[tokio::test]
@@ -169,7 +97,7 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
         serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
     assert_eq!(created.get("card_type").and_then(|v| v.as_str()), Some("hotfix"));
-    assert_eq!(created.get("phase").and_then(|v| v.as_str()), Some("specify"));
+    assert_eq!(created.get("stage").and_then(|v| v.as_str()), Some("specify"));
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("id");
     let spec_path = workspace.join(".orch-v3/specs").join(card_id).join("spec.md");
     assert!(spec_path.exists(), "spec.md should exist at {}", spec_path.display());

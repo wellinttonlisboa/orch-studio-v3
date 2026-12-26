@@ -1,12 +1,15 @@
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
 import type { NextCardActivity } from "@/domain/board/cardReconcile";
-import type { CardStatus } from "@/domain/board/cardStatus";
+import {
+  type CardStage,
+  type CardWorkStage,
+  stageProducesDocument,
+} from "@/domain/board/cardStage";
 
 export type CardJourneyAdvanceBlockReason =
   | { key: "cardJourney.transition.blocked.withAgent" }
   | { key: "cardJourney.transition.blocked.openQuestions"; count: number }
   | { key: "cardJourney.transition.blocked.pendingGate"; gate: string }
-  | { key: "cardJourney.transition.blocked.agentBusy" }
+  | { key: "cardJourney.transition.blocked.missingDocument" }
   | { key: "cardJourney.transition.blocked.noNextStep" };
 
 export type CardJourneyAdvanceBlock = {
@@ -21,43 +24,44 @@ export type CardJourneyAdvanceAllow = {
 export type CardJourneyAdvanceGuard = CardJourneyAdvanceBlock | CardJourneyAdvanceAllow;
 
 type DeriveCardJourneyAdvanceBlockInput = {
-  nextStep: CardJourneyStep | null;
-  cardStatus: CardStatus;
-  approvedGates: readonly string[];
+  stage: CardStage;
+  nextStage: CardWorkStage | null;
   pendingGate: string | null;
   nextActivity: NextCardActivity | null;
   openBlockingQuestionCount: number;
 };
 
+function blocked(reason: CardJourneyAdvanceBlockReason): CardJourneyAdvanceBlock {
+  return { blocked: true, reason };
+}
+
 export function deriveCardJourneyAdvanceBlock(
   input: DeriveCardJourneyAdvanceBlockInput,
 ): CardJourneyAdvanceGuard {
-  if (!input.nextStep) {
-    return { blocked: true, reason: { key: "cardJourney.transition.blocked.noNextStep" } };
+  const { nextActivity, stage } = input;
+  if (!input.nextStage) {
+    return blocked({ key: "cardJourney.transition.blocked.noNextStep" });
   }
-  if (input.cardStatus === "with_agent") {
-    return { blocked: true, reason: { key: "cardJourney.transition.blocked.withAgent" } };
+  if (nextActivity?.kind === "wait_for_agent_slot") {
+    return blocked({ key: "cardJourney.transition.blocked.withAgent" });
   }
   if (input.openBlockingQuestionCount > 0) {
-    return {
-      blocked: true,
-      reason: {
-        key: "cardJourney.transition.blocked.openQuestions",
-        count: input.openBlockingQuestionCount,
-      },
-    };
+    return blocked({
+      key: "cardJourney.transition.blocked.openQuestions",
+      count: input.openBlockingQuestionCount,
+    });
   }
-  if (input.pendingGate && !input.approvedGates.includes(input.pendingGate)) {
-    return {
-      blocked: true,
-      reason: { key: "cardJourney.transition.blocked.pendingGate", gate: input.pendingGate },
-    };
+  if (input.pendingGate) {
+    return blocked({
+      key: "cardJourney.transition.blocked.pendingGate",
+      gate: input.pendingGate,
+    });
   }
-  if (input.nextActivity?.kind === "wait_for_agent_slot") {
-    return { blocked: true, reason: { key: "cardJourney.transition.blocked.agentBusy" } };
-  }
-  if (input.nextActivity?.kind === "run_skill") {
-    return { blocked: true, reason: { key: "cardJourney.transition.blocked.withAgent" } };
+  const workMissing =
+    nextActivity?.kind === "scaffold_spec" ||
+    (nextActivity?.kind === "run_stage" && nextActivity.stage === stage);
+  if (workMissing && stageProducesDocument(stage)) {
+    return blocked({ key: "cardJourney.transition.blocked.missingDocument" });
   }
   return { blocked: false };
 }

@@ -8,16 +8,17 @@ use orch_application::journal::ports::{
 };
 use orch_application::shared::ports::PortError;
 use orch_domain::{
-    CardId, CardJourneyStep, CliProviderId, DailyUsagePoint, JournalActorKind, JournalEntry,
+    CardId, CardStage, CliProviderId, DailyUsagePoint, JournalActorKind, JournalEntry,
     JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSortOrder, JournalSource,
     JournalTelemetrySummary, ProjectId, TerminalScope, TerminalSessionId, UsageWindow,
 };
 use rusqlite::{Connection, Row, params, types::Value};
 
 use super::journal_db_paths::journal_db_path;
+use crate::shared::rename_first_stage;
 use crate::shared::safe_project_path::guard_persistence_file_path;
 
-const SCHEMA_VERSION: u32 = 2;
+const SCHEMA_VERSION: u32 = 3;
 
 /// Persisted journal rows in SQLite.
 pub struct SqliteJournalEntryRepository {
@@ -120,6 +121,9 @@ fn migrate_schema(conn: &Connection) -> Result<(), PortError> {
         )
         .map_err(|e| PortError::Repository(format!("migrate journal v2: {e}")))?;
     }
+    if version == 2 {
+        rename_first_stage(conn, "journal_entries", "stage")?;
+    }
     Ok(())
 }
 
@@ -173,7 +177,7 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
             record.card_id.as_ref().map(orch_domain::CardId::as_str),
             record.terminal_id.as_ref().map(orch_domain::TerminalSessionId::as_str),
             record.agent_profile_id,
-            record.stage.map(CardJourneyStep::as_str),
+            record.stage.map(CardStage::as_str),
             record.status.as_str(),
             record.exit_code,
             record.duration_ms,
@@ -431,9 +435,9 @@ fn row_to_entry(row: &Row<'_>) -> Result<JournalEntry, PortError> {
     }))
 }
 
-fn optional_stage(raw: Option<String>) -> Result<Option<CardJourneyStep>, PortError> {
+fn optional_stage(raw: Option<String>) -> Result<Option<CardStage>, PortError> {
     raw.map(|value| {
-        CardJourneyStep::from_str_token(&value)
+        CardStage::from_work_token(&value)
             .ok_or_else(|| PortError::Repository(format!("invalid stage: {value}")))
     })
     .transpose()
@@ -593,5 +597,25 @@ mod tests {
         let missing = get_blocking(&path, &JournalEntryId::new("missing".to_string()).expect("id"))
             .expect("get missing");
         assert!(missing.is_none());
+    }
+
+    #[test]
+    fn entries_of_the_first_stage_are_read_under_its_current_name() {
+        let dir = tempfile::tempdir().expect("temp");
+        let path = dir.path().join("journal.db");
+        let conn = super::open_connection(&path).expect("open");
+        conn.execute_batch(
+            "UPDATE journal_meta SET value = '2' WHERE key = 'schema_version';
+             INSERT INTO journal_entries (id, source, actor_kind, actor_name, command_or_title,
+                 working_directory, status, created_at_unix_ms, stage)
+             VALUES ('e', 'activity', 'agent', 'a', 't', '', 'success', 1, 'refinement');",
+        )
+        .expect("row of version 2");
+        drop(conn);
+        let conn = super::open_connection(&path).expect("reopen");
+        let stage: String = conn
+            .query_row("SELECT stage FROM journal_entries", [], |row| row.get(0))
+            .expect("stage");
+        assert_eq!(stage, "specify");
     }
 }

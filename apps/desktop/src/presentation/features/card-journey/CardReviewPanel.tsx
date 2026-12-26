@@ -116,7 +116,7 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
         </CardHeader>
         <CardContent className="space-y-3">
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={report.gate4Approved ? "done" : "waiting"}>
+            <StatusPill column={report.gate4Approved ? "done" : "waiting"}>
               {t(`cardReview.verdict.${report.verdict}`)}
             </StatusPill>
             <Badge variant="secondary">

@@ -1,7 +1,7 @@
-//! [`TrackDefinition`] — skipped phases for a `(CardType, CardSize)` pair.
+//! [`TrackDefinition`] — skipped stages for a `(CardType, CardSize)` pair.
 
-use super::card_phase::CardPhase;
 use super::card_size::CardSize;
+use super::card_stage::CardStage;
 use super::card_type::CardType;
 
 /// Static track rules for one card type and size.
@@ -9,7 +9,7 @@ use super::card_type::CardType;
 pub struct TrackDefinition {
     kind: CardType,
     scope: CardSize,
-    skipped: &'static [CardPhase],
+    skipped: &'static [CardStage],
 }
 
 impl TrackDefinition {
@@ -21,10 +21,10 @@ impl TrackDefinition {
                 kind: card_type,
                 scope: card_size,
                 skipped: &[
-                    CardPhase::Analysis,
-                    CardPhase::TestDesign,
-                    CardPhase::Tasks,
-                    CardPhase::Prompts,
+                    CardStage::Analysis,
+                    CardStage::TestDesign,
+                    CardStage::Tasks,
+                    CardStage::Prompts,
                 ],
             },
             CardType::Feature | CardType::Chore => Self::feature_track(card_type, card_size),
@@ -33,19 +33,19 @@ impl TrackDefinition {
     }
 
     const fn feature_track(kind: CardType, scope: CardSize) -> Self {
-        let skipped: &[CardPhase] = match scope {
-            CardSize::Small => &[CardPhase::Analysis, CardPhase::TestDesign],
-            CardSize::Medium => &[CardPhase::TestDesign],
+        let skipped: &[CardStage] = match scope {
+            CardSize::Small => &[CardStage::Analysis, CardStage::TestDesign],
+            CardSize::Medium => &[CardStage::TestDesign],
             CardSize::Large => &[],
         };
         Self { kind, scope, skipped }
     }
 
     const fn bug_track(kind: CardType, scope: CardSize) -> Self {
-        let skipped: &[CardPhase] = match scope {
-            CardSize::Small => &[CardPhase::Analysis, CardPhase::TestDesign],
-            CardSize::Medium => &[CardPhase::Analysis, CardPhase::TestDesign, CardPhase::Prompts],
-            CardSize::Large => &[CardPhase::Prompts],
+        let skipped: &[CardStage] = match scope {
+            CardSize::Small => &[CardStage::Analysis, CardStage::TestDesign],
+            CardSize::Medium => &[CardStage::Analysis, CardStage::TestDesign, CardStage::Prompts],
+            CardSize::Large => &[CardStage::Prompts],
         };
         Self { kind, scope, skipped }
     }
@@ -62,22 +62,9 @@ impl TrackDefinition {
         self.scope
     }
 
-    /// Phases not executed on this track.
+    /// Stages not executed on this track.
     #[must_use]
-    pub const fn skipped_phases(self) -> &'static [CardPhase] {
+    pub const fn skipped_stages(self) -> &'static [CardStage] {
         self.skipped
-    }
-}
-
-#[cfg(test)]
-impl TrackDefinition {
-    /// Track definition with homolog skipped (planner tests only).
-    #[must_use]
-    pub const fn test_without_homolog() -> Self {
-        Self {
-            kind: CardType::Feature,
-            scope: CardSize::Small,
-            skipped: &[CardPhase::Analysis, CardPhase::TestDesign, CardPhase::Homolog],
-        }
     }
 }

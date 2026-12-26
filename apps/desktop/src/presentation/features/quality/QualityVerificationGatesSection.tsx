@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useDeleteVerificationGate } from "@/application/useCases/verification/useDeleteVerificationGate";
 import { useUpsertVerificationGate } from "@/application/useCases/verification/useUpsertVerificationGate";
 import { useVerificationGates } from "@/application/useCases/verification/useVerificationGates";
-import { CARD_JOURNEY_STEP_ORDER, type CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
 import {
   OrchEntityPicker,
   type OrchEntityPickerItem,
@@ -38,7 +38,7 @@ export function QualityVerificationGatesSection({
   projectId,
 }: QualityVerificationGatesSectionProps) {
   const { t } = useTranslation();
-  const [stage, setStage] = useState<CardJourneyStep>("implement");
+  const [stage, setStage] = useState<CardWorkStage>("implement");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState(defaultDraft);
 
@@ -48,9 +48,9 @@ export function QualityVerificationGatesSection({
 
   const stepItems: OrchEntityPickerItem[] = useMemo(
     () =>
-      CARD_JOURNEY_STEP_ORDER.map((step) => ({
+      CARD_WORK_STAGES.map((step) => ({
         id: step,
-        label: t(`cardJourney.steps.${step}`),
+        label: t(`cardStage.${step}`),
       })),
     [t],
   );
@@ -122,7 +122,7 @@ export function QualityVerificationGatesSection({
           value={stage}
           onValueChange={(id) => {
             if (id) {
-              setStage(id as CardJourneyStep);
+              setStage(id as CardWorkStage);
               resetDraft();
             }
           }}

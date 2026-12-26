@@ -12,9 +12,9 @@ import { mapNextCardActivity } from "@/infrastructure/transport/mappers/mapNextC
 
 export function mapCardReconcile(dto: CardReconcileDto): CardReconcile {
   return {
-    phase: dto.phase,
-    activePhases: dto.active_phases,
-    skippedPhases: dto.skipped_phases,
+    stage: dto.stage,
+    activeStages: dto.active_stages,
+    skippedStages: dto.skipped_stages,
     hasSpec: dto.has_spec,
     hasPlan: dto.has_plan,
     hasTasks: dto.has_tasks,
@@ -28,7 +28,7 @@ export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot 
   return {
     id: dto.id,
     cardId: dto.card_id,
-    phase: dto.phase,
+    stage: dto.stage,
     providerSlug: dto.provider_slug,
     status: dto.status,
     inputTokens: dto.input_tokens,

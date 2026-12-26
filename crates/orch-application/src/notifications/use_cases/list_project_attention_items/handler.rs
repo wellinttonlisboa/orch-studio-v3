@@ -2,7 +2,7 @@
 
 use orch_domain::{
     AgentQuestionStatus, AgentRunStatus, ApprovalStatus, AttentionItem, AttentionItemId,
-    AttentionItemParams, AttentionKind, AttentionSeverity, AttentionTarget, CardStatus, HumanGate,
+    AttentionItemParams, AttentionKind, AttentionSeverity, AttentionTarget, CardStage, HumanGate,
     ProjectId, ValidationCheckStatus,
 };
 
@@ -10,6 +10,7 @@ use super::handler_dependencies::ListProjectAttentionItemsDependencies;
 use super::output::ListProjectAttentionItemsOutput;
 use super::query::ListProjectAttentionItemsQuery;
 use crate::board::ports::{AgentRunRegistry, BoardRepository, CardRolloutStore};
+use crate::board::situation::CardSituationReader;
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
@@ -20,6 +21,7 @@ use orch_domain::CardId;
 pub struct ListProjectAttentionItemsHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
+    situations: CardSituationReader<'a>,
     rollouts: &'a dyn CardRolloutStore,
     runs: &'a dyn AgentRunRegistry,
     approvals: &'a dyn ApprovalRepository,
@@ -35,6 +37,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
         Self {
             projects: deps.projects,
             boards: deps.boards,
+            situations: deps.situations,
             rollouts: deps.rollouts,
             runs: deps.runs,
             approvals: deps.approvals,
@@ -105,40 +108,33 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
         }
 
         let board = self.boards.load(&project_id).await?;
+        let situations = self.situations.of_project(&project_id).await?;
         for card in board.cards() {
-            if matches!(card.status(), CardStatus::WithAgent | CardStatus::WithYou) {
-                for gate in
-                    [HumanGate::Spec, HumanGate::Plan, HumanGate::Prompts, HumanGate::Verdict]
-                {
-                    if card.approved_gates().is_approved(gate) {
-                        continue;
-                    }
-                    let gate_token = gate.as_str();
-                    self.push_unless_acknowledged(
-                        &mut items,
-                        AttentionItemParams {
-                            id: AttentionItemId::new(format!(
-                                "human-gate-{}-{}-{}",
-                                project_id.as_str(),
-                                card.id().as_str(),
-                                gate_token
-                            ))
-                            .map_err(|e| PortError::Validation(e.to_string()))?,
-                            project_id: project_id.clone(),
-                            card_id: Some(card.id().clone()),
-                            kind: AttentionKind::BlockedGate,
-                            severity: AttentionSeverity::Critical,
-                            target: card_target(card.id(), Some(human_gate_journey_tab(gate)))?,
-                            title: card.title().to_owned(),
-                            created_at_unix_ms: feed_now,
-                            acknowledged_at_unix_ms: None,
-                        },
-                    )
-                    .await?;
-                }
+            if let Some(gate) = situations.of(card).await?.pending_gate {
+                self.push_unless_acknowledged(
+                    &mut items,
+                    AttentionItemParams {
+                        id: AttentionItemId::new(format!(
+                            "human-gate-{}-{}-{}",
+                            project_id.as_str(),
+                            card.id().as_str(),
+                            gate.as_str()
+                        ))
+                        .map_err(|e| PortError::Validation(e.to_string()))?,
+                        project_id: project_id.clone(),
+                        card_id: Some(card.id().clone()),
+                        kind: AttentionKind::BlockedGate,
+                        severity: AttentionSeverity::Critical,
+                        target: card_target(card.id(), Some(human_gate_tab(gate)))?,
+                        title: card.title().to_owned(),
+                        created_at_unix_ms: feed_now,
+                        acknowledged_at_unix_ms: None,
+                    },
+                )
+                .await?;
             }
 
-            if card.status() == CardStatus::Staging {
+            if card.stage() == CardStage::Release && !card.is_in_production() {
                 let rollout = self.rollouts.load(&project_id, card, None).await?;
                 for validation in rollout.validations() {
                     if validation.status() != ValidationCheckStatus::Pending {
@@ -244,7 +240,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
     }
 }
 
-fn human_gate_journey_tab(gate: HumanGate) -> &'static str {
+fn human_gate_tab(gate: HumanGate) -> &'static str {
     match gate {
         HumanGate::Spec => "refine",
         HumanGate::Plan => "plan",

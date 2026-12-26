@@ -1,37 +1,23 @@
 //! [`GetCardJourneyHandler`].
 
-use orch_domain::CardReconciliationInput;
-use orch_domain::CardReconciliationPlanner;
-use orch_domain::{
-    CardId, CardJourneyStep, CardReviewPlannerSnapshot, CardRolloutPlannerSnapshot, HumanGate,
-    NextCardActivity, ProjectId, project_card_journey_steps,
-};
+use orch_domain::{CardId, ProjectId};
 
 use super::output::GetCardJourneyOutput;
 use super::query::GetCardJourneyQuery;
-use crate::board::ports::{
-    AgentRunRegistry, BoardRepository, CardArtifactStore, CardReviewReportStore, CardRolloutStore,
-};
+use crate::board::ports::BoardRepository;
+use crate::board::situation::CardSituationReader;
 use crate::shared::ports::PortError;
 
+/// Progress of a card through its stages.
 pub struct GetCardJourneyHandler<'a> {
     boards: &'a dyn BoardRepository,
-    artifacts: &'a dyn CardArtifactStore,
-    reports: &'a dyn CardReviewReportStore,
-    rollouts: &'a dyn CardRolloutStore,
-    runs: &'a dyn AgentRunRegistry,
+    situations: CardSituationReader<'a>,
 }
 
 impl<'a> GetCardJourneyHandler<'a> {
     #[must_use]
-    pub const fn new(
-        boards: &'a dyn BoardRepository,
-        artifacts: &'a dyn CardArtifactStore,
-        reports: &'a dyn CardReviewReportStore,
-        rollouts: &'a dyn CardRolloutStore,
-        runs: &'a dyn AgentRunRegistry,
-    ) -> Self {
-        Self { boards, artifacts, reports, rollouts, runs }
+    pub const fn new(boards: &'a dyn BoardRepository, situations: CardSituationReader<'a>) -> Self {
+        Self { boards, situations }
     }
 
     pub async fn handle(
@@ -46,39 +32,13 @@ impl<'a> GetCardJourneyHandler<'a> {
         let card = board
             .card(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
-        let presence = self.artifacts.presence(&project_id, card).await?;
-        let report = self.reports.load(&project_id, card).await?;
-        let review = CardReviewPlannerSnapshot::from_report(&report, presence.review_md);
-        let rollout_record = self.rollouts.load(&project_id, card, None).await?;
-        let homolog_gate = card.approved_gates().is_approved(HumanGate::HomologDeployValidate);
-        let rollout = CardRolloutPlannerSnapshot::from_record(&rollout_record, homolog_gate);
-        let active = self.runs.active_for_card(&project_id, &card_id).await?;
-        let presence_snapshot = presence;
-        let input = CardReconciliationInput::new(
-            card,
-            presence_snapshot,
-            active.map(|snap| snap.status()),
-            review,
-            rollout,
-        );
-        let next_activity = CardReconciliationPlanner::plan(input);
-        let pending_gate = match &next_activity {
-            NextCardActivity::AwaitHumanGate { gate } => Some(*gate),
-            _ => None,
-        };
-        let steps = project_card_journey_steps(
-            card,
-            presence_snapshot,
-            pending_gate,
-            pending_gate.is_some(),
-        );
-        let current = CardJourneyStep::from_card_phase(card.phase());
+        let situation = self.situations.of_project(&project_id).await?.of(card).await?;
         Ok(GetCardJourneyOutput {
             card: card.clone(),
-            steps,
-            current_step: current,
-            pending_gate,
-            next_activity,
+            projection: situation.projection,
+            stages: situation.stages,
+            pending_gate: situation.pending_gate,
+            next_activity: situation.next_activity,
         })
     }
 }

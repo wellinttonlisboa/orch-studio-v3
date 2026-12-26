@@ -1,6 +1,6 @@
 //! [`InteractiveApprovalRequest`] aggregate for layer-2 permission gates.
 
-use crate::agent_profile::StageBinding;
+use crate::board::CardStage;
 use crate::{AgentProfileSlug, ProjectId};
 
 use super::error::PermissionsError;
@@ -17,7 +17,7 @@ pub struct InteractiveApprovalRequest {
     id: InteractiveApprovalId,
     project_id: Option<ProjectId>,
     agent_profile_slug: AgentProfileSlug,
-    stage: StageBinding,
+    stage: CardStage,
     action_kind: RequestedActionKind,
     target: String,
     command_or_detail: Option<String>,
@@ -38,7 +38,7 @@ impl InteractiveApprovalRequest {
         id: InteractiveApprovalId,
         project_id: Option<ProjectId>,
         agent_profile_slug: AgentProfileSlug,
-        stage: StageBinding,
+        stage: CardStage,
         action: &RequestedAction,
         permission_ceiling_mode: PermissionMode,
         now_unix_ms: i64,
@@ -167,7 +167,7 @@ impl InteractiveApprovalRequest {
 
     /// Stage at request time.
     #[must_use]
-    pub const fn stage(&self) -> StageBinding {
+    pub const fn stage(&self) -> CardStage {
         self.stage
     }
 

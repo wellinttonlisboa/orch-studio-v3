@@ -1,9 +1,9 @@
 //! [`ExecuteStageHooksHandler`].
 
 use orch_domain::{
-    CardId, CardJourneyStep, JournalActorKind, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSource, ProjectId, StageHook, StageHookExecution,
-    StageHookExecutionCreateParams, pre_stage_transition_blocked,
+    CardId, CardStage, JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
+    JournalSource, ProjectId, StageHook, StageHookExecution, StageHookExecutionCreateParams,
+    pre_stage_transition_blocked,
 };
 
 use super::hook_journal_write::HookJournalWrite;
@@ -54,9 +54,8 @@ impl<'a> ExecuteStageHooksHandler<'a> {
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        let stage = CardJourneyStep::from_str_token(&query.stage).ok_or_else(|| {
-            PortError::Validation(format!("invalid journey step: {}", query.stage))
-        })?;
+        let stage = CardStage::from_work_token(&query.stage)
+            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
         let hook_defs = self
             .hooks
             .list(Some(&query.project_id), Some(stage), Some(query.timing))

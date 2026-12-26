@@ -16,8 +16,8 @@ use orch_application::shared::ports::{Clock, PortError, domain_unix_ms};
 use orch_application::shared::unique_entity_id::flow_entity_id;
 use orch_application::vault::ports::VaultSecretRedactionSourcePort;
 use orch_domain::{
-    AgentQuestion, AgentQuestionId, AgentRunStatus, CardJourneyStep, CardStatus, JournalActorKind,
-    JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
+    AgentQuestion, AgentQuestionId, AgentRunStatus, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource,
 };
 
 use super::agent_run_response::{
@@ -101,39 +101,21 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
             self.questions.save(&outcome.project_id, &question).await?;
         }
 
-        let mut edit = self.boards.edit(&outcome.project_id).await?;
-        let card = edit
-            .board_mut()
-            .card(&outcome.card.id().clone())
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?
-            .clone();
+        let board = self.boards.load(&outcome.project_id).await?;
+        let card = board
+            .card(outcome.card.id())
+            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         for artifact in artifacts {
             self.artifacts
-                .write(&outcome.project_id, &card, &artifact.relative_path, &artifact.content)
+                .write(&outcome.project_id, card, &artifact.relative_path, &artifact.content)
                 .await?;
         }
 
-        let created_open = !parsed_questions.is_empty();
         let failed = outcome.terminal_status == AgentRunStatus::Failed;
-        let target_status = if failed || created_open {
-            CardStatus::WithYou
-        } else if outcome.terminal_status == AgentRunStatus::Completed {
-            CardStatus::Waiting
-        } else {
-            CardStatus::WithYou
-        };
-
-        if let Some(card_mut) = edit.board_mut().card_mut(outcome.card.id())
-            && card_mut.status() == CardStatus::WithAgent
-        {
-            let _ = card_mut.transition_to(target_status);
-        }
-        edit.save().await?;
 
         let duration_ms =
             i64::try_from(outcome.finished_at_unix_ms.saturating_sub(outcome.started_at_unix_ms))
                 .unwrap_or(i64::MAX);
-        let stage = CardJourneyStep::from_card_phase(outcome.phase);
         let journal_status =
             if failed { JournalEntryStatus::Error } else { JournalEntryStatus::Success };
         let summary = outcome.failure_message.clone().or_else(|| {
@@ -144,12 +126,12 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
             }
         });
         let record = JournalEntryRecord {
-            id: JournalEntryId::new(format!("journal-phase-{}", outcome.run_id.as_str()))
+            id: JournalEntryId::new(format!("journal-stage-{}", outcome.run_id.as_str()))
                 .map_err(|e| PortError::Validation(e.to_string()))?,
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
             actor_name: outcome.provider_slug.clone(),
-            command_or_title: format!("card phase {}", outcome.phase.as_str()),
+            command_or_title: format!("card stage {}", outcome.stage.as_str()),
             working_directory: String::new(),
             git_branch: None,
             cli_provider: None,
@@ -158,7 +140,7 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
             card_id: Some(outcome.card.id().clone()),
             terminal_id: None,
             agent_profile_id: None,
-            stage: Some(stage),
+            stage: Some(outcome.stage),
             status: journal_status,
             exit_code: if failed { Some(1) } else { Some(0) },
             duration_ms: Some(duration_ms),

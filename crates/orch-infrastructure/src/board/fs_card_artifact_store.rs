@@ -90,7 +90,6 @@ impl CardArtifactStore for FsCardArtifactStore {
             prompts_dir,
             review_md: Self::file_nonempty(&review).await?,
             release_md: Self::file_nonempty(&release).await?,
-            homolog_release_ready: false,
         })
     }
 

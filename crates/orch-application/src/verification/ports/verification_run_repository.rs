@@ -1,7 +1,7 @@
 //! [`VerificationRunRepository`] outbound port.
 
 use async_trait::async_trait;
-use orch_domain::{CardId, CardJourneyStep, ProjectId, VerificationRun};
+use orch_domain::{CardId, CardStage, ProjectId, VerificationRun};
 
 use crate::shared::ports::PortError;
 
@@ -16,6 +16,6 @@ pub trait VerificationRunRepository: Send + Sync {
         &self,
         project_id: &ProjectId,
         card_id: &CardId,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
     ) -> Result<Vec<VerificationRun>, PortError>;
 }

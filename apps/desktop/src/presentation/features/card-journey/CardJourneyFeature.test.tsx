@@ -10,11 +10,10 @@ const card: BoardCard = {
   id: "c1",
   title: "Journey card",
   description: "",
-  status: "waiting",
   cardType: "feature",
   cardSize: "small",
-  phase: "specify",
-  activePhases: ["specify"],
+  stage: "specify",
+  activeStages: ["specify", "tasks"],
   sprintId: null,
   specDir: ".orch-v3/specs/c1",
   approvedGates: ["spec"],
@@ -23,7 +22,7 @@ const card: BoardCard = {
   labelIds: [],
   boardColumn: "waiting",
   needsYouReason: null,
-  journeySteps: [{ step: "refinement", status: "active" }],
+  stages: [{ stage: "specify", progress: "active" }],
   labels: [],
   pendingApprovalCount: 0,
   agentProfileSlug: null,
@@ -36,6 +35,7 @@ vi.mock("@/app/composition", () => ({
       kind: "test",
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
+      getLiveRun: vi.fn().mockResolvedValue(null),
     },
     flow: { kind: "test", listQuestions: vi.fn().mockResolvedValue([]) },
     sessionDurable: {
@@ -54,8 +54,6 @@ vi.mock("@/application/useCases/board/useCardJourney", () => ({
     isLoading: false,
     data: {
       card,
-      currentStep: "refinement",
-      steps: [{ step: "refinement", status: "active" }],
       pendingGate: null,
       nextActivity: { kind: "test_run" },
     },
@@ -68,8 +66,8 @@ vi.mock("@/application/useCases/flow/useCardAgentQuestions", () => ({
 
 const mutateTransition = vi.fn();
 
-vi.mock("@/application/useCases/board/useTransitionCardJourneyStep", () => ({
-  useTransitionCardJourneyStep: () => ({
+vi.mock("@/application/useCases/board/useTransitionCardStage", () => ({
+  useTransitionCardStage: () => ({
     mutateAsync: (...args: unknown[]) => {
       mutateTransition(...args);
       return Promise.resolve(undefined);
@@ -99,9 +97,9 @@ vi.mock("@/application/useCases/agentSession/useAgentSessions", () => ({
 vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
   useCardReconcile: () => ({
     data: {
-      phase: "specify",
-      activePhases: ["specify"],
-      skippedPhases: [],
+      stage: "specify",
+      activeStages: ["specify"],
+      skippedStages: [],
       hasSpec: true,
       hasPlan: false,
       hasTasks: false,
@@ -114,7 +112,7 @@ vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
 
 vi.mock("@/application/useCases/cardOrchestration/useApproveCardGate", () => ({
   useApproveCardGate: () => ({
-    mutateAsync: vi.fn(),
+    mutate: vi.fn(),
     isPending: false,
   }),
 }));
@@ -240,15 +238,12 @@ describe("CardJourneyFeature", () => {
     expect(screen.getByTestId("session-durable-toolbar")).toBeInTheDocument();
   });
 
-  it("calls journey transition when advancing a step", () => {
+  it("advances to the next stage of the track", () => {
     mutateTransition.mockClear();
     renderJourney();
     const transition = screen.getAllByTestId("card-journey-transition")[0];
     expect(transition).toBeDefined();
     fireEvent.click(within(transition as HTMLElement).getByTestId("card-journey-advance"));
-    expect(mutateTransition).toHaveBeenCalledWith({
-      step: "analysis",
-      reopen: false,
-    });
+    expect(mutateTransition).toHaveBeenCalledWith("tasks");
   });
 });

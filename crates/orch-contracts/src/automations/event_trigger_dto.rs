@@ -14,7 +14,7 @@ pub struct EventTriggerDto {
     pub project_id: Option<String>,
     /// Display name in the automations UI.
     pub name: String,
-    /// Board event kind token (for example `card_moved`).
+    /// Board event kind token (for example `card_stage_changed`).
     pub event_kind: String,
     /// Optional journey stage filter for transition events.
     #[serde(skip_serializing_if = "Option::is_none")]

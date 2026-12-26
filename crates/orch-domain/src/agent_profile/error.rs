@@ -22,7 +22,7 @@ pub enum AgentProfileError {
     InvalidReasoningEffort(String),
     /// Unknown workflow stage binding token.
     #[error("invalid stage binding: {0}")]
-    InvalidStageBinding(String),
+    InvalidCardStage(String),
     /// Display name or role cannot be empty.
     #[error("invalid agent profile field: {0}")]
     InvalidField(String),

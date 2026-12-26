@@ -19,6 +19,11 @@ test.describe("Rollout journey", () => {
     await expect(card).toBeVisible({ timeout: 10_000 });
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
+    const verdict = await request.post(
+      `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${cardId}/gates/approve`,
+      { headers: { "content-type": "application/json" }, data: { gate: "verdict" } },
+    );
+    expect(verdict.ok()).toBeTruthy();
     await page.goto(`/board/${cardId}`);
     await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
     await page.getByRole("tab", { name: "Rollout" }).click();
@@ -62,8 +67,8 @@ test.describe("Rollout journey", () => {
 
     const boardRes = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
     expect(boardRes.ok()).toBeTruthy();
-    const boardBody = (await boardRes.json()) as { cards: { id: string; status: string }[] };
+    const boardBody = (await boardRes.json()) as { cards: { id: string; stage: string }[] };
     const saved = boardBody.cards.find((card) => card.id === cardId);
-    expect(saved?.status).toBe("done");
+    expect(saved?.stage).toBe("done");
   });
 });

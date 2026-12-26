@@ -41,9 +41,7 @@ use orch_application::board::use_cases::run_card_review_checks::{
 use orch_application::board::use_cases::save_card_artifact::{
     SaveCardArtifactHandler, SaveCardArtifactQuery,
 };
-use orch_application::board::use_cases::start_card_phase_run::{
-    StartCardPhaseRunHandler, StartCardPhaseRunQuery,
-};
+use orch_application::board::use_cases::start_card_run::{StartCardRunHandler, StartCardRunQuery};
 use orch_application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
@@ -55,9 +53,6 @@ use orch_application::board::use_cases::subscribe_card_run_events::{
 };
 use orch_application::board::use_cases::trigger_card_auto_fix::{
     TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
-};
-use orch_application::board::use_cases::unstick_card_agent_run::{
-    UnstickCardAgentRunHandler, UnstickCardAgentRunQuery,
 };
 use orch_application::board::use_cases::update_card_rollout_validation::{
     UpdateCardRolloutValidationHandler, UpdateCardRolloutValidationQuery,
@@ -86,7 +81,6 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board/cards/{card_id}/gates/approve", post(approve_gate))
         .route("/api/projects/{id}/board/cards/{card_id}/runs", post(start_run).get(live_run))
         .route("/api/projects/{id}/board/cards/{card_id}/runs/stop", post(stop_run))
-        .route("/api/projects/{id}/board/cards/{card_id}/runs/unstick", post(unstick_run))
         .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
         .route("/api/projects/{id}/board/cards/{card_id}/review", get(review_report))
@@ -120,18 +114,13 @@ async fn reconcile(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
 ) -> Result<Json<CardReconcileDto>, ApiError> {
-    let handler = ReconcileCardHandler::new(
-        state.runtime.boards(),
-        state.runtime.card_artifacts(),
-        state.runtime.card_review_reports(),
-        state.runtime.card_rollouts(),
-        state.runtime.agent_run_registry(),
-    );
+    let handler =
+        ReconcileCardHandler::new(state.runtime.boards(), state.runtime.card_situations());
     let out = handler.handle(ReconcileCardQuery { project_id, card_id }).await?;
     Ok(Json(CardReconcileDto::from(CardReconcileParts {
-        phase: out.phase,
-        active_phases: out.active_phases,
-        skipped_phases: out.skipped_phases,
+        stage: out.stage,
+        active_stages: out.active_stages,
+        skipped_stages: out.skipped_stages,
         has_spec: out.has_spec,
         has_plan: out.has_plan,
         has_tasks: out.has_tasks,
@@ -190,7 +179,7 @@ async fn approve_gate(
 
 #[derive(Deserialize)]
 struct StartRunBody {
-    phase: Option<String>,
+    stage: Option<String>,
     provider_slug: String,
     prompt: Option<String>,
 }
@@ -200,7 +189,7 @@ async fn start_run(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<StartRunBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
-    let handler = StartCardPhaseRunHandler::new(
+    let handler = StartCardRunHandler::new(
         state.runtime.projects(),
         state.runtime.boards(),
         state.runtime.card_artifacts(),
@@ -210,10 +199,10 @@ async fn start_run(
         stage_execution(&state),
     );
     let out = handler
-        .handle(StartCardPhaseRunQuery {
+        .handle(StartCardRunQuery {
             project_id,
             card_id,
-            phase: body.phase,
+            stage: body.stage,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
         })
@@ -230,22 +219,11 @@ async fn live_run(
     Ok(Json(out.snapshot.map(AgentRunSnapshotDto::from)))
 }
 
-async fn unstick_run(
-    State(state): State<AppState>,
-    Path((project_id, card_id)): Path<(String, String)>,
-) -> Result<Json<CardDto>, ApiError> {
-    let handler =
-        UnstickCardAgentRunHandler::new(state.runtime.boards(), state.runtime.agent_run_registry());
-    let out = handler.handle(UnstickCardAgentRunQuery { project_id, card_id }).await?;
-    Ok(Json(CardDto::from(out.card)))
-}
-
 async fn stop_run(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
     let handler = StopCardLiveRunHandler::new(
-        state.runtime.boards(),
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
     );
@@ -444,8 +422,11 @@ async fn complete_rollout(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<CompleteCardReleaseBody>,
 ) -> Result<Json<CompleteCardReleaseDto>, ApiError> {
-    let handler =
-        CompleteCardReleaseHandler::new(state.runtime.boards(), state.runtime.card_rollouts());
+    let handler = CompleteCardReleaseHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_rollouts(),
+        state.runtime.evaluate_card_gates_handler(),
+    );
     let out = handler
         .handle(CompleteCardReleaseQuery {
             project_id,

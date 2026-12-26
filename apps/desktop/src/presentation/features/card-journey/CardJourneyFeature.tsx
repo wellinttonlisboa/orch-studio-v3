@@ -6,17 +6,17 @@ import { HttpRequestError } from "@/application/errors/httpRequestError";
 import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
-import { useTransitionCardJourneyStep } from "@/application/useCases/board/useTransitionCardJourneyStep";
+import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
+import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
 import {
-  type CardJourneyStep,
-  journeyStepToTab,
-  nextCardJourneyStep,
-  previousCardJourneyStep,
-} from "@/domain/board/cardJourneyStep";
-import type { CardStatus } from "@/domain/board/cardStatus";
+  type CardWorkStage,
+  nextCardStage,
+  previousCardStage,
+  stageToTab,
+} from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
 import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
@@ -41,17 +41,9 @@ import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/
 import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
 import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
-import { JourneyStepper } from "@/presentation/features/card-journey/JourneyStepper";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
+import { StageStepper } from "@/presentation/features/card-journey/StageStepper";
 import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
-
-const statusI18nKey: Record<CardStatus, string> = {
-  with_agent: "board.status.withAgent",
-  with_you: "board.status.withYou",
-  waiting: "board.status.waiting",
-  staging: "board.status.staging",
-  done: "board.status.done",
-};
 
 const JOURNEY_TABS = ["refine", "plan", "prompts", "live", "review", "rollout"] as const;
 
@@ -66,8 +58,9 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const journeyQuery = useCardJourney(projectId, cardId);
   const reconcileQuery = useCardReconcile(projectId, cardId);
   const questionsQuery = useCardAgentQuestions(projectId, cardId);
+  useRefreshAfterRun(projectId, cardId);
   const approveGate = useApproveCardGate(projectId, cardId);
-  const transitionStep = useTransitionCardJourneyStep(projectId, cardId);
+  const transitionStage = useTransitionCardStage(projectId, cardId);
   const sessionsQuery = useAgentSessions(projectId);
   const [sideChatOpen, setSideChatOpen] = useState(false);
   const [transitionErrorMessage, setTransitionErrorMessage] = useState<string | null>(null);
@@ -86,8 +79,6 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   }, [journeyTab]);
 
   const card = journeyQuery.data?.card;
-  const journeySteps = journeyQuery.data?.steps ?? [];
-  const currentStep = journeyQuery.data?.currentStep ?? "refinement";
 
   const sessionId = useMemo(() => {
     const sessions = sessionsQuery.data ?? [];
@@ -95,12 +86,12 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     return matched?.id ?? null;
   }, [sessionsQuery.data, cardId, card?.title]);
 
-  const onStepClick = (step: CardJourneyStep) => {
-    setActiveTab(journeyStepToTab(step));
+  const onStageClick = (stage: CardWorkStage) => {
+    setActiveTab(stageToTab(stage));
   };
 
-  const nextStep = nextCardJourneyStep(currentStep);
-  const previousStep = previousCardJourneyStep(currentStep);
+  const nextStage = card ? nextCardStage(card.stage, card.activeStages) : null;
+  const previousStage = card ? previousCardStage(card.stage, card.activeStages) : null;
 
   const pendingGate = reconcileQuery.data?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
   const nextActivity = reconcileQuery.data?.nextActivity ?? journeyQuery.data?.nextActivity ?? null;
@@ -121,14 +112,13 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       };
     }
     return deriveCardJourneyAdvanceBlock({
-      nextStep,
-      cardStatus: card.status,
-      approvedGates: card.approvedGates,
+      stage: card.stage,
+      nextStage,
       pendingGate,
       nextActivity,
       openBlockingQuestionCount,
     });
-  }, [card, nextActivity, nextStep, openBlockingQuestionCount, pendingGate]);
+  }, [card, nextActivity, nextStage, openBlockingQuestionCount, pendingGate]);
 
   const advanceBlocked = advanceGuard.blocked;
   const advanceHint = advanceBlocked
@@ -136,11 +126,11 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     : null;
 
   const onAdvanceStep = () => {
-    if (!nextStep || advanceBlocked) {
+    if (!nextStage || advanceBlocked) {
       return;
     }
     setTransitionErrorMessage(null);
-    void transitionStep.mutateAsync({ step: nextStep, reopen: false }).catch((error: unknown) => {
+    void transitionStage.mutateAsync(nextStage).catch((error: unknown) => {
       if (error instanceof HttpRequestError) {
         setTransitionErrorMessage(error.serverMessage() ?? t("cardJourney.transition.error"));
         return;
@@ -150,11 +140,11 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   };
 
   const onReopenPreviousStep = () => {
-    if (!previousStep) {
+    if (!previousStage) {
       return;
     }
     setTransitionErrorMessage(null);
-    void transitionStep.mutateAsync({ step: previousStep, reopen: true });
+    void transitionStage.mutateAsync(previousStage);
   };
 
   if (journeyQuery.isLoading) {
@@ -188,13 +178,17 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           <CardWorkbenchGitHeader projectId={projectId} cardId={cardId} />
           <CardWorkbenchDriftBanner projectId={projectId} cardId={cardId} />
           <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={card.status}>{t(statusI18nKey[card.status])}</StatusPill>
+            {card.boardColumn ? (
+              <StatusPill column={card.boardColumn}>
+                {t(`board.column.${card.boardColumn}`)}
+              </StatusPill>
+            ) : null}
             <span className="font-mono text-xs text-text-muted">{card.id}</span>
           </div>
-          <JourneyStepper
-            steps={journeySteps}
-            currentStep={currentStep}
-            onStepClick={onStepClick}
+          <StageStepper
+            stages={card.stages}
+            currentStage={card.stage}
+            onStageClick={onStageClick}
           />
           <div className="flex flex-col gap-2" data-testid="card-journey-transition">
             <div className="flex flex-wrap items-center gap-2">
@@ -203,7 +197,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                 size="sm"
                 variant="outline"
                 data-testid="card-journey-reopen"
-                disabled={!previousStep || transitionStep.isPending}
+                disabled={!previousStage || transitionStage.isPending}
                 onClick={onReopenPreviousStep}
               >
                 {t("cardJourney.transition.reopen")}
@@ -216,7 +210,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                         type="button"
                         size="sm"
                         data-testid="card-journey-advance"
-                        disabled={!nextStep || advanceBlocked || transitionStep.isPending}
+                        disabled={!nextStage || advanceBlocked || transitionStage.isPending}
                         onClick={onAdvanceStep}
                       >
                         {t("cardJourney.transition.advance")}
@@ -258,7 +252,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                 variant={approved ? "secondary" : pending ? "default" : "outline"}
                 disabled={approved || approveGate.isPending}
                 data-testid={`card-gate-${index + 1}`}
-                onClick={() => void approveGate.mutateAsync(gate)}
+                onClick={() => approveGate.mutate(gate)}
               >
                 {t("cardJourney.gate.label", { number: index + 1 })}
                 {approved ? ` · ${t("cardJourney.gate.approved")}` : ""}
@@ -270,11 +264,9 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
 
       <CardWorkbenchAssistedExit projectId={projectId} cardId={cardId} />
 
-      <CardJourneyVerificationPanel
-        projectId={projectId}
-        cardId={cardId}
-        currentStep={currentStep}
-      />
+      {card.stage === "done" ? null : (
+        <CardJourneyVerificationPanel projectId={projectId} cardId={cardId} stage={card.stage} />
+      )}
 
       {sessionId ? (
         <SessionDurableToolbar
@@ -297,7 +289,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         </TabsList>
         <TabsContent value="refine">
           <div className="space-y-6">
-            <CardRefinementQaPanel projectId={projectId} cardId={cardId} cardStatus={card.status} />
+            <CardRefinementQaPanel projectId={projectId} cardId={cardId} />
             <CardJourneyRefineSpecSection projectId={projectId} cardId={cardId} />
           </div>
         </TabsContent>

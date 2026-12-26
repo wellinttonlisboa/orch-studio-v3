@@ -1,18 +1,18 @@
-//! [`NeedsYouReason`] — why a card projects into **Needs you**.
+//! [`NeedsYouReason`] — what a card waits a person for.
 
-/// Human-action reason forcing **Needs you** column projection.
+/// Most pressing thing a person has to do on a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NeedsYouReason {
-    /// Flow or interactive approval pending.
+    /// Flow approval pending.
     PendingApproval,
+    /// The agent asked something it cannot go on without.
+    OpenQuestion,
     /// `spec.md` still contains `[NEEDS CLARIFICATION]`.
     UnresolvedClarification,
-    /// Linked agent session exceeded watchdog stall threshold.
-    StalledSession,
-    /// Explicit human gate on the card.
+    /// The last agent run of the stage failed.
+    FailedRun,
+    /// A human gate waits for a decision.
     HumanGate,
-    /// Card status already set to **With you**.
-    StatusWithYou,
 }
 
 impl NeedsYouReason {
@@ -21,22 +21,10 @@ impl NeedsYouReason {
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::PendingApproval => "pending_approval",
+            Self::OpenQuestion => "open_question",
             Self::UnresolvedClarification => "unresolved_clarification",
-            Self::StalledSession => "stalled_session",
+            Self::FailedRun => "failed_run",
             Self::HumanGate => "human_gate",
-            Self::StatusWithYou => "status_with_you",
-        }
-    }
-
-    /// Parses a stable API token.
-    pub fn from_str_token(raw: &str) -> Option<Self> {
-        match raw {
-            "pending_approval" => Some(Self::PendingApproval),
-            "unresolved_clarification" => Some(Self::UnresolvedClarification),
-            "stalled_session" => Some(Self::StalledSession),
-            "human_gate" => Some(Self::HumanGate),
-            "status_with_you" => Some(Self::StatusWithYou),
-            _ => None,
         }
     }
 }

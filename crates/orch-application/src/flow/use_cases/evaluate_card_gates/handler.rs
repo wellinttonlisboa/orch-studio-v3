@@ -60,8 +60,12 @@ impl<'a> EvaluateCardGatesHandler<'a> {
 
         let worktree_dirty = self.worktree_dirty(&project_id, &card_id).await?;
 
-        let canonical = self.rules_loader.load(&project_id).await?;
-        let rules_lint_ok = !canonical.body().trim().is_empty();
+        // A project without rules is only worth a warning.
+        let rules_lint_ok = match self.rules_loader.load(&project_id).await {
+            Ok(rules) => !rules.body().trim().is_empty(),
+            Err(PortError::NotFound(_)) => false,
+            Err(error) => return Err(error),
+        };
 
         let context =
             CardGateContext::new(card, &questions, &approvals, worktree_dirty, rules_lint_ok);

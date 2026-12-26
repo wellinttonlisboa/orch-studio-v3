@@ -7,7 +7,6 @@ use super::guardrail_check::GuardrailCheck;
 use super::guardrail_check_id::GuardrailCheckId;
 use super::guardrail_verdict::GuardrailVerdict;
 use crate::board::CardId;
-use crate::board::CardStatus;
 
 /// Runs built-in guardrails for the requested gate.
 pub fn evaluate_flow_gates(
@@ -97,13 +96,6 @@ fn check_rules_lint(context: &CardGateContext<'_>) -> GuardrailCheck {
     let verdict =
         if context.rules_lint_ok() { GuardrailVerdict::Pass } else { GuardrailVerdict::Warn };
     GuardrailCheck::new(id, verdict, "flow.guardrail.canonical_rules_lint", None)
-}
-
-/// Maps a target card status to an optional gate.
-#[must_use]
-pub fn gate_for_status_transition(from: CardStatus, to: CardStatus) -> Option<FlowGate> {
-    let _ = from;
-    if to == CardStatus::Done { Some(FlowGate::CompleteCard) } else { None }
 }
 
 #[cfg(test)]

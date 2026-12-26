@@ -87,7 +87,7 @@ pub struct SprintReportDto {
     /// Total linked cards counted.
     pub total_linked_cards: u32,
     /// Counts keyed by card status token (includes `"missing"`).
-    pub cards_by_status: BTreeMap<String, u32>,
+    pub cards_by_stage: BTreeMap<String, u32>,
     /// Cards in the done column.
     pub done_count: u32,
     /// Ratio of done to total linked (0.0–1.0).
@@ -96,12 +96,12 @@ pub struct SprintReportDto {
 
 impl From<orch_domain::SprintReport> for SprintReportDto {
     fn from(value: orch_domain::SprintReport) -> Self {
-        let cards_by_status =
-            value.cards_by_status().iter().map(|(k, v)| (k.to_string(), *v)).collect();
+        let cards_by_stage =
+            value.cards_by_stage().iter().map(|(k, v)| (k.to_string(), *v)).collect();
         Self {
             sprint_id: value.sprint_id().as_str().to_owned(),
             total_linked_cards: value.total_linked_cards(),
-            cards_by_status,
+            cards_by_stage,
             done_count: value.done_count(),
             completion_ratio: value.completion_ratio(),
         }

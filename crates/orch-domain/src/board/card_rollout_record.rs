@@ -3,7 +3,6 @@
 use super::RolloutDeploymentPatch;
 use super::card_id::CardId;
 use super::deployment_status::DeploymentStatus;
-use super::error::BoardError;
 use super::rollout_deployment::RolloutDeployment;
 use super::rollout_environment::RolloutEnvironment;
 use super::rollout_spec_criteria::bootstrap_rollout_validation_items;
@@ -117,42 +116,12 @@ impl CardRolloutRecord {
         self.homolog_deployment_live() && self.all_validations_passed()
     }
 
-    /// Asserts promotion prerequisites.
-    pub fn ensure_homolog_promotion_ready(&self) -> Result<(), BoardError> {
-        let Some(dep) = self.homolog.as_ref() else {
-            return Err(BoardError::RolloutPromotionBlocked(
-                "homolog deployment is required".to_owned(),
-            ));
-        };
-        if !dep.status().satisfies_homolog_promotion() {
-            return Err(BoardError::RolloutPromotionBlocked(
-                "homolog deployment must be deployed or verified".to_owned(),
-            ));
-        }
-        if !self.all_validations_passed() {
-            return Err(BoardError::RolloutPromotionBlocked(
-                "all homolog validation checks must pass".to_owned(),
-            ));
-        }
-        Ok(())
-    }
-
     /// Whether production release can be completed.
     #[must_use]
     pub fn production_release_ready(&self) -> bool {
         self.production.as_ref().is_some_and(|dep| {
             matches!(dep.status(), DeploymentStatus::Deployed | DeploymentStatus::Verified)
         })
-    }
-
-    /// Asserts release completion prerequisites.
-    pub fn ensure_production_release_ready(&self) -> Result<(), BoardError> {
-        if !self.production_release_ready() {
-            return Err(BoardError::RolloutReleaseBlocked(
-                "production deployment must be deployed or verified".to_owned(),
-            ));
-        }
-        Ok(())
     }
 
     /// Marks production deployment verified after release generation.

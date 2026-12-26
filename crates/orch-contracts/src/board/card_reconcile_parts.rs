@@ -1,16 +1,16 @@
 //! Planner fields for [`super::card_reconcile_dto::CardReconcileDto`].
 
-use orch_domain::{CardPhase, HumanGate, NextCardActivity};
+use orch_domain::{CardStage, HumanGate, NextCardActivity};
 
 /// Domain planner output consumed by the reconcile wire DTO.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CardReconcileParts {
-    /// Current phase.
-    pub phase: CardPhase,
-    /// Active phases for the card track.
-    pub active_phases: Vec<CardPhase>,
-    /// Skipped phases for the card track.
-    pub skipped_phases: Vec<CardPhase>,
+    /// Current stage.
+    pub stage: CardStage,
+    /// Active stages for the card track.
+    pub active_stages: Vec<CardStage>,
+    /// Skipped stages for the card track.
+    pub skipped_stages: Vec<CardStage>,
     /// Artifact presence flags.
     pub has_spec: bool,
     pub has_plan: bool,

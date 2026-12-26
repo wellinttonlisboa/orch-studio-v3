@@ -1,9 +1,9 @@
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export type VerificationGate = {
   id: string;
   projectId: string;
-  stage: CardJourneyStep;
+  stage: CardWorkStage;
   name: string;
   command: string;
   maxAttempts: number;

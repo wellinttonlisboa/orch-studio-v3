@@ -77,7 +77,7 @@ async fn event_trigger_crud_and_run_doctor() {
             serde_json::to_vec(&json!({
                 "id": "t-global-doctor",
                 "name": "Run doctor on move",
-                "event_kind": "card_moved",
+                "event_kind": "card_stage_changed",
                 "action_kind": "run_doctor",
                 "enabled": true
             }))

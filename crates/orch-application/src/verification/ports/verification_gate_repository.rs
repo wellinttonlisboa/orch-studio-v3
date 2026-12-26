@@ -1,7 +1,7 @@
 //! [`VerificationGateRepository`] outbound port.
 
 use async_trait::async_trait;
-use orch_domain::{CardJourneyStep, ProjectId, VerificationGate, VerificationGateId};
+use orch_domain::{CardStage, ProjectId, VerificationGate, VerificationGateId};
 
 use crate::shared::ports::PortError;
 
@@ -12,7 +12,7 @@ pub trait VerificationGateRepository: Send + Sync {
     async fn list(
         &self,
         project_id: &ProjectId,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
     ) -> Result<Vec<VerificationGate>, PortError>;
 
     /// Finds one gate by id within a project.

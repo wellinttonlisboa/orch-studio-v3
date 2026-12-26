@@ -1,12 +1,12 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export async function invalidateVerificationGateQueries(
   queryClient: QueryClient,
   projectId: string,
   _kind: TransportKind,
-  _stage?: CardJourneyStep,
+  _stage?: CardWorkStage,
 ): Promise<void> {
   await queryClient.invalidateQueries({ queryKey: ["verificationGates", projectId] });
 }

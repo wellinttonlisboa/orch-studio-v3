@@ -20,7 +20,7 @@ use orch_application::board::ports::{
     CardReviewChecksRunner, CardReviewGitDiff, CardReviewReportStore, CardRolloutStore,
     CardSpecScaffolder, LabelGroupRepository,
 };
-use orch_application::board::use_cases::move_card::MoveCardHandler;
+use orch_application::board::situation::CardSituationReader;
 use orch_application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
 use orch_application::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
 use orch_application::flow::ports::{AgentQuestionRepository, ApprovalRepository};
@@ -301,7 +301,7 @@ impl OrchRuntime {
         .await
     }
 
-    /// Test bootstrap with an injected card phase agent run executor.
+    /// Test bootstrap with an injected card agent run executor.
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir_and_agent_run_executor(
         config_dir: PathBuf,
@@ -310,7 +310,7 @@ impl OrchRuntime {
         Self::bootstrap_internal(config_dir, true, None, None, Some(agent_run_executor), None).await
     }
 
-    /// Test bootstrap that runs a shim executable for card phase agent runs.
+    /// Test bootstrap that runs a shim executable for card agent runs.
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir_and_agent_run_shim(
         config_dir: PathBuf,
@@ -1288,6 +1288,7 @@ impl OrchRuntime {
         ListProjectAttentionItemsHandler::from_dependencies(ListProjectAttentionItemsDependencies {
             projects: self.projects(),
             boards: self.boards(),
+            situations: self.card_situations(),
             rollouts: self.card_rollouts(),
             runs: self.agent_run_registry(),
             approvals: self.approvals(),
@@ -1311,10 +1312,17 @@ impl OrchRuntime {
         )
     }
 
-    /// Move card handler including guardrail integration.
+    /// Reader of what is going on around the cards.
     #[must_use]
-    pub fn move_card_handler(&self) -> MoveCardHandler<'_> {
-        MoveCardHandler::new(self.boards(), self.evaluate_card_gates_handler())
+    pub fn card_situations(&self) -> CardSituationReader<'_> {
+        CardSituationReader {
+            artifacts: self.card_artifacts(),
+            reports: self.card_review_reports(),
+            rollouts: self.card_rollouts(),
+            runs: self.agent_run_registry(),
+            approvals: self.approvals(),
+            questions: self.agent_questions(),
+        }
     }
 
     /// Orch Studio config directory root.

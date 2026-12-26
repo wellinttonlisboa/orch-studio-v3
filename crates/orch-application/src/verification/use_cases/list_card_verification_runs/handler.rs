@@ -1,6 +1,6 @@
 //! [`ListCardVerificationRunsHandler`].
 
-use orch_domain::{CardId, CardJourneyStep, ProjectId};
+use orch_domain::{CardId, CardStage, ProjectId};
 
 use super::output::ListCardVerificationRunsOutput;
 use super::query::ListCardVerificationRunsQuery;
@@ -32,8 +32,8 @@ impl<'a> ListCardVerificationRunsHandler<'a> {
             .stage
             .as_deref()
             .map(|raw| {
-                CardJourneyStep::from_str_token(raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid journey step: {raw}")))
+                CardStage::from_work_token(raw)
+                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))
             })
             .transpose()?;
         let runs = self.runs.list_for_card(&project_id, &card_id, stage).await?;

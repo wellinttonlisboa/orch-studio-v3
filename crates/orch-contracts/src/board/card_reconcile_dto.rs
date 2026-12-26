@@ -8,9 +8,9 @@ use super::next_card_activity_dto::NextCardActivityDto;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct CardReconcileDto {
-    pub phase: String,
-    pub active_phases: Vec<String>,
-    pub skipped_phases: Vec<String>,
+    pub stage: String,
+    pub active_stages: Vec<String>,
+    pub skipped_stages: Vec<String>,
     pub has_spec: bool,
     pub has_plan: bool,
     pub has_tasks: bool,
@@ -22,10 +22,10 @@ pub struct CardReconcileDto {
 impl From<CardReconcileParts> for CardReconcileDto {
     fn from(parts: CardReconcileParts) -> Self {
         Self {
-            phase: parts.phase.as_str().to_owned(),
-            active_phases: parts.active_phases.into_iter().map(|p| p.as_str().to_owned()).collect(),
-            skipped_phases: parts
-                .skipped_phases
+            stage: parts.stage.as_str().to_owned(),
+            active_stages: parts.active_stages.into_iter().map(|p| p.as_str().to_owned()).collect(),
+            skipped_stages: parts
+                .skipped_stages
                 .into_iter()
                 .map(|p| p.as_str().to_owned())
                 .collect(),

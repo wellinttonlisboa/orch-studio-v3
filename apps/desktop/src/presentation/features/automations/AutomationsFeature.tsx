@@ -13,7 +13,7 @@ import type { AutomationActionKind } from "@/domain/automations/automationAction
 import { AUTOMATION_ACTION_KINDS } from "@/domain/automations/automationActionKind";
 import type { AutomationEventKind } from "@/domain/automations/automationEventKind";
 import { AUTOMATION_EVENT_KINDS } from "@/domain/automations/automationEventKind";
-import { CARD_JOURNEY_STEP_ORDER, type CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
 import {
   OrchEntityPicker,
   type OrchEntityPickerItem,
@@ -103,8 +103,8 @@ function EventTriggersPanel({
   const [draft, setDraft] = useState({
     id: newTriggerId(),
     name: "",
-    eventKind: "card_moved" as AutomationEventKind,
-    stageFilter: null as CardJourneyStep | null,
+    eventKind: "card_stage_changed" as AutomationEventKind,
+    stageFilter: null as CardWorkStage | null,
     actionKind: "run_doctor" as AutomationActionKind,
     actionPayload: "",
     enabled: true,
@@ -128,9 +128,9 @@ function EventTriggersPanel({
   );
   const stepItems: OrchEntityPickerItem[] = useMemo(
     () =>
-      CARD_JOURNEY_STEP_ORDER.map((step) => ({
+      CARD_WORK_STAGES.map((step) => ({
         id: step,
-        label: t(`cardJourney.steps.${step}`),
+        label: t(`cardStage.${step}`),
       })),
     [t],
   );
@@ -142,7 +142,7 @@ function EventTriggersPanel({
     setDraft({
       id: newTriggerId(),
       name: "",
-      eventKind: "card_moved",
+      eventKind: "card_stage_changed",
       stageFilter: null,
       actionKind: "run_doctor",
       actionPayload: "",
@@ -283,7 +283,7 @@ function EventTriggersPanel({
                 onValueChange={(id) =>
                   setDraft({
                     ...draft,
-                    stageFilter: id ? (id as CardJourneyStep) : null,
+                    stageFilter: id ? (id as CardWorkStage) : null,
                   })
                 }
                 allowClear

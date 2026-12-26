@@ -1,7 +1,7 @@
 //! Agent CLI run completion payload and applier port.
 
 use async_trait::async_trait;
-use orch_domain::{AgentRunId, AgentRunStatus, Card, CardPhase, ProjectId};
+use orch_domain::{AgentRunId, AgentRunStatus, Card, CardStage, ProjectId};
 
 use crate::shared::ports::PortError;
 
@@ -12,8 +12,8 @@ pub struct AgentRunOutcome {
     pub project_id: ProjectId,
     /// Card snapshot at run start.
     pub card: Card,
-    /// Phase executed.
-    pub phase: CardPhase,
+    /// Stage executed.
+    pub stage: CardStage,
     /// Provider slug.
     pub provider_slug: String,
     /// Run id.

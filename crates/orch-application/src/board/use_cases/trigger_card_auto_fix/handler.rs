@@ -1,6 +1,6 @@
 //! [`TriggerCardAutoFixHandler`].
 
-use orch_domain::{CardId, CardPhase, CardStatus, ProjectId, ReviewFindingSeverity, StageBinding};
+use orch_domain::{CardId, CardStage, ProjectId, ReviewFindingSeverity};
 
 use super::output::TriggerCardAutoFixOutput;
 use super::query::TriggerCardAutoFixQuery;
@@ -64,7 +64,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
-                stage: StageBinding::Implement,
+                stage: CardStage::Implement,
                 provider_slug: query.provider_slug,
             })
             .await?;
@@ -76,9 +76,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         );
         let auto_fix = report.auto_fix().clone().record_iteration(reason.clone());
         report = report.with_auto_fix(auto_fix);
-        card.set_phase(CardPhase::Implement).map_err(|e| PortError::Validation(e.to_string()))?;
-        card.transition_to(CardStatus::WithAgent)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        card.go_to(CardStage::Implement).map_err(|e| PortError::Validation(e.to_string()))?;
         let card_snapshot = card.clone();
 
         let task = execution.into_task(build_auto_fix_prompt(&report));
@@ -87,7 +85,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             self.executor,
             &project_id,
             &card_snapshot,
-            CardPhase::Implement,
+            CardStage::Implement,
             project.path().as_str(),
             task,
         )

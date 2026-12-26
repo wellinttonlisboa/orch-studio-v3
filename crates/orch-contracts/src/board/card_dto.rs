@@ -13,16 +13,14 @@ pub struct CardDto {
     pub title: String,
     /// Optional description for guardrails and detail UI.
     pub description: String,
-    /// Column status token.
-    pub status: String,
     /// Delivery type token (`feature`, `bug`, `hotfix`).
     pub card_type: String,
     /// Scope token (`small`, `medium`, `large`).
     pub card_size: String,
-    /// Current pipeline phase token.
-    pub phase: String,
-    /// Active phase tokens for this card's track.
-    pub active_phases: Vec<String>,
+    /// Where the card stands.
+    pub stage: String,
+    /// Active stage tokens for this card's track.
+    pub active_stages: Vec<String>,
     /// Linked sprint id when assigned.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sprint_id: Option<String>,
@@ -43,14 +41,13 @@ impl CardDto {
             id: card.id().as_str().to_owned(),
             title: card.title().to_owned(),
             description: card.description().to_owned(),
-            status: card.status().as_str().to_owned(),
             card_type: card.card_type().as_str().to_owned(),
             card_size: card.card_size().as_str().to_owned(),
-            phase: card.phase().as_str().to_owned(),
-            active_phases: card
-                .active_phases()
+            stage: card.stage().as_str().to_owned(),
+            active_stages: card
+                .active_stages()
                 .into_iter()
-                .map(|phase| phase.as_str().to_owned())
+                .map(|stage| stage.as_str().to_owned())
                 .collect(),
             sprint_id: card.sprint_id().map(str::to_owned),
             spec_dir: card.spec_dir().to_owned(),

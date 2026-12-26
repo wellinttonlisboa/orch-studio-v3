@@ -1,6 +1,6 @@
 //! [`VerificationGateCreateParams`] for constructing gates.
 
-use crate::board::CardJourneyStep;
+use crate::board::CardStage;
 use crate::project::ProjectId;
 
 use super::stop_limits::StopLimits;
@@ -14,7 +14,7 @@ pub struct VerificationGateCreateParams {
     /// Owning project.
     pub project_id: ProjectId,
     /// Journey stage.
-    pub stage: CardJourneyStep,
+    pub stage: CardStage,
     /// Display name.
     pub name: String,
     /// Shell command.

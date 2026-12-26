@@ -10,7 +10,6 @@ describe("BoardColumn", () => {
       </BoardColumn>,
     );
     expect(screen.getByRole("heading", { name: "Agent" })).toBeInTheDocument();
-    expect(screen.getByTestId("board-column-with_agent")).toBeInTheDocument();
     expect(screen.getByTestId("board-column-agent")).toBeInTheDocument();
     expect(document.querySelector("[data-slot='board-column']")).toBeTruthy();
   });

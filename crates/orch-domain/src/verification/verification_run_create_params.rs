@@ -1,6 +1,6 @@
 //! [`VerificationRunCreateParams`] for constructing runs.
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 
 use super::gate_attempt::GateAttempt;
 use super::gate_outcome::GateOutcome;
@@ -17,7 +17,7 @@ pub struct VerificationRunCreateParams {
     /// Gate id.
     pub gate_id: VerificationGateId,
     /// Journey stage.
-    pub stage: CardJourneyStep,
+    pub stage: CardStage,
     /// Attempt rows.
     pub attempts: Vec<GateAttempt>,
     /// Final outcome.

@@ -2,7 +2,7 @@ use orch_application::board::use_cases::get_board::{GetBoardHandler, GetBoardQue
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesQuery;
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::flow::GateEvaluationDto;
-use orch_domain::CardStatus;
+use orch_domain::CardStage;
 
 pub async fn run(rt: &OrchRuntime, project: String, card: Option<String>, json: bool) {
     if let Some(card_id) = card {
@@ -36,7 +36,7 @@ async fn run_project_flow(rt: &OrchRuntime, project_id: String, json: bool) {
     let gate_handler = rt.evaluate_card_gates_handler();
     let mut blocked = Vec::new();
     for card in board.cards() {
-        if !matches!(card.status(), CardStatus::WithAgent | CardStatus::WithYou) {
+        if card.stage() == CardStage::Done {
             continue;
         }
         match gate_handler

@@ -5,7 +5,7 @@ use orch_domain::{Card, CardRolloutRecord};
 /// Board card and rollout after promotion.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PromoteCardToProductionOutput {
-    /// Updated card (now in production phase).
+    /// Updated card, now in production.
     pub card: Card,
     /// Saved rollout aggregate.
     pub record: CardRolloutRecord,

@@ -1,0 +1,107 @@
+//! [`StartCardRunHandler`].
+
+use orch_domain::{CardId, CardStage, ProjectId};
+
+use super::output::StartCardRunOutput;
+use super::query::StartCardRunQuery;
+use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
+use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore};
+use crate::board::use_cases::build_card_run_prompt::{
+    BuildCardRunPromptHandler, BuildCardRunPromptQuery,
+};
+use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
+use crate::flow::ports::AgentQuestionRepository;
+use crate::project::ports::ProjectRepository;
+use crate::shared::ports::PortError;
+
+/// Code of a run refused because there is nothing left to do on the card.
+const ALREADY_DELIVERED: &str = "card.already_delivered";
+
+/// Starts an agent CLI run for a card stage.
+pub struct StartCardRunHandler<'a> {
+    projects: &'a dyn ProjectRepository,
+    boards: &'a dyn BoardRepository,
+    artifacts: &'a dyn CardArtifactStore,
+    questions: &'a dyn AgentQuestionRepository,
+    executor: &'a dyn AgentRunExecutor,
+    runs: &'a dyn AgentRunRegistry,
+    execution: ResolveStageExecutionHandler<'a>,
+}
+
+impl<'a> StartCardRunHandler<'a> {
+    #[must_use]
+    pub const fn new(
+        projects: &'a dyn ProjectRepository,
+        boards: &'a dyn BoardRepository,
+        artifacts: &'a dyn CardArtifactStore,
+        questions: &'a dyn AgentQuestionRepository,
+        executor: &'a dyn AgentRunExecutor,
+        runs: &'a dyn AgentRunRegistry,
+        execution: ResolveStageExecutionHandler<'a>,
+    ) -> Self {
+        Self { projects, boards, artifacts, questions, executor, runs, execution }
+    }
+
+    pub async fn handle(&self, query: StartCardRunQuery) -> Result<StartCardRunOutput, PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let card_id =
+            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project = self
+            .projects
+            .find_by_id(&project_id)
+            .await?
+            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
+            .card_mut(&card_id)
+            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
+        let stage = match query.stage.as_deref() {
+            Some(token) => CardStage::from_str_token(token)
+                .ok_or_else(|| PortError::Validation("invalid stage".to_owned()))?,
+            None => card.stage(),
+        };
+        if stage == CardStage::Done {
+            let subject = card.title().to_owned();
+            return Err(PortError::Refused { code: ALREADY_DELIVERED, subject });
+        }
+        card.go_to(stage).map_err(|e| PortError::Validation(e.to_string()))?;
+        let prompt = if let Some(prompt) = query.prompt {
+            prompt
+        } else {
+            let prompt_handler =
+                BuildCardRunPromptHandler::new(self.boards, self.artifacts, self.questions);
+            let built = prompt_handler
+                .handle(BuildCardRunPromptQuery {
+                    project_id: project_id.as_str().to_owned(),
+                    card_id: card_id.as_str().to_owned(),
+                    stage: query.stage.clone(),
+                })
+                .await?;
+            built.prompt
+        };
+        let task = self
+            .execution
+            .handle(ResolveStageExecutionQuery {
+                project_id: project_id.as_str().to_owned(),
+                stage,
+                provider_slug: query.provider_slug,
+            })
+            .await?
+            .into_task(prompt);
+        let card_snapshot = card.clone();
+        let snapshot = start_run_in_edit(
+            edit,
+            self.executor,
+            &project_id,
+            &card_snapshot,
+            stage,
+            project.path().as_str(),
+            task,
+        )
+        .await?;
+        Ok(StartCardRunOutput { snapshot })
+    }
+}

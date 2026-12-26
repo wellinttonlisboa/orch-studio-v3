@@ -1,4 +1,4 @@
-import { parseCardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { parseCardWorkStage } from "@/domain/board/cardStage";
 import { parseHookTiming } from "@/domain/stageHook/hookTiming";
 import type { StageHook } from "@/domain/stageHook/stageHook";
 import type { StageHookExecution } from "@/domain/stageHook/stageHookExecution";
@@ -9,7 +9,7 @@ import type {
 } from "@/infrastructure/generated/bindings";
 
 function requireStep(raw: string): StageHook["stage"] {
-  const step = parseCardJourneyStep(raw);
+  const step = parseCardWorkStage(raw);
   if (!step) {
     throw new Error(`invalid journey step: ${raw}`);
   }

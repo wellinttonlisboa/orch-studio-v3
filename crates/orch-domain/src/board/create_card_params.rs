@@ -15,7 +15,7 @@ pub struct CreateCardParams {
     pub description: Option<String>,
     /// Delivery category.
     pub card_type: CardType,
-    /// Scope controlling active phases.
+    /// Scope controlling active stages.
     pub card_size: CardSize,
     /// Optional sprint link.
     pub sprint_id: Option<String>,

@@ -4,14 +4,14 @@ import {
   invalidateVerificationGateQueries,
   invalidateVerificationRunQueries,
 } from "@/application/useCases/verification/invalidateVerificationQueries";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export function useRunVerificationGate(projectId: string | null, cardId: string | null) {
   const { verification, board } = useGateways();
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ gateId, stage }: { gateId: string; stage: CardJourneyStep }) =>
+    mutationFn: ({ gateId, stage }: { gateId: string; stage: CardWorkStage }) =>
       verification
         .runVerificationGate(projectId as string, cardId as string, gateId)
         .then((run) => ({ run, stage })),

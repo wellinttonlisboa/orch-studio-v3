@@ -1,6 +1,5 @@
 export const AUTOMATION_EVENT_KINDS = [
-  "card_moved",
-  "card_step_transitioned",
+  "card_stage_changed",
   "git_drift_detected",
   "pull_request_opened",
   "ci_failed",

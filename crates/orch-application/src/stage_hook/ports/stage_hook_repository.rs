@@ -1,7 +1,7 @@
 //! [`StageHookRepository`] outbound port.
 
 use async_trait::async_trait;
-use orch_domain::{CardJourneyStep, HookTiming, StageHook, StageHookId};
+use orch_domain::{CardStage, HookTiming, StageHook, StageHookId};
 
 use crate::shared::ports::PortError;
 
@@ -12,7 +12,7 @@ pub trait StageHookRepository: Send + Sync {
     async fn list(
         &self,
         project_id: Option<&str>,
-        stage: Option<CardJourneyStep>,
+        stage: Option<CardStage>,
         timing: Option<HookTiming>,
     ) -> Result<Vec<StageHook>, PortError>;
 

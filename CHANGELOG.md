@@ -25,9 +25,20 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 - **Board changes no longer overwrite each other:** the app, the CLI, and finishing agents take turns on a lock and replace `board.json` in one step. Before this, two changes at the same moment kept only the last one, and an interrupted write could leave the file cut.
 - Two quick clicks start one agent, a run that does not start leaves the card as it was, and cards created in the same millisecond all stay.
+- A project without rules files no longer breaks the completion checks; it only gets a warning.
+- The card page reads everything again when a run ends, and the board follows runs while an agent works.
 - A damaged card in `board.json` stops the change instead of being dropped on the next save.
 
 ### Changed
+
+- **One lifecycle per card:** a card stores only its stage (`specify`, `analysis`, `test_design`, `tasks`, `prompts`, `implement`, `review`, `verdict`, `release`, `done`). The board column, the progress bar, the pending decision, and the next step are computed from it in one place, so every screen says the same. Status, phase, journey step, and profile stage no longer exist as separate values.
+- `board.json` holds `stage` instead of `status` and `phase`. There is no conversion: a card without a valid `stage` is reported as unreadable and never overwritten. Journal entries, hooks, verification gates, and automations stored under the old stage name are updated when their database opens.
+- Homologation and production are steps of the release, told apart by the rollout. Only the rollout approves its two gates, and closing the release is the only way to deliver a card; it checks open questions, pending approvals, and uncommitted changes first.
+- Approving a gate leads to the next stage of the card's track, never backwards, and going back to a stage asks for its approvals again. Stages that the track skips are skipped in both directions.
+- The planner asks for the test design and for the implementation instead of assuming they were done, and a hotfix is implemented before its review.
+- The attention list shows the decision a card is waiting for instead of every gate not approved yet.
+- API: `stage`, `active_stages`, and `stages` replace `phase`, `active_phases`, and `journey_steps`; the transition takes `{ "stage" }`; the automation event is `card_stage_changed`.
+- Removed `POST …/move`, `POST …/runs/unstick`, and `orch board move`: nothing is left for them to repair or move.
 
 - A run that cannot start says why, in the user's language. The CLIs also get the full search `PATH`, so agents and `npx` servers work when the app is opened from the desktop.
 

@@ -1,6 +1,6 @@
 //! [`StageHookExecution`] recorded hook run.
 
-use crate::board::{CardId, CardJourneyStep};
+use crate::board::{CardId, CardStage};
 
 use super::error::StageHookError;
 use super::hook_timing::HookTiming;
@@ -12,7 +12,7 @@ use super::stage_hook_id::StageHookId;
 pub struct StageHookExecution {
     hook_id: StageHookId,
     card_id: CardId,
-    stage: CardJourneyStep,
+    stage: CardStage,
     timing: HookTiming,
     exit_code: i32,
     stdout_excerpt: String,
@@ -59,7 +59,7 @@ impl StageHookExecution {
 
     /// Journey stage.
     #[must_use]
-    pub const fn stage(&self) -> CardJourneyStep {
+    pub const fn stage(&self) -> CardStage {
         self.stage
     }
 

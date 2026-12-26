@@ -3,7 +3,7 @@
 use orch_domain::agent::AgentError;
 use orch_domain::{
     AgentKindSlug, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
-    AgentProfileSlug, ModelId, PermissionCeiling, ReasoningEffort, StageBinding,
+    AgentProfileSlug, CardStage, ModelId, PermissionCeiling, ReasoningEffort,
 };
 
 use crate::shared::ports::PortError;
@@ -62,7 +62,10 @@ impl AgentProfileFieldInput {
             PermissionCeiling::from_str_token(&self.permission_ceiling).map_err(map_validation)?;
         let mut stage_bindings = Vec::with_capacity(self.stage_bindings.len());
         for token in self.stage_bindings {
-            stage_bindings.push(StageBinding::from_str_token(&token).map_err(map_validation)?);
+            stage_bindings.push(
+                CardStage::from_work_token(&token)
+                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {token}")))?,
+            );
         }
         let is_builtin = existing.map_or(self.is_builtin, AgentProfile::is_builtin);
         let params = AgentProfileParams {

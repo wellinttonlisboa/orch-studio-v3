@@ -1,9 +1,7 @@
 import type { BoardColumn } from "@/domain/board/boardColumn";
-import type { CardJourneyStepView } from "@/domain/board/cardJourneyStep";
 import type { CardLabelChip } from "@/domain/board/cardLabel";
-import type { CardPhase } from "@/domain/board/cardPhase";
 import type { CardSize } from "@/domain/board/cardSize";
-import type { CardStatus } from "@/domain/board/cardStatus";
+import type { CardStage, CardStageView } from "@/domain/board/cardStage";
 import type { CardType } from "@/domain/board/cardType";
 import type { NeedsYouReason } from "@/domain/board/needsYouReason";
 
@@ -12,11 +10,10 @@ export interface BoardCard {
   id: string;
   title: string;
   description: string;
-  status: CardStatus;
   cardType: CardType;
   cardSize: CardSize;
-  phase: CardPhase;
-  activePhases: CardPhase[];
+  stage: CardStage;
+  activeStages: CardStage[];
   sprintId: string | null;
   specDir: string;
   /** Human gate tokens already approved on this card. */
@@ -28,7 +25,7 @@ export interface BoardCard {
   /** Filled on board projection responses. */
   boardColumn: BoardColumn | null;
   needsYouReason: NeedsYouReason | null;
-  journeySteps: CardJourneyStepView[];
+  stages: CardStageView[];
   labels: CardLabelChip[];
   pendingApprovalCount: number;
   agentProfileSlug: string | null;

@@ -1,4 +1,4 @@
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type { GateOutcome } from "@/domain/verification/gateOutcome";
 
 export type GateAttempt = {
@@ -15,7 +15,7 @@ export type VerificationRun = {
   runId: string;
   cardId: string;
   gateId: string;
-  stage: CardJourneyStep;
+  stage: CardWorkStage;
   attempts: GateAttempt[];
   outcome: GateOutcome;
   startedAtUnixMs: number;

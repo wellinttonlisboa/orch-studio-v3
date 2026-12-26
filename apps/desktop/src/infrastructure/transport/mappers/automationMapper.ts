@@ -8,7 +8,7 @@ import type {
   ScheduledRoutine,
   UpsertScheduledRoutineInput,
 } from "@/domain/automations/scheduledRoutine";
-import { parseCardJourneyStep } from "@/domain/board/cardJourneyStep";
+import { parseCardWorkStage } from "@/domain/board/cardStage";
 import type {
   AutomationRunDto,
   EventTriggerDto,
@@ -32,7 +32,7 @@ function requireActionKind(raw: string): EventTrigger["actionKind"] {
 }
 
 export function mapEventTrigger(dto: EventTriggerDto): EventTrigger {
-  const stageFilter = dto.stage_filter ? parseCardJourneyStep(dto.stage_filter) : null;
+  const stageFilter = dto.stage_filter ? parseCardWorkStage(dto.stage_filter) : null;
   return {
     id: dto.id,
     projectId: dto.project_id ?? null,

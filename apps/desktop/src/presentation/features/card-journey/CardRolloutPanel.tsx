@@ -284,16 +284,6 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
           {mutationErrorMessage(updateValidation.error, t("cardRollout.errors.updateValidation"))}
         </p>
       ) : null}
-      {promote.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {mutationErrorMessage(promote.error, t("cardRollout.errors.promote"))}
-        </p>
-      ) : null}
-      {completeRelease.isError ? (
-        <p className="text-sm text-destructive" role="alert">
-          {mutationErrorMessage(completeRelease.error, t("cardRollout.errors.completeRelease"))}
-        </p>
-      ) : null}
       <Tabs defaultValue="homolog">
         <TabsList>
           <TabsTrigger value="homolog" data-testid="rollout-tab-homolog">

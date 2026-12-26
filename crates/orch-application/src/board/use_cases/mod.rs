@@ -1,7 +1,7 @@
 //! Board application use cases.
 
 pub mod approve_card_gate;
-pub mod build_card_phase_run_prompt;
+pub mod build_card_run_prompt;
 pub mod complete_card_release;
 pub mod create_card;
 pub mod delete_card;
@@ -14,7 +14,6 @@ pub mod get_card_review_report;
 pub mod get_card_rollout;
 pub mod get_card_run_snapshot;
 pub mod list_label_groups;
-pub mod move_card;
 pub mod promote_card_to_production;
 pub mod read_card_artifact;
 pub mod reconcile_card;
@@ -22,14 +21,13 @@ pub mod record_card_deployment;
 pub mod record_card_deployment_params;
 pub mod run_card_review_checks;
 pub mod save_card_artifact;
-pub mod start_card_phase_run;
+pub mod start_card_run;
 mod start_run_in_edit;
 pub mod stop_card_live_run;
 pub mod submit_card_verdict;
 pub mod subscribe_card_run_events;
-pub mod transition_card_journey_step;
+pub mod transition_card_stage;
 pub mod trigger_card_auto_fix;
-pub mod unstick_card_agent_run;
 pub mod update_card;
 pub mod update_card_rollout_validation;
 pub mod upsert_label_group;

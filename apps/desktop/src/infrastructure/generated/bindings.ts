@@ -177,7 +177,7 @@ export type AgentRunEventDto = { kind: "status_changed"; status: string } | { ki
 export type AgentRunSnapshotDto = {
 	id: string,
 	card_id: string,
-	phase: string,
+	stage: string,
 	provider_slug: string,
 	status: string,
 	input_tokens: number,
@@ -479,7 +479,7 @@ export type BoardDto = {
 export type BoardProjectionCardDto = {
 	board_column: string,
 	needs_you_reason?: string | null,
-	journey_steps: CardJourneyStepDto[],
+	stages: CardStageDto[],
 	pending_approval_count: number,
 	agent_profile_slug?: string | null,
 	labels: CardLabelChipDto[],
@@ -516,16 +516,14 @@ export type CardDto = {
 	title: string,
 	/**  Optional description for guardrails and detail UI. */
 	description: string,
-	/**  Column status token. */
-	status: string,
 	/**  Delivery type token (`feature`, `bug`, `hotfix`). */
 	card_type: string,
 	/**  Scope token (`small`, `medium`, `large`). */
 	card_size: string,
-	/**  Current pipeline phase token. */
-	phase: string,
-	/**  Active phase tokens for this card's track. */
-	active_phases: string[],
+	/**  Where the card stands. */
+	stage: string,
+	/**  Active stage tokens for this card's track. */
+	active_stages: string[],
 	/**  Linked sprint id when assigned. */
 	sprint_id?: string | null,
 	/**  Relative spec directory (`.orch-v3/specs/<id>`). */
@@ -539,16 +537,12 @@ export type CardDto = {
 };
 
 export type CardJourneyDto = {
-	current_step: string,
-	steps: CardJourneyStepDto[],
+	board_column: string,
+	needs_you_reason?: string | null,
+	stages: CardStageDto[],
 	pending_gate?: string | null,
 	next_activity: NextCardActivityDto,
 } & CardDto;
-
-export type CardJourneyStepDto = {
-	step: string,
-	status: string,
-};
 
 export type CardLabelChipDto = {
 	id: string,
@@ -579,9 +573,9 @@ export type CardQualitySummaryDto = {
 };
 
 export type CardReconcileDto = {
-	phase: string,
-	active_phases: string[],
-	skipped_phases: string[],
+	stage: string,
+	active_stages: string[],
+	skipped_stages: string[],
 	has_spec: boolean,
 	has_plan: boolean,
 	has_tasks: boolean,
@@ -633,6 +627,12 @@ export type CardRolloutDto = {
 export type CardRolloutRecordDto = {
 	/**  Updated rollout aggregate. */
 	record: CardRolloutDto,
+};
+
+/**  One stage of a card and how far it is. */
+export type CardStageDto = {
+	stage: string,
+	progress: string,
 };
 
 /**  JSON-serializable DTO. */
@@ -934,7 +934,7 @@ export type EventTriggerDto = {
 	project_id?: string | null,
 	/**  Display name in the automations UI. */
 	name: string,
-	/**  Board event kind token (for example `card_moved`). */
+	/**  Board event kind token (for example `card_stage_changed`). */
 	event_kind: string,
 	/**  Optional journey stage filter for transition events. */
 	stage_filter?: string | null,
@@ -1465,8 +1465,8 @@ export type ModelEntryDto = {
 export type NextCardActivityDto = 
 /**  Scaffold `spec.md`. */
 { kind: "scaffold_spec" } | 
-/**  Run agent skill. */
-{ kind: "run_skill"; phase: string; skill_name: string; prompt_summary: string } | 
+/**  Run an agent on a stage. */
+{ kind: "run_stage"; stage: string } | 
 /**  Await human gate approval. */
 { kind: "await_human_gate"; gate: string } | 
 /**  Run automated tests and collect evidence. */
@@ -1474,9 +1474,7 @@ export type NextCardActivityDto =
 /**  Run static analysis / architecture scan. */
 { kind: "code_scan" } | 
 /**  Start an auto-fix agent iteration. */
-{ kind: "trigger_auto_fix"; reason: string } | 
-/**  Ready for code review. */
-{ kind: "ready_for_review" } | 
+{ kind: "trigger_auto_fix" } | 
 /**  Record homolog deployment metadata. */
 { kind: "record_homolog_deployment" } | 
 /**  Complete homolog validation checklist. */
@@ -2260,7 +2258,7 @@ export type SprintReportDto = {
 	/**  Total linked cards counted. */
 	total_linked_cards: number,
 	/**  Counts keyed by card status token (includes `"missing"`). */
-	cards_by_status: { [key in string]: number },
+	cards_by_stage: { [key in string]: number },
 	/**  Cards in the done column. */
 	done_count: number,
 	/**  Ratio of done to total linked (0.0–1.0). */
@@ -2495,9 +2493,8 @@ export type TraceabilityRowDto = {
 	finding_id?: string | null,
 };
 
-export type TransitionCardJourneyStepBody = {
-	step: string,
-	reopen?: boolean,
+export type TransitionCardStageBody = {
+	stage: string,
 };
 
 /**  Fields accepted when updating an existing ADR. */

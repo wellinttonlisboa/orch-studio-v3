@@ -1,20 +1,14 @@
-/** Why a card projects into the **Needs you** column. */
-export type NeedsYouReason =
-  | "pending_approval"
-  | "unresolved_clarification"
-  | "stalled_session"
-  | "human_gate"
-  | "status_with_you";
+/** What a card waits a person for. */
+const NEEDS_YOU_REASONS = [
+  "pending_approval",
+  "open_question",
+  "unresolved_clarification",
+  "failed_run",
+  "human_gate",
+] as const;
+
+export type NeedsYouReason = (typeof NEEDS_YOU_REASONS)[number];
 
 export function parseNeedsYouReason(raw: string): NeedsYouReason | null {
-  switch (raw) {
-    case "pending_approval":
-    case "unresolved_clarification":
-    case "stalled_session":
-    case "human_gate":
-    case "status_with_you":
-      return raw;
-    default:
-      return null;
-  }
+  return NEEDS_YOU_REASONS.find((reason) => reason === raw) ?? null;
 }

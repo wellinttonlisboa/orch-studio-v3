@@ -18,7 +18,6 @@ mod provider_model_catalog;
 mod reasoning_effort;
 mod resolve_effective_agent_profile;
 mod select_stage_profile;
-mod stage_binding;
 
 pub use agent_execution_settings::AgentExecutionSettings;
 pub use agent_profile_id::AgentProfileId;
@@ -37,4 +36,3 @@ pub use provider_model_catalog::ProviderModelCatalog;
 pub use reasoning_effort::ReasoningEffort;
 pub use resolve_effective_agent_profile::resolve_effective_agent_profile;
 pub use select_stage_profile::select_stage_profile;
-pub use stage_binding::StageBinding;

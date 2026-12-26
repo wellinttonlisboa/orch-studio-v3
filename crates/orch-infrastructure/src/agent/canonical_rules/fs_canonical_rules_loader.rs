@@ -39,7 +39,7 @@ impl CanonicalRulesLoader for FsCanonicalRulesLoader {
         }
         append_rule_files(root, &mut body)?;
         if body.trim().is_empty() {
-            return Err(PortError::Validation(
+            return Err(PortError::NotFound(
                 "AGENTS.md or .orch-v3/knowledge/rules/*.md is required for rule sync".to_owned(),
             ));
         }

@@ -1,6 +1,6 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { VerificationGateway } from "@/application/ports/verificationGateway";
-import type { CardJourneyStep } from "@/domain/board/cardJourneyStep";
+import type { CardWorkStage } from "@/domain/board/cardStage";
 import type { UpsertVerificationGateInput } from "@/domain/verification/verificationGate";
 import type { VerificationGateDto, VerificationRunDto } from "@/infrastructure/generated/bindings";
 import {
@@ -14,7 +14,7 @@ function projectPath(projectId: string, baseUrl: string, suffix: string): string
   return apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
 }
 
-function stageQuery(stage?: CardJourneyStep): string {
+function stageQuery(stage?: CardWorkStage): string {
   return stage ? `?stage=${encodeURIComponent(stage)}` : "";
 }
 

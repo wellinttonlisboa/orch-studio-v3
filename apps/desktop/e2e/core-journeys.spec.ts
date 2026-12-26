@@ -126,13 +126,10 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page).toHaveURL(/\/changes$/);
   });
 
-  test("board card moves through staging and reloads without errors", async ({
-    page,
-    request,
-  }) => {
+  test("a card in release shows in homologation after a reload", async ({ page, request }) => {
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
-    const uniqueTitle = `E2E staging ${Date.now()}`;
+    const uniqueTitle = `E2E release ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByText(uniqueTitle)).toBeVisible();
@@ -140,43 +137,18 @@ test.describe("Orch Studio core journeys", () => {
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);
     expect(board.ok()).toBeTruthy();
-    type BoardCard = { id: string; title: string; status: string };
-    const body = (await board.json()) as { cards: BoardCard[] };
-    let saved = body.cards.find((card) => card.title === uniqueTitle);
-    expect(saved).toBeTruthy();
-    for (const status of ["with_agent", "staging", "done"] as const) {
-      if (!saved) {
-        break;
-      }
-      const move = await request.post(
-        `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved.id}/move`,
-        {
-          headers: { "content-type": "application/json" },
-          data: { status, force_override: true },
-        },
-      );
-      expect(move.ok()).toBeTruthy();
-      const reloaded = await request.get(boardUrl);
-      const reloadedBody = (await reloaded.json()) as { cards: BoardCard[] };
-      saved = reloadedBody.cards.find((card) => card.title === uniqueTitle);
+    const body = (await board.json()) as { cards: { id: string; title: string }[] };
+    const saved = body.cards.find((card) => card.title === uniqueTitle);
+    for (const gate of ["spec", "plan", "prompts", "verdict"]) {
+      const approved = await request.post(`${boardUrl}/cards/${saved?.id}/gates/approve`, {
+        headers: { "content-type": "application/json" },
+        data: { gate },
+      });
+      expect(approved.ok()).toBeTruthy();
     }
-    if (saved?.status !== "done") {
-      const move = await request.post(
-        `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${saved?.id}/move`,
-        {
-          headers: { "content-type": "application/json" },
-          data: { status: "done", force_override: true },
-        },
-      );
-      expect(move.ok()).toBeTruthy();
-      const reloaded = await request.get(boardUrl);
-      const reloadedBody = (await reloaded.json()) as { cards: BoardCard[] };
-      saved = reloadedBody.cards.find((card) => card.title === uniqueTitle);
-    }
-    expect(saved?.status).toBe("done");
 
     await page.reload();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("board-column-homolog").getByText(uniqueTitle)).toBeVisible();
     await expect(page.getByText("Unable to reach the Orch backend")).toHaveCount(0);
   });
 
@@ -193,7 +165,7 @@ test.describe("Orch Studio core journeys", () => {
     await expect(card).toBeVisible();
     await expect(card.getByText("Hotfix")).toBeVisible();
     await expect(card.getByText("Small")).toBeVisible();
-    await expect(card.getByTestId("journey-step-bar")).toBeVisible();
+    await expect(card.getByTestId("card-stage-bar")).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);

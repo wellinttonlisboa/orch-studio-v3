@@ -1,11 +1,11 @@
-//! [`FlowTrack`] — active phase list and navigation for a card track.
+//! [`FlowTrack`] — the stages a card goes through.
 
-use super::card_phase::CardPhase;
 use super::card_size::CardSize;
+use super::card_stage::CardStage;
 use super::card_type::CardType;
 use super::track_definition::TrackDefinition;
 
-/// Runtime flow track for a `(CardType, CardSize)` pair.
+/// Stages for a `(CardType, CardSize)` pair.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FlowTrack {
     definition: TrackDefinition,
@@ -24,52 +24,36 @@ impl FlowTrack {
         self.definition
     }
 
-    /// Whether `phase` runs on this track.
+    /// Whether a card of this track goes through `stage`.
     #[must_use]
-    pub fn is_phase_active(self, phase: CardPhase) -> bool {
-        !self.definition.skipped_phases().contains(&phase)
+    pub fn is_stage_active(self, stage: CardStage) -> bool {
+        !self.definition.skipped_stages().contains(&stage)
     }
 
-    /// Active phases in pipeline order.
+    /// Stages with work to do, in order.
     #[must_use]
-    pub fn active_phases(self) -> Vec<CardPhase> {
-        CardPhase::all_ordered()
-            .iter()
-            .copied()
-            .filter(|phase| self.is_phase_active(*phase))
-            .collect()
+    pub fn active_stages(self) -> Vec<CardStage> {
+        CardStage::WORK.into_iter().filter(|stage| self.is_stage_active(*stage)).collect()
     }
 
-    /// Skipped phases in pipeline order.
+    /// Stages this track leaves out, in order.
     #[must_use]
-    pub fn skipped_phases(self) -> Vec<CardPhase> {
-        CardPhase::all_ordered()
-            .iter()
-            .copied()
-            .filter(|phase| !self.is_phase_active(*phase))
-            .collect()
+    pub fn skipped_stages(self) -> Vec<CardStage> {
+        CardStage::WORK.into_iter().filter(|stage| !self.is_stage_active(*stage)).collect()
     }
 
-    /// Next active phase after `current`, if any.
+    /// Stage that comes after `current`, which may itself be a skipped one; `None` once done.
     #[must_use]
-    pub fn next_active_phase(self, current: CardPhase) -> Option<CardPhase> {
-        let active = self.active_phases();
-        let idx = active.iter().position(|phase| *phase == current)?;
-        active.get(idx + 1).copied()
+    pub fn next_stage(self, current: CardStage) -> Option<CardStage> {
+        CardStage::WORK
+            .into_iter()
+            .chain([CardStage::Done])
+            .find(|stage| *stage > current && self.is_stage_active(*stage))
     }
 
     /// Extra spec artifacts required for this track (e.g. hotfix postmortem).
     #[must_use]
     pub fn extra_spec_artifacts(self) -> &'static [&'static str] {
         if self.definition.card_type() == CardType::Hotfix { &["postmortem.md"] } else { &[] }
-    }
-}
-
-#[cfg(test)]
-impl FlowTrack {
-    /// Builds a track from an explicit definition (tests only).
-    #[must_use]
-    pub const fn from_definition(definition: TrackDefinition) -> Self {
-        Self { definition }
     }
 }
