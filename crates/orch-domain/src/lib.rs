@@ -5,6 +5,7 @@
 //! Pure domain model for Orch Studio v3 (zero I/O).
 
 pub mod agent;
+pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
 pub mod board;
@@ -32,6 +33,12 @@ pub use agent::{
     AgentRuleSyncEntry, AgentTelemetryEvent, CanonicalProjectRules, CapabilitySource,
     DetectedAgent, HookInstallReport, InstalledAgentsSnapshot, InstalledHookAction,
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
+};
+pub use agent_profile::{
+    AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams, AgentProfileSlug,
+    EffectiveAgentProfile, EffectiveProfileSource, ModelEntry, ModelId, PermissionCeiling,
+    ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort, StageBinding,
+    builtin_agent_profiles, resolve_effective_agent_profile,
 };
 pub use agent_run::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,

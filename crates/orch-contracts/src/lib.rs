@@ -2,6 +2,8 @@
 
 /// Agent detection DTOs.
 pub mod agent;
+/// Agent profile and provider catalog DTOs.
+pub mod agent_profile;
 /// Free-form agent session DTOs.
 pub mod agent_session;
 #[allow(missing_docs)]

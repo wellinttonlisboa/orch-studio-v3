@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { type FeatureScope, resolveDefaultFeatureScope } from "@/domain/scope/featureScope";
 
-export function useFeatureScope(surface: "skills" | "quality" | "terminal") {
+export function useFeatureScope(surface: "skills" | "quality" | "terminal" | "agents") {
   const { activeProjectId, activeProject } = useActiveProject();
   const [scope, setScope] = useState<FeatureScope>(() =>
     resolveDefaultFeatureScope(Boolean(activeProjectId)),

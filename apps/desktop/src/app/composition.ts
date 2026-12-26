@@ -1,5 +1,6 @@
 import { createContext, createElement, type ReactNode, useContext, useMemo } from "react";
 import type { AgentGateway } from "@/application/ports/agentGateway";
+import type { AgentProfileGateway } from "@/application/ports/agentProfileGateway";
 import type { AgentSessionGateway } from "@/application/ports/agentSessionGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
@@ -24,6 +25,7 @@ import type { SystemGateway, TransportKind } from "@/application/ports/systemGat
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
+import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
@@ -53,6 +55,7 @@ export type Gateways = {
   system: SystemGateway;
   doctor: DoctorGateway;
   agent: AgentGateway;
+  agentProfile: AgentProfileGateway;
   agentSession: AgentSessionGateway;
   project: ProjectGateway;
   projectFiles: ProjectFilesGateway;
@@ -100,6 +103,7 @@ export function createGateways(
     system: createHttpSystemGateway(kind, baseUrl),
     doctor: createHttpDoctorGateway(kind, baseUrl),
     agent: createHttpAgentGateway(kind, baseUrl),
+    agentProfile: createHttpAgentProfileGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
