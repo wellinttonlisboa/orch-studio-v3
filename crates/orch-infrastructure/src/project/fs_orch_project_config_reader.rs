@@ -26,6 +26,7 @@ struct ProjectTomlGitSection {
     #[serde(default)]
     card_base_branches: std::collections::BTreeMap<String, String>,
     branch_prefix: Option<String>,
+    branch_naming: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -63,8 +64,14 @@ impl FsOrchProjectConfigReader {
         };
         let remote = section.default_remote.unwrap_or_else(|| "origin".to_owned());
         let pairs: Vec<(String, String)> = section.card_base_branches.into_iter().collect();
-        let policy = ProjectGitPolicy::new(remote, base, pairs, section.branch_prefix)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let policy = ProjectGitPolicy::new(
+            remote,
+            base,
+            pairs,
+            section.branch_prefix,
+            section.branch_naming,
+        )
+        .map_err(|e| PortError::Validation(e.to_string()))?;
         Ok(Some(policy))
     }
 

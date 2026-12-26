@@ -9,11 +9,14 @@ import { useBoardProjection } from "@/application/useCases/board/useBoardProject
 import { useCreateCard } from "@/application/useCases/board/useCreateCard";
 import { useLabelGroups } from "@/application/useCases/board/useLabelGroups";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { BOARD_COLUMN_ORDER, type BoardColumn as BoardColumnId } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
 import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
 import { CARD_TYPE_ORDER, type CardType } from "@/domain/board/cardType";
+import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
 import { KanbanCard } from "@/presentation/components/kanban-card";
+import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
 import {
   OrchEntityPicker,
   type OrchEntityPickerItem,
@@ -52,6 +55,13 @@ export function BoardKanban() {
   const [newTitle, setNewTitle] = useState("");
   const [newCardType, setNewCardType] = useState<CardType>("feature");
   const [newCardSize, setNewCardSize] = useState<CardSize>("medium");
+  const [newBaseBranch, setNewBaseBranch] = useState<string | null>(null);
+  const hubQuery = useProjectsHub();
+  const hubEntry = hubQuery.data?.find((row) => row.id === activeProjectId);
+  const branchOptions = hubEntry
+    ? [...hubEntry.git.localBranches, ...hubEntry.git.remoteBranches]
+    : [];
+  const defaultRemote = hubEntry?.git.defaultRemote ?? "origin";
   const searchRef = useRef<HTMLInputElement>(null);
   const newTitleRef = useRef<HTMLInputElement>(null);
 
@@ -162,12 +172,15 @@ export function BoardKanban() {
     if (!title) {
       return;
     }
+    const baseOverride = branchNameFromPickerValue(defaultRemote, newBaseBranch);
     await createCard.mutateAsync({
       title,
       cardType: newCardType,
       cardSize: newCardSize,
+      baseBranchOverride: baseOverride,
     });
     setNewTitle("");
+    setNewBaseBranch(null);
   };
 
   const agentCount = projectionQuery.data?.agentWorkingCount ?? 0;
@@ -270,6 +283,15 @@ export function BoardKanban() {
             searchPlaceholder={t("board.toolbar.sizeSearch")}
             emptyLabel={t("board.toolbar.pickerEmpty")}
             data-testid="board-new-card-size"
+          />
+        </div>
+        <div className="min-w-[10rem] flex-1">
+          <GitBranchPicker
+            branchNames={branchOptions}
+            value={newBaseBranch}
+            onValueChange={setNewBaseBranch}
+            placeholderKey="board.card.baseBranch.label"
+            data-testid="board-new-card-base-branch"
           />
         </div>
         <Button

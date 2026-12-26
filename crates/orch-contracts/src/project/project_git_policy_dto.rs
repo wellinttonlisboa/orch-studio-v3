@@ -17,6 +17,8 @@ pub struct ProjectGitPolicyDto {
     pub card_base_branches: Vec<CardBaseBranchRuleDto>,
     /// Optional branch prefix.
     pub branch_prefix: Option<String>,
+    /// Branch naming template.
+    pub branch_naming: Option<String>,
 }
 
 impl From<ProjectGitPolicy> for ProjectGitPolicyDto {
@@ -33,6 +35,7 @@ impl From<ProjectGitPolicy> for ProjectGitPolicyDto {
                 })
                 .collect(),
             branch_prefix: policy.branch_prefix().map(str::to_owned),
+            branch_naming: policy.branch_naming_template().map(str::to_owned),
         }
     }
 }

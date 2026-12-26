@@ -10,6 +10,7 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
 /// Application handler.
+/// `RemoveCardWorktreeHandler` application handler.
 pub struct RemoveCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,

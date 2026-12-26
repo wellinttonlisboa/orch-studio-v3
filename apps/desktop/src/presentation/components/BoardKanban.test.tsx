@@ -40,6 +40,17 @@ vi.mock("@/application/useCases/board/useCreateCard", () => ({
   useCreateCard: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/application/useCases/useProjectsHub", () => ({
+  useProjectsHub: () => ({
+    data: [
+      {
+        id: "p1",
+        git: { localBranches: ["main"], remoteBranches: ["origin/main"], defaultRemote: "origin" },
+      },
+    ],
+  }),
+}));
+
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
 }));

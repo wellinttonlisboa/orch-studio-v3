@@ -9,6 +9,7 @@ pub struct ProjectGitPolicy {
     default_base_branch: String,
     card_base_branches: Vec<(String, String)>,
     branch_prefix: Option<String>,
+    branch_naming_template: Option<String>,
 }
 
 impl ProjectGitPolicy {
@@ -18,6 +19,7 @@ impl ProjectGitPolicy {
         default_base_branch: impl Into<String>,
         card_base_branches: Vec<(String, String)>,
         branch_prefix: Option<String>,
+        branch_naming_template: Option<String>,
     ) -> Result<Self, ProjectError> {
         let default_remote = default_remote.into();
         let default_base_branch = default_base_branch.into();
@@ -31,7 +33,13 @@ impl ProjectGitPolicy {
                 "default_base_branch cannot be empty".to_owned(),
             ));
         }
-        Ok(Self { default_remote, default_base_branch, card_base_branches, branch_prefix })
+        Ok(Self {
+            default_remote,
+            default_base_branch,
+            card_base_branches,
+            branch_prefix,
+            branch_naming_template,
+        })
     }
 
     /// Default remote name (usually `origin`).
@@ -56,5 +64,11 @@ impl ProjectGitPolicy {
     #[must_use]
     pub fn branch_prefix(&self) -> Option<&str> {
         self.branch_prefix.as_deref()
+    }
+
+    /// Branch naming template (e.g. `{type}/{card_id}-{slug}`).
+    #[must_use]
+    pub fn branch_naming_template(&self) -> Option<&str> {
+        self.branch_naming_template.as_deref()
     }
 }

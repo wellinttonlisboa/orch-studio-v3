@@ -14,6 +14,19 @@ export type UpsertVaultSecretBodyDto = UpsertSecretBody;
 export type EvaluateInteractivePermissionBodyDto = EvaluateInteractivePermissionBody;
 export type DecideInteractiveApprovalBodyDto = DecideInteractiveApprovalBody;
 
+export type AdditionalRootDto = {
+	/**  Wire field. */
+	id: string,
+	/**  Wire field. */
+	label: string,
+	/**  Wire field. */
+	path: string,
+	/**  Wire field. */
+	read_only: boolean,
+	/**  Wire field. */
+	overlay_mode: string,
+};
+
 /**  Architecture decision record on the wire. */
 export type AdrDto = {
 	/**  Stable ADR id. */
@@ -336,6 +349,25 @@ export type AskAgentQuestionBody = {
 	blocking: boolean,
 };
 
+export type AssistedExitPlanDto = {
+	/**  Wire field `ready`. */
+	ready: boolean,
+	/**  Wire field `target_base_branch`. */
+	target_base_branch: string,
+	/**  Wire field `feature_branch`. */
+	feature_branch: string,
+	/**  Wire field `pr_url`. */
+	pr_url?: string | null,
+	/**  Wire field `gh_command_preview`. */
+	gh_command_preview?: string | null,
+	/**  Wire field `blockers`. */
+	blockers: BlockedReasonDto[],
+	/**  Wire field `clean_working_tree`. */
+	clean_working_tree: boolean,
+	/**  Wire field `drift_behind`. */
+	drift_behind: number,
+};
+
 /**  Cross-project “needs you” item. */
 export type AttentionItemDto = {
 	/**  Stable feed row id. */
@@ -365,6 +397,8 @@ export type AutoFixLoopDto = {
 	max_iterations: number,
 	last_trigger_reason?: string | null,
 };
+
+export type BlockedReasonDto = { kind: "dirty_working_tree"; files: string[] } | { kind: "drift_behind"; behind_count: number } | { kind: "has_conflicts" } | { kind: "not_pushed" } | { kind: "verification_failed"; detail: string } | { kind: "other"; message: string };
 
 export type BoardColumnCountDto = {
 	column: string,
@@ -550,6 +584,27 @@ export type CardWorktreeDto = {
 	head_commit: string,
 	/**  `dirty` field. */
 	dirty: boolean,
+};
+
+export type CardWorktreeSpecDto = {
+	/**  Wire field `card_id`. */
+	card_id: string,
+	/**  Wire field `base_remote`. */
+	base_remote: string,
+	/**  Wire field `base_branch`. */
+	base_branch: string,
+	/**  Wire field `base_sha`. */
+	base_sha: string,
+	/**  Wire field `branch_name`. */
+	branch_name: string,
+	/**  Wire field `worktree_path`. */
+	worktree_path: string,
+	/**  Wire field `materialized`. */
+	materialized: boolean,
+	/**  Wire field `base_from_policy`. */
+	base_from_policy: boolean,
+	/**  Wire field `override_reason`. */
+	override_reason?: string | null,
 };
 
 /**  Wire format for check category. */
@@ -1155,6 +1210,17 @@ export type PairingChallengeDto = {
 	expires_at_unix_ms: number,
 };
 
+export type PreviewBaseBranchChangeDto = {
+	/**  Wire field `old_base_branch`. */
+	old_base_branch: string,
+	/**  Wire field `new_base_branch`. */
+	new_base_branch: string,
+	/**  Wire field `commits_to_replay`. */
+	commits_to_replay: string[],
+	/**  Wire field `potential_conflict_warning`. */
+	potential_conflict_warning: boolean,
+};
+
 /**  Per-project agent defaults on the wire. */
 export type ProjectAgentDefaultsDto = {
 	/**  Optional project default agent slug. */
@@ -1263,6 +1329,8 @@ export type ProjectGitPolicyDto = {
 	card_base_branches: CardBaseBranchRuleDto[],
 	/**  Optional branch prefix. */
 	branch_prefix?: string | null,
+	/**  Branch naming template. */
+	branch_naming?: string | null,
 };
 
 /**  Operational counters on a hub card. */
@@ -1863,6 +1931,8 @@ export type SubmitCardVerdictBody = {
 	notes?: string | null,
 };
 
+export type SyncWorktreeOutcomeDto = { kind: "synced" } | { kind: "conflicts"; files: string[] } | { kind: "blocked"; reason: string };
+
 /**  Write outcome for one steering path. */
 export type SyncedRuleActionDto = 
 /**  Content was written. */
@@ -2038,6 +2108,8 @@ export type UpdateProjectGitPolicyRequestDto = {
 	card_base_branches: CardBaseBranchRuleDto[],
 	/**  Optional branch prefix (e.g. `feat/`). */
 	branch_prefix?: string | null,
+	/**  Optional branch naming template. */
+	branch_naming?: string | null,
 };
 
 /**  Request body for updating RAG settings. */
@@ -2128,4 +2200,23 @@ export type WorkspaceSearchHitDto = {
 	snippet: string,
 	/**  Last updated instant (Unix ms). */
 	updated_at_unix_ms: number,
+};
+
+export type WorktreeDriftStatusDto = {
+	/**  Wire field `behind_count`. */
+	behind_count: number,
+	/**  Wire field `ahead_count`. */
+	ahead_count: number,
+	/**  Wire field `base_branch`. */
+	base_branch: string,
+	/**  Wire field `base_sha`. */
+	base_sha: string,
+	/**  Wire field `latest_base_sha`. */
+	latest_base_sha: string,
+	/**  Wire field `dirty_files`. */
+	dirty_files: string[],
+	/**  Wire field `has_conflicts`. */
+	has_conflicts: boolean,
+	/**  Wire field `offline_fallback`. */
+	offline_fallback: boolean,
 };

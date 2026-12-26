@@ -12,11 +12,13 @@ pub struct RemoveProjectHandler<'a> {
 }
 
 impl<'a> RemoveProjectHandler<'a> {
+    /// Creates the handler.
     #[must_use]
     pub const fn new(repository: &'a dyn ProjectRepository) -> Self {
         Self { repository }
     }
 
+    /// Unregisters the project from the workspace index.
     pub async fn handle(&self, query: RemoveProjectQuery) -> Result<(), PortError> {
         let id =
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;

@@ -34,6 +34,7 @@ mod sprints;
 mod terminal;
 mod terminals;
 mod vault;
+mod worktree_policy;
 
 use axum::Router;
 use axum::middleware;
@@ -80,6 +81,7 @@ pub fn router(state: AppState) -> Router {
         .merge(notifications::routes())
         .merge(permissions::routes())
         .merge(vault::routes())
+        .merge(worktree_policy::routes())
         .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())

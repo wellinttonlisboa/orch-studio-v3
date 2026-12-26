@@ -28,6 +28,7 @@ import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
+import type { WorktreeGateway } from "@/application/ports/worktreeGateway";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
@@ -59,6 +60,7 @@ import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintG
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
 import { createHttpVaultGateway } from "@/infrastructure/transport/http/vaultGateway";
+import { createHttpWorktreeGateway } from "@/infrastructure/transport/http/worktreeGateway";
 
 export type Gateways = {
   appUpdate: AppUpdateGateway;
@@ -90,6 +92,7 @@ export type Gateways = {
   vault: VaultGateway;
   specKit: SpecKitGateway;
   sessionDurable: SessionDurableGateway;
+  worktree: WorktreeGateway;
 };
 
 /** True when running inside the Electron desktop shell (preload bridge present). */
@@ -143,6 +146,7 @@ export function createGateways(
     vault: createHttpVaultGateway(kind, baseUrl),
     specKit: createHttpSpecKitGateway(kind, baseUrl),
     sessionDurable: createHttpSessionDurableGateway(kind, baseUrl),
+    worktree: createHttpWorktreeGateway(kind, baseUrl),
   };
 }
 

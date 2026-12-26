@@ -10,6 +10,7 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
 /// Application handler.
+/// `CreateCardWorktreeHandler` application handler.
 pub struct CreateCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,

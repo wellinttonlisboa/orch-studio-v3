@@ -16,12 +16,14 @@ impl UpdateProjectGitPolicy {
         default_base_branch: impl Into<String>,
         card_base_branches: Vec<(String, String)>,
         branch_prefix: Option<String>,
+        branch_naming_template: Option<String>,
     ) -> Result<Self, ProjectError> {
         let policy = ProjectGitPolicy::new(
             default_remote,
             default_base_branch,
             card_base_branches,
             branch_prefix,
+            branch_naming_template,
         )?;
         Ok(Self { policy })
     }

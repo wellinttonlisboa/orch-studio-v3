@@ -142,6 +142,7 @@ async fn update_git_policy(
         body.default_base_branch,
         pairs,
         body.branch_prefix,
+        body.branch_naming,
     )
     .map_err(|e| ApiError(PortError::Validation(e.to_string())))?;
     let handler = UpdateProjectGitPolicyHandler::new(

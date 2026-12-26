@@ -80,8 +80,8 @@ pub use flow::{
     GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates, gate_for_status_transition,
 };
 pub use git::{
-    CommitMessage, GitBranchCatalog, GitChangedFile, GitError, GitFileChangeKind, GitStatus,
-    GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
+    CommitMessage, GitBranchCatalog, GitBranchName, GitChangedFile, GitError, GitFileChangeKind,
+    GitStatus, GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
 };
 pub use journal::{
     JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
@@ -105,11 +105,12 @@ pub use permissions::{
     PermissionsError, RequestedAction, RequestedActionKind, evaluate_permission,
 };
 pub use project::{
-    ConstitutionSource, DetectedStack, DisplayName, GitHubRepoRef, InitProjectRequest,
-    OrchHubLabel, OrchWorkspaceLayout, Project, ProjectAnalysis, ProjectCatalogFields,
-    ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry, ProjectHubEntryParts,
-    ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind, ProjectPath,
-    SpecKitPresence, UpdateProjectGitPolicy, WorkspacePath,
+    AdditionalRoot, AdditionalRootId, ConstitutionSource, DetectedStack, DisplayName,
+    GitHubRepoRef, InitProjectRequest, OrchHubLabel, OrchWorkspaceLayout, OverlayMode, Project,
+    ProjectAnalysis, ProjectCatalogFields, ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry,
+    ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind,
+    ProjectPath, SpecKitPresence, UpdateProjectGitPolicy, WorkspaceOverlay, WorkspacePath,
+    fallback_project_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{
@@ -139,4 +140,9 @@ pub use terminal::{
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,
 };
-pub use worktree::{CardWorktree, WorktreeError};
+pub use worktree::{
+    AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, CardWorktree, CardWorktreeSpec,
+    LazyCardWorktreeSpecInput, PreviewBaseBranchChange, RestoreCardWorktreeSpecInput,
+    SyncWorktreeOutcome, WorktreeDriftSnapshot, WorktreeDriftStatus, WorktreeError,
+    format_card_branch_name, resolve_card_base_branch,
+};
