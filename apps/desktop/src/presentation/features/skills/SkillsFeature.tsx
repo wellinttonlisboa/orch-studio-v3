@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { Skill } from "@/domain/skills/skill";
 import { Button } from "@/presentation/components/ui/button";

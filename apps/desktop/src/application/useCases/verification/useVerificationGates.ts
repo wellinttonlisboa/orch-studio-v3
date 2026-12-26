@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { CardWorkStage } from "@/domain/board/cardStage";
 
 export function useVerificationGates(projectId: string | null, stage: CardWorkStage | null) {

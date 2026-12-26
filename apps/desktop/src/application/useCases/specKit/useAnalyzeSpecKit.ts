@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { specKitQueryKeys } from "@/application/useCases/specKit/specKitQueryKeys";
 import type { SpecAnalyzeReport } from "@/domain/specKit/specKit";
 

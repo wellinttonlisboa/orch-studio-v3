@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { isElectronRuntime } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useAppUpdate } from "@/application/useCases/useAppUpdate";
 import { DESKTOP_APP_VERSION } from "@/domain/app/desktopAppVersion";
 import { Button } from "@/presentation/components/ui/button";
@@ -38,11 +38,12 @@ function statusMessageKey(
 
 export function SettingsUpdatesSection() {
   const { t } = useTranslation();
+  const { system } = useGateways();
   const { status, check, install, restart, isSupported } = useAppUpdate();
 
   const statusKey = statusMessageKey(status.phase);
   const unavailableStatusKey =
-    isElectronRuntime() && !isSupported
+    system.kind === "electron" && !isSupported
       ? "settings.updates.status.notConfigured"
       : "settings.updates.status.unavailable";
   const showCheck = isSupported && status.phase !== "checking" && status.phase !== "downloading";

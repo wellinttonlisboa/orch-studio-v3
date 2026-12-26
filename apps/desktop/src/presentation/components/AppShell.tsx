@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { CommandPalette } from "@/presentation/components/CommandPalette";
 import { CommandPaletteProvider } from "@/presentation/components/commandPaletteContext";
 import { SideNav } from "@/presentation/components/SideNav";

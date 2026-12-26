@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { specKitQueryKeys } from "@/application/useCases/specKit/specKitQueryKeys";
 
 export function useSpecKitArtifacts(projectId: string, cardId: string) {

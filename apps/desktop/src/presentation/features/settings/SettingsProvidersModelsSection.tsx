@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { modelLabel } from "@/presentation/features/agents/modelLabel";
 
 export function SettingsProvidersModelsSection() {

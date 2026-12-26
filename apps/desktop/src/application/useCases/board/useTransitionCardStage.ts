@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { invalidateCardSituation } from "@/application/useCases/board/invalidateCardSituation";
 import { invalidateCardWorktreeQueries } from "@/application/useCases/worktree/invalidateCardWorktreeQueries";
 import type { CardWorkStage } from "@/domain/board/cardStage";

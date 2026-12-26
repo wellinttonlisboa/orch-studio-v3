@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { Badge } from "@/presentation/components/ui/badge";
 
 export function CardQualitySection({ projectId, cardId }: { projectId: string; cardId: string }) {

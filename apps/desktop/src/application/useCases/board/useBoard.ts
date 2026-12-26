@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 export function useBoard(projectId: string | null) {
   const { board } = useGateways();

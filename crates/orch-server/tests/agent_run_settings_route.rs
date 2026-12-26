@@ -10,7 +10,7 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_application::board::ports::AgentRunExecutor;
 use orch_application::shared::ports::PortError;
-use orch_bootstrap::OrchRuntime;
+use orch_bootstrap::{OrchRuntime, TestDoubles};
 use orch_domain::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
     Card, CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
@@ -90,9 +90,9 @@ async fn demo(dir: &TempDir) -> (axum::Router, Arc<RecordingExecutor>) {
     let executor = Arc::new(RecordingExecutor::default());
     let recording: Arc<dyn AgentRunExecutor> = Arc::clone(&executor) as _;
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_executor(
+        OrchRuntime::bootstrap_with_test_doubles(
             dir.path().join("cfg"),
-            recording,
+            TestDoubles { agent_run_executor: Some(recording), ..TestDoubles::default() },
         )
         .await
         .expect("bootstrap"),

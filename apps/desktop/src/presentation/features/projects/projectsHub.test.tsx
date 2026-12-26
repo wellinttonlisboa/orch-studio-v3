@@ -12,7 +12,7 @@ const hubState = vi.hoisted(() => ({
   entries: [] as ProjectHubEntry[],
 }));
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     project: { kind: "http", pickProjectDirectory: vi.fn(), analyzeProject: vi.fn() },
     doctor: { kind: "http", runDoctor: vi.fn(), rerunProjectDoctor: vi.fn() },

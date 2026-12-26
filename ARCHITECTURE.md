@@ -51,34 +51,22 @@ flowchart TB
 ## Crate layout (vertical slices)
 
 ```
-orch-domain/
-  project/   project_id.rs, project_path.rs, display_name.rs, project.rs, error.rs
-  board/     board.rs, card.rs, card_id.rs, card_status.rs, error.rs
-  agent/     agent_kind.rs, capabilities.rs, detected_agent.rs, error.rs
-
-orch-application/
-  shared/ports/clock.rs, port_error.rs
-  project/ports/project_repository.rs
-  project/use_cases/list_projects/{query,handler,output}.rs
-  agent/ports/{agent_provider,agent_registry}.rs
-  agent/use_cases/detect_installed_agents/{...}.rs
-  system/use_cases/get_system_health/{...}.rs
-
-orch-infrastructure/
-  agent/adapters/{claude_code,codex_cli,...}.rs
-  agent/registry.rs
-  project/persistence/{file_project_repository,projects_file_schema}.rs
-  system/system_clock.rs
-
-orch-contracts/
-  system/system_health_dto.rs
-  agent/detected_agent_dto.rs
-  project/project_dto.rs
-
-orch-bootstrap/   OrchRuntime + build_runtime()
-orch-server/routes/{health,agents,projects}.rs
-orch-cli/commands/{health,doctor_cli,analyze_cli,init_cli,agents_detect}.rs
-apps/desktop/electron/ — main process spawns `orch serve`, preload exposes native bridges
+orch-domain/<context>/            value objects, aggregates, rules, errors
+orch-application/<context>/
+  ports/<port>.rs                 what the context needs from outside
+  use_cases/<use_case>.rs         query, handler, and output of one use case
+  use_cases/<use_case>_test.rs    its tests, when they do not fit inline
+orch-infrastructure/<context>/    adapters; `schema.sql` when the context has tables
+  shared/database/                the one database of the machine
+orch-contracts/<context>/         transport DTOs and their mappers
+orch-bootstrap/runtime/
+  mod.rs                          OrchRuntime and the order of the wiring
+  foundation.rs                   configuration folder, database, clock
+  <context>.rs                    ports of a context, their adapters, and access to them
+  test_doubles.rs                 stand-ins for the adapters that start programs
+orch-server/routes/<context>.rs   HTTP
+orch-cli/commands/<context>*.rs   command line
+apps/desktop/electron/            main process starts `orch serve`; preload exposes native bridges
 ```
 
 ## v3 API contracts (only these)

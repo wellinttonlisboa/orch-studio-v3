@@ -118,6 +118,7 @@ export function VaultFeature() {
     };
     upsertMutation.mutate(input, {
       onSuccess: () => {
+        toast.success(t("vault.toast.saved"));
         setSelectedKey(trimmedKey);
         setEditor((state) => ({ ...state, value: "", isNew: false }));
       },
@@ -143,6 +144,7 @@ export function VaultFeature() {
       },
       {
         onSuccess: () => {
+          toast.success(t("vault.toast.deleted"));
           setDeleteTarget(null);
           if (selectedKey === deletedKey) {
             startNew();

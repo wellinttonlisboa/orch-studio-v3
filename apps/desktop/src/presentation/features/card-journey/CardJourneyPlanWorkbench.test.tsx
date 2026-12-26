@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     specKit: { kind: "test" },
     cardOrchestration: { kind: "test" },

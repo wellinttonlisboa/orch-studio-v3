@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { cardReviewQueryKey } from "@/application/useCases/cardOrchestration/cardReviewQueryKey";
 
 export function useCardReviewReport(projectId: string, cardId: string) {

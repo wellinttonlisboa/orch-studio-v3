@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 import { Badge } from "@/presentation/components/ui/badge";
 

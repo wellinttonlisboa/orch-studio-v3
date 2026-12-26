@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { specKitQueryKeys } from "@/application/useCases/specKit/specKitQueryKeys";
 
 const TASKS_PATH = "tasks.md";

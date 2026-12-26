@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { CreateSprintInput } from "@/application/ports/sprintGateway";
 import type { SprintScope } from "@/domain/sprints/sprintScope";
 

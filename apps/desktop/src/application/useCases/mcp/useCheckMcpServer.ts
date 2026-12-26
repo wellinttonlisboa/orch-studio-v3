@@ -1,4 +1,4 @@
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useMcpMutation } from "@/application/useCases/mcp/useMcpMutation";
 import type { McpServerRef } from "@/domain/mcp/mcpServerRef";
 

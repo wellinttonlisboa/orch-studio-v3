@@ -11,7 +11,7 @@ use http_body_util::BodyExt;
 use orch_application::shared::ports::PortError;
 use orch_application::stage_hook::ports::StageHookRunnerPort;
 use orch_application::verification::ports::{VerificationCommandResult, VerificationRunnerPort};
-use orch_bootstrap::OrchRuntime;
+use orch_bootstrap::{OrchRuntime, TestDoubles};
 use orch_domain::{
     DisplayName, Project, ProjectId, ProjectPath, SecretKey, SecretMetadata, SecretRef, SecretScope,
 };
@@ -138,10 +138,13 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
     let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
         Arc::new(LeakStdoutRunner { stdout: format!("output contains {secret_value}") });
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_test_command_runners(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            verification_runner,
-            stage_hook_runner,
+            TestDoubles {
+                verification_runner: Some(verification_runner),
+                stage_hook_runner: Some(stage_hook_runner),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { invalidateCardSituation } from "@/application/useCases/board/invalidateCardSituation";
 
 export function useStopCardRun(projectId: string | null, cardId: string) {

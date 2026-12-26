@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { ListEventTriggersParams } from "@/application/ports/automationsGateway";
 
 export function useEventTriggers(params: ListEventTriggersParams & { enabled?: boolean }) {

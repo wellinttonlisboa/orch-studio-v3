@@ -28,7 +28,7 @@ const card: BoardCard = {
   agentProfileSlug: null,
 };
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     board: { kind: "test" },
     cardOrchestration: {

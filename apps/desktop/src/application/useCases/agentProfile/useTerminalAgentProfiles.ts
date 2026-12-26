@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useListAgentProfiles } from "@/application/useCases/agentProfile/useListAgentProfiles";
 import { useListProjectAgentProfiles } from "@/application/useCases/agentProfile/useListProjectAgentProfiles";
 import type { AgentProfile } from "@/domain/agentProfile/agentProfile";

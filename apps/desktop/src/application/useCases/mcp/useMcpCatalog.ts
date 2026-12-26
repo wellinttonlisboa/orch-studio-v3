@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { mcpQueryKeys } from "@/application/useCases/mcp/mcpQueryKeys";
 
 /** Recommended servers; they only change with the app itself. */

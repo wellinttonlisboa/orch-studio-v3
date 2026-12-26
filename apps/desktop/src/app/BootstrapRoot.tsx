@@ -2,8 +2,8 @@ import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { createBootstrapPorts } from "@/app/bootstrapPorts";
-import { useGateways } from "@/app/composition";
 import { splashRevealDelayMs } from "@/app/splashRevealDelayMs";
+import { useGateways } from "@/application/gateways";
 import { useAppBootstrap } from "@/application/useCases/useAppBootstrap";
 import { SplashScreen } from "@/presentation/features/splash/SplashScreen";
 import { usePrefersReducedMotion } from "@/presentation/hooks/usePrefersReducedMotion";

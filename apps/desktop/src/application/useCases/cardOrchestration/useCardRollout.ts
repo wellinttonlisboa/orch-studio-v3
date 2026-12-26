@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { cardRolloutQueryKey } from "@/application/useCases/cardOrchestration/cardRolloutQueryKey";
 
 export function useCardRollout(projectId: string, cardId: string) {

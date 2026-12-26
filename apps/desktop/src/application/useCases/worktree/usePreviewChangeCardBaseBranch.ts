@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 export function usePreviewChangeCardBaseBranch(projectId: string | null, cardId: string | null) {
   const { worktree } = useGateways();

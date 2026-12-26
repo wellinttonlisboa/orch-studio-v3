@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
 import { Badge } from "@/presentation/components/ui/badge";

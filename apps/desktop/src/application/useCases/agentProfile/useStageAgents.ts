@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { agentProfileQueryKeys } from "@/application/useCases/agentProfile/agentProfileQueryKeys";
 
 /** Agents by stage of a project or, with null, of every project. */

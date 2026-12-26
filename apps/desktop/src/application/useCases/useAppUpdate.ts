@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import {
   type AppUpdateAvailable,
   AppUpdateNoPendingError,

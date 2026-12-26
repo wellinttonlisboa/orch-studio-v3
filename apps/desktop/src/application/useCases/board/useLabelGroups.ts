@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 export function useLabelGroups(projectId: string | null) {
   const { labelGroups } = useGateways();

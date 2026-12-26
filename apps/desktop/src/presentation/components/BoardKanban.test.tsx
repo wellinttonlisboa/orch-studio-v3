@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { BoardKanban } from "@/presentation/components/BoardKanban";
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     board: { kind: "test" },
     settings: {

@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { SprintsFeature } from "@/presentation/features/sprints/SprintsFeature";
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     sprint: {
       kind: "test",

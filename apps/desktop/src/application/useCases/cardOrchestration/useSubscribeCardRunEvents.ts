@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { AgentRunEvent } from "@/domain/board/agentRun";
 
 export function useSubscribeCardRunEvents() {

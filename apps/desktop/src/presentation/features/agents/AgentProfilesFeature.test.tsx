@@ -79,7 +79,7 @@ vi.mock("@/application/useCases/agentProfile/useClearProjectAgentOverride", () =
   useClearProjectAgentOverride: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     skills: { kind: "test", listGlobalSkills: vi.fn().mockResolvedValue([]) },
     mcp: { kind: "test", listMcpServers: vi.fn().mockResolvedValue([]) },

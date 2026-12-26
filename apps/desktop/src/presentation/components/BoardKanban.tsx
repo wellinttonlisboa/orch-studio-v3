@@ -3,7 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { BoardProjectionFilters } from "@/application/ports/boardGateway";
 import { useBoardProjection } from "@/application/useCases/board/useBoardProjection";
 import { useCreateCard } from "@/application/useCases/board/useCreateCard";

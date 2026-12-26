@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     cardOrchestration: {
       kind: "test",

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { RuleWriteInput } from "@/application/ports/knowledgeGateway";
 
 export function useUpdateRule(projectId: string | null) {

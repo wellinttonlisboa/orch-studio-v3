@@ -1,5 +1,5 @@
-import type { Gateways } from "@/app/composition";
 import type { AppBootstrapPorts } from "@/application/bootstrap/appBootstrapPorts";
+import type { Gateways } from "@/application/gateways";
 
 /** Maps wired gateways to bootstrap outbound reads. */
 export function createBootstrapPorts(gateways: Gateways): AppBootstrapPorts {

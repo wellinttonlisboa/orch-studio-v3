@@ -36,6 +36,9 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- **Fewer, clearer layers.** A use case is one file instead of a folder of four; the composition root is split by context; automation actions, which run use cases, moved from the infrastructure to the application layer. In the desktop app, hooks take their ports from `application/gateways` and no longer show text: screens do. Lint rules keep it this way.
+- Failures of agent profiles, vault, and approvals say what went wrong when the server gives a reason, and keep their general message otherwise.
+- Removed three use cases that nothing called.
 - **One storage model.** What a team shares stays in files of the project's `.orch-v3` (board, specs, approvals, questions, knowledge, sprints, picked agents, MCP servers). Settings that people edit stay in files of the configuration folder. Everything the app records by itself lives in one database, `orch.db`, in that folder: registered projects, conversations, metrics, journal, worktrees, hooks, verification, automations, labels, agent profiles, devices, and vault metadata. The search index, the RAG index, and the probe cache can be deleted at any time.
 - Conversations, metrics, and worktree records no longer go into the project's repository, and nothing is written to `~/.orch-v3` anymore: devices, push subscriptions, acknowledged attention items, global MCP servers, and the search index follow the configuration folder.
 - The first start imports the earlier databases and files, once, and leaves them as they were. A project on a disk that is not connected is imported when it comes back.

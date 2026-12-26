@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 export function useStopAgentSession(projectId: string | null, sessionId: string | null) {
   const { agentSession } = useGateways();

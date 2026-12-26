@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { approvalsQueryKeys } from "@/application/useCases/approvals/approvalsQueryKeys";
 
 /** Subscribes to approval SSE and invalidates approval queries on changes. */

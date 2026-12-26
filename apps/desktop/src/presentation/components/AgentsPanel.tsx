@@ -2,7 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Loader2, RefreshCw, Wand2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useDetectedAgents, useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";

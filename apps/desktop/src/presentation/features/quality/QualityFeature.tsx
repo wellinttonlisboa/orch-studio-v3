@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import { Badge } from "@/presentation/components/ui/badge";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";

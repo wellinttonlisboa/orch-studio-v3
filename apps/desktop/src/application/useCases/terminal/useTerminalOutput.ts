@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 /** Subscribes to PTY output for a session through the terminal gateway port. */
 export function useTerminalOutput(sessionId: string | null, onChunk: (data: string) => void) {

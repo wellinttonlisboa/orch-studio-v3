@@ -1,7 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
 import { HttpRequestError } from "@/application/errors/httpRequestError";
+import { useGateways } from "@/application/gateways";
 import { useMcpCatalog } from "@/application/useCases/mcp/useMcpCatalog";
 import { useMcpSignIn } from "@/application/useCases/mcp/useMcpSignIn";
 import type { McpServerOverview } from "@/domain/mcp/mcp";

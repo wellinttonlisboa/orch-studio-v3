@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { agentProfileQueryKeys } from "@/application/useCases/agentProfile/agentProfileQueryKeys";
 import type { StageAgents } from "@/domain/agentProfile/stageAgents";
 

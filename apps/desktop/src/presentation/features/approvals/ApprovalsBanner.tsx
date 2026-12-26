@@ -1,6 +1,7 @@
 import { ChevronDown, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
 import { useApprovalsSse } from "@/application/useCases/approvals/useApprovalsSse";
 import { useDecideInteractiveApproval } from "@/application/useCases/approvals/useDecideInteractiveApproval";
 import { useListInteractiveApprovals } from "@/application/useCases/approvals/useListInteractiveApprovals";
@@ -9,6 +10,12 @@ import type { InteractiveApproval } from "@/domain/permissions/interactiveApprov
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { cn } from "@/presentation/lib/cn";
+
+const DECISION_MESSAGE = {
+  approve_once: "approvals.toast.approvedOnce",
+  approve_for_session: "approvals.toast.approvedSession",
+  deny: "approvals.toast.denied",
+} as const;
 
 function ApprovalRow({
   item,
@@ -115,7 +122,12 @@ export function ApprovalsBanner() {
               key={item.id}
               item={item}
               busy={decideMutation.isPending}
-              onDecide={(id, decision) => decideMutation.mutate({ approvalId: id, decision })}
+              onDecide={(approvalId, decision) =>
+                decideMutation.mutate(
+                  { approvalId, decision },
+                  { onSuccess: () => toast.success(t(DECISION_MESSAGE[decision])) },
+                )
+              }
             />
           ))}
         </ul>

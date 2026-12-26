@@ -58,7 +58,7 @@ const mcp = {
 };
 const externalLinks = { open: vi.fn() };
 
-vi.mock("@/app/composition", () => ({ useGateways: () => ({ mcp, externalLinks }) }));
+vi.mock("@/application/gateways", () => ({ useGateways: () => ({ mcp, externalLinks }) }));
 vi.mock("@/application/useCases/useActiveProject", () => ({
   useActiveProject: () => ({ activeProjectId: "demo" }),
 }));

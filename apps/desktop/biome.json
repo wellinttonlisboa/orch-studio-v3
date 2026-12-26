@@ -56,6 +56,10 @@
                     "message": "Inner layers must not import infrastructure; use application ports and gateways from composition."
                   },
                   {
+                    "group": ["@/app/**"],
+                    "message": "The composition root is the outermost layer; hooks get gateways from application/gateways."
+                  },
+                  {
                     "group": ["electron"],
                     "message": "Electron APIs belong in apps/desktop/electron only."
                   }
@@ -65,6 +69,34 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/domain/**", "src/application/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "patterns": [
+                  {
+                    "group": ["@/infrastructure/**", "@/app/**", "electron"],
+                    "message": "Inner layers must not import outer ones; use application ports and application/gateways."
+                  },
+                  {
+                    "group": ["@/presentation/**", "sonner", "react-i18next", "@/i18n"],
+                    "message": "Text and notices belong to presentation; use the mutation's meta.announceFailure for failures."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/**/*.test.ts", "src/**/*.test.tsx"],
+      "linter": { "rules": { "style": { "noRestrictedImports": "off" } } }
     }
   ],
   "assist": {

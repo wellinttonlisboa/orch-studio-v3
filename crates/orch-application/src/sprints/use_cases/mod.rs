@@ -1,7 +1,6 @@
 //! Sprint driving use cases.
 
 /// Archive sprint driving adapter.
-pub mod archive_sprint;
 /// Sprint report computation.
 pub mod compute_sprint_report;
 /// Create sprint driving adapter.
@@ -19,7 +18,6 @@ pub mod unlink_sprint_card;
 /// Update sprint driving adapter.
 pub mod update_sprint;
 
-pub use archive_sprint::{ArchiveSprintHandler, ArchiveSprintQuery};
 pub use compute_sprint_report::{
     ComputeSprintReportHandler, ComputeSprintReportOutput, ComputeSprintReportQuery,
 };

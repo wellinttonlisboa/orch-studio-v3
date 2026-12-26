@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { vaultQueryKeys } from "@/application/useCases/vault/vaultQueryKeys";
 
 export function useListVaultSecrets(scope: "global" | "project", projectId: string | null) {

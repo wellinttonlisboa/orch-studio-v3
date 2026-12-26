@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { approvalsQueryKeys } from "@/application/useCases/approvals/approvalsQueryKeys";
 
 export function usePendingApprovalsCount(projectId: string | null) {

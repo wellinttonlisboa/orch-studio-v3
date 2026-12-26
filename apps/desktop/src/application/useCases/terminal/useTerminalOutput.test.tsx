@@ -4,7 +4,7 @@ import { useTerminalOutput } from "@/application/useCases/terminal/useTerminalOu
 
 const subscribeOutput = vi.fn(() => vi.fn());
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     terminal: {
       kind: "test",

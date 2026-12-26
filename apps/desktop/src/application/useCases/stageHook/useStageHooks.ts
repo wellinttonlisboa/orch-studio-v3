@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { ListStageHooksParams } from "@/application/ports/stageHooksGateway";
 
 export function useStageHooks(params: ListStageHooksParams & { enabled?: boolean }) {

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { BoardProjectionFilters } from "@/application/ports/boardGateway";
 
 export function useBoardProjection(projectId: string | null, filters: BoardProjectionFilters) {

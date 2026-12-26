@@ -1,5 +1,5 @@
 import { useMutation } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { SupportBundle } from "@/domain/doctor/supportBundle";
 
 function downloadSupportBundleJson(bundle: SupportBundle) {

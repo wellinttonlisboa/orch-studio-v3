@@ -8,7 +8,7 @@ use std::sync::Arc;
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use orch_bootstrap::OrchRuntime;
+use orch_bootstrap::{OrchRuntime, TestDoubles};
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -121,9 +121,12 @@ async fn open_questions_bring_the_card_back_to_the_user() {
     write_questions_shim(&shim);
 
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            shim.to_string_lossy().into_owned(),
+            TestDoubles {
+                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),
@@ -202,9 +205,12 @@ async fn a_written_spec_waits_for_its_approval() {
     write_spec_shim(&shim);
 
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            shim.to_string_lossy().into_owned(),
+            TestDoubles {
+                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),
@@ -259,9 +265,12 @@ async fn an_agent_that_does_not_start_leaves_the_card_where_it_was() {
     let missing_shim = dir.path().join("orch-shim-missing");
 
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            missing_shim.to_string_lossy().into_owned(),
+            TestDoubles {
+                agent_run_shim: Some(missing_shim.to_string_lossy().into_owned()),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),
@@ -298,9 +307,12 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
     write_fail_shim(&shim);
 
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            shim.to_string_lossy().into_owned(),
+            TestDoubles {
+                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),
@@ -336,9 +348,12 @@ async fn two_starts_at_once_run_one_agent() {
     std::fs::write(&shim, "#!/bin/sh\nexec sleep 5\n").expect("shim");
     std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).expect("chmod");
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_agent_run_shim(
+        OrchRuntime::bootstrap_with_test_doubles(
             dir.path().join("cfg"),
-            shim.to_string_lossy().into_owned(),
+            TestDoubles {
+                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),

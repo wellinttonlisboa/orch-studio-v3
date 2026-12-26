@@ -7,7 +7,7 @@ use std::sync::Arc;
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use orch_bootstrap::OrchRuntime;
+use orch_bootstrap::{OrchRuntime, TestDoubles};
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
 use orch_infrastructure::board::CliCardReviewChecksRunner;
 use serde_json::{Value, json};
@@ -159,9 +159,12 @@ async fn guided_review_checks_and_verdict() {
     std::fs::create_dir_all(&workspace).expect("workspace");
 
     let runtime = Arc::new(
-        OrchRuntime::bootstrap_with_config_dir_and_review_checks(
+        OrchRuntime::bootstrap_with_test_doubles(
             config,
-            Arc::new(CliCardReviewChecksRunner::stub_for_tests()),
+            TestDoubles {
+                review_checks: Some(Arc::new(CliCardReviewChecksRunner::stub_for_tests())),
+                ..TestDoubles::default()
+            },
         )
         .await
         .expect("bootstrap"),

@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 /** Loads a cached support bundle snapshot for the Settings observability panel. */
 export function useSupportBundlePreview() {

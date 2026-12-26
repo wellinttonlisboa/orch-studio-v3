@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useProviderUsageOverview } from "@/application/useCases/providerUsage/useProviderUsageOverview";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useProjects } from "@/application/useCases/useProjects";

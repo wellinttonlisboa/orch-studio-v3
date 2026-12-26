@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 
 const queryKey = (transport: string) => ["agents-detected", transport] as const;
 

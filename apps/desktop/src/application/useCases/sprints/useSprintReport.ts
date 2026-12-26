@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { SprintScope } from "@/domain/sprints/sprintScope";
 
 export function useSprintReport(

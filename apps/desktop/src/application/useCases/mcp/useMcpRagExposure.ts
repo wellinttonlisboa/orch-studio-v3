@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import type { McpRagExposure } from "@/domain/mcp/mcp";
 
 export function useMcpRagExposure(projectId: string | null) {

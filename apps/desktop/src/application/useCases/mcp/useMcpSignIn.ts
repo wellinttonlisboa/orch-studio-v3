@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { mcpQueryKeys } from "@/application/useCases/mcp/mcpQueryKeys";
 import type { McpSignInRequest } from "@/domain/mcp/mcp";
 import type { McpServerRef } from "@/domain/mcp/mcpServerRef";

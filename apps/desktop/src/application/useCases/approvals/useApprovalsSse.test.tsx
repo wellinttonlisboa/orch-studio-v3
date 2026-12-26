@@ -7,7 +7,7 @@ import { useApprovalsSse } from "@/application/useCases/approvals/useApprovalsSs
 const unsubscribe = vi.fn();
 const subscribeApprovalEvents = vi.fn(() => unsubscribe);
 
-vi.mock("@/app/composition", () => ({
+vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     approvals: {
       kind: "test",

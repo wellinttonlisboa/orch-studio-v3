@@ -6,6 +6,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 
 - Organize by **Bounded Context → Aggregate / Use Case → single concept per file**.
 - **Forbidden horizontal buckets** that mix unrelated concepts: `ids.rs`, `dto.rs`, `ports.rs`, `error.rs`, `use_cases.rs`, `handlers.rs`, `providers.rs`, `routes.rs`, `commands.rs`.
+- **A use case is one file** with its query, handler, and output: `board/use_cases/approve_card_gate.rs`. Its tests go inline or in `approve_card_gate_test.rs` beside it.
 - Prefer `project/project_id.rs` over a shared `ids.rs`.
 
 ## Clean Architecture dependency rule
@@ -16,7 +17,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 | `orch-application` | `orch-domain`, `thiserror`, `async-trait` | `serde`, `specta`, `chrono`, infrastructure, frameworks |
 | `orch-infrastructure` | `orch-application`, `orch-domain`, I/O crates | Composition root (use `orch-bootstrap`) |
 | `orch-contracts` | `orch-domain`, `orch-application`, `serde`, `specta` | Domain logic; only transport DTOs + mappers |
-| `orch-bootstrap` | Wires adapters to ports | Business rules |
+| `orch-bootstrap` | Wires adapters to ports, one file per context in `runtime/` | Business rules |
 | Edge (`orch-server`, `orch-cli`, Electron shell) | `orch-application`, `orch-contracts`, `orch-bootstrap` | Skip application layer |
 
 - **Outbound ports** return **domain types** (`Project`, `DetectedAgent`, …).
@@ -34,11 +35,11 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 ## Frontend hexagon (`apps/desktop/src`)
 
 - `domain/` — pure TypeScript models (no Electron preload, no generated bindings).
-- `application/` — ports + use-case hooks (domain types only).
+- `application/` — ports, `gateways.ts` (what hooks get them from), and use-case hooks (domain types only). No text and no toasts: a mutation says `meta: { announceFailure: true }` for failures (or a catalog key for those without a message of their own), and the screen that called it announces success.
 - `presentation/` — React UI.
 - `infrastructure/` — `generated/bindings.ts`, HTTP/Electron adapters, mappers.
-- `app/composition.ts` — gateway wiring and transport selection.
-- Biome `noRestrictedImports` blocks inner layers from importing `infrastructure/` or `electron`.
+- `app/composition.ts` — gateway wiring and transport selection; only `app/` imports it.
+- Biome `noRestrictedImports` blocks inner layers from importing outer ones, and `application/` from importing i18n or toasts.
 
 ## Frontend component catalog & motion (mandatory)
 

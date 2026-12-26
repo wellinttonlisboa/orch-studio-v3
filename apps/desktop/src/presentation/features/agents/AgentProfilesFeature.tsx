@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useGateways } from "@/application/gateways";
 import { useClearProjectAgentOverride } from "@/application/useCases/agentProfile/useClearProjectAgentOverride";
 import { useCreateAgentProfile } from "@/application/useCases/agentProfile/useCreateAgentProfile";
 import { useDeleteAgentProfile } from "@/application/useCases/agentProfile/useDeleteAgentProfile";
