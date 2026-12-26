@@ -57,6 +57,14 @@ export async function activateSampleProjectFromHub(
   await page.waitForURL(/\/board/, { timeout: 15_000 });
 }
 
+/** Chooses a row in an `OrchEntityPicker` popover (rendered as a dialog + cmdk list). */
+export async function pickOrchEntityPickerOption(page: Page, triggerTestId: string, label: string) {
+  await page.getByTestId(triggerTestId).click();
+  const dialog = page.locator('[data-slot="popover-content"][data-state="open"]');
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("option", { name: label }).click();
+}
+
 export async function ensureServerEnglishSettings(request: APIRequestContext, apiUrl: string) {
   await request.put(`${apiUrl}/api/settings`, {
     data: {

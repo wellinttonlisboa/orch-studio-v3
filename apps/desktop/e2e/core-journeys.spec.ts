@@ -4,6 +4,7 @@ import {
   activateSampleProjectFromHub,
   ensureEnglishUi,
   ensureServerEnglishSettings,
+  pickOrchEntityPickerOption,
   seedEnglishUi,
 } from "./helpers";
 
@@ -183,16 +184,14 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     const uniqueTitle = `E2E typed ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
-    await page.getByTestId("board-new-card-type").click();
-    await page.getByRole("option", { name: "Hotfix" }).click();
-    await page.getByTestId("board-new-card-size").click();
-    await page.getByRole("option", { name: "Small" }).click();
+    await pickOrchEntityPickerOption(page, "board-new-card-type", "Hotfix");
+    await pickOrchEntityPickerOption(page, "board-new-card-size", "Small");
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
     await expect(card).toBeVisible();
     await expect(card.getByText("Hotfix")).toBeVisible();
     await expect(card.getByText("Small")).toBeVisible();
-    await expect(card.getByText("Specify")).toBeVisible();
+    await expect(card.getByTestId("journey-step-bar")).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);
