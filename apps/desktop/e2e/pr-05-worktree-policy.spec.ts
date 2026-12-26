@@ -35,6 +35,7 @@ test.describe("PR-05 worktree policy UI", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await page.goto("/settings");
+    await page.getByTestId("settings-nav-projectGit").click();
     await expect(page.getByTestId("settings-additional-roots")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("settings-additional-root-add")).toBeVisible();
 
