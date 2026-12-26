@@ -27,6 +27,9 @@ use orch_application::notifications::use_cases::{
     ListAttentionFeedHandler, ListProjectAttentionItemsDependencies,
     ListProjectAttentionItemsHandler,
 };
+use orch_application::permissions::ports::{
+    InteractiveApprovalRepository, SessionPermissionGrantStore,
+};
 use orch_application::project::ports::{
     GitRepositoryCloner, OrchProjectConfigReader, OrchProjectGitPolicyWriter, ProjectInitializer,
     ProjectRepository, ProjectWorkspace, WorkspaceInspector,
@@ -42,6 +45,7 @@ use orch_application::sprints::ports::SprintRepository;
 use orch_application::terminal::ports::PtyRunner;
 use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
 use orch_application::terminal::ports::TerminalSessionStore;
+use orch_application::vault::ports::{SecretMetadataRepository, SecretStorePort};
 use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
@@ -71,6 +75,9 @@ use orch_infrastructure::mcp::{
 use orch_infrastructure::notifications::{
     FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
 };
+use orch_infrastructure::permissions::{
+    InMemorySessionPermissionGrantStore, SqliteInteractiveApprovalRepository,
+};
 use orch_infrastructure::project::CliGitRepositoryCloner;
 use orch_infrastructure::project::FsOrchProjectConfigReader;
 use orch_infrastructure::project::FsOrchProjectGitPolicyWriter;
@@ -93,6 +100,7 @@ use orch_infrastructure::system::SystemClock;
 use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
 use orch_infrastructure::terminal::InMemoryTerminalSessionStore;
 use orch_infrastructure::terminal::PortablePtyRunner;
+use orch_infrastructure::vault::{CompositeSecretStore, SqliteSecretMetadataRepository};
 use orch_infrastructure::worktree::{CliCardWorktreeGit, FileWorktreeMetadataRepository};
 use std::path::PathBuf;
 
@@ -157,6 +165,10 @@ pub struct OrchRuntime {
     project_file_reader: Arc<dyn ProjectFileReader>,
     agent_sessions: Arc<dyn AgentSessionRepository>,
     agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner>,
+    interactive_approvals: Arc<dyn InteractiveApprovalRepository>,
+    session_permission_grants: Arc<dyn SessionPermissionGrantStore>,
+    secret_store: Arc<dyn SecretStorePort>,
+    secret_metadata: Arc<dyn SecretMetadataRepository>,
 }
 
 impl OrchRuntime {
@@ -301,6 +313,19 @@ impl OrchRuntime {
             Arc::new(FileAgentSessionRepository::new(Arc::clone(&projects)));
         let agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner> =
             Arc::new(CliAgentSessionTurnRunner::new(Arc::clone(&agents)));
+        let interactive_approvals: Arc<dyn InteractiveApprovalRepository> = Arc::new(
+            SqliteInteractiveApprovalRepository::with_db_path(config_dir.join("approvals.db")),
+        );
+        let session_permission_grants: Arc<dyn SessionPermissionGrantStore> =
+            Arc::new(InMemorySessionPermissionGrantStore::new());
+        let secret_store: Arc<dyn SecretStorePort> = if colocate_device_store {
+            Arc::new(CompositeSecretStore::bootstrap_encrypted_fallback(&config_dir)?)
+        } else {
+            Arc::new(CompositeSecretStore::bootstrap_production(&config_dir).await?)
+        };
+        let secret_metadata: Arc<dyn SecretMetadataRepository> = Arc::new(
+            SqliteSecretMetadataRepository::with_db_path(config_dir.join("vault_metadata.db")),
+        );
         let git_workspace_inspector: Arc<dyn GitWorkspaceInspector> =
             Arc::new(CliGitWorkspaceInspector);
         Ok(Self {
@@ -367,6 +392,10 @@ impl OrchRuntime {
             project_file_reader,
             agent_sessions,
             agent_session_turn_runner,
+            interactive_approvals,
+            session_permission_grants,
+            secret_store,
+            secret_metadata,
         })
     }
 
@@ -764,6 +793,36 @@ impl OrchRuntime {
     #[must_use]
     pub fn agent_session_turn_runner(&self) -> &dyn AgentSessionTurnRunner {
         self.agent_session_turn_runner.as_ref()
+    }
+
+    /// Interactive permission approval repository (PR-02).
+    #[must_use]
+    pub fn interactive_approvals(&self) -> &dyn InteractiveApprovalRepository {
+        self.interactive_approvals.as_ref()
+    }
+
+    /// Session-scoped permission grants (PR-02).
+    #[must_use]
+    pub fn session_permission_grants(&self) -> &dyn SessionPermissionGrantStore {
+        self.session_permission_grants.as_ref()
+    }
+
+    /// OS vault secret byte store (PR-02).
+    #[must_use]
+    pub fn secret_store(&self) -> &dyn SecretStorePort {
+        self.secret_store.as_ref()
+    }
+
+    /// Vault metadata repository for hub counts and UI (PR-02).
+    #[must_use]
+    pub fn secret_metadata(&self) -> &dyn SecretMetadataRepository {
+        self.secret_metadata.as_ref()
+    }
+
+    /// Shared vault metadata handle for parallel hub assembly.
+    #[must_use]
+    pub fn secret_metadata_arc(&self) -> Arc<dyn SecretMetadataRepository> {
+        Arc::clone(&self.secret_metadata)
     }
 
     /// Attention feed aggregator across projects.

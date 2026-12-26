@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
+import { usePendingApprovalsCount } from "@/application/useCases/approvals/usePendingApprovalsCount";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
@@ -16,6 +17,7 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const doctor = useDoctorReport(activeProjectId);
   const flow = useFlowSummary(activeProjectId);
   const attention = useProjectAttentionItems(activeProjectId);
+  const interactiveApprovals = usePendingApprovalsCount(activeProjectId);
 
   if (!activeProjectId) {
     return null;
@@ -30,7 +32,8 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const attentionOnlyCount = openAttention.filter(
     (item) => item.kind !== "pending_approval" && item.kind !== "blocking_question",
   ).length;
-  const total = blockedCards + doctorIssues + flowItems + attentionOnlyCount;
+  const permissionApprovals = interactiveApprovals.data ?? 0;
+  const total = blockedCards + doctorIssues + flowItems + attentionOnlyCount + permissionApprovals;
 
   const body = (
     <div
@@ -84,6 +87,13 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
               <Link to="/board" className="hover:text-text-primary">
                 {t("nav.needsYou.blockingQuestions", { count: flow.blockingQuestions })}
               </Link>
+            </li>
+          ) : null}
+          {permissionApprovals > 0 ? (
+            <li>
+              <span className="text-text-secondary">
+                {t("nav.needsYou.interactiveApprovals", { count: permissionApprovals })}
+              </span>
             </li>
           ) : null}
           {doctorIssues > 0 ? (

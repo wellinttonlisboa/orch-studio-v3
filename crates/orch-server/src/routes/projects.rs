@@ -57,6 +57,7 @@ async fn projects_hub(
         boards: state.runtime.boards_arc(),
         agent_runs: state.runtime.agent_run_registry_arc(),
         workspace_inspector: state.runtime.workspace_inspector_arc(),
+        vault_metadata: state.runtime.secret_metadata_arc(),
     });
     let out = handler.handle(ListProjectsHubQuery).await?;
     let dtos: Vec<ProjectHubEntryDto> = out.entries.into_iter().map(Into::into).collect();

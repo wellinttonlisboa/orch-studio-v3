@@ -24,6 +24,7 @@ import { Route as SettingsRouteImport } from './presentation/routes/settings'
 import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as TerminalRouteImport } from './presentation/routes/terminal'
+import { Route as VaultRouteImport } from './presentation/routes/vault'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
 
@@ -102,6 +103,11 @@ const TerminalRoute = TerminalRouteImport.update({
   path: '/terminal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const VaultRoute = VaultRouteImport.update({
+  id: '/vault',
+  path: '/vault',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoardIndexRoute = BoardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -129,6 +135,7 @@ export interface FileRoutesByFullPath {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/board/': typeof BoardIndexRoute
 }
@@ -147,6 +154,7 @@ export interface FileRoutesByTo {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/board': typeof BoardIndexRoute
 }
@@ -167,6 +175,7 @@ export interface FileRoutesById {
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
+  '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/board/': typeof BoardIndexRoute
 }
@@ -188,6 +197,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/vault'
     | '/board/$cardId'
     | '/board/'
   fileRoutesByTo: FileRoutesByTo
@@ -206,6 +216,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/vault'
     | '/board/$cardId'
     | '/board'
   id:
@@ -225,6 +236,7 @@ export interface FileRouteTypes {
     | '/skills'
     | '/sprints'
     | '/terminal'
+    | '/vault'
     | '/board/$cardId'
     | '/board/'
   fileRoutesById: FileRoutesById
@@ -245,6 +257,7 @@ export interface RootRouteChildren {
   SkillsRoute: typeof SkillsRoute
   SprintsRoute: typeof SprintsRoute
   TerminalRoute: typeof TerminalRoute
+  VaultRoute: typeof VaultRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -354,6 +367,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof TerminalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/vault': {
+      id: '/vault'
+      path: '/vault'
+      fullPath: '/vault'
+      preLoaderRoute: typeof VaultRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/board/': {
       id: '/board/'
       path: '/'
@@ -399,6 +419,7 @@ const rootRouteChildren: RootRouteChildren = {
   SkillsRoute: SkillsRoute,
   SprintsRoute: SprintsRoute,
   TerminalRoute: TerminalRoute,
+  VaultRoute: VaultRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

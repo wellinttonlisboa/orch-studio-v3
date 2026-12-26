@@ -20,6 +20,8 @@ pub mod knowledge;
 pub mod mcp;
 /// Push subscriptions and attention feed DTOs.
 pub mod notifications;
+/// Interactive permission approval DTOs.
+pub mod permissions;
 /// Project DTOs.
 pub mod project;
 /// Project file browser DTOs.
@@ -39,4 +41,9 @@ pub mod sprints;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
+/// Vault metadata DTOs.
+pub mod vault;
 pub mod worktree;
+
+#[doc(hidden)]
+pub mod specta_export;

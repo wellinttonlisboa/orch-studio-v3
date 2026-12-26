@@ -15,6 +15,7 @@ export type SidebarNavItemId =
   | "agents"
   | "sessions"
   | "mcp"
+  | "vault"
   | "doctor"
   | "settings";
 

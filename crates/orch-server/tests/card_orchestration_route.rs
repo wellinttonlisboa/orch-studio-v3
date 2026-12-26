@@ -78,7 +78,7 @@ async fn reconcile_and_approve_spec_gate() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let create = app
         .clone()
@@ -155,7 +155,7 @@ async fn guided_review_checks_and_verdict() {
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let create = app
         .clone()
@@ -224,7 +224,7 @@ async fn rollout_homolog_to_production_flow() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let create = app
         .clone()
@@ -400,7 +400,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let create = app
         .clone()

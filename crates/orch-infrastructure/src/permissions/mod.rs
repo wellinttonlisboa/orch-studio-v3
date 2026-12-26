@@ -1,0 +1,7 @@
+//! Interactive permission adapters.
+
+mod in_memory_session_permission_grant_store;
+mod sqlite_interactive_approval_repository;
+
+pub use in_memory_session_permission_grant_store::InMemorySessionPermissionGrantStore;
+pub use sqlite_interactive_approval_repository::SqliteInteractiveApprovalRepository;

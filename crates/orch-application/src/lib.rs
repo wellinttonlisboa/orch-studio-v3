@@ -18,6 +18,7 @@ pub mod journal;
 pub mod knowledge;
 pub mod mcp;
 pub mod notifications;
+pub mod permissions;
 pub mod project;
 pub mod project_files;
 pub mod quality;
@@ -30,4 +31,5 @@ pub mod sprints;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
+pub mod vault;
 pub mod worktree;

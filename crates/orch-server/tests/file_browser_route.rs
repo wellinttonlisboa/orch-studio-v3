@@ -32,7 +32,7 @@ async fn list_and_read_reject_traversal() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let list = app
         .clone()
@@ -67,7 +67,7 @@ async fn read_returns_utf8_preview() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
 
     let response = app
         .oneshot(

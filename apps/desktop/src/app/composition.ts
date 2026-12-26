@@ -2,6 +2,7 @@ import { createContext, createElement, type ReactNode, useContext, useMemo } fro
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { AgentProfileGateway } from "@/application/ports/agentProfileGateway";
 import type { AgentSessionGateway } from "@/application/ports/agentSessionGateway";
+import type { ApprovalsGateway } from "@/application/ports/approvalsGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
@@ -23,10 +24,12 @@ import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
+import type { VaultGateway } from "@/application/ports/vaultGateway";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
+import { createHttpApprovalsGateway } from "@/infrastructure/transport/http/approvalsGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
@@ -49,6 +52,7 @@ import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsG
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
+import { createHttpVaultGateway } from "@/infrastructure/transport/http/vaultGateway";
 
 export type Gateways = {
   appUpdate: AppUpdateGateway;
@@ -75,6 +79,8 @@ export type Gateways = {
   readModel: ReadModelGateway;
   devices: DevicesGateway;
   notifications: NotificationsGateway;
+  approvals: ApprovalsGateway;
+  vault: VaultGateway;
 };
 
 /** True when running inside the Electron desktop shell (preload bridge present). */
@@ -123,6 +129,8 @@ export function createGateways(
     readModel: createHttpReadModelGateway(kind, baseUrl),
     devices: createHttpDevicesGateway(kind, baseUrl),
     notifications: createHttpNotificationsGateway(kind, baseUrl),
+    approvals: createHttpApprovalsGateway(kind, baseUrl),
+    vault: createHttpVaultGateway(kind, baseUrl),
   };
 }
 

@@ -29,7 +29,7 @@ async fn sync_rules_accepts_empty_post_body() {
     .expect("project");
     runtime.projects().save(&project).await.expect("save project");
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let response = app
         .oneshot(
             Request::builder()

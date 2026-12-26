@@ -10,7 +10,7 @@ use orch_server::{AppState, router};
 use tempfile::TempDir;
 
 fn app_with_auth(runtime: Arc<OrchRuntime>, enabled: bool) -> axum::Router {
-    router(AppState { runtime, device_auth_enabled: enabled })
+    router(AppState::new(runtime, enabled))
 }
 
 async fn pair_test_device(runtime: Arc<OrchRuntime>) -> (String, String) {

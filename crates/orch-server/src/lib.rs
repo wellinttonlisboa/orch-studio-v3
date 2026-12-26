@@ -20,7 +20,7 @@ pub async fn serve(
     runtime: Arc<OrchRuntime>,
     device_auth_enabled: bool,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
-    let state = AppState { runtime, device_auth_enabled };
+    let state = AppState::new(runtime, device_auth_enabled);
     let app = router(state);
     info!(%addr, "orch-server listening");
     let listener = tokio::net::TcpListener::bind(addr).await?;

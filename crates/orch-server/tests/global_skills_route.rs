@@ -18,7 +18,7 @@ async fn list_global_skills_returns_empty_array() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
 
-    let app = router(AppState { runtime, device_auth_enabled: false });
+    let app = router(AppState::new(runtime, false));
     let response = app
         .oneshot(
             Request::builder()

@@ -15,6 +15,7 @@ use super::query::ListProjectsHubQuery;
 use crate::doctor::use_cases::project_doctor_checks::ProjectDoctorSnapshots;
 use crate::doctor::use_cases::project_hub_doctor_rollup::ProjectHubDoctorRollup;
 use crate::shared::ports::PortError;
+use crate::vault::use_cases::{CountVaultSecretsForHubHandler, CountVaultSecretsForHubQuery};
 
 const HUB_PROJECT_PARALLELISM: usize = 8;
 
@@ -85,7 +86,10 @@ async fn build_hub_entry(
     let active_cards =
         board.cards().iter().filter(|card| card.status() != CardStatus::Done).count() as u32;
 
-    let vault_secret_count = deps.config_reader.vault_secret_count(&path).await?;
+    let vault_secret_count = CountVaultSecretsForHubHandler::new(deps.vault_metadata.as_ref())
+        .handle(CountVaultSecretsForHubQuery { project_id: project.id().clone() })
+        .await?
+        .project_secret_count;
 
     let doctor_rollup =
         ProjectHubDoctorRollup::new(deps.workspace_inspector.as_ref(), deps.config_reader.as_ref());
