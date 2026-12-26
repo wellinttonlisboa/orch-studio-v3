@@ -6,7 +6,7 @@ use std::time::Instant;
 use orch_application::shared::ports::PortError;
 use orch_application::verification::ports::VerificationCommandResult;
 use tokio::io::AsyncReadExt;
-use tokio::process::{Child, Command};
+use tokio::process::Command;
 use tokio::time::{Duration, timeout};
 
 use crate::board::utf8_truncate_limit::truncate_utf8_at_byte_limit;
@@ -42,15 +42,14 @@ pub async fn run_bounded_shell_command(
     cmd.kill_on_drop(true);
 
     let limit = Duration::from_secs(timeout_secs);
-    let mut child_slot: Option<Child> =
-        Some(cmd.spawn().map_err(|error| PortError::Io(format!("shell spawn: {error}")))?);
-    let child_ref = child_slot.as_mut().expect("child");
-    let Some(mut stdout_pipe) = child_ref.stdout.take() else {
+    let mut child = cmd.spawn().map_err(|error| PortError::Io(format!("shell spawn: {error}")))?;
+    let Some(mut stdout_pipe) = child.stdout.take() else {
         return Err(PortError::Io("shell stdout pipe missing".into()));
     };
-    let Some(mut stderr_pipe) = child_ref.stderr.take() else {
+    let Some(mut stderr_pipe) = child.stderr.take() else {
         return Err(PortError::Io("shell stderr pipe missing".into()));
     };
+    let mut child_slot = Some(child);
 
     let run = async {
         let (stdout_raw, stderr_raw) = tokio::join!(
