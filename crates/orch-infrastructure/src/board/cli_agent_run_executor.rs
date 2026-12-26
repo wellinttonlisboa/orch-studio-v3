@@ -1,7 +1,7 @@
 //! CLI-backed [`AgentRunExecutor`] for development and tests.
 
 use std::collections::HashMap;
-use std::process::Stdio;
+use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -13,16 +13,16 @@ use orch_application::settings::ports::UsagePrivacySettingsRepository;
 use orch_application::shared::ports::PortError;
 use orch_application::vault::ports::VaultSecretRedactionSourcePort;
 use orch_domain::{
-    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, Card,
-    CardId, CardPhase, ProjectId, SecretRedactor,
+    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
+    Card, CardId, CardPhase, ProjectId, SecretRedactor,
 };
-use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
-use tokio::process::{Child, Command};
+use tokio::io::{AsyncBufReadExt, BufReader};
+use tokio::process::Child;
 use tokio::sync::{Mutex, broadcast, oneshot};
 use tokio::task::JoinHandle;
 
 use super::agent_run_response::parse_claude_json_response;
-use super::cli_provider_argv::build_cli_provider_argv;
+use crate::agent::headless::{HeadlessClis, HeadlessInvocation};
 
 const MAX_CAPTURE_BYTES: usize = 2 * 1024 * 1024;
 const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_secs(600);
@@ -55,6 +55,7 @@ pub struct CliAgentRunExecutor {
     execution_timeout: Duration,
     usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
     vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    clis: HeadlessClis,
 }
 
 impl CliAgentRunExecutor {
@@ -78,6 +79,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
+            clis: HeadlessClis::builtin(),
         }
     }
 
@@ -100,6 +102,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
+            clis: HeadlessClis::builtin(),
         }
     }
 
@@ -123,6 +126,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
+            clis: HeadlessClis::builtin(),
         }
     }
 
@@ -146,6 +150,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
+            clis: HeadlessClis::builtin(),
         }
     }
 
@@ -291,10 +296,10 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         project_id: &ProjectId,
         card: &Card,
         phase: CardPhase,
-        provider_slug: &str,
         working_directory: &str,
-        prompt: &str,
+        task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError> {
+        let provider_slug = task.provider_slug.as_str();
         let program = if let Some((test_program, _)) = &self.test_run {
             test_program.clone()
         } else {
@@ -308,37 +313,18 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let run_id = make_run_id(card.id(), self.clock.as_ref())?;
         let (tx, _rx) = broadcast::channel(256);
 
-        let mut command = Command::new(&program);
-        command.current_dir(working_directory);
-        command.kill_on_drop(true);
-
-        let stdin_prompt: Option<String> = match &self.test_run {
+        let invocation = match &self.test_run {
             Some((_, TestRunKind::Sleep { seconds })) => {
-                command.arg(seconds.to_string());
-                None
+                HeadlessInvocation::with_args(vec![seconds.to_string()])
             }
             Some((_, TestRunKind::Echo | TestRunKind::Shim)) => {
-                command.arg(prompt);
-                None
+                HeadlessInvocation::with_args(vec![task.prompt.clone()])
             }
-            None => {
-                let argv = build_cli_provider_argv(provider_slug, &program, prompt, None);
-                for arg in &argv.args {
-                    command.arg(arg);
-                }
-                argv.stdin_prompt
-            }
+            None => self.clis.find(provider_slug)?.invocation(Path::new(&program), &task),
         };
 
-        if stdin_prompt.is_some() {
-            command.stdin(Stdio::piped());
-        } else {
-            command.stdin(Stdio::null());
-        }
-        command.stdout(Stdio::piped());
-        command.stderr(Stdio::piped());
-
-        let mut child = command
+        let mut child = invocation
+            .command(Path::new(&program), working_directory)
             .spawn()
             .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
 
@@ -375,14 +361,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let _ = tx.send(AgentRunEvent::StatusChanged { status: AgentRunStatus::Running });
         sync_registry(self.registry.as_ref(), project_id, &snapshot).await;
 
-        if let Some(stdin_body) = stdin_prompt
-            && let Some(mut stdin) = child.stdin.take()
-        {
-            tokio::spawn(async move {
-                let _ = stdin.write_all(stdin_body.as_bytes()).await;
-                let _ = stdin.shutdown().await;
-            });
-        }
+        invocation.feed(&mut child);
 
         let stdout_capture = Arc::new(Mutex::new(Vec::new()));
         let stderr_capture = Arc::new(Mutex::new(Vec::new()));
@@ -631,7 +610,7 @@ mod tests {
     use orch_application::vault::ports::{
         VaultSecretRedactionLiteral, VaultSecretRedactionSourcePort,
     };
-    use orch_domain::UsagePrivacySettings;
+    use orch_domain::{AgentExecutionSettings, PermissionCeiling, UsagePrivacySettings};
 
     use crate::board::in_memory_agent_run_registry::InMemoryAgentRunRegistry;
     use crate::system::SystemClock;
@@ -694,6 +673,14 @@ mod tests {
         .expect("card")
     }
 
+    fn task(prompt: &str) -> AgentTask {
+        AgentTask {
+            provider_slug: "mock".to_owned(),
+            prompt: prompt.to_owned(),
+            settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
+        }
+    }
+
     #[tokio::test]
     async fn echo_run_emits_output_and_completes() {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
@@ -709,7 +696,7 @@ mod tests {
         let card = sample_card("c1");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
-            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "hello-run")
+            .start(&project_id, &card, CardPhase::Specify, ".", task("hello-run"))
             .await
             .expect("start");
         let mut rx = exec.subscribe(snap.id()).await.expect("sub");
@@ -733,7 +720,7 @@ mod tests {
         }
         assert!(registry.active_for_card(&project_id, card.id()).await.expect("active").is_none());
         let second = exec
-            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "again")
+            .start(&project_id, &card, CardPhase::Specify, ".", task("again"))
             .await
             .expect("second start");
         assert_ne!(snap.id().as_str(), second.id().as_str());
@@ -755,7 +742,7 @@ mod tests {
         let card = sample_card("c-sleep");
         let project_id = ProjectId::new("p1").expect("id");
         let snap = exec
-            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "ignored")
+            .start(&project_id, &card, CardPhase::Specify, ".", task("ignored"))
             .await
             .expect("start");
         let started = Instant::now();
@@ -786,7 +773,7 @@ mod tests {
         let card = sample_card("c-spawn-fail");
         let project_id = ProjectId::new("p1").expect("id");
         let err = exec
-            .start(&project_id, &card, CardPhase::Specify, "mock", ".", "prompt")
+            .start(&project_id, &card, CardPhase::Specify, ".", task("prompt"))
             .await
             .expect_err("spawn should fail");
         assert!(matches!(err, PortError::Agent(_)));

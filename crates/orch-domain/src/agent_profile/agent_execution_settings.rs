@@ -1,0 +1,121 @@
+//! [`AgentExecutionSettings`].
+
+use super::aggregate::AgentProfile;
+use super::model_id::ModelId;
+use super::permission_ceiling::PermissionCeiling;
+use super::provider_model_catalog::ProviderModelCatalog;
+use super::reasoning_effort::ReasoningEffort;
+
+/// What one agent execution may do and which model it uses.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentExecutionSettings {
+    model: Option<ModelId>,
+    reasoning_effort: Option<ReasoningEffort>,
+    permission_ceiling: PermissionCeiling,
+    system_instructions: Option<String>,
+}
+
+impl AgentExecutionSettings {
+    /// Settings for an execution no profile covers: the provider's model and no autonomy beyond
+    /// what the ceiling grants.
+    #[must_use]
+    pub const fn without_profile(permission_ceiling: PermissionCeiling) -> Self {
+        Self { model: None, reasoning_effort: None, permission_ceiling, system_instructions: None }
+    }
+
+    /// Applies a profile to the provider that will run it.
+    ///
+    /// Ceiling and instructions always hold. Model and effort belong to one provider, so they
+    /// hold only when `catalog`, the catalog of the running provider, still offers them.
+    #[must_use]
+    pub fn for_profile(profile: &AgentProfile, catalog: Option<&ProviderModelCatalog>) -> Self {
+        let entry = catalog
+            .filter(|catalog| catalog.provider_id() == profile.provider_id())
+            .and_then(|catalog| catalog.model(profile.model_id()));
+        Self {
+            model: entry
+                .map(|entry| entry.model_id().clone())
+                .filter(|model| !model.is_provider_default()),
+            reasoning_effort: entry
+                .filter(|entry| {
+                    entry.supported_reasoning_efforts().contains(&profile.reasoning_effort())
+                })
+                .map(|_| profile.reasoning_effort()),
+            permission_ceiling: profile.permission_ceiling(),
+            system_instructions: profile
+                .system_instructions()
+                .filter(|text| !text.trim().is_empty())
+                .map(str::to_owned),
+        }
+    }
+
+    /// Model to request; `None` leaves the choice to the provider.
+    #[must_use]
+    pub const fn model(&self) -> Option<&ModelId> {
+        self.model.as_ref()
+    }
+
+    /// Reasoning depth to request; `None` leaves the choice to the provider.
+    #[must_use]
+    pub const fn reasoning_effort(&self) -> Option<ReasoningEffort> {
+        self.reasoning_effort
+    }
+
+    /// Autonomy the execution must not exceed.
+    #[must_use]
+    pub const fn permission_ceiling(&self) -> PermissionCeiling {
+        self.permission_ceiling
+    }
+
+    /// Instructions that come before the prompt.
+    #[must_use]
+    pub fn system_instructions(&self) -> Option<&str> {
+        self.system_instructions.as_deref()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AgentExecutionSettings;
+    use crate::{
+        AgentKindSlug, AgentProfile, ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog,
+        ReasoningEffort, builtin_agent_profiles,
+    };
+
+    fn implementer() -> AgentProfile {
+        builtin_agent_profiles()
+            .expect("builtins")
+            .into_iter()
+            .find(|profile| profile.slug().as_str() == "implementer")
+            .expect("implementer")
+    }
+
+    fn catalog(provider: &str, model: &str, efforts: Vec<ReasoningEffort>) -> ProviderModelCatalog {
+        let model = ModelEntry::new(ModelId::new(model).expect("model"), model, efforts);
+        ProviderModelCatalog::new(
+            AgentKindSlug::new(provider).expect("slug"),
+            provider,
+            vec![model],
+        )
+    }
+
+    #[test]
+    fn model_and_effort_reach_the_provider_that_offers_them() {
+        let catalog = catalog("claude_code", "sonnet", vec![ReasoningEffort::Medium]);
+        let settings = AgentExecutionSettings::for_profile(&implementer(), Some(&catalog));
+        assert_eq!(settings.model().map(ModelId::as_str), Some("sonnet"));
+        assert_eq!(settings.reasoning_effort(), Some(ReasoningEffort::Medium));
+    }
+
+    #[test]
+    fn another_provider_or_a_retired_model_keeps_only_the_ceiling() {
+        let other = catalog("codex_cli", "sonnet", vec![ReasoningEffort::Medium]);
+        let retired = catalog("claude_code", "opus", vec![ReasoningEffort::Medium]);
+        for catalog in [Some(&other), Some(&retired), None] {
+            let settings = AgentExecutionSettings::for_profile(&implementer(), catalog);
+            assert_eq!(settings.model(), None);
+            assert_eq!(settings.reasoning_effort(), None);
+            assert_eq!(settings.permission_ceiling(), PermissionCeiling::WorkspaceWrite);
+        }
+    }
+}

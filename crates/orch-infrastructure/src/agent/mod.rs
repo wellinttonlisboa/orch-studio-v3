@@ -7,6 +7,7 @@ mod capability_probe_cache;
 mod capability_prober;
 mod detection_services;
 pub(crate) mod detector;
+pub(crate) mod headless;
 pub mod hook_install;
 mod installed_agents_snapshot_store;
 mod registry;

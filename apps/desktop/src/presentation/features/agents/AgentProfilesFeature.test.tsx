@@ -23,7 +23,7 @@ vi.mock("@/application/useCases/agentProfile/useProviderModelCatalog", () => ({
         providerLabel: "Claude Code",
         models: [
           {
-            modelId: "claude-sonnet-4-5",
+            modelId: "sonnet",
             label: "Sonnet",
             supportedReasoningEfforts: ["medium"],
           },
@@ -42,7 +42,7 @@ vi.mock("@/application/useCases/agentProfile/useListAgentProfiles", () => ({
         name: "Refiner",
         role: "Specification refinement",
         providerId: "claude_code",
-        modelId: "claude-sonnet-4-5",
+        modelId: "sonnet",
         reasoningEffort: "high",
         permissionCeiling: "read_only",
         stageBindings: ["specify"],

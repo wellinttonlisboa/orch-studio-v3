@@ -1,9 +1,10 @@
 //! [`StartCardPhaseRunHandler`].
 
-use orch_domain::{CardId, CardPhase, CardStatus, ProjectId};
+use orch_domain::{AgentTask, CardId, CardPhase, CardStatus, ProjectId, StageBinding};
 
 use super::output::StartCardPhaseRunOutput;
 use super::query::StartCardPhaseRunQuery;
+use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
 use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore};
 use crate::board::use_cases::build_card_phase_run_prompt::{
     BuildCardPhaseRunPromptHandler, BuildCardPhaseRunPromptQuery,
@@ -20,6 +21,7 @@ pub struct StartCardPhaseRunHandler<'a> {
     questions: &'a dyn AgentQuestionRepository,
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
+    execution: ResolveStageExecutionHandler<'a>,
 }
 
 impl<'a> StartCardPhaseRunHandler<'a> {
@@ -31,8 +33,9 @@ impl<'a> StartCardPhaseRunHandler<'a> {
         questions: &'a dyn AgentQuestionRepository,
         executor: &'a dyn AgentRunExecutor,
         runs: &'a dyn AgentRunRegistry,
+        execution: ResolveStageExecutionHandler<'a>,
     ) -> Self {
-        Self { projects, boards, artifacts, questions, executor, runs }
+        Self { projects, boards, artifacts, questions, executor, runs, execution }
     }
 
     pub async fn handle(
@@ -78,18 +81,20 @@ impl<'a> StartCardPhaseRunHandler<'a> {
                 .await?;
             built.prompt
         };
+        let settings = self
+            .execution
+            .handle(ResolveStageExecutionQuery {
+                project_id: project_id.as_str().to_owned(),
+                stage: StageBinding::from_card_phase(phase),
+                provider_slug: query.provider_slug.clone(),
+            })
+            .await?;
+        let task = AgentTask { provider_slug: query.provider_slug, prompt, settings };
         let card_snapshot = card.clone();
         self.boards.save(&board).await?;
         let snapshot = match self
             .executor
-            .start(
-                &project_id,
-                &card_snapshot,
-                phase,
-                &query.provider_slug,
-                project.path().as_str(),
-                &prompt,
-            )
+            .start(&project_id, &card_snapshot, phase, project.path().as_str(), task)
             .await
         {
             Ok(snapshot) => snapshot,

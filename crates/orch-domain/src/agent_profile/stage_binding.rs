@@ -1,6 +1,7 @@
 //! [`StageBinding`] maps profiles to spec-kit journey stages.
 
 use super::error::AgentProfileError;
+use crate::board::CardPhase;
 
 /// Nine-step delivery journey stage for agent profile bindings.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
@@ -26,6 +27,22 @@ pub enum StageBinding {
 }
 
 impl StageBinding {
+    /// Stage that covers a card phase; homologation and production share the release stage.
+    #[must_use]
+    pub const fn from_card_phase(phase: CardPhase) -> Self {
+        match phase {
+            CardPhase::Specify => Self::Specify,
+            CardPhase::Analysis => Self::Analysis,
+            CardPhase::TestDesign => Self::TestDesign,
+            CardPhase::Tasks => Self::Tasks,
+            CardPhase::Prompts => Self::Prompts,
+            CardPhase::Implement => Self::Implement,
+            CardPhase::Review => Self::Review,
+            CardPhase::Verdict => Self::Verdict,
+            CardPhase::Homolog | CardPhase::Production => Self::Release,
+        }
+    }
+
     /// Stable API token.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

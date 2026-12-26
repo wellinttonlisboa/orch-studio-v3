@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/app/composition";
+import { modelLabel } from "@/presentation/features/agents/modelLabel";
 
 export function SettingsProvidersModelsSection() {
   const { t } = useTranslation();
@@ -29,7 +30,7 @@ export function SettingsProvidersModelsSection() {
             <ul className="mt-2 space-y-1">
               {provider.models.map((model) => (
                 <li key={model.modelId} className="flex flex-wrap items-baseline gap-2 text-xs">
-                  <span className="text-text-primary">{model.label}</span>
+                  <span className="text-text-primary">{modelLabel(model, t)}</span>
                   <span className="font-mono text-text-secondary">{model.modelId}</span>
                   <span className="text-text-secondary">
                     {model.supportedReasoningEfforts

@@ -8,7 +8,7 @@ const catalog: ProviderModelCatalog[] = [
     providerLabel: "Claude Code",
     models: [
       {
-        modelId: "claude-sonnet-4-5",
+        modelId: "sonnet",
         label: "Sonnet",
         supportedReasoningEfforts: ["low", "medium", "high"],
       },
@@ -19,7 +19,7 @@ const catalog: ProviderModelCatalog[] = [
     providerLabel: "Generic",
     models: [
       {
-        modelId: "generic-default",
+        modelId: "default",
         label: "Default",
         supportedReasoningEfforts: ["medium"],
       },
@@ -29,8 +29,8 @@ const catalog: ProviderModelCatalog[] = [
 
 describe("pickModelForProvider", () => {
   it("switches model and reasoning when provider changes", () => {
-    const picked = pickModelForProvider(catalog, "generic", "claude-sonnet-4-5", "high");
-    expect(picked.modelId).toBe("generic-default");
+    const picked = pickModelForProvider(catalog, "generic", "sonnet", "high");
+    expect(picked.modelId).toBe("default");
     expect(picked.reasoningEffort).toBe("medium");
   });
 });

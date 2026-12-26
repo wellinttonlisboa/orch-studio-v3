@@ -8,8 +8,13 @@ use crate::agent_session::ports::{
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{
-    AgentSessionId, AgentSessionMessage, AgentSessionMessageRole, AgentSessionStatus, ProjectId,
+    AgentExecutionSettings, AgentSessionId, AgentSessionMessage, AgentSessionMessageRole,
+    AgentSessionStatus, AgentTask, PermissionCeiling, ProjectId, session_turn_prompt,
 };
+
+/// Conversation text sent with each turn; some provider CLIs take it as one argument, and Linux
+/// caps an argument at 128 KiB.
+const MAX_CONVERSATION_CHARS: usize = 30_000;
 
 /// Appends a user turn and runs the configured provider.
 pub struct SendAgentSessionMessageHandler<'a> {
@@ -62,11 +67,13 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
         session.mark_running(now).map_err(|e| PortError::Validation(e.to_string()))?;
         self.sessions.save(&session).await?;
 
-        match self
-            .runner
-            .run_turn(&session_id, project.path(), session.provider_slug(), &query.content)
-            .await
-        {
+        // Sessions have no profile and nobody to approve mid-turn: what needs approval is refused.
+        let task = AgentTask {
+            provider_slug: session.provider_slug().to_owned(),
+            prompt: session_turn_prompt(session.messages(), MAX_CONVERSATION_CHARS),
+            settings: AgentExecutionSettings::without_profile(PermissionCeiling::ApprovalRequired),
+        };
+        match self.runner.run_turn(&session_id, project.path(), task).await {
             Ok(AgentSessionTurnOutcome::Stopped) => {
                 let latest = self
                     .sessions
@@ -218,8 +225,7 @@ mod tests {
             &self,
             _: &AgentSessionId,
             _: &ProjectPath,
-            _: &str,
-            _: &str,
+            _: AgentTask,
         ) -> Result<AgentSessionTurnOutcome, PortError> {
             let mut session =
                 self.sessions.get(&self.project_id, &self.session_id).await?.expect("session");
@@ -265,5 +271,61 @@ mod tests {
             .expect("ok");
 
         assert_eq!(out.session.status(), AgentSessionStatus::Stopped);
+    }
+
+    struct EchoRunner {
+        prompts: tokio::sync::Mutex<Vec<AgentTask>>,
+    }
+
+    #[async_trait]
+    impl AgentSessionTurnRunner for EchoRunner {
+        async fn stop_turn(&self, _: &AgentSessionId) {}
+
+        async fn run_turn(
+            &self,
+            _: &AgentSessionId,
+            _: &ProjectPath,
+            task: AgentTask,
+        ) -> Result<AgentSessionTurnOutcome, PortError> {
+            self.prompts.lock().await.push(task);
+            Ok(AgentSessionTurnOutcome::AssistantMessage("noted".to_owned()))
+        }
+    }
+
+    #[tokio::test]
+    async fn the_second_turn_carries_the_first_one() {
+        let project_id = ProjectId::new("p1").expect("id");
+        let session_id = AgentSessionId::new("s1").expect("id");
+        let session = AgentSession::create(AgentSessionCreateParams {
+            id: session_id.clone(),
+            project_id: project_id.clone(),
+            title: "t".to_owned(),
+            provider_slug: "claude_code".to_owned(),
+            created_at_unix_ms: 1,
+        })
+        .expect("session");
+        let sessions = MemSessions { inner: tokio::sync::Mutex::new(Some(session)) };
+        let projects = MemProjects { path: ProjectPath::new(".").expect("path") };
+        let runner = EchoRunner { prompts: tokio::sync::Mutex::new(vec![]) };
+        let clock = FixedClock { millis: 3 };
+        let handler = SendAgentSessionMessageHandler::new(&projects, &sessions, &runner, &clock);
+        for content in ["my name is Ana", "what is my name?"] {
+            handler
+                .handle(SendAgentSessionMessageQuery {
+                    project_id: project_id.as_str().to_owned(),
+                    session_id: session_id.as_str().to_owned(),
+                    content: content.to_owned(),
+                })
+                .await
+                .expect("turn");
+        }
+
+        let tasks = runner.prompts.lock().await.clone();
+        assert_eq!(tasks[0].prompt, "my name is Ana");
+        assert!(tasks[1].prompt.contains("my name is Ana"));
+        assert!(tasks[1].prompt.contains("[assistant]\nnoted"));
+        assert!(tasks[1].prompt.ends_with("what is my name?"));
+        assert_eq!(tasks[1].provider_slug, "claude_code");
+        assert_eq!(tasks[1].settings.permission_ceiling(), PermissionCeiling::ApprovalRequired);
     }
 }

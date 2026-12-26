@@ -4,6 +4,7 @@ mod delete_agent_profile;
 mod list_agent_profiles;
 mod list_project_agent_profiles;
 mod list_provider_model_catalog;
+mod resolve_stage_execution;
 mod save_project_agent_override;
 mod update_agent_profile;
 
@@ -24,6 +25,7 @@ pub use list_project_agent_profiles::{
 pub use list_provider_model_catalog::{
     ListProviderModelCatalogHandler, ListProviderModelCatalogOutput, ListProviderModelCatalogQuery,
 };
+pub use resolve_stage_execution::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
 pub use save_project_agent_override::{
     SaveProjectAgentOverrideHandler, SaveProjectAgentOverrideOutput, SaveProjectAgentOverrideQuery,
 };

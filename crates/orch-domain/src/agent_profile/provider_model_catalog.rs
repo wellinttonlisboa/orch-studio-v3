@@ -3,6 +3,7 @@
 use crate::AgentKindSlug;
 
 use super::model_entry::ModelEntry;
+use super::model_id::ModelId;
 
 /// Models and capabilities exposed by one CLI provider.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +33,12 @@ impl ProviderModelCatalog {
     /// Returns `provider_label`.
     pub fn provider_label(&self) -> &str {
         &self.provider_label
+    }
+
+    /// Finds a model this provider still offers.
+    #[must_use]
+    pub fn model(&self, id: &ModelId) -> Option<&ModelEntry> {
+        self.models.iter().find(|entry| entry.model_id() == id)
     }
 
     #[must_use]

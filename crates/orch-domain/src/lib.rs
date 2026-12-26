@@ -42,13 +42,13 @@ pub use agent::{
     InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
 };
 pub use agent_profile::{
-    AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams, AgentProfileSlug,
-    EffectiveAgentProfile, EffectiveProfileSource, ModelEntry, ModelId, PermissionCeiling,
-    ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort, StageBinding,
-    builtin_agent_profiles, resolve_effective_agent_profile,
+    AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
+    AgentProfileSlug, EffectiveAgentProfile, EffectiveProfileSource, ModelEntry, ModelId,
+    PermissionCeiling, ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort, StageBinding,
+    builtin_agent_profiles, resolve_effective_agent_profile, select_stage_profile,
 };
 pub use agent_run::{
-    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
+    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
     InvalidAgentRunId,
 };
 pub use agent_session::{
@@ -56,6 +56,7 @@ pub use agent_session::{
     AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, RewindFileChange, RewindMode,
     RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionHealth, SessionInputMode,
     SessionWatchdogPolicy, SideChat, SideChatId, SideChatMessage, compute_session_health,
+    session_turn_prompt,
 };
 pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,

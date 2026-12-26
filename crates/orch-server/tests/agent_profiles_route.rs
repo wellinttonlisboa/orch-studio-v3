@@ -28,7 +28,7 @@ fn custom_profile_body(slug: &str, name: &str) -> String {
         "name": name,
         "role": "Custom automation",
         "provider_id": "claude_code",
-        "model_id": "claude-sonnet-4-5",
+        "model_id": "sonnet",
         "reasoning_effort": "medium",
         "permission_ceiling": "read_only",
         "stage_bindings": ["review"],

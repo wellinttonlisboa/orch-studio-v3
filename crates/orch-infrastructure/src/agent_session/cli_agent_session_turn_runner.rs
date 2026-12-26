@@ -1,28 +1,35 @@
 //! CLI-backed [`AgentSessionTurnRunner`].
 
 use std::collections::HashMap;
-use std::process::Stdio;
+use std::path::Path;
 use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
 use orch_application::agent_session::ports::{AgentSessionTurnOutcome, AgentSessionTurnRunner};
 use orch_application::shared::ports::PortError;
-use orch_domain::{AgentSessionId, ProjectPath};
-use tokio::process::Command;
+use orch_domain::{AgentSessionId, AgentTask, ProjectPath};
 use tokio::sync::{Mutex, oneshot};
+
+use crate::agent::headless::{HeadlessClis, HeadlessInvocation};
 
 type StopSenderMap = Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>;
 
 pub struct CliAgentSessionTurnRunner {
     agents: Arc<dyn AgentRegistry>,
     stop_senders: StopSenderMap,
+    clis: HeadlessClis,
     test_program: Option<String>,
 }
 
 impl CliAgentSessionTurnRunner {
     #[must_use]
     pub fn new(agents: Arc<dyn AgentRegistry>) -> Self {
-        Self { agents, stop_senders: Arc::new(Mutex::new(HashMap::new())), test_program: None }
+        Self {
+            agents,
+            stop_senders: Arc::new(Mutex::new(HashMap::new())),
+            clis: HeadlessClis::builtin(),
+            test_program: None,
+        }
     }
 
     #[must_use]
@@ -30,6 +37,7 @@ impl CliAgentSessionTurnRunner {
         Self {
             agents,
             stop_senders: Arc::new(Mutex::new(HashMap::new())),
+            clis: HeadlessClis::builtin(),
             test_program: Some(program.into()),
         }
     }
@@ -67,34 +75,26 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
         &self,
         session_id: &AgentSessionId,
         project_path: &ProjectPath,
-        provider_slug: &str,
-        prompt: &str,
+        task: AgentTask,
     ) -> Result<AgentSessionTurnOutcome, PortError> {
-        let (stop_tx, stop_rx) = oneshot::channel();
-        {
-            let mut map = self.stop_senders.lock().await;
-            map.insert(session_id.as_str().to_owned(), stop_tx);
-        }
-
-        let program = if let Some(test_program) = &self.test_program {
-            test_program.clone()
+        let (program, invocation, cli) = if let Some(program) = &self.test_program {
+            (program.clone(), HeadlessInvocation::with_args(vec![task.prompt.clone()]), None)
         } else {
-            resolve_executable(self.agents.as_ref(), provider_slug).await?
+            let cli = self.clis.find(&task.provider_slug)?;
+            let program = resolve_executable(self.agents.as_ref(), &task.provider_slug).await?;
+            let invocation = cli.invocation(Path::new(&program), &task);
+            (program, invocation, Some(cli))
         };
 
-        let mut command = Command::new(&program);
-        command.current_dir(project_path.as_str());
-        command.arg(prompt);
-        command.stdin(Stdio::null());
-        command.stdout(Stdio::piped());
-        command.stderr(Stdio::piped());
-        command.kill_on_drop(true);
+        let mut child = invocation
+            .command(Path::new(&program), project_path.as_str())
+            .spawn()
+            .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
+        invocation.feed(&mut child);
+        let mut child_slot = Some(child);
 
-        let mut child_slot = Some(
-            command
-                .spawn()
-                .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?,
-        );
+        let (stop_tx, stop_rx) = oneshot::channel();
+        self.stop_senders.lock().await.insert(session_id.as_str().to_owned(), stop_tx);
 
         let outcome = tokio::select! {
             output = async {
@@ -103,11 +103,13 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
             } => {
                 match output {
                     Ok(out) if out.status.success() => {
-                        let stdout = String::from_utf8_lossy(&out.stdout).trim().to_owned();
-                        if stdout.is_empty() {
+                        let stdout = String::from_utf8_lossy(&out.stdout);
+                        let answer = cli
+                            .map_or_else(|| stdout.trim().to_owned(), |cli| cli.answer(&stdout));
+                        if answer.is_empty() {
                             Err(PortError::Agent("empty agent response".to_owned()))
                         } else {
-                            Ok(AgentSessionTurnOutcome::AssistantMessage(stdout))
+                            Ok(AgentSessionTurnOutcome::AssistantMessage(answer))
                         }
                     }
                     Ok(out) => {
@@ -137,7 +139,7 @@ mod tests {
     use std::time::Duration;
 
     use orch_application::agent::ports::AgentRegistry;
-    use orch_domain::{AgentSessionId, ProjectPath};
+    use orch_domain::{AgentExecutionSettings, AgentSessionId, PermissionCeiling, ProjectPath};
 
     use super::*;
 
@@ -174,10 +176,15 @@ mod tests {
         let session_id = AgentSessionId::new("session-stop-test").expect("id");
         let project_path = ProjectPath::new(".").expect("path");
 
+        let task = AgentTask {
+            provider_slug: "mock".to_owned(),
+            prompt: "30".to_owned(),
+            settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
+        };
         let session_for_task = session_id.clone();
         let runner_for_task = Arc::clone(&runner);
         let turn = tokio::spawn(async move {
-            runner_for_task.run_turn(&session_for_task, &project_path, "mock", "30").await
+            runner_for_task.run_turn(&session_for_task, &project_path, task).await
         });
 
         tokio::time::sleep(Duration::from_millis(150)).await;

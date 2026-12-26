@@ -1,5 +1,6 @@
 //! Agent profile aggregate and provider model catalog types.
 
+mod agent_execution_settings;
 mod agent_profile_id;
 mod agent_profile_params;
 mod agent_profile_slug;
@@ -16,8 +17,10 @@ mod project_agent_override;
 mod provider_model_catalog;
 mod reasoning_effort;
 mod resolve_effective_agent_profile;
+mod select_stage_profile;
 mod stage_binding;
 
+pub use agent_execution_settings::AgentExecutionSettings;
 pub use agent_profile_id::AgentProfileId;
 pub use agent_profile_params::AgentProfileParams;
 pub use agent_profile_slug::AgentProfileSlug;
@@ -33,4 +36,5 @@ pub use project_agent_override::ProjectAgentOverride;
 pub use provider_model_catalog::ProviderModelCatalog;
 pub use reasoning_effort::ReasoningEffort;
 pub use resolve_effective_agent_profile::resolve_effective_agent_profile;
+pub use select_stage_profile::select_stage_profile;
 pub use stage_binding::StageBinding;

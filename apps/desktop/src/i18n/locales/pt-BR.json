@@ -1179,6 +1179,7 @@
   "agentProfiles.field.slug": "Slug",
   "agentProfiles.field.provider": "Provedor",
   "agentProfiles.field.model": "Modelo",
+  "agentProfiles.model.providerDefault": "Padrão do provedor",
   "agentProfiles.field.permission": "Teto de permissão",
   "agentProfiles.field.reasoning": "Esforço de raciocínio",
   "agentProfiles.field.stages": "Stage bindings",

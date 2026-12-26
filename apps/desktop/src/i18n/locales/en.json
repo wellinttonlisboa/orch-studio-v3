@@ -1179,6 +1179,7 @@
   "agentProfiles.field.slug": "Slug",
   "agentProfiles.field.provider": "Provider",
   "agentProfiles.field.model": "Model",
+  "agentProfiles.model.providerDefault": "Provider default",
   "agentProfiles.field.permission": "Permission ceiling",
   "agentProfiles.field.reasoning": "Reasoning effort",
   "agentProfiles.field.stages": "Stage bindings",

@@ -14,6 +14,7 @@ import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
 import { pickModelForProvider } from "@/domain/agentProfile/pickModelForProvider";
 import type { ProviderModelCatalog } from "@/domain/agentProfile/providerModelCatalog";
+import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
 import {
   OrchEntityPicker,
   type OrchEntityPickerItem,
@@ -25,6 +26,7 @@ import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { modelLabel } from "@/presentation/features/agents/modelLabel";
 import { cn } from "@/presentation/lib/cn";
 
 const STAGES = [
@@ -41,13 +43,13 @@ const STAGES = [
 
 const PERMISSION_CEILINGS = ["read_only", "workspace_write", "approval_required"] as const;
 
-const emptyProfile = (): AgentProfile => ({
+const emptyProfile = (role: string): AgentProfile => ({
   id: "",
   slug: "",
   name: "",
-  role: "Custom agent",
+  role,
   providerId: "claude_code",
-  modelId: "claude-sonnet-4-5",
+  modelId: PROVIDER_DEFAULT_MODEL_ID,
   reasoningEffort: "medium",
   permissionCeiling: "read_only",
   stageBindings: ["specify"],
@@ -65,7 +67,9 @@ export function AgentProfilesFeature() {
   const isGlobal = scope === "global";
   const [filter, setFilter] = useState("");
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
-  const [editor, setEditor] = useState<AgentProfile>(emptyProfile);
+  const [editor, setEditor] = useState<AgentProfile>(() =>
+    emptyProfile(t("agentProfiles.default.role")),
+  );
   const [stageSelection, setStageSelection] = useState<string[]>([]);
 
   const catalogQuery = useProviderModelCatalog(isGlobal || Boolean(activeProjectId));
@@ -129,10 +133,10 @@ export function AgentProfilesFeature() {
     const provider = catalogQuery.data?.find((c) => c.providerId === editor.providerId);
     return (provider?.models ?? []).map((model) => ({
       id: model.modelId,
-      label: model.label,
+      label: modelLabel(model, t),
       subtitle: model.modelId,
     }));
-  }, [catalogQuery.data, editor.providerId]);
+  }, [catalogQuery.data, editor.providerId, t]);
 
   const effortItems: OrchEntityPickerItem[] = useMemo(() => {
     const provider = catalogQuery.data?.find((c) => c.providerId === editor.providerId);
@@ -217,7 +221,7 @@ export function AgentProfilesFeature() {
           onScopeChange={(next) => {
             setScope(next);
             setSelectedSlug(null);
-            setEditor(emptyProfile());
+            setEditor(emptyProfile(t("agentProfiles.default.role")));
             setStageSelection([]);
           }}
           projectLabel={projectLabel}
@@ -246,7 +250,7 @@ export function AgentProfilesFeature() {
                 animatedIcon="check"
                 onClick={() => {
                   setSelectedSlug(null);
-                  setEditor({ ...emptyProfile(), role: t("agentProfiles.default.role") });
+                  setEditor(emptyProfile(t("agentProfiles.default.role")));
                   setStageSelection(["specify"]);
                 }}
               >
@@ -350,7 +354,7 @@ export function AgentProfilesFeature() {
                     if (!selectedSlug) return;
                     void deleteProfile.mutateAsync(selectedSlug).then(() => {
                       setSelectedSlug(null);
-                      setEditor(emptyProfile());
+                      setEditor(emptyProfile(t("agentProfiles.default.role")));
                       setStageSelection([]);
                     });
                   }}

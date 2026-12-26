@@ -6,10 +6,16 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Security
 
+- **Agent runs respect the permission ceiling:** card runs and auto-fix now pass the ceiling of the stage's agent profile to the provider CLI (sandbox, permission mode, or trusted tools). Before this the ceiling was stored and never applied.
+
 - **Local API closed by default:** every call now needs a session token or a paired device token, on loopback too. Requests from untrusted web origins or with a `Host` that is not this machine are refused, and CORS answers only the origins given with `--allow-origin`. Before this, any site open in a browser could read projects and start a terminal through the API.
 - Electron creates one token per launch, pipes it to `orch serve --token-stdin`, and adds it only to the calls of its own page; the window can no longer navigate to another site.
 
 ### Changed
+
+- Card runs use the model, reasoning effort, and system instructions of the stage's agent profile. Model catalogs offer aliases and the provider's default instead of dated ids; a model that left the catalog falls back to the provider's default.
+- Agent sessions send the earlier messages with each turn and always run the CLI in its non-interactive mode.
+- OpenCode runs work: the command line was keyed to a slug the provider does not use.
 
 - `orch serve` prints a JSON line with `api_base_url` and `api_token` when it is started by hand. `--device-auth` is gone: paired devices are always accepted and a credential is always required.
 - Browser mode goes through the Vite proxy (`ORCH_API_TOKEN`, `ORCH_API_BASE_URL`), which replaces `VITE_ORCH_API_URL`.

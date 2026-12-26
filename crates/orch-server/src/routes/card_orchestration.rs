@@ -4,6 +4,7 @@ use axum::extract::{Path, State};
 use axum::response::sse::{Event, Sse};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use orch_application::agent_profile::use_cases::ResolveStageExecutionHandler;
 use orch_application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
@@ -105,6 +106,15 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/board/cards/{card_id}/rollout/complete", post(complete_rollout))
 }
 
+fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
+    ResolveStageExecutionHandler::new(
+        state.runtime.projects(),
+        state.runtime.agent_profiles(),
+        state.runtime.project_agent_overrides(),
+        state.runtime.provider_model_catalog(),
+    )
+}
+
 async fn reconcile(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
@@ -196,6 +206,7 @@ async fn start_run(
         state.runtime.agent_questions(),
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
+        stage_execution(&state),
     );
     let out = handler
         .handle(StartCardPhaseRunQuery {
@@ -323,6 +334,7 @@ async fn trigger_auto_fix(
         state.runtime.card_review_reports(),
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
+        stage_execution(&state),
     );
     let out = handler
         .handle(TriggerCardAutoFixQuery { project_id, card_id, provider_slug: body.provider_slug })

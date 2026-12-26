@@ -29,7 +29,7 @@ fn builtin_profile(
     let slug_vo = AgentProfileSlug::new(slug)?;
     let id = AgentProfileId::new(format!("builtin:{slug}"))?;
     let provider = AgentKindSlug::new("claude_code").map_err(map_agent_kind_err)?;
-    let model = ModelId::new("claude-sonnet-4-5")?;
+    let model = ModelId::new("sonnet")?;
     let params = AgentProfileParams {
         id,
         slug: slug_vo,

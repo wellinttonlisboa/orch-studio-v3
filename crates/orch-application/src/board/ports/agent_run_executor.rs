@@ -1,22 +1,23 @@
 //! Outbound port to spawn agent CLI processes for card phases.
 
 use async_trait::async_trait;
-use orch_domain::{AgentRunEvent, AgentRunId, AgentRunSnapshot, Card, CardPhase, ProjectId};
+use orch_domain::{
+    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentTask, Card, CardPhase, ProjectId,
+};
 
 use crate::shared::ports::PortError;
 
 /// Launches and controls per-card agent CLI runs.
 #[async_trait]
 pub trait AgentRunExecutor: Send + Sync {
-    /// Starts a run in `working_directory` for the given phase.
+    /// Runs `task` in `working_directory` for the given phase, within the ceiling it carries.
     async fn start(
         &self,
         project_id: &ProjectId,
         card: &Card,
         phase: CardPhase,
-        provider_slug: &str,
         working_directory: &str,
-        prompt: &str,
+        task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError>;
 
     /// Bounded broadcast receiver for live events.

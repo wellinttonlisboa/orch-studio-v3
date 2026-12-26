@@ -103,6 +103,23 @@ Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on 
 
 The session token lives for one run. Electron creates it and pipes it to `orch serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
 
+## Agent executions
+
+`ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Free sessions have no profile and run as `approval_required`, with the earlier messages in each prompt (`session_turn_prompt`).
+
+Each provider has one file in `orch-infrastructure/src/agent/headless/` that writes its command line. Nobody can answer a prompt during these runs, so what the ceiling does not grant is refused:
+
+| Provider | `read_only` | `workspace_write` | `approval_required` |
+| --- | --- | --- | --- |
+| Claude Code | `dontAsk` without edit tools or Bash | `acceptEdits`, commands only inside its sandbox | `dontAsk` (the user's own allow rules still hold) |
+| Codex | sandbox `read-only` | sandbox `workspace-write` | sandbox `read-only` |
+| Cursor | mode `ask` | `--force` with the sandbox on | print mode, approvals rejected |
+| Gemini CLI | `plan` | `auto_edit` | `default` |
+| Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
+| OpenCode | agent `plan` | agent `build` | agent `plan` |
+
+The generic provider receives only the prompt: its ceiling cannot be enforced.
+
 ## Agent extensibility (OCP)
 
 Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.
