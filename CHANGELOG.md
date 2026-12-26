@@ -11,7 +11,13 @@ All notable changes to Orch Studio v3 are documented here in English.
 - **Local API closed by default:** every call now needs a session token or a paired device token, on loopback too. Requests from untrusted web origins or with a `Host` that is not this machine are refused, and CORS answers only the origins given with `--allow-origin`. Before this, any site open in a browser could read projects and start a terminal through the API.
 - Electron creates one token per launch, pipes it to `orch serve --token-stdin`, and adds it only to the calls of its own page; the window can no longer navigate to another site.
 
+### Added
+
+- **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
+
 ### Changed
+
+- A run that cannot start says why, in the user's language. The CLIs also get the full search `PATH`, so agents and `npx` servers work when the app is opened from the desktop.
 
 - Card runs use the model, reasoning effort, and system instructions of the stage's agent profile. Model catalogs offer aliases and the provider's default instead of dated ids; a model that left the catalog falls back to the provider's default.
 - Agent sessions send the earlier messages with each turn and always run the CLI in its non-interactive mode.

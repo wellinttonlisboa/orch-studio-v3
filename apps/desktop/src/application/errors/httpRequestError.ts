@@ -1,6 +1,8 @@
 export type HttpErrorBody = {
   error?: string;
   code?: string;
+  /** Name the message refers to, such as a server or a provider. */
+  subject?: string;
 };
 
 export class HttpRequestError extends Error {

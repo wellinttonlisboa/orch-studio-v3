@@ -112,6 +112,7 @@ fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
         state.runtime.agent_profiles(),
         state.runtime.project_agent_overrides(),
         state.runtime.provider_model_catalog(),
+        super::mcp::connect_servers(state),
     )
 }
 

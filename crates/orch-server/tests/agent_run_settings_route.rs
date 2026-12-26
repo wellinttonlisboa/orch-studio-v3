@@ -104,6 +104,21 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
     runtime.projects().save(&project).await.expect("save");
     let app = support::local_client_router(runtime);
 
+    let server = json!({
+        "id": "docs-test",
+        "display_name": "Docs",
+        "enabled": true,
+        "transport": {
+            "kind": "stdio",
+            "command": "npx",
+            "args": ["-y", "docs-mcp"],
+            "env": [],
+            "url": null,
+            "headers": [],
+        },
+    });
+    send(&app, "POST", "/api/projects/demo/mcp/servers", server).await;
+
     for phase in ["specify", "implement"] {
         let card =
             send(&app, "POST", "/api/projects/demo/board/cards", json!({ "title": phase })).await;
@@ -120,5 +135,6 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
     for task in &tasks {
         assert_eq!(task.provider_slug, "codex_cli");
         assert!(task.settings.model().is_none(), "a Claude model must not reach Codex");
+        assert!(task.mcp_servers.iter().any(|server| server.id.as_str() == "docs-test"));
     }
 }

@@ -118,7 +118,24 @@ Each provider has one file in `orch-infrastructure/src/agent/headless/` that wri
 | Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
 | OpenCode | agent `plan` | agent `build` | agent `plan` |
 
-The generic provider receives only the prompt: its ceiling cannot be enforced.
+### MCP servers in a run
+
+`ConnectMcpServersHandler` picks the servers: the ones chosen in the profile, or every enabled server when none is chosen; a project server replaces the global one of the same id. `vault:global/KEY` and `vault:project:<id>/KEY` inside headers and environment entries are resolved for the profile that runs. A chosen server whose secret is missing stops the run (`409 mcp.secret_unavailable`); an unchosen one is left out. Free sessions have no profile, so servers that need a secret do not reach them.
+
+Choosing a server also allows its tools, whatever the ceiling: the ceiling limits the workspace, not outside services.
+
+| Provider | How the servers arrive |
+| --- | --- |
+| Claude Code | `--mcp-config` file and `--allowedTools mcp__<id>` |
+| Codex | `-c mcp_servers.<id>…`, with values in the environment |
+| Cursor | plugin folder through `--plugin-dir`, with `--approve-mcps` |
+| Gemini CLI | settings file through `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; the folder must be trusted in Gemini |
+| Kiro | temporary agent file in its `agents` folder |
+| OpenCode 1 | `OPENCODE_CONFIG_CONTENT` |
+
+Files live in `runs/` under the configuration folder, readable by the current user only, and are removed when the process ends. Credentials never go in the arguments.
+
+The generic provider receives only the prompt, without MCP servers: its ceiling cannot be enforced.
 
 ## Agent extensibility (OCP)
 

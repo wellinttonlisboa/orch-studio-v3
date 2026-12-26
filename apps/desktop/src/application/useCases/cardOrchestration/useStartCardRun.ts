@@ -7,6 +7,7 @@ export function useStartCardRun(projectId: string | null, cardId: string) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: StartCardRunInput) =>
       cardOrchestration.startRun(projectId as string, cardId, input),
     onSuccess: async () => {

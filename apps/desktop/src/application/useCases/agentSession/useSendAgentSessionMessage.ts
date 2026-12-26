@@ -8,6 +8,7 @@ export function useSendAgentSessionMessage(projectId: string | null, sessionId: 
   const detailKey = ["agent-session", projectId, sessionId, agentSession.kind] as const;
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (content: string) =>
       agentSession.sendAgentSessionMessage(projectId as string, sessionId as string, content),
     onSuccess: (session) => {

@@ -1,7 +1,7 @@
 //! CLI-backed [`AgentRunExecutor`] for development and tests.
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -68,6 +68,7 @@ impl CliAgentRunExecutor {
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
         usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
         vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+        run_files_root: PathBuf,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
@@ -79,7 +80,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(run_files_root),
         }
     }
 
@@ -102,7 +103,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(PathBuf::new()),
         }
     }
 
@@ -126,7 +127,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(PathBuf::new()),
         }
     }
 
@@ -150,7 +151,7 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(PathBuf::new()),
         }
     }
 
@@ -320,7 +321,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             Some((_, TestRunKind::Echo | TestRunKind::Shim)) => {
                 HeadlessInvocation::with_args(vec![task.prompt.clone()])
             }
-            None => self.clis.find(provider_slug)?.invocation(Path::new(&program), &task),
+            None => self.clis.invocation(Path::new(&program), &task).await?,
         };
 
         let mut child = invocation
@@ -361,7 +362,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let _ = tx.send(AgentRunEvent::StatusChanged { status: AgentRunStatus::Running });
         sync_registry(self.registry.as_ref(), project_id, &snapshot).await;
 
-        invocation.feed(&mut child);
+        let run_files = invocation.feed(&mut child);
 
         let stdout_capture = Arc::new(Mutex::new(Vec::new()));
         let stderr_capture = Arc::new(Mutex::new(Vec::new()));
@@ -402,6 +403,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             });
 
             let child_wait = wait_for_child(child, stop_rx, execution_timeout).await;
+            drop(run_files);
             if let Some(task) = stdout_task {
                 drain_stream_task(task).await;
             }
@@ -678,6 +680,7 @@ mod tests {
             provider_slug: "mock".to_owned(),
             prompt: prompt.to_owned(),
             settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
+            mcp_servers: vec![],
         }
     }
 

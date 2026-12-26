@@ -5,6 +5,7 @@ use super::query::SendAgentSessionMessageQuery;
 use crate::agent_session::ports::{
     AgentSessionRepository, AgentSessionTurnOutcome, AgentSessionTurnRunner,
 };
+use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use orch_domain::{
@@ -22,6 +23,7 @@ pub struct SendAgentSessionMessageHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     runner: &'a dyn AgentSessionTurnRunner,
     clock: &'a dyn Clock,
+    mcp: ConnectMcpServersHandler<'a>,
 }
 
 impl<'a> SendAgentSessionMessageHandler<'a> {
@@ -32,8 +34,9 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
         sessions: &'a dyn AgentSessionRepository,
         runner: &'a dyn AgentSessionTurnRunner,
         clock: &'a dyn Clock,
+        mcp: ConnectMcpServersHandler<'a>,
     ) -> Self {
-        Self { projects, sessions, runner, clock }
+        Self { projects, sessions, runner, clock, mcp }
     }
 
     /// Runs one conversational turn and persists messages.
@@ -58,6 +61,14 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
         if session.status() == AgentSessionStatus::Running {
             return Err(PortError::Validation("session is already running".to_owned()));
         }
+        let mcp_servers = self
+            .mcp
+            .handle(ConnectMcpServersQuery {
+                project_id: project_id.clone(),
+                profile: None,
+                allowed: Vec::new(),
+            })
+            .await?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         let user_message =
@@ -72,6 +83,7 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             provider_slug: session.provider_slug().to_owned(),
             prompt: session_turn_prompt(session.messages(), MAX_CONVERSATION_CHARS),
             settings: AgentExecutionSettings::without_profile(PermissionCeiling::ApprovalRequired),
+            mcp_servers,
         };
         match self.runner.run_turn(&session_id, project.path(), task).await {
             Ok(AgentSessionTurnOutcome::Stopped) => {
@@ -115,17 +127,105 @@ mod tests {
 
     use async_trait::async_trait;
     use orch_domain::{
-        AgentSession, AgentSessionCreateParams, AgentSessionId, AgentSessionStatus, ProjectId,
-        ProjectPath,
+        AgentSession, AgentSessionCreateParams, AgentSessionId, AgentSessionStatus,
+        McpServerConfig, McpServerId, McpServerScope, ProjectId, ProjectPath, SecretKey,
+        SecretMetadata, SecretRef, SecretScope, VaultBackendKind,
     };
 
     use crate::agent_session::ports::{
         AgentSessionRepository, AgentSessionTurnOutcome, AgentSessionTurnRunner,
     };
+    use crate::mcp::ports::McpServerRepository;
     use crate::project::ports::ProjectRepository;
     use crate::shared::ports::{Clock, PortError};
+    use crate::vault::ports::{SecretMetadataRepository, SecretStorePort};
+    use crate::vault::use_cases::ResolveAuthorizedSecretHandler;
 
     use super::*;
+
+    /// No server is configured, so the vault is never read.
+    struct Empty;
+
+    #[async_trait]
+    impl McpServerRepository for Empty {
+        async fn list(&self, _: &McpServerScope) -> Result<Vec<McpServerConfig>, PortError> {
+            Ok(vec![])
+        }
+
+        async fn get(
+            &self,
+            _: &McpServerScope,
+            _: &McpServerId,
+        ) -> Result<Option<McpServerConfig>, PortError> {
+            Ok(None)
+        }
+
+        async fn save(&self, _: &McpServerConfig) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn delete(&self, _: &McpServerScope, _: &McpServerId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    #[async_trait]
+    impl SecretStorePort for Empty {
+        async fn put(&self, _: &SecretRef, _: &[u8]) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn get(&self, _: &SecretRef) -> Result<Option<Vec<u8>>, PortError> {
+            Ok(None)
+        }
+
+        async fn delete(&self, _: &SecretRef) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        fn backend_kind(&self) -> VaultBackendKind {
+            VaultBackendKind::EncryptedLocalFallback
+        }
+    }
+
+    #[async_trait]
+    impl SecretMetadataRepository for Empty {
+        async fn list(&self, _: &SecretScope) -> Result<Vec<SecretMetadata>, PortError> {
+            Ok(vec![])
+        }
+
+        async fn find(
+            &self,
+            _: &SecretScope,
+            _: &SecretKey,
+        ) -> Result<Option<SecretMetadata>, PortError> {
+            Ok(None)
+        }
+
+        async fn save(&self, _: &SecretMetadata) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn delete(&self, _: &SecretScope, _: &SecretKey) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn count_for_project(&self, _: &ProjectId) -> Result<u32, PortError> {
+            Ok(0)
+        }
+
+        async fn count_global(&self) -> Result<u32, PortError> {
+            Ok(0)
+        }
+
+        async fn list_every(&self) -> Result<Vec<SecretMetadata>, PortError> {
+            Ok(vec![])
+        }
+    }
+
+    fn no_servers() -> ConnectMcpServersHandler<'static> {
+        ConnectMcpServersHandler::new(&Empty, ResolveAuthorizedSecretHandler::new(&Empty, &Empty))
+    }
 
     struct FixedClock {
         millis: u64,
@@ -258,8 +358,13 @@ mod tests {
             session_id: session_id.clone(),
         };
         let clock = FixedClock { millis: 3 };
-        let handler =
-            SendAgentSessionMessageHandler::new(&projects, sessions.as_ref(), &runner, &clock);
+        let handler = SendAgentSessionMessageHandler::new(
+            &projects,
+            sessions.as_ref(),
+            &runner,
+            &clock,
+            no_servers(),
+        );
 
         let out = handler
             .handle(SendAgentSessionMessageQuery {
@@ -308,7 +413,13 @@ mod tests {
         let projects = MemProjects { path: ProjectPath::new(".").expect("path") };
         let runner = EchoRunner { prompts: tokio::sync::Mutex::new(vec![]) };
         let clock = FixedClock { millis: 3 };
-        let handler = SendAgentSessionMessageHandler::new(&projects, &sessions, &runner, &clock);
+        let handler = SendAgentSessionMessageHandler::new(
+            &projects,
+            &sessions,
+            &runner,
+            &clock,
+            no_servers(),
+        );
         for content in ["my name is Ana", "what is my name?"] {
             handler
                 .handle(SendAgentSessionMessageQuery {

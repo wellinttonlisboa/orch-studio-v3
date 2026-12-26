@@ -109,8 +109,8 @@ pub use knowledge::{
     RuleSeverity,
 };
 pub use mcp::{
-    McpError, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId, McpServerScope,
-    McpToolSummary, McpTransport,
+    ConnectedMcpServer, McpError, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId,
+    McpServerScope, McpToolSummary, McpTransport, select_mcp_servers,
 };
 pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
@@ -165,6 +165,7 @@ pub use terminal::{
 };
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,
+    embedded_secret_ref,
 };
 pub use verification::{
     GateAttempt, GateOutcome, StopLimits, VerificationError, VerificationGate,

@@ -1,6 +1,6 @@
 //! [`AgentTask`].
 
-use crate::AgentExecutionSettings;
+use crate::{AgentExecutionSettings, ConnectedMcpServer};
 
 /// One prompt for one provider CLI, with the settings it runs under.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -11,4 +11,6 @@ pub struct AgentTask {
     pub prompt: String,
     /// Model, effort, ceiling and instructions.
     pub settings: AgentExecutionSettings,
+    /// MCP servers the agent may call.
+    pub mcp_servers: Vec<ConnectedMcpServer>,
 }

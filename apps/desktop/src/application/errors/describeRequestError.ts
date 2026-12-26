@@ -13,6 +13,6 @@ export function describeRequestError(error: unknown): ErrorDescription {
   const code = error.body?.code;
   return {
     keys: [...(code ? [`errors.${code}`] : []), "errors.http"],
-    values: { status: error.status },
+    values: { status: error.status, subject: error.body?.subject ?? "" },
   };
 }

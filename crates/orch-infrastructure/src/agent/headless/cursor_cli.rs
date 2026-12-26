@@ -2,10 +2,12 @@
 
 use std::path::Path;
 
+use orch_application::shared::ports::PortError;
 use orch_domain::{AgentTask, PermissionCeiling};
+use serde_json::json;
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation};
+use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
 use crate::board::agent_run_response::parse_claude_json_response;
 
 pub(super) struct CursorCliHeadless;
@@ -15,7 +17,12 @@ impl HeadlessCli for CursorCliHeadless {
         "cursor_cli"
     }
 
-    fn invocation(&self, program: &Path, task: &AgentTask) -> HeadlessInvocation {
+    fn invocation(
+        &self,
+        program: &Path,
+        task: &AgentTask,
+        files: &mut RunFiles,
+    ) -> Result<HeadlessInvocation, PortError> {
         let is_app = program
             .file_stem()
             .and_then(|name| name.to_str())
@@ -30,8 +37,19 @@ impl HeadlessCli for CursorCliHeadless {
             PermissionCeiling::ApprovalRequired => &[],
         }));
         push_model(&mut args, task);
+        // The CLI has no option for MCP servers of one launch, but a plugin folder may carry them.
+        if !task.mcp_servers.is_empty() {
+            let servers = mcp_entry::entries(&task.mcp_servers, mcp_entry::common);
+            files.write_json(".cursor-plugin/plugin.json", &json!({ "name": "orch-run" }))?;
+            files.write_json("mcp.json", &json!({ "mcpServers": servers }))?;
+            args.extend([
+                "--plugin-dir".to_owned(),
+                files.path().display().to_string(),
+                "--approve-mcps".to_owned(),
+            ]);
+        }
         args.push(prompt_with_instructions(task));
-        HeadlessInvocation::with_args(args)
+        Ok(HeadlessInvocation::with_args(args))
     }
 
     fn answer(&self, stdout: &str) -> String {

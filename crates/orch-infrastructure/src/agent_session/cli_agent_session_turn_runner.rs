@@ -1,7 +1,7 @@
 //! CLI-backed [`AgentSessionTurnRunner`].
 
 use std::collections::HashMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orch_application::agent::ports::AgentRegistry;
@@ -23,11 +23,11 @@ pub struct CliAgentSessionTurnRunner {
 
 impl CliAgentSessionTurnRunner {
     #[must_use]
-    pub fn new(agents: Arc<dyn AgentRegistry>) -> Self {
+    pub fn new(agents: Arc<dyn AgentRegistry>, run_files_root: PathBuf) -> Self {
         Self {
             agents,
             stop_senders: Arc::new(Mutex::new(HashMap::new())),
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(run_files_root),
             test_program: None,
         }
     }
@@ -37,7 +37,7 @@ impl CliAgentSessionTurnRunner {
         Self {
             agents,
             stop_senders: Arc::new(Mutex::new(HashMap::new())),
-            clis: HeadlessClis::builtin(),
+            clis: HeadlessClis::builtin(PathBuf::new()),
             test_program: Some(program.into()),
         }
     }
@@ -82,7 +82,7 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
         } else {
             let cli = self.clis.find(&task.provider_slug)?;
             let program = resolve_executable(self.agents.as_ref(), &task.provider_slug).await?;
-            let invocation = cli.invocation(Path::new(&program), &task);
+            let invocation = self.clis.invocation(Path::new(&program), &task).await?;
             (program, invocation, Some(cli))
         };
 
@@ -90,7 +90,7 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
             .command(Path::new(&program), project_path.as_str())
             .spawn()
             .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
-        invocation.feed(&mut child);
+        let _run_files = invocation.feed(&mut child);
         let mut child_slot = Some(child);
 
         let (stop_tx, stop_rx) = oneshot::channel();
@@ -180,6 +180,7 @@ mod tests {
             provider_slug: "mock".to_owned(),
             prompt: "30".to_owned(),
             settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
+            mcp_servers: vec![],
         };
         let session_for_task = session_id.clone();
         let runner_for_task = Arc::clone(&runner);

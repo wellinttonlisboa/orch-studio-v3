@@ -4,11 +4,13 @@ use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use orch_application::mcp::use_cases::{
-    AddMcpServerHandler, AddMcpServerQuery, DeleteMcpServerHandler, DeleteMcpServerQuery,
-    GetMcpRagExposureHandler, GetMcpRagExposureQuery, ListMcpServersHandler, ListMcpServersQuery,
-    McpScopeInput, McpTransportInput, ProbeMcpServerHandler, ProbeMcpServerQuery,
-    SetMcpRagExposureHandler, SetMcpRagExposureQuery, UpdateMcpServerHandler, UpdateMcpServerQuery,
+    AddMcpServerHandler, AddMcpServerQuery, ConnectMcpServersHandler, DeleteMcpServerHandler,
+    DeleteMcpServerQuery, GetMcpRagExposureHandler, GetMcpRagExposureQuery, ListMcpServersHandler,
+    ListMcpServersQuery, McpScopeInput, McpTransportInput, ProbeMcpServerHandler,
+    ProbeMcpServerQuery, SetMcpRagExposureHandler, SetMcpRagExposureQuery, UpdateMcpServerHandler,
+    UpdateMcpServerQuery,
 };
+use orch_application::vault::use_cases::ResolveAuthorizedSecretHandler;
 use orch_contracts::mcp::{
     McpProbeResultDto, McpRagExposureDto, McpServerDto, McpServerInputDto, McpTransportDto,
 };
@@ -24,6 +26,17 @@ pub(super) fn routes() -> Router<AppState> {
             post(update_project).delete(delete_project),
         )
         .route("/api/projects/{id}/mcp/rag-exposure", get(get_exposure).post(set_exposure))
+}
+
+/// Wires the use case that hands MCP servers to agent runs.
+pub(super) fn connect_servers(state: &AppState) -> ConnectMcpServersHandler<'_> {
+    ConnectMcpServersHandler::new(
+        state.runtime.mcp_servers(),
+        ResolveAuthorizedSecretHandler::new(
+            state.runtime.secret_store(),
+            state.runtime.secret_metadata(),
+        ),
+    )
 }
 
 fn transport_input(dto: &McpTransportDto) -> McpTransportInput {

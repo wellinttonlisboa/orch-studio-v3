@@ -24,6 +24,14 @@ pub enum McpTransport {
 }
 
 impl McpTransport {
+    /// Values that may carry credentials: environment entries or headers.
+    pub fn credentials_mut(&mut self) -> &mut Vec<String> {
+        match self {
+            Self::Stdio { env, .. } => env,
+            Self::Http { headers, .. } => headers,
+        }
+    }
+
     /// Validates transport fields.
     pub fn validate(&self) -> Result<(), McpError> {
         match self {

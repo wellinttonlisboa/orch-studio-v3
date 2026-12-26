@@ -7,22 +7,27 @@ use orch_domain::AgentTask;
 use tokio::io::AsyncWriteExt;
 use tokio::process::{Child, Command};
 
+use super::RunFiles;
+
 /// Command line and standard input of one headless run.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 pub struct HeadlessInvocation {
     pub args: Vec<String>,
     /// Sent through standard input when the CLI reads it, which keeps the prompt out of the
     /// process list and free of argument size limits.
     pub stdin: Option<String>,
+    /// Added to the environment of the CLI.
+    pub env: Vec<(String, String)>,
+    files: Option<RunFiles>,
 }
 
 impl HeadlessInvocation {
     pub fn with_stdin(args: Vec<String>, stdin: String) -> Self {
-        Self { args, stdin: Some(stdin) }
+        Self { args, stdin: Some(stdin), env: Vec::new(), files: None }
     }
 
     pub fn with_args(args: Vec<String>) -> Self {
-        Self { args, stdin: None }
+        Self { args, stdin: None, env: Vec::new(), files: None }
     }
 
     /// Command ready to spawn, with captured output.
@@ -30,6 +35,7 @@ impl HeadlessInvocation {
         let mut command = Command::new(program);
         command
             .args(&self.args)
+            .envs(self.env.iter().map(|(key, value)| (key, value)))
             .current_dir(working_directory)
             .kill_on_drop(true)
             .stdin(if self.stdin.is_some() { Stdio::piped() } else { Stdio::null() })
@@ -38,14 +44,23 @@ impl HeadlessInvocation {
         command
     }
 
+    /// Keeps the configuration files of the run with it.
+    pub fn owning(mut self, files: RunFiles) -> Self {
+        self.files = Some(files);
+        self
+    }
+
     /// Writes the prompt in the background, so a CLI that answers early cannot block the caller.
-    pub fn feed(self, child: &mut Child) {
+    /// The returned files must live as long as the process.
+    #[must_use = "dropping the files removes the configuration the CLI is reading"]
+    pub fn feed(self, child: &mut Child) -> Option<RunFiles> {
         if let (Some(body), Some(mut stdin)) = (self.stdin, child.stdin.take()) {
             tokio::spawn(async move {
                 let _ = stdin.write_all(body.as_bytes()).await;
                 let _ = stdin.shutdown().await;
             });
         }
+        self.files
     }
 }
 

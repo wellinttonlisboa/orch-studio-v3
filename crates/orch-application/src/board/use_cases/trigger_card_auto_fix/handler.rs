@@ -1,8 +1,6 @@
 //! [`TriggerCardAutoFixHandler`].
 
-use orch_domain::{
-    AgentTask, CardId, CardPhase, CardStatus, ProjectId, ReviewFindingSeverity, StageBinding,
-};
+use orch_domain::{CardId, CardPhase, CardStatus, ProjectId, ReviewFindingSeverity, StageBinding};
 
 use super::output::TriggerCardAutoFixOutput;
 use super::query::TriggerCardAutoFixQuery;
@@ -62,12 +60,12 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         if !report.auto_fix().can_iterate() {
             return Err(PortError::Validation("auto-fix loop exhausted".to_owned()));
         }
-        let settings = self
+        let execution = self
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
                 stage: StageBinding::Implement,
-                provider_slug: query.provider_slug.clone(),
+                provider_slug: query.provider_slug,
             })
             .await?;
         let reason = format!(
@@ -86,11 +84,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         let card_snapshot = card.clone();
         self.boards.save(&board).await?;
 
-        let task = AgentTask {
-            provider_slug: query.provider_slug,
-            prompt: build_auto_fix_prompt(&report),
-            settings,
-        };
+        let task = execution.into_task(build_auto_fix_prompt(&report));
         let snapshot = self
             .executor
             .start(&project_id, &card_snapshot, CardPhase::Implement, project.path().as_str(), task)

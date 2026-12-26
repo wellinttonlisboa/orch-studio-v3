@@ -430,7 +430,7 @@ impl OrchRuntime {
         let agent_sessions: Arc<dyn AgentSessionRepository> =
             Arc::new(FileAgentSessionRepository::new(Arc::clone(&projects)));
         let agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner> =
-            Arc::new(CliAgentSessionTurnRunner::new(Arc::clone(&agents)));
+            Arc::new(CliAgentSessionTurnRunner::new(Arc::clone(&agents), config_dir.join("runs")));
         let interactive_approvals: Arc<dyn InteractiveApprovalRepository> = Arc::new(
             SqliteInteractiveApprovalRepository::with_db_path(config_dir.join("approvals.db")),
         );
@@ -525,6 +525,7 @@ impl OrchRuntime {
                     Arc::clone(&agent_run_outcome_applier),
                     Arc::clone(&usage_privacy_settings),
                     Arc::clone(&vault_secret_redaction),
+                    config_dir.join("runs"),
                 )),
             };
         let automations_db = config_dir.join("automations.db");

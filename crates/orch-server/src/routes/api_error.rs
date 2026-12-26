@@ -12,6 +12,10 @@ impl From<PortError> for ApiError {
 
 impl axum::response::IntoResponse for ApiError {
     fn into_response(self) -> axum::response::Response {
+        if let PortError::Refused { code, subject } = &self.0 {
+            let body = serde_json::json!({ "code": code, "subject": subject });
+            return (axum::http::StatusCode::CONFLICT, axum::Json(body)).into_response();
+        }
         let status = match &self.0 {
             PortError::Validation(_) => axum::http::StatusCode::BAD_REQUEST,
             PortError::NotFound(_) => axum::http::StatusCode::NOT_FOUND,

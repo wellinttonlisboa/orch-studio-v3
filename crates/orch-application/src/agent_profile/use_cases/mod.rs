@@ -25,7 +25,9 @@ pub use list_project_agent_profiles::{
 pub use list_provider_model_catalog::{
     ListProviderModelCatalogHandler, ListProviderModelCatalogOutput, ListProviderModelCatalogQuery,
 };
-pub use resolve_stage_execution::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
+pub use resolve_stage_execution::{
+    ResolveStageExecutionHandler, ResolveStageExecutionQuery, StageExecution,
+};
 pub use save_project_agent_override::{
     SaveProjectAgentOverrideHandler, SaveProjectAgentOverrideOutput, SaveProjectAgentOverrideQuery,
 };

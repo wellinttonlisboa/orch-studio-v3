@@ -6,6 +6,7 @@ export function useTriggerCardAutoFix(projectId: string, cardId: string) {
   const { cardOrchestration } = useGateways();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (providerSlug: string) =>
       cardOrchestration.triggerAutoFix(projectId, cardId, providerSlug),
     onSuccess: async () => {

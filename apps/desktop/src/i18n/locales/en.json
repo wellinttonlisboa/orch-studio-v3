@@ -1196,7 +1196,7 @@
   "agentProfiles.picker.reasoning": "Choose reasoning effort",
   "agentProfiles.picker.stages": "Choose stages",
   "agentProfiles.picker.skills": "Choose skills",
-  "agentProfiles.picker.mcp": "Choose MCP servers",
+  "agentProfiles.picker.mcp": "All enabled servers",
   "agentProfiles.picker.search": "Search…",
   "agentProfiles.picker.empty": "No matches",
   "agentProfiles.selector.placeholder": "Agent profile",
@@ -1350,5 +1350,7 @@
   "errors.api_access.invalid_credential": "The access token is no longer valid. Open the app again.",
   "errors.api_access.unavailable": "The API could not check who is calling. Try again.",
   "errors.http": "The backend answered with error {{status}}.",
-  "errors.unreachable": "Unable to reach the backend."
+  "errors.unreachable": "Unable to reach the backend.",
+  "errors.mcp.secret_unavailable": "The credential of the MCP server {{subject}} is missing or this profile may not use it.",
+  "errors.agent.no_headless_mode": "{{subject}} cannot run without a terminal."
 }

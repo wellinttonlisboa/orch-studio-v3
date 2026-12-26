@@ -2,10 +2,14 @@
 
 use std::path::Path;
 
-use orch_domain::{AgentTask, PermissionCeiling, ReasoningEffort};
+use orch_application::shared::ports::PortError;
+use orch_domain::{
+    AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, ReasoningEffort,
+};
+use serde_json::{Value, json};
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation};
+use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
 
 pub(super) struct CodexCliHeadless;
 
@@ -14,7 +18,12 @@ impl HeadlessCli for CodexCliHeadless {
         "codex_cli"
     }
 
-    fn invocation(&self, _program: &Path, task: &AgentTask) -> HeadlessInvocation {
+    fn invocation(
+        &self,
+        _program: &Path,
+        task: &AgentTask,
+        _files: &mut RunFiles,
+    ) -> Result<HeadlessInvocation, PortError> {
         let mut args = args(&[
             "exec",
             "--sandbox",
@@ -31,7 +40,57 @@ impl HeadlessCli for CodexCliHeadless {
             };
             args.extend(["-c".to_owned(), format!("model_reasoning_effort=\"{level}\"")]);
         }
+        let env = push_mcp_servers(&mut args, &task.mcp_servers);
         args.push("-".to_owned());
-        HeadlessInvocation::with_stdin(args, prompt_with_instructions(task))
+        let mut invocation = HeadlessInvocation::with_stdin(args, prompt_with_instructions(task));
+        invocation.env = env;
+        Ok(invocation)
     }
+}
+
+/// Declares the servers through `-c` overrides, which hold only variable names; the values travel
+/// in the returned environment.
+fn push_mcp_servers(
+    args: &mut Vec<String>,
+    servers: &[ConnectedMcpServer],
+) -> Vec<(String, String)> {
+    let mut env = Vec::new();
+    for server in servers {
+        let mut set = |key: &str, value: String| {
+            args.extend([
+                "-c".to_owned(),
+                format!("mcp_servers.{}.{key}={value}", server.id.as_str()),
+            ]);
+        };
+        set("default_tools_approval_mode", toml(&json!("approve")));
+        match &server.transport {
+            McpTransport::Stdio { command, args, env: variables } => {
+                set("command", toml(&json!(command)));
+                set("args", toml(&json!(args)));
+                let names: Vec<_> =
+                    mcp_entry::split(variables, '=').map(|(name, _)| name).collect();
+                set("env_vars", toml(&json!(names)));
+                env.extend(
+                    mcp_entry::split(variables, '=')
+                        .map(|(name, value)| (name.to_owned(), value.to_owned())),
+                );
+            }
+            McpTransport::Http { url, headers } => {
+                set("url", toml(&json!(url)));
+                let mut fields = Vec::new();
+                for (header, value) in mcp_entry::split(headers, ':') {
+                    let name = format!("ORCH_MCP_HEADER_{}", env.len());
+                    fields.push(format!("{}={}", toml(&json!(header)), toml(&json!(name))));
+                    env.push((name, value.to_owned()));
+                }
+                set("env_http_headers", format!("{{{}}}", fields.join(",")));
+            }
+        }
+    }
+    env
+}
+
+/// JSON strings and lists of strings are valid TOML values.
+fn toml(value: &Value) -> String {
+    value.to_string()
 }

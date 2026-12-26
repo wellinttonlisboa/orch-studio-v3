@@ -33,6 +33,15 @@ pub enum PortError {
     #[error("terminal: {0}")]
     Terminal(String),
 
+    /// Refusal the UI explains by itself: `code` names the message, `subject` fills it in.
+    #[error("{code}: {subject}")]
+    Refused {
+        /// Stable, translatable code.
+        code: &'static str,
+        /// Name shown in the message.
+        subject: String,
+    },
+
     /// Missing or invalid authentication credentials.
     #[error("unauthorized: {0}")]
     Unauthorized(String),

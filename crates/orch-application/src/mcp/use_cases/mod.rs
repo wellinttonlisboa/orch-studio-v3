@@ -1,6 +1,7 @@
 //! MCP driving use cases.
 
 mod add_mcp_server;
+mod connect_mcp_servers;
 mod delete_mcp_server;
 mod get_mcp_rag_exposure;
 mod list_mcp_servers;
@@ -12,6 +13,7 @@ mod transport_from_input;
 mod update_mcp_server;
 
 pub use add_mcp_server::*;
+pub use connect_mcp_servers::*;
 pub use delete_mcp_server::*;
 pub use get_mcp_rag_exposure::*;
 pub use list_mcp_servers::*;

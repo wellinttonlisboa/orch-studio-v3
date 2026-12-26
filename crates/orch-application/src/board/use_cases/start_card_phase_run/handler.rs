@@ -1,6 +1,6 @@
 //! [`StartCardPhaseRunHandler`].
 
-use orch_domain::{AgentTask, CardId, CardPhase, CardStatus, ProjectId, StageBinding};
+use orch_domain::{CardId, CardPhase, CardStatus, ProjectId, StageBinding};
 
 use super::output::StartCardPhaseRunOutput;
 use super::query::StartCardPhaseRunQuery;
@@ -81,15 +81,15 @@ impl<'a> StartCardPhaseRunHandler<'a> {
                 .await?;
             built.prompt
         };
-        let settings = self
+        let task = self
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
                 stage: StageBinding::from_card_phase(phase),
-                provider_slug: query.provider_slug.clone(),
+                provider_slug: query.provider_slug,
             })
-            .await?;
-        let task = AgentTask { provider_slug: query.provider_slug, prompt, settings };
+            .await?
+            .into_task(prompt);
         let card_snapshot = card.clone();
         self.boards.save(&board).await?;
         let snapshot = match self
