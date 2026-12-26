@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
@@ -37,6 +37,11 @@ vi.mock("@/app/composition", () => ({
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
     },
+    sessionDurable: {
+      kind: "test",
+      listCheckpoints: vi.fn().mockResolvedValue([]),
+      createCheckpoint: vi.fn(),
+    },
     approvals: { kind: "test" },
     project: { kind: "test", listProjects: vi.fn() },
     settings: { kind: "test", getAppSettings: vi.fn() },
@@ -55,8 +60,31 @@ vi.mock("@/application/useCases/board/useCardJourney", () => ({
   }),
 }));
 
+const mutateTransition = vi.fn();
+
+vi.mock("@/application/useCases/board/useTransitionCardJourneyStep", () => ({
+  useTransitionCardJourneyStep: () => ({
+    mutateAsync: mutateTransition,
+    isPending: false,
+    isError: false,
+  }),
+}));
+
 vi.mock("@/application/useCases/agentSession/useAgentSessions", () => ({
-  useAgentSessions: () => ({ data: [] }),
+  useAgentSessions: () => ({
+    data: [
+      {
+        id: "c1",
+        projectId: "p1",
+        title: "Journey card",
+        providerSlug: "cursor",
+        status: "idle",
+        messages: [],
+        createdAtUnixMs: 0,
+        updatedAtUnixMs: 0,
+      },
+    ],
+  }),
 }));
 
 vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
@@ -129,5 +157,18 @@ describe("CardJourneyFeature", () => {
     expect(screen.getByRole("heading", { name: "Journey card" })).toBeInTheDocument();
     expect(screen.getByTestId("card-gate-1")).toBeInTheDocument();
     expect(screen.getByRole("tab", { name: "Live" })).toBeInTheDocument();
+    expect(screen.getByTestId("session-durable-toolbar")).toBeInTheDocument();
+  });
+
+  it("calls journey transition when advancing a step", () => {
+    mutateTransition.mockClear();
+    renderJourney();
+    const transition = screen.getAllByTestId("card-journey-transition")[0];
+    expect(transition).toBeDefined();
+    fireEvent.click(within(transition as HTMLElement).getByTestId("card-journey-advance"));
+    expect(mutateTransition).toHaveBeenCalledWith({
+      step: "analysis",
+      reopen: false,
+    });
   });
 });

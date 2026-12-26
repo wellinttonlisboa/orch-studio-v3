@@ -8,7 +8,10 @@ export function useDeleteCard(projectId: string | null) {
   return useMutation({
     mutationFn: (cardId: string) => board.deleteCard(projectId as string, cardId),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+      ]);
     },
   });
 }

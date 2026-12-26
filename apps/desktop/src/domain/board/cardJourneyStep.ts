@@ -60,6 +60,22 @@ export function parseCardJourneyStepStatus(raw: string): CardJourneyStepStatus |
 /** Card journey detail tab selected when the user clicks a step. */
 export type CardJourneyTab = "refine" | "plan" | "prompts" | "live" | "review" | "rollout";
 
+export function nextCardJourneyStep(step: CardJourneyStep): CardJourneyStep | null {
+  const index = CARD_JOURNEY_STEP_ORDER.indexOf(step);
+  if (index < 0 || index >= CARD_JOURNEY_STEP_ORDER.length - 1) {
+    return null;
+  }
+  return CARD_JOURNEY_STEP_ORDER[index + 1] ?? null;
+}
+
+export function previousCardJourneyStep(step: CardJourneyStep): CardJourneyStep | null {
+  const index = CARD_JOURNEY_STEP_ORDER.indexOf(step);
+  if (index <= 0) {
+    return null;
+  }
+  return CARD_JOURNEY_STEP_ORDER[index - 1] ?? null;
+}
+
 export function journeyStepToTab(step: CardJourneyStep): CardJourneyTab {
   switch (step) {
     case "refinement":

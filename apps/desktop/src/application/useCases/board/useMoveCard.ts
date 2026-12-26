@@ -10,7 +10,10 @@ export function useMoveCard(projectId: string | null) {
     mutationFn: (input: { cardId: string; status: CardStatus }) =>
       board.moveCard(projectId as string, input.cardId, input.status),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+      ]);
     },
   });
 }

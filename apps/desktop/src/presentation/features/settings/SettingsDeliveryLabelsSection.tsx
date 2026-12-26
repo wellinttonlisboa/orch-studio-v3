@@ -1,15 +1,16 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  useDeleteLabelGroup,
-  useLabelGroups,
-  useUpsertLabelGroup,
-} from "@/application/useCases/board/useLabelGroups";
+import { useDeleteLabelGroup } from "@/application/useCases/board/useDeleteLabelGroup";
+import { useLabelGroups } from "@/application/useCases/board/useLabelGroups";
+import { useUpsertLabelGroup } from "@/application/useCases/board/useUpsertLabelGroup";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { CardLabelChip } from "@/domain/board/cardLabel";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+
+type LabelScope = "project" | "global";
 
 function newId(): string {
   return crypto.randomUUID();
@@ -18,9 +19,14 @@ function newId(): string {
 export function SettingsDeliveryLabelsSection() {
   const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
-  const groupsQuery = useLabelGroups(activeProjectId);
-  const upsert = useUpsertLabelGroup(activeProjectId);
-  const remove = useDeleteLabelGroup(activeProjectId);
+  const [scope, setScope] = useState<LabelScope>("project");
+
+  const listProjectId = scope === "global" ? null : activeProjectId;
+  const canManage = scope === "global" || Boolean(activeProjectId);
+
+  const groupsQuery = useLabelGroups(listProjectId);
+  const upsert = useUpsertLabelGroup(listProjectId);
+  const remove = useDeleteLabelGroup(listProjectId);
 
   const [draftName, setDraftName] = useState("");
   const [draftSwatch, setDraftSwatch] = useState("#6b7280");
@@ -32,14 +38,14 @@ export function SettingsDeliveryLabelsSection() {
 
   const addGroup = () => {
     const name = draftName.trim();
-    if (!name) {
+    if (!name || !canManage) {
       return;
     }
     const label: CardLabelChip = { id: newId(), name, swatch: draftSwatch };
     void upsert.mutateAsync({
       id: newId(),
       name,
-      projectId: activeProjectId,
+      projectId: listProjectId,
       ordinal: sortedGroups.length,
       labels: [label],
     });
@@ -58,7 +64,22 @@ export function SettingsDeliveryLabelsSection() {
         <p className="text-sm text-text-secondary">{t("settings.delivery.labels.description")}</p>
       </div>
 
-      {!activeProjectId ? (
+      <Tabs
+        value={scope}
+        onValueChange={(value) => setScope(value as LabelScope)}
+        aria-label={t("settings.delivery.labels.scope.label")}
+      >
+        <TabsList>
+          <TabsTrigger value="project" data-testid="settings-label-scope-project">
+            {t("settings.delivery.labels.scope.project")}
+          </TabsTrigger>
+          <TabsTrigger value="global" data-testid="settings-label-scope-global">
+            {t("settings.delivery.labels.scope.global")}
+          </TabsTrigger>
+        </TabsList>
+      </Tabs>
+
+      {scope === "project" && !activeProjectId ? (
         <p className="text-sm text-text-muted">{t("settings.delivery.labels.noProject")}</p>
       ) : groupsQuery.isLoading ? (
         <p className="text-sm text-text-secondary">{t("settings.loading")}</p>
@@ -103,7 +124,7 @@ export function SettingsDeliveryLabelsSection() {
         </ul>
       )}
 
-      {activeProjectId ? (
+      {canManage ? (
         <div className="grid gap-3 sm:grid-cols-[1fr_auto_auto] sm:items-end">
           <div className="space-y-2">
             <Label htmlFor="settings-label-name">{t("settings.delivery.labels.newName")}</Label>

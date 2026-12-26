@@ -2,11 +2,18 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
+import { useTransitionCardJourneyStep } from "@/application/useCases/board/useTransitionCardJourneyStep";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
-import { type CardJourneyStep, journeyStepToTab } from "@/domain/board/cardJourneyStep";
+import {
+  type CardJourneyStep,
+  journeyStepToTab,
+  nextCardJourneyStep,
+  previousCardJourneyStep,
+} from "@/domain/board/cardJourneyStep";
 import type { CardStatus } from "@/domain/board/cardStatus";
 import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
 import { Button } from "@/presentation/components/ui/button";
@@ -42,6 +49,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const journeyQuery = useCardJourney(projectId, cardId);
   const reconcileQuery = useCardReconcile(projectId, cardId);
   const approveGate = useApproveCardGate(projectId, cardId);
+  const transitionStep = useTransitionCardJourneyStep(projectId, cardId);
   const sessionsQuery = useAgentSessions(projectId);
   const [sideChatOpen, setSideChatOpen] = useState(false);
 
@@ -64,11 +72,29 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
 
   const sessionId = useMemo(() => {
     const sessions = sessionsQuery.data ?? [];
-    return sessions[0]?.id ?? null;
-  }, [sessionsQuery.data]);
+    const matched = findAgentSessionForCard(sessions, cardId, card?.title);
+    return matched?.id ?? null;
+  }, [sessionsQuery.data, cardId, card?.title]);
 
   const onStepClick = (step: CardJourneyStep) => {
     setActiveTab(journeyStepToTab(step));
+  };
+
+  const nextStep = nextCardJourneyStep(currentStep);
+  const previousStep = previousCardJourneyStep(currentStep);
+
+  const onAdvanceStep = () => {
+    if (!nextStep) {
+      return;
+    }
+    void transitionStep.mutateAsync({ step: nextStep, reopen: false });
+  };
+
+  const onReopenPreviousStep = () => {
+    if (!previousStep) {
+      return;
+    }
+    void transitionStep.mutateAsync({ step: previousStep, reopen: true });
   };
 
   if (journeyQuery.isLoading) {
@@ -108,6 +134,32 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             currentStep={currentStep}
             onStepClick={onStepClick}
           />
+          <div className="flex flex-wrap items-center gap-2" data-testid="card-journey-transition">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="card-journey-reopen"
+              disabled={!previousStep || transitionStep.isPending}
+              onClick={onReopenPreviousStep}
+            >
+              {t("cardJourney.transition.reopen")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              data-testid="card-journey-advance"
+              disabled={!nextStep || transitionStep.isPending}
+              onClick={onAdvanceStep}
+            >
+              {t("cardJourney.transition.advance")}
+            </Button>
+            {transitionStep.isError ? (
+              <p className="text-xs text-destructive" role="alert">
+                {t("cardJourney.transition.error")}
+              </p>
+            ) : null}
+          </div>
         </div>
         <motion.div layout className="flex flex-wrap gap-2" data-testid="card-journey-gates">
           {JOURNEY_HUMAN_GATES.map((gate, index) => {
