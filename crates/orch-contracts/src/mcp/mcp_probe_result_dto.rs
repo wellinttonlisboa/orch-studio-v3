@@ -3,12 +3,11 @@
 use orch_domain::{McpProbeResult, McpToolPolicy};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::mcp_tool_dto::McpToolDto;
 
 /// What a server answered.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpProbeResultDto {
     /// Translatable reason when it did not work.
     pub failure: Option<String>,

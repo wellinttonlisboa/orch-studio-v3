@@ -12,8 +12,8 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/stage-agents", get(get_global).put(save_global))
-        .route("/api/v3/projects/{id}/stage-agents", get(get_project).put(save_project))
+        .route("/api/stage-agents", get(get_global).put(save_global))
+        .route("/api/projects/{id}/stage-agents", get(get_project).put(save_project))
 }
 
 async fn get_global(State(state): State<AppState>) -> Result<Json<StageAgentsDto>, ApiError> {

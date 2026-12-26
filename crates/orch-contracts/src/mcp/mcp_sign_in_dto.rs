@@ -3,10 +3,9 @@
 use orch_domain::McpSignInProgress;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Where a sign-in stands.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpSignInDto {
     /// `waiting`, `checking`, `done`, `cancelled` or `failed`.
     pub state: String,

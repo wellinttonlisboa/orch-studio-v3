@@ -30,7 +30,7 @@ async fn create_card(app: &axum::Router, project_id: &str) -> String {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/{project_id}/board/cards"))
+                .uri(format!("/api/projects/{project_id}/cards"))
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"title":"Fresh card"}"#))
                 .expect("request"),
@@ -56,7 +56,7 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
     let card_id = create_card(&app, "demo").await;
 
     for encoded in ["prompts%2Fphase.md", "review.md", "plan.md", "tasks.md"] {
-        let uri = format!("/api/projects/demo/board/cards/{card_id}/artifacts?path={encoded}");
+        let uri = format!("/api/projects/demo/cards/{card_id}/artifacts?path={encoded}");
         let response = app
             .clone()
             .oneshot(Request::builder().method("GET").uri(&uri).body(Body::empty()).expect("req"))
@@ -75,7 +75,7 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/artifacts?path=spec.md"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/artifacts?path=spec.md"))
                 .body(Body::empty())
                 .expect("req"),
         )
@@ -90,7 +90,7 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
     assert!(spec_content.contains("Fresh card"));
 
     for path in ["plan.md", "tasks.md", "review.md"] {
-        let uri = format!("/api/v3/projects/demo/cards/{card_id}/specs/artifact?path={path}");
+        let uri = format!("/api/projects/demo/cards/{card_id}/specs/artifact?path={path}");
         let response = app
             .clone()
             .oneshot(Request::builder().method("GET").uri(&uri).body(Body::empty()).expect("req"))
@@ -109,7 +109,7 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/v3/projects/demo/cards/{card_id}/specs/artifact?path=spec.md"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/specs/artifact?path=spec.md"))
                 .body(Body::empty())
                 .expect("req"),
         )
@@ -121,7 +121,7 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/artifacts?path=..%2Fsecret"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/artifacts?path=..%2Fsecret"))
                 .body(Body::empty())
                 .expect("req"),
         )

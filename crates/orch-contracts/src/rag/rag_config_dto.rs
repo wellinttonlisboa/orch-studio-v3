@@ -3,10 +3,9 @@
 use orch_domain::RagConfig;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// RAG settings on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct RagConfigDto {
     /// Whether RAG is enabled.
     pub enabled: bool,

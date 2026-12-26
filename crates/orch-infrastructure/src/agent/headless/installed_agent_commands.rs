@@ -1,0 +1,47 @@
+//! [`InstalledAgentCommands`].
+
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use orch_application::agent::ports::AgentRegistry;
+use orch_application::shared::ports::PortError;
+use orch_domain::AgentTask;
+
+use super::{AgentCommand, AgentCommands, HeadlessClis};
+
+/// Commands of the agent CLIs found on this machine.
+pub struct InstalledAgentCommands {
+    agents: Arc<dyn AgentRegistry>,
+    clis: HeadlessClis,
+}
+
+impl InstalledAgentCommands {
+    /// Run files go under `run_files_root`, a folder of the application.
+    #[must_use]
+    pub fn new(agents: Arc<dyn AgentRegistry>, run_files_root: PathBuf) -> Self {
+        Self { agents, clis: HeadlessClis::builtin(run_files_root) }
+    }
+
+    async fn executable(&self, provider_slug: &str) -> Result<PathBuf, PortError> {
+        let provider = self
+            .agents
+            .providers()
+            .iter()
+            .find(|provider| provider.kind().slug().as_str() == provider_slug)
+            .ok_or_else(|| PortError::Validation(format!("unknown provider: {provider_slug}")))?;
+        let detected = provider.detect().await?;
+        detected
+            .executable_path()
+            .map(PathBuf::from)
+            .ok_or_else(|| PortError::Agent(format!("agent not installed: {provider_slug}")))
+    }
+}
+
+#[async_trait::async_trait]
+impl AgentCommands for InstalledAgentCommands {
+    async fn command_for(&self, task: &AgentTask) -> Result<AgentCommand, PortError> {
+        let program = self.executable(&task.provider_slug).await?;
+        let invocation = self.clis.invocation(&program, task).await?;
+        Ok(AgentCommand { program, invocation })
+    }
+}

@@ -28,7 +28,7 @@ async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -70,7 +70,7 @@ async fn evaluate_creates_interactive_approval_for_refiner_write() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/approvals")
+                .uri("/api/approvals")
                 .header("content-type", "application/json")
                 .body(Body::from(body))
                 .expect("request"),
@@ -106,7 +106,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/approvals")
+                .uri("/api/approvals")
                 .header("content-type", "application/json")
                 .body(Body::from(eval_body))
                 .expect("request"),
@@ -129,7 +129,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/v3/approvals/{approval_id}/decide"))
+                .uri(format!("/api/approvals/{approval_id}/decide"))
                 .header("content-type", "application/json")
                 .body(Body::from(decide_body))
                 .expect("request"),
@@ -143,7 +143,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/approvals?project_id=demo&status=approved")
+                .uri("/api/approvals?project_id=demo&status=approved")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -169,7 +169,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/vault/secrets")
+                .uri("/api/vault/secrets")
                 .header("content-type", "application/json")
                 .body(Body::from(upsert_body))
                 .expect("request"),
@@ -183,7 +183,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/vault/secrets?scope=project&project_id=demo")
+                .uri("/api/vault/secrets?scope=project&project_id=demo")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -198,7 +198,7 @@ async fn decide_approval_and_list_vault_secret() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/vault/status")
+                .uri("/api/vault/status")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -231,7 +231,7 @@ async fn delete_vault_secret_via_path_route() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/vault/secrets")
+                .uri("/api/vault/secrets")
                 .header("content-type", "application/json")
                 .body(Body::from(upsert_body))
                 .expect("request"),
@@ -245,7 +245,7 @@ async fn delete_vault_secret_via_path_route() {
         .oneshot(
             Request::builder()
                 .method("DELETE")
-                .uri("/api/v3/vault/secrets/project/DELETE_ME?project_id=demo")
+                .uri("/api/vault/secrets/project/DELETE_ME?project_id=demo")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -257,7 +257,7 @@ async fn delete_vault_secret_via_path_route() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/vault/secrets?scope=project&project_id=demo")
+                .uri("/api/vault/secrets?scope=project&project_id=demo")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -289,7 +289,7 @@ async fn upsert_vault_metadata_without_value_preserves_secret() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/vault/secrets")
+                .uri("/api/vault/secrets")
                 .header("content-type", "application/json")
                 .body(Body::from(create))
                 .expect("request"),
@@ -311,7 +311,7 @@ async fn upsert_vault_metadata_without_value_preserves_secret() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/vault/secrets")
+                .uri("/api/vault/secrets")
                 .header("content-type", "application/json")
                 .body(Body::from(metadata_only))
                 .expect("request"),

@@ -11,9 +11,6 @@ if [[ "${ORCH_E2E_FRESH_DATA:-}" == "1" ]]; then
 fi
 export XDG_CONFIG_HOME="$DATA_DIR/xdg-config"
 export HOME="$DATA_DIR/home"
-export ORCH_REVIEW_CHECKS_STUB=1
-export ORCH_VERIFICATION_STUB=1
-export ORCH_STAGE_HOOK_STUB=1
 mkdir -p "$XDG_CONFIG_HOME" "$HOME"
 
 REPO_ROOT="$(cd "$E2E_DIR/../../.." && pwd)"
@@ -32,7 +29,7 @@ if [[ ! -d "$PROJECT_DIR/.git" ]]; then
   git -C "$PROJECT_DIR" -c user.email=e2e@orch.test -c user.name="Orch E2E" commit -m "init"
 fi
 
-"$ORCH_BIN" serve --bind 127.0.0.1:9470 --allow-origin http://127.0.0.1:4173 --token-stdin <<<"$ORCH_API_TOKEN" &
+PATH="$SCRIPT_DIR/bin:$PATH" "$ORCH_BIN" serve --bind 127.0.0.1:9470 --allow-origin http://127.0.0.1:4173 --token-stdin <<<"$ORCH_API_TOKEN" &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT INT TERM
 
@@ -46,7 +43,7 @@ done
 curl -sf -X PUT "http://127.0.0.1:9470/api/settings" \
   -H "Authorization: Bearer $ORCH_API_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null,"global_agent_kind":null,"stage_agent_kinds":{}}' \
+  -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null}' \
   >/dev/null || true
 
 if [[ ! -d "$PROJECT_DIR/.orch-v3" ]]; then
@@ -63,7 +60,7 @@ if [[ ! -f "$DATA_DIR/.seeded" ]]; then
     -H "Authorization: Bearer $ORCH_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"path\":\"${PROJECT_DIR}\",\"display_name\":\"E2E Sample\",\"id\":\"e2e_sample\"}"
-  curl -sf -X POST "http://127.0.0.1:9470/api/projects/e2e_sample/board/cards" \
+  curl -sf -X POST "http://127.0.0.1:9470/api/projects/e2e_sample/cards" \
     -H "Authorization: Bearer $ORCH_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"title":"Quoted \"card\" & FTS`probe`"}'

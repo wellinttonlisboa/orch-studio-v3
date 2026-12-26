@@ -2,10 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Request body for updating RAG settings.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct UpdateRagConfigInputDto {
     /// Whether RAG is enabled.
     pub enabled: bool,

@@ -59,7 +59,7 @@ async fn spec_task_toggle_and_analyze_and_path_traversal_rejected() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/projects/demo/cards/card-1/specs/tasks/toggle")
+                .uri("/api/projects/demo/cards/card-1/specs/tasks/toggle")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"line_index":0}"#))
                 .expect("req"),
@@ -73,7 +73,7 @@ async fn spec_task_toggle_and_analyze_and_path_traversal_rejected() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/projects/demo/cards/card-1/specs/analyze")
+                .uri("/api/projects/demo/cards/card-1/specs/analyze")
                 .body(Body::empty())
                 .expect("req"),
         )
@@ -89,9 +89,7 @@ async fn spec_task_toggle_and_analyze_and_path_traversal_rejected() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(
-                    "/api/v3/projects/demo/cards/card-1/specs/artifact?path=..%2F..%2Fetc%2Fpasswd",
-                )
+                .uri("/api/projects/demo/cards/card-1/specs/artifact?path=..%2F..%2Fetc%2Fpasswd")
                 .body(Body::empty())
                 .expect("req"),
         )

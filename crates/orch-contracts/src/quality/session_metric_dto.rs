@@ -3,10 +3,9 @@
 use orch_domain::SessionMetricRecord;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Session economics row on the wire.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct SessionMetricDto {
     /// Metric id.
     pub id: String,

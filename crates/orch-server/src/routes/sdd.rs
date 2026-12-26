@@ -19,13 +19,10 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/projects/{id}/cards/{card_id}/specs", get(list_specs))
-        .route(
-            "/api/v3/projects/{id}/cards/{card_id}/specs/artifact",
-            get(read_spec).put(write_spec),
-        )
-        .route("/api/v3/projects/{id}/cards/{card_id}/specs/tasks/toggle", post(toggle_task))
-        .route("/api/v3/projects/{id}/cards/{card_id}/specs/analyze", post(analyze_specs))
+        .route("/api/projects/{id}/cards/{card_id}/specs", get(list_specs))
+        .route("/api/projects/{id}/cards/{card_id}/specs/artifact", get(read_spec).put(write_spec))
+        .route("/api/projects/{id}/cards/{card_id}/specs/tasks/toggle", post(toggle_task))
+        .route("/api/projects/{id}/cards/{card_id}/specs/analyze", post(analyze_specs))
 }
 
 async fn list_specs(

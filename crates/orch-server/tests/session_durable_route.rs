@@ -61,7 +61,7 @@ async fn checkpoint_side_chat_and_health() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/sessions/sess-1/checkpoints")
+                .uri("/api/agent-sessions/sess-1/checkpoints")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"label":"save"}"#))
                 .expect("req"),
@@ -75,7 +75,7 @@ async fn checkpoint_side_chat_and_health() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/sessions/sess-1/side-chats/messages")
+                .uri("/api/agent-sessions/sess-1/side-chats/messages")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"content":"quick question"}"#))
                 .expect("req"),
@@ -92,7 +92,7 @@ async fn checkpoint_side_chat_and_health() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/sessions/sess-1/health")
+                .uri("/api/agent-sessions/sess-1/health")
                 .body(Body::empty())
                 .expect("req"),
         )
@@ -145,7 +145,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/sessions/sess-rewind/checkpoints")
+                .uri("/api/agent-sessions/sess-rewind/checkpoints")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"label":"before"}"#))
                 .expect("req"),
@@ -161,7 +161,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/sessions/sess-rewind/checkpoints")
+                .uri("/api/agent-sessions/sess-rewind/checkpoints")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"label":"after"}"#))
                 .expect("req"),
@@ -176,7 +176,7 @@ async fn preview_rewind_rewind_and_behavior() {
             Request::builder()
                 .method("POST")
                 .uri(format!(
-                    "/api/v3/sessions/sess-rewind/checkpoints/{checkpoint_id}/preview-rewind"
+                    "/api/agent-sessions/sess-rewind/checkpoints/{checkpoint_id}/preview-rewind"
                 ))
                 .header("content-type", "application/json")
                 .body(Body::empty())
@@ -193,7 +193,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/v3/sessions/sess-rewind/checkpoints/{checkpoint_id}/rewind"))
+                .uri(format!("/api/agent-sessions/sess-rewind/checkpoints/{checkpoint_id}/rewind"))
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"mode":"conversation_only"}"#))
                 .expect("req"),
@@ -207,7 +207,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/sessions/sess-rewind/behavior")
+                .uri("/api/agent-sessions/sess-rewind/behavior")
                 .body(Body::empty())
                 .expect("req"),
         )
@@ -220,7 +220,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/sessions/sess-rewind/behavior")
+                .uri("/api/agent-sessions/sess-rewind/behavior")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     r#"{"quiet_after_secs":30,"stop_grace_secs":10,"input_mode":"queue"}"#,
@@ -237,7 +237,7 @@ async fn preview_rewind_rewind_and_behavior() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/sessions/missing-session/behavior")
+                .uri("/api/agent-sessions/missing-session/behavior")
                 .body(Body::empty())
                 .expect("req"),
         )

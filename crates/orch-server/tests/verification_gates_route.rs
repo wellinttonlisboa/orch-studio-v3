@@ -28,16 +28,14 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &std::
 }
 
 #[tokio::test]
-async fn verification_gate_crud_and_stub_run() {
+async fn verification_gate_crud_and_run() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
     std::fs::create_dir_all(&workspace).expect("workspace");
 
-    let verification_runner: Arc<dyn VerificationRunnerPort> =
-        Arc::new(TokioVerificationRunner::stub_for_tests());
-    let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
-        Arc::new(TokioStageHookRunner::stub_for_tests());
+    let verification_runner: Arc<dyn VerificationRunnerPort> = Arc::new(TokioVerificationRunner);
+    let stage_hook_runner: Arc<dyn StageHookRunnerPort> = Arc::new(TokioStageHookRunner);
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_test_doubles(
             config,
@@ -59,7 +57,7 @@ async fn verification_gate_crud_and_stub_run() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/projects/demo/verification-gates")
+                .uri("/api/projects/demo/verification-gates")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     serde_json::to_vec(&json!({
@@ -88,7 +86,7 @@ async fn verification_gate_crud_and_stub_run() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/projects/demo/verification-gates?stage=implement")
+                .uri("/api/projects/demo/verification-gates?stage=implement")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -104,7 +102,7 @@ async fn verification_gate_crud_and_stub_run() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     serde_json::to_vec(&json!({ "title": "Verify me" })).expect("json"),
@@ -124,7 +122,7 @@ async fn verification_gate_crud_and_stub_run() {
             Request::builder()
                 .method("POST")
                 .uri(format!(
-                    "/api/v3/projects/demo/board/cards/{card_id}/verification-gates/gate-build/run"
+                    "/api/projects/demo/cards/{card_id}/verification-gates/gate-build/run"
                 ))
                 .body(Body::empty())
                 .expect("request"),
@@ -141,7 +139,7 @@ async fn verification_gate_crud_and_stub_run() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/stage-hooks")
+                .uri("/api/stage-hooks")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     serde_json::to_vec(&json!({

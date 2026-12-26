@@ -3,10 +3,9 @@
 use orch_domain::ProjectMemory;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Durable project memory on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct MemoryDto {
     /// Stable memory id.
     pub id: String,

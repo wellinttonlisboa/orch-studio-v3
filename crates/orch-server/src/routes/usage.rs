@@ -21,9 +21,9 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/usage/privacy", get(get_privacy).put(update_privacy))
-        .route("/api/v3/usage/overview", get(get_overview))
-        .route("/api/v3/usage/journal-telemetry", get(get_journal_telemetry))
+        .route("/api/usage/privacy", get(get_privacy).put(update_privacy))
+        .route("/api/usage/overview", get(get_overview))
+        .route("/api/usage/journal-telemetry", get(get_journal_telemetry))
 }
 
 #[derive(Deserialize)]

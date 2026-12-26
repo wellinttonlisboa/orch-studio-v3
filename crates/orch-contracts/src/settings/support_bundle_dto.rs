@@ -6,7 +6,7 @@ use specta::Type;
 
 use crate::doctor::DoctorReportDto;
 
-/// Redacted support bundle returned by `GET /api/v3/support-bundle`.
+/// Redacted support bundle returned by `GET /api/support-bundle`.
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct SupportBundleDto {
     /// Workspace or application version string.

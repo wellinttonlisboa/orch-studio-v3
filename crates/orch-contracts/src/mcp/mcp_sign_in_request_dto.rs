@@ -4,10 +4,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Starts a sign-in.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpSignInRequestDto {
     /// Id of the app the person registered with the service, when it asks for one.
     pub client_id: Option<String>,

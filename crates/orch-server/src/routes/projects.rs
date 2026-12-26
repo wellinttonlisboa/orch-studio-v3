@@ -39,12 +39,12 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/projects", get(projects).post(register_project))
-        .route("/api/v3/projects/hub", get(projects_hub))
+        .route("/api/hub", get(projects_hub))
         .route("/api/projects/{id}", delete(remove_project))
         .route("/api/projects/{id}/activate", post(activate_project))
         .route("/api/projects/{id}/favorite", patch(toggle_favorite))
-        .route("/api/v3/projects/{id}/git-policy", put(update_git_policy))
-        .route("/api/v3/projects/clone", post(clone_github_project))
+        .route("/api/projects/{id}/git-policy", put(update_git_policy))
+        .route("/api/workspaces/clone", post(clone_github_project))
 }
 
 async fn projects_hub(

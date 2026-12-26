@@ -75,7 +75,7 @@ async fn list_attention_ok_with_active_board_cards() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "title": "Active card" }).to_string()))
                 .expect("req"),

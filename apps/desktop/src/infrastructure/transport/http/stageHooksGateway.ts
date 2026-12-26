@@ -24,7 +24,7 @@ function hooksListUrl(baseUrl: string, params: ListStageHooksParams): string {
     search.set("timing", params.timing);
   }
   const qs = search.toString();
-  return apiUrl(`/api/v3/stage-hooks${qs ? `?${qs}` : ""}`, baseUrl);
+  return apiUrl(`/api/stage-hooks${qs ? `?${qs}` : ""}`, baseUrl);
 }
 
 export function createHttpStageHooksGateway(
@@ -39,18 +39,18 @@ export function createHttpStageHooksGateway(
     },
     async upsertStageHook(input: UpsertStageHookInput) {
       const dto = await putJson<StageHookDto>(
-        apiUrl("/api/v3/stage-hooks", baseUrl),
+        apiUrl("/api/stage-hooks", baseUrl),
         toUpsertStageHookBody(input),
       );
       return mapStageHook(dto);
     },
     async deleteStageHook(hookId) {
-      await deleteJson(apiUrl(`/api/v3/stage-hooks/${encodeURIComponent(hookId)}`, baseUrl));
+      await deleteJson(apiUrl(`/api/stage-hooks/${encodeURIComponent(hookId)}`, baseUrl));
     },
     async listCardStageHookExecutions(projectId, cardId, limit = 20) {
       const list = await getJson<StageHookExecutionDto[]>(
         apiUrl(
-          `/api/v3/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}/stage-hook-executions?limit=${limit}`,
+          `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/stage-hook-executions?limit=${limit}`,
           baseUrl,
         ),
       );

@@ -36,14 +36,11 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/projects/{id}/board", get(board))
-        .route("/api/projects/{id}/board/cards", post(create_card))
-        .route("/api/projects/{id}/board/cards/{card_id}", put(update_card).delete(delete_card))
-        .route("/api/v3/projects/{id}/board/projection", get(board_projection))
-        .route("/api/v3/projects/{id}/board/cards/{card_id}/journey", get(card_journey))
-        .route(
-            "/api/v3/projects/{id}/board/cards/{card_id}/journey/transition",
-            post(transition_card_stage),
-        )
+        .route("/api/projects/{id}/cards", post(create_card))
+        .route("/api/projects/{id}/cards/{card_id}", put(update_card).delete(delete_card))
+        .route("/api/projects/{id}/board/projection", get(board_projection))
+        .route("/api/projects/{id}/cards/{card_id}/journey", get(card_journey))
+        .route("/api/projects/{id}/cards/{card_id}/journey/transition", post(transition_card_stage))
 }
 
 #[derive(Deserialize)]

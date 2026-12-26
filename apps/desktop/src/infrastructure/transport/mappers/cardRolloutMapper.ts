@@ -8,8 +8,8 @@ import type {
   CardDto,
   CardRolloutDto,
   CardRolloutRecordDto,
-  CompleteCardReleaseDto_Serialize,
-  PromoteCardToProductionDto_Serialize,
+  CompleteCardReleaseDto,
+  PromoteCardToProductionDto,
   RolloutDeploymentDto,
   RolloutValidationItemDto,
 } from "@/infrastructure/generated/bindings";
@@ -57,7 +57,7 @@ export function mapCardRolloutRecord(dto: CardRolloutRecordDto): CardRollout {
   return mapCardRollout(dto.record);
 }
 
-export function mapPromoteRollout(dto: PromoteCardToProductionDto_Serialize): {
+export function mapPromoteRollout(dto: PromoteCardToProductionDto): {
   card: BoardCard;
   rollout: CardRollout;
 } {
@@ -67,7 +67,7 @@ export function mapPromoteRollout(dto: PromoteCardToProductionDto_Serialize): {
   };
 }
 
-export function mapCompleteRelease(dto: CompleteCardReleaseDto_Serialize): {
+export function mapCompleteRelease(dto: CompleteCardReleaseDto): {
   card: BoardCard;
   rollout: CardRollout;
 } {

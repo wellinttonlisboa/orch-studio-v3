@@ -10,7 +10,7 @@ use crate::routes::api_error::ApiError;
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
-    Router::new().route("/api/v3/providers/models", get(list_provider_models))
+    Router::new().route("/api/providers/models", get(list_provider_models))
 }
 
 async fn list_provider_models(

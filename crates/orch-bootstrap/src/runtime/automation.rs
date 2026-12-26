@@ -67,13 +67,13 @@ impl AutomationPorts {
         let verification_runs: Arc<dyn VerificationRunRepository> =
             Arc::new(SqliteVerificationRunRepository::new(base.database.clone()));
         let verification_runner: Arc<dyn VerificationRunnerPort> =
-            doubles.verification_runner.unwrap_or_else(|| Arc::new(TokioVerificationRunner::new()));
+            doubles.verification_runner.unwrap_or_else(|| Arc::new(TokioVerificationRunner));
         let stage_hooks: Arc<dyn StageHookRepository> =
             Arc::new(SqliteStageHookRepository::new(base.database.clone()));
         let stage_hook_executions: Arc<dyn StageHookExecutionRepository> =
             Arc::new(SqliteStageHookExecutionRepository::new(base.database.clone()));
         let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
-            doubles.stage_hook_runner.unwrap_or_else(|| Arc::new(TokioStageHookRunner::new()));
+            doubles.stage_hook_runner.unwrap_or_else(|| Arc::new(TokioStageHookRunner));
         let event_triggers: Arc<dyn EventTriggerRepository> =
             Arc::new(SqliteEventTriggerRepository::new(base.database.clone()));
         let scheduled_routines: Arc<dyn ScheduledRoutineRepository> =

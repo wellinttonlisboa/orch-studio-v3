@@ -11,7 +11,7 @@ async function isOrchServerReady(
 ): Promise<boolean> {
   try {
     const health = await request.get(`${apiUrl}/api/health`);
-    const hub = await request.get(`${apiUrl}/api/v3/projects/hub`);
+    const hub = await request.get(`${apiUrl}/api/hub`);
     if (!health.ok() || !hub.ok()) {
       return false;
     }

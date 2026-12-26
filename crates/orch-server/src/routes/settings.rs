@@ -16,7 +16,7 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new().route("/api/settings", get(get_settings).put(update_settings)).route(
-        "/api/v3/settings/attention-shortcuts",
+        "/api/settings/attention-shortcuts",
         get(get_attention_shortcuts).put(update_attention_shortcuts),
     )
 }

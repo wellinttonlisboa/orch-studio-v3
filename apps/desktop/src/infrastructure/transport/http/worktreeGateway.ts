@@ -17,7 +17,7 @@ import {
 import { apiUrl, deleteJson, getJson, postJson, putJson, resolveApiBaseUrl } from "./client";
 
 function projectPath(projectId: string, baseUrl: string, suffix: string): string {
-  return apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
+  return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
 }
 
 function mapAdditionalRoot(dto: AdditionalRootDto): AdditionalRoot {

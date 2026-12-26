@@ -4,10 +4,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// A credential typed for a server.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpSecretInputDto {
     /// Environment variable or header that reads it.
     pub entry: String,

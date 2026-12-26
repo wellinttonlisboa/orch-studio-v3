@@ -83,7 +83,7 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     r#"{"title":"Hotfix path","card_type":"hotfix","card_size":"large"}"#,

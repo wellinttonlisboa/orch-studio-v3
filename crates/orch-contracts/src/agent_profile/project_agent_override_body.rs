@@ -2,10 +2,9 @@
 
 use serde::Deserialize;
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Partial override payload.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 pub struct ProjectAgentOverrideBody {
     /// `provider_id` on the wire.
     pub provider_id: Option<String>,

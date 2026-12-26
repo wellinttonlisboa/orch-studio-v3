@@ -9,34 +9,8 @@ use tokio::process::Command;
 
 use super::utf8_truncate_limit::truncate_utf8_at_byte_limit;
 
-enum RunnerMode {
-    Live,
-    StubPassing,
-}
-
 /// Executes workspace checks for guided review.
-pub struct CliCardReviewChecksRunner {
-    mode: RunnerMode,
-}
-
-impl CliCardReviewChecksRunner {
-    #[must_use]
-    pub fn new() -> Self {
-        let stub = std::env::var_os("ORCH_REVIEW_CHECKS_STUB").is_some();
-        Self { mode: if stub { RunnerMode::StubPassing } else { RunnerMode::Live } }
-    }
-
-    #[must_use]
-    pub const fn stub_for_tests() -> Self {
-        Self { mode: RunnerMode::StubPassing }
-    }
-}
-
-impl Default for CliCardReviewChecksRunner {
-    fn default() -> Self {
-        Self::new()
-    }
-}
+pub struct CliCardReviewChecksRunner;
 
 #[async_trait::async_trait]
 impl CardReviewChecksRunner for CliCardReviewChecksRunner {
@@ -44,45 +18,26 @@ impl CardReviewChecksRunner for CliCardReviewChecksRunner {
         &self,
         working_directory: &str,
     ) -> Result<Vec<TestLevelResult>, PortError> {
-        match self.mode {
-            RunnerMode::StubPassing => Ok(stub_passing_results()),
-            RunnerMode::Live => {
-                let unit = run_cargo_test(working_directory, &[], TestLevel::Unit).await?;
-                let integration = run_cargo_test(
-                    working_directory,
-                    &["--test", "*integration*"],
-                    TestLevel::Integration,
-                )
+        let unit = run_cargo_test(working_directory, &[], TestLevel::Unit).await?;
+        let integration =
+            run_cargo_test(working_directory, &["--test", "*integration*"], TestLevel::Integration)
                 .await?;
-                let e2e = TestLevelResult::new(
-                    TestLevel::E2e,
-                    0,
-                    0,
-                    0,
-                    "e2e: run via apps/desktop Playwright in CI",
-                );
-                Ok(vec![unit, integration, e2e])
-            }
-        }
+        let e2e = TestLevelResult::new(
+            TestLevel::E2e,
+            0,
+            0,
+            0,
+            "e2e: run via apps/desktop Playwright in CI",
+        );
+        Ok(vec![unit, integration, e2e])
     }
 
     async fn run_code_scan(
         &self,
         working_directory: &str,
     ) -> Result<Vec<ReviewFinding>, PortError> {
-        match self.mode {
-            RunnerMode::StubPassing => Ok(Vec::new()),
-            RunnerMode::Live => run_cargo_clippy_scan(working_directory).await,
-        }
+        run_cargo_clippy_scan(working_directory).await
     }
-}
-
-fn stub_passing_results() -> Vec<TestLevelResult> {
-    TestLevel::all_ordered()
-        .iter()
-        .copied()
-        .map(|level| TestLevelResult::new(level, 1, 0, 0, "stub: checks passed"))
-        .collect()
 }
 
 /// Builds argv for `cargo test` with Cargo flags before `--` and libtest flags after.

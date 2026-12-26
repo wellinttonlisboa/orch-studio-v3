@@ -14,7 +14,7 @@ import {
 import { mapLabelGroup } from "@/infrastructure/transport/mappers/labelGroupMapper";
 
 function labelGroupsPath(baseUrl: string, suffix = ""): string {
-  return apiUrl(`/api/v3/label-groups${suffix}`, baseUrl);
+  return apiUrl(`/api/label-groups${suffix}`, baseUrl);
 }
 
 export function createHttpLabelGroupsGateway(

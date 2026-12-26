@@ -1,11 +1,9 @@
-//! CLI-backed [`AgentRunExecutor`] for development and tests.
+//! [`CliAgentRunExecutor`].
 
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
-use orch_application::agent::ports::AgentRegistry;
 use orch_application::board::ports::{
     AgentRunExecutor, AgentRunOutcome, AgentRunOutcomeApplier, AgentRunRegistry,
 };
@@ -22,17 +20,11 @@ use tokio::sync::{Mutex, broadcast, oneshot};
 use tokio::task::JoinHandle;
 
 use super::agent_run_response::parse_claude_json_response;
-use crate::agent::headless::{HeadlessClis, HeadlessInvocation};
+use crate::agent::{AgentCommand, AgentCommands};
 
 const MAX_CAPTURE_BYTES: usize = 2 * 1024 * 1024;
-const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_secs(600);
+const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_mins(10);
 const STREAM_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
-
-enum TestRunKind {
-    Echo,
-    Sleep { seconds: u32 },
-    Shim,
-}
 
 struct RunHandle {
     snapshot: AgentRunSnapshot,
@@ -48,110 +40,34 @@ struct RunHandle {
 pub struct CliAgentRunExecutor {
     runs: Arc<Mutex<HashMap<String, RunHandle>>>,
     clock: Arc<dyn orch_application::shared::ports::Clock>,
-    agents: Option<Arc<dyn AgentRegistry>>,
+    commands: Arc<dyn AgentCommands>,
     registry: Arc<dyn AgentRunRegistry>,
-    outcome_applier: Option<Arc<dyn AgentRunOutcomeApplier>>,
-    test_run: Option<(String, TestRunKind)>,
+    outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
     execution_timeout: Duration,
     usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
     vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-    clis: HeadlessClis,
 }
 
 impl CliAgentRunExecutor {
-    /// Production executor resolving configured agent CLIs from `agents`.
+    /// Starts what `commands` gives for each task.
     #[must_use]
     pub fn new(
         clock: Arc<dyn orch_application::shared::ports::Clock>,
-        agents: Arc<dyn AgentRegistry>,
+        commands: Arc<dyn AgentCommands>,
         registry: Arc<dyn AgentRunRegistry>,
         outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
         usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
         vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-        run_files_root: PathBuf,
     ) -> Self {
         Self {
             runs: Arc::new(Mutex::new(HashMap::new())),
             clock,
-            agents: Some(agents),
+            commands,
             registry,
-            outcome_applier: Some(outcome_applier),
-            test_run: None,
+            outcome_applier,
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
-            clis: HeadlessClis::builtin(run_files_root),
-        }
-    }
-
-    /// Executor that runs `echo` with the prompt as a single argument (for tests).
-    #[must_use]
-    pub fn echo_for_tests(
-        clock: Arc<dyn orch_application::shared::ports::Clock>,
-        registry: Arc<dyn AgentRunRegistry + 'static>,
-        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
-        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
-        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-    ) -> Self {
-        Self {
-            runs: Arc::new(Mutex::new(HashMap::new())),
-            clock,
-            agents: None,
-            registry,
-            outcome_applier: Some(outcome_applier),
-            test_run: Some(("echo".to_owned(), TestRunKind::Echo)),
-            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
-            usage_privacy,
-            vault_redaction,
-            clis: HeadlessClis::builtin(PathBuf::new()),
-        }
-    }
-
-    /// Executor that runs `sleep` for unit tests of cancellation.
-    #[must_use]
-    pub fn sleep_for_tests(
-        clock: Arc<dyn orch_application::shared::ports::Clock>,
-        registry: Arc<dyn AgentRunRegistry + 'static>,
-        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
-        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
-        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-        seconds: u32,
-    ) -> Self {
-        Self {
-            runs: Arc::new(Mutex::new(HashMap::new())),
-            clock,
-            agents: None,
-            registry,
-            outcome_applier: Some(outcome_applier),
-            test_run: Some(("sleep".to_owned(), TestRunKind::Sleep { seconds })),
-            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
-            usage_privacy,
-            vault_redaction,
-            clis: HeadlessClis::builtin(PathBuf::new()),
-        }
-    }
-
-    /// Executor that runs a shim executable with the prompt as argv (integration tests).
-    #[must_use]
-    pub fn shim_for_tests(
-        clock: Arc<dyn orch_application::shared::ports::Clock>,
-        registry: Arc<dyn AgentRunRegistry + 'static>,
-        outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
-        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
-        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-        program: impl Into<String>,
-    ) -> Self {
-        Self {
-            runs: Arc::new(Mutex::new(HashMap::new())),
-            clock,
-            agents: None,
-            registry,
-            outcome_applier: Some(outcome_applier),
-            test_run: Some((program.into(), TestRunKind::Shim)),
-            execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
-            usage_privacy,
-            vault_redaction,
-            clis: HeadlessClis::builtin(PathBuf::new()),
         }
     }
 
@@ -161,22 +77,6 @@ impl CliAgentRunExecutor {
         self.execution_timeout = timeout;
         self
     }
-}
-
-async fn resolve_executable(
-    agents: &dyn AgentRegistry,
-    provider_slug: &str,
-) -> Result<String, PortError> {
-    let provider = agents
-        .providers()
-        .iter()
-        .find(|p| p.kind().slug().as_str() == provider_slug)
-        .ok_or_else(|| PortError::Validation(format!("unknown provider: {provider_slug}")))?;
-    let detected = provider.detect().await?;
-    detected
-        .executable_path()
-        .map(str::to_owned)
-        .ok_or_else(|| PortError::Agent(format!("agent not installed: {provider_slug}")))
 }
 
 fn make_run_id(
@@ -301,33 +201,15 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError> {
         let provider_slug = task.provider_slug.as_str();
-        let program = if let Some((test_program, _)) = &self.test_run {
-            test_program.clone()
-        } else {
-            let agents = self
-                .agents
-                .as_ref()
-                .ok_or_else(|| PortError::Agent("agent registry not configured".to_owned()))?;
-            resolve_executable(agents.as_ref(), provider_slug).await?
-        };
+        let AgentCommand { program, invocation } = self.commands.command_for(&task).await?;
 
         let run_id = make_run_id(card.id(), self.clock.as_ref())?;
         let (tx, _rx) = broadcast::channel(256);
 
-        let invocation = match &self.test_run {
-            Some((_, TestRunKind::Sleep { seconds })) => {
-                HeadlessInvocation::with_args(vec![seconds.to_string()])
-            }
-            Some((_, TestRunKind::Echo | TestRunKind::Shim)) => {
-                HeadlessInvocation::with_args(vec![task.prompt.clone()])
-            }
-            None => self.clis.invocation(Path::new(&program), &task).await?,
-        };
-
         let mut child = invocation
-            .command(Path::new(&program), working_directory)
+            .command(&program, working_directory)
             .spawn()
-            .map_err(|e| PortError::Agent(format!("failed to spawn {program}: {e}")))?;
+            .map_err(|e| PortError::Agent(format!("failed to spawn {}: {e}", program.display())))?;
 
         let started = self.clock.unix_millis();
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
@@ -373,7 +255,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let run_id_spawn = run_id.clone();
         let runs_weak = Arc::clone(&self.runs);
         let registry = Arc::clone(&self.registry);
-        let outcome_applier = self.outcome_applier.clone();
+        let outcome_applier = Arc::clone(&self.outcome_applier);
         let provider_slug_spawn = provider_slug.to_owned();
         let clock = Arc::clone(&self.clock);
         let execution_timeout = self.execution_timeout;
@@ -512,30 +394,27 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             )) = follow_up
             {
                 // The results are saved first: whoever hears that the run ended reads them.
-                if let Some(applier) = outcome_applier {
-                    let outcome = AgentRunOutcome {
-                        project_id: project_id.clone(),
-                        card,
-                        stage,
-                        provider_slug: provider_slug_spawn,
-                        run_id: run_id_spawn.clone(),
-                        terminal_status: terminal,
-                        stdout,
-                        stderr,
-                        input_tokens: snapshot.input_tokens(),
-                        output_tokens: snapshot.output_tokens(),
-                        estimated_cost_usd: snapshot.estimated_cost_usd(),
-                        failure_message,
-                        started_at_unix_ms: snapshot.started_at_unix_ms(),
-                        finished_at_unix_ms: finished_at,
-                    };
-                    if let Err(err) = applier.apply(outcome).await {
-                        tail_event = AgentRunEvent::Failed { message: err.to_string() };
-                        snapshot.set_status(AgentRunStatus::Failed);
-                        if let Some(handle) = runs_weak.lock().await.get_mut(run_id_spawn.as_str())
-                        {
-                            handle.snapshot.set_status(AgentRunStatus::Failed);
-                        }
+                let outcome = AgentRunOutcome {
+                    project_id: project_id.clone(),
+                    card,
+                    stage,
+                    provider_slug: provider_slug_spawn,
+                    run_id: run_id_spawn.clone(),
+                    terminal_status: terminal,
+                    stdout,
+                    stderr,
+                    input_tokens: snapshot.input_tokens(),
+                    output_tokens: snapshot.output_tokens(),
+                    estimated_cost_usd: snapshot.estimated_cost_usd(),
+                    failure_message,
+                    started_at_unix_ms: snapshot.started_at_unix_ms(),
+                    finished_at_unix_ms: finished_at,
+                };
+                if let Err(err) = outcome_applier.apply(outcome).await {
+                    tail_event = AgentRunEvent::Failed { message: err.to_string() };
+                    snapshot.set_status(AgentRunStatus::Failed);
+                    if let Some(handle) = runs_weak.lock().await.get_mut(run_id_spawn.as_str()) {
+                        handle.snapshot.set_status(AgentRunStatus::Failed);
                     }
                 }
                 sync_registry(registry.as_ref(), &project_id, &snapshot).await;
@@ -616,11 +495,27 @@ mod tests {
     };
     use orch_domain::{AgentExecutionSettings, PermissionCeiling, UsagePrivacySettings};
 
+    use crate::agent::HeadlessInvocation;
     use crate::board::in_memory_agent_run_registry::InMemoryAgentRunRegistry;
     use crate::system::SystemClock;
     use orch_domain::{Card, CardId, CreateCardParams};
 
     use super::*;
+
+    /// Starts one program, whatever the task.
+    struct OneProgram(&'static str, Vec<String>);
+
+    #[async_trait]
+    impl AgentCommands for OneProgram {
+        async fn command_for(&self, _task: &AgentTask) -> Result<AgentCommand, PortError> {
+            let invocation = HeadlessInvocation::with_args(self.1.clone());
+            Ok(AgentCommand { program: self.0.into(), invocation })
+        }
+    }
+
+    fn one_program(program: &'static str, arg: &str) -> Arc<dyn AgentCommands> {
+        Arc::new(OneProgram(program, vec![arg.to_owned()]))
+    }
 
     struct NoopApplier;
 
@@ -691,8 +586,9 @@ mod tests {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
         let (usage_privacy, vault_redaction) = stream_redaction_deps();
-        let exec = CliAgentRunExecutor::echo_for_tests(
+        let exec = CliAgentRunExecutor::new(
             Arc::clone(&clock),
+            one_program("echo", "hello-run"),
             Arc::clone(&registry),
             noop_applier(),
             usage_privacy,
@@ -736,13 +632,13 @@ mod tests {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
         let (usage_privacy, vault_redaction) = stream_redaction_deps();
-        let exec = CliAgentRunExecutor::sleep_for_tests(
+        let exec = CliAgentRunExecutor::new(
             Arc::clone(&clock),
+            one_program("sleep", "30"),
             Arc::clone(&registry),
             noop_applier(),
             usage_privacy,
             vault_redaction,
-            30,
         );
         let card = sample_card("c-sleep");
         let project_id = ProjectId::new("p1").expect("id");
@@ -767,13 +663,13 @@ mod tests {
         let clock: Arc<dyn orch_application::shared::ports::Clock> = Arc::new(SystemClock);
         let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
         let (usage_privacy, vault_redaction) = stream_redaction_deps();
-        let exec = CliAgentRunExecutor::shim_for_tests(
+        let exec = CliAgentRunExecutor::new(
             Arc::clone(&clock),
+            one_program("/orch-studio/no-such-agent-binary", "prompt"),
             Arc::clone(&registry),
             noop_applier(),
             usage_privacy,
             vault_redaction,
-            "/orch-studio/no-such-agent-binary",
         );
         let card = sample_card("c-spawn-fail");
         let project_id = ProjectId::new("p1").expect("id");

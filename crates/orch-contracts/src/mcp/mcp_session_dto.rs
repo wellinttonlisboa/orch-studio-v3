@@ -3,10 +3,9 @@
 use orch_domain::McpSignInSession;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// A person signed in to a remote server; tokens are never sent.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpSessionDto {
     /// Service that signed the person in.
     pub issuer: String,

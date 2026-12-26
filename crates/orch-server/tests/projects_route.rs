@@ -62,7 +62,7 @@ async fn clone_rejects_invalid_repo_reference() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/projects/clone")
+                .uri("/api/workspaces/clone")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({

@@ -3,7 +3,6 @@
 use orch_application::mcp::use_cases::McpServerOverview;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::mcp_key_dto::McpKeyDto;
 use super::mcp_probe_result_dto::McpProbeResultDto;
@@ -11,7 +10,7 @@ use super::mcp_server_dto::McpServerDto;
 use super::mcp_session_dto::McpSessionDto;
 
 /// A server and how it stands on this machine.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpServerOverviewDto {
     /// Stored definition.
     pub server: McpServerDto,

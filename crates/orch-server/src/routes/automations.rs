@@ -21,23 +21,17 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/api/v3/automations/event-triggers",
+            "/api/automations/event-triggers",
             get(list_event_triggers).put(upsert_event_trigger),
         )
-        .route("/api/v3/automations/event-triggers/{trigger_id}", delete(delete_event_trigger))
+        .route("/api/automations/event-triggers/{trigger_id}", delete(delete_event_trigger))
         .route(
-            "/api/v3/automations/scheduled-routines",
+            "/api/automations/scheduled-routines",
             get(list_scheduled_routines).put(upsert_scheduled_routine),
         )
-        .route(
-            "/api/v3/automations/scheduled-routines/{routine_id}",
-            delete(delete_scheduled_routine),
-        )
-        .route(
-            "/api/v3/automations/scheduled-routines/{routine_id}/run",
-            post(run_scheduled_routine),
-        )
-        .route("/api/v3/automations/runs", get(list_automation_runs))
+        .route("/api/automations/scheduled-routines/{routine_id}", delete(delete_scheduled_routine))
+        .route("/api/automations/scheduled-routines/{routine_id}/run", post(run_scheduled_routine))
+        .route("/api/automations/runs", get(list_automation_runs))
 }
 
 #[derive(Deserialize)]

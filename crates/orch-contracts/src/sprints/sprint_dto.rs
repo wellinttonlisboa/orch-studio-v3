@@ -5,10 +5,9 @@ use std::collections::BTreeMap;
 use orch_domain::Sprint;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Sprint aggregate on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct SprintDto {
     /// Stable sprint id.
     pub id: String,
@@ -80,7 +79,7 @@ impl From<&Sprint> for SprintDto {
 }
 
 /// Linked card status histogram for a sprint.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct SprintReportDto {
     /// Sprint the report describes.
     pub sprint_id: String,

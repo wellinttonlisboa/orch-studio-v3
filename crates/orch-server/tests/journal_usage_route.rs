@@ -93,7 +93,7 @@ async fn usage_overview_returns_empty_series_without_fake_data() {
     let response = app
         .oneshot(
             Request::builder()
-                .uri("/api/v3/usage/overview?window=7d")
+                .uri("/api/usage/overview?window=7d")
                 .body(Body::empty())
                 .expect("request"),
         )

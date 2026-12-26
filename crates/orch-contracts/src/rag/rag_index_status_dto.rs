@@ -3,10 +3,9 @@
 use orch_domain::RagIndexStatus;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Observed RAG index metadata.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct RagIndexStatusDto {
     /// Config enabled flag mirrored for convenience.
     pub enabled: bool,

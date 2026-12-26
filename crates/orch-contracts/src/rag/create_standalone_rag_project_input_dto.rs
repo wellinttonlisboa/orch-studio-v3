@@ -2,10 +2,9 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Request body to create a RAG-first project folder and register it.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct CreateStandaloneRagProjectInputDto {
     /// Parent directory that will contain the new folder.
     pub parent_path: String,

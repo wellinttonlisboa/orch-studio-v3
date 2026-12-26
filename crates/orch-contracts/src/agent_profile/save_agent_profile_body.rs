@@ -2,10 +2,9 @@
 
 use serde::Deserialize;
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Create or replace a global agent profile.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 pub struct SaveAgentProfileBody {
     /// `slug` on the wire.
     pub slug: String,

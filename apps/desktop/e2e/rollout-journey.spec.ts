@@ -20,7 +20,7 @@ test.describe("Rollout journey", () => {
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
     const verdict = await request.post(
-      `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${cardId}/gates/approve`,
+      `${env.apiUrl}/api/projects/${env.projectId}/cards/${cardId}/gates/approve`,
       { headers: { "content-type": "application/json" }, data: { gate: "verdict" } },
     );
     expect(verdict.ok()).toBeTruthy();
@@ -59,7 +59,7 @@ test.describe("Rollout journey", () => {
     await expect(page.getByTestId("rollout-release-preview")).toBeVisible({ timeout: 15_000 });
 
     const rolloutRes = await request.get(
-      `${env.apiUrl}/api/projects/${env.projectId}/board/cards/${cardId}/rollout`,
+      `${env.apiUrl}/api/projects/${env.projectId}/cards/${cardId}/rollout`,
     );
     expect(rolloutRes.ok()).toBeTruthy();
     const rolloutBody = (await rolloutRes.json()) as { has_release_markdown?: boolean };

@@ -1,0 +1,3 @@
+#!/bin/sh
+# Stands in for cargo while the E2E server runs: the sample project has no Rust code to check.
+echo "e2e: cargo $1 passed"

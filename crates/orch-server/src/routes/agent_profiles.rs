@@ -17,11 +17,11 @@ use orch_contracts::agent_profile::{
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/agent-profiles", get(list_profiles).post(create_profile))
-        .route("/api/v3/agent-profiles/{slug}", put(update_profile).delete(delete_profile))
-        .route("/api/v3/projects/{id}/agent-profiles", get(list_project_profiles))
+        .route("/api/agent-profiles", get(list_profiles).post(create_profile))
+        .route("/api/agent-profiles/{slug}", put(update_profile).delete(delete_profile))
+        .route("/api/projects/{id}/agent-profiles", get(list_project_profiles))
         .route(
-            "/api/v3/projects/{id}/agent-profiles/{slug}/override",
+            "/api/projects/{id}/agent-profiles/{slug}/override",
             put(save_override).delete(clear_override),
         )
 }

@@ -9,8 +9,8 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/doctor", get(global_doctor))
-        .route("/api/v3/projects/{id}/doctor", get(project_doctor).post(project_doctor_rerun))
+        .route("/api/doctor", get(global_doctor))
+        .route("/api/projects/{id}/doctor", get(project_doctor).post(project_doctor_rerun))
 }
 
 fn doctor_handler(state: &AppState) -> RunDoctorHandler<'_> {

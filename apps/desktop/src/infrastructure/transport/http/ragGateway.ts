@@ -59,7 +59,7 @@ export function createHttpRagGateway(
         init_git: input.initGit,
       };
       const dto = await postJson<CreateStandaloneRagProjectResultDto>(
-        apiUrl("/api/projects/standalone-rag", baseUrl),
+        apiUrl("/api/workspaces/standalone-rag", baseUrl),
         body,
       );
       return mapStandaloneRagResult(dto);

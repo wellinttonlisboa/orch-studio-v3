@@ -39,7 +39,7 @@ async fn board_projection_returns_five_column_shape() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/projects/demo/board/projection")
+                .uri("/api/projects/demo/board/projection")
                 .body(Body::empty())
                 .expect("request"),
         )

@@ -40,7 +40,7 @@ export function createHttpProjectGateway(
       return projects.map(mapProject);
     },
     async listProjectsHub() {
-      const rows = await getJson<ProjectHubEntryDtoWire[]>(apiUrl("/api/v3/projects/hub", baseUrl));
+      const rows = await getJson<ProjectHubEntryDtoWire[]>(apiUrl("/api/hub", baseUrl));
       return rows.map(mapProjectHubEntry);
     },
     async registerProject(path, displayName) {
@@ -61,13 +61,13 @@ export function createHttpProjectGateway(
       return desktop.pickDirectory();
     },
     async analyzeProject(path) {
-      const dto = await postJson<ProjectAnalysisDto>(apiUrl("/api/v3/projects/analyze", baseUrl), {
+      const dto = await postJson<ProjectAnalysisDto>(apiUrl("/api/workspaces/analyze", baseUrl), {
         path,
       });
       return mapProjectAnalysis(dto);
     },
     async initializeProject(path, options) {
-      const dto = await postJson<ProjectInitResultDto>(apiUrl("/api/v3/projects/init", baseUrl), {
+      const dto = await postJson<ProjectInitResultDto>(apiUrl("/api/workspaces/init", baseUrl), {
         path,
         display_name: options?.displayName ?? null,
         init_git: options?.initGit ?? false,
@@ -95,7 +95,7 @@ export function createHttpProjectGateway(
         card_base_branches: Array<{ card_type: string; base_branch: string }>;
         branch_prefix?: string | null;
       }>(
-        apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}/git-policy`, baseUrl),
+        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/git-policy`, baseUrl),
         mapProjectGitPolicyToWire(policy),
       );
       return {
@@ -110,7 +110,7 @@ export function createHttpProjectGateway(
     },
     async cloneGitHubProject(input) {
       const dto = await postJson<CloneGitHubProjectResultDto>(
-        apiUrl("/api/v3/projects/clone", baseUrl),
+        apiUrl("/api/workspaces/clone", baseUrl),
         {
           repo: input.repo,
           destination_dir: input.destinationDir,

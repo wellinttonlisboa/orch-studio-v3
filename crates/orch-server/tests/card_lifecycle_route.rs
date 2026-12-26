@@ -44,18 +44,18 @@ async fn call(app: &Router, method: &str, uri: &str, body: Value) -> (StatusCode
 
 async fn new_card(app: &Router, card_size: &str) -> String {
     let body = json!({ "title": "Slice", "card_type": "feature", "card_size": card_size });
-    let (status, card) = call(app, "POST", "/api/projects/demo/board/cards", body).await;
+    let (status, card) = call(app, "POST", "/api/projects/demo/cards", body).await;
     assert_eq!(status, StatusCode::OK);
     card["id"].as_str().expect("id").to_owned()
 }
 
 async fn go(app: &Router, card: &str, stage: &str) -> (StatusCode, Value) {
-    let uri = format!("/api/v3/projects/demo/board/cards/{card}/journey/transition");
+    let uri = format!("/api/projects/demo/cards/{card}/journey/transition");
     call(app, "POST", &uri, json!({ "stage": stage })).await
 }
 
 async fn approve(app: &Router, card: &str, gate: &str) -> (StatusCode, Value) {
-    let uri = format!("/api/projects/demo/board/cards/{card}/gates/approve");
+    let uri = format!("/api/projects/demo/cards/{card}/gates/approve");
     call(app, "POST", &uri, json!({ "gate": gate })).await
 }
 
@@ -85,11 +85,11 @@ async fn reopening_a_stage_asks_for_its_approval_again() {
     assert_eq!(status, StatusCode::OK);
     assert_eq!(reopened["approved_gates"], json!([]));
 
-    let uri = format!("/api/v3/projects/demo/board/cards/{card}/journey");
+    let uri = format!("/api/projects/demo/cards/{card}/journey");
     let (_, journey) = call(&app, "GET", &uri, Value::Null).await;
     assert_eq!(journey["pending_gate"], "spec");
     assert_eq!(journey["stages"][0], json!({ "stage": "specify", "progress": "blocked" }));
-    let (_, board) = call(&app, "GET", "/api/v3/projects/demo/board/projection", Value::Null).await;
+    let (_, board) = call(&app, "GET", "/api/projects/demo/board/projection", Value::Null).await;
     assert_eq!(board["cards"][0]["board_column"], "you");
     assert_eq!(board["cards"][0]["stages"], journey["stages"], "every screen says the same");
 }
@@ -104,7 +104,7 @@ async fn the_rollout_decides_on_its_own_gates_and_delivers_only_from_production(
     assert_eq!(refused["code"], "card.gate_decided_in_rollout");
 
     approve(&app, &card, "verdict").await;
-    let rollout = format!("/api/projects/demo/board/cards/{card}/rollout");
+    let rollout = format!("/api/projects/demo/cards/{card}/rollout");
     let deployment = json!({
         "environment": "production", "version": "1.0.0", "feature_flag": "",
         "rollout_percentage": 100, "pipeline_url": null, "status": "deployed", "notes": ""

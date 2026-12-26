@@ -5,10 +5,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Adds a recommended server.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpCatalogAddDto {
     /// Id in the catalog.
     pub entry_id: String,

@@ -3,10 +3,9 @@
 use orch_domain::AppSettings;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Machine-wide settings on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct AppSettingsDto {
     /// Theme token.
     pub theme: String,

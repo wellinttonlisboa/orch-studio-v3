@@ -3,10 +3,9 @@
 use orch_domain::Adr;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Architecture decision record on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct AdrDto {
     /// Stable ADR id.
     pub id: String,

@@ -4,10 +4,9 @@ use std::fmt;
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Address a browser on another computer ended on; it carries a one-time code.
-#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpSignInLandingDto {
     /// The whole address.
     pub address: String,

@@ -2,7 +2,7 @@ import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
   HookInstallReportDto,
-  InstalledAgentsSnapshotDto_Serialize,
+  InstalledAgentsSnapshotDto,
   RuleSyncReportDto,
 } from "@/infrastructure/generated/bindings";
 import {
@@ -24,13 +24,13 @@ export function createHttpAgentGateway(
   return {
     kind,
     async detectInstalledAgents() {
-      const snapshot = await getJson<InstalledAgentsSnapshotDto_Serialize>(
+      const snapshot = await getJson<InstalledAgentsSnapshotDto>(
         apiUrl("/api/agents/detected", baseUrl),
       );
       return mapInstalledAgentsSnapshot(snapshot);
     },
     async rescanInstalledAgents() {
-      const snapshot = await postJson<InstalledAgentsSnapshotDto_Serialize>(
+      const snapshot = await postJson<InstalledAgentsSnapshotDto>(
         apiUrl("/api/agents/rescan", baseUrl),
         {},
       );

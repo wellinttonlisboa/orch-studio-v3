@@ -32,7 +32,7 @@ async fn support_bundle_returns_json() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/support-bundle")
+                .uri("/api/support-bundle")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -87,7 +87,7 @@ async fn support_bundle_redacts_vault_secret_in_journal_and_payload() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/support-bundle")
+                .uri("/api/support-bundle")
                 .body(Body::empty())
                 .expect("request"),
         )

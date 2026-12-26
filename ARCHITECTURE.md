@@ -69,13 +69,22 @@ orch-cli/commands/<context>*.rs   command line
 apps/desktop/electron/            main process starts `orch serve`; preload exposes native bridges
 ```
 
-## v3 API contracts (only these)
+## HTTP API
 
-| Transport | Endpoints / commands |
+One prefix, `/api`, and one place for each thing. Paths have no version: the app and its server ship together.
+
+| Path | What it is |
 | --- | --- |
-| HTTP | Phase 0 health/agents/projects/SSE + Phase 1 project CRUD, git, board, terminal session/stream + Wave 2 `GET /api/v3/doctor`, `GET /api/v3/projects/{id}/doctor`, `POST /api/v3/projects/analyze`, `POST /api/v3/projects/init` |
-| Desktop HTTP | Same v3 HTTP routes as `orch-server` against the loopback sidecar started by Electron; native folder picker / open-external via preload |
-| CLI | `orch health`, `orch doctor` (`--project`, `--json`), `orch analyze <path>` (`--json`), `orch init <path>` (`--name`, `--git`, `--json`), `orch agents detect`, `orch projects …`, `orch board …`, `orch git …`, `orch serve` |
+| `/api/projects/{id}/…` | Everything of a registered project |
+| `/api/projects/{id}/cards/{card_id}/…` | Everything of a card: journey, runs, review, rollout, specs, worktree, verification |
+| `/api/projects/{id}/board` | The board as a whole and its columns |
+| `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
+| `/api/hub` | Summary of every project |
+| `/api/agent-sessions/{id}/…` | Checkpoints, side chat, and behavior of a conversation |
+| `/api/terminals/…` | Terminals |
+| `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
+
+The desktop app calls the same API on the sidecar that Electron starts. `bindings.ts` comes from the Rust DTOs, and CI fails when it is out of date.
 
 ## API access
 

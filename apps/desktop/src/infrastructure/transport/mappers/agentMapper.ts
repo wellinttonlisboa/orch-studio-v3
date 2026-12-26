@@ -7,9 +7,9 @@ import type { RuleSyncReport, SyncedRuleAction } from "@/domain/agent/ruleSyncRe
 import type {
   AgentCapabilitiesDto,
   AgentCapabilityProfileDto,
-  DetectedAgentDto_Serialize,
+  DetectedAgentDto,
   HookInstallReportDto,
-  InstalledAgentsSnapshotDto_Serialize,
+  InstalledAgentsSnapshotDto,
   RuleSyncReportDto,
   SyncedRuleActionDto,
 } from "@/infrastructure/generated/bindings";
@@ -40,7 +40,7 @@ export function mapCapabilityProfile(dto: AgentCapabilityProfileDto): AgentCapab
   };
 }
 
-export function mapDetectedAgent(dto: DetectedAgentDto_Serialize): DetectedAgent {
+export function mapDetectedAgent(dto: DetectedAgentDto): DetectedAgent {
   return {
     kind: dto.kind,
     displayName: dto.display_name,
@@ -52,7 +52,7 @@ export function mapDetectedAgent(dto: DetectedAgentDto_Serialize): DetectedAgent
 }
 
 export function mapInstalledAgentsSnapshot(
-  dto: InstalledAgentsSnapshotDto_Serialize,
+  dto: InstalledAgentsSnapshotDto,
 ): InstalledAgentsSnapshot {
   return {
     detectedAt: dto.detected_at,

@@ -3,10 +3,9 @@
 use orch_domain::ModelEntry;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// One model row in a provider catalog.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ModelEntryDto {
     /// `model_id` on the wire.
     pub model_id: String,

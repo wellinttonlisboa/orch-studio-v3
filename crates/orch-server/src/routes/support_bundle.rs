@@ -10,7 +10,7 @@ use crate::routes::api_error::ApiError;
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
-    Router::new().route("/api/v3/support-bundle", get(support_bundle))
+    Router::new().route("/api/support-bundle", get(support_bundle))
 }
 
 async fn support_bundle(State(state): State<AppState>) -> Result<Json<SupportBundleDto>, ApiError> {

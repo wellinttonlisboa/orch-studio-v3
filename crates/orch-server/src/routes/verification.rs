@@ -18,13 +18,13 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/projects/{id}/verification-gates", get(list_gates).put(upsert_gate))
-        .route("/api/v3/projects/{id}/verification-gates/{gate_id}", delete(delete_gate))
+        .route("/api/projects/{id}/verification-gates", get(list_gates).put(upsert_gate))
+        .route("/api/projects/{id}/verification-gates/{gate_id}", delete(delete_gate))
         .route(
-            "/api/v3/projects/{id}/board/cards/{card_id}/verification-gates/{gate_id}/run",
+            "/api/projects/{id}/cards/{card_id}/verification-gates/{gate_id}/run",
             post(run_gate),
         )
-        .route("/api/v3/projects/{id}/board/cards/{card_id}/verification-runs", get(list_runs))
+        .route("/api/projects/{id}/cards/{card_id}/verification-runs", get(list_runs))
 }
 
 #[derive(Deserialize)]

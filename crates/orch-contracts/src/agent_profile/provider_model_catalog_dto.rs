@@ -3,12 +3,11 @@
 use orch_domain::ProviderModelCatalog;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::model_entry_dto::ModelEntryDto;
 
 /// Models available from one installed CLI.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ProviderModelCatalogDto {
     /// `provider_id` on the wire.
     pub provider_id: String,

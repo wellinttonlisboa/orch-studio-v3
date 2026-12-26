@@ -3,12 +3,11 @@
 use orch_domain::CardQualitySummary;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::agent_kind_breakdown_dto::AgentKindBreakdownDto;
 
 /// Card economics summary on the wire.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct CardQualitySummaryDto {
     /// Card id.
     pub card_id: String,

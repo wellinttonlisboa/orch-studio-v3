@@ -3,10 +3,9 @@
 use orch_domain::RagSearchHit;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Ranked search result row.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct RagSearchHitDto {
     /// Source path relative to the project root.
     pub source_path: String,

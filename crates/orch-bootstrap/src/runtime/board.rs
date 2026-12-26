@@ -17,6 +17,7 @@ use orch_application::board::ports::{
 use orch_application::board::situation::CardSituationReader;
 use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use orch_application::sprints::ports::SprintRepository;
+use orch_infrastructure::agent::InstalledAgentCommands;
 use orch_infrastructure::board::{
     CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff,
     DefaultAgentRunOutcomeApplier, FileBoardRepository, FileCardSpecScaffolder,
@@ -62,10 +63,8 @@ impl BoardPorts {
             Arc::new(FsCardArtifactStore::new(Arc::clone(&project.projects)));
         let card_review_reports: Arc<dyn CardReviewReportStore> =
             Arc::new(FsCardReviewReportStore::new(Arc::clone(&card_artifacts)));
-        let card_review_checks: Arc<dyn CardReviewChecksRunner> = doubles
-            .review_checks
-            .clone()
-            .unwrap_or_else(|| Arc::new(CliCardReviewChecksRunner::new()));
+        let card_review_checks: Arc<dyn CardReviewChecksRunner> =
+            doubles.review_checks.clone().unwrap_or_else(|| Arc::new(CliCardReviewChecksRunner));
         let card_review_git_diff: Arc<dyn CardReviewGitDiff> = Arc::new(CliCardReviewGitDiff);
         let card_rollouts: Arc<dyn CardRolloutStore> =
             Arc::new(FsCardRolloutStore::new(Arc::clone(&card_artifacts)));
@@ -85,27 +84,20 @@ impl BoardPorts {
                 Arc::clone(&vault.vault_secret_redaction),
                 Arc::clone(&base.clock),
             ));
-        let agent_run_executor: Arc<dyn AgentRunExecutor> =
-            match (doubles.agent_run_executor.clone(), doubles.agent_run_shim.clone()) {
-                (Some(executor), _) => executor,
-                (None, Some(shim_program)) => Arc::new(CliAgentRunExecutor::shim_for_tests(
-                    Arc::clone(&base.clock),
-                    Arc::clone(&agents.agent_run_registry),
-                    Arc::clone(&agent_run_outcome_applier),
-                    Arc::clone(&settings.usage_privacy),
-                    Arc::clone(&vault.vault_secret_redaction),
-                    shim_program,
-                )),
-                (None, None) => Arc::new(CliAgentRunExecutor::new(
-                    Arc::clone(&base.clock),
-                    Arc::clone(&agents.agents),
-                    Arc::clone(&agents.agent_run_registry),
-                    Arc::clone(&agent_run_outcome_applier),
-                    Arc::clone(&settings.usage_privacy),
-                    Arc::clone(&vault.vault_secret_redaction),
-                    base.config_dir.join("runs"),
-                )),
-            };
+        let agent_commands = doubles.agent_commands.clone().unwrap_or_else(|| {
+            let run_files = base.config_dir.join("runs");
+            Arc::new(InstalledAgentCommands::new(Arc::clone(&agents.agents), run_files))
+        });
+        let agent_run_executor = doubles.agent_run_executor.clone().unwrap_or_else(|| {
+            Arc::new(CliAgentRunExecutor::new(
+                Arc::clone(&base.clock),
+                agent_commands,
+                Arc::clone(&agents.agent_run_registry),
+                Arc::clone(&agent_run_outcome_applier),
+                Arc::clone(&settings.usage_privacy),
+                Arc::clone(&vault.vault_secret_redaction),
+            ))
+        });
         Self {
             boards,
             label_groups,

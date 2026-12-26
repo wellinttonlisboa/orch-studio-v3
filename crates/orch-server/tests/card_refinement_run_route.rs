@@ -3,13 +3,16 @@
 mod support;
 
 use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
+use orch_application::shared::ports::PortError;
 use orch_bootstrap::{OrchRuntime, TestDoubles};
-use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
+use orch_domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
+use orch_infrastructure::agent::{AgentCommand, AgentCommands, HeadlessInvocation};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -22,6 +25,17 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &std::
     )
     .expect("project");
     runtime.projects().save(&project).await.expect("save project");
+}
+
+/// Starts this program instead of an agent, with the prompt as its argument.
+struct Shim(PathBuf);
+
+#[async_trait::async_trait]
+impl AgentCommands for Shim {
+    async fn command_for(&self, task: &AgentTask) -> Result<AgentCommand, PortError> {
+        let invocation = HeadlessInvocation::with_args(vec![task.prompt.clone()]);
+        Ok(AgentCommand { program: self.0.clone(), invocation })
+    }
 }
 
 fn write_questions_shim(path: &std::path::Path) {
@@ -55,7 +69,7 @@ async fn create_card(app: &axum::Router, title: &str) -> String {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(format!(r#"{{"title":"{title}"}}"#)))
                 .expect("request"),
@@ -76,7 +90,7 @@ async fn wait_for_run_idle(app: &axum::Router, card_id: &str) {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
                     .body(Body::empty())
                     .expect("request"),
             )
@@ -99,7 +113,7 @@ async fn wait_for_run_idle(app: &axum::Router, card_id: &str) {
 /// Column of the card on the board and what it waits a person for.
 async fn place(app: &axum::Router, card_id: &str) -> (String, Option<String>) {
     let request = Request::builder()
-        .uri("/api/v3/projects/demo/board/projection")
+        .uri("/api/projects/demo/board/projection")
         .body(Body::empty())
         .expect("request");
     let response = app.clone().oneshot(request).await.expect("response");
@@ -124,7 +138,7 @@ async fn open_questions_bring_the_card_back_to_the_user() {
         OrchRuntime::bootstrap_with_test_doubles(
             config,
             TestDoubles {
-                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                agent_commands: Some(Arc::new(Shim(shim.clone()))),
                 ..TestDoubles::default()
             },
         )
@@ -140,7 +154,7 @@ async fn open_questions_bring_the_card_back_to_the_user() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({ "provider_slug": "mock", "stage": "specify" }).to_string(),
@@ -208,7 +222,7 @@ async fn a_written_spec_waits_for_its_approval() {
         OrchRuntime::bootstrap_with_test_doubles(
             config,
             TestDoubles {
-                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                agent_commands: Some(Arc::new(Shim(shim.clone()))),
                 ..TestDoubles::default()
             },
         )
@@ -224,7 +238,7 @@ async fn a_written_spec_waits_for_its_approval() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({ "provider_slug": "mock", "stage": "specify" }).to_string(),
@@ -241,7 +255,7 @@ async fn a_written_spec_waits_for_its_approval() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/artifacts?path=spec.md"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/artifacts?path=spec.md"))
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -268,7 +282,7 @@ async fn an_agent_that_does_not_start_leaves_the_card_where_it_was() {
         OrchRuntime::bootstrap_with_test_doubles(
             config,
             TestDoubles {
-                agent_run_shim: Some(missing_shim.to_string_lossy().into_owned()),
+                agent_commands: Some(Arc::new(Shim(missing_shim.clone()))),
                 ..TestDoubles::default()
             },
         )
@@ -284,7 +298,7 @@ async fn an_agent_that_does_not_start_leaves_the_card_where_it_was() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "provider_slug": "mock" }).to_string()))
                 .expect("request"),
@@ -310,7 +324,7 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
         OrchRuntime::bootstrap_with_test_doubles(
             config,
             TestDoubles {
-                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                agent_commands: Some(Arc::new(Shim(shim.clone()))),
                 ..TestDoubles::default()
             },
         )
@@ -326,7 +340,7 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "provider_slug": "mock" }).to_string()))
                 .expect("request"),
@@ -351,7 +365,7 @@ async fn two_starts_at_once_run_one_agent() {
         OrchRuntime::bootstrap_with_test_doubles(
             dir.path().join("cfg"),
             TestDoubles {
-                agent_run_shim: Some(shim.to_string_lossy().into_owned()),
+                agent_commands: Some(Arc::new(Shim(shim.clone()))),
                 ..TestDoubles::default()
             },
         )
@@ -365,7 +379,7 @@ async fn two_starts_at_once_run_one_agent() {
     let start = || {
         let request = Request::builder()
             .method("POST")
-            .uri(format!("/api/projects/demo/board/cards/{card_id}/runs"))
+            .uri(format!("/api/projects/demo/cards/{card_id}/runs"))
             .header("content-type", "application/json")
             .body(Body::from(json!({ "provider_slug": "mock", "stage": "specify" }).to_string()))
             .expect("request");

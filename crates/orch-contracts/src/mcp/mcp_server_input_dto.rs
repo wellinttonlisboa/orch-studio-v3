@@ -2,13 +2,12 @@
 
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::mcp_secret_input_dto::McpSecretInputDto;
 use super::mcp_transport_dto::McpTransportDto;
 
 /// Body for adding or updating an MCP server.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpServerInputDto {
     /// Server id slug.
     pub id: String,

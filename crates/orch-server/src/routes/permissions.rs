@@ -28,9 +28,9 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/approvals", get(list_approvals).post(evaluate_permission))
-        .route("/api/v3/approvals/{id}/decide", post(decide_approval))
-        .route("/api/v3/events/approvals", get(approvals_events))
+        .route("/api/approvals", get(list_approvals).post(evaluate_permission))
+        .route("/api/approvals/{id}/decide", post(decide_approval))
+        .route("/api/events/approvals", get(approvals_events))
 }
 
 #[derive(Debug, Deserialize)]

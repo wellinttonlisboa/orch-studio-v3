@@ -12,7 +12,7 @@ export function createHttpAttentionSettingsGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): AttentionSettingsGateway {
-  const path = apiUrl("/api/v3/settings/attention-shortcuts", baseUrl);
+  const path = apiUrl("/api/settings/attention-shortcuts", baseUrl);
   return {
     kind,
     async getAttentionSettings() {

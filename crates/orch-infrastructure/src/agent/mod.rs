@@ -17,6 +17,7 @@ mod telemetry;
 
 pub use capability_probe_cache::CapabilityProbeCache;
 pub use detection_services::DetectionServices;
+pub use headless::{AgentCommand, AgentCommands, HeadlessInvocation, InstalledAgentCommands};
 pub use installed_agents_snapshot_store::CachedInstalledAgentsStore;
 pub use registry::BuiltinAgentRegistry;
 pub use search_path::SearchPathResolver;

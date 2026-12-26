@@ -26,8 +26,8 @@ import {
 
 function stageAgentsPath(projectId: string | null): string {
   return projectId
-    ? `/api/v3/projects/${encodeURIComponent(projectId)}/stage-agents`
-    : "/api/v3/stage-agents";
+    ? `/api/projects/${encodeURIComponent(projectId)}/stage-agents`
+    : "/api/stage-agents";
 }
 
 export function createHttpAgentProfileGateway(
@@ -37,29 +37,29 @@ export function createHttpAgentProfileGateway(
   return {
     kind,
     async listAgentProfiles() {
-      const dtos = await getJson<AgentProfileDtoWire[]>(apiUrl("/api/v3/agent-profiles", baseUrl));
+      const dtos = await getJson<AgentProfileDtoWire[]>(apiUrl("/api/agent-profiles", baseUrl));
       return dtos.map(mapAgentProfile);
     },
     async createAgentProfile(profile) {
       const dto = await postJson<AgentProfileDtoWire>(
-        apiUrl("/api/v3/agent-profiles", baseUrl),
+        apiUrl("/api/agent-profiles", baseUrl),
         toAgentProfileBody(profile),
       );
       return mapAgentProfile(dto);
     },
     async updateAgentProfile(profile) {
       const dto = await putJson<AgentProfileDtoWire>(
-        apiUrl(`/api/v3/agent-profiles/${encodeURIComponent(profile.slug)}`, baseUrl),
+        apiUrl(`/api/agent-profiles/${encodeURIComponent(profile.slug)}`, baseUrl),
         toAgentProfileBody(profile),
       );
       return mapAgentProfile(dto);
     },
     async deleteAgentProfile(slug) {
-      await deleteJson(apiUrl(`/api/v3/agent-profiles/${encodeURIComponent(slug)}`, baseUrl));
+      await deleteJson(apiUrl(`/api/agent-profiles/${encodeURIComponent(slug)}`, baseUrl));
     },
     async listProjectAgentProfiles(projectId) {
       const dtos = await getJson<EffectiveAgentProfileDtoWire[]>(
-        apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}/agent-profiles`, baseUrl),
+        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/agent-profiles`, baseUrl),
       );
       return dtos.map(mapEffectiveAgentProfile);
     },
@@ -76,7 +76,7 @@ export function createHttpAgentProfileGateway(
       };
       const dto = await putJson<EffectiveAgentProfileDtoWire>(
         apiUrl(
-          `/api/v3/projects/${encodeURIComponent(projectId)}/agent-profiles/${encodeURIComponent(slug)}/override`,
+          `/api/projects/${encodeURIComponent(projectId)}/agent-profiles/${encodeURIComponent(slug)}/override`,
           baseUrl,
         ),
         body,
@@ -86,7 +86,7 @@ export function createHttpAgentProfileGateway(
     async clearProjectAgentOverride(projectId, slug) {
       const dto = await deleteJsonBody<EffectiveAgentProfileDtoWire>(
         apiUrl(
-          `/api/v3/projects/${encodeURIComponent(projectId)}/agent-profiles/${encodeURIComponent(slug)}/override`,
+          `/api/projects/${encodeURIComponent(projectId)}/agent-profiles/${encodeURIComponent(slug)}/override`,
           baseUrl,
         ),
       );
@@ -94,7 +94,7 @@ export function createHttpAgentProfileGateway(
     },
     async listProviderModelCatalog() {
       const dtos = await getJson<ProviderModelCatalogDtoWire[]>(
-        apiUrl("/api/v3/providers/models", baseUrl),
+        apiUrl("/api/providers/models", baseUrl),
       );
       return dtos.map(mapProviderCatalog);
     },

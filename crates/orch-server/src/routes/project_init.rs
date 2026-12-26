@@ -16,8 +16,8 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/projects/analyze", post(analyze_project))
-        .route("/api/v3/projects/init", post(init_project))
+        .route("/api/workspaces/analyze", post(analyze_project))
+        .route("/api/workspaces/init", post(init_project))
 }
 
 async fn analyze_project(

@@ -3,10 +3,9 @@
 use orch_domain::AgentKindBreakdown;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Per-agent economics roll-up on the wire.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct AgentKindBreakdownDto {
     /// Agent kind slug.
     pub agent_kind_slug: String,

@@ -26,7 +26,7 @@ import {
 } from "@/infrastructure/transport/mappers/sessionDurableMapper";
 
 function sessionBase(sessionId: string, baseUrl: string): string {
-  return apiUrl(`/api/v3/sessions/${encodeURIComponent(sessionId)}`, baseUrl);
+  return apiUrl(`/api/agent-sessions/${encodeURIComponent(sessionId)}`, baseUrl);
 }
 
 export function createHttpSessionDurableGateway(

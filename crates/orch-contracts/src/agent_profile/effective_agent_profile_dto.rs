@@ -3,12 +3,11 @@
 use orch_domain::EffectiveAgentProfile;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::agent_profile_dto::AgentProfileDto;
 
 /// Resolved profile for a project.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct EffectiveAgentProfileDto {
     /// `profile` on the wire.
     pub profile: AgentProfileDto,

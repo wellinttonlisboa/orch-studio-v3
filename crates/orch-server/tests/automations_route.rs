@@ -71,7 +71,7 @@ async fn event_trigger_crud_and_run_doctor() {
 
     let upsert = Request::builder()
         .method("PUT")
-        .uri("/api/v3/automations/event-triggers")
+        .uri("/api/automations/event-triggers")
         .header("content-type", "application/json")
         .body(Body::from(
             serde_json::to_vec(&json!({
@@ -89,7 +89,7 @@ async fn event_trigger_crud_and_run_doctor() {
 
     let run_now = Request::builder()
         .method("PUT")
-        .uri("/api/v3/automations/scheduled-routines")
+        .uri("/api/automations/scheduled-routines")
         .header("content-type", "application/json")
         .body(Body::from(
             serde_json::to_vec(&json!({
@@ -107,7 +107,7 @@ async fn event_trigger_crud_and_run_doctor() {
 
     let trigger_run = Request::builder()
         .method("POST")
-        .uri("/api/v3/automations/scheduled-routines/r-digest/run")
+        .uri("/api/automations/scheduled-routines/r-digest/run")
         .body(Body::empty())
         .expect("request");
     let response = app.clone().oneshot(trigger_run).await.expect("response");
@@ -115,7 +115,7 @@ async fn event_trigger_crud_and_run_doctor() {
 
     let list_runs = Request::builder()
         .method("GET")
-        .uri("/api/v3/automations/runs")
+        .uri("/api/automations/runs")
         .body(Body::empty())
         .expect("request");
     let response = app.oneshot(list_runs).await.expect("response");
@@ -133,8 +133,7 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
     std::fs::create_dir_all(&workspace).expect("workspace");
 
     let secret_value = "automation-run-plaintext-secret-qwerty";
-    let verification_runner: Arc<dyn VerificationRunnerPort> =
-        Arc::new(TokioVerificationRunner::stub_for_tests());
+    let verification_runner: Arc<dyn VerificationRunnerPort> = Arc::new(TokioVerificationRunner);
     let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
         Arc::new(LeakStdoutRunner { stdout: format!("output contains {secret_value}") });
     let runtime = Arc::new(
@@ -157,7 +156,7 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
 
     let upsert = Request::builder()
         .method("PUT")
-        .uri("/api/v3/automations/scheduled-routines")
+        .uri("/api/automations/scheduled-routines")
         .header("content-type", "application/json")
         .body(Body::from(
             serde_json::to_vec(&json!({
@@ -177,7 +176,7 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
 
     let trigger_run = Request::builder()
         .method("POST")
-        .uri("/api/v3/automations/scheduled-routines/r-cmd/run")
+        .uri("/api/automations/scheduled-routines/r-cmd/run")
         .body(Body::empty())
         .expect("request");
     let response = app.clone().oneshot(trigger_run).await.expect("response");
@@ -185,7 +184,7 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
 
     let list_runs = Request::builder()
         .method("GET")
-        .uri("/api/v3/automations/runs")
+        .uri("/api/automations/runs")
         .body(Body::empty())
         .expect("request");
     let response = app.clone().oneshot(list_runs).await.expect("response");

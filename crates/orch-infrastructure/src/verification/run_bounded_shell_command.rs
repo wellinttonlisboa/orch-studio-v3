@@ -20,21 +20,8 @@ pub async fn run_bounded_shell_command(
     working_directory: &str,
     command: &str,
     timeout_secs: u64,
-    stub_pass: bool,
 ) -> Result<VerificationCommandResult, PortError> {
     let started = Instant::now();
-    if stub_pass {
-        let stdout = "stub: command passed".to_owned();
-        let output_hash = hash_output(&stdout, "");
-        return Ok(VerificationCommandResult {
-            exit_code: 0,
-            stdout,
-            stderr: String::new(),
-            duration_ms: started.elapsed().as_millis() as i64,
-            timed_out: false,
-            output_hash,
-        });
-    }
     let mut cmd = Command::new("sh");
     cmd.arg("-c").arg(command);
     cmd.current_dir(working_directory);

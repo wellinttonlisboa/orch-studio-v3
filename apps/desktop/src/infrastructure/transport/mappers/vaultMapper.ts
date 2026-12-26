@@ -6,8 +6,8 @@ import type {
 } from "@/domain/vault/vaultSecret";
 import type { VaultBackendKind, VaultStatus } from "@/domain/vault/vaultStatus";
 import type {
+  SecretMetadataDto,
   UpsertSecretBody,
-  VaultSecretMetadataDto,
   VaultStatusDto,
 } from "@/infrastructure/generated/bindings";
 
@@ -24,7 +24,7 @@ function parseScopeToken(scopeToken: string): {
   return { scope: "global", projectId: null };
 }
 
-export function mapVaultSecretMetadata(dto: VaultSecretMetadataDto): VaultSecretMetadata {
+export function mapVaultSecretMetadata(dto: SecretMetadataDto): VaultSecretMetadata {
   const parsed = parseScopeToken(dto.scope_token);
   return {
     scopeToken: dto.scope_token,
@@ -54,7 +54,7 @@ export function toUpsertVaultSecretBody(input: VaultSecretUpsertInput): UpsertSe
   return body;
 }
 
-export function mapVaultSecretUpsertResult(dto: VaultSecretMetadataDto): VaultSecretUpsertResult {
+export function mapVaultSecretUpsertResult(dto: SecretMetadataDto): VaultSecretUpsertResult {
   const metadata = mapVaultSecretMetadata(dto);
   return {
     metadata,

@@ -57,6 +57,11 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 - Electron desktop shell, React **19**
 - No deprecated crates or npm packages in the workspace
 
+## Leftovers
+
+- What a change leaves for later goes to `BACKLOG.md`; the change that solves an entry removes it.
+- No switches for tests in production code, environment variables included: tests put stand-ins behind the ports (`TestDoubles`).
+
 ## Verification before PR
 
 ```bash

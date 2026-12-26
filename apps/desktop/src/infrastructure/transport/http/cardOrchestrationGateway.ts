@@ -11,8 +11,8 @@ import type {
   CardReconcileDto,
   CardRolloutDto,
   CardRolloutRecordDto,
-  CompleteCardReleaseDto_Serialize,
-  PromoteCardToProductionDto_Serialize,
+  CompleteCardReleaseDto,
+  PromoteCardToProductionDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -40,7 +40,7 @@ import {
 
 function cardBase(projectId: string, cardId: string, baseUrl: string): string {
   return apiUrl(
-    `/api/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}`,
+    `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}`,
     baseUrl,
   );
 }
@@ -101,7 +101,7 @@ export function createHttpCardOrchestrationGateway(
     },
     subscribeRunEvents(projectId, cardId, runId, onEvent) {
       const url = apiUrl(
-        `/api/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}/runs/${encodeURIComponent(runId)}/stream`,
+        `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/runs/${encodeURIComponent(runId)}/stream`,
         resolveApiBaseUrl(),
       );
       const source = new EventSource(url);
@@ -182,14 +182,14 @@ export function createHttpCardOrchestrationGateway(
       return mapCardRolloutRecord(dto);
     },
     async promoteToProduction(projectId, cardId) {
-      const dto = await postJson<PromoteCardToProductionDto_Serialize>(
+      const dto = await postJson<PromoteCardToProductionDto>(
         `${cardBase(projectId, cardId, baseUrl)}/rollout/promote`,
         {},
       );
       return mapPromoteRollout(dto);
     },
     async completeRelease(projectId, cardId, postmortemSummary) {
-      const dto = await postJson<CompleteCardReleaseDto_Serialize>(
+      const dto = await postJson<CompleteCardReleaseDto>(
         `${cardBase(projectId, cardId, baseUrl)}/rollout/complete`,
         { postmortem_summary: postmortemSummary ?? null },
       );

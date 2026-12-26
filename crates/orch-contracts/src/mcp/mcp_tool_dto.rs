@@ -3,10 +3,9 @@
 use orch_domain::{McpToolPolicy, McpToolSummary};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Tool a server offers.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpToolDto {
     /// Tool name.
     pub name: String,

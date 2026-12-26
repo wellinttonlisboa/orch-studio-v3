@@ -3,12 +3,11 @@
 use orch_domain::ProjectQualitySummary;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::agent_kind_breakdown_dto::AgentKindBreakdownDto;
 
 /// Project economics summary on the wire.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct ProjectQualitySummaryDto {
     /// Total runs.
     #[specta(type = f64)]

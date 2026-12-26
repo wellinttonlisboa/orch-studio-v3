@@ -3,13 +3,12 @@
 use orch_domain::{McpCatalogEntry, McpCatalogSignIn};
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::mcp_catalog_input_dto::McpCatalogInputDto;
 use super::mcp_transport_dto::McpTransportDto;
 
 /// A recommended server; its words live in the UI catalogs, by id.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpCatalogEntryDto {
     /// Stable id.
     pub id: String,

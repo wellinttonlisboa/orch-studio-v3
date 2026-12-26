@@ -3,10 +3,9 @@
 use orch_domain::McpTransport;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// MCP connection settings on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpTransportDto {
     /// `stdio` or `http`.
     pub kind: String,

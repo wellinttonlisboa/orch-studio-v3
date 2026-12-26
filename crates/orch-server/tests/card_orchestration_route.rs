@@ -7,12 +7,30 @@ use std::sync::Arc;
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
+use orch_application::board::ports::CardReviewChecksRunner;
+use orch_application::shared::ports::PortError;
 use orch_bootstrap::{OrchRuntime, TestDoubles};
-use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_infrastructure::board::CliCardReviewChecksRunner;
+use orch_domain::{
+    DisplayName, Project, ProjectId, ProjectPath, ReviewFinding, TestLevel, TestLevelResult,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
+
+/// Every test level passes and the scan finds nothing.
+struct PassingChecks;
+
+#[async_trait::async_trait]
+impl CardReviewChecksRunner for PassingChecks {
+    async fn run_test_run(&self, _directory: &str) -> Result<Vec<TestLevelResult>, PortError> {
+        let levels = TestLevel::all_ordered().iter().copied();
+        Ok(levels.map(|level| TestLevelResult::new(level, 1, 0, 0, "passed")).collect())
+    }
+
+    async fn run_code_scan(&self, _directory: &str) -> Result<Vec<ReviewFinding>, PortError> {
+        Ok(Vec::new())
+    }
+}
 
 async fn pass_all_rollout_validations(app: axum::Router, card_id: &str) {
     let rollout: Value = serde_json::from_slice(
@@ -20,7 +38,7 @@ async fn pass_all_rollout_validations(app: axum::Router, card_id: &str) {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/rollout"))
                     .body(Body::empty())
                     .expect("request"),
             )
@@ -40,7 +58,7 @@ async fn pass_all_rollout_validations(app: axum::Router, card_id: &str) {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/validation"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/rollout/validation"))
                     .header("content-type", "application/json")
                     .body(Body::from(
                         json!({
@@ -62,7 +80,7 @@ async fn pass_all_rollout_validations(app: axum::Router, card_id: &str) {
 async fn approve_verdict(app: &axum::Router, card_id: &str) {
     let request = Request::builder()
         .method("POST")
-        .uri(format!("/api/projects/demo/board/cards/{card_id}/gates/approve"))
+        .uri(format!("/api/projects/demo/cards/{card_id}/gates/approve"))
         .header("content-type", "application/json")
         .body(Body::from(json!({ "gate": "verdict" }).to_string()))
         .expect("request");
@@ -98,7 +116,7 @@ async fn reconcile_and_approve_spec_gate() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"title":"Orchestrate"}"#))
                 .expect("request"),
@@ -116,7 +134,7 @@ async fn reconcile_and_approve_spec_gate() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/reconcile"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/reconcile"))
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -136,7 +154,7 @@ async fn reconcile_and_approve_spec_gate() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/gates/approve"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/gates/approve"))
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "gate": "spec" }).to_string()))
                 .expect("request"),
@@ -161,10 +179,7 @@ async fn guided_review_checks_and_verdict() {
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_test_doubles(
             config,
-            TestDoubles {
-                review_checks: Some(Arc::new(CliCardReviewChecksRunner::stub_for_tests())),
-                ..TestDoubles::default()
-            },
+            TestDoubles { review_checks: Some(Arc::new(PassingChecks)), ..TestDoubles::default() },
         )
         .await
         .expect("bootstrap"),
@@ -178,7 +193,7 @@ async fn guided_review_checks_and_verdict() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"title":"Review me"}"#))
                 .expect("request"),
@@ -196,7 +211,7 @@ async fn guided_review_checks_and_verdict() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/review/checks"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/review/checks"))
                 .header("content-type", "application/json")
                 .body(Body::from("{}"))
                 .expect("request"),
@@ -214,7 +229,7 @@ async fn guided_review_checks_and_verdict() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/review/verdict"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/review/verdict"))
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "verdict": "approved", "notes": "e2e" }).to_string()))
                 .expect("request"),
@@ -247,7 +262,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(r#"{"title":"Rollout card"}"#))
                 .expect("request"),
@@ -266,7 +281,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout"))
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -279,7 +294,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/deployment"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout/deployment"))
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({
@@ -304,7 +319,7 @@ async fn rollout_homolog_to_production_flow() {
             .oneshot(
                 Request::builder()
                     .method("GET")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/rollout"))
                     .body(Body::empty())
                     .expect("request"),
             )
@@ -326,7 +341,7 @@ async fn rollout_homolog_to_production_flow() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/validation"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/rollout/validation"))
                     .header("content-type", "application/json")
                     .body(Body::from(
                         json!({
@@ -348,7 +363,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/promote"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout/promote"))
                 .body(Body::from("{}"))
                 .expect("request"),
         )
@@ -361,7 +376,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/deployment"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout/deployment"))
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({
@@ -386,7 +401,7 @@ async fn rollout_homolog_to_production_flow() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/complete"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout/complete"))
                 .header("content-type", "application/json")
                 .body(Body::from(json!({ "postmortem_summary": null }).to_string()))
                 .expect("request"),
@@ -424,7 +439,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/projects/demo/board/cards")
+                .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(
                     r#"{"title":"Hotfix rollout","card_type":"hotfix","card_size":"small"}"#,
@@ -446,7 +461,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
             .oneshot(
                 Request::builder()
                     .method("POST")
-                    .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/deployment"))
+                    .uri(format!("/api/projects/demo/cards/{card_id}/rollout/deployment"))
                     .header("content-type", "application/json")
                     .body(Body::from(
                         json!({
@@ -472,7 +487,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
                 .oneshot(
                     Request::builder()
                         .method("POST")
-                        .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/promote"))
+                        .uri(format!("/api/projects/demo/cards/{card_id}/rollout/promote"))
                         .body(Body::from("{}"))
                         .expect("request"),
                 )
@@ -487,7 +502,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri(format!("/api/projects/demo/board/cards/{card_id}/rollout/complete"))
+                .uri(format!("/api/projects/demo/cards/{card_id}/rollout/complete"))
                 .header("content-type", "application/json")
                 .body(Body::from(
                     json!({ "postmortem_summary": "Incident contained; root cause under review." })

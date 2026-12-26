@@ -11,7 +11,7 @@ export function createHttpSupportBundleGateway(
   return {
     kind,
     async fetchSupportBundle() {
-      const dto = await getJson<SupportBundleDto>(apiUrl("/api/v3/support-bundle", baseUrl));
+      const dto = await getJson<SupportBundleDto>(apiUrl("/api/support-bundle", baseUrl));
       return mapSupportBundle(dto);
     },
   };

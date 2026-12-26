@@ -29,7 +29,7 @@ function eventTriggersUrl(baseUrl: string, params: ListEventTriggersParams): str
     search.set("event_kind", params.eventKind);
   }
   const qs = search.toString();
-  return apiUrl(`/api/v3/automations/event-triggers${qs ? `?${qs}` : ""}`, baseUrl);
+  return apiUrl(`/api/automations/event-triggers${qs ? `?${qs}` : ""}`, baseUrl);
 }
 
 function scheduledRoutinesUrl(baseUrl: string, projectId?: string | null): string {
@@ -38,7 +38,7 @@ function scheduledRoutinesUrl(baseUrl: string, projectId?: string | null): strin
     search.set("project_id", projectId);
   }
   const qs = search.toString();
-  return apiUrl(`/api/v3/automations/scheduled-routines${qs ? `?${qs}` : ""}`, baseUrl);
+  return apiUrl(`/api/automations/scheduled-routines${qs ? `?${qs}` : ""}`, baseUrl);
 }
 
 function automationRunsUrl(baseUrl: string, params: ListAutomationRunsParams): string {
@@ -53,7 +53,7 @@ function automationRunsUrl(baseUrl: string, params: ListAutomationRunsParams): s
     search.set("limit", String(params.limit));
   }
   const qs = search.toString();
-  return apiUrl(`/api/v3/automations/runs${qs ? `?${qs}` : ""}`, baseUrl);
+  return apiUrl(`/api/automations/runs${qs ? `?${qs}` : ""}`, baseUrl);
 }
 
 export function createHttpAutomationsGateway(
@@ -68,14 +68,14 @@ export function createHttpAutomationsGateway(
     },
     async upsertEventTrigger(input: UpsertEventTriggerInput) {
       const dto = await putJson<EventTriggerDto>(
-        apiUrl("/api/v3/automations/event-triggers", baseUrl),
+        apiUrl("/api/automations/event-triggers", baseUrl),
         toUpsertEventTriggerBody(input),
       );
       return mapEventTrigger(dto);
     },
     async deleteEventTrigger(triggerId) {
       await deleteJson(
-        apiUrl(`/api/v3/automations/event-triggers/${encodeURIComponent(triggerId)}`, baseUrl),
+        apiUrl(`/api/automations/event-triggers/${encodeURIComponent(triggerId)}`, baseUrl),
       );
     },
     async listScheduledRoutines(projectId) {
@@ -84,22 +84,19 @@ export function createHttpAutomationsGateway(
     },
     async upsertScheduledRoutine(input: UpsertScheduledRoutineInput) {
       const dto = await putJson<ScheduledRoutineDto>(
-        apiUrl("/api/v3/automations/scheduled-routines", baseUrl),
+        apiUrl("/api/automations/scheduled-routines", baseUrl),
         toUpsertScheduledRoutineBody(input),
       );
       return mapScheduledRoutine(dto);
     },
     async deleteScheduledRoutine(routineId) {
       await deleteJson(
-        apiUrl(`/api/v3/automations/scheduled-routines/${encodeURIComponent(routineId)}`, baseUrl),
+        apiUrl(`/api/automations/scheduled-routines/${encodeURIComponent(routineId)}`, baseUrl),
       );
     },
     async runScheduledRoutine(routineId) {
       const dto = await postJson<AutomationRunDto>(
-        apiUrl(
-          `/api/v3/automations/scheduled-routines/${encodeURIComponent(routineId)}/run`,
-          baseUrl,
-        ),
+        apiUrl(`/api/automations/scheduled-routines/${encodeURIComponent(routineId)}/run`, baseUrl),
         {},
       );
       return mapAutomationRun(dto);

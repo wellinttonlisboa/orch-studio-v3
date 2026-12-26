@@ -45,6 +45,7 @@ impl HeadlessInvocation {
     }
 
     /// Keeps the configuration files of the run with it.
+    #[must_use]
     pub fn owning(mut self, files: RunFiles) -> Self {
         self.files = Some(files);
         self

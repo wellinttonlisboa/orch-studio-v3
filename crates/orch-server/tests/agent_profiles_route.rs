@@ -45,7 +45,7 @@ async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -76,7 +76,7 @@ async fn list_agent_profiles_seeds_six_builtins() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -100,7 +100,7 @@ async fn custom_profile_crud_round_trip() {
         .oneshot(
             Request::builder()
                 .method("POST")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .header("content-type", "application/json")
                 .body(Body::from(custom_profile_body("custom-qa", "Custom QA")))
                 .expect("request"),
@@ -114,7 +114,7 @@ async fn custom_profile_crud_round_trip() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -130,7 +130,7 @@ async fn custom_profile_crud_round_trip() {
         .oneshot(
             Request::builder()
                 .method("DELETE")
-                .uri("/api/v3/agent-profiles/custom-qa")
+                .uri("/api/agent-profiles/custom-qa")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -142,7 +142,7 @@ async fn custom_profile_crud_round_trip() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/agent-profiles")
+                .uri("/api/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -163,7 +163,7 @@ async fn update_builtin_profile_preserves_flag() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/agent-profiles/refiner")
+                .uri("/api/agent-profiles/refiner")
                 .header("content-type", "application/json")
                 .body(Body::from(body))
                 .expect("request"),
@@ -203,7 +203,7 @@ async fn project_override_save_clear_and_list() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/projects/demo/agent-profiles/refiner/override")
+                .uri("/api/projects/demo/agent-profiles/refiner/override")
                 .header("content-type", "application/json")
                 .body(Body::from(override_body))
                 .expect("request"),
@@ -224,7 +224,7 @@ async fn project_override_save_clear_and_list() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/projects/demo/agent-profiles")
+                .uri("/api/projects/demo/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -241,7 +241,7 @@ async fn project_override_save_clear_and_list() {
         .oneshot(
             Request::builder()
                 .method("DELETE")
-                .uri("/api/v3/projects/demo/agent-profiles/refiner/override")
+                .uri("/api/projects/demo/agent-profiles/refiner/override")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -278,7 +278,7 @@ async fn list_project_agent_profiles_without_orch_v3_directory() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/projects/fresh/agent-profiles")
+                .uri("/api/projects/fresh/agent-profiles")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -307,7 +307,7 @@ async fn list_project_agent_profiles_without_orch_v3_directory() {
         .oneshot(
             Request::builder()
                 .method("PUT")
-                .uri("/api/v3/projects/fresh/agent-profiles/refiner/override")
+                .uri("/api/projects/fresh/agent-profiles/refiner/override")
                 .header("content-type", "application/json")
                 .body(Body::from(override_body))
                 .expect("request"),
@@ -321,7 +321,7 @@ async fn list_project_agent_profiles_without_orch_v3_directory() {
         .oneshot(
             Request::builder()
                 .method("DELETE")
-                .uri("/api/v3/projects/fresh/agent-profiles/refiner/override")
+                .uri("/api/projects/fresh/agent-profiles/refiner/override")
                 .body(Body::empty())
                 .expect("request"),
         )
@@ -339,7 +339,7 @@ async fn list_provider_models_includes_generic_fallback() {
         .oneshot(
             Request::builder()
                 .method("GET")
-                .uri("/api/v3/providers/models")
+                .uri("/api/providers/models")
                 .body(Body::empty())
                 .expect("request"),
         )

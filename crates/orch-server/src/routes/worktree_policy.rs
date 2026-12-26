@@ -50,31 +50,28 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/api/v3/projects/{id}/cards/{card_id}/worktree-spec",
+            "/api/projects/{id}/cards/{card_id}/worktree-spec",
             get(get_worktree_spec).put(put_worktree_spec),
         )
         .route(
-            "/api/v3/projects/{id}/cards/{card_id}/worktree-spec/materialize",
+            "/api/projects/{id}/cards/{card_id}/worktree-spec/materialize",
             post(materialize_worktree),
         )
-        .route("/api/v3/projects/{id}/cards/{card_id}/worktree-drift", get(worktree_drift))
-        .route("/api/v3/projects/{id}/cards/{card_id}/worktree-sync", post(sync_worktree))
+        .route("/api/projects/{id}/cards/{card_id}/worktree-drift", get(worktree_drift))
+        .route("/api/projects/{id}/cards/{card_id}/worktree-sync", post(sync_worktree))
+        .route("/api/projects/{id}/cards/{card_id}/change-base/preview", post(preview_change_base))
+        .route("/api/projects/{id}/cards/{card_id}/change-base", post(change_base))
+        .route("/api/projects/{id}/cards/{card_id}/assisted-exit/plan", get(assisted_exit_plan))
         .route(
-            "/api/v3/projects/{id}/cards/{card_id}/change-base/preview",
-            post(preview_change_base),
-        )
-        .route("/api/v3/projects/{id}/cards/{card_id}/change-base", post(change_base))
-        .route("/api/v3/projects/{id}/cards/{card_id}/assisted-exit/plan", get(assisted_exit_plan))
-        .route(
-            "/api/v3/projects/{id}/cards/{card_id}/assisted-exit/execute",
+            "/api/projects/{id}/cards/{card_id}/assisted-exit/execute",
             post(assisted_exit_execute),
         )
         .route(
-            "/api/v3/projects/{id}/workspace/additional-roots",
+            "/api/projects/{id}/workspace/additional-roots",
             get(list_additional_roots).post(add_additional_root),
         )
         .route(
-            "/api/v3/projects/{id}/workspace/additional-roots/{root_id}",
+            "/api/projects/{id}/workspace/additional-roots/{root_id}",
             axum::routing::delete(remove_additional_root),
         )
 }

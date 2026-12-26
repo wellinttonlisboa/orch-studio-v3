@@ -29,10 +29,6 @@ function projectPath(projectId: string, baseUrl: string, suffix: string): string
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
 }
 
-function projectV3Path(projectId: string, baseUrl: string, suffix: string): string {
-  return apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
-}
-
 function projectionQuery(filters: BoardProjectionFilters): string {
   const params = new URLSearchParams();
   if (filters.groupBy) {
@@ -65,7 +61,7 @@ export function createHttpBoardGateway(
       return mapBoard(dto);
     },
     async createCard(projectId, input: CreateBoardCardInput) {
-      const dto = await postJson<CardDto>(projectPath(projectId, baseUrl, "/board/cards"), {
+      const dto = await postJson<CardDto>(projectPath(projectId, baseUrl, "/cards"), {
         title: input.title,
         card_type: input.cardType ?? null,
         card_size: input.cardSize ?? null,
@@ -75,35 +71,29 @@ export function createHttpBoardGateway(
       return mapBoardCard(dto);
     },
     async updateCard(projectId, cardId, title, description) {
-      await putJson(projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}`), {
+      await putJson(projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}`), {
         title,
         description: description ?? null,
       });
     },
     async deleteCard(projectId, cardId) {
-      await deleteJson(
-        projectPath(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}`),
-      );
+      await deleteJson(projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}`));
     },
     async getBoardProjection(projectId, filters) {
       const dto = await getJson<BoardProjectionDto>(
-        `${projectV3Path(projectId, baseUrl, "/board/projection")}${projectionQuery(filters)}`,
+        `${projectPath(projectId, baseUrl, "/board/projection")}${projectionQuery(filters)}`,
       );
       return mapBoardProjection(dto);
     },
     async getCardJourney(projectId, cardId) {
       const dto = await getJson<CardJourneyDto>(
-        projectV3Path(projectId, baseUrl, `/board/cards/${encodeURIComponent(cardId)}/journey`),
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/journey`),
       );
       return mapCardJourney(dto);
     },
     async transitionStage(projectId, cardId, stage) {
       const dto = await postJson<CardDto>(
-        projectV3Path(
-          projectId,
-          baseUrl,
-          `/board/cards/${encodeURIComponent(cardId)}/journey/transition`,
-        ),
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/journey/transition`),
         { stage },
       );
       return mapBoardCard(dto);

@@ -24,7 +24,7 @@ import {
 
 function specsBase(projectId: string, cardId: string, baseUrl: string): string {
   return apiUrl(
-    `/api/v3/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/specs`,
+    `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/specs`,
     baseUrl,
   );
 }

@@ -3,10 +3,9 @@
 use orch_domain::McpCatalogInput;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// A value a recommended server asks for.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpCatalogInputDto {
     /// Stable id.
     pub id: String,

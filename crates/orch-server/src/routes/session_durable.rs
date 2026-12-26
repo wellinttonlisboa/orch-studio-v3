@@ -22,20 +22,23 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route(
-            "/api/v3/sessions/{session_id}/checkpoints",
+            "/api/agent-sessions/{session_id}/checkpoints",
             get(list_checkpoints).post(create_checkpoint),
         )
         .route(
-            "/api/v3/sessions/{session_id}/checkpoints/{checkpoint_id}/preview-rewind",
+            "/api/agent-sessions/{session_id}/checkpoints/{checkpoint_id}/preview-rewind",
             post(preview_rewind),
         )
         .route(
-            "/api/v3/sessions/{session_id}/checkpoints/{checkpoint_id}/rewind",
+            "/api/agent-sessions/{session_id}/checkpoints/{checkpoint_id}/rewind",
             post(execute_rewind),
         )
-        .route("/api/v3/sessions/{session_id}/side-chats/messages", get(list_side).post(send_side))
-        .route("/api/v3/sessions/{session_id}/health", get(session_health))
-        .route("/api/v3/sessions/{session_id}/behavior", get(get_behavior).put(update_behavior))
+        .route(
+            "/api/agent-sessions/{session_id}/side-chats/messages",
+            get(list_side).post(send_side),
+        )
+        .route("/api/agent-sessions/{session_id}/health", get(session_health))
+        .route("/api/agent-sessions/{session_id}/behavior", get(get_behavior).put(update_behavior))
 }
 
 async fn list_checkpoints(

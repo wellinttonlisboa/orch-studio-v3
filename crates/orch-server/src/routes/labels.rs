@@ -23,8 +23,8 @@ struct LabelScopeQuery {
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/label-groups", get(list_label_groups).put(upsert_label_group))
-        .route("/api/v3/label-groups/{id}", delete(delete_label_group))
+        .route("/api/label-groups", get(list_label_groups).put(upsert_label_group))
+        .route("/api/label-groups/{id}", delete(delete_label_group))
 }
 
 async fn list_label_groups(

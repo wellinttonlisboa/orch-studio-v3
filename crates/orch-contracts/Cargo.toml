@@ -24,7 +24,6 @@ orch-domain.workspace = true
 orch-application.workspace = true
 serde.workspace = true
 specta.workspace = true
-utoipa.workspace = true
 
 [dependencies.specta-typescript]
 workspace = true

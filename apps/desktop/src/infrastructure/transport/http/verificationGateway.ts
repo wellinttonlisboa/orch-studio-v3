@@ -11,7 +11,7 @@ import {
 import { apiUrl, deleteJson, getJson, postJson, putJson, resolveApiBaseUrl } from "./client";
 
 function projectPath(projectId: string, baseUrl: string, suffix: string): string {
-  return apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
+  return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
 }
 
 function stageQuery(stage?: CardWorkStage): string {
@@ -47,7 +47,7 @@ export function createHttpVerificationGateway(
         projectPath(
           projectId,
           baseUrl,
-          `/board/cards/${encodeURIComponent(cardId)}/verification-gates/${encodeURIComponent(gateId)}/run`,
+          `/cards/${encodeURIComponent(cardId)}/verification-gates/${encodeURIComponent(gateId)}/run`,
         ),
         {},
       );
@@ -58,7 +58,7 @@ export function createHttpVerificationGateway(
         projectPath(
           projectId,
           baseUrl,
-          `/board/cards/${encodeURIComponent(cardId)}/verification-runs${stageQuery(stage)}`,
+          `/cards/${encodeURIComponent(cardId)}/verification-runs${stageQuery(stage)}`,
         ),
       );
       return list.map(mapVerificationRun);

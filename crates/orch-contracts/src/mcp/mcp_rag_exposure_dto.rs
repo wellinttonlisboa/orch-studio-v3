@@ -3,10 +3,9 @@
 use orch_domain::McpRagExposure;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 /// Per-project MCP tool exposure flags.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpRagExposureDto {
     /// Expose `rag_search`.
     pub expose_rag_search: bool,

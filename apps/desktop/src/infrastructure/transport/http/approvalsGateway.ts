@@ -30,7 +30,7 @@ function listApprovalsUrl(baseUrl: string, filter?: ListInteractiveApprovalsFilt
     params.set("status", filter.status);
   }
   const query = params.toString();
-  return apiUrl(`/api/v3/approvals${query ? `?${query}` : ""}`, baseUrl);
+  return apiUrl(`/api/approvals${query ? `?${query}` : ""}`, baseUrl);
 }
 
 export function createHttpApprovalsGateway(
@@ -45,20 +45,20 @@ export function createHttpApprovalsGateway(
     },
     async evaluatePermission(input: EvaluateInteractivePermissionInput) {
       const dto = await postJson<EvaluateInteractivePermissionResultDto>(
-        apiUrl("/api/v3/approvals", baseUrl),
+        apiUrl("/api/approvals", baseUrl),
         toEvaluateInteractivePermissionBody(input),
       );
       return mapEvaluateInteractivePermissionResult(dto);
     },
     async decideApproval(approvalId, decision, rationale) {
       const dto = await postJson<InteractiveApprovalDto>(
-        apiUrl(`/api/v3/approvals/${encodeURIComponent(approvalId)}/decide`, baseUrl),
+        apiUrl(`/api/approvals/${encodeURIComponent(approvalId)}/decide`, baseUrl),
         toDecideInteractiveApprovalBody(decision, rationale),
       );
       return mapInteractiveApproval(dto);
     },
     subscribeApprovalEvents(onEvent) {
-      const url = apiUrl("/api/v3/events/approvals", resolveApiBaseUrl());
+      const url = apiUrl("/api/events/approvals", resolveApiBaseUrl());
       const source = new EventSource(url);
       const handler = () => onEvent();
       source.addEventListener("approval_created", handler);

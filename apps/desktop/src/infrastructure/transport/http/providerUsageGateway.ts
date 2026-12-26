@@ -31,12 +31,12 @@ export function createHttpProviderUsageGateway(
   return {
     kind,
     async getUsagePrivacySettings() {
-      const dto = await getJson<UsagePrivacySettingsDto>(apiUrl("/api/v3/usage/privacy", baseUrl));
+      const dto = await getJson<UsagePrivacySettingsDto>(apiUrl("/api/usage/privacy", baseUrl));
       return mapUsagePrivacySettings(dto);
     },
     async updateUsagePrivacySettings(settings) {
       const dto = await putJson<UsagePrivacySettingsDto>(
-        apiUrl("/api/v3/usage/privacy", baseUrl),
+        apiUrl("/api/usage/privacy", baseUrl),
         toUsagePrivacySettingsBody(settings),
       );
       return mapUsagePrivacySettings(dto);
@@ -44,7 +44,7 @@ export function createHttpProviderUsageGateway(
     async getProviderUsageOverview(input) {
       const dto = await getJson<ProviderUsageOverviewDto>(
         apiUrl(
-          `/api/v3/usage/overview${queryParams({
+          `/api/usage/overview${queryParams({
             window: input.window,
             project_id: input.projectId ?? undefined,
           })}`,
@@ -56,7 +56,7 @@ export function createHttpProviderUsageGateway(
     async getJournalTelemetrySummary(input) {
       const dto = await getJson<JournalTelemetrySummaryDto>(
         apiUrl(
-          `/api/v3/usage/journal-telemetry${queryParams({
+          `/api/usage/journal-telemetry${queryParams({
             window: input.window,
             project_id: input.projectId ?? undefined,
             agent_profile_id: input.agentProfileId ?? undefined,

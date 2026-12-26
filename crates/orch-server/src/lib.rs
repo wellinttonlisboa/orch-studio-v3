@@ -14,7 +14,7 @@ use orch_bootstrap::OrchRuntime;
 use orch_domain::{ApiAccessPolicy, ApiExposure, ApiSessionToken, TrustedOrigin};
 use tracing::info;
 
-/// Serves the v3 API to holders of `session_token` and to paired devices.
+/// Serves the API to holders of `session_token` and to paired devices.
 pub async fn serve(
     addr: SocketAddr,
     runtime: Arc<OrchRuntime>,

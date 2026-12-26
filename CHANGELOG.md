@@ -36,6 +36,10 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- **One API surface.** Every path starts with `/api`; `/api/v3` is gone. Everything of a card lives under `/api/projects/{id}/cards/{card_id}`, folders that are not registered yet under `/api/workspaces`, the summary of projects at `/api/hub`, and conversations under `/api/agent-sessions`. The second terminal API (`/api/terminal/sessions`) was removed.
+- Production code no longer has switches for tests: the `ORCH_REVIEW_CHECKS_STUB`, `ORCH_VERIFICATION_STUB`, and `ORCH_STAGE_HOOK_STUB` variables, which made checks pass without running, are gone. Tests put stand-ins behind the ports.
+- CI fails when `bindings.ts` does not match the Rust contracts. Unused OpenAPI annotations and the old names of generated types were removed.
+- What was left for later is in `BACKLOG.md`.
 - **Fewer, clearer layers.** A use case is one file instead of a folder of four; the composition root is split by context; automation actions, which run use cases, moved from the infrastructure to the application layer. In the desktop app, hooks take their ports from `application/gateways` and no longer show text: screens do. Lint rules keep it this way.
 - Failures of agent profiles, vault, and approvals say what went wrong when the server gives a reason, and keep their general message otherwise.
 - Removed three use cases that nothing called.

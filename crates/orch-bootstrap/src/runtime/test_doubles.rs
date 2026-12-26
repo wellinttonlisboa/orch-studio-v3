@@ -5,6 +5,7 @@ use std::sync::Arc;
 use orch_application::board::ports::{AgentRunExecutor, CardReviewChecksRunner};
 use orch_application::stage_hook::ports::StageHookRunnerPort;
 use orch_application::verification::ports::VerificationRunnerPort;
+use orch_infrastructure::agent::AgentCommands;
 
 /// Stand-ins that integration tests put in place of the adapters that start programs.
 #[doc(hidden)]
@@ -18,6 +19,6 @@ pub struct TestDoubles {
     pub stage_hook_runner: Option<Arc<dyn StageHookRunnerPort>>,
     /// Runs agents on cards.
     pub agent_run_executor: Option<Arc<dyn AgentRunExecutor>>,
-    /// Program started instead of an agent CLI.
-    pub agent_run_shim: Option<String>,
+    /// Commands started instead of the agent CLIs.
+    pub agent_commands: Option<Arc<dyn AgentCommands>>,
 }

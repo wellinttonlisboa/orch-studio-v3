@@ -14,12 +14,9 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/stage-hooks", get(list_hooks).put(upsert_hook))
-        .route("/api/v3/stage-hooks/{hook_id}", delete(delete_hook))
-        .route(
-            "/api/v3/projects/{id}/board/cards/{card_id}/stage-hook-executions",
-            get(list_executions),
-        )
+        .route("/api/stage-hooks", get(list_hooks).put(upsert_hook))
+        .route("/api/stage-hooks/{hook_id}", delete(delete_hook))
+        .route("/api/projects/{id}/cards/{card_id}/stage-hook-executions", get(list_executions))
 }
 
 #[derive(Deserialize)]

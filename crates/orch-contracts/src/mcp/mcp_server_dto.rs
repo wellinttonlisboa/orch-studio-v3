@@ -3,12 +3,11 @@
 use orch_domain::McpServerConfig;
 use serde::{Deserialize, Serialize};
 use specta::Type;
-use utoipa::ToSchema;
 
 use super::mcp_transport_dto::McpTransportDto;
 
 /// MCP server configuration on the wire.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct McpServerDto {
     /// Server id slug.
     pub id: String,

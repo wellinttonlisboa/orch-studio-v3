@@ -1,6 +1,6 @@
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 
-/** Wire shape for `GET /api/v3/projects/hub`. */
+/** Wire shape for `GET /api/hub`. */
 export interface ProjectHubEntryDtoWire {
   id: string;
   display_name: string;

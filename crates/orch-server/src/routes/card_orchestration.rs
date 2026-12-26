@@ -73,31 +73,28 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/projects/{id}/board/cards/{card_id}/reconcile", get(reconcile))
+        .route("/api/projects/{id}/cards/{card_id}/reconcile", get(reconcile))
         .route(
-            "/api/projects/{id}/board/cards/{card_id}/artifacts",
+            "/api/projects/{id}/cards/{card_id}/artifacts",
             get(read_artifact).put(save_artifact),
         )
-        .route("/api/projects/{id}/board/cards/{card_id}/gates/approve", post(approve_gate))
-        .route("/api/projects/{id}/board/cards/{card_id}/runs", post(start_run).get(live_run))
-        .route("/api/projects/{id}/board/cards/{card_id}/runs/stop", post(stop_run))
-        .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
-        .route("/api/projects/{id}/board/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
-        .route("/api/projects/{id}/board/cards/{card_id}/review", get(review_report))
-        .route("/api/projects/{id}/board/cards/{card_id}/review/checks", post(run_review_checks))
-        .route("/api/projects/{id}/board/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
-        .route("/api/projects/{id}/board/cards/{card_id}/review/verdict", post(submit_verdict))
-        .route("/api/projects/{id}/board/cards/{card_id}/rollout", get(get_rollout))
+        .route("/api/projects/{id}/cards/{card_id}/gates/approve", post(approve_gate))
+        .route("/api/projects/{id}/cards/{card_id}/runs", post(start_run).get(live_run))
+        .route("/api/projects/{id}/cards/{card_id}/runs/stop", post(stop_run))
+        .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
+        .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
+        .route("/api/projects/{id}/cards/{card_id}/review", get(review_report))
+        .route("/api/projects/{id}/cards/{card_id}/review/checks", post(run_review_checks))
+        .route("/api/projects/{id}/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
+        .route("/api/projects/{id}/cards/{card_id}/review/verdict", post(submit_verdict))
+        .route("/api/projects/{id}/cards/{card_id}/rollout", get(get_rollout))
+        .route("/api/projects/{id}/cards/{card_id}/rollout/deployment", post(record_deployment))
         .route(
-            "/api/projects/{id}/board/cards/{card_id}/rollout/deployment",
-            post(record_deployment),
-        )
-        .route(
-            "/api/projects/{id}/board/cards/{card_id}/rollout/validation",
+            "/api/projects/{id}/cards/{card_id}/rollout/validation",
             post(update_rollout_validation),
         )
-        .route("/api/projects/{id}/board/cards/{card_id}/rollout/promote", post(promote_rollout))
-        .route("/api/projects/{id}/board/cards/{card_id}/rollout/complete", post(complete_rollout))
+        .route("/api/projects/{id}/cards/{card_id}/rollout/promote", post(promote_rollout))
+        .route("/api/projects/{id}/cards/{card_id}/rollout/complete", post(complete_rollout))
 }
 
 fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {

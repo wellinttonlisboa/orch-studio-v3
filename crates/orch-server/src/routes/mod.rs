@@ -1,4 +1,4 @@
-//! v3 HTTP routes (explicit paths only).
+//! HTTP routes: every path starts with `/api` and is written out in its context.
 
 pub mod api_error;
 
@@ -35,7 +35,6 @@ mod sprints;
 mod stage_agents;
 mod stage_hooks;
 mod support_bundle;
-mod terminal;
 mod terminals;
 mod usage;
 mod vault;
@@ -80,7 +79,6 @@ pub fn router(state: AppState) -> Router {
         .merge(skills::routes())
         .merge(global_skills::routes())
         .merge(quality::routes())
-        .merge(terminal::routes())
         .merge(terminals::routes())
         .merge(journal::routes())
         .merge(index::routes())

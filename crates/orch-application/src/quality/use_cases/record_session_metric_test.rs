@@ -96,7 +96,7 @@ async fn assigns_distinct_ids_for_back_to_back_records() {
     let first = handler.handle(sample_query()).await.expect("first");
     let second = handler.handle(sample_query()).await.expect("second");
     assert_ne!(first.item.id().as_str(), second.item.id().as_str());
-    let ids = ids_store.lock().expect("lock");
+    let ids = ids_store.lock().expect("lock").clone();
     assert_eq!(ids.len(), 2);
     assert_ne!(ids[0], ids[1]);
 }

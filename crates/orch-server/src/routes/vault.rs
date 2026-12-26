@@ -16,9 +16,9 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/v3/vault/secrets", get(list_secrets).put(upsert_secret).post(upsert_secret))
-        .route("/api/v3/vault/secrets/{scope}/{key}", delete(delete_secret))
-        .route("/api/v3/vault/status", get(vault_status))
+        .route("/api/vault/secrets", get(list_secrets).put(upsert_secret).post(upsert_secret))
+        .route("/api/vault/secrets/{scope}/{key}", delete(delete_secret))
+        .route("/api/vault/status", get(vault_status))
 }
 
 #[derive(Debug, Deserialize)]

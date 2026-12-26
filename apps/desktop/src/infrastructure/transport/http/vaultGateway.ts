@@ -1,7 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
 import type { VaultDeleteSecretInput, VaultSecretUpsertInput } from "@/domain/vault/vaultSecret";
-import type { VaultSecretMetadataDto, VaultStatusDto } from "@/infrastructure/generated/bindings";
+import type { SecretMetadataDto, VaultStatusDto } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -20,7 +20,7 @@ import {
 function vaultDeletePath(input: VaultDeleteSecretInput, baseUrl: string): string {
   const scope = encodeURIComponent(input.scope);
   const key = encodeURIComponent(input.key);
-  let path = `/api/v3/vault/secrets/${scope}/${key}`;
+  let path = `/api/vault/secrets/${scope}/${key}`;
   if (input.scope === "project" && input.projectId) {
     path += `?project_id=${encodeURIComponent(input.projectId)}`;
   }
@@ -35,14 +35,14 @@ export function createHttpVaultGateway(
     kind,
     async listSecrets(scope, projectId) {
       const query = vaultSecretsQuery(scope, projectId);
-      const dtos = await getJson<VaultSecretMetadataDto[]>(
-        apiUrl(`/api/v3/vault/secrets?${query}`, baseUrl),
+      const dtos = await getJson<SecretMetadataDto[]>(
+        apiUrl(`/api/vault/secrets?${query}`, baseUrl),
       );
       return dtos.map(mapVaultSecretMetadata);
     },
     async upsertSecret(input: VaultSecretUpsertInput) {
-      const dto = await putJson<VaultSecretMetadataDto>(
-        apiUrl("/api/v3/vault/secrets", baseUrl),
+      const dto = await putJson<SecretMetadataDto>(
+        apiUrl("/api/vault/secrets", baseUrl),
         toUpsertVaultSecretBody(input),
       );
       return mapVaultSecretUpsertResult(dto);
@@ -51,7 +51,7 @@ export function createHttpVaultGateway(
       await deleteJson(vaultDeletePath(input, baseUrl));
     },
     async getStatus() {
-      const dto = await getJson<VaultStatusDto>(apiUrl("/api/v3/vault/status", baseUrl));
+      const dto = await getJson<VaultStatusDto>(apiUrl("/api/vault/status", baseUrl));
       return mapVaultStatus(dto);
     },
   };

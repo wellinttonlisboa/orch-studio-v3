@@ -17,7 +17,7 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/projects/standalone-rag", post(create_standalone))
+        .route("/api/workspaces/standalone-rag", post(create_standalone))
         .route("/api/projects/{id}/rag/status", get(get_status))
         .route("/api/projects/{id}/rag/config", post(update_config))
         .route("/api/projects/{id}/rag/reindex", post(reindex))

@@ -17,14 +17,14 @@ export function createHttpDoctorGateway(
     kind,
     async runDoctor(projectId) {
       const path = projectId
-        ? `/api/v3/projects/${encodeURIComponent(projectId)}/doctor`
-        : "/api/v3/doctor";
+        ? `/api/projects/${encodeURIComponent(projectId)}/doctor`
+        : "/api/doctor";
       const dto = await getJson<DoctorReportDto>(apiUrl(path, baseUrl));
       return mapDoctorReport(dto);
     },
     async rerunProjectDoctor(projectId) {
       const dto = await postJson<DoctorReportDto>(
-        apiUrl(`/api/v3/projects/${encodeURIComponent(projectId)}/doctor`, baseUrl),
+        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/doctor`, baseUrl),
         {},
       );
       return mapDoctorReport(dto);

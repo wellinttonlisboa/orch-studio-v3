@@ -109,10 +109,10 @@ async fn demo(dir: &TempDir) -> (axum::Router, Arc<RecordingExecutor>) {
 }
 
 async fn run(app: &axum::Router, stage: &str, mut body: Value) {
-    let card = send(app, "POST", "/api/projects/demo/board/cards", json!({ "title": stage })).await;
+    let card = send(app, "POST", "/api/projects/demo/cards", json!({ "title": stage })).await;
     let card = card["id"].as_str().expect("card id");
     body["stage"] = json!(stage);
-    send(app, "POST", &format!("/api/projects/demo/board/cards/{card}/runs"), body).await;
+    send(app, "POST", &format!("/api/projects/demo/cards/{card}/runs"), body).await;
 }
 
 #[tokio::test]
@@ -160,12 +160,12 @@ async fn each_stage_runs_with_the_agent_picked_for_it() {
         "default_provider": "codex_cli",
         "stages": [{ "stage": "tasks", "profile_slug": "implementer", "provider_slug": null }],
     });
-    send(&app, "PUT", "/api/v3/stage-agents", everywhere).await;
+    send(&app, "PUT", "/api/stage-agents", everywhere).await;
     let here = json!({
         "default_provider": null,
         "stages": [{ "stage": "implement", "profile_slug": "architect", "provider_slug": "cursor_cli" }],
     });
-    let saved = send(&app, "PUT", "/api/v3/projects/demo/stage-agents", here).await;
+    let saved = send(&app, "PUT", "/api/projects/demo/stage-agents", here).await;
     let row = |stage: &str| {
         let rows = saved["stages"].as_array().expect("stages");
         rows.iter().find(|row| row["stage"] == stage).expect("row").clone()
