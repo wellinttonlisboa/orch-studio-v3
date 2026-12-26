@@ -1,5 +1,7 @@
 //! Durable session routes integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::Value;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -53,7 +54,7 @@ async fn checkpoint_side_chat_and_health() {
         .await
         .expect("save");
 
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let checkpoint = app
         .clone()
@@ -137,7 +138,7 @@ async fn preview_rewind_rewind_and_behavior() {
     );
     runtime.agent_sessions().save(&session).await.expect("save session");
 
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let checkpoint_resp = app
         .clone()

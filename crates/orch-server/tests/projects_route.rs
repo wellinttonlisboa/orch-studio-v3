@@ -1,5 +1,7 @@
 //! Projects HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -31,7 +32,7 @@ async fn favorite_patch_toggles_project() {
     );
     seed_project(runtime.as_ref(), "demo").await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()
@@ -56,7 +57,7 @@ async fn clone_rejects_invalid_repo_reference() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()

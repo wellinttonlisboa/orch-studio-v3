@@ -7,6 +7,16 @@ import packageJson from "./package.json" with { type: "json" };
 
 const packagedElectronBuild = process.env.ORCH_VITE_RELATIVE_BASE === "1";
 
+/** Browser mode: the dev server adds the token printed by `orch serve`, so the page never holds it. */
+const apiToken = process.env.ORCH_API_TOKEN;
+const apiProxy = {
+  "/api": {
+    target: process.env.ORCH_API_BASE_URL ?? "http://127.0.0.1:9470",
+    changeOrigin: true,
+    headers: apiToken ? { Authorization: `Bearer ${apiToken}` } : undefined,
+  },
+};
+
 export default defineConfig({
   base: packagedElectronBuild ? "./" : "/",
   define: {
@@ -30,6 +40,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    proxy: apiProxy,
   },
+  preview: { proxy: apiProxy },
   envPrefix: ["VITE_"],
 });

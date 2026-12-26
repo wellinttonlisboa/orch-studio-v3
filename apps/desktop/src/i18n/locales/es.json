@@ -1160,7 +1160,6 @@
   "splash.progress.aria": "Paso {{done}} de {{total}}",
   "splash.error.title": "No se pudo iniciar Orch Studio",
   "splash.error.failedAtStep": "Se detuvo en “{{step}}”.",
-  "splash.error.genericDetail": "No se pudo alcanzar el backend de Orch.",
   "splash.error.retry": "Reintentar",
   "splash.error.showDetails": "Mostrar detalles",
   "splash.error.hideDetails": "Ocultar detalles",
@@ -1343,5 +1342,12 @@
   "journal.telemetry.redactSecrets": "Redactar secretos del vault",
   "journal.telemetry.byAgentRole": "Telemetría por rol de agente",
   "journal.telemetry.unknownRole": "Sin rol",
-  "journal.telemetry.bucketSummary": "{{runs}} ejecuciones · {{success}}% éxito · {{durationMs}} ms · {{tokens}} tokens · US${{cost}}"
+  "journal.telemetry.bucketSummary": "{{runs}} ejecuciones · {{success}}% éxito · {{durationMs}} ms · {{tokens}} tokens · US${{cost}}",
+  "errors.api_access.untrusted_host": "La API rechazó una dirección que no pertenece a este equipo.",
+  "errors.api_access.untrusted_origin": "La API rechazó esta página porque su origen no es de confianza.",
+  "errors.api_access.missing_credential": "La API exige un token de acceso y no se envió ninguno. Abre la app de nuevo.",
+  "errors.api_access.invalid_credential": "El token de acceso ya no es válido. Abre la app de nuevo.",
+  "errors.api_access.unavailable": "La API no pudo comprobar quién llama. Inténtalo de nuevo.",
+  "errors.http": "El backend respondió con el error {{status}}.",
+  "errors.unreachable": "No se pudo contactar con el backend."
 }

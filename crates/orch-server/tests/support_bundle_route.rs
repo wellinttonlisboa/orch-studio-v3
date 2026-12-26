@@ -1,5 +1,7 @@
 //! Support bundle HTTP integration test.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{SecretKey, SecretMetadata, SecretRef, SecretScope};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -26,7 +27,7 @@ async fn support_bundle_returns_json() {
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()
@@ -56,7 +57,7 @@ async fn support_bundle_redacts_vault_secret_in_journal_and_payload() {
     let secret_value = "support-bundle-plaintext-secret-xyzzy";
     seed_secret(&runtime, &reference, secret_value.as_bytes(), "bundle").await;
 
-    let app = router(AppState::new(Arc::new(runtime), false));
+    let app = support::local_client_router(Arc::new(runtime));
     let body = json!({
         "id": "journal-bundle-redact-1",
         "source": "activity",

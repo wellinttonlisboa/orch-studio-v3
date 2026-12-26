@@ -4,14 +4,18 @@ import {
   dialog,
   ipcMain,
   type IpcMainInvokeEvent,
+  session,
 } from "electron";
+import { authorizeApiRequests } from "./authorizeApiRequests.js";
 import { createMainWindow } from "./createMainWindow.js";
+import { rendererOrigin, resolveRendererUrl } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 import { startSidecar, type SidecarHandle } from "./sidecarProcess.js";
 
 let mainWindow: BrowserWindow | null = null;
 let sidecar: SidecarHandle | null = null;
 let isQuitting = false;
+const rendererUrl = resolveRendererUrl();
 
 const gotSingleInstanceLock = app.requestSingleInstanceLock();
 if (!gotSingleInstanceLock) {
@@ -66,10 +70,15 @@ function registerIpcHandlers(): void {
 
 async function startApplication(): Promise<void> {
   registerIpcHandlers();
-  sidecar = await startSidecar();
+  sidecar = await startSidecar(rendererOrigin(rendererUrl));
+  authorizeApiRequests(session.defaultSession, {
+    apiBaseUrl: sidecar.baseUrl,
+    sessionToken: sidecar.sessionToken,
+    rendererUrl,
+  });
   process.env.ORCH_API_BASE_URL = sidecar.baseUrl;
 
-  mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl });
+  mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
   mainWindow.on("closed", () => {
     mainWindow = null;
   });
@@ -93,7 +102,7 @@ if (gotSingleInstanceLock) {
 
   app.on("activate", () => {
     if (BrowserWindow.getAllWindows().length === 0 && sidecar !== null) {
-      mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl });
+      mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
     }
   });
 

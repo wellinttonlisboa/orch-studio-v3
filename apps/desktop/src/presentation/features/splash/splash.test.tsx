@@ -6,7 +6,6 @@ import {
   SPLASH_REVEAL_DELAY_MS,
   SPLASH_SLOW_AFTER_MS,
 } from "@/application/bootstrap/bootstrapSteps";
-import { formatBootstrapError } from "@/application/bootstrap/formatBootstrapError";
 import {
   resolveBootstrapStepDwellMs,
   yieldForBootstrapStepProgress,
@@ -177,11 +176,6 @@ describe("splash ring math", () => {
 });
 
 describe("bootstrap helpers", () => {
-  it("formats errors for the detail panel", () => {
-    expect(formatBootstrapError(new Error("Network"))).toBe("Network");
-    expect(formatBootstrapError("offline")).toBe("offline");
-  });
-
   it("skips dwell when pacing is disabled", async () => {
     vi.useFakeTimers();
     const started = Date.now();

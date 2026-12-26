@@ -24,7 +24,6 @@ export default defineConfig({
     timeout: 240_000,
     env: {
       ...process.env,
-      VITE_ORCH_API_URL: "http://127.0.0.1:9470",
       VITE_ORCH_TERMINAL_DISABLE_WEBGL: "1",
       ORCH_E2E_SKIP_BUILD: process.env.CI ? "1" : "0",
       ORCH_E2E_FRESH_DATA: process.env.CI ? "1" : "0",

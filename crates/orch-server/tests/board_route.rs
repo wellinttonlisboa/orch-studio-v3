@@ -1,5 +1,7 @@
 //! Board HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -47,7 +48,7 @@ async fn board_get_succeeds_when_persisted_card_is_already_done() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let board = app
         .oneshot(
             Request::builder()
@@ -72,7 +73,7 @@ async fn board_reload_succeeds_after_card_moves_to_done() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()
@@ -148,7 +149,7 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let create = app
         .clone()
         .oneshot(

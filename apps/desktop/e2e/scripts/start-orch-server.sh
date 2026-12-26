@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+: "${ORCH_API_TOKEN:?}"
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 E2E_DIR="$(cd "$SCRIPT_DIR/.." && pwd)"
 DATA_DIR="$E2E_DIR/.data"
@@ -30,7 +32,7 @@ if [[ ! -d "$PROJECT_DIR/.git" ]]; then
   git -C "$PROJECT_DIR" -c user.email=e2e@orch.test -c user.name="Orch E2E" commit -m "init"
 fi
 
-"$ORCH_BIN" serve --bind 127.0.0.1:9470 &
+"$ORCH_BIN" serve --bind 127.0.0.1:9470 --allow-origin http://127.0.0.1:4173 --token-stdin <<<"$ORCH_API_TOKEN" &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT INT TERM
 
@@ -42,6 +44,7 @@ for _ in $(seq 1 120); do
 done
 
 curl -sf -X PUT "http://127.0.0.1:9470/api/settings" \
+  -H "Authorization: Bearer $ORCH_API_TOKEN" \
   -H "Content-Type: application/json" \
   -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null,"global_agent_kind":null,"stage_agent_kinds":{}}' \
   >/dev/null || true
@@ -57,12 +60,15 @@ fi
 
 if [[ ! -f "$DATA_DIR/.seeded" ]]; then
   curl -sf -X POST "http://127.0.0.1:9470/api/projects" \
+    -H "Authorization: Bearer $ORCH_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"path\":\"${PROJECT_DIR}\",\"display_name\":\"E2E Sample\",\"id\":\"e2e_sample\"}"
   curl -sf -X POST "http://127.0.0.1:9470/api/projects/e2e_sample/board/cards" \
+    -H "Authorization: Bearer $ORCH_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d '{"title":"Quoted \"card\" & FTS`probe`"}'
   curl -sf -X POST "http://127.0.0.1:9470/api/index/rebuild" \
+    -H "Authorization: Bearer $ORCH_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{}"
   touch "$DATA_DIR/.seeded"

@@ -1,12 +1,13 @@
 //! Global skills HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
-use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -18,7 +19,7 @@ async fn list_global_skills_returns_empty_array() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()

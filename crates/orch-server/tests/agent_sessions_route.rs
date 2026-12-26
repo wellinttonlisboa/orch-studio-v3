@@ -1,5 +1,7 @@
 //! Agent session HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -31,7 +32,7 @@ async fn create_list_and_delete_session() {
     );
     seed_project(runtime.as_ref(), "demo", dir.path().to_string_lossy().as_ref()).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let create = app
         .clone()
         .oneshot(

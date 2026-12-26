@@ -1,5 +1,7 @@
 //! Board projection HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::Value;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -33,7 +34,7 @@ async fn board_projection_returns_five_column_shape() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()

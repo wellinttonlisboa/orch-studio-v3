@@ -1,5 +1,7 @@
 //! Card orchestration HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -8,7 +10,6 @@ use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
 use orch_infrastructure::board::CliCardReviewChecksRunner;
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -78,7 +79,7 @@ async fn reconcile_and_approve_spec_gate() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()
@@ -155,7 +156,7 @@ async fn guided_review_checks_and_verdict() {
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()
@@ -224,7 +225,7 @@ async fn rollout_homolog_to_production_flow() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()
@@ -400,7 +401,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()

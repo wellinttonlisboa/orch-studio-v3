@@ -1,12 +1,14 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow } from "electron";
+import { isRendererPage } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 
 const moduleDir = path.dirname(fileURLToPath(import.meta.url));
 
 export type CreateMainWindowOptions = {
   apiBaseUrl: string;
+  rendererUrl: string;
 };
 
 export function createMainWindow(options: CreateMainWindowOptions): BrowserWindow {
@@ -55,13 +57,13 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
     return { action: "deny" };
   });
 
-  const devServerUrl = process.env.MAIN_WINDOW_VITE_DEV_SERVER_URL;
-  if (devServerUrl) {
-    void window.loadURL(devServerUrl);
-  } else {
-    const indexHtml = path.join(moduleDir, "../../dist/index.html");
-    void window.loadFile(indexHtml);
-  }
+  window.webContents.on("will-navigate", (event) => {
+    if (!isRendererPage(options.rendererUrl, event.url)) {
+      event.preventDefault();
+    }
+  });
+
+  void window.loadURL(options.rendererUrl);
 
   return window;
 }

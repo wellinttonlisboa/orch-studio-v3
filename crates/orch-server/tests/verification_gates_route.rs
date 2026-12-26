@@ -1,5 +1,7 @@
 //! Verification gates and stage hooks HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -11,7 +13,6 @@ use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
 use orch_infrastructure::stage_hook::TokioStageHookRunner;
 use orch_infrastructure::verification::TokioVerificationRunner;
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -48,7 +49,7 @@ async fn verification_gate_crud_and_stub_run() {
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let upsert = app
         .clone()

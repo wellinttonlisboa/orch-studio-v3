@@ -8,6 +8,7 @@ pub mod agent;
 pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
+pub mod api_access;
 pub mod automations;
 pub mod board;
 pub mod devices;
@@ -55,6 +56,10 @@ pub use agent_session::{
     AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, RewindFileChange, RewindMode,
     RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionHealth, SessionInputMode,
     SessionWatchdogPolicy, SideChat, SideChatId, SideChatMessage, compute_session_health,
+};
+pub use api_access::{
+    ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,
+    InvalidTrustedOrigin, RequestSource, TrustedOrigin,
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,

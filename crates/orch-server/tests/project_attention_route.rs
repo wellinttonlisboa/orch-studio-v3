@@ -1,5 +1,7 @@
 //! Project attention queue HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -30,7 +31,7 @@ async fn list_attention_requires_existing_project() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let missing = app
         .clone()
@@ -67,7 +68,7 @@ async fn list_attention_ok_with_active_board_cards() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let create_card = app
         .clone()

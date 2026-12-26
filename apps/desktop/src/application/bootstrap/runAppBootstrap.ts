@@ -5,7 +5,6 @@ import {
   SPLASH_REVEAL_DELAY_MS,
   SPLASH_STEP_DWELL_MS,
 } from "@/application/bootstrap/bootstrapSteps";
-import { formatBootstrapError } from "@/application/bootstrap/formatBootstrapError";
 
 export type BootstrapProgress = {
   stepIndex: number;
@@ -86,16 +85,12 @@ export async function runAppBootstrap(
   progress(0, "health");
   await yieldForBootstrapStepProgress(pacing);
 
-  try {
-    const health = await queryClient.fetchQuery({
-      queryKey: ["system-health", ports.transportKind],
-      queryFn: () => ports.getSystemHealth(),
-    });
-    version = health.version;
-    onProgress({ stepIndex: 0, stepKey: "health", version });
-  } catch (error) {
-    throw error instanceof Error ? error : new Error(formatBootstrapError(error));
-  }
+  const health = await queryClient.fetchQuery({
+    queryKey: ["system-health", ports.transportKind],
+    queryFn: () => ports.getSystemHealth(),
+  });
+  version = health.version;
+  onProgress({ stepIndex: 0, stepKey: "health", version });
   await yieldForBootstrapStepProgress(pacing);
 
   progress(1, "settings");

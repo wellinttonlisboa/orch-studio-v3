@@ -5,7 +5,7 @@ export type E2EEnv = {
 };
 
 export const defaultE2EEnv: E2EEnv = {
-  apiUrl: "http://127.0.0.1:9470",
+  apiUrl: "http://127.0.0.1:4173",
   projectId: "e2e_sample",
   cardTitleFragment: "Quoted",
 };

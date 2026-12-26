@@ -55,6 +55,7 @@ use std::net::SocketAddr;
 use clap::{Parser, Subcommand};
 use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use orch_bootstrap::OrchRuntime;
+use orch_domain::TrustedOrigin;
 
 pub use self::agents_cli::{AgentHooksCommands, AgentsCommands};
 pub use self::approvals_cli::ApprovalsCommands;
@@ -216,9 +217,12 @@ pub enum Commands {
         /// Listen address.
         #[arg(long, default_value = "127.0.0.1:9470")]
         bind: SocketAddr,
-        /// Require bearer tokens from paired devices (defaults to on for non-loopback binds).
+        /// Browser origin allowed to call the API (repeatable; `null` for pages loaded from a file).
+        #[arg(long = "allow-origin", value_name = "ORIGIN", value_parser = TrustedOrigin::parse)]
+        trusted_origins: Vec<TrustedOrigin>,
+        /// Read the session token from standard input instead of generating and printing one.
         #[arg(long)]
-        device_auth: Option<bool>,
+        token_stdin: bool,
     },
 }
 

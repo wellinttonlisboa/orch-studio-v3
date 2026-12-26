@@ -39,6 +39,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 - **Catalog location:** every reusable UI primitive lives under `apps/desktop/src/presentation/components/ui/` — **one component per file**, built with **shadcn/ui** (`class-variance-authority`, `cn` in `presentation/lib/cn.ts`, Tailwind CSS v4 `@theme` tokens + `tw-animate-css`, Radix primitives).
 - **Feature views** (shell, board, git, terminal, projects, agents, …) must **consume catalog primitives only** — no duplicated styled buttons, cards, badges, inputs, selects, tabs, or modals in feature folders. Add new reusable UI to `presentation/components/ui/` first, then import it from features.
 - **Animation & icons:** use **`tw-animate-css`** (enter/exit utilities), **`motion/react`** with `<MotionConfig reducedMotion="user">` on the presentation root, and **`@animateicons/react`** / **`lucide-react`** for interactive icon motion (`useIconHover` on controls). **Forbidden:** hand-written CSS `@keyframes` for UI motion.
+- **No fixed text for users, backend included:** the API returns stable codes (`area.reason`), never sentences; the UI translates them from `errors.<code>`.
 - **i18n:** all user-visible strings via `react-i18n` with parity across `en`, `pt-BR`, and `es`.
 
 ## Toolchain

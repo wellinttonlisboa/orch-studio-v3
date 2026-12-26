@@ -1,5 +1,7 @@
 //! Agent profiles HTTP integration tests.
 
+mod support;
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,7 +10,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -39,7 +40,7 @@ fn custom_profile_body(slug: &str, name: &str) -> String {
 }
 
 async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()
@@ -70,7 +71,7 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &Path)
 #[tokio::test]
 async fn list_agent_profiles_seeds_six_builtins() {
     let (_dir, runtime) = bootstrap().await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()
@@ -92,7 +93,7 @@ async fn list_agent_profiles_seeds_six_builtins() {
 async fn custom_profile_crud_round_trip() {
     let (_dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let create = app
         .clone()
@@ -156,7 +157,7 @@ async fn custom_profile_crud_round_trip() {
 async fn update_builtin_profile_preserves_flag() {
     let (_dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let body = custom_profile_body("refiner", "Refiner Updated");
     let response = app
         .oneshot(
@@ -183,7 +184,7 @@ async fn project_override_save_clear_and_list() {
     seed_project(runtime.as_ref(), "demo", &workspace).await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let override_body = json!({
         "provider_id": null,
@@ -270,7 +271,7 @@ async fn list_project_agent_profiles_without_orch_v3_directory() {
     runtime.projects().save(&project).await.expect("save project");
     seed_builtin_profiles(Arc::clone(&runtime)).await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let list = app
         .clone()
@@ -333,7 +334,7 @@ async fn list_project_agent_profiles_without_orch_v3_directory() {
 #[tokio::test]
 async fn list_provider_models_includes_generic_fallback() {
     let (_dir, runtime) = bootstrap().await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()

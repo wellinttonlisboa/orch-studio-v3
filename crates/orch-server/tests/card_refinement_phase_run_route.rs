@@ -1,5 +1,7 @@
 //! Refinement phase agent run integration tests (CLI shim).
 
+mod support;
+
 use std::os::unix::fs::PermissionsExt;
 use std::sync::Arc;
 
@@ -8,7 +10,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -113,7 +114,7 @@ async fn refinement_shim_emits_questions_and_unsticks_card() {
         .expect("bootstrap"),
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let card_id = create_card(&app, "Refine me").await;
 
     let start = app
@@ -215,7 +216,7 @@ async fn refinement_spec_shim_writes_artifact_and_moves_to_waiting() {
         .expect("bootstrap"),
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let card_id = create_card(&app, "Spec synthesis").await;
 
     let start = app
@@ -293,7 +294,7 @@ async fn missing_shim_binary_does_not_leave_card_with_agent() {
         .expect("bootstrap"),
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let card_id = create_card(&app, "Spawn fail").await;
 
     let start = app
@@ -352,7 +353,7 @@ async fn failing_shim_moves_card_out_of_with_agent() {
         .expect("bootstrap"),
     );
     seed_project(runtime.as_ref(), "demo", &workspace).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let card_id = create_card(&app, "Fail run").await;
 
     let start = app

@@ -4,6 +4,9 @@ set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DESKTOP_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
+ORCH_API_TOKEN="$(node -p 'crypto.randomBytes(32).toString("hex")')"
+export ORCH_API_TOKEN
+
 cleanup() {
   if [[ -n "${ORCH_JOB_PID:-}" ]]; then
     kill "$ORCH_JOB_PID" 2>/dev/null || true
@@ -22,7 +25,6 @@ for _ in $(seq 1 160); do
 done
 
 cd "$DESKTOP_ROOT"
-export VITE_ORCH_API_URL="http://127.0.0.1:9470"
 if [[ "${ORCH_E2E_SKIP_BUILD:-}" != "1" ]]; then
   pnpm run build
 fi

@@ -1,5 +1,7 @@
 //! HTTP route integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use axum::body::Body;
@@ -7,7 +9,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
@@ -29,7 +30,7 @@ async fn sync_rules_accepts_empty_post_body() {
     .expect("project");
     runtime.projects().save(&project).await.expect("save project");
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()

@@ -118,7 +118,7 @@ export function SplashScreen({
 
   const stepLabel = t(stepTitleKey).replace(/…$/u, "");
   const statusLabel = slow ? t("splash.slow") : t("splash.step.inProgress", { step: stepLabel });
-  const detailText = errorDetail ?? t("splash.error.genericDetail");
+  const detailText = errorDetail ?? t("errors.unreachable");
   const failedSummary = t("splash.error.failedAtStep", { step: stepLabel });
 
   const progressAria = booting

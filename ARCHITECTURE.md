@@ -89,6 +89,20 @@ apps/desktop/electron/ — main process spawns `orch serve`, preload exposes nat
 | Desktop HTTP | Same v3 HTTP routes as `orch-server` against the loopback sidecar started by Electron; native folder picker / open-external via preload |
 | CLI | `orch health`, `orch doctor` (`--project`, `--json`), `orch analyze <path>` (`--json`), `orch init <path>` (`--name`, `--git`, `--json`), `orch agents detect`, `orch projects …`, `orch board …`, `orch git …`, `orch serve` |
 
+## API access
+
+Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on loopback too:
+
+| Check | Rule | Refusal |
+| --- | --- | --- |
+| Host | On a loopback bind, `Host` must name this machine (blocks DNS rebinding) | `403 api_access.untrusted_host` |
+| Origin | Browser pages must be in `--allow-origin`; a cross-origin request without `Origin` is refused | `403 api_access.untrusted_origin` |
+| Credential | Session token or a paired device token; only `GET /api/health` and `POST /api/devices/pair/complete` go without | `401 api_access.missing_credential` / `api_access.invalid_credential` |
+
+`orch-domain::api_access` holds the rules, `orch-application::api_access` the use case, and `orch-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in its catalogs.
+
+The session token lives for one run. Electron creates it and pipes it to `orch serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
+
 ## Agent extensibility (OCP)
 
 Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.

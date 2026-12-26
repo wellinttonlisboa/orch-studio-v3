@@ -84,7 +84,7 @@ jobs:
       - name: Install frontend
         run: pnpm install --frozen-lockfile
       - name: Build frontend for E2E
-        run: VITE_ORCH_API_URL=http://127.0.0.1:9470 pnpm run build
+        run: pnpm run build
       - name: Install Playwright Chromium
         run: pnpm exec playwright install --with-deps chromium
       - name: Playwright E2E

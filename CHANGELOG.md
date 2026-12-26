@@ -4,6 +4,17 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ## [Unreleased]
 
+### Security
+
+- **Local API closed by default:** every call now needs a session token or a paired device token, on loopback too. Requests from untrusted web origins or with a `Host` that is not this machine are refused, and CORS answers only the origins given with `--allow-origin`. Before this, any site open in a browser could read projects and start a terminal through the API.
+- Electron creates one token per launch, pipes it to `orch serve --token-stdin`, and adds it only to the calls of its own page; the window can no longer navigate to another site.
+
+### Changed
+
+- `orch serve` prints a JSON line with `api_base_url` and `api_token` when it is started by hand. `--device-auth` is gone: paired devices are always accepted and a credential is always required.
+- Browser mode goes through the Vite proxy (`ORCH_API_TOKEN`, `ORCH_API_BASE_URL`), which replaces `VITE_ORCH_API_URL`.
+- Access refusals carry only a code; the startup screen shows failures in `en`, `pt-BR`, and `es`, and the HTTP client keeps the server's code for every method.
+
 ### Added
 
 - **PR-08 — Automations, consolidated settings & global command palette:** Automations bounded context (event triggers, `@every`/cron scheduled routines, run history, board hooks on card move and journey transition) with SQLite `automations.db`, HTTP `/api/v3/automations/...`, attention/shortcut preferences and sanitized `GET /api/v3/support-bundle`; desktop `/automations` screen, Settings four-group sidebar with `/` quick search plus Attention, Shortcuts, and Observability sections; global `⌘K`/`⌘P` command palette (cmdk + virtualized search); regenerated `bindings.ts`, i18n (`en`, `pt-BR`, `es`), Playwright `pr-08-automations-settings-palette` E2E.

@@ -1,5 +1,7 @@
 //! Automations HTTP integration tests.
 
+mod support;
+
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -14,7 +16,6 @@ use orch_domain::{
     DisplayName, Project, ProjectId, ProjectPath, SecretKey, SecretMetadata, SecretRef, SecretScope,
 };
 use orch_infrastructure::verification::TokioVerificationRunner;
-use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -66,7 +67,7 @@ async fn event_trigger_crud_and_run_doctor() {
     let runtime = Arc::new(
         OrchRuntime::bootstrap_with_config_dir(dir.path().to_path_buf()).await.expect("bootstrap"),
     );
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let upsert = Request::builder()
         .method("PUT")
@@ -149,7 +150,7 @@ async fn automation_run_command_redacts_vault_secret_without_card_id() {
     let reference = SecretRef::new(SecretScope::Global, SecretKey::new("AUTO_LEAK").expect("key"));
     seed_secret(runtime.as_ref(), &reference, secret_value.as_bytes(), "auto").await;
 
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let upsert = Request::builder()
         .method("PUT")

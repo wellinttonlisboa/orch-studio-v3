@@ -1,11 +1,12 @@
 //! Journal usage, privacy settings, and vault redaction HTTP integration tests.
 
+mod support;
+
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{SecretKey, SecretMetadata, SecretRef, SecretScope};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use std::sync::Arc;
 use tempfile::TempDir;
@@ -28,7 +29,7 @@ async fn journal_record_redacts_vault_secret_in_output_summary() {
     let secret_value = "super-secret-token-value";
     seed_secret(&runtime, &reference, secret_value.as_bytes(), "API").await;
 
-    let app = router(AppState::new(Arc::new(runtime), false));
+    let app = support::local_client_router(Arc::new(runtime));
     let body = json!({
         "id": "journal-redact-1",
         "source": "terminal",
@@ -64,7 +65,7 @@ async fn journal_list_entries_accepts_scalar_and_repeated_query_params() {
     let dir = TempDir::new().expect("temp");
     let cfg = dir.path().join("cfg");
     let runtime = OrchRuntime::bootstrap_with_config_dir(cfg).await.expect("bootstrap");
-    let app = router(AppState::new(Arc::new(runtime), false));
+    let app = support::local_client_router(Arc::new(runtime));
 
     for uri in [
         "/api/journal/entries",
@@ -88,7 +89,7 @@ async fn usage_overview_returns_empty_series_without_fake_data() {
     let dir = TempDir::new().expect("temp");
     let cfg = dir.path().join("cfg");
     let runtime = OrchRuntime::bootstrap_with_config_dir(cfg).await.expect("bootstrap");
-    let app = router(AppState::new(Arc::new(runtime), false));
+    let app = support::local_client_router(Arc::new(runtime));
     let response = app
         .oneshot(
             Request::builder()

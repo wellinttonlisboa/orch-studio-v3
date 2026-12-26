@@ -1,5 +1,6 @@
 import { createHashHistory, createRouter, RouterProvider } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { createBootstrapPorts } from "@/app/bootstrapPorts";
 import { useGateways } from "@/app/composition";
 import { splashRevealDelayMs } from "@/app/splashRevealDelayMs";
@@ -25,6 +26,7 @@ declare module "@tanstack/react-router" {
 }
 
 export function BootstrapRoot() {
+  const { t } = useTranslation();
   const gateways = useGateways();
   const ports = useMemo(() => createBootstrapPorts(gateways), [gateways]);
   const [replayKey, setReplayKey] = useState(0);
@@ -48,7 +50,7 @@ export function BootstrapRoot() {
         version={boot.version}
         reducedMotion={boot.reducedMotion}
         replayKey={replayKey}
-        errorDetail={boot.errorDetail}
+        errorDetail={boot.error && t(boot.error.keys, boot.error.values)}
         onRetry={boot.phase === "error" ? retry : undefined}
         revealDelayMs={revealDelayMs}
       />

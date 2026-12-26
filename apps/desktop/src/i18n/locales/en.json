@@ -1160,7 +1160,6 @@
   "splash.progress.aria": "Step {{done}} of {{total}}",
   "splash.error.title": "Could not start Orch Studio",
   "splash.error.failedAtStep": "Stopped at “{{step}}”.",
-  "splash.error.genericDetail": "Unable to reach the Orch backend.",
   "splash.error.retry": "Try again",
   "splash.error.showDetails": "Show details",
   "splash.error.hideDetails": "Hide details",
@@ -1343,5 +1342,12 @@
   "journal.telemetry.redactSecrets": "Redact vault secrets",
   "journal.telemetry.byAgentRole": "Telemetry by agent role",
   "journal.telemetry.unknownRole": "Unassigned",
-  "journal.telemetry.bucketSummary": "{{runs}} runs · {{success}}% success · {{durationMs}} ms · {{tokens}} tokens · ${{cost}}"
+  "journal.telemetry.bucketSummary": "{{runs}} runs · {{success}}% success · {{durationMs}} ms · {{tokens}} tokens · ${{cost}}",
+  "errors.api_access.untrusted_host": "The API refused an address that does not belong to this computer.",
+  "errors.api_access.untrusted_origin": "The API refused this page because its origin is not trusted.",
+  "errors.api_access.missing_credential": "The API needs an access token and none was sent. Open the app again.",
+  "errors.api_access.invalid_credential": "The access token is no longer valid. Open the app again.",
+  "errors.api_access.unavailable": "The API could not check who is calling. Try again.",
+  "errors.http": "The backend answered with error {{status}}.",
+  "errors.unreachable": "Unable to reach the backend."
 }

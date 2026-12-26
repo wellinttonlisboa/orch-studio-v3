@@ -1,8 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import type { AppBootstrapPorts } from "@/application/bootstrap/appBootstrapPorts";
-import { formatBootstrapError } from "@/application/bootstrap/formatBootstrapError";
 import { runAppBootstrap } from "@/application/bootstrap/runAppBootstrap";
+import {
+  describeRequestError,
+  type ErrorDescription,
+} from "@/application/errors/describeRequestError";
 
 export type AppBootstrapPhase = "booting" | "error" | "ready";
 
@@ -23,13 +26,13 @@ export function useAppBootstrap({
   const [phase, setPhase] = useState<AppBootstrapPhase>("booting");
   const [stepIndex, setStepIndex] = useState(0);
   const [version, setVersion] = useState("");
-  const [errorDetail, setErrorDetail] = useState<string | undefined>();
+  const [error, setError] = useState<ErrorDescription | undefined>();
 
   useEffect(() => {
     let cancelled = false;
     setPhase("booting");
     setStepIndex(0);
-    setErrorDetail(undefined);
+    setError(undefined);
     const bootStartedAt = Date.now();
 
     void runAppBootstrap(
@@ -57,11 +60,12 @@ export function useAppBootstrap({
         setVersion(result.version);
         setPhase("ready");
       })
-      .catch((error: unknown) => {
+      .catch((cause: unknown) => {
         if (cancelled) {
           return;
         }
-        setErrorDetail(formatBootstrapError(error));
+        console.error(cause);
+        setError(describeRequestError(cause));
         setPhase("error");
       });
 
@@ -75,9 +79,9 @@ export function useAppBootstrap({
       phase,
       stepIndex,
       version,
-      errorDetail,
+      error,
       reducedMotion,
     }),
-    [phase, stepIndex, version, errorDetail, reducedMotion],
+    [phase, stepIndex, version, error, reducedMotion],
   );
 }

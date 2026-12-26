@@ -43,15 +43,14 @@ mod worktree_policy;
 
 use axum::Router;
 use axum::middleware;
-use tower_http::cors::{Any, CorsLayer};
 use tower_http::trace::TraceLayer;
 
-use crate::auth::device_auth_middleware;
+use crate::api_access::{api_access_middleware, cors_layer};
 use crate::state::AppState;
 
 /// Builds the API router.
 pub fn router(state: AppState) -> Router {
-    let cors = CorsLayer::new().allow_methods(Any).allow_origin(Any).allow_headers(Any);
+    let cors = cors_layer(&state.access_policy);
 
     Router::new()
         .merge(health::routes())
@@ -92,7 +91,7 @@ pub fn router(state: AppState) -> Router {
         .merge(stage_hooks::routes())
         .merge(automations::routes())
         .merge(support_bundle::routes())
-        .layer(middleware::from_fn_with_state(state.clone(), device_auth_middleware))
+        .layer(middleware::from_fn_with_state(state.clone(), api_access_middleware))
         .layer(cors)
         .layer(TraceLayer::new_for_http())
         .with_state(state)

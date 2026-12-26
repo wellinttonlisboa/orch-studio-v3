@@ -1,5 +1,7 @@
 //! PR-02 permissions and vault HTTP integration tests.
 
+mod support;
+
 use std::path::Path;
 use std::sync::Arc;
 
@@ -8,7 +10,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -22,7 +23,7 @@ async fn bootstrap() -> (TempDir, Arc<OrchRuntime>) {
 }
 
 async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
     let response = app
         .oneshot(
             Request::builder()
@@ -52,7 +53,7 @@ async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &Path)
 async fn evaluate_creates_interactive_approval_for_refiner_write() {
     let (_dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let body = json!({
         "project_id": null,
@@ -88,7 +89,7 @@ async fn decide_approval_and_list_vault_secret() {
     let (dir, runtime) = bootstrap().await;
     seed_builtin_profiles(Arc::clone(&runtime)).await;
     seed_project(&runtime, "demo", dir.path()).await;
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let eval_body = json!({
         "project_id": "demo",
@@ -213,7 +214,7 @@ async fn decide_approval_and_list_vault_secret() {
 async fn delete_vault_secret_via_path_route() {
     let (dir, runtime) = bootstrap().await;
     seed_project(&runtime, "demo", dir.path()).await;
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let upsert_body = json!({
         "scope": "project",
@@ -271,7 +272,7 @@ async fn delete_vault_secret_via_path_route() {
 async fn upsert_vault_metadata_without_value_preserves_secret() {
     let (dir, runtime) = bootstrap().await;
     seed_project(&runtime, "demo", dir.path()).await;
-    let app = router(AppState::new(Arc::clone(&runtime), false));
+    let app = support::local_client_router(Arc::clone(&runtime));
 
     let create = json!({
         "scope": "project",

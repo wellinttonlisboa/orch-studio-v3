@@ -1,5 +1,7 @@
 //! Project file browser HTTP integration tests.
 
+mod support;
+
 use std::fs;
 use std::sync::Arc;
 
@@ -8,7 +10,6 @@ use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use orch_bootstrap::OrchRuntime;
 use orch_domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
-use orch_server::{AppState, router};
 use serde_json::json;
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -32,7 +33,7 @@ async fn list_and_read_reject_traversal() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let list = app
         .clone()
@@ -67,7 +68,7 @@ async fn read_returns_utf8_preview() {
         OrchRuntime::bootstrap_with_config_dir(dir.path().join(".orch-config")).await.expect("rt"),
     );
     seed_project(runtime.as_ref(), "demo", &dir).await;
-    let app = router(AppState::new(runtime, false));
+    let app = support::local_client_router(runtime);
 
     let response = app
         .oneshot(

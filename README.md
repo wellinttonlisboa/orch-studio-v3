@@ -39,7 +39,7 @@ cargo test --workspace
 cargo build -p orch-cli
 ./target/debug/orch --version    # 3.0.0
 ./target/debug/orch health
-./target/debug/orch serve --bind 127.0.0.1:9470
+./target/debug/orch serve --bind 127.0.0.1:9470 --allow-origin http://127.0.0.1:5173
 
 # Desktop UI (browser HTTP mode against a running sidecar)
 cd apps/desktop
@@ -47,7 +47,13 @@ pnpm install
 pnpm run dev
 ```
 
-Set `VITE_ORCH_API_URL` when the HTTP API is not on `http://127.0.0.1:9470`.
+In browser mode, start the API with `--allow-origin http://127.0.0.1:5173`. It prints one JSON line with `api_base_url` and `api_token`; pass the token to Vite, which proxies `/api` and adds it to every call:
+
+```bash
+ORCH_API_TOKEN=<api_token> pnpm run dev
+```
+
+Set `ORCH_API_BASE_URL` as well when the API is not on `http://127.0.0.1:9470`.
 
 ## macOS local desktop build & install
 
@@ -77,7 +83,7 @@ pnpm dev                         # Vite renderer (terminal 1)
 pnpm dev:electron                # Electron main + preload (terminal 2)
 ```
 
-The main process starts the sidecar, waits for `/api/health`, and injects the base URL into the preload bridge as `window.orchDesktop.apiBaseUrl`.
+The main process creates a session token, hands it to the sidecar over standard input, waits for `/api/health`, and injects the base URL into the preload bridge as `window.orchDesktop.apiBaseUrl`. The token stays in the main process, which adds it to the API calls of the app's own page.
 
 ## CLI reference (common)
 
@@ -85,7 +91,7 @@ The main process starts the sidecar, waits for `/api/health`, and injects the ba
 | --- | --- |
 | `orch --version` | Workspace semver |
 | `orch health` | System health |
-| `orch serve --bind HOST:PORT` | HTTP API (loopback skips device bearer auth) |
+| `orch serve --bind HOST:PORT` | HTTP API; every call needs the session token or a paired device token (`--token-stdin`, `--allow-origin ORIGIN`) |
 | `orch doctor`, `orch analyze`, `orch init` | Workspace / project bootstrap |
 | `orch projects …`, `orch board …`, `orch git …` | Project & board operations |
 | `orch agents detect`, `orch agents sync-rules` | Agent detection & rules |

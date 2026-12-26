@@ -5,6 +5,7 @@ import path from "node:path";
 import { constants as fsConstants } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { app } from "electron";
+import { createApiSessionToken } from "./apiSessionToken.js";
 
 const HEALTH_POLL_INTERVAL_MS = 250;
 const HEALTH_TIMEOUT_MS = 120_000;
@@ -147,17 +148,19 @@ async function terminateChild(child: ChildProcess): Promise<void> {
 
 export type SidecarHandle = {
   baseUrl: string;
+  sessionToken: string;
   stop: () => Promise<void>;
 };
 
-export async function startSidecar(): Promise<SidecarHandle> {
+export async function startSidecar(rendererOrigin: string): Promise<SidecarHandle> {
   const port = await reserveEphemeralPort();
   const bind = `127.0.0.1:${port}`;
   const baseUrl = `http://${bind}`;
   const binaryPath = await resolveOrchBinaryPath();
+  const sessionToken = createApiSessionToken();
 
-  const child = spawn(binaryPath, ["serve", "--bind", bind], {
-    stdio: ["ignore", "pipe", "pipe"],
+  const child = spawn(binaryPath, ["serve", "--bind", bind, "--allow-origin", rendererOrigin, "--token-stdin"], {
+    stdio: ["pipe", "pipe", "pipe"],
     env: { ...process.env },
     windowsHide: true,
   });
@@ -183,6 +186,11 @@ export async function startSidecar(): Promise<SidecarHandle> {
   child.on("error", (error) => {
     console.error("[orch sidecar] process error:", error);
   });
+
+  child.stdin.on("error", (error) => {
+    console.error("[orch sidecar] stdin error:", error);
+  });
+  child.stdin.end(`${sessionToken}\n`);
 
   child.on("exit", (code, sig) => {
     if (!stopped) {
@@ -217,5 +225,5 @@ export async function startSidecar(): Promise<SidecarHandle> {
     }
   });
 
-  return { baseUrl, stop };
+  return { baseUrl, sessionToken, stop };
 }
