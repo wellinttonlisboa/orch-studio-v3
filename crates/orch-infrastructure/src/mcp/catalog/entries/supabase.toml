@@ -1,0 +1,8 @@
+id = "supabase"
+name = "Supabase"
+publisher = "Supabase"
+official = true
+category = "data"
+icon = "supabase"
+sign_in = "browser"
+url = "https://mcp.supabase.com/mcp"

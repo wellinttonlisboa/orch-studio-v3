@@ -1,7 +1,13 @@
 //! MCP infrastructure adapters.
 
-mod json_rpc_mcp_client;
+mod catalog;
 pub mod persistence;
+mod probe;
+mod sign_in;
 
-pub use json_rpc_mcp_client::JsonRpcMcpClient;
-pub use persistence::{FileMcpRagExposureRepository, FileMcpServerRepository};
+pub use catalog::BuiltinMcpCatalog;
+pub use persistence::{
+    FileMcpCheckRepository, FileMcpRagExposureRepository, FileMcpServerRepository,
+};
+pub use probe::JsonRpcMcpClient;
+pub use sign_in::{BrowserMcpSignIn, OAuthMcpSessions};

@@ -123,108 +123,28 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
 
 #[cfg(test)]
 mod tests {
-    use std::sync::Arc;
+    use std::sync::{Arc, LazyLock};
 
     use async_trait::async_trait;
     use orch_domain::{
-        AgentSession, AgentSessionCreateParams, AgentSessionId, AgentSessionStatus,
-        McpServerConfig, McpServerId, McpServerScope, ProjectId, ProjectPath, SecretKey,
-        SecretMetadata, SecretRef, SecretScope, VaultBackendKind,
+        AgentSession, AgentSessionCreateParams, AgentSessionId, AgentSessionStatus, ProjectId,
+        ProjectPath,
     };
 
     use crate::agent_session::ports::{
         AgentSessionRepository, AgentSessionTurnOutcome, AgentSessionTurnRunner,
     };
-    use crate::mcp::ports::McpServerRepository;
+    use crate::mcp::test_support::MemoryMcp;
     use crate::project::ports::ProjectRepository;
     use crate::shared::ports::{Clock, PortError};
-    use crate::vault::ports::{SecretMetadataRepository, SecretStorePort};
-    use crate::vault::use_cases::ResolveAuthorizedSecretHandler;
 
     use super::*;
 
     /// No server is configured, so the vault is never read.
-    struct Empty;
-
-    #[async_trait]
-    impl McpServerRepository for Empty {
-        async fn list(&self, _: &McpServerScope) -> Result<Vec<McpServerConfig>, PortError> {
-            Ok(vec![])
-        }
-
-        async fn get(
-            &self,
-            _: &McpServerScope,
-            _: &McpServerId,
-        ) -> Result<Option<McpServerConfig>, PortError> {
-            Ok(None)
-        }
-
-        async fn save(&self, _: &McpServerConfig) -> Result<(), PortError> {
-            Ok(())
-        }
-
-        async fn delete(&self, _: &McpServerScope, _: &McpServerId) -> Result<(), PortError> {
-            Ok(())
-        }
-    }
-
-    #[async_trait]
-    impl SecretStorePort for Empty {
-        async fn put(&self, _: &SecretRef, _: &[u8]) -> Result<(), PortError> {
-            Ok(())
-        }
-
-        async fn get(&self, _: &SecretRef) -> Result<Option<Vec<u8>>, PortError> {
-            Ok(None)
-        }
-
-        async fn delete(&self, _: &SecretRef) -> Result<(), PortError> {
-            Ok(())
-        }
-
-        fn backend_kind(&self) -> VaultBackendKind {
-            VaultBackendKind::EncryptedLocalFallback
-        }
-    }
-
-    #[async_trait]
-    impl SecretMetadataRepository for Empty {
-        async fn list(&self, _: &SecretScope) -> Result<Vec<SecretMetadata>, PortError> {
-            Ok(vec![])
-        }
-
-        async fn find(
-            &self,
-            _: &SecretScope,
-            _: &SecretKey,
-        ) -> Result<Option<SecretMetadata>, PortError> {
-            Ok(None)
-        }
-
-        async fn save(&self, _: &SecretMetadata) -> Result<(), PortError> {
-            Ok(())
-        }
-
-        async fn delete(&self, _: &SecretScope, _: &SecretKey) -> Result<(), PortError> {
-            Ok(())
-        }
-
-        async fn count_for_project(&self, _: &ProjectId) -> Result<u32, PortError> {
-            Ok(0)
-        }
-
-        async fn count_global(&self) -> Result<u32, PortError> {
-            Ok(0)
-        }
-
-        async fn list_every(&self) -> Result<Vec<SecretMetadata>, PortError> {
-            Ok(vec![])
-        }
-    }
+    static EMPTY: LazyLock<MemoryMcp> = LazyLock::new(MemoryMcp::default);
 
     fn no_servers() -> ConnectMcpServersHandler<'static> {
-        ConnectMcpServersHandler::new(&Empty, ResolveAuthorizedSecretHandler::new(&Empty, &Empty))
+        EMPTY.connect()
     }
 
     struct FixedClock {

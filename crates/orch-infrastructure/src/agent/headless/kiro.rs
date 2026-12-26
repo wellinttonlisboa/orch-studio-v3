@@ -34,7 +34,10 @@ impl HeadlessCli for KiroHeadless {
         let mut args = args(&["chat", "--no-interactive"]);
         // MCP servers of one launch can only come from an agent file in Kiro's own folder.
         if let (false, Some(home)) = (task.mcp_servers.is_empty(), kiro_home()) {
-            let servers = mcp_entry::entries(&task.mcp_servers, mcp_entry::common);
+            let mut servers = mcp_entry::entries(&task.mcp_servers, mcp_entry::common);
+            for server in &task.mcp_servers {
+                servers[server.id.as_str()]["disabledTools"] = json!(server.refused_tools);
+            }
             let agent = json!({
                 "tools": ["*"],
                 "mcpServers": servers,
@@ -42,8 +45,10 @@ impl HeadlessCli for KiroHeadless {
             });
             let name = files.write_json_in(&home.join("agents"), &agent)?;
             args.extend(["--agent".to_owned(), name]);
-            trusted
-                .extend(task.mcp_servers.iter().map(|server| format!("@{}", server.id.as_str())));
+            for server in &task.mcp_servers {
+                let name = |tool: &String| format!("@{}/{tool}", server.id.as_str());
+                trusted.extend(server.allowed_tools.iter().map(name));
+            }
         }
         args.push(format!("--trust-tools={}", trusted.join(",")));
         push_model(&mut args, task);

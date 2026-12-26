@@ -109,8 +109,11 @@ pub use knowledge::{
     RuleSeverity,
 };
 pub use mcp::{
-    ConnectedMcpServer, McpError, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId,
-    McpServerScope, McpToolSummary, McpTransport, select_mcp_servers,
+    ConnectedMcpServer, McpCatalogEntry, McpCatalogInput, McpCatalogSignIn, McpCheck, McpError,
+    McpProbeFailure, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId, McpServerScope,
+    McpServerStatus, McpSignInProgress, McpSignInSession, McpSignInState, McpToolAccess,
+    McpToolPolicy, McpToolSummary, McpTransport, mcp_server_owns_secret, mcp_server_secret,
+    plain_secret_entry, select_mcp_servers,
 };
 pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,

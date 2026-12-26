@@ -19,6 +19,10 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
+/// Smallest MCP server with one reading tool.
+const DOCS_SERVER: &str = r#"read a; echo '{"jsonrpc":"2.0","id":1,"result":{}}'; read b; read c
+echo '{"jsonrpc":"2.0","id":2,"result":{"tools":[{"name":"get_doc"}]}}'"#;
+
 #[derive(Default)]
 struct RecordingExecutor {
     tasks: Mutex<Vec<AgentTask>>,
@@ -110,14 +114,17 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
         "enabled": true,
         "transport": {
             "kind": "stdio",
-            "command": "npx",
-            "args": ["-y", "docs-mcp"],
+            "command": "sh",
+            "args": ["-c", DOCS_SERVER],
             "env": [],
             "url": null,
             "headers": [],
         },
+        "secrets": [],
     });
     send(&app, "POST", "/api/projects/demo/mcp/servers", server).await;
+    // Agents only get servers that answered on this machine.
+    send(&app, "POST", "/api/projects/demo/mcp/servers/docs-test/check", json!(null)).await;
 
     for phase in ["specify", "implement"] {
         let card =

@@ -1,10 +1,9 @@
 //! Query output.
 
-use orch_domain::McpServerConfig;
+use super::mcp_server_overview::McpServerOverview;
 
-/// Server rows for a scope.
-/// Result payload.
+/// Configured servers.
 pub struct ListMcpServersOutput {
-    /// Configured servers.
-    pub servers: Vec<McpServerConfig>,
+    /// Rows for the requested scope.
+    pub servers: Vec<McpServerOverview>,
 }

@@ -1,0 +1,13 @@
+id = "firecrawl"
+name = "Firecrawl"
+publisher = "Firecrawl"
+official = true
+category = "browser"
+command = "npx"
+args = ["-y", "firecrawl-mcp"]
+env = ["FIRECRAWL_API_KEY={{api_key}}"]
+
+[[inputs]]
+id = "api_key"
+secret = true
+required = true

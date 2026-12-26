@@ -95,7 +95,7 @@ async fn send_message(
         state.runtime.agent_sessions(),
         state.runtime.agent_session_turn_runner(),
         state.runtime.clock(),
-        super::mcp::connect_servers(&state),
+        state.runtime.connect_mcp_servers(),
     );
     let out = handler
         .handle(SendAgentSessionMessageQuery { project_id: id, session_id, content: body.content })

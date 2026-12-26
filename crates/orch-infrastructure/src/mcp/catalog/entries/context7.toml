@@ -1,0 +1,14 @@
+id = "context7"
+name = "Context7"
+publisher = "Upstash"
+official = true
+category = "code"
+icon = "upstash"
+command = "npx"
+args = ["-y", "@upstash/context7-mcp"]
+env = ["CONTEXT7_API_KEY={{api_key}}"]
+
+[[inputs]]
+id = "api_key"
+secret = true
+required = false

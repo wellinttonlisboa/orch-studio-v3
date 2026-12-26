@@ -1,14 +1,18 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/app/composition";
+import { mcpQueryKeys } from "@/application/useCases/mcp/mcpQueryKeys";
 
-export function useMcpServers(projectId: string | null, includeGlobal: boolean) {
+/** The person's own servers, followed by those of the project when there is one. */
+export function useMcpServers(projectId: string | null) {
   const { mcp } = useGateways();
   return useQuery({
-    queryKey: ["mcpServers", projectId, includeGlobal, mcp.kind],
+    queryKey: mcpQueryKeys.serversOf(projectId),
     queryFn: async () => {
-      const global = includeGlobal ? await mcp.listMcpServers(null) : [];
-      const scoped = projectId ? await mcp.listMcpServers(projectId) : [];
-      return [...global, ...scoped];
+      const [own, project] = await Promise.all([
+        mcp.listMcpServers(null),
+        projectId ? mcp.listMcpServers(projectId) : [],
+      ]);
+      return [...own, ...project];
     },
   });
 }

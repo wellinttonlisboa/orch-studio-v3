@@ -1,0 +1,8 @@
+id = "posthog"
+name = "PostHog"
+publisher = "PostHog"
+official = true
+category = "monitoring"
+icon = "posthog"
+sign_in = "browser"
+url = "https://mcp.posthog.com/mcp"

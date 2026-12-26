@@ -1,0 +1,8 @@
+id = "figma"
+name = "Figma"
+publisher = "Figma"
+official = true
+category = "design"
+icon = "figma"
+sign_in = "browser"
+url = "https://mcp.figma.com/mcp"

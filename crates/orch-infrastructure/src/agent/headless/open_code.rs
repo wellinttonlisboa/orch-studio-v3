@@ -4,7 +4,7 @@ use std::path::Path;
 
 use orch_application::shared::ports::PortError;
 use orch_domain::{AgentTask, McpTransport, PermissionCeiling};
-use serde_json::json;
+use serde_json::{Map, json};
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
@@ -54,7 +54,18 @@ impl HeadlessCli for OpenCodeHeadless {
                     "enabled": true,
                 }),
             });
-            let config = json!({ "mcp": servers }).to_string();
+            // The last rule that matches wins: everything off first, then what is allowed.
+            let mut rules = Map::new();
+            for server in &task.mcp_servers {
+                rules.insert(format!("{}_*", server.id.as_str()), json!("deny"));
+            }
+            for server in &task.mcp_servers {
+                for tool in &server.allowed_tools {
+                    let name = format!("{}_{}", server.id.as_str(), mcp_entry::plain_name(tool));
+                    rules.insert(name, json!("allow"));
+                }
+            }
+            let config = json!({ "mcp": servers, "permission": rules }).to_string();
             invocation.env.push((INLINE_CONFIG.to_owned(), config));
         }
         Ok(invocation)

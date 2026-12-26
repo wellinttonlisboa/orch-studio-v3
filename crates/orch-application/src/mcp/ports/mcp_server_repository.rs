@@ -5,6 +5,9 @@ use orch_domain::{McpServerConfig, McpServerId, McpServerScope};
 
 use crate::shared::ports::PortError;
 
+/// Change made to a stored server while nobody else can write it.
+pub type McpServerChange<'a> = Box<dyn FnOnce(&mut McpServerConfig) + Send + 'a>;
+
 /// Lists and persists MCP server definitions by scope.
 #[async_trait]
 pub trait McpServerRepository: Send + Sync {
@@ -20,6 +23,14 @@ pub trait McpServerRepository: Send + Sync {
 
     /// Inserts or replaces a server row.
     async fn save(&self, config: &McpServerConfig) -> Result<(), PortError>;
+
+    /// Changes a stored server in one step; does nothing when it is gone.
+    async fn change(
+        &self,
+        scope: &McpServerScope,
+        id: &McpServerId,
+        change: McpServerChange<'_>,
+    ) -> Result<(), PortError>;
 
     /// Deletes a server when present.
     async fn delete(&self, scope: &McpServerScope, id: &McpServerId) -> Result<(), PortError>;

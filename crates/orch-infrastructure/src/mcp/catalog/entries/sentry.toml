@@ -1,0 +1,8 @@
+id = "sentry"
+name = "Sentry"
+publisher = "Sentry"
+official = true
+category = "monitoring"
+icon = "sentry"
+sign_in = "browser"
+url = "https://mcp.sentry.dev/mcp"

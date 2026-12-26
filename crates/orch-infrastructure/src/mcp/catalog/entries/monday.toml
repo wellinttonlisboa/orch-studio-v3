@@ -1,0 +1,7 @@
+id = "monday"
+name = "monday.com"
+publisher = "monday.com"
+official = true
+category = "tasks"
+sign_in = "browser"
+url = "https://mcp.monday.com/mcp"

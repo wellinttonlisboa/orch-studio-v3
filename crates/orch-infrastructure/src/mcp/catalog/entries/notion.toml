@@ -1,0 +1,8 @@
+id = "notion"
+name = "Notion"
+publisher = "Notion"
+official = true
+category = "docs"
+icon = "notion"
+sign_in = "browser"
+url = "https://mcp.notion.com/mcp"

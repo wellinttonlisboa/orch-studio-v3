@@ -152,6 +152,8 @@ mod tests {
         let server = |id: &str, transport| ConnectedMcpServer {
             id: McpServerId::new(id).expect("id"),
             transport,
+            allowed_tools: vec![format!("get_{id}")],
+            refused_tools: vec![],
         };
         AgentTask {
             mcp_servers: vec![
@@ -197,11 +199,11 @@ mod tests {
     #[test]
     fn mcp_servers_reach_the_agent_and_credentials_stay_out_of_the_arguments() {
         for (provider, allows_tools) in [
-            ("claude_code", "mcp__docs,mcp__jira"),
-            ("codex_cli", "mcp_servers.jira.default_tools_approval_mode=\"approve\""),
+            ("claude_code", "mcp__docs__get_docs,mcp__jira__get_jira"),
+            ("codex_cli", "mcp_servers.jira.enabled_tools=[\"get_jira\"]"),
             ("cursor_cli", "--approve-mcps"),
-            ("gemini_cli", "\"trust\":true"),
-            ("opencode", "\"enabled\":true"),
+            ("gemini_cli", "\"get_jira\""),
+            ("opencode", r#""jira_*":"deny","jira_get_jira":"allow""#),
         ] {
             let (invocation, root) = prepared(provider, "cli", &with_mcp(provider));
             let args = invocation.args.join("\n");
@@ -218,6 +220,27 @@ mod tests {
                 assert!(text.contains(part), "{provider} lacks {part}: {text}");
             }
         }
+    }
+
+    #[test]
+    fn a_refused_tool_is_refused_or_its_server_stays_out() {
+        for (provider, refusal) in [
+            ("claude_code", "Bash,mcp__docs__create_doc"),
+            ("codex_cli", "mcp_servers.docs.enabled_tools=[\"get_docs\"]"),
+            ("gemini_cli", "\"get_docs\""),
+            ("opencode", r#""docs_*":"deny""#),
+        ] {
+            let mut task = with_mcp(provider);
+            task.mcp_servers[0].refused_tools = vec!["create_doc".to_owned()];
+            let (invocation, root) = prepared(provider, "cli", &task);
+            let text = visible_configuration(&invocation, root.path());
+            assert!(text.contains(refusal), "{provider}: {text}");
+        }
+        let mut task = with_mcp("cursor_cli");
+        task.mcp_servers[0].refused_tools = vec!["create_doc".to_owned()];
+        let (invocation, root) = prepared("cursor_cli", "cli", &task);
+        let text = visible_configuration(&invocation, root.path());
+        assert!(!text.contains("npx") && text.contains("https://jira.example/mcp"), "{text}");
     }
 
     #[test]

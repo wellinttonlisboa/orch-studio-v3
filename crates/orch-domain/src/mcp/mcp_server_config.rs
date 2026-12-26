@@ -3,6 +3,7 @@
 use super::error::McpError;
 use super::mcp_server_id::McpServerId;
 use super::mcp_server_scope::McpServerScope;
+use super::mcp_tool_policy::McpToolPolicy;
 use super::mcp_transport::McpTransport;
 
 /// A persisted MCP server definition.
@@ -13,6 +14,7 @@ pub struct McpServerConfig {
     scope: McpServerScope,
     transport: McpTransport,
     enabled: bool,
+    tool_policy: McpToolPolicy,
 }
 
 impl McpServerConfig {
@@ -29,7 +31,37 @@ impl McpServerConfig {
             return Err(McpError::InvalidTransport("display name is empty".into()));
         }
         transport.validate()?;
-        Ok(Self { id, display_name, scope, transport, enabled })
+        Ok(Self {
+            id,
+            display_name,
+            scope,
+            transport,
+            enabled,
+            tool_policy: McpToolPolicy::default(),
+        })
+    }
+
+    /// Same server with the tools a person turned on or off.
+    #[must_use]
+    pub fn with_tool_policy(mut self, tool_policy: McpToolPolicy) -> Self {
+        self.tool_policy = tool_policy;
+        self
+    }
+
+    /// Turns the server on or off for the agents.
+    pub const fn set_enabled(&mut self, enabled: bool) {
+        self.enabled = enabled;
+    }
+
+    /// Which tools the agents may call.
+    #[must_use]
+    pub const fn tool_policy(&self) -> &McpToolPolicy {
+        &self.tool_policy
+    }
+
+    /// Changes which tools the agents may call.
+    pub const fn tool_policy_mut(&mut self) -> &mut McpToolPolicy {
+        &mut self.tool_policy
     }
 
     /// Server id.

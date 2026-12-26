@@ -1,0 +1,8 @@
+id = "stripe"
+name = "Stripe"
+publisher = "Stripe"
+official = true
+category = "data"
+icon = "stripe"
+sign_in = "browser"
+url = "https://mcp.stripe.com"

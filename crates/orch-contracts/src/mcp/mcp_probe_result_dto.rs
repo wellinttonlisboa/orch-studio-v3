@@ -1,35 +1,31 @@
 //! MCP probe result DTO.
 
-use orch_domain::McpProbeResult;
+use orch_domain::{McpProbeResult, McpToolPolicy};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use utoipa::ToSchema;
 
-use super::mcp_tool_summary_dto::McpToolSummaryDto;
+use super::mcp_tool_dto::McpToolDto;
 
-/// MCP probe response.
+/// What a server answered.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type, ToSchema)]
 pub struct McpProbeResultDto {
-    /// Whether the probe succeeded.
-    pub ok: bool,
-    /// Reported server name.
-    pub server_name: Option<String>,
-    /// Reported server version.
-    pub server_version: Option<String>,
-    /// Advertised tools.
-    pub tools: Vec<McpToolSummaryDto>,
-    /// Error message when `ok` is false.
-    pub error_message: Option<String>,
+    /// Translatable reason when it did not work.
+    pub failure: Option<String>,
+    /// What the system or the server said, untranslated.
+    pub detail: Option<String>,
+    /// Tools it offers.
+    pub tools: Vec<McpToolDto>,
 }
 
-impl From<McpProbeResult> for McpProbeResultDto {
-    fn from(value: McpProbeResult) -> Self {
+impl McpProbeResultDto {
+    /// Answer with the tools as `policy` leaves them.
+    #[must_use]
+    pub fn new(result: &McpProbeResult, policy: &McpToolPolicy) -> Self {
         Self {
-            ok: value.ok(),
-            server_name: value.server_name().map(str::to_owned),
-            server_version: value.server_version().map(str::to_owned),
-            tools: value.tools().iter().cloned().map(McpToolSummaryDto::from).collect(),
-            error_message: value.error_message().map(str::to_owned),
+            failure: result.failure_kind().map(|failure| failure.code().to_owned()),
+            detail: result.detail().map(str::to_owned),
+            tools: result.tools().iter().map(|tool| McpToolDto::new(tool, policy)).collect(),
         }
     }
 }

@@ -1,33 +1,33 @@
 //! [`DeleteMcpServerHandler`].
 
 use super::query::DeleteMcpServerQuery;
-use crate::mcp::ports::McpServerRepository;
-use crate::mcp::use_cases::mcp_scope_input::validate_project_for_scope;
-use crate::project::ports::ProjectRepository;
+use crate::mcp::ports::McpCheckRepository;
+use crate::mcp::services::{McpCredentialVault, McpServerLocator};
 use crate::shared::ports::PortError;
-use orch_domain::McpServerId;
 
-/// Removes an MCP server row.
+/// Removes an MCP server and what was kept for it.
 pub struct DeleteMcpServerHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    repo: &'a dyn McpServerRepository,
+    locator: McpServerLocator<'a>,
+    vault: McpCredentialVault<'a>,
+    checks: &'a dyn McpCheckRepository,
 }
 
 impl<'a> DeleteMcpServerHandler<'a> {
     /// Creates the handler.
     pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        repo: &'a dyn McpServerRepository,
+        locator: McpServerLocator<'a>,
+        vault: McpCredentialVault<'a>,
+        checks: &'a dyn McpCheckRepository,
     ) -> Self {
-        Self { projects, repo }
+        Self { locator, vault, checks }
     }
 
-    /// Deletes when present.
+    /// Deletes the server, then its credentials. A sign-in stays: it belongs to the address,
+    /// which another scope may still use.
     pub async fn handle(&self, query: DeleteMcpServerQuery) -> Result<(), PortError> {
-        let scope = query.scope.resolve()?;
-        validate_project_for_scope(self.projects, &scope).await?;
-        let server_id =
-            McpServerId::new(query.server_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        self.repo.delete(&scope, &server_id).await
+        let server = self.locator.find(&query.scope, &query.server_id).await?;
+        self.locator.servers().delete(server.scope(), server.id()).await?;
+        self.vault.forget_unused(&server, None).await?;
+        self.checks.forget(&server).await
     }
 }

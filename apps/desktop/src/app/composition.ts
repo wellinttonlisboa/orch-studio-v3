@@ -10,6 +10,7 @@ import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
+import type { ExternalLinks } from "@/application/ports/externalLinks";
 import type { FlowGateway } from "@/application/ports/flowGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
 import type { JournalGateway } from "@/application/ports/journalGateway";
@@ -35,6 +36,7 @@ import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
 import type { VerificationGateway } from "@/application/ports/verificationGateway";
 import type { WorktreeGateway } from "@/application/ports/worktreeGateway";
+import { createExternalLinks } from "@/infrastructure/desktop/externalLinks";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
@@ -94,6 +96,7 @@ export type Gateways = {
   knowledge: KnowledgeGateway;
   rag: RagGateway;
   mcp: McpGateway;
+  externalLinks: ExternalLinks;
   flow: FlowGateway;
   settings: SettingsGateway;
   skills: SkillsGateway;
@@ -154,6 +157,7 @@ export function createGateways(
     knowledge: createHttpKnowledgeGateway(kind, baseUrl),
     rag: createHttpRagGateway(kind, baseUrl),
     mcp: createHttpMcpGateway(kind, baseUrl),
+    externalLinks: createExternalLinks(),
     flow: createHttpFlowGateway(kind, baseUrl),
     settings: createHttpSettingsGateway(kind, baseUrl),
     skills: createHttpSkillsGateway(kind, baseUrl),

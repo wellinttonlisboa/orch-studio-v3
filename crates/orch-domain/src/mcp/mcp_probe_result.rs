@@ -1,67 +1,45 @@
 //! [`McpProbeResult`] outcome.
 
+use super::mcp_probe_failure::McpProbeFailure;
 use super::mcp_tool_summary::McpToolSummary;
 
-/// Result of probing an MCP transport (initialize + tools/list).
+/// Result of asking an MCP server for its tools.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct McpProbeResult {
-    ok: bool,
-    server_name: Option<String>,
-    server_version: Option<String>,
+    failure: Option<McpProbeFailure>,
+    detail: Option<String>,
     tools: Vec<McpToolSummary>,
-    error_message: Option<String>,
 }
 
 impl McpProbeResult {
-    /// Successful probe.
+    /// The server answered.
     #[must_use]
-    pub fn success(
-        server_name: Option<String>,
-        server_version: Option<String>,
-        tools: Vec<McpToolSummary>,
-    ) -> Self {
-        Self { ok: true, server_name, server_version, tools, error_message: None }
+    pub const fn success(tools: Vec<McpToolSummary>) -> Self {
+        Self { failure: None, detail: None, tools }
     }
 
-    /// Failed probe.
+    /// The server did not answer; `detail` is what the system or the server said, untranslated.
     #[must_use]
-    pub fn failure(message: impl Into<String>) -> Self {
-        Self {
-            ok: false,
-            server_name: None,
-            server_version: None,
-            tools: vec![],
-            error_message: Some(message.into()),
-        }
+    pub fn failure(failure: McpProbeFailure, detail: impl Into<String>) -> Self {
+        let detail = Some(detail.into()).filter(|text| !text.is_empty());
+        Self { failure: Some(failure), detail, tools: vec![] }
     }
 
-    /// Whether initialize and tools/list succeeded.
+    /// Why it did not answer; `None` when it did.
     #[must_use]
-    pub const fn ok(&self) -> bool {
-        self.ok
+    pub const fn failure_kind(&self) -> Option<McpProbeFailure> {
+        self.failure
     }
 
-    /// Reported MCP server name, when present.
+    /// Technical detail of a failure.
     #[must_use]
-    pub fn server_name(&self) -> Option<&str> {
-        self.server_name.as_deref()
+    pub fn detail(&self) -> Option<&str> {
+        self.detail.as_deref()
     }
 
-    /// Reported MCP server version, when present.
-    #[must_use]
-    pub fn server_version(&self) -> Option<&str> {
-        self.server_version.as_deref()
-    }
-
-    /// Tools advertised by the server.
+    /// Tools the server offers.
     #[must_use]
     pub fn tools(&self) -> &[McpToolSummary] {
         &self.tools
-    }
-
-    /// Error detail when [`Self::ok`] is false.
-    #[must_use]
-    pub fn error_message(&self) -> Option<&str> {
-        self.error_message.as_deref()
     }
 }

@@ -1,17 +1,25 @@
 import type {
-  McpProbeResult,
+  McpCatalogEntry,
+  McpCheck,
   McpRagExposure,
   McpServer,
   McpServerInput,
-  McpToolSummary,
+  McpServerOverview,
+  McpServerStatus,
+  McpSignIn,
+  McpSignInRequest,
+  McpSignInState,
   McpTransport,
 } from "@/domain/mcp/mcp";
 import type {
+  McpCatalogEntryDto,
   McpProbeResultDto,
   McpRagExposureDto,
   McpServerDto,
   McpServerInputDto,
-  McpToolSummaryDto,
+  McpServerOverviewDto,
+  McpSignInDto,
+  McpSignInRequestDto,
   McpTransportDto,
 } from "@/infrastructure/generated/bindings";
 
@@ -54,24 +62,68 @@ export function toMcpServerInput(input: McpServerInput): McpServerInputDto {
     display_name: input.displayName,
     enabled: input.enabled,
     transport: toMcpTransportDto(input.transport),
+    secrets: input.secrets,
   };
 }
 
-export function mapMcpToolSummary(dto: McpToolSummaryDto): McpToolSummary {
+export function mapMcpCheck(dto: McpProbeResultDto): McpCheck {
   return {
+    failure: dto.failure ?? null,
+    detail: dto.detail ?? null,
+    tools: dto.tools.map((tool) => ({
+      name: tool.name,
+      description: tool.description ?? "",
+      access: tool.access === "read" ? "read" : "write",
+      allowed: tool.allowed,
+    })),
+  };
+}
+
+export function mapMcpServerOverview(dto: McpServerOverviewDto): McpServerOverview {
+  return {
+    ...mapMcpServer(dto.server),
+    status: dto.status as McpServerStatus,
+    keys: dto.keys,
+    check: dto.check ? mapMcpCheck(dto.check) : null,
+    checkedAt: dto.checked_at_unix_ms ?? null,
+    session: dto.session
+      ? {
+          issuer: dto.session.issuer,
+          signedInAt: dto.session.signed_in_at_unix_ms,
+          expiresAt: dto.session.expires_at_unix_ms ?? null,
+          renews: dto.session.renews,
+        }
+      : null,
+  };
+}
+
+export function mapMcpCatalogEntry(dto: McpCatalogEntryDto): McpCatalogEntry {
+  return {
+    id: dto.id,
     name: dto.name,
-    description: dto.description ?? "",
+    publisher: dto.publisher,
+    official: dto.official,
+    category: dto.category,
+    icon: dto.icon ?? null,
+    transport: mapMcpTransport(dto.transport),
+    inputs: dto.inputs,
+    signIn: dto.sign_in as McpCatalogEntry["signIn"],
+    setupUrl: dto.setup_url ?? null,
   };
 }
 
-export function mapMcpProbeResult(dto: McpProbeResultDto): McpProbeResult {
+export function mapMcpSignIn(dto: McpSignInDto): McpSignIn {
+  return { ...dto, state: dto.state as McpSignInState, detail: dto.detail ?? null };
+}
+
+export function toMcpSignInRequestDto(request: McpSignInRequest): McpSignInRequestDto {
   return {
-    ok: dto.ok,
-    serverName: dto.server_name ?? null,
-    serverVersion: dto.server_version ?? null,
-    tools: dto.tools.map(mapMcpToolSummary),
-    errorMessage: dto.error_message ?? null,
-    latencyMs: null,
+    client_id: request.clientId,
+    client_secret: request.clientSecret,
+    done_title: request.doneTitle,
+    done_text: request.doneText,
+    failed_title: request.failedTitle,
+    failed_text: request.failedText,
   };
 }
 

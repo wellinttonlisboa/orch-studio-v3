@@ -1,46 +1,54 @@
 //! [`UpdateMcpServerHandler`].
 
+use orch_domain::McpServerConfig;
+
 use super::output::UpdateMcpServerOutput;
 use super::query::UpdateMcpServerQuery;
-use crate::mcp::ports::McpServerRepository;
-use crate::mcp::use_cases::mcp_scope_input::validate_project_for_scope;
-use crate::mcp::use_cases::transport_from_input::transport_from_input;
-use crate::project::ports::ProjectRepository;
+use crate::mcp::ports::McpCheckRepository;
+use crate::mcp::services::{McpCredentialVault, McpServerLocator};
+use crate::mcp::use_cases::transport_from_input::{keep_secrets, storable_transport};
 use crate::shared::ports::PortError;
-use orch_domain::{McpServerConfig, McpServerId};
 
 /// Replaces an MCP server configuration.
 pub struct UpdateMcpServerHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    repo: &'a dyn McpServerRepository,
+    locator: McpServerLocator<'a>,
+    vault: McpCredentialVault<'a>,
+    checks: &'a dyn McpCheckRepository,
 }
 
 impl<'a> UpdateMcpServerHandler<'a> {
     /// Creates the handler.
     pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        repo: &'a dyn McpServerRepository,
+        locator: McpServerLocator<'a>,
+        vault: McpCredentialVault<'a>,
+        checks: &'a dyn McpCheckRepository,
     ) -> Self {
-        Self { projects, repo }
+        Self { locator, vault, checks }
     }
 
-    /// Updates a server when it exists in the scope.
+    /// Updates a server when it exists in the scope; the tools chosen for it stay chosen.
     pub async fn handle(
         &self,
         query: UpdateMcpServerQuery,
     ) -> Result<UpdateMcpServerOutput, PortError> {
-        let scope = query.scope.resolve()?;
-        validate_project_for_scope(self.projects, &scope).await?;
-        let server_id =
-            McpServerId::new(query.server_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        if self.repo.get(&scope, &server_id).await?.is_none() {
-            return Err(PortError::Validation("mcp server not found".into()));
+        let before = self.locator.find(&query.scope, &query.server_id).await?;
+        let (id, scope) = (before.id().clone(), before.scope().clone());
+        let transport = storable_transport(&query.transport, &query.secrets, &id, &scope)?;
+        let server = McpServerConfig::new(
+            id.clone(),
+            query.display_name,
+            scope.clone(),
+            transport,
+            query.enabled,
+        )
+        .map_err(|e| PortError::Validation(e.to_string()))?
+        .with_tool_policy(before.tool_policy().clone());
+        keep_secrets(&self.vault, &query.secrets, &id, &scope).await?;
+        self.locator.servers().save(&server).await?;
+        self.vault.forget_unused(&before, Some(&server)).await?;
+        if !query.secrets.is_empty() {
+            self.checks.forget(&server).await?;
         }
-        let transport = transport_from_input(&query.transport)?;
-        let server =
-            McpServerConfig::new(server_id, query.display_name, scope, transport, query.enabled)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
-        self.repo.save(&server).await?;
         Ok(UpdateMcpServerOutput { server })
     }
 }

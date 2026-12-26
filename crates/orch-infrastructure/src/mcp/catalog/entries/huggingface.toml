@@ -1,0 +1,7 @@
+id = "huggingface"
+name = "Hugging Face"
+publisher = "Hugging Face"
+official = true
+category = "code"
+icon = "huggingface"
+url = "https://huggingface.co/mcp"

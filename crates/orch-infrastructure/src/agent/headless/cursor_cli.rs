@@ -37,9 +37,18 @@ impl HeadlessCli for CursorCliHeadless {
             PermissionCeiling::ApprovalRequired => &[],
         }));
         push_model(&mut args, task);
-        // The CLI has no option for MCP servers of one launch, but a plugin folder may carry them.
-        if !task.mcp_servers.is_empty() {
-            let servers = mcp_entry::entries(&task.mcp_servers, mcp_entry::common);
+        // The CLI cannot refuse single tools in one launch, so a server with a refused tool stays
+        // out: offering it whole would ignore what the person chose.
+        let whole: Vec<_> = task
+            .mcp_servers
+            .iter()
+            .filter(|server| server.refused_tools.is_empty())
+            .cloned()
+            .collect();
+        // Nor does it have an option for MCP servers of one launch, but a plugin folder may carry
+        // them.
+        if !whole.is_empty() {
+            let servers = mcp_entry::entries(&whole, mcp_entry::common);
             files.write_json(".cursor-plugin/plugin.json", &json!({ "name": "orch-run" }))?;
             files.write_json("mcp.json", &json!({ "mcpServers": servers }))?;
             args.extend([

@@ -1,0 +1,14 @@
+id = "mongodb"
+name = "MongoDB"
+publisher = "MongoDB"
+official = true
+category = "data"
+icon = "mongodb"
+command = "npx"
+args = ["-y", "mongodb-mcp-server", "--readOnly"]
+env = ["MDB_MCP_CONNECTION_STRING={{url}}"]
+
+[[inputs]]
+id = "url"
+secret = true
+required = true

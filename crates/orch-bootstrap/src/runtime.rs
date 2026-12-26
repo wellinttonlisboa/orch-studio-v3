@@ -28,7 +28,12 @@ use orch_application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHan
 use orch_application::git::ports::{GitRepository, GitWorkspaceInspector};
 use orch_application::journal::ports::JournalEntryRepository;
 use orch_application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
-use orch_application::mcp::ports::{McpProbePort, McpRagExposureRepository, McpServerRepository};
+use orch_application::mcp::ports::{
+    McpCatalog, McpCheckRepository, McpProbePort, McpRagExposureRepository, McpServerRepository,
+    McpSessions, McpSignInFlow,
+};
+use orch_application::mcp::services::{McpCredentialVault, McpServerLocator, McpTransportResolver};
+use orch_application::mcp::use_cases::ConnectMcpServersHandler;
 use orch_application::notifications::ports::{
     AttentionAcknowledgementRepository, PushSubscriptionRepository,
 };
@@ -103,7 +108,8 @@ use orch_infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use orch_infrastructure::journal::SqliteJournalEntryRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::mcp::{
-    FileMcpRagExposureRepository, FileMcpServerRepository, JsonRpcMcpClient,
+    BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpCheckRepository, FileMcpRagExposureRepository,
+    FileMcpServerRepository, JsonRpcMcpClient, OAuthMcpSessions,
 };
 use orch_infrastructure::notifications::{
     FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
@@ -192,6 +198,10 @@ pub struct OrchRuntime {
     standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace>,
     mcp_servers: Arc<dyn McpServerRepository>,
     mcp_probe: Arc<dyn McpProbePort>,
+    mcp_catalog: Arc<dyn McpCatalog>,
+    mcp_checks: Arc<dyn McpCheckRepository>,
+    mcp_sessions: Arc<dyn McpSessions>,
+    mcp_sign_in: Arc<dyn McpSignInFlow>,
     mcp_rag_exposure: Arc<dyn McpRagExposureRepository>,
     canonical_rules: Arc<dyn CanonicalRulesLoader>,
     approvals: Arc<dyn ApprovalRepository>,
@@ -349,6 +359,9 @@ impl OrchRuntime {
         let mcp_servers: Arc<dyn McpServerRepository> =
             Arc::new(FileMcpServerRepository::new(Arc::clone(&projects)));
         let mcp_probe: Arc<dyn McpProbePort> = Arc::new(JsonRpcMcpClient);
+        let mcp_catalog: Arc<dyn McpCatalog> = Arc::new(BuiltinMcpCatalog::new());
+        let mcp_checks: Arc<dyn McpCheckRepository> =
+            Arc::new(FileMcpCheckRepository::new(&config_dir));
         let mcp_rag_exposure: Arc<dyn McpRagExposureRepository> =
             Arc::new(FileMcpRagExposureRepository::new(Arc::clone(&projects)));
         let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
@@ -441,6 +454,14 @@ impl OrchRuntime {
         } else {
             Arc::new(CompositeSecretStore::bootstrap_production(&config_dir).await?)
         };
+        let mcp_oauth = Arc::new(OAuthMcpSessions::new(
+            &config_dir,
+            Arc::clone(&secret_store),
+            Arc::clone(&clock),
+        )?);
+        let mcp_sign_in: Arc<dyn McpSignInFlow> =
+            Arc::new(BrowserMcpSignIn::new(Arc::clone(&mcp_oauth)));
+        let mcp_sessions: Arc<dyn McpSessions> = mcp_oauth;
         let secret_metadata: Arc<dyn SecretMetadataRepository> = Arc::new(
             SqliteSecretMetadataRepository::with_db_path(config_dir.join("vault_metadata.db")),
         );
@@ -603,6 +624,10 @@ impl OrchRuntime {
             standalone_rag_workspace,
             mcp_servers,
             mcp_probe,
+            mcp_catalog,
+            mcp_checks,
+            mcp_sessions,
+            mcp_sign_in,
             mcp_rag_exposure,
             approvals,
             agent_questions,
@@ -989,6 +1014,54 @@ impl OrchRuntime {
     #[must_use]
     pub fn mcp_probe(&self) -> &dyn McpProbePort {
         self.mcp_probe.as_ref()
+    }
+
+    /// Recommended MCP servers.
+    #[must_use]
+    pub fn mcp_catalog(&self) -> &dyn McpCatalog {
+        self.mcp_catalog.as_ref()
+    }
+
+    /// What each MCP server answered on this machine.
+    #[must_use]
+    pub fn mcp_checks(&self) -> &dyn McpCheckRepository {
+        self.mcp_checks.as_ref()
+    }
+
+    /// Who is signed in to each remote MCP server.
+    #[must_use]
+    pub fn mcp_sessions(&self) -> &dyn McpSessions {
+        self.mcp_sessions.as_ref()
+    }
+
+    /// Browser sign-in to remote MCP servers.
+    #[must_use]
+    pub fn mcp_sign_in(&self) -> &dyn McpSignInFlow {
+        self.mcp_sign_in.as_ref()
+    }
+
+    /// Finds the MCP server a request is about.
+    #[must_use]
+    pub fn mcp_locator(&self) -> McpServerLocator<'_> {
+        McpServerLocator::new(self.projects(), self.mcp_servers())
+    }
+
+    /// Credentials typed for MCP servers.
+    #[must_use]
+    pub fn mcp_vault(&self) -> McpCredentialVault<'_> {
+        McpCredentialVault::new(self.secret_store(), self.secret_metadata(), self.clock())
+    }
+
+    /// Puts credentials and sign-ins in MCP connections.
+    #[must_use]
+    pub fn mcp_resolver(&self) -> McpTransportResolver<'_> {
+        McpTransportResolver::new(self.secret_store(), self.secret_metadata(), self.mcp_sessions())
+    }
+
+    /// Gathers the MCP servers of an agent run.
+    #[must_use]
+    pub fn connect_mcp_servers(&self) -> ConnectMcpServersHandler<'_> {
+        ConnectMcpServersHandler::new(self.mcp_servers(), self.mcp_checks(), self.mcp_resolver())
     }
 
     /// MCP RAG exposure policy repository.

@@ -62,6 +62,7 @@ fn push_mcp_servers(
                 format!("mcp_servers.{}.{key}={value}", server.id.as_str()),
             ]);
         };
+        set("enabled_tools", toml(&json!(server.allowed_tools)));
         set("default_tools_approval_mode", toml(&json!("approve")));
         match &server.transport {
             McpTransport::Stdio { command, args, env: variables } => {

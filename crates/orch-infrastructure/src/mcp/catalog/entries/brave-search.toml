@@ -1,0 +1,14 @@
+id = "brave-search"
+name = "Brave Search"
+publisher = "Brave"
+official = true
+category = "browser"
+icon = "brave"
+command = "npx"
+args = ["-y", "@brave/brave-search-mcp-server"]
+env = ["BRAVE_API_KEY={{api_key}}"]
+
+[[inputs]]
+id = "api_key"
+secret = true
+required = true

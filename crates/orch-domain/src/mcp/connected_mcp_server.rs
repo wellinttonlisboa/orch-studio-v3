@@ -12,6 +12,10 @@ pub struct ConnectedMcpServer {
     pub id: McpServerId,
     /// Connection with every vault reference resolved.
     pub transport: McpTransport,
+    /// Tools the agent may call.
+    pub allowed_tools: Vec<String>,
+    /// Tools the server offers and the agent may not call.
+    pub refused_tools: Vec<String>,
 }
 
 impl fmt::Debug for ConnectedMcpServer {

@@ -1,0 +1,8 @@
+id = "linear"
+name = "Linear"
+publisher = "Linear"
+official = true
+category = "tasks"
+icon = "linear"
+sign_in = "browser"
+url = "https://mcp.linear.app/mcp"

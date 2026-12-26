@@ -1,34 +1,55 @@
 //! [`ListMcpServersHandler`].
 
+use orch_domain::{McpServerConfig, McpServerStatus, McpTransport};
+
+use super::mcp_server_overview::McpServerOverview;
 use super::output::ListMcpServersOutput;
 use super::query::ListMcpServersQuery;
-use crate::mcp::ports::McpServerRepository;
-use crate::mcp::use_cases::mcp_scope_input::validate_project_for_scope;
-use crate::project::ports::ProjectRepository;
+use crate::mcp::ports::{McpCheckRepository, McpSessions};
+use crate::mcp::services::{McpCredentialVault, McpServerLocator};
 use crate::shared::ports::PortError;
-/// Lists configured MCP servers.
+
+/// Lists configured MCP servers and how each one stands.
 pub struct ListMcpServersHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    repo: &'a dyn McpServerRepository,
+    locator: McpServerLocator<'a>,
+    vault: McpCredentialVault<'a>,
+    checks: &'a dyn McpCheckRepository,
+    sessions: &'a dyn McpSessions,
 }
 
 impl<'a> ListMcpServersHandler<'a> {
     /// Creates the handler.
     pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        repo: &'a dyn McpServerRepository,
+        locator: McpServerLocator<'a>,
+        vault: McpCredentialVault<'a>,
+        checks: &'a dyn McpCheckRepository,
+        sessions: &'a dyn McpSessions,
     ) -> Self {
-        Self { projects, repo }
+        Self { locator, vault, checks, sessions }
     }
 
-    /// Returns servers after validating project scope when needed.
+    /// Reads only what is stored: no server is started or called.
     pub async fn handle(
         &self,
         query: ListMcpServersQuery,
     ) -> Result<ListMcpServersOutput, PortError> {
-        let scope = query.scope.resolve()?;
-        validate_project_for_scope(self.projects, &scope).await?;
-        let servers = self.repo.list(&scope).await?;
+        let scope = self.locator.scope(&query.scope).await?;
+        let mut servers = Vec::new();
+        for server in self.locator.servers().list(&scope).await? {
+            servers.push(self.overview(server).await?);
+        }
         Ok(ListMcpServersOutput { servers })
+    }
+
+    async fn overview(&self, server: McpServerConfig) -> Result<McpServerOverview, PortError> {
+        let keys = self.vault.keys(&server).await?;
+        let check = self.checks.find(&server).await?;
+        let session = match server.transport() {
+            McpTransport::Http { url, .. } => self.sessions.session(url).await?,
+            McpTransport::Stdio { .. } => None,
+        };
+        let every_key_set = keys.iter().all(|key| key.kept);
+        let status = McpServerStatus::of(server.enabled(), every_key_set, check.as_ref());
+        Ok(McpServerOverview { server, status, keys, check, session })
     }
 }

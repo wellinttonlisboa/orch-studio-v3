@@ -11,6 +11,13 @@ pub fn entries(
     servers.iter().map(|server| (server.id.as_str().to_owned(), entry(&server.transport))).collect()
 }
 
+/// Name some CLIs give a tool, with the characters they do not accept replaced.
+pub fn plain_name(text: &str) -> String {
+    text.chars()
+        .map(|ch| if ch.is_ascii_alphanumeric() || matches!(ch, '_' | '-') { ch } else { '_' })
+        .collect()
+}
+
 /// Shape shared by Claude Code, Cursor and Kiro.
 pub fn common(transport: &McpTransport) -> Value {
     match transport {

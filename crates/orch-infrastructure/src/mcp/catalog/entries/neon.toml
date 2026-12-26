@@ -1,0 +1,8 @@
+id = "neon"
+name = "Neon"
+publisher = "Neon"
+official = true
+category = "data"
+icon = "neon"
+sign_in = "browser"
+url = "https://mcp.neon.tech/mcp"

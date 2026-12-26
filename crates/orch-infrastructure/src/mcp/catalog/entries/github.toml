@@ -1,0 +1,13 @@
+id = "github"
+name = "GitHub"
+publisher = "GitHub"
+official = true
+category = "code"
+icon = "github"
+url = "https://api.githubcopilot.com/mcp/"
+headers = ["Authorization: Bearer {{token}}"]
+
+[[inputs]]
+id = "token"
+secret = true
+required = true

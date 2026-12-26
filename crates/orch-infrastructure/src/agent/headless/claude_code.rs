@@ -7,6 +7,7 @@ use orch_domain::{AgentTask, McpTransport, PermissionCeiling};
 use serde_json::json;
 
 use super::headless_invocation::{args, push_model};
+use super::mcp_entry::plain_name;
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
 use crate::board::agent_run_response::parse_claude_json_response;
 
@@ -30,13 +31,12 @@ impl HeadlessCli for ClaudeCodeHeadless {
         let mut args = args(&["-p", "--output-format", "json"]);
         // `dontAsk` refuses whatever the user's own rules do not already allow; read-only also
         // overrides those rules.
+        let mut refused: Vec<String> = Vec::new();
         args.extend(self::args(match task.settings.permission_ceiling() {
-            PermissionCeiling::ReadOnly => &[
-                "--permission-mode",
-                "dontAsk",
-                "--disallowedTools",
-                "Edit,Write,NotebookEdit,Bash",
-            ],
+            PermissionCeiling::ReadOnly => {
+                refused.extend(["Edit", "Write", "NotebookEdit", "Bash"].map(str::to_owned));
+                &["--permission-mode", "dontAsk"]
+            }
             PermissionCeiling::WorkspaceWrite => {
                 &["--permission-mode", "acceptEdits", "--settings", SANDBOXED_COMMANDS]
             }
@@ -53,17 +53,22 @@ impl HeadlessCli for ClaudeCodeHeadless {
                 entry
             });
             let config = files.write_json("mcp.json", &json!({ "mcpServers": servers }))?;
-            let tools: Vec<_> = task
-                .mcp_servers
-                .iter()
-                .map(|server| format!("mcp__{}", server.id.as_str()))
-                .collect();
+            let mut allowed = Vec::new();
+            for server in &task.mcp_servers {
+                let name =
+                    |tool: &String| format!("mcp__{}__{}", server.id.as_str(), plain_name(tool));
+                allowed.extend(server.allowed_tools.iter().map(name));
+                refused.extend(server.refused_tools.iter().map(name));
+            }
             args.extend([
                 "--mcp-config".to_owned(),
                 config.display().to_string(),
                 "--allowedTools".to_owned(),
-                tools.join(","),
+                allowed.join(","),
             ]);
+        }
+        if !refused.is_empty() {
+            args.extend(["--disallowedTools".to_owned(), refused.join(",")]);
         }
         if let Some(effort) = task.settings.reasoning_effort() {
             args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);

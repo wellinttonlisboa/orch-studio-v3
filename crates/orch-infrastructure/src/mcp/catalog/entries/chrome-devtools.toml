@@ -1,0 +1,8 @@
+id = "chrome-devtools"
+name = "Chrome DevTools"
+publisher = "Google"
+official = true
+category = "browser"
+icon = "googlechrome"
+command = "npx"
+args = ["-y", "chrome-devtools-mcp@latest"]

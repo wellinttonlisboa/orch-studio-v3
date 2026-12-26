@@ -16,6 +16,12 @@ pub struct StoredMcpServer {
     pub env: Vec<String>,
     pub url: Option<String>,
     pub headers: Vec<String>,
+    /// Writing tools a person turned on.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub allowed_writes: Vec<String>,
+    /// Reading tools a person turned off.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub refused_reads: Vec<String>,
 }
 
 /// Global MCP config file.

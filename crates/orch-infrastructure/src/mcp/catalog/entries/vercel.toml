@@ -1,0 +1,8 @@
+id = "vercel"
+name = "Vercel"
+publisher = "Vercel"
+official = true
+category = "code"
+icon = "vercel"
+sign_in = "browser"
+url = "https://mcp.vercel.com"

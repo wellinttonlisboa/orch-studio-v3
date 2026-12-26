@@ -1,24 +1,46 @@
 //! MCP driving use cases.
 
+mod add_catalog_mcp_server;
 mod add_mcp_server;
+mod begin_mcp_sign_in;
+mod cancel_mcp_sign_in;
+mod check_mcp_server;
 mod connect_mcp_servers;
 mod delete_mcp_server;
+mod finish_mcp_sign_in;
 mod get_mcp_rag_exposure;
+mod get_mcp_sign_in;
+mod keep_mcp_server_secret;
 mod list_mcp_servers;
 pub mod mcp_scope_input;
+pub mod mcp_secret_input;
 pub mod mcp_transport_input;
 mod probe_mcp_server;
 mod set_mcp_rag_exposure;
+mod set_mcp_server_enabled;
+mod set_mcp_tool_allowed;
+mod sign_out_mcp_server;
 mod transport_from_input;
 mod update_mcp_server;
 
+pub use add_catalog_mcp_server::*;
 pub use add_mcp_server::*;
+pub use begin_mcp_sign_in::*;
+pub use cancel_mcp_sign_in::*;
+pub use check_mcp_server::*;
 pub use connect_mcp_servers::*;
 pub use delete_mcp_server::*;
+pub use finish_mcp_sign_in::*;
 pub use get_mcp_rag_exposure::*;
+pub use get_mcp_sign_in::*;
+pub use keep_mcp_server_secret::*;
 pub use list_mcp_servers::*;
 pub use mcp_scope_input::{McpScopeInput, validate_project_for_scope};
+pub use mcp_secret_input::McpSecretInput;
 pub use mcp_transport_input::McpTransportInput;
 pub use probe_mcp_server::*;
 pub use set_mcp_rag_exposure::*;
+pub use set_mcp_server_enabled::*;
+pub use set_mcp_tool_allowed::*;
+pub use sign_out_mcp_server::*;
 pub use update_mcp_server::*;

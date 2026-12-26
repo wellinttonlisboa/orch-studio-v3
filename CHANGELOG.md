@@ -11,8 +11,14 @@ All notable changes to Orch Studio v3 are documented here in English.
 - **Local API closed by default:** every call now needs a session token or a paired device token, on loopback too. Requests from untrusted web origins or with a `Host` that is not this machine are refused, and CORS answers only the origins given with `--allow-origin`. Before this, any site open in a browser could read projects and start a terminal through the API.
 - Electron creates one token per launch, pipes it to `orch serve --token-stdin`, and adds it only to the calls of its own page; the window can no longer navigate to another site.
 
+- **MCP credentials stay out of project files:** typed values go to the vault and the server file only points at them; a value that looks like a credential in the open is refused.
+- Agents only get MCP servers that a person tested on this machine with their current settings, so a server that arrives or changes through the repository starts nothing by itself.
+
 ### Added
 
+- **MCP servers screen:** 26 recommended servers, a manual form with arguments, variables, and headers, and a JSON block pasted from a README. Each server shows its status, keys, sign-in, and tools, and can be tested, edited, turned off, or removed.
+- **Sign-in to remote MCP servers:** Orch signs in through the browser (OAuth 2.1 with PKCE), renews the access by itself, and keeps tokens in the vault. Services that only accept registered apps ask for the client id and secret. The browser comes back to `127.0.0.1:47318`; `ORCH_OAUTH_PORT` changes the port.
+- **Tool permissions:** tools that read are allowed and tools that write stay off until a person allows them, one by one. The choice reaches Claude Code, Codex, Gemini, OpenCode, and Kiro; Cursor cannot refuse single tools, so it only gets servers with every tool allowed.
 - **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
 
 ### Fixed

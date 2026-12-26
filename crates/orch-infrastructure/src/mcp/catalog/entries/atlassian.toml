@@ -1,0 +1,8 @@
+id = "atlassian"
+name = "Atlassian"
+publisher = "Atlassian"
+official = true
+category = "tasks"
+icon = "atlassian"
+sign_in = "browser"
+url = "https://mcp.atlassian.com/v2/mcp"

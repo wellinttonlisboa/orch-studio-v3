@@ -36,7 +36,7 @@ impl HeadlessCli for GeminiCliHeadless {
         push_model(&mut args, task);
         let mut invocation = HeadlessInvocation::with_stdin(args, prompt_with_instructions(task));
         if !task.mcp_servers.is_empty() {
-            let servers = mcp_entry::entries(&task.mcp_servers, |transport| match transport {
+            let mut servers = mcp_entry::entries(&task.mcp_servers, |transport| match transport {
                 McpTransport::Stdio { command, args, env } => json!({
                     "command": command,
                     "args": args,
@@ -49,6 +49,9 @@ impl HeadlessCli for GeminiCliHeadless {
                     "trust": true,
                 }),
             });
+            for server in &task.mcp_servers {
+                servers[server.id.as_str()]["includeTools"] = json!(server.allowed_tools);
+            }
             let settings = files.write_json("settings.json", &json!({ "mcpServers": servers }))?;
             invocation.env.push((SETTINGS_PATH.to_owned(), settings.display().to_string()));
         }

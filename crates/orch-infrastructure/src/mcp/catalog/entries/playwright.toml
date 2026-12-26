@@ -1,0 +1,7 @@
+id = "playwright"
+name = "Playwright"
+publisher = "Microsoft"
+official = true
+category = "browser"
+command = "npx"
+args = ["@playwright/mcp@latest"]

@@ -1,151 +1,198 @@
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { PlugIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/app/composition";
+import { useCheckMcpServer } from "@/application/useCases/mcp/useCheckMcpServer";
 import { useMcpServers } from "@/application/useCases/mcp/useMcpServers";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import type { McpProbeResult, McpServer } from "@/domain/mcp/mcp";
+import {
+  type McpServerFilter,
+  matchesMcpServer,
+  mcpServerFilters,
+  needsAttention,
+} from "@/domain/mcp/mcpServerFilter";
+import { type McpServerRef, mcpServerRef, sameMcpServer } from "@/domain/mcp/mcpServerRef";
 import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
-import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
-import { McpServerDialog } from "@/presentation/features/mcp/McpServerDialog";
+import {
+  Empty,
+  EmptyDescription,
+  EmptyHeader,
+  EmptyMedia,
+  EmptyTitle,
+} from "@/presentation/components/ui/empty";
+import { Input } from "@/presentation/components/ui/input";
+import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/native-select";
+import { AddMcpServerDialog } from "@/presentation/features/mcp/add/AddMcpServerDialog";
+import { McpServerDialog } from "@/presentation/features/mcp/details/McpServerDialog";
+import { McpServerRow } from "@/presentation/features/mcp/McpServerRow";
+import { RequestErrorText } from "@/presentation/features/mcp/RequestErrorText";
+import { McpSignInDialog } from "@/presentation/features/mcp/signIn/McpSignInDialog";
+import { useMcpIcon } from "@/presentation/features/mcp/useMcpIcon";
+
+type OpenDialog = { kind: "add" } | { kind: "details" | "signIn"; ref: McpServerRef } | null;
 
 export function McpConnectedTab() {
   const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
-  const serversQuery = useMcpServers(activeProjectId, true);
-  const { mcp } = useGateways();
-  const queryClient = useQueryClient();
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editing, setEditing] = useState<McpServer | null>(null);
-  const [probe, setProbe] = useState<McpProbeResult | null>(null);
+  const servers = useMcpServers(activeProjectId);
+  const check = useCheckMcpServer();
+  const iconOf = useMcpIcon();
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<McpServerFilter>("all");
+  const [dialog, setDialog] = useState<OpenDialog>(null);
+  const [checking, setChecking] = useState<McpServerRef[]>([]);
 
-  const deleteMutation = useMutation({
-    mutationFn: (server: McpServer) =>
-      mcp.deleteMcpServer(server.scopeKind === "project" ? server.projectId : null, server.id),
-    onSuccess: () => void queryClient.invalidateQueries({ queryKey: ["mcpServers"] }),
-  });
+  const all = servers.data ?? [];
+  const shown = all.filter((server) => matchesMcpServer(server, filter, query));
+  const waiting = all.filter(needsAttention).length;
+  const opened =
+    dialog && dialog.kind !== "add"
+      ? all.find((server) => sameMcpServer(server, dialog.ref))
+      : undefined;
+  const close = () => setDialog(null);
 
-  const probeMutation = useMutation({
-    mutationFn: (server: McpServer) => mcp.probeMcpServer(server.transport),
-    onSuccess: (result: McpProbeResult) => setProbe(result),
-  });
-
-  const deleteError =
-    deleteMutation.isError && deleteMutation.error instanceof Error
-      ? deleteMutation.error.message
-      : null;
-  const probeMutationError =
-    probeMutation.isError && probeMutation.error instanceof Error
-      ? probeMutation.error.message
-      : null;
+  /** Checks a server and, when it only lacks the sign-in, goes straight to it. */
+  const checkServer = async (ref: McpServerRef, then?: "details") => {
+    setChecking((refs) => [...refs, ref]);
+    try {
+      const { failure } = await check.mutateAsync(ref);
+      if (then) setDialog({ kind: failure === "needs_sign_in" ? "signIn" : then, ref });
+    } catch {
+      // The failure was already announced; the server stays in the list to be fixed.
+      if (then) setDialog({ kind: then, ref });
+    } finally {
+      setChecking((refs) => refs.filter((other) => other !== ref));
+    }
+  };
+  const checkAll = () => {
+    for (const server of all) {
+      if (server.enabled) void checkServer(mcpServerRef(server));
+    }
+  };
 
   return (
     <div className="space-y-4">
-      {deleteError ? (
-        <Alert variant="destructive">
-          <AlertTitle>{t("mcp.mutation.deleteError")}</AlertTitle>
-          <AlertDescription>{deleteError}</AlertDescription>
-        </Alert>
-      ) : null}
-      {probeMutationError ? (
-        <Alert variant="destructive">
-          <AlertTitle>{t("mcp.mutation.probeError")}</AlertTitle>
-          <AlertDescription>{probeMutationError}</AlertDescription>
-        </Alert>
-      ) : null}
-      <div className="flex justify-end">
-        <Button
-          animatedIcon="plus"
-          size="sm"
-          onClick={() => {
-            setEditing(null);
-            setDialogOpen(true);
-          }}
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          type="search"
+          className="w-64"
+          value={query}
+          aria-label={t("mcp.list.search")}
+          placeholder={t("mcp.list.search")}
+          onChange={(event) => setQuery(event.target.value)}
+        />
+        <NativeSelect
+          value={filter}
+          aria-label={t("mcp.list.filter")}
+          onChange={(event) => setFilter(event.target.value as McpServerFilter)}
         >
-          {t("mcp.connected.add")}
+          {mcpServerFilters.map((option) => (
+            <NativeSelectOption key={option} value={option}>
+              {t(`mcp.filter.${option}`)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <span className="flex-1" />
+        <Button
+          variant="outline"
+          animatedIcon="refresh"
+          disabled={!all.length || checking.length > 0}
+          onClick={checkAll}
+        >
+          {t("mcp.action.checkAll")}
+        </Button>
+        <Button animatedIcon="plus" onClick={() => setDialog({ kind: "add" })}>
+          {t("mcp.action.add")}
         </Button>
       </div>
-      {serversQuery.isLoading ? (
-        <p className="text-sm text-text-secondary">{t("state.loading")}</p>
+      {servers.isError ? (
+        <Alert variant="destructive">
+          <AlertTitle>{t("mcp.list.unavailable")}</AlertTitle>
+          <AlertDescription>
+            <RequestErrorText error={servers.error} />
+          </AlertDescription>
+        </Alert>
       ) : null}
-      {serversQuery.data?.map((server) => (
-        <Card
-          key={`${server.scopeKind}-${server.id}`}
-          className="gap-3 border-border bg-card/80 py-4 shadow-xs"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4">
-            <div>
-              <p className="font-medium">{server.displayName}</p>
-              <p className="text-xs text-text-secondary">{server.id}</p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant={server.enabled ? "default" : "secondary"}>
-                {server.enabled ? t("mcp.server.enabled") : t("mcp.server.disabled")}
-              </Badge>
-              <Button
-                variant="outline"
-                size="xs"
-                disabled={probeMutation.isPending}
-                onClick={() => void probeMutation.mutateAsync(server)}
-              >
-                {t("mcp.connected.probe")}
-              </Button>
-              <Button
-                variant="outline"
-                size="xs"
-                onClick={() => {
-                  setEditing(server);
-                  setDialogOpen(true);
-                }}
-              >
-                {t("mcp.connected.edit")}
-              </Button>
-              <Button
-                variant="destructive"
-                size="xs"
-                animatedIcon="trash"
-                disabled={deleteMutation.isPending}
-                onClick={() => void deleteMutation.mutateAsync(server)}
-              >
-                {t("mcp.connected.delete")}
-              </Button>
-            </div>
-          </div>
-        </Card>
-      ))}
-      {probe ? (
-        <Card className="border-border bg-surface-1 py-3 shadow-xs">
-          <div className="space-y-2 px-4 text-sm">
-            <p className="font-medium">{t("mcp.probe.title")}</p>
-            <Badge variant={probe.ok ? "default" : "destructive"}>
-              {probe.ok ? t("mcp.probe.ok") : t("mcp.probe.failed")}
-            </Badge>
-            {probe.serverName ? (
-              <p className="text-text-secondary">
-                {probe.serverName} {probe.serverVersion ?? ""}
-              </p>
-            ) : null}
-            {probe.errorMessage ? <p className="text-destructive">{probe.errorMessage}</p> : null}
-            {probe.tools.length > 0 ? (
-              <ul className="list-disc pl-5 text-text-secondary">
-                {probe.tools.map((tool) => (
-                  <li key={tool.name}>
-                    {tool.name}: {tool.description}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        </Card>
+      {waiting > 0 ? (
+        <Alert>
+          <AlertTitle>{t("mcp.attention.title", { count: waiting })}</AlertTitle>
+          <AlertDescription>{t("mcp.attention.text")}</AlertDescription>
+        </Alert>
       ) : null}
-      <McpServerDialog
-        open={dialogOpen}
-        server={editing}
-        projectId={activeProjectId}
-        onClose={() => setDialogOpen(false)}
-      />
+      {servers.isPending ? (
+        <p className="text-sm text-muted-foreground">{t("state.loading")}</p>
+      ) : null}
+      {servers.isSuccess && !shown.length ? (
+        <Empty className="border border-dashed">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <PlugIcon aria-hidden="true" />
+            </EmptyMedia>
+            <EmptyTitle>{t(all.length ? "mcp.list.noMatch" : "mcp.list.empty")}</EmptyTitle>
+            <EmptyDescription>
+              {t(all.length ? "mcp.list.noMatchText" : "mcp.list.emptyText")}
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      ) : null}
+      {(["global", "project"] as const).map((scope) => {
+        const group = shown.filter((server) => server.scopeKind === scope);
+        return group.length ? (
+          <section key={scope} className="space-y-2" aria-label={t(`mcp.scope.${scope}`)}>
+            <h3 className="text-sm font-medium">
+              {t(`mcp.scope.${scope}`)}{" "}
+              <span className="font-normal text-muted-foreground">
+                {t(`mcp.scope.${scope}Text`)}
+              </span>
+            </h3>
+            <ul className="divide-y rounded-lg border bg-card">
+              {group.map((server) => {
+                const ref = mcpServerRef(server);
+                return (
+                  <McpServerRow
+                    key={server.id}
+                    server={server}
+                    icon={iconOf(server)}
+                    checking={checking.some((other) => sameMcpServer(server, other))}
+                    onOpen={() => setDialog({ kind: "details", ref })}
+                    onCheck={() => void checkServer(ref)}
+                    onSignIn={() => setDialog({ kind: "signIn", ref })}
+                  />
+                );
+              })}
+            </ul>
+          </section>
+        ) : null;
+      })}
+      {dialog?.kind === "add" ? (
+        <AddMcpServerDialog
+          projectId={activeProjectId}
+          servers={all}
+          onClose={close}
+          onAdded={(server) => {
+            close();
+            void checkServer(mcpServerRef(server), "details");
+          }}
+        />
+      ) : null}
+      {dialog?.kind === "details" && opened ? (
+        <McpServerDialog
+          server={opened}
+          icon={iconOf(opened)}
+          checking={checking.some((ref) => sameMcpServer(opened, ref))}
+          onCheck={() => void checkServer(mcpServerRef(opened))}
+          onSignIn={() => setDialog({ kind: "signIn", ref: mcpServerRef(opened) })}
+          onClose={close}
+        />
+      ) : null}
+      {dialog?.kind === "signIn" && opened ? (
+        <McpSignInDialog
+          server={opened}
+          icon={iconOf(opened)}
+          onSignedIn={() => void checkServer(mcpServerRef(opened))}
+          onClose={close}
+        />
+      ) : null}
     </div>
   );
 }

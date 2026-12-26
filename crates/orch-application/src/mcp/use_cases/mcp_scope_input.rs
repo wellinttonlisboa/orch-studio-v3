@@ -32,7 +32,7 @@ pub async fn validate_project_for_scope(
     match scope {
         McpServerScope::Global => Ok(()),
         McpServerScope::Project(id) => match projects.find_by_id(id).await? {
-            None => Err(PortError::Validation("project not found".into())),
+            None => Err(PortError::NotFound(id.as_str().to_owned())),
             Some(_) => Ok(()),
         },
     }

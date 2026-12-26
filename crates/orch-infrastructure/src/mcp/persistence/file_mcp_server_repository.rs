@@ -3,13 +3,17 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use orch_application::mcp::ports::McpServerRepository;
+use orch_application::mcp::ports::{McpServerChange, McpServerRepository};
 use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
-use orch_domain::{McpServerConfig, McpServerId, McpServerScope, McpTransport, ProjectId};
+use orch_domain::{
+    McpServerConfig, McpServerId, McpServerScope, McpToolPolicy, McpTransport, ProjectId,
+};
+use tokio::sync::Mutex;
 
 use super::global_mcp_paths::global_mcp_file;
 use super::mcp_stored_schema::{StoredMcpFile, StoredMcpServer};
+use crate::shared::safe_project_path::atomic_write;
 
 const ORCH_DIR: &str = ".orch-v3";
 const MCP_PROJECT_FILE: &str = "mcp/servers.json";
@@ -17,13 +21,15 @@ const MCP_PROJECT_FILE: &str = "mcp/servers.json";
 /// Loads global servers from `~/.orch-v3/mcp.json` and project servers from `.orch-v3/mcp/servers.json`.
 pub struct FileMcpServerRepository {
     projects: Arc<dyn ProjectRepository>,
+    /// One writer at a time: every change reads the file, edits it and writes it back.
+    writing: Mutex<()>,
 }
 
 impl FileMcpServerRepository {
     /// Creates the adapter.
     #[must_use]
     pub fn new(projects: Arc<dyn ProjectRepository>) -> Self {
-        Self { projects }
+        Self { projects, writing: Mutex::new(()) }
     }
 
     fn project_file(project_root: &Path) -> PathBuf {
@@ -60,16 +66,9 @@ impl FileMcpServerRepository {
     }
 
     async fn persist_file(path: &Path, file: &StoredMcpFile) -> Result<(), PortError> {
-        if let Some(parent) = path.parent() {
-            tokio::fs::create_dir_all(parent)
-                .await
-                .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-        }
         let bytes = serde_json::to_vec_pretty(file)
             .map_err(|e| PortError::Repository(format!("encode mcp file: {e}")))?;
-        tokio::fs::write(path, bytes)
-            .await
-            .map_err(|e| PortError::Repository(format!("write {}: {e}", path.display())))
+        atomic_write(path, &bytes).await
     }
 
     fn stored_from_config(config: &McpServerConfig) -> StoredMcpServer {
@@ -97,6 +96,8 @@ impl FileMcpServerRepository {
             env,
             url,
             headers,
+            allowed_writes: config.tool_policy().allowed_writes().to_vec(),
+            refused_reads: config.tool_policy().refused_reads().to_vec(),
         }
     }
 
@@ -127,7 +128,9 @@ impl FileMcpServerRepository {
                 return Err(PortError::Repository(format!("unknown transport kind: {other}")));
             }
         };
+        let tools = McpToolPolicy::new(row.allowed_writes, row.refused_reads);
         McpServerConfig::new(id, row.display_name, scope, transport, row.enabled)
+            .map(|config| config.with_tool_policy(tools))
             .map_err(|e| PortError::Repository(e.to_string()))
     }
 
@@ -176,6 +179,7 @@ impl McpServerRepository for FileMcpServerRepository {
     }
 
     async fn save(&self, config: &McpServerConfig) -> Result<(), PortError> {
+        let _writing = self.writing.lock().await;
         let scope = config.scope().clone();
         let mut file = self.load_scope(&scope).await?;
         let row = Self::stored_from_config(config);
@@ -187,7 +191,25 @@ impl McpServerRepository for FileMcpServerRepository {
         self.persist_scope(&scope, &file).await
     }
 
+    async fn change(
+        &self,
+        scope: &McpServerScope,
+        id: &McpServerId,
+        change: McpServerChange<'_>,
+    ) -> Result<(), PortError> {
+        let _writing = self.writing.lock().await;
+        let mut file = self.load_scope(scope).await?;
+        let Some(row) = file.servers.iter_mut().find(|row| row.id == id.as_str()) else {
+            return Ok(());
+        };
+        let mut config = Self::config_from_stored(row.clone())?;
+        change(&mut config);
+        *row = Self::stored_from_config(&config);
+        self.persist_scope(scope, &file).await
+    }
+
     async fn delete(&self, scope: &McpServerScope, id: &McpServerId) -> Result<(), PortError> {
+        let _writing = self.writing.lock().await;
         let mut file = self.load_scope(scope).await?;
         let before = file.servers.len();
         file.servers.retain(|s| s.id != id.as_str());

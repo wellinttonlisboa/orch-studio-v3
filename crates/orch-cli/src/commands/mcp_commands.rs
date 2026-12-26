@@ -3,7 +3,8 @@ use orch_application::mcp::use_cases::{
     ProbeMcpServerHandler, ProbeMcpServerQuery,
 };
 use orch_bootstrap::OrchRuntime;
-use orch_contracts::mcp::{McpProbeResultDto, McpServerDto};
+use orch_contracts::mcp::{McpProbeResultDto, McpServerOverviewDto};
+use orch_domain::McpToolPolicy;
 
 use super::mcp_cli::McpCommands;
 use super::mcp_serve;
@@ -11,10 +12,17 @@ use super::mcp_serve;
 pub async fn run(rt: &OrchRuntime, command: McpCommands) {
     match command {
         McpCommands::List { project, json } => {
-            let out = ListMcpServersHandler::new(rt.projects(), rt.mcp_servers())
-                .handle(ListMcpServersQuery { scope: McpScopeInput { project_id: project } })
-                .await
-                .map(|value| value.servers.into_iter().map(McpServerDto::from).collect::<Vec<_>>());
+            let out = ListMcpServersHandler::new(
+                rt.mcp_locator(),
+                rt.mcp_vault(),
+                rt.mcp_checks(),
+                rt.mcp_sessions(),
+            )
+            .handle(ListMcpServersQuery { scope: McpScopeInput { project_id: project } })
+            .await
+            .map(|value| {
+                value.servers.into_iter().map(McpServerOverviewDto::from).collect::<Vec<_>>()
+            });
             print_json_or_debug(json, out);
         }
         McpCommands::Probe { kind, command, url, args, json } => {
@@ -23,7 +31,7 @@ pub async fn run(rt: &OrchRuntime, command: McpCommands) {
             let out = ProbeMcpServerHandler::new(rt.mcp_probe())
                 .handle(ProbeMcpServerQuery { transport })
                 .await
-                .map(|value| McpProbeResultDto::from(value.result));
+                .map(|value| McpProbeResultDto::new(&value.result, &McpToolPolicy::default()));
             print_json_or_debug(json, out);
         }
         McpCommands::Serve(args) => {

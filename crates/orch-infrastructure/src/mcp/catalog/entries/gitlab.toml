@@ -1,0 +1,8 @@
+id = "gitlab"
+name = "GitLab"
+publisher = "GitLab"
+official = true
+category = "code"
+icon = "gitlab"
+sign_in = "browser"
+url = "https://gitlab.com/api/v4/mcp"

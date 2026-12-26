@@ -1,0 +1,7 @@
+id = "cloudflare-docs"
+name = "Cloudflare Docs"
+publisher = "Cloudflare"
+official = true
+category = "code"
+icon = "cloudflare"
+url = "https://docs.mcp.cloudflare.com/mcp"

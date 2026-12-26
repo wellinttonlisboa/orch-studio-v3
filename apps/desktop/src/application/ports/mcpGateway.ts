@@ -1,24 +1,39 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
-  McpProbeResult,
+  McpCatalogEntry,
+  McpCheck,
   McpRagExposure,
+  McpSecretInput,
   McpServer,
   McpServerInput,
-  McpTransport,
+  McpServerOverview,
+  McpSignIn,
+  McpSignInRequest,
 } from "@/domain/mcp/mcp";
+import type { McpServerRef } from "@/domain/mcp/mcpServerRef";
 
-/** Port for MCP server registry, probes, and RAG exposure. */
+/** Port for MCP servers: definitions, checks, sign-in and RAG exposure. */
 export interface McpGateway {
   readonly kind: TransportKind;
-  listMcpServers(projectId: string | null): Promise<McpServer[]>;
+  listMcpServers(projectId: string | null): Promise<McpServerOverview[]>;
+  listMcpCatalog(): Promise<McpCatalogEntry[]>;
   addMcpServer(projectId: string | null, input: McpServerInput): Promise<McpServer>;
-  updateMcpServer(
+  addCatalogMcpServer(
     projectId: string | null,
-    serverId: string,
-    input: McpServerInput,
+    entryId: string,
+    values: Record<string, string>,
   ): Promise<McpServer>;
-  deleteMcpServer(projectId: string | null, serverId: string): Promise<void>;
-  probeMcpServer(transport: McpTransport): Promise<McpProbeResult>;
+  updateMcpServer(ref: McpServerRef, input: McpServerInput): Promise<McpServer>;
+  deleteMcpServer(ref: McpServerRef): Promise<void>;
+  checkMcpServer(ref: McpServerRef): Promise<McpCheck>;
+  setMcpServerEnabled(ref: McpServerRef, enabled: boolean): Promise<void>;
+  setMcpToolAllowed(ref: McpServerRef, tool: string, allowed: boolean): Promise<void>;
+  keepMcpServerSecret(ref: McpServerRef, secret: McpSecretInput): Promise<void>;
+  beginMcpSignIn(ref: McpServerRef, request: McpSignInRequest): Promise<McpSignIn>;
+  getMcpSignIn(ref: McpServerRef): Promise<McpSignIn>;
+  finishMcpSignIn(ref: McpServerRef, address: string): Promise<void>;
+  cancelMcpSignIn(ref: McpServerRef): Promise<void>;
+  signOutMcpServer(ref: McpServerRef): Promise<void>;
   getMcpRagExposure(projectId: string): Promise<McpRagExposure>;
   setMcpRagExposure(projectId: string, exposure: McpRagExposure): Promise<McpRagExposure>;
 }

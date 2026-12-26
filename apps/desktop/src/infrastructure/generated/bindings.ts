@@ -394,11 +394,17 @@ export type AttentionItemDto = {
 	acknowledged_at_unix_ms?: number | null,
 };
 
+/**  Combined attention + shortcut settings payload. */
 export type AttentionShortcutSettingsDto = {
+	/**  Notify when cards need the user. */
 	notify_on_needs_you: boolean,
+	/**  Notify when a verification gate fails. */
 	notify_on_gate_failure: boolean,
+	/**  Notify when an automation run fails. */
 	notify_on_automation_failure: boolean,
+	/**  Project ids excluded from attention notifications. */
 	muted_project_ids: string[],
+	/**  Global shortcut chord overrides. */
 	shortcut_bindings: { [key in string]: string },
 };
 
@@ -408,17 +414,29 @@ export type AutoFixLoopDto = {
 	last_trigger_reason?: string | null,
 };
 
+/**  Persisted automation execution record returned by the API. */
 export type AutomationRunDto = {
+	/**  Stable run identifier. */
 	id: string,
+	/**  `event` or `routine` source kind token. */
 	source_kind: string,
+	/**  Trigger or routine id that started the run. */
 	source_id: string,
+	/**  Human-readable automation source name. */
 	source_name: string,
+	/**  Optional project scope for the action. */
 	project_id?: string | null,
+	/**  Action kind token (for example `run_doctor`). */
 	action_kind: string,
+	/**  Outcome status token. */
 	status: string,
+	/**  Redacted summary shown in UI and journal. */
 	summary: string,
+	/**  Wall-clock duration in milliseconds. */
 	duration_ms: number | null,
+	/**  Epoch millis when execution started. */
 	started_at_unix_ms: number | null,
+	/**  Epoch millis when execution finished. */
 	finished_at_unix_ms: number | null,
 };
 
@@ -908,16 +926,27 @@ export type EvaluateInteractivePermissionResultDto = {
 	approval?: InteractiveApprovalDto | null,
 };
 
+/**  Configured event trigger returned by list/upsert APIs. */
 export type EventTriggerDto = {
+	/**  Stable trigger identifier. */
 	id: string,
+	/**  Optional project scope; global when omitted. */
 	project_id?: string | null,
+	/**  Display name in the automations UI. */
 	name: string,
+	/**  Board event kind token (for example `card_moved`). */
 	event_kind: string,
+	/**  Optional journey stage filter for transition events. */
 	stage_filter?: string | null,
+	/**  Action kind executed when the trigger matches. */
 	action_kind: string,
+	/**  Optional action payload (for example a shell command). */
 	action_payload?: string | null,
+	/**  Whether the trigger is eligible to run. */
 	enabled: boolean,
+	/**  Epoch millis when the trigger was created. */
 	created_at_unix_ms: number | null,
+	/**  Epoch millis when the trigger was last updated. */
 	updated_at_unix_ms: number | null,
 };
 
@@ -1190,18 +1219,64 @@ export type ListJournalEntriesRequest = {
 	offset?: number | null,
 };
 
-/**  MCP probe response. */
+/**  Adds a recommended server. */
+export type McpCatalogAddDto = {
+	/**  Id in the catalog. */
+	entry_id: string,
+	/**  Typed values, by input id; the secret ones go to the vault. */
+	values: { [key in string]: string },
+};
+
+/**  A recommended server; its words live in the UI catalogs, by id. */
+export type McpCatalogEntryDto = {
+	/**  Stable id. */
+	id: string,
+	/**  Name of the service. */
+	name: string,
+	/**  Who maintains the server. */
+	publisher: string,
+	/**  Whether the service itself maintains it. */
+	official: boolean,
+	/**  Category token. */
+	category: string,
+	/**  Logo id. */
+	icon?: string | null,
+	/**  Connection. */
+	transport: McpTransportDto,
+	/**  Values it asks for. */
+	inputs: McpCatalogInputDto[],
+	/**  `none`, `browser` or `registered_app`. */
+	sign_in: string,
+	/**  Page where the app is registered. */
+	setup_url?: string | null,
+};
+
+/**  A value a recommended server asks for. */
+export type McpCatalogInputDto = {
+	/**  Stable id. */
+	id: string,
+	/**  Whether it goes to the vault. */
+	secret: boolean,
+	/**  Whether the server cannot work without it. */
+	required: boolean,
+};
+
+/**  A credential a server reads from the vault; its value is never sent. */
+export type McpKeyDto = {
+	/**  Environment variable or header. */
+	entry: string,
+	/**  Whether the vault has its value. */
+	kept: boolean,
+};
+
+/**  What a server answered. */
 export type McpProbeResultDto = {
-	/**  Whether the probe succeeded. */
-	ok: boolean,
-	/**  Reported server name. */
-	server_name?: string | null,
-	/**  Reported server version. */
-	server_version?: string | null,
-	/**  Advertised tools. */
-	tools: McpToolSummaryDto[],
-	/**  Error message when `ok` is false. */
-	error_message?: string | null,
+	/**  Translatable reason when it did not work. */
+	failure?: string | null,
+	/**  What the system or the server said, untranslated. */
+	detail?: string | null,
+	/**  Tools it offers. */
+	tools: McpToolDto[],
 };
 
 /**  Per-project MCP tool exposure flags. */
@@ -1212,6 +1287,14 @@ export type McpRagExposureDto = {
 	expose_rag_status: boolean,
 	/**  Expose `knowledge_list`. */
 	expose_knowledge_list: boolean,
+};
+
+/**  A credential typed for a server. */
+export type McpSecretInputDto = {
+	/**  Environment variable or header that reads it. */
+	entry: string,
+	/**  The value; it goes to the vault. */
+	value: string,
 };
 
 /**  MCP server configuration on the wire. */
@@ -1240,14 +1323,96 @@ export type McpServerInputDto = {
 	enabled: boolean,
 	/**  Transport definition. */
 	transport: McpTransportDto,
+	/**  Credentials to keep in the vault. */
+	secrets: McpSecretInputDto[],
 };
 
-/**  Tool metadata from `tools/list`. */
-export type McpToolSummaryDto = {
+/**  A server and how it stands on this machine. */
+export type McpServerOverviewDto = {
+	/**  Stored definition. */
+	server: McpServerDto,
+	/**  `ready`, `off`, `missing_key`, `needs_sign_in`, `unchecked` or `failed`. */
+	status: string,
+	/**  Credentials it reads from the vault. */
+	keys: McpKeyDto[],
+	/**  Last answer with the current connection. */
+	check?: McpProbeResultDto | null,
+	/**  When it answered, in Unix milliseconds. */
+	checked_at_unix_ms?: number | null,
+	/**  Who signed in. */
+	session?: McpSessionDto | null,
+};
+
+/**  Turns a server on or off for the agents. */
+export type McpServerSwitchDto = {
+	/**  New state. */
+	enabled: boolean,
+};
+
+/**  A person signed in to a remote server; tokens are never sent. */
+export type McpSessionDto = {
+	/**  Service that signed the person in. */
+	issuer: string,
+	/**  When, in Unix milliseconds. */
+	signed_in_at_unix_ms: number,
+	/**  When the current access ends. */
+	expires_at_unix_ms?: number | null,
+	/**  Whether it renews by itself. */
+	renews: boolean,
+};
+
+/**  Where a sign-in stands. */
+export type McpSignInDto = {
+	/**  `waiting`, `checking`, `done`, `cancelled` or `failed`. */
+	state: string,
+	/**  What the service said about a failure, untranslated. */
+	detail?: string | null,
+	/**  Page to open. */
+	link: string,
+	/**  Address the browser comes back to. */
+	redirect: string,
+};
+
+/**  Address a browser on another computer ended on; it carries a one-time code. */
+export type McpSignInLandingDto = {
+	/**  The whole address. */
+	address: string,
+};
+
+/**  Starts a sign-in. */
+export type McpSignInRequestDto = {
+	/**  Id of the app the person registered with the service, when it asks for one. */
+	client_id?: string | null,
+	/**  Secret of that app. */
+	client_secret?: string | null,
+	/**  Title of the page the browser ends on, in the language of the person. */
+	done_title: string,
+	/**  Text of that page. */
+	done_text: string,
+	/**  Title when it did not work. */
+	failed_title: string,
+	/**  Text when it did not work. */
+	failed_text: string,
+};
+
+/**  Tool a server offers. */
+export type McpToolDto = {
 	/**  Tool name. */
 	name: string,
-	/**  Optional description. */
+	/**  What the server says about it. */
 	description?: string | null,
+	/**  `read` or `write`. */
+	access: string,
+	/**  Whether the agents may call it. */
+	allowed: boolean,
+};
+
+/**  Allows or refuses one tool for the agents. */
+export type McpToolSwitchDto = {
+	/**  Tool name. */
+	tool: string,
+	/**  New state. */
+	allowed: boolean,
 };
 
 /**  MCP connection settings on the wire. */
@@ -1888,17 +2053,29 @@ export type SaveAgentProfileBody = {
 	system_instructions?: string | null,
 };
 
+/**  Scheduled routine returned by list/upsert APIs. */
 export type ScheduledRoutineDto = {
+	/**  Stable routine identifier. */
 	id: string,
+	/**  Optional project scope; global when omitted. */
 	project_id?: string | null,
+	/**  Display name in the automations UI. */
 	name: string,
+	/**  Cron or `@every` schedule expression. */
 	cron_expression: string,
+	/**  Action kind executed on each tick. */
 	action_kind: string,
+	/**  Optional action payload (for example a shell command). */
 	action_payload?: string | null,
+	/**  Whether the scheduler invokes this routine. */
 	enabled: boolean,
+	/**  Epoch millis of the last run attempt. */
 	last_run_at_unix_ms?: number | null,
+	/**  Epoch millis of the next scheduled run. */
 	next_run_at_unix_ms?: number | null,
+	/**  Epoch millis when the routine was created. */
 	created_at_unix_ms: number | null,
+	/**  Epoch millis when the routine was last updated. */
 	updated_at_unix_ms: number | null,
 };
 
@@ -2159,19 +2336,33 @@ export type SubmitCardVerdictBody = {
 	notes?: string | null,
 };
 
+/**  Redacted support bundle returned by `GET /api/v3/support-bundle`. */
 export type SupportBundleDto = {
+	/**  Workspace or application version string. */
 	version: string,
+	/**  Host operating system label. */
 	os: string,
+	/**  Host CPU architecture label. */
 	arch: string,
+	/**  Epoch millis when the bundle was generated. */
 	generated_at_unix_ms: number | null,
+	/**  Redacted doctor probe report. */
 	doctor: DoctorReportDto,
+	/**  Total bytes under the Orch config directory. */
 	config_disk_usage_bytes: number | null,
+	/**  Config directory entries visited during the disk scan. */
 	config_entries_scanned: number | null,
+	/**  Registered git worktrees across projects. */
 	worktree_count: number | null,
+	/**  Installed agents known to the registry. */
 	agents_detected: number | null,
+	/**  Agents marked available on this machine. */
 	agents_available: number | null,
+	/**  Saved agent profile rows. */
 	agent_profiles_count: number | null,
+	/**  Journal errors in the recent export window. */
 	journal_error_count_recent: number | null,
+	/**  Redacted one-line summaries for recent journal errors. */
 	recent_journal_error_summaries: string[],
 };
 
@@ -2323,11 +2514,17 @@ export type UpdateAdrInputDto = {
 	status?: string | null,
 };
 
+/**  Request body for updating attention + shortcut settings. */
 export type UpdateAttentionShortcutSettingsBody = {
+	/**  Notify when cards need the user. */
 	notify_on_needs_you: boolean,
+	/**  Notify when a verification gate fails. */
 	notify_on_gate_failure: boolean,
+	/**  Notify when an automation run fails. */
 	notify_on_automation_failure: boolean,
+	/**  Project ids excluded from attention notifications. */
 	muted_project_ids: string[],
+	/**  Global shortcut chord overrides. */
 	shortcut_bindings: { [key in string]: string },
 };
 
@@ -2427,14 +2624,23 @@ export type UpdateUsagePrivacySettingsBody = {
 	quota_polling_interval_secs: number,
 };
 
+/**  Request body for creating or updating an event trigger. */
 export type UpsertEventTriggerBody = {
+	/**  Stable trigger identifier. */
 	id: string,
+	/**  Optional project scope; global when omitted. */
 	project_id?: string | null,
+	/**  Display name in the automations UI. */
 	name: string,
+	/**  Board event kind token. */
 	event_kind: string,
+	/**  Optional journey stage filter. */
 	stage_filter?: string | null,
+	/**  Action kind executed when the trigger matches. */
 	action_kind: string,
+	/**  Optional action payload. */
 	action_payload?: string | null,
+	/**  Whether the trigger is enabled. */
 	enabled: boolean,
 };
 
@@ -2446,13 +2652,21 @@ export type UpsertLabelGroupBody = {
 	labels: CardLabelDto[],
 };
 
+/**  Request body for creating or updating a scheduled routine. */
 export type UpsertScheduledRoutineBody = {
+	/**  Stable routine identifier. */
 	id: string,
+	/**  Optional project scope; global when omitted. */
 	project_id?: string | null,
+	/**  Display name in the automations UI. */
 	name: string,
+	/**  Cron or `@every` schedule expression. */
 	cron_expression: string,
+	/**  Action kind executed on each tick. */
 	action_kind: string,
+	/**  Optional action payload. */
 	action_payload?: string | null,
+	/**  Whether the routine is enabled. */
 	enabled: boolean,
 };
 

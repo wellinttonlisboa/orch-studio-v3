@@ -32,6 +32,35 @@ impl McpTransport {
         }
     }
 
+    /// Names and values of the environment entries or headers.
+    pub fn credentials(&self) -> impl Iterator<Item = (&str, &str)> {
+        let (lines, separator) = match self {
+            Self::Stdio { env, .. } => (env, '='),
+            Self::Http { headers, .. } => (headers, ':'),
+        };
+        lines
+            .iter()
+            .filter_map(move |line| line.split_once(separator))
+            .map(|(name, value)| (name.trim(), value.trim()))
+    }
+
+    /// Adds or replaces an environment entry or header.
+    pub fn set_credential(&mut self, name: &str, value: &str) {
+        let same = |line: &str, separator| {
+            line.split_once(separator).is_some_and(|(own, _)| own.trim().eq_ignore_ascii_case(name))
+        };
+        match self {
+            Self::Stdio { env, .. } => {
+                env.retain(|line| !same(line, '='));
+                env.push(format!("{name}={value}"));
+            }
+            Self::Http { headers, .. } => {
+                headers.retain(|line| !same(line, ':'));
+                headers.push(format!("{name}: {value}"));
+            }
+        }
+    }
+
     /// Validates transport fields.
     pub fn validate(&self) -> Result<(), McpError> {
         match self {

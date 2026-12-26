@@ -11,18 +11,12 @@ export function useMcpRagExposure(projectId: string | null) {
   });
 }
 
-export function useSetMcpRagExposure(projectId: string | null) {
+export function useSetMcpRagExposure(projectId: string) {
   const { mcp } = useGateways();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (exposure: McpRagExposure) => {
-      if (!projectId) {
-        return Promise.reject(new Error("project required"));
-      }
-      return mcp.setMcpRagExposure(projectId, exposure);
-    },
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ["mcpRagExposure", projectId] });
-    },
+    mutationFn: (exposure: McpRagExposure) => mcp.setMcpRagExposure(projectId, exposure),
+    meta: { announceFailure: true },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["mcpRagExposure", projectId] }),
   });
 }

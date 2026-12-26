@@ -5,7 +5,6 @@ import {
 } from "@/application/useCases/mcp/useMcpRagExposure";
 import { useRagStatus } from "@/application/useCases/rag/useRagStatus";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { Label } from "@/presentation/components/ui/label";
@@ -28,29 +27,24 @@ function buildClientConfig(projectId: string): string {
 }
 
 export function McpExposeRagTab() {
-  const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
-  const ragStatus = useRagStatus(activeProjectId);
-  const exposureQuery = useMcpRagExposure(activeProjectId);
-  const setExposure = useSetMcpRagExposure(activeProjectId);
+  return activeProjectId ? (
+    <McpExposeRagPanel projectId={activeProjectId} />
+  ) : (
+    <ProjectRequiredState messageKey="mcp.expose.needsProject" />
+  );
+}
 
-  if (!activeProjectId) {
-    return <ProjectRequiredState messageKey="mcp.expose.needsProject" />;
-  }
-
+function McpExposeRagPanel({ projectId }: { projectId: string }) {
+  const { t } = useTranslation();
+  const ragStatus = useRagStatus(projectId);
+  const exposureQuery = useMcpRagExposure(projectId);
+  const setExposure = useSetMcpRagExposure(projectId);
   const ragEnabled = ragStatus.data?.config.enabled ?? false;
   const exposure = exposureQuery.data;
-  const exposeError =
-    setExposure.isError && setExposure.error instanceof Error ? setExposure.error.message : null;
 
   return (
     <div className="space-y-4">
-      {exposeError ? (
-        <Alert variant="destructive">
-          <AlertTitle>{t("mcp.mutation.exposeError")}</AlertTitle>
-          <AlertDescription>{exposeError}</AlertDescription>
-        </Alert>
-      ) : null}
       {!ragEnabled ? (
         <p className="text-sm text-text-secondary" role="status">
           {t("mcp.expose.ragDisabledHint")}
@@ -67,7 +61,7 @@ export function McpExposeRagTab() {
               checked={exposure.exposeRagSearch}
               disabled={!ragEnabled || setExposure.isPending}
               onCheckedChange={(checked) =>
-                void setExposure.mutateAsync({
+                setExposure.mutate({
                   ...exposure,
                   exposeRagSearch: checked === true,
                 })
@@ -81,7 +75,7 @@ export function McpExposeRagTab() {
               checked={exposure.exposeRagStatus}
               disabled={!ragEnabled || setExposure.isPending}
               onCheckedChange={(checked) =>
-                void setExposure.mutateAsync({
+                setExposure.mutate({
                   ...exposure,
                   exposeRagStatus: checked === true,
                 })
@@ -95,7 +89,7 @@ export function McpExposeRagTab() {
               checked={exposure.exposeKnowledgeList}
               disabled={!ragEnabled || setExposure.isPending}
               onCheckedChange={(checked) =>
-                void setExposure.mutateAsync({
+                setExposure.mutate({
                   ...exposure,
                   exposeKnowledgeList: checked === true,
                 })
@@ -112,12 +106,12 @@ export function McpExposeRagTab() {
           readOnly
           className="font-mono text-xs"
           rows={8}
-          value={buildClientConfig(activeProjectId)}
+          value={buildClientConfig(projectId)}
         />
         <Button
           variant="outline"
           size="sm"
-          onClick={() => void navigator.clipboard.writeText(buildClientConfig(activeProjectId))}
+          onClick={() => void navigator.clipboard.writeText(buildClientConfig(projectId))}
         >
           {t("mcp.expose.copyConfig")}
         </Button>

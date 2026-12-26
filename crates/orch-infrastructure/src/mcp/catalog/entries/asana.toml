@@ -1,0 +1,9 @@
+id = "asana"
+name = "Asana"
+publisher = "Asana"
+official = true
+category = "tasks"
+icon = "asana"
+sign_in = "registered_app"
+setup_url = "https://app.asana.com/0/my-apps"
+url = "https://mcp.asana.com/v2/mcp"
