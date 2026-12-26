@@ -98,6 +98,13 @@ export function createHttpCardOrchestrationGateway(
       );
       return mapAgentRunSnapshot(dto);
     },
+    async unstickRun(projectId, cardId) {
+      const dto = await postJson<CardDto>(
+        `${cardBase(projectId, cardId, baseUrl)}/runs/unstick`,
+        {},
+      );
+      return mapApprovedCard(dto);
+    },
     subscribeRunEvents(projectId, cardId, runId, onEvent) {
       const url = apiUrl(
         `/api/projects/${encodeURIComponent(projectId)}/board/cards/${encodeURIComponent(cardId)}/runs/${encodeURIComponent(runId)}/stream`,

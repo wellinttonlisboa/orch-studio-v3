@@ -36,6 +36,7 @@ type AgentQuestionDto = {
   id: string;
   card_id: string;
   prompt: string;
+  choices: { id: string; label: string }[];
   blocking: boolean;
   status: string;
   answer: string | null;
@@ -83,6 +84,7 @@ export function mapQuestion(dto: AgentQuestionDto): AgentQuestion {
     id: dto.id,
     cardId: dto.card_id,
     prompt: dto.prompt,
+    choices: dto.choices.map((choice) => ({ id: choice.id, label: choice.label })),
     blocking: dto.blocking,
     status: dto.status,
     answer: dto.answer,
