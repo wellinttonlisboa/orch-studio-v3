@@ -323,7 +323,7 @@ export function TerminalView() {
               </TabsTrigger>
             );
           })}
-          <TabsTrigger value={JOURNAL_TAB} data-testid="terminal-tab">
+          <TabsTrigger value={JOURNAL_TAB} data-testid="terminal-tab-journal">
             {t("terminal.workspace.journalTab")}
           </TabsTrigger>
         </TabsList>
@@ -357,8 +357,11 @@ export function TerminalView() {
           </TabsContent>
         ))}
 
-        <TabsContent value={JOURNAL_TAB} className="mt-0 flex min-h-0 flex-1 overflow-hidden p-0">
-          <div className="min-h-0 min-w-0 flex-1">
+        <TabsContent
+          value={JOURNAL_TAB}
+          className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden p-0"
+        >
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <JournalView
               defaultProjectId={scope === "project" ? activeProjectId : null}
               selectedEntryId={selectedJournalId}

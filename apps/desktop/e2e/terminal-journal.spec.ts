@@ -19,8 +19,8 @@ test.describe("Terminal & journal workspace", () => {
   test("shows tab strip and journal tab", async ({ page }) => {
     await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("terminal-tab").first()).toBeVisible();
-    await page.getByTestId("terminal-tab").filter({ hasText: "Journal" }).click();
-    await expect(page.getByTestId("journal-view")).toBeVisible();
+    await page.getByTestId("terminal-tab-journal").click();
+    await expect(page.getByTestId("journal-view")).toBeVisible({ timeout: 15_000 });
   });
 
   test("opens new-terminal palette via keyboard shortcut", async ({ page }) => {
