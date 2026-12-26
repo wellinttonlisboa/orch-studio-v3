@@ -101,8 +101,9 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
             self.questions.save(&outcome.project_id, &question).await?;
         }
 
-        let mut board = self.boards.load(&outcome.project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&outcome.project_id).await?;
+        let card = edit
+            .board_mut()
             .card(&outcome.card.id().clone())
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?
             .clone();
@@ -122,12 +123,12 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
             CardStatus::WithYou
         };
 
-        if let Some(card_mut) = board.card_mut(outcome.card.id())
+        if let Some(card_mut) = edit.board_mut().card_mut(outcome.card.id())
             && card_mut.status() == CardStatus::WithAgent
         {
             let _ = card_mut.transition_to(target_status);
         }
-        self.boards.save(&board).await?;
+        edit.save().await?;
 
         let duration_ms =
             i64::try_from(outcome.finished_at_unix_ms.saturating_sub(outcome.started_at_unix_ms))

@@ -3,6 +3,7 @@
 use std::path::{Component, Path, PathBuf};
 
 use orch_application::shared::ports::PortError;
+use tokio::io::AsyncWriteExt;
 
 /// Resolves `relative_path` under a canonicalized project root, rejecting traversal and symlinks.
 pub fn resolve_safe_relative_path(
@@ -77,9 +78,10 @@ pub fn create_parent_dirs(path: &Path) -> Result<(), PortError> {
     Ok(())
 }
 
-/// Atomically writes bytes to `path` via a temp file in the same directory.
 static ATOMIC_WRITE_COUNTER: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
+/// Atomically writes bytes to `path` via a temp file in the same directory: readers see the old
+/// content or the new one, also after a power loss.
 pub async fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), PortError> {
     create_parent_dirs(path)?;
     let parent = path.parent().ok_or_else(|| PortError::Io("missing parent".into()))?;
@@ -92,7 +94,7 @@ pub async fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), PortError> {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_nanos())
     ));
-    if let Err(write_err) = tokio::fs::write(&temp, bytes).await {
+    if let Err(write_err) = write_synced(&temp, bytes).await {
         let _ = tokio::fs::remove_file(&temp).await;
         return Err(PortError::Io(format!("write {}: {write_err}", temp.display())));
     }
@@ -101,6 +103,12 @@ pub async fn atomic_write(path: &Path, bytes: &[u8]) -> Result<(), PortError> {
         return Err(PortError::Io(format!("rename {}: {rename_err}", path.display())));
     }
     Ok(())
+}
+
+async fn write_synced(path: &Path, bytes: &[u8]) -> std::io::Result<()> {
+    let mut file = tokio::fs::File::create(path).await?;
+    file.write_all(bytes).await?;
+    file.sync_all().await
 }
 
 #[cfg(test)]

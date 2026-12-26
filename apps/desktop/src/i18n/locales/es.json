@@ -1352,5 +1352,8 @@
   "errors.http": "El backend respondió con el error {{status}}.",
   "errors.unreachable": "No se pudo contactar con el backend.",
   "errors.mcp.secret_unavailable": "La credencial del servidor MCP {{subject}} no existe o este perfil no puede usarla.",
-  "errors.agent.no_headless_mode": "{{subject}} no funciona sin una terminal."
+  "errors.agent.no_headless_mode": "{{subject}} no funciona sin una terminal.",
+  "errors.board.busy": "El tablero de {{subject}} está ocupado. Inténtalo de nuevo en un momento.",
+  "errors.board.unreadable_card": "La tarjeta {{subject}} de board.json está dañada. El tablero no se modificó, para no perder nada.",
+  "errors.agent.already_running": "“{{subject}}” ya tiene un agente en ejecución."
 }

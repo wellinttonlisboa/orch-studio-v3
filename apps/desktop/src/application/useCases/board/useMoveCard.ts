@@ -7,6 +7,7 @@ export function useMoveCard(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: { cardId: string; status: CardStatus }) =>
       board.moveCard(projectId as string, input.cardId, input.status),
     onSuccess: async () => {

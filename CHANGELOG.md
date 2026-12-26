@@ -15,6 +15,12 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 - **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
 
+### Fixed
+
+- **Board changes no longer overwrite each other:** the app, the CLI, and finishing agents take turns on a lock and replace `board.json` in one step. Before this, two changes at the same moment kept only the last one, and an interrupted write could leave the file cut.
+- Two quick clicks start one agent, a run that does not start leaves the card as it was, and cards created in the same millisecond all stay.
+- A damaged card in `board.json` stops the change instead of being dropped on the next save.
+
 ### Changed
 
 - A run that cannot start says why, in the user's language. The CLIs also get the full search `PATH`, so agents and `npx` servers work when the app is opened from the desktop.

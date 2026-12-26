@@ -22,8 +22,8 @@ impl<'a> DeleteCardHandler<'a> {
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        board.remove_card(&card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        self.boards.save(&board).await
+        let mut edit = self.boards.edit(&project_id).await?;
+        edit.board_mut().remove_card(&card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        edit.save().await
     }
 }

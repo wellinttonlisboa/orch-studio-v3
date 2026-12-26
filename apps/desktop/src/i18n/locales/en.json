@@ -1352,5 +1352,8 @@
   "errors.http": "The backend answered with error {{status}}.",
   "errors.unreachable": "Unable to reach the backend.",
   "errors.mcp.secret_unavailable": "The credential of the MCP server {{subject}} is missing or this profile may not use it.",
-  "errors.agent.no_headless_mode": "{{subject}} cannot run without a terminal."
+  "errors.agent.no_headless_mode": "{{subject}} cannot run without a terminal.",
+  "errors.board.busy": "The board of {{subject}} is busy. Try again in a moment.",
+  "errors.board.unreadable_card": "The card {{subject}} in board.json is damaged. The board was not changed, so nothing is lost.",
+  "errors.agent.already_running": "“{{subject}}” already has an agent running."
 }

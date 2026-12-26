@@ -24,8 +24,9 @@ impl<'a> ApproveCardGateHandler<'a> {
         let card_id =
             CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let gate = parse_gate(&query.gate)?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         card.approve_gate(gate);
@@ -35,7 +36,7 @@ impl<'a> ApproveCardGateHandler<'a> {
                 .map_err(|e| PortError::Validation(e.to_string()))?;
         }
         let saved = card.clone();
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(ApproveCardGateOutput { card: saved })
     }
 }

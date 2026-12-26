@@ -9,6 +9,7 @@ use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository, C
 use crate::board::use_cases::build_card_phase_run_prompt::{
     BuildCardPhaseRunPromptHandler, BuildCardPhaseRunPromptQuery,
 };
+use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
@@ -51,20 +52,18 @@ impl<'a> StartCardPhaseRunHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        if self.runs.active_for_card(&project_id, &card_id).await?.is_some() {
-            return Err(PortError::Validation("card already has active run".to_owned()));
-        }
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         let phase = match query.phase.as_deref() {
             Some(token) => CardPhase::from_str_token(token)
                 .ok_or_else(|| PortError::Validation("invalid phase".to_owned()))?,
             None => card.phase(),
         };
         card.set_phase(phase).map_err(|e| PortError::Validation(e.to_string()))?;
-        let prior_status = card.status();
         card.transition_to(CardStatus::WithAgent)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let prompt = if let Some(prompt) = query.prompt {
@@ -91,25 +90,16 @@ impl<'a> StartCardPhaseRunHandler<'a> {
             .await?
             .into_task(prompt);
         let card_snapshot = card.clone();
-        self.boards.save(&board).await?;
-        let snapshot = match self
-            .executor
-            .start(&project_id, &card_snapshot, phase, project.path().as_str(), task)
-            .await
-        {
-            Ok(snapshot) => snapshot,
-            Err(err) => {
-                let mut board = self.boards.load(&project_id).await?;
-                if let Some(card) = board.card_mut(&card_id)
-                    && card.status() == CardStatus::WithAgent
-                {
-                    let _ = card.transition_to(prior_status);
-                }
-                self.boards.save(&board).await?;
-                return Err(err);
-            }
-        };
-        self.runs.upsert(&project_id, snapshot.clone()).await?;
+        let snapshot = start_run_in_edit(
+            edit,
+            self.executor,
+            &project_id,
+            &card_snapshot,
+            phase,
+            project.path().as_str(),
+            task,
+        )
+        .await?;
         Ok(StartCardPhaseRunOutput { snapshot })
     }
 }

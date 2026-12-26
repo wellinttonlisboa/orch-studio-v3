@@ -6,6 +6,7 @@ export function useDeleteCard(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (cardId: string) => board.deleteCard(projectId as string, cardId),
     onSuccess: async () => {
       await Promise.all([

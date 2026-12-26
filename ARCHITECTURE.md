@@ -103,6 +103,14 @@ Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on 
 
 The session token lives for one run. Electron creates it and pipes it to `orch serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
 
+## Board writes
+
+`BoardRepository` has no `save`: a change starts with `edit()`, which holds an operating system lock on that board, and ends with `BoardEdit::save()`. Dropping the edit changes nothing. The lock covers the app, the CLI, and agent outcomes alike; its file lives in `locks/` under the configuration folder, not in the project. The file is replaced in one step, so reading never waits and never sees half a board.
+
+Do not begin a second edit while holding one, and keep long work outside it. Starting an agent happens inside the edit on purpose: a run that does not start leaves the card as it was, and two requests cannot start two agents.
+
+A board held for more than 30 seconds answers `409 board.busy`. A stored card that cannot be read answers `409 board.unreadable_card`, because saving would drop it.
+
 ## Agent executions
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Free sessions have no profile and run as `approval_required`, with the earlier messages in each prompt (`session_turn_prompt`).

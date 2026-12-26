@@ -22,14 +22,15 @@ impl<'a> UpdateCardHandler<'a> {
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         card.rename(query.title).map_err(|e| PortError::Validation(e.to_string()))?;
         if let Some(description) = query.description {
             card.set_description(description);
         }
-        self.boards.save(&board).await
+        edit.save().await
     }
 }

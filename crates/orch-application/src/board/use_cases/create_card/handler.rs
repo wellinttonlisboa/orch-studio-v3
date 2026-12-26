@@ -1,6 +1,6 @@
 //! [`CreateCardHandler`].
 
-use orch_domain::{Card, CardId, CardSize, CardType, CreateCardParams, ProjectId};
+use orch_domain::{Board, Card, CardId, CardSize, CardType, CreateCardParams, ProjectId};
 
 use super::output::CreateCardOutput;
 use super::query::CreateCardQuery;
@@ -35,8 +35,8 @@ impl<'a> CreateCardHandler<'a> {
         }
         let card_type = parse_card_type(query.card_type.as_deref())?;
         let card_size = parse_card_size(query.card_size.as_deref())?;
-        let card_id = CardId::new(format!("card-{}", self.clock.unix_millis()))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let mut edit = self.boards.edit(&id).await?;
+        let card_id = free_card_id(edit.board_mut(), self.clock.unix_millis())?;
         let card = Card::create(CreateCardParams {
             id: card_id,
             title: query.title,
@@ -48,11 +48,24 @@ impl<'a> CreateCardHandler<'a> {
         })
         .map_err(|e| PortError::Validation(e.to_string()))?;
         self.spec_scaffolder.scaffold_new_card(&id, &card).await?;
-        let mut board = self.boards.load(&id).await?;
-        board.add_card(card.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        self.boards.save(&board).await?;
+        edit.board_mut()
+            .add_card(card.clone())
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        edit.save().await?;
         Ok(CreateCardOutput { card })
     }
+}
+
+/// Ids carry the creation time; cards created in the same millisecond take the next free one.
+fn free_card_id(board: &Board, unix_millis: u64) -> Result<CardId, PortError> {
+    for stamp in unix_millis.. {
+        let id = CardId::new(format!("card-{stamp}"))
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        if board.card(&id).is_none() {
+            return Ok(id);
+        }
+    }
+    Err(PortError::Repository("card ids exhausted".to_owned()))
 }
 
 fn parse_card_type(raw: Option<&str>) -> Result<CardType, PortError> {

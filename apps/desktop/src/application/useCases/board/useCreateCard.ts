@@ -7,6 +7,7 @@ export function useCreateCard(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: CreateBoardCardInput) => board.createCard(projectId as string, input),
     onSuccess: async () => {
       await Promise.all([

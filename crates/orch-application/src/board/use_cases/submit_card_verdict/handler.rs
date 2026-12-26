@@ -32,8 +32,9 @@ impl<'a> SubmitCardVerdictHandler<'a> {
         let verdict = ReviewVerdict::from_str_token(&query.verdict).ok_or_else(|| {
             PortError::Validation(format!("invalid review verdict: {}", query.verdict))
         })?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let mut report = self.reports.load(&project_id, card).await?;
@@ -60,7 +61,7 @@ impl<'a> SubmitCardVerdictHandler<'a> {
                 .map_err(|e| PortError::Validation(e.to_string()))?;
         }
         let saved = card.clone();
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(SubmitCardVerdictOutput { card: saved })
     }
 }

@@ -28,14 +28,15 @@ impl<'a> TransitionCardJourneyStepHandler<'a> {
         let step = CardJourneyStep::from_str_token(&query.step).ok_or_else(|| {
             PortError::Validation(format!("invalid journey step: {}", query.step))
         })?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         transition_card_journey_step(card, step, query.reopen)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let updated = card.clone();
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(TransitionCardJourneyStepOutput { card: updated })
     }
 }

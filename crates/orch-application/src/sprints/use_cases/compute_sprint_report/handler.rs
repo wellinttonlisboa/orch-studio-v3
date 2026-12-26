@@ -74,6 +74,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::board::ports::BoardEdit;
     use crate::sprints::ports::SprintRepository;
 
     struct StubBoardRepo {
@@ -89,8 +90,8 @@ mod tests {
             Ok(self.board.clone())
         }
 
-        async fn save(&self, _board: &Board) -> Result<(), PortError> {
-            Ok(())
+        async fn edit(&self, _: &ProjectId) -> Result<Box<dyn BoardEdit>, PortError> {
+            Err(PortError::Repository("read-only stub".to_owned()))
         }
     }
 

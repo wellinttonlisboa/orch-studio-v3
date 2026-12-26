@@ -8,6 +8,7 @@ use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStage
 use crate::board::ports::{
     AgentRunExecutor, AgentRunRegistry, BoardRepository, CardReviewReportStore,
 };
+use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
@@ -41,18 +42,17 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        if self.runs.active_for_card(&project_id, &card_id).await?.is_some() {
-            return Err(PortError::Validation("card already has active run".to_owned()));
-        }
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         let mut report = self.reports.load(&project_id, card).await?;
         if report.open_blockers() == 0 && report.open_majors() == 0 {
             return Err(PortError::Validation("no blocker or major findings".to_owned()));
@@ -76,20 +76,23 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         );
         let auto_fix = report.auto_fix().clone().record_iteration(reason.clone());
         report = report.with_auto_fix(auto_fix);
-        self.reports.save(&project_id, card, &report).await?;
-
         card.set_phase(CardPhase::Implement).map_err(|e| PortError::Validation(e.to_string()))?;
         card.transition_to(CardStatus::WithAgent)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let card_snapshot = card.clone();
-        self.boards.save(&board).await?;
 
         let task = execution.into_task(build_auto_fix_prompt(&report));
-        let snapshot = self
-            .executor
-            .start(&project_id, &card_snapshot, CardPhase::Implement, project.path().as_str(), task)
-            .await?;
-        self.runs.upsert(&project_id, snapshot.clone()).await?;
+        let snapshot = start_run_in_edit(
+            edit,
+            self.executor,
+            &project_id,
+            &card_snapshot,
+            CardPhase::Implement,
+            project.path().as_str(),
+            task,
+        )
+        .await?;
+        self.reports.save(&project_id, &card_snapshot, &report).await?;
         Ok(TriggerCardAutoFixOutput { report, run: snapshot })
     }
 }

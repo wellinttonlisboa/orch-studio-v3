@@ -26,8 +26,9 @@ impl<'a> MoveCardHandler<'a> {
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let status = CardStatus::from_str_token(&query.status)
@@ -48,10 +49,11 @@ impl<'a> MoveCardHandler<'a> {
                 return Err(PortError::Validation(FlowError::GateBlocked.to_string()));
             }
         }
-        let card = board
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         card.transition_to(status).map_err(|e| PortError::Validation(e.to_string()))?;
-        self.boards.save(&board).await
+        edit.save().await
     }
 }

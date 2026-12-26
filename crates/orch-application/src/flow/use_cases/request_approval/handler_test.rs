@@ -6,7 +6,7 @@ use orch_domain::{Board, Card, CardId, DisplayName, Project, ProjectId, ProjectP
 
 use super::handler::RequestApprovalHandler;
 use super::query::RequestApprovalQuery;
-use crate::board::ports::BoardRepository;
+use crate::board::ports::{BoardEdit, BoardRepository};
 use crate::flow::ports::ApprovalRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
@@ -64,8 +64,8 @@ impl BoardRepository for TestBoard {
         Ok(self.board.clone())
     }
 
-    async fn save(&self, _board: &Board) -> Result<(), PortError> {
-        Ok(())
+    async fn edit(&self, _: &ProjectId) -> Result<Box<dyn BoardEdit>, PortError> {
+        Err(PortError::Repository("read-only stub".to_owned()))
     }
 }
 

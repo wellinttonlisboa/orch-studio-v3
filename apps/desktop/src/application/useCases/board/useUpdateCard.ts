@@ -6,6 +6,7 @@ export function useUpdateCard(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: { cardId: string; title: string; description?: string }) =>
       board.updateCard(projectId as string, input.cardId, input.title, input.description),
     onSuccess: async () => {

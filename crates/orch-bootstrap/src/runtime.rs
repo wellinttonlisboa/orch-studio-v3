@@ -324,7 +324,7 @@ impl OrchRuntime {
         let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
         let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
         let boards: Arc<dyn BoardRepository> =
-            Arc::new(FileBoardRepository::new(Arc::clone(&projects)));
+            Arc::new(FileBoardRepository::new(Arc::clone(&projects), config_dir.join("locks")));
         let card_spec_scaffolder: Arc<dyn CardSpecScaffolder> =
             Arc::new(FileCardSpecScaffolder::new(Arc::clone(&projects)));
         let card_artifacts: Arc<dyn CardArtifactStore> =

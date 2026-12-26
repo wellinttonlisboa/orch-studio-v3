@@ -30,8 +30,9 @@ impl<'a> UnstickCardAgentRunHandler<'a> {
         if self.runs.active_for_card(&project_id, &card_id).await?.is_some() {
             return Err(PortError::Validation("card still has active run".to_owned()));
         }
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         if card.status() != CardStatus::WithAgent {
@@ -40,7 +41,7 @@ impl<'a> UnstickCardAgentRunHandler<'a> {
         card.transition_to(CardStatus::WithYou)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let updated = card.clone();
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(UnstickCardAgentRunOutput { card: updated })
     }
 }

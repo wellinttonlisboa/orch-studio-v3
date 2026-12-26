@@ -42,11 +42,11 @@ impl<'a> StopCardLiveRunHandler<'a> {
             .ok_or_else(|| PortError::Validation("run not found".to_owned()))?;
         snapshot.set_status(AgentRunStatus::Stopped);
         self.runs.upsert(&project_id, snapshot.clone()).await?;
-        let mut board = self.boards.load(&project_id).await?;
-        if let Some(card) = board.card_mut(&card_id) {
+        let mut edit = self.boards.edit(&project_id).await?;
+        if let Some(card) = edit.board_mut().card_mut(&card_id) {
             let _ = card.transition_to(CardStatus::Waiting);
         }
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(StopCardLiveRunOutput { snapshot })
     }
 }

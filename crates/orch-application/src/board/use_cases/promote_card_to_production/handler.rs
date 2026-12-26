@@ -26,8 +26,9 @@ impl<'a> PromoteCardToProductionHandler<'a> {
             ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
         let card_id =
             CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let record = self.rollouts.load(&project_id, card, None).await?;
@@ -48,7 +49,7 @@ impl<'a> PromoteCardToProductionHandler<'a> {
         }
         self.rollouts.save(&project_id, card, &record).await?;
         let saved = card.clone();
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(PromoteCardToProductionOutput { card: saved, record })
     }
 }

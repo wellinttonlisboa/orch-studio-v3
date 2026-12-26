@@ -11,6 +11,8 @@ use crate::shared::ports::PortError;
 #[async_trait]
 pub trait AgentRunExecutor: Send + Sync {
     /// Runs `task` in `working_directory` for the given phase, within the ceiling it carries.
+    /// The run is in the [`super::AgentRunRegistry`] before this returns, and its outcome is
+    /// recorded there when it ends.
     async fn start(
         &self,
         project_id: &ProjectId,

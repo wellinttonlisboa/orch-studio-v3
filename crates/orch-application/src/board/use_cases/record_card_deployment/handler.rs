@@ -44,8 +44,9 @@ impl<'a> RecordCardDeploymentHandler<'a> {
             query.notes,
         )
         .map_err(|e| PortError::Validation(e.to_string()))?;
-        let mut board = self.boards.load(&project_id).await?;
-        let card = board
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
             .card_mut(&card_id)
             .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
         let mut record = self.rollouts.load(&project_id, card, None).await?;
@@ -71,7 +72,7 @@ impl<'a> RecordCardDeploymentHandler<'a> {
                 .map_err(|e| PortError::Validation(e.to_string()))?;
         }
         self.rollouts.save(&project_id, card, &record).await?;
-        self.boards.save(&board).await?;
+        edit.save().await?;
         Ok(RecordCardDeploymentOutput { record })
     }
 }
