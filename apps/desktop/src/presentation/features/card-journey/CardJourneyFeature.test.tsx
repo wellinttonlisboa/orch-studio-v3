@@ -134,6 +134,60 @@ vi.mock("@/presentation/features/card-journey/CardWorkbenchPanel", () => ({
   CardWorkbenchPanel: () => <div data-testid="card-workbench-panel-stub" />,
 }));
 
+vi.mock("@/application/useCases/worktree/useCardWorktreeSpec", () => ({
+  useCardWorktreeSpec: () => ({
+    data: {
+      cardId: "c1",
+      baseRemote: "origin",
+      baseBranch: "main",
+      baseSha: "",
+      branchName: "feat/c1",
+      worktreePath: ".orch-v3/worktrees/c1",
+      materialized: false,
+      baseFromPolicy: true,
+    },
+  }),
+}));
+
+vi.mock("@/application/useCases/worktree/useWorktreeDrift", () => ({
+  useWorktreeDrift: () => ({ data: null }),
+}));
+
+vi.mock("@/application/useCases/worktree/usePlanAssistedExit", () => ({
+  usePlanAssistedExit: () => ({
+    data: {
+      ready: false,
+      targetBaseBranch: "main",
+      featureBranch: "feat/c1",
+      blockers: [],
+      cleanWorkingTree: true,
+      driftBehind: 0,
+    },
+  }),
+}));
+
+vi.mock("@/application/useCases/worktree/useExecuteAssistedExit", () => ({
+  useExecuteAssistedExit: () => ({ mutateAsync: vi.fn(), isPending: false, data: undefined }),
+}));
+
+vi.mock("@/application/useCases/worktree/useChangeCardBaseBranch", () => ({
+  useChangeCardBaseBranch: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@/application/useCases/worktree/usePreviewChangeCardBaseBranch", () => ({
+  usePreviewChangeCardBaseBranch: () => ({ mutate: vi.fn(), data: null }),
+}));
+
+vi.mock("@/application/useCases/worktree/useSyncWorktreeWithBase", () => ({
+  useSyncWorktreeWithBase: () => ({ mutateAsync: vi.fn(), isPending: false, isSuccess: false }),
+}));
+
+vi.mock("@/application/useCases/useProjectsHub", () => ({
+  useProjectsHub: () => ({
+    data: [{ id: "p1", git: { localBranches: ["main"], remoteBranches: ["origin/main"], defaultRemote: "origin" } }],
+  }),
+}));
+
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ children, ...props }: { children: ReactNode; to: string }) => (
     <a href={props.to}>{children}</a>

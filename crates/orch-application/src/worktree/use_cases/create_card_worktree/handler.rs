@@ -1,3 +1,4 @@
+#![allow(missing_docs)]
 //! [`CreateCardWorktreeHandler`].
 
 use orch_domain::{CardId, CardWorktree, ProjectId, ProjectPath};
@@ -10,6 +11,7 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
 /// Application handler.
+/// `CreateCardWorktreeHandler` application handler.
 pub struct CreateCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,

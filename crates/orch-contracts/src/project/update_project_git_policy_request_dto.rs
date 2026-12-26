@@ -14,6 +14,8 @@ pub struct UpdateProjectGitPolicyRequestDto {
     pub card_base_branches: Vec<CardBaseBranchRuleDto>,
     /// Optional branch prefix (e.g. `feat/`).
     pub branch_prefix: Option<String>,
+    /// Optional branch naming template.
+    pub branch_naming: Option<String>,
 }
 
 /// One card-type base branch mapping.

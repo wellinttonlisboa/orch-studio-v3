@@ -8,4 +8,7 @@ pub enum GitError {
     /// Commit message was blank.
     #[error("commit message must not be empty")]
     EmptyCommitMessage,
+    /// Branch ref failed validation.
+    #[error("invalid branch name: {0}")]
+    InvalidBranchName(String),
 }

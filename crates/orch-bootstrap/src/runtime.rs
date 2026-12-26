@@ -35,8 +35,9 @@ use orch_application::permissions::ports::{
     InteractiveApprovalRepository, SessionPermissionGrantStore,
 };
 use orch_application::project::ports::{
-    GitRepositoryCloner, OrchProjectConfigReader, OrchProjectGitPolicyWriter, ProjectInitializer,
-    ProjectRepository, ProjectWorkspace, WorkspaceInspector,
+    AdditionalRootRepository, GitRepositoryCloner, OrchProjectConfigReader,
+    OrchProjectGitPolicyWriter, ProjectInitializer, ProjectRepository, ProjectWorkspace,
+    WorkspaceInspector,
 };
 use orch_application::project_files::ports::{ProjectFileLister, ProjectFileReader};
 use orch_application::quality::ports::SessionMetricRepository;
@@ -51,7 +52,9 @@ use orch_application::terminal::ports::PtyRunner;
 use orch_application::terminal::ports::ShellWorkingDirectoryResolver;
 use orch_application::terminal::ports::TerminalSessionStore;
 use orch_application::vault::ports::{SecretMetadataRepository, SecretStorePort};
-use orch_application::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
+use orch_application::worktree::ports::{
+    CardWorktreeGit, CardWorktreeGitSync, CardWorktreeSpecRepository, WorktreeMetadataRepository,
+};
 use orch_infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use orch_infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
@@ -87,6 +90,7 @@ use orch_infrastructure::permissions::{
     InMemorySessionPermissionGrantStore, SqliteInteractiveApprovalRepository,
 };
 use orch_infrastructure::project::CliGitRepositoryCloner;
+use orch_infrastructure::project::FsAdditionalRootRepository;
 use orch_infrastructure::project::FsOrchProjectConfigReader;
 use orch_infrastructure::project::FsOrchProjectGitPolicyWriter;
 use orch_infrastructure::project::FsProjectInitializer;
@@ -110,7 +114,10 @@ use orch_infrastructure::terminal::FsShellWorkingDirectoryResolver;
 use orch_infrastructure::terminal::InMemoryTerminalSessionStore;
 use orch_infrastructure::terminal::PortablePtyRunner;
 use orch_infrastructure::vault::{CompositeSecretStore, SqliteSecretMetadataRepository};
-use orch_infrastructure::worktree::{CliCardWorktreeGit, FileWorktreeMetadataRepository};
+use orch_infrastructure::worktree::{
+    CliCardWorktreeGit, CliCardWorktreeGitSync, FileCardWorktreeSpecRepository,
+    FileWorktreeMetadataRepository,
+};
 use std::path::PathBuf;
 
 /// DI-assembled dependencies for adapters and binaries.
@@ -158,7 +165,10 @@ pub struct OrchRuntime {
     approvals: Arc<dyn ApprovalRepository>,
     agent_questions: Arc<dyn AgentQuestionRepository>,
     worktrees: Arc<dyn WorktreeMetadataRepository>,
+    worktree_specs: Arc<dyn CardWorktreeSpecRepository>,
     worktree_git: Arc<dyn CardWorktreeGit>,
+    worktree_git_sync: Arc<dyn CardWorktreeGitSync>,
+    additional_roots: Arc<dyn AdditionalRootRepository>,
     app_settings: Arc<dyn AppSettingsRepository>,
     project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository>,
     skills: Arc<dyn SkillRepository>,
@@ -287,7 +297,12 @@ impl OrchRuntime {
             Arc::new(FileAgentQuestionRepository::new(Arc::clone(&projects)));
         let worktrees: Arc<dyn WorktreeMetadataRepository> =
             Arc::new(FileWorktreeMetadataRepository::new(Arc::clone(&projects)));
+        let worktree_specs: Arc<dyn CardWorktreeSpecRepository> =
+            Arc::new(FileCardWorktreeSpecRepository::new(Arc::clone(&projects)));
         let worktree_git: Arc<dyn CardWorktreeGit> = Arc::new(CliCardWorktreeGit);
+        let worktree_git_sync: Arc<dyn CardWorktreeGitSync> = Arc::new(CliCardWorktreeGitSync);
+        let additional_roots: Arc<dyn AdditionalRootRepository> =
+            Arc::new(FsAdditionalRootRepository);
         let app_settings: Arc<dyn AppSettingsRepository> =
             Arc::new(FileAppSettingsRepository::new(config_dir.clone()));
         let project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository> =
@@ -403,7 +418,10 @@ impl OrchRuntime {
             approvals,
             agent_questions,
             worktrees,
+            worktree_specs,
             worktree_git,
+            worktree_git_sync,
+            additional_roots,
             app_settings,
             project_agent_defaults,
             skills,
@@ -736,6 +754,24 @@ impl OrchRuntime {
     #[must_use]
     pub fn worktree_git(&self) -> &dyn CardWorktreeGit {
         self.worktree_git.as_ref()
+    }
+
+    /// Lazy/materialized worktree spec repository.
+    #[must_use]
+    pub fn worktree_specs(&self) -> &dyn CardWorktreeSpecRepository {
+        self.worktree_specs.as_ref()
+    }
+
+    /// Git sync / drift / rebase helpers for card worktrees.
+    #[must_use]
+    pub fn worktree_git_sync(&self) -> &dyn CardWorktreeGitSync {
+        self.worktree_git_sync.as_ref()
+    }
+
+    /// Additional workspace roots repository.
+    #[must_use]
+    pub fn additional_roots(&self) -> &dyn AdditionalRootRepository {
+        self.additional_roots.as_ref()
     }
 
     /// App settings repository.

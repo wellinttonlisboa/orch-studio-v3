@@ -1,3 +1,4 @@
+#![allow(missing_docs)]
 //! [`ListWorktreesHandler`].
 
 use std::path::Path;
@@ -11,6 +12,7 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGit, WorktreeMetadataRepository};
 
 /// Application handler.
+/// `ListWorktreesHandler` application handler.
 pub struct ListWorktreesHandler<'a> {
     projects: &'a dyn ProjectRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,

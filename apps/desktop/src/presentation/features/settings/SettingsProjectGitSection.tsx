@@ -7,6 +7,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
+import { SettingsAdditionalRootsSection } from "@/presentation/features/settings/SettingsAdditionalRootsSection";
 
 type SettingsProjectGitSectionProps = {
   activeProjectId: string | null;
@@ -135,6 +136,7 @@ export function SettingsProjectGitSection({ activeProjectId }: SettingsProjectGi
       >
         {updatePolicy.isPending ? t("state.loading") : t("settings.projectGit.save")}
       </Button>
+      <SettingsAdditionalRootsSection activeProjectId={activeProjectId} />
     </section>
   );
 }

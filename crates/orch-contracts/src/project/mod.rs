@@ -1,3 +1,4 @@
+mod additional_root_dto;
 mod analyze_project_request_dto;
 mod clone_github_project_request_dto;
 mod clone_github_project_result_dto;
@@ -11,6 +12,7 @@ mod project_init_result_dto;
 mod toggle_project_favorite_request_dto;
 mod update_project_git_policy_request_dto;
 
+pub use additional_root_dto::AdditionalRootDto;
 pub use analyze_project_request_dto::AnalyzeProjectRequestDto;
 pub use clone_github_project_request_dto::CloneGitHubProjectRequestDto;
 pub use clone_github_project_result_dto::CloneGitHubProjectResultDto;

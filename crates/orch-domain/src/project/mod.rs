@@ -1,5 +1,7 @@
 //! Project bounded context.
 
+mod additional_root;
+mod additional_root_id;
 #[path = "project.rs"]
 mod aggregate;
 mod detected_stack;
@@ -9,6 +11,7 @@ mod github_repo_ref;
 mod init_project_request;
 mod orch_hub_label;
 mod orch_workspace_layout;
+mod overlay_mode;
 mod project_analysis;
 mod project_catalog_fields;
 mod project_git_policy;
@@ -22,8 +25,11 @@ mod project_kind;
 mod project_path;
 mod spec_kit_presence;
 mod update_project_git_policy;
+mod workspace_overlay;
 mod workspace_path;
 
+pub use additional_root::AdditionalRoot;
+pub use additional_root_id::AdditionalRootId;
 pub use aggregate::Project;
 pub use detected_stack::DetectedStack;
 pub use display_name::DisplayName;
@@ -32,6 +38,7 @@ pub use github_repo_ref::GitHubRepoRef;
 pub use init_project_request::InitProjectRequest;
 pub use orch_hub_label::OrchHubLabel;
 pub use orch_workspace_layout::{ConstitutionSource, OrchWorkspaceLayout};
+pub use overlay_mode::OverlayMode;
 pub use project_analysis::ProjectAnalysis;
 pub use project_catalog_fields::ProjectCatalogFields;
 pub use project_git_policy::ProjectGitPolicy;
@@ -45,4 +52,5 @@ pub use project_kind::ProjectKind;
 pub use project_path::ProjectPath;
 pub use spec_kit_presence::SpecKitPresence;
 pub use update_project_git_policy::UpdateProjectGitPolicy;
+pub use workspace_overlay::WorkspaceOverlay;
 pub use workspace_path::WorkspacePath;

@@ -14,6 +14,10 @@ use crate::shared::safe_project_path::resolve_safe_relative_path;
 pub struct CliCardWorktreeGit;
 
 impl CliCardWorktreeGit {
+    pub(crate) async fn run_git_public(cwd: &Path, args: &[&str]) -> Result<String, PortError> {
+        Self::run_git(cwd, args).await
+    }
+
     async fn run_git(cwd: &Path, args: &[&str]) -> Result<String, PortError> {
         let output = Command::new("git")
             .args(args)

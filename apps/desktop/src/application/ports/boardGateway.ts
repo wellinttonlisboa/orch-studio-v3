@@ -26,6 +26,7 @@ export type CreateBoardCardInput = {
   cardType?: CardType;
   cardSize?: CardSize;
   sprintId?: string | null;
+  baseBranchOverride?: string | null;
 };
 
 /** Port for project Kanban boards. */

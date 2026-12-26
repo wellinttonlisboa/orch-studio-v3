@@ -15,6 +15,12 @@ use orch_application::board::use_cases::transition_card_journey_step::{
     TransitionCardJourneyStepHandler, TransitionCardJourneyStepQuery,
 };
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
+use orch_application::worktree::use_cases::ensure_card_worktree_spec::{
+    EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
+};
+use orch_application::worktree::use_cases::materialize_card_worktree::{
+    MaterializeCardWorktreeHandler, MaterializeCardWorktreeQuery,
+};
 use orch_contracts::board::{
     BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardJourneyStepBody,
 };
@@ -96,12 +102,22 @@ async fn transition_card_journey(
     let handler = TransitionCardJourneyStepHandler::new(state.runtime.boards());
     let out = handler
         .handle(TransitionCardJourneyStepQuery {
-            project_id: id,
-            card_id,
-            step: body.step,
+            project_id: id.clone(),
+            card_id: card_id.clone(),
+            step: body.step.clone(),
             reopen: body.reopen,
         })
         .await?;
+    if body.step == "implement" && !body.reopen {
+        let materialize = MaterializeCardWorktreeHandler::new(
+            state.runtime.projects(),
+            state.runtime.worktree_specs(),
+            state.runtime.worktrees(),
+            state.runtime.worktree_git(),
+            state.runtime.worktree_git_sync(),
+        );
+        let _ = materialize.handle(MaterializeCardWorktreeQuery { project_id: id, card_id }).await;
+    }
     Ok(Json(CardDto::from(&out.card)))
 }
 
@@ -121,6 +137,8 @@ struct CreateCardBody {
     card_size: Option<String>,
     sprint_id: Option<String>,
     owner_handle: Option<String>,
+    base_branch_override: Option<String>,
+    base_override_reason: Option<String>,
 }
 
 async fn create_card(
@@ -136,7 +154,7 @@ async fn create_card(
     );
     let out = handler
         .handle(CreateCardQuery {
-            project_id: id,
+            project_id: id.clone(),
             title: body.title,
             card_type: body.card_type,
             card_size: body.card_size,
@@ -144,6 +162,20 @@ async fn create_card(
             owner_handle: body.owner_handle,
         })
         .await?;
+    let ensure = EnsureCardWorktreeSpecHandler::new(
+        state.runtime.projects(),
+        state.runtime.boards(),
+        state.runtime.orch_project_config_reader(),
+        state.runtime.worktree_specs(),
+    );
+    let _ = ensure
+        .handle(EnsureCardWorktreeSpecQuery {
+            project_id: id,
+            card_id: out.card.id().as_str().to_owned(),
+            base_branch_override: body.base_branch_override,
+            override_reason: body.base_override_reason,
+        })
+        .await;
     Ok(Json(CardDto::from(out.card)))
 }
 

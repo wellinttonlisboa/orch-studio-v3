@@ -4,6 +4,7 @@ import { ChangesGitPanel } from "@/presentation/components/ChangesGitPanel";
 import { ProjectFilesPanel } from "@/presentation/components/ProjectFilesPanel";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { ChangesWorkspaceRootsPanel } from "@/presentation/features/changes/ChangesWorkspaceRootsPanel";
 
 export function ChangesPanel() {
   const { t } = useTranslation();
@@ -26,12 +27,18 @@ export function ChangesPanel() {
         <TabsTrigger value="files" data-testid="changes-tab-files">
           {t("changes.tabs.files")}
         </TabsTrigger>
+        <TabsTrigger value="roots" data-testid="changes-tab-roots">
+          {t("changes.tabs.roots")}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="git">
         <ChangesGitPanel projectId={activeProjectId} />
       </TabsContent>
       <TabsContent value="files">
         <ProjectFilesPanel projectId={activeProjectId} />
+      </TabsContent>
+      <TabsContent value="roots">
+        <ChangesWorkspaceRootsPanel projectId={activeProjectId} />
       </TabsContent>
     </Tabs>
   );

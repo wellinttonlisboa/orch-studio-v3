@@ -31,6 +31,9 @@ impl FsOrchProjectGitPolicyWriter {
         if let Some(prefix) = policy.branch_prefix() {
             table.insert("branch_prefix".to_owned(), Value::String(prefix.to_owned()));
         }
+        if let Some(template) = policy.branch_naming_template() {
+            table.insert("branch_naming".to_owned(), Value::String(template.to_owned()));
+        }
         Value::Table(table)
     }
 

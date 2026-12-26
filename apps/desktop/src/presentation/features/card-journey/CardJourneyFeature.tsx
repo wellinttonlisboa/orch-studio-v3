@@ -23,6 +23,9 @@ import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBann
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
+import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
+import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
+import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
 import { CardWorkbenchPanel } from "@/presentation/features/card-journey/CardWorkbenchPanel";
 import { JourneyStepper } from "@/presentation/features/card-journey/JourneyStepper";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
@@ -125,6 +128,8 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             {t("cardJourney.backToBoard")}
           </Link>
           <h1 className="text-xl font-semibold">{card.title}</h1>
+          <CardWorkbenchGitHeader projectId={projectId} cardId={cardId} />
+          <CardWorkbenchDriftBanner projectId={projectId} cardId={cardId} />
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={card.status}>{t(statusI18nKey[card.status])}</StatusPill>
             <span className="font-mono text-xs text-text-muted">{card.id}</span>
@@ -182,6 +187,8 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           })}
         </motion.div>
       </motion.div>
+
+      <CardWorkbenchAssistedExit projectId={projectId} cardId={cardId} />
 
       {sessionId ? (
         <SessionDurableToolbar

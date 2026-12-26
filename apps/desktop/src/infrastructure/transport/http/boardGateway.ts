@@ -72,6 +72,7 @@ export function createHttpBoardGateway(
         card_type: input.cardType ?? null,
         card_size: input.cardSize ?? null,
         sprint_id: input.sprintId ?? null,
+        base_branch_override: input.baseBranchOverride ?? null,
       });
       return mapBoardCard(dto);
     },
