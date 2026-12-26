@@ -37,6 +37,7 @@ fn approved_gate4_verdict_does_not_retrap_in_review_planner() {
         tasks_md: true,
         prompts_dir: true,
         review_md: true,
+        ..CardArtifactPresence::default()
     };
     let review = CardReviewPlannerSnapshot::from_report(
         &CardReviewReport::empty().with_tests_collected(true).with_scan_collected(true),
@@ -60,6 +61,7 @@ fn review_track_requests_test_run_first() {
         tasks_md: true,
         prompts_dir: true,
         review_md: false,
+        ..CardArtifactPresence::default()
     };
     let input = planner_input(&c, artifacts, None, review_default());
     assert_eq!(CardReconciliationPlanner::plan(input), NextCardActivity::TestRun);
@@ -76,6 +78,9 @@ fn card(card_type: CardType, card_size: CardSize) -> Card {
         (CardType::Hotfix, CardSize::Small) => "hot-s",
         (CardType::Hotfix, CardSize::Medium) => "hot-m",
         (CardType::Hotfix, CardSize::Large) => "hot-l",
+        (CardType::Chore, CardSize::Small) => "chore-s",
+        (CardType::Chore, CardSize::Medium) => "chore-m",
+        (CardType::Chore, CardSize::Large) => "chore-l",
     };
     Card::create(CreateCardParams {
         id: CardId::new(slug).expect("id"),
@@ -84,6 +89,7 @@ fn card(card_type: CardType, card_size: CardSize) -> Card {
         card_type,
         card_size,
         sprint_id: None,
+        owner_handle: None,
     })
     .expect("card")
 }
@@ -117,6 +123,7 @@ fn all_feature_sizes_eventually_require_plan_gate() {
             tasks_md: true,
             prompts_dir: true,
             review_md: false,
+            ..CardArtifactPresence::default()
         };
         let input = planner_input(&c, artifacts, None, review_default());
         let activity = CardReconciliationPlanner::plan(input);

@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/presentation/components/ui/select";
 import { SettingsDeliveryGeneralSection } from "@/presentation/features/settings/SettingsDeliveryGeneralSection";
+import { SettingsDeliveryLabelsSection } from "@/presentation/features/settings/SettingsDeliveryLabelsSection";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { SettingsPermissionsVaultSection } from "@/presentation/features/settings/SettingsPermissionsVaultSection";
 import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
@@ -250,6 +251,7 @@ export function SettingsFeature() {
       )}
 
       <SettingsDeliveryGeneralSection />
+      <SettingsDeliveryLabelsSection />
       <SettingsPermissionsVaultSection />
       <SettingsProvidersModelsSection />
       <SettingsProjectGitSection activeProjectId={activeProjectId} />

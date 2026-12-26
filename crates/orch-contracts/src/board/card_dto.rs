@@ -30,6 +30,11 @@ pub struct CardDto {
     pub spec_dir: String,
     /// Approved human gate tokens in pipeline order.
     pub approved_gates: Vec<String>,
+    /// Optional owner handle for board **Mine** filter.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub owner_handle: Option<String>,
+    /// Attached delivery label ids.
+    pub label_ids: Vec<String>,
 }
 
 impl CardDto {
@@ -50,6 +55,8 @@ impl CardDto {
             sprint_id: card.sprint_id().map(str::to_owned),
             spec_dir: card.spec_dir().to_owned(),
             approved_gates: card.approved_gates().tokens().into_iter().map(str::to_owned).collect(),
+            owner_handle: card.owner_handle().map(str::to_owned),
+            label_ids: card.label_ids().to_vec(),
         }
     }
 }

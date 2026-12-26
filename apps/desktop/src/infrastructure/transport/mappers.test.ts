@@ -55,6 +55,8 @@ describe("mapBoardCard", () => {
       sprint_id: null,
       spec_dir: ".orch-v3/specs/c1",
       approved_gates: ["spec"],
+      owner_handle: "dev",
+      label_ids: ["lbl1"],
     });
     expect(card).toMatchObject({
       id: "c1",
@@ -64,6 +66,8 @@ describe("mapBoardCard", () => {
       cardType: "feature",
       phase: "specify",
       approvedGates: ["spec"],
+      ownerHandle: "dev",
+      labelIds: ["lbl1"],
     });
   });
 });

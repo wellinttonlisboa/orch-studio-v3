@@ -10,6 +10,8 @@ pub enum CardType {
     Bug,
     /// Expedited production fix with postmortem.
     Hotfix,
+    /// Maintenance or hygiene work without a product spec.
+    Chore,
 }
 
 impl CardType {
@@ -20,6 +22,7 @@ impl CardType {
             Self::Feature => "feature",
             Self::Bug => "bug",
             Self::Hotfix => "hotfix",
+            Self::Chore => "chore",
         }
     }
 
@@ -29,6 +32,7 @@ impl CardType {
             "feature" => Some(Self::Feature),
             "bug" => Some(Self::Bug),
             "hotfix" => Some(Self::Hotfix),
+            "chore" => Some(Self::Chore),
             _ => None,
         }
     }

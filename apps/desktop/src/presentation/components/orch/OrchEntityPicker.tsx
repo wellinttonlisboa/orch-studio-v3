@@ -47,6 +47,9 @@ type OrchEntityPickerMultipleProps = OrchEntityPickerBaseProps & {
 
 export type OrchEntityPickerProps = OrchEntityPickerSingleProps | OrchEntityPickerMultipleProps;
 
+/** Below this count, render flat rows (virtualizer can miss rows before list mount). */
+const ORCH_ENTITY_PICKER_VIRTUALIZE_THRESHOLD = 32;
+
 function itemById(items: OrchEntityPickerItem[]) {
   const map = new Map<string, OrchEntityPickerItem>();
   for (const item of items) {
@@ -74,8 +77,10 @@ export function OrchEntityPicker(props: OrchEntityPickerProps) {
     });
   }, [props.items, search]);
 
+  const useVirtualList = filtered.length > ORCH_ENTITY_PICKER_VIRTUALIZE_THRESHOLD;
+
   const virtualizer = useVirtualizer({
-    count: filtered.length,
+    count: useVirtualList ? filtered.length : 0,
     getScrollElement: () => listRef.current,
     estimateSize: () => 40,
     overscan: 12,
@@ -160,24 +165,55 @@ export function OrchEntityPicker(props: OrchEntityPickerProps) {
               aria-label={props.placeholder}
             >
               {filtered.length === 0 ? <CommandEmpty>{props.emptyLabel}</CommandEmpty> : null}
-              <div
-                className="relative w-full"
-                style={{ height: `${virtualizer.getTotalSize()}px` }}
-              >
-                {virtualizer.getVirtualItems().map((virtualRow) => {
-                  const item = filtered[virtualRow.index];
-                  if (!item) {
-                    return null;
-                  }
+              {useVirtualList ? (
+                <div
+                  className="relative w-full"
+                  style={{ height: `${virtualizer.getTotalSize()}px` }}
+                >
+                  {virtualizer.getVirtualItems().map((virtualRow) => {
+                    const item = filtered[virtualRow.index];
+                    if (!item) {
+                      return null;
+                    }
+                    const selected = selectedSet.has(item.id);
+                    return (
+                      <CommandItem
+                        key={item.id}
+                        value={item.id}
+                        data-index={virtualRow.index}
+                        ref={virtualizer.measureElement}
+                        className="absolute left-0 flex w-full items-center gap-2"
+                        style={{ transform: `translateY(${virtualRow.start}px)` }}
+                        onSelect={() => toggleItem(item.id)}
+                      >
+                        <CheckIcon
+                          className={cn("size-4 shrink-0", selected ? "opacity-100" : "opacity-0")}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate font-medium">{item.label}</span>
+                          {item.subtitle ? (
+                            <span className="block truncate text-xs text-muted-foreground">
+                              {item.subtitle}
+                            </span>
+                          ) : null}
+                        </span>
+                        {item.badge ? (
+                          <Badge variant="secondary" className="shrink-0 font-normal text-[10px]">
+                            {item.badge}
+                          </Badge>
+                        ) : null}
+                      </CommandItem>
+                    );
+                  })}
+                </div>
+              ) : (
+                filtered.map((item) => {
                   const selected = selectedSet.has(item.id);
                   return (
                     <CommandItem
                       key={item.id}
                       value={item.id}
-                      data-index={virtualRow.index}
-                      ref={virtualizer.measureElement}
-                      className="absolute left-0 flex w-full items-center gap-2"
-                      style={{ transform: `translateY(${virtualRow.start}px)` }}
+                      className="flex w-full items-center gap-2"
                       onSelect={() => toggleItem(item.id)}
                     >
                       <CheckIcon
@@ -198,8 +234,8 @@ export function OrchEntityPicker(props: OrchEntityPickerProps) {
                       ) : null}
                     </CommandItem>
                   );
-                })}
-              </div>
+                })
+              )}
               {props.mode === "single" && props.allowClear && props.value ? (
                 <CommandItem
                   value="__clear__"

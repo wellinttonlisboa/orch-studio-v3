@@ -7,4 +7,5 @@ pub struct CreateCardQuery {
     pub card_type: Option<String>,
     pub card_size: Option<String>,
     pub sprint_id: Option<String>,
+    pub owner_handle: Option<String>,
 }

@@ -28,6 +28,8 @@ pub struct Card {
     sprint_id: Option<String>,
     spec_dir: String,
     approved_gates: ApprovedHumanGates,
+    owner_handle: Option<String>,
+    label_ids: Vec<String>,
 }
 
 impl Card {
@@ -41,6 +43,7 @@ impl Card {
             card_type: CardType::default(),
             card_size: CardSize::default(),
             sprint_id: None,
+            owner_handle: None,
         })
     }
 
@@ -61,6 +64,8 @@ impl Card {
             sprint_id: params.sprint_id,
             spec_dir,
             approved_gates: ApprovedHumanGates::new(),
+            owner_handle: params.owner_handle,
+            label_ids: Vec::new(),
         })
     }
 
@@ -80,6 +85,8 @@ impl Card {
             sprint_id: params.sprint_id,
             spec_dir: params.spec_dir,
             approved_gates: params.approved_gates,
+            owner_handle: params.owner_handle,
+            label_ids: params.label_ids,
         })
     }
 
@@ -196,6 +203,23 @@ impl Card {
         &self.approved_gates
     }
 
+    /// Owner handle when set at creation.
+    #[must_use]
+    pub fn owner_handle(&self) -> Option<&str> {
+        self.owner_handle.as_deref()
+    }
+
+    /// Attached delivery label ids.
+    #[must_use]
+    pub fn label_ids(&self) -> &[String] {
+        &self.label_ids
+    }
+
+    /// Replaces label attachments.
+    pub fn set_label_ids(&mut self, label_ids: Vec<String>) {
+        self.label_ids = label_ids;
+    }
+
     /// Records approval for `gate` when not already approved.
     pub fn approve_gate(&mut self, gate: HumanGate) {
         self.approved_gates.approve(gate);
@@ -271,6 +295,7 @@ mod tests {
             card_type: CardType::Feature,
             card_size: CardSize::Small,
             sprint_id: None,
+            owner_handle: None,
         })
         .expect("create");
         assert!(card.set_phase(CardPhase::Analysis).is_err());

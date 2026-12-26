@@ -97,6 +97,7 @@ mod tests {
             card_type: CardType::Bug,
             card_size: CardSize::Large,
             sprint_id: None,
+            owner_handle: None,
         })
         .expect("card");
         let scaffolder = FileCardSpecScaffolder::new(projects);

@@ -10,6 +10,10 @@ export function useApproveCardGate(projectId: string | null, cardId: string) {
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+        queryClient.invalidateQueries({
+          queryKey: ["cardJourney", projectId, cardId, board.kind],
+        }),
         queryClient.invalidateQueries({
           queryKey: ["cardOrchestration", "reconcile", projectId, cardId, cardOrchestration.kind],
         }),

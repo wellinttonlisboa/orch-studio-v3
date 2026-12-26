@@ -9,7 +9,10 @@ export function useCreateCard(projectId: string | null) {
   return useMutation({
     mutationFn: (input: CreateBoardCardInput) => board.createCard(projectId as string, input),
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] });
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+      ]);
     },
   });
 }

@@ -1,36 +1,46 @@
-import type { CardPhase } from "@/domain/board/cardPhase";
-import { CARD_PHASE_ORDER } from "@/domain/board/cardPhase";
+import {
+  CARD_JOURNEY_STEP_ORDER,
+  type CardJourneyStep,
+  type CardJourneyStepView,
+} from "@/domain/board/cardJourneyStep";
 import { cn } from "@/presentation/lib/cn";
 
 type StepBarProps = {
-  currentPhase: CardPhase;
-  activePhases: CardPhase[];
-  phaseLabel: (phase: CardPhase) => string;
+  steps: CardJourneyStepView[];
+  stepLabel: (step: CardJourneyStep) => string;
   className?: string;
+  /** Highlights the current step when journey payload is sparse. */
+  currentStep?: CardJourneyStep;
 };
 
-/** Compact ten-phase progress indicator for board cards. */
-function StepBar({ currentPhase, activePhases, phaseLabel, className }: StepBarProps) {
+/** Compact nine-step progress indicator for board cards. */
+function StepBar({ steps, stepLabel, className, currentStep }: StepBarProps) {
+  const statusByStep = new Map(steps.map((entry) => [entry.step, entry.status]));
+  const activeStep = currentStep ?? steps.find((entry) => entry.status === "active")?.step;
+
   return (
     <ol
       data-slot="step-bar"
+      data-testid="journey-step-bar"
       className={cn("flex flex-wrap gap-0.5", className)}
-      aria-label={phaseLabel(currentPhase)}
+      aria-label={activeStep ? stepLabel(activeStep) : undefined}
     >
-      {CARD_PHASE_ORDER.map((phase) => {
-        const active = activePhases.includes(phase);
-        const isCurrent = phase === currentPhase;
+      {CARD_JOURNEY_STEP_ORDER.map((step) => {
+        const status = statusByStep.get(step) ?? "pending";
+        const isCurrent = step === activeStep;
         return (
-          <li key={phase} className="list-none">
+          <li key={step} className="list-none">
             <span
-              title={phaseLabel(phase)}
+              title={stepLabel(step)}
               className={cn(
                 "inline-block size-2 rounded-full border transition-colors",
-                active
-                  ? isCurrent
+                status === "completed"
+                  ? "border-primary/50 bg-primary/30"
+                  : status === "active" || isCurrent
                     ? "border-primary bg-primary"
-                    : "border-primary/50 bg-primary/30"
-                  : "border-border bg-muted/40 opacity-40",
+                    : status === "blocked"
+                      ? "border-destructive bg-destructive/60"
+                      : "border-border bg-muted/40 opacity-40",
               )}
             />
           </li>

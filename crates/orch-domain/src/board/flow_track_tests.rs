@@ -100,6 +100,8 @@ mod tests {
             phase: CardPhase::Analysis,
             sprint_id: None,
             spec_dir: ".orch-v3/specs/legacy".to_owned(),
+            owner_handle: None,
+            label_ids: Vec::new(),
         })
         .expect("restore");
         assert_eq!(card.phase(), CardPhase::Analysis);

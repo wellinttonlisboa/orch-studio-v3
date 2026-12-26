@@ -1,0 +1,65 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import "@/i18n";
+import { BoardKanban } from "@/presentation/components/BoardKanban";
+
+vi.mock("@/app/composition", () => ({
+  useGateways: () => ({
+    board: { kind: "test" },
+    settings: {
+      kind: "test",
+      getAppSettings: vi.fn().mockResolvedValue({ developerHandle: "dev" }),
+    },
+  }),
+}));
+
+vi.mock("@/application/useCases/useActiveProject", () => ({
+  useActiveProject: () => ({ activeProjectId: "p1" }),
+}));
+
+vi.mock("@/application/useCases/board/useBoardProjection", () => ({
+  useBoardProjection: () => ({
+    isLoading: false,
+    data: {
+      projectId: "p1",
+      cards: [],
+      agentWorkingCount: 0,
+      agentWorkingLimit: 2,
+      needsYouCount: 0,
+      columnCounts: [],
+    },
+  }),
+}));
+
+vi.mock("@/application/useCases/board/useLabelGroups", () => ({
+  useLabelGroups: () => ({ data: [] }),
+}));
+
+vi.mock("@/application/useCases/board/useCreateCard", () => ({
+  useCreateCard: () => ({ mutateAsync: vi.fn(), isPending: false }),
+}));
+
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
+}));
+
+function renderBoard() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <BoardKanban />
+    </QueryClientProvider>,
+  );
+}
+
+describe("BoardKanban", () => {
+  it("renders toolbar controls and search", () => {
+    renderBoard();
+    expect(screen.getByTestId("board-kanban")).toBeInTheDocument();
+    expect(screen.getByTestId("board-toolbar-status")).toBeInTheDocument();
+    expect(screen.getByTestId("board-toolbar-type")).toBeInTheDocument();
+    expect(screen.getByTestId("board-filter-mine")).toBeInTheDocument();
+    expect(screen.getByTestId("board-search")).toBeInTheDocument();
+  });
+});

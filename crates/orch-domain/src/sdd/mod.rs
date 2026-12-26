@@ -14,7 +14,7 @@ mod toggle_tasks_md_checkbox;
 
 pub use error::SddError;
 pub use parse_tasks_md::parse_tasks_md;
-pub use run_spec_analyze_gate::run_spec_analyze_gate;
+pub use run_spec_analyze_gate::{count_unresolved_clarifications, run_spec_analyze_gate};
 pub use spec_analyze_finding::{SpecAnalyzeFinding, SpecAnalyzeSeverity};
 pub use spec_analyze_report::SpecAnalyzeReport;
 pub use spec_artifact_entry::SpecArtifactEntry;

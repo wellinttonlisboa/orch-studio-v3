@@ -44,6 +44,7 @@ impl<'a> CreateCardHandler<'a> {
             card_type,
             card_size,
             sprint_id: query.sprint_id,
+            owner_handle: query.owner_handle,
         })
         .map_err(|e| PortError::Validation(e.to_string()))?;
         self.spec_scaffolder.scaffold_new_card(&id, &card).await?;

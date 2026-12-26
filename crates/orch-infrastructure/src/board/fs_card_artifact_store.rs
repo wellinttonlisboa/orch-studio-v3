@@ -82,12 +82,15 @@ impl CardArtifactStore for FsCardArtifactStore {
                 false
             }
         };
+        let release = Self::join_spec(&root, card, "release.md")?;
         Ok(CardArtifactPresence {
             spec_md: Self::file_nonempty(&spec).await?,
             plan_md: Self::file_nonempty(&plan).await?,
             tasks_md: Self::file_nonempty(&tasks).await?,
             prompts_dir,
             review_md: Self::file_nonempty(&review).await?,
+            release_md: Self::file_nonempty(&release).await?,
+            homolog_release_ready: false,
         })
     }
 
@@ -178,6 +181,7 @@ mod tests {
             card_type: CardType::Feature,
             card_size: CardSize::Medium,
             sprint_id: None,
+            owner_handle: None,
         })
         .expect("card");
         let store = FsCardArtifactStore::new(repo);

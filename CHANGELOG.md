@@ -6,6 +6,8 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Added
 
+- **PR-04 — Board Kanban v2 fidelity (5 columns + Needs you) & 9-step card journey:** Domain `BoardColumn` / `CardJourneyStep` projection rules (approvals, `[NEEDS CLARIFICATION]`, agent runs), SQLite label taxonomy (`label_groups.db`), HTTP `/api/v3/projects/{id}/board/projection`, card journey + transition routes, `/api/v3/label-groups`; desktop toolbar (Status|Type, Mine|All, search, label filter), 9-segment `StepBar`, Card Journey 9-step stepper + workbench integration, Settings **Delivery → Labels & Taxonomy**; `chore` card type; regenerated `bindings.ts` and extended E2E/Vitest coverage.
+
 - **PR-03 — Spec-kit pipeline, durable sessions v2, and side chats:** Vertical-slice SDD bounded context with `/api/v3/projects/{id}/cards/{card_id}/specs` (list/read/write artifacts, `tasks.md` checkbox toggle, constitution analyze gate); durable session SQLite store (`checkpoints`, `/side` messages, watchdog behavior) with checkpoint create/preview-rewind/rewind and git tree capture; HTTP `/api/v3/sessions/{session_id}/...`; desktop Card Workbench tabs (**Spec | Plan | Tasks | Diff | Agent**), Sessions side chat (`⌘⌥S`), health indicator, rewind dialog, and Settings **Delivery → General** copy; regenerated `bindings.ts`, mapper contract tests, and Rust/HTTP/Vitest coverage.
 
 ### Fixed

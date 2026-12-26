@@ -1,23 +1,32 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useBoard } from "@/application/useCases/board/useBoard";
+import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
+import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
+import { useCardJourney } from "@/application/useCases/board/useCardJourney";
+import { useTransitionCardJourneyStep } from "@/application/useCases/board/useTransitionCardJourneyStep";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
-import type { BoardCard } from "@/domain/board/card";
-import type { CardPhase } from "@/domain/board/cardPhase";
+import {
+  type CardJourneyStep,
+  journeyStepToTab,
+  nextCardJourneyStep,
+  previousCardJourneyStep,
+} from "@/domain/board/cardJourneyStep";
 import type { CardStatus } from "@/domain/board/cardStatus";
 import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
-import { StepBar } from "@/presentation/components/ui/step-bar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { CardWorkbenchPanel } from "@/presentation/features/card-journey/CardWorkbenchPanel";
+import { JourneyStepper } from "@/presentation/features/card-journey/JourneyStepper";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
+import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
 
 const statusI18nKey: Record<CardStatus, string> = {
   with_agent: "board.status.withAgent",
@@ -37,25 +46,58 @@ type CardJourneyFeatureProps = {
 
 export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourneyFeatureProps) {
   const { t } = useTranslation();
+  const journeyQuery = useCardJourney(projectId, cardId);
+  const reconcileQuery = useCardReconcile(projectId, cardId);
+  const approveGate = useApproveCardGate(projectId, cardId);
+  const transitionStep = useTransitionCardJourneyStep(projectId, cardId);
+  const sessionsQuery = useAgentSessions(projectId);
+  const [sideChatOpen, setSideChatOpen] = useState(false);
+
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
       return journeyTab;
     }
     return "refine";
   });
+
   useEffect(() => {
     if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
       setActiveTab(journeyTab);
     }
   }, [journeyTab]);
-  const boardQuery = useBoard(projectId);
-  const reconcileQuery = useCardReconcile(projectId, cardId);
-  const approveGate = useApproveCardGate(projectId, cardId);
 
-  const card: BoardCard | undefined = boardQuery.data?.cards.find((item) => item.id === cardId);
-  const phaseLabel = (phase: CardPhase) => t(`board.card.phase.${phase}`);
+  const card = journeyQuery.data?.card;
+  const journeySteps = journeyQuery.data?.steps ?? [];
+  const currentStep = journeyQuery.data?.currentStep ?? "refinement";
 
-  if (boardQuery.isLoading) {
+  const sessionId = useMemo(() => {
+    const sessions = sessionsQuery.data ?? [];
+    const matched = findAgentSessionForCard(sessions, cardId, card?.title);
+    return matched?.id ?? null;
+  }, [sessionsQuery.data, cardId, card?.title]);
+
+  const onStepClick = (step: CardJourneyStep) => {
+    setActiveTab(journeyStepToTab(step));
+  };
+
+  const nextStep = nextCardJourneyStep(currentStep);
+  const previousStep = previousCardJourneyStep(currentStep);
+
+  const onAdvanceStep = () => {
+    if (!nextStep) {
+      return;
+    }
+    void transitionStep.mutateAsync({ step: nextStep, reopen: false });
+  };
+
+  const onReopenPreviousStep = () => {
+    if (!previousStep) {
+      return;
+    }
+    void transitionStep.mutateAsync({ step: previousStep, reopen: true });
+  };
+
+  if (journeyQuery.isLoading) {
     return <p className="text-sm">{t("state.loading")}</p>;
   }
 
@@ -72,8 +114,10 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
 
   return (
     <div className="space-y-6" data-testid="card-journey">
+      <ApprovalsBanner />
+
       <motion.div layout className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-2">
+        <div className="space-y-3 min-w-0 flex-1">
           <Link
             to="/board"
             className="text-xs text-text-secondary underline-offset-4 hover:underline"
@@ -85,11 +129,37 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             <StatusPill status={card.status}>{t(statusI18nKey[card.status])}</StatusPill>
             <span className="font-mono text-xs text-text-muted">{card.id}</span>
           </div>
-          <StepBar
-            currentPhase={card.phase}
-            activePhases={card.activePhases}
-            phaseLabel={phaseLabel}
+          <JourneyStepper
+            steps={journeySteps}
+            currentStep={currentStep}
+            onStepClick={onStepClick}
           />
+          <div className="flex flex-wrap items-center gap-2" data-testid="card-journey-transition">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              data-testid="card-journey-reopen"
+              disabled={!previousStep || transitionStep.isPending}
+              onClick={onReopenPreviousStep}
+            >
+              {t("cardJourney.transition.reopen")}
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              data-testid="card-journey-advance"
+              disabled={!nextStep || transitionStep.isPending}
+              onClick={onAdvanceStep}
+            >
+              {t("cardJourney.transition.advance")}
+            </Button>
+            {transitionStep.isError ? (
+              <p className="text-xs text-destructive" role="alert">
+                {t("cardJourney.transition.error")}
+              </p>
+            ) : null}
+          </div>
         </div>
         <motion.div layout className="flex flex-wrap gap-2" data-testid="card-journey-gates">
           {JOURNEY_HUMAN_GATES.map((gate, index) => {
@@ -112,6 +182,14 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           })}
         </motion.div>
       </motion.div>
+
+      {sessionId ? (
+        <SessionDurableToolbar
+          sessionId={sessionId}
+          sideChatOpen={sideChatOpen}
+          onToggleSideChat={() => setSideChatOpen((open) => !open)}
+        />
+      ) : null}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="card-journey-tabs">
         <TabsList>

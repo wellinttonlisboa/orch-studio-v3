@@ -13,6 +13,10 @@ pub struct CardArtifactPresence {
     pub prompts_dir: bool,
     /// `review.md` exists and is non-empty.
     pub review_md: bool,
+    /// `release.md` exists and is non-empty.
+    pub release_md: bool,
+    /// Rollout / homolog release record is ready on disk.
+    pub homolog_release_ready: bool,
 }
 
 impl CardArtifactPresence {

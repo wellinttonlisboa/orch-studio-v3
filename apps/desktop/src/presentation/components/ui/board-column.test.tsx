@@ -5,12 +5,13 @@ import { BoardColumn } from "@/presentation/components/ui/board-column";
 describe("BoardColumn", () => {
   it("renders a column section with status styling", () => {
     render(
-      <BoardColumn status="waiting">
-        <h3>Waiting</h3>
+      <BoardColumn column="agent">
+        <h3>Agent</h3>
       </BoardColumn>,
     );
-    expect(screen.getByRole("heading", { name: "Waiting" })).toBeInTheDocument();
-    expect(screen.getByTestId("board-column-waiting")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Agent" })).toBeInTheDocument();
+    expect(screen.getByTestId("board-column-with_agent")).toBeInTheDocument();
+    expect(screen.getByTestId("board-column-agent")).toBeInTheDocument();
     expect(document.querySelector("[data-slot='board-column']")).toBeTruthy();
   });
 });

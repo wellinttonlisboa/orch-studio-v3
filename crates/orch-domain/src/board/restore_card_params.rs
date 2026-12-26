@@ -29,6 +29,10 @@ pub struct RestoreCardParams {
     pub spec_dir: String,
     /// Human gates already approved on this card.
     pub approved_gates: ApprovedHumanGates,
+    /// Optional owner handle for **Mine** board filters.
+    pub owner_handle: Option<String>,
+    /// Attached delivery label ids.
+    pub label_ids: Vec<String>,
 }
 
 impl RestoreCardParams {
@@ -52,6 +56,8 @@ impl RestoreCardParams {
             sprint_id: None,
             spec_dir,
             approved_gates: ApprovedHumanGates::new(),
+            owner_handle: None,
+            label_ids: Vec::new(),
         }
     }
 }

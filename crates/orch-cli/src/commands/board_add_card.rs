@@ -16,6 +16,7 @@ pub async fn run(runtime: &OrchRuntime, project_id: String, title: String) {
             card_type: None,
             card_size: None,
             sprint_id: None,
+            owner_handle: None,
         })
         .await
     {
