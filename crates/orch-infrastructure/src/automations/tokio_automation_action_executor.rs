@@ -257,5 +257,4 @@ impl TokioAutomationActionExecutor {
         );
         Ok((AutomationRunStatus::Succeeded, summary))
     }
-
 }
