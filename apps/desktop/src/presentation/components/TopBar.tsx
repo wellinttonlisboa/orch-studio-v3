@@ -19,7 +19,10 @@ export function TopBar() {
           if (!segment) {
             return t("nav.home");
           }
-          const key = `nav.${segment}` as const;
+          const navKeyBySegment: Record<string, string> = {
+            changes: "nav.changes",
+          };
+          const key = navKeyBySegment[segment] ?? `nav.${segment}`;
           return t(key, { defaultValue: segment });
         })();
   const workspaceCrumb =

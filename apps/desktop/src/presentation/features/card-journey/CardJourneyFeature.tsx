@@ -2,12 +2,14 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HttpRequestError } from "@/application/errors/httpRequestError";
 import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardJourneyStep } from "@/application/useCases/board/useTransitionCardJourneyStep";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
+import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
 import {
   type CardJourneyStep,
   journeyStepToTab,
@@ -15,12 +17,22 @@ import {
   previousCardJourneyStep,
 } from "@/domain/board/cardJourneyStep";
 import type { CardStatus } from "@/domain/board/cardStatus";
+import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
 import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
+import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/presentation/components/ui/tooltip";
 import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
+import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
+import { CardJourneyRefineSpecSection } from "@/presentation/features/card-journey/CardJourneyRefineSpecSection";
 import { CardJourneyVerificationPanel } from "@/presentation/features/card-journey/CardJourneyVerificationPanel";
 import { CardRefinementQaPanel } from "@/presentation/features/card-journey/CardRefinementQaPanel";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
@@ -28,7 +40,7 @@ import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRollo
 import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
 import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
 import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
-import { CardWorkbenchPanel } from "@/presentation/features/card-journey/CardWorkbenchPanel";
+import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
 import { JourneyStepper } from "@/presentation/features/card-journey/JourneyStepper";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
@@ -53,10 +65,12 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const { t } = useTranslation();
   const journeyQuery = useCardJourney(projectId, cardId);
   const reconcileQuery = useCardReconcile(projectId, cardId);
+  const questionsQuery = useCardAgentQuestions(projectId, cardId);
   const approveGate = useApproveCardGate(projectId, cardId);
   const transitionStep = useTransitionCardJourneyStep(projectId, cardId);
   const sessionsQuery = useAgentSessions(projectId);
   const [sideChatOpen, setSideChatOpen] = useState(false);
+  const [transitionErrorMessage, setTransitionErrorMessage] = useState<string | null>(null);
 
   const [activeTab, setActiveTab] = useState<string>(() => {
     if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
@@ -88,17 +102,58 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const nextStep = nextCardJourneyStep(currentStep);
   const previousStep = previousCardJourneyStep(currentStep);
 
+  const pendingGate = reconcileQuery.data?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
+  const nextActivity = reconcileQuery.data?.nextActivity ?? journeyQuery.data?.nextActivity ?? null;
+
+  const openBlockingQuestionCount = useMemo(
+    () =>
+      (questionsQuery.data ?? []).filter(
+        (question) => question.blocking && question.status === "open",
+      ).length,
+    [questionsQuery.data],
+  );
+
+  const advanceGuard = useMemo(() => {
+    if (!card) {
+      return {
+        blocked: true as const,
+        reason: { key: "cardJourney.transition.blocked.noNextStep" as const },
+      };
+    }
+    return deriveCardJourneyAdvanceBlock({
+      nextStep,
+      cardStatus: card.status,
+      approvedGates: card.approvedGates,
+      pendingGate,
+      nextActivity,
+      openBlockingQuestionCount,
+    });
+  }, [card, nextActivity, nextStep, openBlockingQuestionCount, pendingGate]);
+
+  const advanceBlocked = advanceGuard.blocked;
+  const advanceHint = advanceBlocked
+    ? formatCardJourneyAdvanceBlockHint(t, advanceGuard.reason)
+    : null;
+
   const onAdvanceStep = () => {
-    if (!nextStep) {
+    if (!nextStep || advanceBlocked) {
       return;
     }
-    void transitionStep.mutateAsync({ step: nextStep, reopen: false });
+    setTransitionErrorMessage(null);
+    void transitionStep.mutateAsync({ step: nextStep, reopen: false }).catch((error: unknown) => {
+      if (error instanceof HttpRequestError) {
+        setTransitionErrorMessage(error.serverMessage() ?? t("cardJourney.transition.error"));
+        return;
+      }
+      setTransitionErrorMessage(t("cardJourney.transition.error"));
+    });
   };
 
   const onReopenPreviousStep = () => {
     if (!previousStep) {
       return;
     }
+    setTransitionErrorMessage(null);
     void transitionStep.mutateAsync({ step: previousStep, reopen: true });
   };
 
@@ -141,30 +196,53 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             currentStep={currentStep}
             onStepClick={onStepClick}
           />
-          <div className="flex flex-wrap items-center gap-2" data-testid="card-journey-transition">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              data-testid="card-journey-reopen"
-              disabled={!previousStep || transitionStep.isPending}
-              onClick={onReopenPreviousStep}
-            >
-              {t("cardJourney.transition.reopen")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              data-testid="card-journey-advance"
-              disabled={!nextStep || transitionStep.isPending}
-              onClick={onAdvanceStep}
-            >
-              {t("cardJourney.transition.advance")}
-            </Button>
-            {transitionStep.isError ? (
-              <p className="text-xs text-destructive" role="alert">
-                {t("cardJourney.transition.error")}
+          <div className="flex flex-col gap-2" data-testid="card-journey-transition">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                data-testid="card-journey-reopen"
+                disabled={!previousStep || transitionStep.isPending}
+                onClick={onReopenPreviousStep}
+              >
+                {t("cardJourney.transition.reopen")}
+              </Button>
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <span className="inline-flex">
+                      <Button
+                        type="button"
+                        size="sm"
+                        data-testid="card-journey-advance"
+                        disabled={!nextStep || advanceBlocked || transitionStep.isPending}
+                        onClick={onAdvanceStep}
+                      >
+                        {t("cardJourney.transition.advance")}
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  {advanceBlocked && advanceHint ? (
+                    <TooltipContent data-testid="card-journey-advance-block-hint">
+                      {advanceHint}
+                    </TooltipContent>
+                  ) : null}
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+            {advanceBlocked && advanceHint ? (
+              <p
+                className="text-xs text-text-muted"
+                data-testid="card-journey-advance-block-inline"
+              >
+                {advanceHint}
               </p>
+            ) : null}
+            {transitionErrorMessage ? (
+              <Alert variant="destructive" data-testid="card-journey-transition-error">
+                <AlertDescription>{transitionErrorMessage}</AlertDescription>
+              </Alert>
             ) : null}
           </div>
         </div>
@@ -220,11 +298,11 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         <TabsContent value="refine">
           <div className="space-y-6">
             <CardRefinementQaPanel projectId={projectId} cardId={cardId} cardStatus={card.status} />
-            <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="plan" />
+            <CardJourneyRefineSpecSection projectId={projectId} cardId={cardId} />
           </div>
         </TabsContent>
         <TabsContent value="plan">
-          <CardWorkbenchPanel projectId={projectId} cardId={cardId} initialTab="plan" />
+          <CardJourneyPlanWorkbench projectId={projectId} cardId={cardId} />
         </TabsContent>
         <TabsContent value="prompts">
           <CardArtifactEditor

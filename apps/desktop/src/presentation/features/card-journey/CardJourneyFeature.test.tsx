@@ -56,16 +56,24 @@ vi.mock("@/application/useCases/board/useCardJourney", () => ({
       card,
       currentStep: "refinement",
       steps: [{ step: "refinement", status: "active" }],
-      pendingGate: "plan",
+      pendingGate: null,
+      nextActivity: { kind: "test_run" },
     },
   }),
+}));
+
+vi.mock("@/application/useCases/flow/useCardAgentQuestions", () => ({
+  useCardAgentQuestions: () => ({ data: [] }),
 }));
 
 const mutateTransition = vi.fn();
 
 vi.mock("@/application/useCases/board/useTransitionCardJourneyStep", () => ({
   useTransitionCardJourneyStep: () => ({
-    mutateAsync: mutateTransition,
+    mutateAsync: (...args: unknown[]) => {
+      mutateTransition(...args);
+      return Promise.resolve(undefined);
+    },
     isPending: false,
     isError: false,
   }),
@@ -98,8 +106,8 @@ vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
       hasPlan: false,
       hasTasks: false,
       hasPrompts: false,
-      pendingGate: "plan",
-      nextActivity: { kind: "await_human_gate", gate: "plan" },
+      pendingGate: null,
+      nextActivity: { kind: "test_run" },
     },
   }),
 }));
@@ -135,8 +143,12 @@ vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
   LiveExecutionPanel: () => <div data-testid="live-execution-panel-stub" />,
 }));
 
-vi.mock("@/presentation/features/card-journey/CardWorkbenchPanel", () => ({
-  CardWorkbenchPanel: () => <div data-testid="card-workbench-panel-stub" />,
+vi.mock("@/presentation/features/card-journey/CardJourneyRefineSpecSection", () => ({
+  CardJourneyRefineSpecSection: () => <div data-testid="card-journey-refine-spec-stub" />,
+}));
+
+vi.mock("@/presentation/features/card-journey/CardJourneyPlanWorkbench", () => ({
+  CardJourneyPlanWorkbench: () => <div data-testid="card-journey-plan-workbench-stub" />,
 }));
 
 vi.mock("@/presentation/features/card-journey/CardRefinementQaPanel", () => ({

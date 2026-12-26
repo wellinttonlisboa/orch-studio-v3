@@ -58,7 +58,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <CommandPalette />
         <div className="flex min-h-0 flex-1 border-t border-border-hairline">
           <SideNav />
-          <main className="min-h-0 min-w-0 flex-1 overflow-y-auto bg-surface-canvas p-4 md:p-6">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface-canvas p-4 md:p-6">
             <ApprovalsBanner />
             {children}
           </main>

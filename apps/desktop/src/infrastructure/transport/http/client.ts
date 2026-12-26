@@ -1,4 +1,6 @@
+import { HttpRequestError } from "@/application/errors/httpRequestError";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
+import { readHttpErrorBody } from "@/infrastructure/transport/http/httpError";
 
 const defaultBaseUrl = "http://127.0.0.1:9470";
 
@@ -31,7 +33,8 @@ export async function postJson<T>(url: string, body: unknown): Promise<T> {
     body: JSON.stringify(body),
   });
   if (!response.ok) {
-    throw new Error(`HTTP ${response.status} for ${url}`);
+    const errorBody = await readHttpErrorBody(response);
+    throw new HttpRequestError(`HTTP ${response.status} for ${url}`, response.status, errorBody);
   }
   const text = await response.text();
   if (!text) {

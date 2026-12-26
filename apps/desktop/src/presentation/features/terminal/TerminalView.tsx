@@ -70,11 +70,8 @@ export function TerminalView() {
       const running = sessions.filter((s) => s.state === "running" || s.state === "active");
       const seed = (running.length > 0 ? running : sessions).map((s) => s.id).slice(0, 4);
       setOpenTabIds(seed);
-      if (activeTab === JOURNAL_TAB && seed[0]) {
-        setActiveTab(seed[0]);
-      }
     }
-  }, [activeTab, openTabIds.length, sessions]);
+  }, [openTabIds.length, sessions]);
 
   const invalidateSessions = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["terminal-sessions"] });
@@ -85,7 +82,7 @@ export function TerminalView() {
     setOpenTabIds((prev) => (prev.includes(sessionId) ? prev : [...prev, sessionId]));
   }, []);
 
-  const launchFromPalette = useCallback(
+  const spawnTerminalSession = useCallback(
     async (action: NewTerminalPaletteAction) => {
       if (action.type === "journal") {
         setActiveTab(JOURNAL_TAB);
@@ -123,6 +120,21 @@ export function TerminalView() {
       toolbarCliKind,
     ],
   );
+
+  const launchFromPalette = useCallback(
+    async (action: NewTerminalPaletteAction) => {
+      try {
+        await spawnTerminalSession(action);
+      } catch {
+        // PTY failures surface via React Query mutation state in future toolbar affordances.
+      }
+    },
+    [spawnTerminalSession],
+  );
+
+  const onNewTerminalClick = useCallback(() => {
+    void spawnTerminalSession({ type: "shell", scope: "global" });
+  }, [spawnTerminalSession]);
 
   const onCloseTab = async (sessionId: string) => {
     setOpenTabIds((prev) => prev.filter((id) => id !== sessionId));
@@ -192,7 +204,7 @@ export function TerminalView() {
       : (openTabIds.find((id) => id !== primarySessionId) ?? null);
 
   return (
-    <div className="flex h-full min-h-0 flex-col bg-surface-0" data-testid="terminal-workspace">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface-0" data-testid="terminal-workspace">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
         <OrchBrandWordmark className="mr-2" />
         <span className="text-sm font-medium text-muted-foreground">
@@ -226,7 +238,7 @@ export function TerminalView() {
                   animatedIcon="terminal"
                   data-testid="terminal-new"
                   aria-label={t("terminal.workspace.newTooltip")}
-                  onClick={() => setPaletteOpen(true)}
+                  onClick={onNewTerminalClick}
                 >
                   <PlusIcon className="size-4" />
                 </Button>
@@ -308,7 +320,7 @@ export function TerminalView() {
               </TabsTrigger>
             );
           })}
-          <TabsTrigger value={JOURNAL_TAB} data-testid="terminal-tab">
+          <TabsTrigger value={JOURNAL_TAB} data-testid="terminal-tab-journal">
             {t("terminal.workspace.journalTab")}
           </TabsTrigger>
         </TabsList>
@@ -317,26 +329,36 @@ export function TerminalView() {
           <TabsContent
             key={sessionId}
             value={sessionId}
-            className="mt-0 min-h-0 flex-1 overflow-hidden p-0"
+            className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden p-0"
           >
-            {splitEnabled && splitSecondary && splitSecondary !== sessionId ? (
-              <Group orientation="horizontal" className="h-full min-h-0">
-                <Panel id="terminal-primary" defaultSize="50%" minSize="25%" className="min-h-0">
-                  <TerminalXtermPane sessionId={sessionId} />
-                </Panel>
-                <Separator className="w-1 bg-border/80 hover:bg-accent-brand/40" />
-                <Panel id="terminal-secondary" defaultSize="50%" minSize="25%" className="min-h-0">
-                  <TerminalXtermPane sessionId={splitSecondary} />
-                </Panel>
-              </Group>
-            ) : (
-              <TerminalXtermPane sessionId={sessionId} />
-            )}
+            <div className="flex min-h-0 flex-1 flex-col">
+              {splitEnabled && splitSecondary && splitSecondary !== sessionId ? (
+                <Group orientation="horizontal" className="h-full min-h-0 flex-1">
+                  <Panel id="terminal-primary" defaultSize="50%" minSize="25%" className="min-h-0">
+                    <TerminalXtermPane sessionId={sessionId} />
+                  </Panel>
+                  <Separator className="w-1 bg-border/80 hover:bg-accent-brand/40" />
+                  <Panel
+                    id="terminal-secondary"
+                    defaultSize="50%"
+                    minSize="25%"
+                    className="min-h-0"
+                  >
+                    <TerminalXtermPane sessionId={splitSecondary} />
+                  </Panel>
+                </Group>
+              ) : (
+                <TerminalXtermPane sessionId={sessionId} />
+              )}
+            </div>
           </TabsContent>
         ))}
 
-        <TabsContent value={JOURNAL_TAB} className="mt-0 flex min-h-0 flex-1 overflow-hidden p-0">
-          <div className="min-h-0 min-w-0 flex-1">
+        <TabsContent
+          value={JOURNAL_TAB}
+          className="mt-0 flex min-h-0 flex-1 flex-col overflow-hidden p-0"
+        >
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
             <JournalView
               defaultProjectId={scope === "project" ? activeProjectId : null}
               selectedEntryId={selectedJournalId}

@@ -16,6 +16,7 @@ import type {
   CardDto,
   CardJourneyDto,
 } from "@/infrastructure/generated/bindings";
+import { mapNextCardActivity } from "@/infrastructure/transport/mappers/mapNextCardActivity";
 
 const EMPTY_PROJECTION_FIELDS = {
   boardColumn: null,
@@ -138,6 +139,7 @@ export function mapCardJourney(dto: CardJourneyDto): CardJourney {
     currentStep,
     steps,
     pendingGate: dto.pending_gate ?? null,
+    nextActivity: mapNextCardActivity(dto.next_activity),
   };
 }
 
