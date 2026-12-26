@@ -60,6 +60,30 @@ async fn journal_record_redacts_vault_secret_in_output_summary() {
 }
 
 #[tokio::test]
+async fn journal_list_entries_accepts_scalar_and_repeated_query_params() {
+    let dir = TempDir::new().expect("temp");
+    let cfg = dir.path().join("cfg");
+    let runtime = OrchRuntime::bootstrap_with_config_dir(cfg).await.expect("bootstrap");
+    let app = router(AppState::new(Arc::new(runtime), false));
+
+    for uri in [
+        "/api/journal/entries",
+        "/api/journal/entries?project_ids=proj-1",
+        "/api/journal/entries?project_ids=proj-1&project_ids=proj-2&sources=terminal&sources=activity",
+    ] {
+        let response = app
+            .clone()
+            .oneshot(Request::builder().uri(uri).body(Body::empty()).expect("request"))
+            .await
+            .expect("response");
+        assert_eq!(response.status(), StatusCode::OK, "uri: {uri}");
+        let bytes = response.into_body().collect().await.expect("body").to_bytes();
+        let rows: Vec<Value> = serde_json::from_slice(&bytes).expect("json");
+        assert_eq!(rows.len(), 0);
+    }
+}
+
+#[tokio::test]
 async fn usage_overview_returns_empty_series_without_fake_data() {
     let dir = TempDir::new().expect("temp");
     let cfg = dir.path().join("cfg");

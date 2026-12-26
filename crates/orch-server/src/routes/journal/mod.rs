@@ -1,4 +1,4 @@
-use axum::extract::{Path, Query, State};
+use axum::extract::{Path, RawQuery, State};
 use axum::routing::get;
 use axum::{Json, Router};
 use orch_application::journal::use_cases::get_journal_entry::{
@@ -21,36 +21,24 @@ use serde::Deserialize;
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
 
+mod list_journal_query;
+
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/journal/entries", get(list_entries).post(record_entry))
         .route("/api/journal/entries/{id}", get(get_entry))
 }
 
-#[derive(Deserialize)]
-struct ListJournalQuery {
-    search: Option<String>,
-    #[serde(default)]
-    project_ids: Vec<String>,
-    #[serde(default)]
-    card_ids: Vec<String>,
-    actor_kind: Option<String>,
-    #[serde(default)]
-    sources: Vec<String>,
-    cli_provider: Option<String>,
-    agent_profile_id: Option<String>,
-    stage: Option<String>,
-    window: Option<String>,
-    now_unix_ms: Option<i64>,
-    sort: Option<String>,
-    limit: Option<usize>,
-    offset: Option<usize>,
-}
-
 async fn list_entries(
     State(state): State<AppState>,
-    Query(query): Query<ListJournalQuery>,
+    RawQuery(raw): RawQuery,
 ) -> Result<Json<Vec<JournalEntryDto>>, ApiError> {
+    let query = list_journal_query::parse_list_journal_query(raw.as_deref().unwrap_or_default())
+        .map_err(|message| {
+            orch_application::shared::ports::PortError::Validation(format!(
+                "invalid journal query: {message}"
+            ))
+        })?;
     let now_unix_ms = if query.window.is_some() && query.now_unix_ms.is_none() {
         Some(i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
             ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))

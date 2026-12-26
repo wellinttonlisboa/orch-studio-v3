@@ -54,6 +54,7 @@ async fn seed_builtin_profiles(runtime: Arc<OrchRuntime>) {
 }
 
 async fn seed_project(runtime: &OrchRuntime, project_id: &str, workspace: &Path) {
+    std::fs::create_dir_all(workspace).expect("workspace");
     std::fs::create_dir_all(workspace.join(".orch-v3")).expect("orch");
     let path_str = workspace.to_str().expect("utf8 path");
     let project = Project::new(
@@ -250,6 +251,83 @@ async fn project_override_save_clear_and_list() {
     let cleared: Value = serde_json::from_slice(&bytes).expect("json");
     assert_eq!(cleared["source"], "inherited");
     assert!(!agents_dir.join("refiner.toml").exists());
+}
+
+#[tokio::test]
+async fn list_project_agent_profiles_without_orch_v3_directory() {
+    let (dir, runtime) = bootstrap().await;
+    let workspace = dir.path().join("fresh-workspace");
+    std::fs::create_dir_all(&workspace).expect("workspace");
+    assert!(!workspace.join(".orch-v3").exists());
+    let path_str = workspace.to_str().expect("utf8 path");
+    let project = Project::new(
+        ProjectId::new("fresh").expect("id"),
+        DisplayName::new("Fresh").expect("name"),
+        ProjectPath::new(path_str).expect("path"),
+        ProjectCatalogFields::default(),
+    )
+    .expect("project");
+    runtime.projects().save(&project).await.expect("save project");
+    seed_builtin_profiles(Arc::clone(&runtime)).await;
+
+    let app = router(AppState::new(runtime, false));
+
+    let list = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("GET")
+                .uri("/api/v3/projects/fresh/agent-profiles")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(list.status(), StatusCode::OK);
+    let bytes = list.into_body().collect().await.expect("body").to_bytes();
+    let rows: Vec<Value> = serde_json::from_slice(&bytes).expect("json");
+    assert_eq!(rows.len(), 6);
+    assert!(rows.iter().all(|row| row["source"] == "inherited"));
+
+    let override_body = json!({
+        "provider_id": null,
+        "model_id": "fresh-override-model",
+        "reasoning_effort": null,
+        "permission_ceiling": null,
+        "stage_bindings": null,
+        "skill_ids": null,
+        "allowed_mcp_servers": null,
+        "system_instructions": null,
+    })
+    .to_string();
+
+    let save = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .method("PUT")
+                .uri("/api/v3/projects/fresh/agent-profiles/refiner/override")
+                .header("content-type", "application/json")
+                .body(Body::from(override_body))
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(save.status(), StatusCode::OK);
+    assert!(workspace.join(".orch-v3/agents/refiner.toml").is_file());
+
+    let clear = app
+        .oneshot(
+            Request::builder()
+                .method("DELETE")
+                .uri("/api/v3/projects/fresh/agent-profiles/refiner/override")
+                .body(Body::empty())
+                .expect("request"),
+        )
+        .await
+        .expect("response");
+    assert_eq!(clear.status(), StatusCode::OK);
+    assert!(!workspace.join(".orch-v3/agents/refiner.toml").exists());
 }
 
 #[tokio::test]

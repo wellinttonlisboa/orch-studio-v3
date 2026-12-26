@@ -1,6 +1,7 @@
 //! TOML [`ProjectAgentOverrideStore`].
 
-use std::path::Path;
+use std::io::ErrorKind;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use orch_application::agent_profile::ports::ProjectAgentOverrideStore;
@@ -13,7 +14,7 @@ use orch_domain::{
 };
 
 use super::agent_override_toml_schema::StoredAgentOverride;
-use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
+use crate::shared::safe_project_path::{atomic_write, path_is_symlink, resolve_safe_relative_path};
 
 const ORCH_DIR: &str = ".orch-v3";
 const AGENTS_DIR: &str = "agents";
@@ -29,21 +30,66 @@ impl TomlProjectAgentOverrideStore {
         Self { projects }
     }
 
-    async fn agents_dir(&self, project_id: &ProjectId) -> Result<std::path::PathBuf, PortError> {
+    async fn canonical_project_root(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
         let project = self
             .projects
             .find_by_id(project_id)
             .await?
             .ok_or_else(|| PortError::Repository("project not found".into()))?;
-        resolve_safe_relative_path(
-            Path::new(project.path().as_str()),
-            &format!("{ORCH_DIR}/{AGENTS_DIR}"),
-        )
+        let orch = resolve_safe_relative_path(Path::new(project.path().as_str()), ORCH_DIR)?;
+        orch.parent()
+            .ok_or_else(|| PortError::Io("missing project root parent".into()))
+            .map(std::path::Path::to_path_buf)
     }
 
-    fn override_path(dir: &Path, slug: &AgentProfileSlug) -> Result<std::path::PathBuf, PortError> {
-        let file_name = format!("{}.toml", slug.as_str());
-        resolve_safe_relative_path(dir, &file_name)
+    fn agents_relative() -> String {
+        format!("{ORCH_DIR}/{AGENTS_DIR}")
+    }
+
+    fn agents_dir(root: &Path) -> Result<PathBuf, PortError> {
+        resolve_safe_relative_path(root, &Self::agents_relative())
+    }
+
+    fn override_path(root: &Path, slug: &AgentProfileSlug) -> Result<PathBuf, PortError> {
+        let relative = format!("{}/{AGENTS_DIR}/{}.toml", ORCH_DIR, slug.as_str());
+        resolve_safe_relative_path(root, &relative)
+    }
+
+    async fn refuse_symlink(path: &Path) -> Result<(), PortError> {
+        match tokio::fs::symlink_metadata(path).await {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                Err(PortError::Validation(format!("refusing symlink: {}", path.display())))
+            }
+            Ok(_) => Ok(()),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(PortError::Io(format!("stat {}: {error}", path.display()))),
+        }
+    }
+
+    async fn ensure_agents_dir(root: &Path) -> Result<PathBuf, PortError> {
+        let orch = resolve_safe_relative_path(root, ORCH_DIR)?;
+        let agents = Self::agents_dir(root)?;
+        Self::refuse_symlink(&orch).await?;
+        Self::refuse_symlink(&agents).await?;
+        if path_is_symlink(&orch) {
+            return Err(PortError::Validation(format!("refusing symlink: {}", orch.display())));
+        }
+        tokio::fs::create_dir_all(&agents)
+            .await
+            .map_err(|error| PortError::Io(format!("mkdir {}: {error}", agents.display())))?;
+        Ok(agents)
+    }
+
+    async fn agents_dir_exists(root: &Path) -> Result<bool, PortError> {
+        let agents = Self::agents_dir(root)?;
+        match tokio::fs::symlink_metadata(&agents).await {
+            Ok(meta) if meta.file_type().is_symlink() => {
+                Err(PortError::Validation(format!("refusing symlink: {}", agents.display())))
+            }
+            Ok(_) => Ok(true),
+            Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),
+            Err(error) => Err(PortError::Io(format!("stat {}: {error}", agents.display()))),
+        }
     }
 
     fn from_stored(
@@ -149,7 +195,11 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
         &self,
         project_id: &ProjectId,
     ) -> Result<Vec<AgentProfileSlug>, PortError> {
-        let dir = self.agents_dir(project_id).await?;
+        let root = self.canonical_project_root(project_id).await?;
+        if !Self::agents_dir_exists(&root).await? {
+            return Ok(Vec::new());
+        }
+        let dir = Self::agents_dir(&root)?;
         if !tokio::fs::try_exists(&dir)
             .await
             .map_err(|e| PortError::Repository(format!("stat {}: {e}", dir.display())))?
@@ -182,8 +232,11 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
         project_id: &ProjectId,
         slug: &AgentProfileSlug,
     ) -> Result<Option<ProjectAgentOverride>, PortError> {
-        let dir = self.agents_dir(project_id).await?;
-        let path = Self::override_path(&dir, slug)?;
+        let root = self.canonical_project_root(project_id).await?;
+        if !Self::agents_dir_exists(&root).await? {
+            return Ok(None);
+        }
+        let path = Self::override_path(&root, slug)?;
         if !tokio::fs::try_exists(&path)
             .await
             .map_err(|e| PortError::Repository(format!("stat {}: {e}", path.display())))?
@@ -205,11 +258,9 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
         project_id: &ProjectId,
         override_doc: &ProjectAgentOverride,
     ) -> Result<(), PortError> {
-        let dir = self.agents_dir(project_id).await?;
-        tokio::fs::create_dir_all(&dir)
-            .await
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", dir.display())))?;
-        let path = Self::override_path(&dir, override_doc.slug())?;
+        let root = self.canonical_project_root(project_id).await?;
+        Self::ensure_agents_dir(&root).await?;
+        let path = Self::override_path(&root, override_doc.slug())?;
         let stored = Self::to_stored(override_doc);
         let body = toml::to_string_pretty(&stored)
             .map_err(|e| PortError::Repository(format!("encode override: {e}")))?;
@@ -221,8 +272,11 @@ impl ProjectAgentOverrideStore for TomlProjectAgentOverrideStore {
         project_id: &ProjectId,
         slug: &AgentProfileSlug,
     ) -> Result<(), PortError> {
-        let dir = self.agents_dir(project_id).await?;
-        let path = Self::override_path(&dir, slug)?;
+        let root = self.canonical_project_root(project_id).await?;
+        if !Self::agents_dir_exists(&root).await? {
+            return Ok(());
+        }
+        let path = Self::override_path(&root, slug)?;
         if tokio::fs::try_exists(&path)
             .await
             .map_err(|e| PortError::Repository(format!("stat {}: {e}", path.display())))?
