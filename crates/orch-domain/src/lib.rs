@@ -27,8 +27,10 @@ pub mod sdd;
 pub mod settings;
 pub mod skills;
 pub mod sprints;
+pub mod stage_hook;
 pub mod terminal;
 pub mod vault;
+pub mod verification;
 pub mod worktree;
 
 pub use agent::{
@@ -132,6 +134,10 @@ pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };
+pub use stage_hook::{
+    HookTiming, StageHook, StageHookCreateParams, StageHookError, StageHookExecution,
+    StageHookExecutionCreateParams, StageHookId, pre_stage_transition_blocked,
+};
 pub use terminal::{
     CliProviderId, ShellWorkingDirectory, TerminalError, TerminalScope, TerminalSession,
     TerminalSessionCreateParams, TerminalSessionId, TerminalSessionState, TerminalSessionStatus,
@@ -139,6 +145,11 @@ pub use terminal::{
 };
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,
+};
+pub use verification::{
+    GateAttempt, GateOutcome, StopLimits, VerificationError, VerificationGate,
+    VerificationGateCreateParams, VerificationGateId, VerificationRun, VerificationRunCreateParams,
+    VerificationRunId, no_progress_detected, resolve_loop_outcome,
 };
 pub use worktree::{
     AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, CardWorktree, CardWorktreeSpec,

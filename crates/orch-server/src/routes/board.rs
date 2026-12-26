@@ -15,6 +15,7 @@ use orch_application::board::use_cases::transition_card_journey_step::{
     TransitionCardJourneyStepHandler, TransitionCardJourneyStepQuery,
 };
 use orch_application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
+use orch_application::stage_hook::use_cases::{ExecuteStageHooksHandler, ExecuteStageHooksQuery};
 use orch_application::worktree::use_cases::ensure_card_worktree_spec::{
     EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
 };
@@ -24,6 +25,7 @@ use orch_application::worktree::use_cases::materialize_card_worktree::{
 use orch_contracts::board::{
     BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardJourneyStepBody,
 };
+use orch_domain::HookTiming;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -99,6 +101,37 @@ async fn transition_card_journey(
     Path((id, card_id)): Path<(String, String)>,
     Json(body): Json<TransitionCardJourneyStepBody>,
 ) -> Result<Json<CardDto>, ApiError> {
+    let journey_handler = GetCardJourneyHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_artifacts(),
+        state.runtime.card_review_reports(),
+        state.runtime.card_rollouts(),
+        state.runtime.agent_run_registry(),
+    );
+    let journey_before = journey_handler
+        .handle(GetCardJourneyQuery { project_id: id.clone(), card_id: card_id.clone() })
+        .await?;
+    let previous_step = journey_before.current_step.as_str().to_owned();
+    let target_step = body.step.clone();
+
+    let hook_runner = ExecuteStageHooksHandler::new(
+        state.runtime.stage_hooks(),
+        state.runtime.stage_hook_executions(),
+        state.runtime.stage_hook_runner(),
+        state.runtime.journal_entries(),
+        state.runtime.projects(),
+        state.runtime.worktrees(),
+        state.runtime.clock(),
+    );
+    hook_runner
+        .handle(ExecuteStageHooksQuery {
+            project_id: id.clone(),
+            card_id: card_id.clone(),
+            stage: target_step.clone(),
+            timing: HookTiming::PreStage,
+        })
+        .await?;
+
     let handler = TransitionCardJourneyStepHandler::new(state.runtime.boards());
     let out = handler
         .handle(TransitionCardJourneyStepQuery {
@@ -108,6 +141,18 @@ async fn transition_card_journey(
             reopen: body.reopen,
         })
         .await?;
+
+    if !body.reopen && previous_step != target_step {
+        let _ = hook_runner
+            .handle(ExecuteStageHooksQuery {
+                project_id: id.clone(),
+                card_id: card_id.clone(),
+                stage: previous_step,
+                timing: HookTiming::PostStage,
+            })
+            .await;
+    }
+
     if body.step == "implement" && !body.reopen {
         let materialize = MaterializeCardWorktreeHandler::new(
             state.runtime.projects(),

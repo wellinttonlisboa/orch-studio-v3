@@ -25,9 +25,11 @@ import type { SettingsGateway } from "@/application/ports/settingsGateway";
 import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { SpecKitGateway } from "@/application/ports/specKitGateway";
 import type { SprintGateway } from "@/application/ports/sprintGateway";
+import type { StageHooksGateway } from "@/application/ports/stageHooksGateway";
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
+import type { VerificationGateway } from "@/application/ports/verificationGateway";
 import type { WorktreeGateway } from "@/application/ports/worktreeGateway";
 import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
@@ -57,9 +59,11 @@ import { createHttpSettingsGateway } from "@/infrastructure/transport/http/setti
 import { createHttpSkillsGateway } from "@/infrastructure/transport/http/skillsGateway";
 import { createHttpSpecKitGateway } from "@/infrastructure/transport/http/specKitGateway";
 import { createHttpSprintGateway } from "@/infrastructure/transport/http/sprintGateway";
+import { createHttpStageHooksGateway } from "@/infrastructure/transport/http/stageHooksGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
 import { createHttpVaultGateway } from "@/infrastructure/transport/http/vaultGateway";
+import { createHttpVerificationGateway } from "@/infrastructure/transport/http/verificationGateway";
 import { createHttpWorktreeGateway } from "@/infrastructure/transport/http/worktreeGateway";
 
 export type Gateways = {
@@ -93,6 +97,8 @@ export type Gateways = {
   specKit: SpecKitGateway;
   sessionDurable: SessionDurableGateway;
   worktree: WorktreeGateway;
+  verification: VerificationGateway;
+  stageHooks: StageHooksGateway;
 };
 
 /** True when running inside the Electron desktop shell (preload bridge present). */
@@ -147,6 +153,8 @@ export function createGateways(
     specKit: createHttpSpecKitGateway(kind, baseUrl),
     sessionDurable: createHttpSessionDurableGateway(kind, baseUrl),
     worktree: createHttpWorktreeGateway(kind, baseUrl),
+    verification: createHttpVerificationGateway(kind, baseUrl),
+    stageHooks: createHttpStageHooksGateway(kind, baseUrl),
   };
 }
 

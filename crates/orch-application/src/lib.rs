@@ -29,8 +29,12 @@ pub mod settings;
 pub mod shared;
 pub mod skills;
 pub mod sprints;
+#[allow(missing_docs)]
+pub mod stage_hook;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
 pub mod vault;
+#[allow(missing_docs)]
+pub mod verification;
 pub mod worktree;

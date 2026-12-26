@@ -1,0 +1,199 @@
+//! [`RunVerificationGateHandler`] — bounded verification loop.
+
+use orch_domain::{
+    CardId, GateAttempt, GateOutcome, JournalActorKind, JournalEntryId, JournalEntryRecord,
+    JournalEntryStatus, JournalSource, ProjectId, VerificationRun, VerificationRunCreateParams,
+    VerificationRunId, resolve_loop_outcome,
+};
+
+use super::journal_activity_write::JournalActivityWrite;
+use super::output::RunVerificationGateOutput;
+use super::query::RunVerificationGateQuery;
+use crate::journal::ports::JournalEntryRepository;
+use crate::project::ports::ProjectRepository;
+use crate::shared::ports::{Clock, PortError};
+use crate::verification::ports::{
+    VerificationGateRepository, VerificationRunRepository, VerificationRunnerPort,
+};
+use crate::worktree::ports::WorktreeMetadataRepository;
+use crate::worktree::resolve_card_command_working_directory;
+
+pub struct RunVerificationGateHandler<'a> {
+    gates: &'a dyn VerificationGateRepository,
+    runs: &'a dyn VerificationRunRepository,
+    runner: &'a dyn VerificationRunnerPort,
+    journal: &'a dyn JournalEntryRepository,
+    projects: &'a dyn ProjectRepository,
+    worktrees: &'a dyn WorktreeMetadataRepository,
+    clock: &'a dyn Clock,
+}
+
+impl<'a> RunVerificationGateHandler<'a> {
+    #[must_use]
+    pub const fn new(
+        gates: &'a dyn VerificationGateRepository,
+        runs: &'a dyn VerificationRunRepository,
+        runner: &'a dyn VerificationRunnerPort,
+        journal: &'a dyn JournalEntryRepository,
+        projects: &'a dyn ProjectRepository,
+        worktrees: &'a dyn WorktreeMetadataRepository,
+        clock: &'a dyn Clock,
+    ) -> Self {
+        Self { gates, runs, runner, journal, projects, worktrees, clock }
+    }
+
+    pub async fn handle(
+        &self,
+        query: RunVerificationGateQuery,
+    ) -> Result<RunVerificationGateOutput, PortError> {
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let card_id =
+            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let gate_id = orch_domain::VerificationGateId::new(query.gate_id)
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let gate = self
+            .gates
+            .get(&project_id, &gate_id)
+            .await?
+            .ok_or_else(|| PortError::Validation("verification gate not found".into()))?;
+        if !gate.enabled() {
+            return Err(PortError::Validation("verification gate is disabled".into()));
+        }
+        let working_directory = resolve_card_command_working_directory(
+            self.projects,
+            self.worktrees,
+            &project_id,
+            &card_id,
+        )
+        .await?;
+        let started_at = i64::try_from(self.clock.unix_millis())
+            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let run_id = VerificationRunId::new(format!("vrun-{started_at}-{}", gate.id().as_str()))
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let limits = gate.stop_limits();
+        let mut attempts: Vec<GateAttempt> = Vec::new();
+        let final_outcome = loop {
+            if attempts.len() >= limits.max_attempts() as usize {
+                break GateOutcome::CapReached;
+            }
+            let attempt_number = (attempts.len() as u32).saturating_add(1);
+            let command_result = self
+                .runner
+                .run_command(&working_directory, gate.command(), limits.timeout_secs())
+                .await?;
+            let timed_out = command_result.timed_out;
+            let passed = !timed_out && command_result.exit_code == 0;
+            let attempt_outcome = if timed_out {
+                GateOutcome::TimedOut
+            } else if passed {
+                GateOutcome::Passed
+            } else {
+                GateOutcome::Failed
+            };
+            let summary = if command_result.stderr.is_empty() {
+                command_result.stdout.clone()
+            } else {
+                format!("{}\n{}", command_result.stdout, command_result.stderr)
+            };
+            let summary_excerpt = truncate_summary(&summary);
+            let attempt = GateAttempt::new(
+                attempt_number,
+                if timed_out { -1 } else { command_result.exit_code },
+                command_result.output_hash,
+                summary_excerpt,
+                command_result.duration_ms,
+                passed,
+                attempt_outcome,
+            )
+            .map_err(|e| PortError::Validation(e.to_string()))?;
+            attempts.push(attempt);
+            if let Some(outcome) = resolve_loop_outcome(&attempts, limits) {
+                break outcome;
+            }
+        };
+
+        let finished_at = i64::try_from(self.clock.unix_millis())
+            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let run = VerificationRun::new(VerificationRunCreateParams {
+            run_id,
+            card_id: card_id.clone(),
+            gate_id,
+            stage: gate.stage(),
+            attempts,
+            outcome: final_outcome,
+            started_at_unix_ms: started_at,
+            finished_at_unix_ms: finished_at,
+        })
+        .map_err(|e| PortError::Validation(e.to_string()))?;
+        self.runs.save(&project_id, &run).await?;
+        record_journal(
+            self.journal,
+            JournalActivityWrite {
+                project_id,
+                card_id,
+                gate_name: gate.name().to_owned(),
+                working_directory,
+                outcome: final_outcome,
+                duration_ms: finished_at.saturating_sub(started_at),
+                created_at_unix_ms: finished_at,
+                run_id: run.run_id().as_str().to_owned(),
+            },
+        )
+        .await?;
+        Ok(RunVerificationGateOutput { run })
+    }
+}
+
+fn truncate_summary(text: &str) -> String {
+    const LIMIT: usize = 500;
+    if text.len() <= LIMIT {
+        return text.to_owned();
+    }
+    let end = text.floor_char_boundary(LIMIT);
+    let mut cut = text[..end].to_owned();
+    cut.push('…');
+    cut
+}
+
+async fn record_journal(
+    journal: &dyn JournalEntryRepository,
+    write: JournalActivityWrite,
+) -> Result<(), PortError> {
+    let id = JournalEntryId::new(format!("journal-verify-{}", write.run_id))
+        .map_err(|e| PortError::Validation(e.to_string()))?;
+    let status = if write.outcome == GateOutcome::Passed {
+        JournalEntryStatus::Success
+    } else {
+        JournalEntryStatus::Error
+    };
+    let record = JournalEntryRecord {
+        id,
+        source: JournalSource::Activity,
+        actor_kind: JournalActorKind::Agent,
+        actor_name: "verification-gate".into(),
+        command_or_title: format!(
+            "verification gate: {} ({})",
+            write.gate_name,
+            write.outcome.as_str()
+        ),
+        working_directory: write.working_directory,
+        git_branch: None,
+        cli_provider: None,
+        scope: None,
+        project_id: Some(write.project_id),
+        card_id: Some(write.card_id),
+        terminal_id: None,
+        status,
+        exit_code: None,
+        duration_ms: Some(write.duration_ms),
+        cost_usd: None,
+        input_tokens: None,
+        output_tokens: None,
+        cache_read_tokens: None,
+        output_summary: Some(format!("outcome={}", write.outcome.as_str())),
+        created_at_unix_ms: write.created_at_unix_ms,
+    };
+    journal.record(record).await?;
+    Ok(())
+}

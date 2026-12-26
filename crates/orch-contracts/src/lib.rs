@@ -39,12 +39,18 @@ pub mod settings;
 /// Skills DTOs.
 pub mod skills;
 pub mod sprints;
+/// Stage hook DTOs.
+#[allow(missing_docs)]
+pub mod stage_hook;
 /// System health DTOs.
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
 /// Vault metadata DTOs.
 pub mod vault;
+/// Verification gate DTOs.
+#[allow(missing_docs)]
+pub mod verification;
 pub mod worktree;
 
 #[doc(hidden)]

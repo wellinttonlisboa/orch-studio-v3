@@ -21,6 +21,7 @@ import { StatusPill } from "@/presentation/components/ui/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
+import { CardJourneyVerificationPanel } from "@/presentation/features/card-journey/CardJourneyVerificationPanel";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
@@ -189,6 +190,12 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       </motion.div>
 
       <CardWorkbenchAssistedExit projectId={projectId} cardId={cardId} />
+
+      <CardJourneyVerificationPanel
+        projectId={projectId}
+        cardId={cardId}
+        currentStep={currentStep}
+      />
 
       {sessionId ? (
         <SessionDurableToolbar

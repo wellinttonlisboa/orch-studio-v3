@@ -26,6 +26,7 @@ import { SettingsDevicesNotificationsSection } from "@/presentation/features/set
 import { SettingsPermissionsVaultSection } from "@/presentation/features/settings/SettingsPermissionsVaultSection";
 import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
 import { SettingsProvidersModelsSection } from "@/presentation/features/settings/SettingsProvidersModelsSection";
+import { SettingsStageHooksSection } from "@/presentation/features/settings/SettingsStageHooksSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
@@ -253,6 +254,7 @@ export function SettingsFeature() {
       <SettingsDeliveryGeneralSection />
       <SettingsDeliveryLabelsSection />
       <SettingsPermissionsVaultSection />
+      <SettingsStageHooksSection />
       <SettingsProvidersModelsSection />
       <SettingsProjectGitSection activeProjectId={activeProjectId} />
       <SettingsDevicesNotificationsSection />
