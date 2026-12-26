@@ -87,6 +87,7 @@ impl<'a> StartCardRunHandler<'a> {
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
                 stage,
+                profile_slug: query.profile_slug,
                 provider_slug: query.provider_slug,
             })
             .await?

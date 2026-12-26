@@ -32,6 +32,7 @@ mod session_durable;
 mod settings;
 mod skills;
 mod sprints;
+mod stage_agents;
 mod stage_hooks;
 mod support_bundle;
 mod terminal;
@@ -71,6 +72,7 @@ pub fn router(state: AppState) -> Router {
         .merge(sdd::routes())
         .merge(session_durable::routes())
         .merge(sprints::routes())
+        .merge(stage_agents::routes())
         .merge(knowledge::routes())
         .merge(rag::routes())
         .merge(mcp::routes())

@@ -102,9 +102,7 @@ pub(super) fn routes() -> Router<AppState> {
 
 fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
     ResolveStageExecutionHandler::new(
-        state.runtime.projects(),
-        state.runtime.agent_profiles(),
-        state.runtime.project_agent_overrides(),
+        state.runtime.stage_agent_reader(),
         state.runtime.provider_model_catalog(),
         state.runtime.connect_mcp_servers(),
     )
@@ -180,7 +178,8 @@ async fn approve_gate(
 #[derive(Deserialize)]
 struct StartRunBody {
     stage: Option<String>,
-    provider_slug: String,
+    profile_slug: Option<String>,
+    provider_slug: Option<String>,
     prompt: Option<String>,
 }
 
@@ -203,6 +202,7 @@ async fn start_run(
             project_id,
             card_id,
             stage: body.stage,
+            profile_slug: body.profile_slug,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
         })
@@ -297,15 +297,9 @@ async fn run_review_checks(
     })))
 }
 
-#[derive(Deserialize)]
-struct AutoFixBody {
-    provider_slug: String,
-}
-
 async fn trigger_auto_fix(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
-    Json(body): Json<AutoFixBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
     let handler = TriggerCardAutoFixHandler::new(
         state.runtime.projects(),
@@ -315,9 +309,7 @@ async fn trigger_auto_fix(
         state.runtime.agent_run_registry(),
         stage_execution(&state),
     );
-    let out = handler
-        .handle(TriggerCardAutoFixQuery { project_id, card_id, provider_slug: body.provider_slug })
-        .await?;
+    let out = handler.handle(TriggerCardAutoFixQuery { project_id, card_id }).await?;
     Ok(Json(AgentRunSnapshotDto::from(out.run)))
 }
 

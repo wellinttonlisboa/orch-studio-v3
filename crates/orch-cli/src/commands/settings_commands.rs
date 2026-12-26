@@ -18,8 +18,6 @@ pub struct SettingsSetArgs {
     pub developer_email: Option<String>,
     /// Developer handle override.
     pub developer_handle: Option<String>,
-    /// Global default agent slug override.
-    pub global_agent_kind: Option<String>,
     /// Emit JSON output.
     pub json: bool,
 }
@@ -58,8 +56,6 @@ pub async fn run_set(rt: &OrchRuntime, args: SettingsSetArgs) {
             developer_name: args.developer_name.or(current.developer_name),
             developer_email: args.developer_email.or(current.developer_email),
             developer_handle: args.developer_handle.or(current.developer_handle),
-            global_agent_kind: args.global_agent_kind.or(current.global_agent_kind),
-            stage_agent_kinds: current.stage_agent_kinds,
         })
         .await
     {

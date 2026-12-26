@@ -16,6 +16,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Added
 
+- **Agents by stage:** Settings picks the agent of each of the nine stages, for one project or for every project, and optionally another CLI for it. Card runs, refinement, and auto-fix use that agent; a run can use another one just once. Without a pick, a profile made for the stage works on it. Picks live in `stage-agents.json`, in the configuration folder or in the project's `.orch-v3`.
 - **MCP servers screen:** 26 recommended servers, a manual form with arguments, variables, and headers, and a JSON block pasted from a README. Each server shows its status, keys, sign-in, and tools, and can be tested, edited, turned off, or removed.
 - **Sign-in to remote MCP servers:** Orch signs in through the browser (OAuth 2.1 with PKCE), renews the access by itself, and keeps tokens in the vault. Services that only accept registered apps ask for the client id and secret. The browser comes back to `127.0.0.1:47318`; `ORCH_OAUTH_PORT` changes the port.
 - **Tool permissions:** tools that read are allowed and tools that write stay off until a person allows them, one by one. The choice reaches Claude Code, Codex, Gemini, OpenCode, and Kiro; Cursor cannot refuse single tools, so it only gets servers with every tool allowed.
@@ -31,6 +32,7 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- The default agents for plan, implement, and review are gone, along with `--global-agent-kind`: they were stored and no run used them. Starting a run no longer needs a provider.
 - **One lifecycle per card:** a card stores only its stage (`specify`, `analysis`, `test_design`, `tasks`, `prompts`, `implement`, `review`, `verdict`, `release`, `done`). The board column, the progress bar, the pending decision, and the next step are computed from it in one place, so every screen says the same. Status, phase, journey step, and profile stage no longer exist as separate values.
 - `board.json` holds `stage` instead of `status` and `phase`. There is no conversion: a card without a valid `stage` is reported as unreadable and never overwritten. Journal entries, hooks, verification gates, and automations stored under the old stage name are updated when their database opens.
 - Homologation and production are steps of the release, told apart by the rollout. Only the rollout approves its two gates, and closing the release is the only way to deliver a card; it checks open questions, pending approvals, and uncommitted changes first.

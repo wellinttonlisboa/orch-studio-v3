@@ -8,8 +8,7 @@ export function useTriggerCardAutoFix(projectId: string, cardId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     meta: { announceFailure: true },
-    mutationFn: (providerSlug: string) =>
-      cardOrchestration.triggerAutoFix(projectId, cardId, providerSlug),
+    mutationFn: () => cardOrchestration.triggerAutoFix(projectId, cardId),
     onSuccess: async () => {
       await invalidateCardSituation(queryClient, projectId, cardId);
       await queryClient.invalidateQueries({ queryKey: cardReviewQueryKey(projectId, cardId) });

@@ -305,7 +305,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           />
         </TabsContent>
         <TabsContent value="live">
-          <LiveExecutionPanel projectId={projectId} cardId={cardId} />
+          <LiveExecutionPanel projectId={projectId} cardId={cardId} stage={card.stage} />
         </TabsContent>
         <TabsContent value="review">
           <CardReviewPanel projectId={projectId} cardId={cardId} />

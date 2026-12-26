@@ -1,10 +1,13 @@
 mod agent_override_toml_schema;
 mod agent_profile_db_paths;
+mod file_stage_agents_repository;
 mod registry_provider_model_catalog;
 mod sqlite_agent_profile_repository;
+mod stage_agents_file_schema;
 mod static_provider_models;
 mod toml_project_agent_override_store;
 
+pub use file_stage_agents_repository::FileStageAgentsRepository;
 pub use registry_provider_model_catalog::RegistryProviderModelCatalog;
 pub use sqlite_agent_profile_repository::SqliteAgentProfileRepository;
 pub use toml_project_agent_override_store::TomlProjectAgentOverrideStore;

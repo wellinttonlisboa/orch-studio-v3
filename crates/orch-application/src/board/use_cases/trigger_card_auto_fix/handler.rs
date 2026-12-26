@@ -65,7 +65,8 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
                 stage: CardStage::Implement,
-                provider_slug: query.provider_slug,
+                profile_slug: None,
+                provider_slug: None,
             })
             .await?;
         let reason = format!(

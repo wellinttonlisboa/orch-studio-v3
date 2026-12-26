@@ -84,9 +84,7 @@ async fn send(app: &axum::Router, method: &str, uri: &str, body: Value) -> Value
     serde_json::from_slice(&bytes).unwrap_or(Value::Null)
 }
 
-#[tokio::test]
-async fn each_phase_runs_under_the_ceiling_of_its_profile() {
-    let dir = TempDir::new().expect("tempdir");
+async fn demo(dir: &TempDir) -> (axum::Router, Arc<RecordingExecutor>) {
     let workspace = dir.path().join("ws");
     std::fs::create_dir_all(&workspace).expect("workspace");
     let executor = Arc::new(RecordingExecutor::default());
@@ -107,6 +105,20 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
     .expect("project");
     runtime.projects().save(&project).await.expect("save");
     let app = support::local_client_router(runtime);
+    (app, executor)
+}
+
+async fn run(app: &axum::Router, stage: &str, mut body: Value) {
+    let card = send(app, "POST", "/api/projects/demo/board/cards", json!({ "title": stage })).await;
+    let card = card["id"].as_str().expect("card id");
+    body["stage"] = json!(stage);
+    send(app, "POST", &format!("/api/projects/demo/board/cards/{card}/runs"), body).await;
+}
+
+#[tokio::test]
+async fn each_stage_runs_under_the_ceiling_of_its_profile() {
+    let dir = TempDir::new().expect("tempdir");
+    let (app, executor) = demo(&dir).await;
 
     let server = json!({
         "id": "docs-test",
@@ -127,13 +139,7 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
     send(&app, "POST", "/api/projects/demo/mcp/servers/docs-test/check", json!(null)).await;
 
     for stage in ["specify", "implement"] {
-        let card =
-            send(&app, "POST", "/api/projects/demo/board/cards", json!({ "title": stage })).await;
-        let uri = format!(
-            "/api/projects/demo/board/cards/{}/runs",
-            card["id"].as_str().expect("card id")
-        );
-        send(&app, "POST", &uri, json!({ "provider_slug": "codex_cli", "stage": stage })).await;
+        run(&app, stage, json!({ "provider_slug": "codex_cli" })).await;
     }
 
     let tasks = executor.tasks.lock().expect("tasks").clone();
@@ -144,4 +150,46 @@ async fn each_phase_runs_under_the_ceiling_of_its_profile() {
         assert!(task.settings.model().is_none(), "a Claude model must not reach Codex");
         assert!(task.mcp_servers.iter().any(|server| server.id.as_str() == "docs-test"));
     }
+}
+
+#[tokio::test]
+async fn each_stage_runs_with_the_agent_picked_for_it() {
+    let dir = TempDir::new().expect("tempdir");
+    let (app, executor) = demo(&dir).await;
+    let everywhere = json!({
+        "default_provider": "codex_cli",
+        "stages": [{ "stage": "tasks", "profile_slug": "implementer", "provider_slug": null }],
+    });
+    send(&app, "PUT", "/api/v3/stage-agents", everywhere).await;
+    let here = json!({
+        "default_provider": null,
+        "stages": [{ "stage": "implement", "profile_slug": "architect", "provider_slug": "cursor_cli" }],
+    });
+    let saved = send(&app, "PUT", "/api/v3/projects/demo/stage-agents", here).await;
+    let row = |stage: &str| {
+        let rows = saved["stages"].as_array().expect("stages");
+        rows.iter().find(|row| row["stage"] == stage).expect("row").clone()
+    };
+    assert_eq!(row("implement")["agent"]["origin"], "project");
+    assert_eq!(row("tasks")["agent"]["origin"], "global");
+    assert_eq!(row("tasks")["profile_slug"], Value::Null, "picked elsewhere, not here");
+    assert_eq!(row("review")["agent"]["origin"], "automatic");
+
+    run(&app, "implement", json!({})).await;
+    run(&app, "tasks", json!({})).await;
+    run(&app, "implement", json!({ "profile_slug": "implementer" })).await;
+
+    let tasks = executor.tasks.lock().expect("tasks").clone();
+    let used: Vec<_> = tasks
+        .iter()
+        .map(|task| (task.provider_slug.as_str(), task.settings.permission_ceiling()))
+        .collect();
+    assert_eq!(
+        used,
+        [
+            ("cursor_cli", PermissionCeiling::ReadOnly),
+            ("codex_cli", PermissionCeiling::WorkspaceWrite),
+            ("codex_cli", PermissionCeiling::WorkspaceWrite),
+        ]
+    );
 }

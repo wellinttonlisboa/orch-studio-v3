@@ -1,27 +1,23 @@
 //! [`ResolveStageExecutionHandler`].
 
-use orch_domain::{
-    AgentExecutionSettings, AgentKindSlug, EffectiveAgentProfile, PermissionCeiling, ProjectId,
-    select_stage_profile,
-};
+use orch_domain::{AgentExecutionSettings, PermissionCeiling, ProjectId, StageAgentError};
 
 use super::output::StageExecution;
 use super::query::ResolveStageExecutionQuery;
-use crate::agent_profile::ports::{
-    AgentProfileRepository, ProjectAgentOverrideStore, ProviderModelCatalogPort,
-};
-use crate::agent_profile::use_cases::list_project_agent_profiles::{
-    ListProjectAgentProfilesHandler, ListProjectAgentProfilesQuery,
-};
+use crate::agent_profile::StageAgentReader;
+use crate::agent_profile::parse_stage_agent_choice::parse_stage_agent_choice;
+use crate::agent_profile::ports::ProviderModelCatalogPort;
 use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
-use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
-/// Turns the project's agent profiles into the settings of one execution.
+/// Code of a run refused because the agent of the stage was deleted.
+const PROFILE_NOT_FOUND: &str = "agent.profile_not_found";
+/// Code of a run refused because nobody works on the stage.
+const NO_AGENT: &str = "agent.none_for_stage";
+
+/// Turns the agent of a stage into the settings of one execution.
 pub struct ResolveStageExecutionHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    profiles: &'a dyn AgentProfileRepository,
-    overrides: &'a dyn ProjectAgentOverrideStore,
+    agents: StageAgentReader<'a>,
     catalogs: &'a dyn ProviderModelCatalogPort,
     mcp: ConnectMcpServersHandler<'a>,
 }
@@ -29,13 +25,11 @@ pub struct ResolveStageExecutionHandler<'a> {
 impl<'a> ResolveStageExecutionHandler<'a> {
     /// Creates the handler.
     pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        profiles: &'a dyn AgentProfileRepository,
-        overrides: &'a dyn ProjectAgentOverrideStore,
+        agents: StageAgentReader<'a>,
         catalogs: &'a dyn ProviderModelCatalogPort,
         mcp: ConnectMcpServersHandler<'a>,
     ) -> Self {
-        Self { projects, profiles, overrides, catalogs, mcp }
+        Self { agents, catalogs, mcp }
     }
 
     /// A stage without a profile runs read-only, with every enabled MCP server.
@@ -43,21 +37,24 @@ impl<'a> ResolveStageExecutionHandler<'a> {
         &self,
         query: ResolveStageExecutionQuery,
     ) -> Result<StageExecution, PortError> {
-        let provider = AgentKindSlug::new(query.provider_slug.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let project_id = ProjectId::new(query.project_id.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let effective =
-            ListProjectAgentProfilesHandler::new(self.projects, self.profiles, self.overrides)
-                .handle(ListProjectAgentProfilesQuery { project_id: query.project_id })
-                .await?
-                .items;
-        let profiles = effective.iter().map(EffectiveAgentProfile::profile);
-        let profile = select_stage_profile(profiles, query.stage, &provider);
+        let project_id =
+            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let once = parse_stage_agent_choice(query.profile_slug, query.provider_slug)?;
+        let agents = self.agents.read(Some(&project_id)).await?;
+        let agent = agents.agent_of(query.stage, &once).map_err(|error| match error {
+            StageAgentError::ProfileNotFound(subject) => {
+                PortError::Refused { code: PROFILE_NOT_FOUND, subject }
+            }
+            StageAgentError::NoAgent => {
+                PortError::Refused { code: NO_AGENT, subject: String::new() }
+            }
+        })?;
+        let profile = agent.profile.as_ref();
         let settings = match profile {
             Some(profile) => {
                 let catalogs = self.catalogs.list_catalogs().await?;
-                let catalog = catalogs.iter().find(|catalog| catalog.provider_id() == &provider);
+                let catalog =
+                    catalogs.iter().find(|catalog| catalog.provider_id() == &agent.provider);
                 AgentExecutionSettings::for_profile(profile, catalog)
             }
             None => AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
@@ -72,6 +69,7 @@ impl<'a> ResolveStageExecutionHandler<'a> {
                     .unwrap_or_default(),
             })
             .await?;
-        Ok(StageExecution { provider_slug: query.provider_slug, settings, mcp_servers })
+        let provider_slug = agent.provider.as_str().to_owned();
+        Ok(StageExecution { provider_slug, settings, mcp_servers })
     }
 }

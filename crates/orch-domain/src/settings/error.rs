@@ -9,15 +9,9 @@ pub enum SettingsError {
     /// Invalid language token.
     #[error("invalid language preference: {0}")]
     InvalidLanguage(String),
-    /// Invalid workflow stage token.
-    #[error("invalid workflow stage: {0}")]
-    InvalidWorkflowStage(String),
     /// Invalid developer profile field.
     #[error("invalid developer profile field: {0}")]
     InvalidProfileField(String),
-    /// Missing or invalid agent kind slug reference.
-    #[error("invalid agent kind slug: {0}")]
-    InvalidAgentKindSlug(String),
     /// Invalid attention or shortcut preference field.
     #[error("invalid preference: {0}")]
     InvalidPreference(String),

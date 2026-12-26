@@ -102,7 +102,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                     developer_name,
                     developer_email,
                     developer_handle,
-                    global_agent_kind,
                     json,
                 } => {
                     commands::settings_commands::run_set(
@@ -113,7 +112,6 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                             developer_name,
                             developer_email,
                             developer_handle,
-                            global_agent_kind,
                             json,
                         },
                     )

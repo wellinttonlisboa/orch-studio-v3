@@ -78,7 +78,8 @@ export function createHttpCardOrchestrationGateway(
       const dto = await postJson<AgentRunSnapshotDto>(
         `${cardBase(projectId, cardId, baseUrl)}/runs`,
         {
-          provider_slug: input.providerSlug,
+          profile_slug: input.profileSlug ?? null,
+          provider_slug: input.providerSlug ?? null,
           stage: input.stage ?? null,
           prompt: input.prompt ?? null,
         },
@@ -133,10 +134,10 @@ export function createHttpCardOrchestrationGateway(
       );
       return mapCardReviewReport(dto);
     },
-    async triggerAutoFix(projectId, cardId, providerSlug) {
+    async triggerAutoFix(projectId, cardId) {
       const dto = await postJson<AgentRunSnapshotDto>(
         `${cardBase(projectId, cardId, baseUrl)}/review/auto-fix`,
-        { provider_slug: providerSlug },
+        {},
       );
       return mapAgentRunSnapshot(dto);
     },

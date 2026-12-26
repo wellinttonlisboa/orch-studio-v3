@@ -20,8 +20,6 @@ pub enum SettingsCommands {
         #[arg(long)]
         developer_handle: Option<String>,
         #[arg(long)]
-        global_agent_kind: Option<String>,
-        #[arg(long)]
         json: bool,
     },
 }

@@ -1,7 +1,5 @@
 //! Query input for replacing app settings.
 
-use std::collections::BTreeMap;
-
 /// Full settings replacement payload (parsed in the handler).
 pub struct UpdateSettingsQuery {
     /// Theme token (`system`, `dark`, `light`).
@@ -14,8 +12,4 @@ pub struct UpdateSettingsQuery {
     pub developer_email: Option<String>,
     /// Optional handle.
     pub developer_handle: Option<String>,
-    /// Optional global default agent slug.
-    pub global_agent_kind: Option<String>,
-    /// Stage override slugs keyed by stage token.
-    pub stage_agent_kinds: BTreeMap<String, String>,
 }

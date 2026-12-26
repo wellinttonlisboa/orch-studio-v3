@@ -44,8 +44,9 @@ pub use agent::{
 pub use agent_profile::{
     AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
     AgentProfileSlug, EffectiveAgentProfile, EffectiveProfileSource, ModelEntry, ModelId,
-    PermissionCeiling, ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort,
-    builtin_agent_profiles, resolve_effective_agent_profile, select_stage_profile,
+    PermissionCeiling, ProjectAgentOverride, ProviderModelCatalog, ReasoningEffort, StageAgent,
+    StageAgentChoice, StageAgentError, StageAgentOrigin, StageAgents, builtin_agent_profiles,
+    resolve_effective_agent_profile, resolve_stage_agent,
 };
 pub use agent_run::{
     AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
@@ -148,9 +149,9 @@ pub use sdd::{
     parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
-    AppSettings, AttentionPreferences, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DefaultAgentConfig,
-    DeveloperProfile, LanguagePreference, ProjectAgentDefaults, SHORTCUT_ACTION_IDS, SettingsError,
-    ShortcutOverrides, ThemePreference, UsagePrivacySettings, WorkflowStage,
+    AppSettings, AttentionPreferences, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DeveloperProfile,
+    LanguagePreference, SHORTCUT_ACTION_IDS, SettingsError, ShortcutOverrides, ThemePreference,
+    UsagePrivacySettings,
 };
 pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{

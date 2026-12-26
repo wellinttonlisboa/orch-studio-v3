@@ -1,5 +1,6 @@
 import type { AgentProfileGateway } from "@/application/ports/agentProfileGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
+import type { StageAgentsDto } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -18,6 +19,16 @@ import {
   type ProviderModelCatalogDtoWire,
   toAgentProfileBody,
 } from "@/infrastructure/transport/mappers/agentProfileMapper";
+import {
+  mapStageAgents,
+  toStageAgentsBody,
+} from "@/infrastructure/transport/mappers/stageAgentsMapper";
+
+function stageAgentsPath(projectId: string | null): string {
+  return projectId
+    ? `/api/v3/projects/${encodeURIComponent(projectId)}/stage-agents`
+    : "/api/v3/stage-agents";
+}
 
 export function createHttpAgentProfileGateway(
   kind: TransportKind,
@@ -86,6 +97,17 @@ export function createHttpAgentProfileGateway(
         apiUrl("/api/v3/providers/models", baseUrl),
       );
       return dtos.map(mapProviderCatalog);
+    },
+    async getStageAgents(projectId) {
+      const dto = await getJson<StageAgentsDto>(apiUrl(stageAgentsPath(projectId), baseUrl));
+      return mapStageAgents(dto);
+    },
+    async saveStageAgents(projectId, agents) {
+      const dto = await putJson<StageAgentsDto>(
+        apiUrl(stageAgentsPath(projectId), baseUrl),
+        toStageAgentsBody(agents),
+      );
+      return mapStageAgents(dto);
     },
   };
 }

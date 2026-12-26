@@ -73,8 +73,6 @@ export async function ensureServerEnglishSettings(request: APIRequestContext, ap
       developer_name: null,
       developer_email: null,
       developer_handle: null,
-      global_agent_kind: null,
-      stage_agent_kinds: {},
     },
   });
 }

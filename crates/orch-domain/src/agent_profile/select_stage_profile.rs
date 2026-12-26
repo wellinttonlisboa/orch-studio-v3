@@ -5,18 +5,18 @@ use super::permission_ceiling::PermissionCeiling;
 use crate::AgentKindSlug;
 use crate::board::CardStage;
 
-/// Among the profiles bound to `stage`, prefers one made for `provider`, then one the user
+/// Among the profiles bound to `stage`, prefers one made for `provider`, if any, then one the user
 /// created, then the least autonomous, then the first slug.
 #[must_use]
 pub fn select_stage_profile<'a>(
     profiles: impl IntoIterator<Item = &'a AgentProfile>,
     stage: CardStage,
-    provider: &AgentKindSlug,
+    provider: Option<&AgentKindSlug>,
 ) -> Option<&'a AgentProfile> {
     profiles.into_iter().filter(|profile| profile.stage_bindings().contains(&stage)).min_by_key(
         |profile| {
             (
-                profile.provider_id() != provider,
+                provider.is_some_and(|wanted| profile.provider_id() != wanted),
                 profile.is_builtin(),
                 autonomy(profile.permission_ceiling()),
                 profile.slug().clone(),
@@ -65,7 +65,7 @@ mod tests {
         let mut profiles = builtin_agent_profiles().expect("builtins");
         profiles.extend(extra);
         let provider = AgentKindSlug::new(provider).expect("provider");
-        select_stage_profile(&profiles, stage, &provider)
+        select_stage_profile(&profiles, stage, Some(&provider))
             .map(|profile| profile.slug().as_str().to_owned())
     }
 
@@ -87,6 +87,6 @@ mod tests {
     #[test]
     fn a_stage_nobody_covers_has_no_profile() {
         let provider = AgentKindSlug::new("claude_code").expect("provider");
-        assert!(select_stage_profile(&[], CardStage::Implement, &provider).is_none());
+        assert!(select_stage_profile(&[], CardStage::Implement, Some(&provider)).is_none());
     }
 }

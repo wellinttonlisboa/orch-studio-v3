@@ -4,36 +4,27 @@ import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCard
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStopCardRun";
 import { useSubscribeCardRunEvents } from "@/application/useCases/cardOrchestration/useSubscribeCardRunEvents";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
 import type { AgentRunEvent, AgentRunSnapshot } from "@/domain/board/agentRun";
+import type { CardStage } from "@/domain/board/cardStage";
 import { Button } from "@/presentation/components/ui/button";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
+import { StageRunAgent } from "@/presentation/features/card-journey/StageRunAgent";
 
 type LiveExecutionPanelProps = {
   projectId: string;
   cardId: string;
+  stage: CardStage;
 };
 
-export function LiveExecutionPanel({ projectId, cardId }: LiveExecutionPanelProps) {
+export function LiveExecutionPanel({ projectId, cardId, stage }: LiveExecutionPanelProps) {
   const { t } = useTranslation();
   const subscribeRunEvents = useSubscribeCardRunEvents();
   const liveRun = useCardLiveRun(projectId, cardId);
   const startRun = useStartCardRun(projectId, cardId);
   const stopRun = useStopCardRun(projectId, cardId);
-  const agentsQuery = useDetectedAgents();
-  const [providerSlug, setProviderSlug] = useState("");
+  const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
   const [transcript, setTranscript] = useState("");
-
-  const agents = agentsQuery.data?.agents ?? [];
-  const installedAgents = agents.filter((agent) => agent.installed);
-  const selectedProvider = providerSlug || installedAgents[0]?.kind || "";
 
   const liveRunId = liveRun.data?.id;
   const liveRunStatus = liveRun.data?.status;
@@ -80,29 +71,13 @@ export function LiveExecutionPanel({ projectId, cardId }: LiveExecutionPanelProp
     <section className="space-y-3" data-testid="live-execution-panel">
       <p className="text-sm text-text-secondary">{metricsLine}</p>
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[10rem] flex-1">
-          <span className="text-xs text-text-secondary">{t("cardJourney.live.provider")}</span>
-          <Select value={selectedProvider} onValueChange={setProviderSlug}>
-            <SelectTrigger size="sm" aria-label={t("cardJourney.live.provider")}>
-              <SelectValue placeholder={t("cardJourney.live.providerPlaceholder")} />
-            </SelectTrigger>
-            <SelectContent>
-              {installedAgents.map((agent) => (
-                <SelectItem key={agent.kind} value={agent.kind}>
-                  {agent.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        {stage === "done" ? null : (
+          <StageRunAgent projectId={projectId} stage={stage} choice={once} onChange={setOnce} />
+        )}
         <Button
           data-testid="live-run-start"
-          disabled={!selectedProvider || running || startRun.isPending}
-          onClick={() =>
-            void startRun.mutateAsync({
-              providerSlug: selectedProvider,
-            })
-          }
+          disabled={stage === "done" || running || startRun.isPending}
+          onClick={() => startRun.mutate(once)}
         >
           {t("cardJourney.live.start")}
         </Button>

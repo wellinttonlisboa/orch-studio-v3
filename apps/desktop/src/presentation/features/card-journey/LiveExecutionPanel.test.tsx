@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
@@ -17,8 +17,10 @@ vi.mock("@/application/useCases/cardOrchestration/useCardLiveRun", () => ({
   useCardLiveRun: () => ({ data: null }),
 }));
 
+const startRun = vi.fn();
+
 vi.mock("@/application/useCases/cardOrchestration/useStartCardRun", () => ({
-  useStartCardRun: () => ({ mutateAsync: vi.fn(), isPending: false }),
+  useStartCardRun: () => ({ mutate: startRun, isPending: false }),
 }));
 
 vi.mock("@/application/useCases/cardOrchestration/useStopCardRun", () => ({
@@ -43,20 +45,48 @@ vi.mock("@/application/useCases/useDetectedAgents", () => ({
   }),
 }));
 
+vi.mock("@/application/useCases/agentProfile/useListProjectAgentProfiles", () => ({
+  useListProjectAgentProfiles: () => ({ data: [] }),
+}));
+
+vi.mock("@/application/useCases/agentProfile/useStageAgents", () => ({
+  useStageAgents: () => ({
+    data: {
+      defaultProvider: null,
+      stages: [
+        {
+          stage: "implement",
+          profileSlug: null,
+          providerSlug: null,
+          missingProfile: null,
+          agent: {
+            profileSlug: "implementer",
+            profileName: "Implementer",
+            providerSlug: "cursor_cli",
+            origin: "automatic",
+          },
+        },
+      ],
+    },
+  }),
+}));
+
 function renderPanel() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <LiveExecutionPanel projectId="p1" cardId="c1" />
+      <LiveExecutionPanel projectId="p1" cardId="c1" stage="implement" />
     </QueryClientProvider>,
   );
 }
 
 describe("LiveExecutionPanel", () => {
-  it("renders start and stop controls", () => {
+  it("runs the agent of the stage unless another is picked", () => {
     renderPanel();
-    expect(screen.getByTestId("live-execution-panel")).toBeInTheDocument();
-    expect(screen.getByTestId("live-run-start")).toBeInTheDocument();
-    expect(screen.getByTestId("live-run-stop")).toBeInTheDocument();
+    expect(screen.getByTestId("stage-run-agent")).toHaveTextContent("Implementer");
+    expect(screen.getByTestId("stage-run-cli")).toHaveTextContent("Cursor CLI");
+    expect(screen.getByTestId("live-run-stop")).toBeDisabled();
+    fireEvent.click(screen.getByTestId("live-run-start"));
+    expect(startRun).toHaveBeenCalledWith({ profileSlug: null, providerSlug: null });
   });
 });

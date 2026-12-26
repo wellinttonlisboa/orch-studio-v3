@@ -3,8 +3,10 @@
 use std::sync::Arc;
 
 use orch_application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
+use orch_application::agent_profile::StageAgentReader;
 use orch_application::agent_profile::ports::{
     AgentProfileRepository, ProjectAgentOverrideStore, ProviderModelCatalogPort,
+    StageAgentsRepository,
 };
 use orch_application::agent_session::ports::{
     AgentSessionRepository, AgentSessionTurnRunner, SessionBehaviorRepository,
@@ -56,8 +58,7 @@ use orch_application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagPro
 use orch_application::read_model::ports::ReadModelIndex;
 use orch_application::sdd::ports::SpecKitStore;
 use orch_application::settings::ports::{
-    AppSettingsRepository, AttentionShortcutSettingsRepository, ProjectAgentDefaultsRepository,
-    UsagePrivacySettingsRepository,
+    AppSettingsRepository, AttentionShortcutSettingsRepository, UsagePrivacySettingsRepository,
 };
 use orch_application::shared::ports::{Clock, PortError};
 use orch_application::skills::ports::{GlobalSkillRepository, SkillRepository};
@@ -83,7 +84,8 @@ use orch_infrastructure::agent::{
     SearchPathResolver,
 };
 use orch_infrastructure::agent_profile::{
-    RegistryProviderModelCatalog, SqliteAgentProfileRepository, TomlProjectAgentOverrideStore,
+    FileStageAgentsRepository, RegistryProviderModelCatalog, SqliteAgentProfileRepository,
+    TomlProjectAgentOverrideStore,
 };
 use orch_infrastructure::agent_session::{
     CliAgentSessionTurnRunner, CliSessionGitSnapshot, FileAgentSessionRepository,
@@ -133,7 +135,7 @@ use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel
 use orch_infrastructure::sdd::FsSpecKitStore;
 use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileAttentionShortcutSettingsRepository,
-    FileProjectAgentDefaultsRepository, FileUsagePrivacySettingsRepository,
+    FileUsagePrivacySettingsRepository,
 };
 use orch_infrastructure::skills::{
     FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
@@ -212,7 +214,7 @@ pub struct OrchRuntime {
     worktree_git_sync: Arc<dyn CardWorktreeGitSync>,
     additional_roots: Arc<dyn AdditionalRootRepository>,
     app_settings: Arc<dyn AppSettingsRepository>,
-    project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository>,
+    stage_agents: Arc<dyn StageAgentsRepository>,
     skills: Arc<dyn SkillRepository>,
     global_skills: Arc<dyn GlobalSkillRepository>,
     cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver>,
@@ -406,8 +408,8 @@ impl OrchRuntime {
             Arc::new(FsAdditionalRootRepository);
         let app_settings: Arc<dyn AppSettingsRepository> =
             Arc::new(FileAppSettingsRepository::new(config_dir.clone()));
-        let project_agent_defaults: Arc<dyn ProjectAgentDefaultsRepository> =
-            Arc::new(FileProjectAgentDefaultsRepository::new(Arc::clone(&projects)));
+        let stage_agents: Arc<dyn StageAgentsRepository> =
+            Arc::new(FileStageAgentsRepository::new(config_dir.clone(), Arc::clone(&projects)));
         let skills: Arc<dyn SkillRepository> =
             Arc::new(FileSkillRepository::new(Arc::clone(&projects)));
         let global_skills: Arc<dyn GlobalSkillRepository> =
@@ -637,7 +639,7 @@ impl OrchRuntime {
             worktree_git_sync,
             additional_roots,
             app_settings,
-            project_agent_defaults,
+            stage_agents,
             skills,
             global_skills,
             cwd_resolver,
@@ -1118,10 +1120,15 @@ impl OrchRuntime {
         self.app_settings.as_ref()
     }
 
-    /// Per-project agent defaults repository.
+    /// Reader of what decides the agent of each stage.
     #[must_use]
-    pub fn project_agent_defaults(&self) -> &dyn ProjectAgentDefaultsRepository {
-        self.project_agent_defaults.as_ref()
+    pub fn stage_agent_reader(&self) -> StageAgentReader<'_> {
+        StageAgentReader {
+            projects: self.projects(),
+            profiles: self.agent_profiles(),
+            overrides: self.project_agent_overrides(),
+            stage_agents: self.stage_agents.as_ref(),
+        }
     }
 
     /// Project skills repository.

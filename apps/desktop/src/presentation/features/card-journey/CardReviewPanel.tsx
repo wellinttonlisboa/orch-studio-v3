@@ -5,7 +5,6 @@ import { useCardReviewReport } from "@/application/useCases/cardOrchestration/us
 import { useRunCardReviewChecks } from "@/application/useCases/cardOrchestration/useRunCardReviewChecks";
 import { useSubmitCardVerdict } from "@/application/useCases/cardOrchestration/useSubmitCardVerdict";
 import { useTriggerCardAutoFix } from "@/application/useCases/cardOrchestration/useTriggerCardAutoFix";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { ArchitecturalLayer, ReviewFindingSeverity } from "@/domain/board/cardReview";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
@@ -45,13 +44,10 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
   const submitVerdict = useSubmitCardVerdict(projectId, cardId);
   const triggerAutoFix = useTriggerCardAutoFix(projectId, cardId);
   const reviewMd = useCardArtifact(projectId, cardId, "review.md");
-  const agentsQuery = useDetectedAgents();
   const [severityFilter, setSeverityFilter] = useState<ReviewFindingSeverity | "all">("all");
   const [verdictNotes, setVerdictNotes] = useState("");
 
   const report = reportQuery.data;
-  const installedAgents = (agentsQuery.data?.agents ?? []).filter((a) => a.installed);
-  const providerSlug = installedAgents[0]?.kind ?? "";
 
   const findingsBySeverity = useMemo(() => {
     if (!report) {
@@ -288,7 +284,7 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
 
         <TabsContent value="gate4" className="space-y-3">
           <p className="text-sm text-text-secondary">{t("cardReview.gate4.description")}</p>
-          {(report.openBlockers > 0 || report.openMajors > 0) && providerSlug ? (
+          {report.openBlockers > 0 || report.openMajors > 0 ? (
             <Button
               type="button"
               size="sm"
@@ -296,7 +292,7 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
               disabled={
                 triggerAutoFix.isPending || report.autoFix.iteration >= report.autoFix.maxIterations
               }
-              onClick={() => void triggerAutoFix.mutateAsync(providerSlug)}
+              onClick={() => triggerAutoFix.mutate()}
             >
               {t("cardReview.actions.triggerAutoFix")}
             </Button>

@@ -4,18 +4,12 @@ import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCard
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useAnswerCardAgentQuestion } from "@/application/useCases/flow/useAnswerCardAgentQuestion";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/presentation/components/ui/select";
 import { SpecKitArtifactEditor } from "@/presentation/features/card-journey/SpecKitArtifactEditor";
+import { StageRunAgent } from "@/presentation/features/card-journey/StageRunAgent";
 
 type CardRefinementQaPanelProps = {
   projectId: string;
@@ -28,12 +22,9 @@ export function CardRefinementQaPanel({ projectId, cardId }: CardRefinementQaPan
   const answerQuestion = useAnswerCardAgentQuestion(projectId, cardId);
   const startRun = useStartCardRun(projectId, cardId);
   const liveRun = useCardLiveRun(projectId, cardId);
-  const agentsQuery = useDetectedAgents();
-  const [providerSlug, setProviderSlug] = useState("");
+  const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
   const [draftAnswers, setDraftAnswers] = useState<Record<string, string>>({});
 
-  const installedAgents = (agentsQuery.data?.agents ?? []).filter((agent) => agent.installed);
-  const selectedProvider = providerSlug || installedAgents[0]?.kind || "";
   const openQuestions = (questionsQuery.data ?? []).filter((q) => q.status === "open");
   const answeredQuestions = (questionsQuery.data ?? []).filter((q) => q.status === "answered");
   const running = liveRun.data?.status === "running";
@@ -43,34 +34,13 @@ export function CardRefinementQaPanel({ projectId, cardId }: CardRefinementQaPan
   return (
     <section className="space-y-4" data-testid="card-refinement-qa">
       <div className="flex flex-wrap items-end gap-2">
-        <div className="min-w-[10rem] flex-1">
-          <span className="text-xs text-text-secondary">
-            {t("cardJourney.refinement.provider")}
-          </span>
-          <Select value={selectedProvider} onValueChange={setProviderSlug}>
-            <SelectTrigger size="sm" aria-label={t("cardJourney.refinement.provider")}>
-              <SelectValue placeholder={t("cardJourney.refinement.providerPlaceholder")} />
-            </SelectTrigger>
-            <SelectContent>
-              {installedAgents.map((agent) => (
-                <SelectItem key={agent.kind} value={agent.kind}>
-                  {agent.displayName}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
+        <StageRunAgent projectId={projectId} stage="specify" choice={once} onChange={setOnce} />
         <Button
           type="button"
           size="sm"
           data-testid="refinement-run-agent"
-          disabled={!selectedProvider || running || startRun.isPending}
-          onClick={() =>
-            void startRun.mutateAsync({
-              providerSlug: selectedProvider,
-              stage: "specify",
-            })
-          }
+          disabled={running || startRun.isPending}
+          onClick={() => startRun.mutate({ ...once, stage: "specify" })}
         >
           {allAnswered && answeredQuestions.length > 0
             ? t("cardJourney.refinement.synthesizeSpec")

@@ -10,7 +10,10 @@ import type {
 } from "@/domain/board/cardRollout";
 
 export type StartCardRunInput = {
-  providerSlug: string;
+  /** Agent for this run only. */
+  profileSlug?: string | null;
+  /** CLI for this run only. */
+  providerSlug?: string | null;
   stage?: string;
   prompt?: string;
 };
@@ -42,11 +45,7 @@ export interface CardOrchestrationGateway {
   ): () => void;
   getReviewReport(projectId: string, cardId: string): Promise<CardReviewReport>;
   runReviewChecks(projectId: string, cardId: string): Promise<CardReviewReport>;
-  triggerAutoFix(
-    projectId: string,
-    cardId: string,
-    providerSlug: string,
-  ): Promise<AgentRunSnapshot>;
+  triggerAutoFix(projectId: string, cardId: string): Promise<AgentRunSnapshot>;
   submitVerdict(
     projectId: string,
     cardId: string,

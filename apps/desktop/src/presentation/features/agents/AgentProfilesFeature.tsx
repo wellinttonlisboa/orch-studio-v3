@@ -159,7 +159,7 @@ export function AgentProfilesFeature() {
 
   const stageItems: OrchEntityPickerItem[] = STAGES.map((stage) => ({
     id: stage,
-    label: t(`agentProfiles.stage.${stage}`),
+    label: t(`cardStage.${stage}`),
   }));
 
   const skillItems: OrchEntityPickerItem[] = useMemo(

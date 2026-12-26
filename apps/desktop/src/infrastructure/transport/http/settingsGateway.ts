@@ -1,6 +1,6 @@
 import type { SettingsGateway } from "@/application/ports/settingsGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AppSettingsDto, ProjectAgentDefaultsDto } from "@/infrastructure/generated/bindings";
+import type { AppSettingsDto } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   getJson,
@@ -9,9 +9,7 @@ import {
 } from "@/infrastructure/transport/http/client";
 import {
   mapAppSettings,
-  mapProjectAgentDefaults,
   toAppSettingsDto,
-  toProjectAgentDefaultsDto,
 } from "@/infrastructure/transport/mappers/settingsMapper";
 
 export function createHttpSettingsGateway(
@@ -30,20 +28,6 @@ export function createHttpSettingsGateway(
         toAppSettingsDto(settings),
       );
       return mapAppSettings(dto);
-    },
-    async getProjectAgentDefaults(projectId) {
-      const dto = await getJson<ProjectAgentDefaultsDto>(
-        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/settings/agents`, baseUrl),
-      );
-      return mapProjectAgentDefaults(dto);
-    },
-    async updateProjectAgentDefaults(projectId, defaults) {
-      const path = apiUrl(
-        `/api/projects/${encodeURIComponent(projectId)}/settings/agents`,
-        baseUrl,
-      );
-      const dto = await putJson<ProjectAgentDefaultsDto>(path, toProjectAgentDefaultsDto(defaults));
-      return mapProjectAgentDefaults(dto);
     },
   };
 }

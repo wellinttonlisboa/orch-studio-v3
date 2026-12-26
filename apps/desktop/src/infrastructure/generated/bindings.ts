@@ -302,10 +302,6 @@ export type AppSettingsDto = {
 	developer_email?: string | null,
 	/**  Optional developer handle. */
 	developer_handle?: string | null,
-	/**  Optional global default agent slug. */
-	global_agent_kind?: string | null,
-	/**  Stage override slugs. */
-	stage_agent_kinds: { [key in string]: string },
 };
 
 /**  JSON-serializable DTO. */
@@ -1510,14 +1506,6 @@ export type PreviewBaseBranchChangeDto = {
 	potential_conflict_warning: boolean,
 };
 
-/**  Per-project agent defaults on the wire. */
-export type ProjectAgentDefaultsDto = {
-	/**  Optional project default agent slug. */
-	project_agent_kind?: string | null,
-	/**  Stage override slugs. */
-	stage_agent_kinds: { [key in string]: string },
-};
-
 /**  Partial override payload. */
 export type ProjectAgentOverrideBody = {
 	/**  `provider_id` on the wire. */
@@ -1930,6 +1918,18 @@ export type RequestApprovalBody = {
 	requested_by: string,
 };
 
+/**  Agent that works on a stage. */
+export type ResolvedStageAgentDto = {
+	/**  Profile slug; without one the run only reads. */
+	profile_slug?: string | null,
+	/**  Profile name. */
+	profile_name?: string | null,
+	/**  CLI that runs it. */
+	provider_slug: string,
+	/**  `project`, `global`, or `automatic`. */
+	origin: string,
+};
+
 export type ReviewFindingDto = {
 	id: string,
 	severity: string,
@@ -2049,6 +2049,14 @@ export type SaveAgentProfileBody = {
 	allowed_mcp_servers: string[],
 	/**  `system_instructions` on the wire. */
 	system_instructions?: string | null,
+};
+
+/**  Replaces the picks of a scope. */
+export type SaveStageAgentsBody = {
+	/**  CLI for the profiles that come with the app. */
+	default_provider?: string | null,
+	/**  Picks; stages left out go back to the next level. */
+	stages: StageAgentPickBody[],
 };
 
 /**  Scheduled routine returned by list/upsert APIs. */
@@ -2263,6 +2271,38 @@ export type SprintReportDto = {
 	done_count: number,
 	/**  Ratio of done to total linked (0.0–1.0). */
 	completion_ratio: number | null,
+};
+
+/**  Pick of one stage. */
+export type StageAgentPickBody = {
+	/**  Stage token. */
+	stage: string,
+	/**  Agent profile. */
+	profile_slug?: string | null,
+	/**  CLI. */
+	provider_slug?: string | null,
+};
+
+/**  One stage. */
+export type StageAgentRowDto = {
+	/**  Stage token. */
+	stage: string,
+	/**  Profile picked in this scope. */
+	profile_slug?: string | null,
+	/**  CLI picked in this scope. */
+	provider_slug?: string | null,
+	/**  Agent that works on the stage, if any. */
+	agent?: ResolvedStageAgentDto | null,
+	/**  Picked profile that does not exist anymore. */
+	missing_profile?: string | null,
+};
+
+/**  Picks of a scope and the agent each stage ends up with. */
+export type StageAgentsDto = {
+	/**  CLI for the profiles that come with the app. */
+	default_provider?: string | null,
+	/**  Every stage with work to do, in order. */
+	stages: StageAgentRowDto[],
 };
 
 /**  Configured stage hook (project or global scope). */

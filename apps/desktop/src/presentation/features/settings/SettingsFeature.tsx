@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Input } from "@/presentation/components/ui/input";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
-import { SettingsAgentsDefaultsSection } from "@/presentation/features/settings/SettingsAgentsDefaultsSection";
 import { SettingsAppearanceSection } from "@/presentation/features/settings/SettingsAppearanceSection";
 import { SettingsAttentionSection } from "@/presentation/features/settings/SettingsAttentionSection";
 import { SettingsDeliveryGeneralSection } from "@/presentation/features/settings/SettingsDeliveryGeneralSection";
@@ -14,6 +13,7 @@ import { SettingsPermissionsVaultSection } from "@/presentation/features/setting
 import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
 import { SettingsProvidersModelsSection } from "@/presentation/features/settings/SettingsProvidersModelsSection";
 import { SettingsShortcutsSection } from "@/presentation/features/settings/SettingsShortcutsSection";
+import { SettingsStageAgentsSection } from "@/presentation/features/settings/SettingsStageAgentsSection";
 import { SettingsStageHooksSection } from "@/presentation/features/settings/SettingsStageHooksSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { SettingsUsageQuotasSection } from "@/presentation/features/settings/SettingsUsageQuotasSection";
@@ -122,7 +122,7 @@ export function SettingsFeature() {
       </aside>
       <div className="min-w-0 flex-1 space-y-6">
         {activeSection === "appearance" ? <SettingsAppearanceSection /> : null}
-        {activeSection === "agentsDefaults" ? <SettingsAgentsDefaultsSection /> : null}
+        {activeSection === "stageAgents" ? <SettingsStageAgentsSection /> : null}
         {activeSection === "deliveryGeneral" ? <SettingsDeliveryGeneralSection /> : null}
         {activeSection === "deliveryLabels" ? <SettingsDeliveryLabelsSection /> : null}
         {activeSection === "attention" ? <SettingsAttentionSection /> : null}

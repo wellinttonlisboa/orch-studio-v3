@@ -8,8 +8,10 @@ pub struct StartCardRunQuery {
     pub card_id: String,
     /// Optional stage token; defaults to card's current stage.
     pub stage: Option<String>,
-    /// Agent provider slug.
-    pub provider_slug: String,
+    /// Agent for this run only; defaults to the one of the stage.
+    pub profile_slug: Option<String>,
+    /// CLI for this run only; defaults to the one of the agent.
+    pub provider_slug: Option<String>,
     /// Optional prompt override.
     pub prompt: Option<String>,
 }

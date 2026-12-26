@@ -7,7 +7,7 @@ export type SettingsSectionId =
   | "attention"
   | "devicesNotifications"
   | "appearance"
-  | "agentsDefaults"
+  | "stageAgents"
   | "providersModels"
   | "stageHooks"
   | "projectGit"
@@ -63,10 +63,10 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     keywords: ["theme", "language", "appearance", "profile", "developer"],
   },
   {
-    id: "agentsDefaults",
+    id: "stageAgents",
     group: "agentsRuntime",
-    titleKey: "settings.agents.global.title",
-    keywords: ["agents", "cli", "defaults", "plan", "implement", "review"],
+    titleKey: "stageAgents.title",
+    keywords: ["agents", "stages", "cli", "defaults", "implement", "review"],
   },
   {
     id: "providersModels",
