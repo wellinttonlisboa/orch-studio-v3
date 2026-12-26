@@ -11,15 +11,17 @@ use orch_domain::{
 };
 use tokio::sync::Mutex;
 
-use super::global_mcp_paths::global_mcp_file;
 use super::mcp_stored_schema::{StoredMcpFile, StoredMcpServer};
 use crate::shared::safe_project_path::atomic_write;
 
 const ORCH_DIR: &str = ".orch-v3";
+const GLOBAL_FILE: &str = "mcp.json";
 const MCP_PROJECT_FILE: &str = "mcp/servers.json";
 
-/// Loads global servers from `~/.orch-v3/mcp.json` and project servers from `.orch-v3/mcp/servers.json`.
+/// Keeps the servers of every project in `mcp.json`, in the configuration folder, and those of a
+/// project in its `.orch-v3/mcp/servers.json`.
 pub struct FileMcpServerRepository {
+    global_file: PathBuf,
     projects: Arc<dyn ProjectRepository>,
     /// One writer at a time: every change reads the file, edits it and writes it back.
     writing: Mutex<()>,
@@ -28,8 +30,8 @@ pub struct FileMcpServerRepository {
 impl FileMcpServerRepository {
     /// Creates the adapter.
     #[must_use]
-    pub fn new(projects: Arc<dyn ProjectRepository>) -> Self {
-        Self { projects, writing: Mutex::new(()) }
+    pub fn new(config_dir: &Path, projects: Arc<dyn ProjectRepository>) -> Self {
+        Self { global_file: config_dir.join(GLOBAL_FILE), projects, writing: Mutex::new(()) }
     }
 
     fn project_file(project_root: &Path) -> PathBuf {
@@ -45,9 +47,9 @@ impl FileMcpServerRepository {
         Ok(PathBuf::from(project.path().as_str()))
     }
 
-    fn path_for_scope(scope: &McpServerScope) -> Result<PathBuf, PortError> {
+    fn path_for_scope(&self, scope: &McpServerScope) -> Result<PathBuf, PortError> {
         match scope {
-            McpServerScope::Global => Ok(global_mcp_file()),
+            McpServerScope::Global => Ok(self.global_file.clone()),
             McpServerScope::Project(_) => {
                 Err(PortError::Repository("project scope path requires project root".into()))
             }
@@ -136,7 +138,7 @@ impl FileMcpServerRepository {
 
     async fn load_scope(&self, scope: &McpServerScope) -> Result<StoredMcpFile, PortError> {
         let path = match scope {
-            McpServerScope::Global => Self::path_for_scope(scope)?,
+            McpServerScope::Global => self.path_for_scope(scope)?,
             McpServerScope::Project(project_id) => {
                 let root = self.project_root(project_id).await?;
                 Self::project_file(&root)
@@ -151,7 +153,7 @@ impl FileMcpServerRepository {
         file: &StoredMcpFile,
     ) -> Result<(), PortError> {
         let path = match scope {
-            McpServerScope::Global => Self::path_for_scope(scope)?,
+            McpServerScope::Global => self.path_for_scope(scope)?,
             McpServerScope::Project(project_id) => {
                 let root = self.project_root(project_id).await?;
                 Self::project_file(&root)

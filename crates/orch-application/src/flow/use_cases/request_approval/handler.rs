@@ -8,7 +8,7 @@ use crate::board::ports::BoardRepository;
 use crate::flow::ports::ApprovalRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
-use crate::shared::unique_entity_id::flow_entity_id;
+use crate::shared::unique_entity_id::unique_entity_id;
 
 /// Creates a pending approval request for a card scope.
 pub struct RequestApprovalHandler<'a> {
@@ -49,7 +49,7 @@ impl<'a> RequestApprovalHandler<'a> {
         let scope = ApprovalScope::new(query.scope_token, query.scope_label)
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let now = domain_unix_ms(self.clock)?;
-        let id = ApprovalId::new(flow_entity_id("approval", now))
+        let id = ApprovalId::new(unique_entity_id("approval", now))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let approval = ApprovalRequest::new_pending(
             id,

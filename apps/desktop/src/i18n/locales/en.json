@@ -1504,6 +1504,7 @@
   "errors.mcp.other_sign_in": "This address belongs to another sign-in. Copy the whole address of the last page.",
   "errors.agent.no_headless_mode": "{{subject}} cannot run without a terminal.",
   "errors.board.busy": "The board of {{subject}} is busy. Try again in a moment.",
+  "errors.storage.newer_version": "The app's database was written by a newer version. Update the app to open it. Nothing was changed.",
   "errors.board.unreadable_card": "The card {{subject}} in board.json is damaged. The board was not changed, so nothing is lost.",
   "errors.agent.already_running": "“{{subject}}” already has an agent running.",
   "errors.agent.profile_not_found": "The agent “{{subject}}” does not exist anymore. Pick another one in Settings, Agents by stage.",

@@ -1,72 +1,21 @@
 //! SQLite [`StageHookRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::shared::ports::PortError;
 use orch_application::stage_hook::ports::StageHookRepository;
 use orch_domain::{CardStage, HookTiming, StageHook, StageHookCreateParams, StageHookId};
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use crate::shared::rename_first_stage;
-
-const SCHEMA_VERSION: u32 = 2;
+use crate::shared::database::Database;
 
 pub struct SqliteStageHookRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteStageHookRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS stage_hook_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS stage_hooks (
-            id TEXT PRIMARY KEY NOT NULL,
-            project_id TEXT,
-            stage TEXT NOT NULL,
-            timing TEXT NOT NULL,
-            name TEXT NOT NULL,
-            command TEXT NOT NULL,
-            timeout_secs INTEGER NOT NULL,
-            fail_closed INTEGER NOT NULL,
-            enabled INTEGER NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row(
-            "SELECT CAST(value AS INTEGER) FROM stage_hook_meta WHERE key = \'schema_version\'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    if version == 1 {
-        rename_first_stage(&conn, "stage_hooks", "stage")?;
-    }
-    if version < i64::from(SCHEMA_VERSION) {
-        conn.execute(
-            "INSERT OR REPLACE INTO stage_hook_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(conn)
 }
 
 fn row_to_hook(row: &Row<'_>) -> rusqlite::Result<StageHook> {
@@ -100,12 +49,12 @@ fn row_to_hook(row: &Row<'_>) -> rusqlite::Result<StageHook> {
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     project_id: Option<&str>,
     stage: Option<CardStage>,
     timing: Option<HookTiming>,
 ) -> Result<Vec<StageHook>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut sql = String::from(
         "SELECT id, project_id, stage, timing, name, command, timeout_secs, fail_closed, enabled \
          FROM stage_hooks WHERE 1=1",
@@ -142,8 +91,8 @@ fn list_blocking(
     Ok(out)
 }
 
-fn upsert_blocking(path: &Path, hook: &StageHook) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn upsert_blocking(database: &Database, hook: &StageHook) -> Result<(), PortError> {
+    let conn = database.open()?;
     let timeout_i64 = i64::try_from(hook.timeout_secs())
         .map_err(|_| PortError::Repository("timeout_secs out of range".into()))?;
     conn.execute(
@@ -175,8 +124,8 @@ fn upsert_blocking(path: &Path, hook: &StageHook) -> Result<(), PortError> {
     Ok(())
 }
 
-fn delete_blocking(path: &Path, hook_id: &StageHookId) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn delete_blocking(database: &Database, hook_id: &StageHookId) -> Result<(), PortError> {
+    let conn = database.open()?;
     let changed = conn
         .execute("DELETE FROM stage_hooks WHERE id = ?1", params![hook_id.as_str()])
         .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -194,25 +143,27 @@ impl StageHookRepository for SqliteStageHookRepository {
         stage: Option<CardStage>,
         timing: Option<HookTiming>,
     ) -> Result<Vec<StageHook>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.map(str::to_owned);
-        tokio::task::spawn_blocking(move || list_blocking(&path, project.as_deref(), stage, timing))
-            .await
-            .map_err(|e| PortError::Repository(format!("join list hooks: {e}")))?
+        tokio::task::spawn_blocking(move || {
+            list_blocking(&database, project.as_deref(), stage, timing)
+        })
+        .await
+        .map_err(|e| PortError::Repository(format!("join list hooks: {e}")))?
     }
 
     async fn upsert(&self, hook: &StageHook) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = hook.clone();
-        tokio::task::spawn_blocking(move || upsert_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || upsert_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join upsert hook: {e}")))?
     }
 
     async fn delete(&self, hook_id: &StageHookId) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = hook_id.clone();
-        tokio::task::spawn_blocking(move || delete_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || delete_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join delete hook: {e}")))?
     }

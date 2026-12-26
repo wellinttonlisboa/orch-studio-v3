@@ -1504,6 +1504,7 @@
   "errors.mcp.other_sign_in": "Esta dirección es de otra sesión. Copia la dirección completa de la última página.",
   "errors.agent.no_headless_mode": "{{subject}} no funciona sin una terminal.",
   "errors.board.busy": "El tablero de {{subject}} está ocupado. Inténtalo de nuevo en un momento.",
+  "errors.storage.newer_version": "La base de datos de la app fue escrita por una versión más reciente. Actualiza la app para abrirla. No se modificó nada.",
   "errors.board.unreadable_card": "La tarjeta {{subject}} de board.json está dañada. El tablero no se modificó, para no perder nada.",
   "errors.agent.already_running": "“{{subject}}” ya tiene un agente en ejecución.",
   "errors.agent.profile_not_found": "El agente “{{subject}}” ya no existe. Elige otro en Configuración, Agentes por etapa.",

@@ -1,7 +1,5 @@
 //! SQLite [`AutomationRunRepository`].
 
-use std::path::PathBuf;
-
 use orch_application::automations::ports::{AutomationRunListCriteria, AutomationRunRepository};
 use orch_application::shared::ports::PortError;
 use orch_domain::{
@@ -10,16 +8,16 @@ use orch_domain::{
 };
 use rusqlite::{Row, params};
 
-use super::automations_db::open;
+use crate::shared::database::Database;
 
 pub struct SqliteAutomationRunRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteAutomationRunRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
 }
 
@@ -60,8 +58,8 @@ fn row_to_run(row: &Row<'_>) -> rusqlite::Result<AutomationRun> {
     .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))
 }
 
-fn record_blocking(path: &std::path::Path, run: &AutomationRun) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn record_blocking(database: &Database, run: &AutomationRun) -> Result<(), PortError> {
+    let conn = database.open()?;
     let duration_i64 = i64::try_from(run.duration_ms())
         .map_err(|_| PortError::Repository("duration_ms out of range".into()))?;
     conn.execute(
@@ -88,10 +86,10 @@ fn record_blocking(path: &std::path::Path, run: &AutomationRun) -> Result<(), Po
 }
 
 fn list_blocking(
-    path: &std::path::Path,
+    database: &Database,
     criteria: &AutomationRunListCriteria,
 ) -> Result<Vec<AutomationRun>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut sql = String::from(
         "SELECT id, source_kind, source_id, source_name, project_id, action_kind, status, summary, \
          duration_ms, started_at_unix_ms, finished_at_unix_ms FROM automation_runs WHERE 1=1",
@@ -123,10 +121,10 @@ fn list_blocking(
 }
 
 fn find_blocking(
-    path: &std::path::Path,
+    database: &Database,
     id: &AutomationRunId,
 ) -> Result<Option<AutomationRun>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, source_kind, source_id, source_name, project_id, action_kind, status, summary, \
@@ -142,9 +140,9 @@ fn find_blocking(
 #[async_trait::async_trait]
 impl AutomationRunRepository for SqliteAutomationRunRepository {
     async fn record(&self, run: &AutomationRun) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = run.clone();
-        tokio::task::spawn_blocking(move || record_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || record_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join record run: {e}")))?
     }
@@ -153,17 +151,17 @@ impl AutomationRunRepository for SqliteAutomationRunRepository {
         &self,
         criteria: &AutomationRunListCriteria,
     ) -> Result<Vec<AutomationRun>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let criteria = criteria.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path, &criteria))
+        tokio::task::spawn_blocking(move || list_blocking(&database, &criteria))
             .await
             .map_err(|e| PortError::Repository(format!("join list runs: {e}")))?
     }
 
     async fn find_by_id(&self, id: &AutomationRunId) -> Result<Option<AutomationRun>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || find_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || find_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join find run: {e}")))?
     }

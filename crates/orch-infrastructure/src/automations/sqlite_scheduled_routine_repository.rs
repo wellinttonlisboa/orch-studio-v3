@@ -1,7 +1,5 @@
 //! SQLite [`ScheduledRoutineRepository`].
 
-use std::path::PathBuf;
-
 use orch_application::automations::ports::ScheduledRoutineRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
@@ -10,16 +8,16 @@ use orch_domain::{
 };
 use rusqlite::{Row, params};
 
-use super::automations_db::open;
+use crate::shared::database::Database;
 
 pub struct SqliteScheduledRoutineRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteScheduledRoutineRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
 }
 
@@ -58,10 +56,10 @@ fn row_to_routine(row: &Row<'_>) -> rusqlite::Result<ScheduledRoutine> {
 }
 
 fn list_blocking(
-    path: &std::path::Path,
+    database: &Database,
     project_id: Option<&str>,
 ) -> Result<Vec<ScheduledRoutine>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut sql = String::from(
         "SELECT id, project_id, name, cron_expression, action_kind, action_payload, enabled, \
          last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms \
@@ -88,10 +86,10 @@ fn list_blocking(
 }
 
 fn find_blocking(
-    path: &std::path::Path,
+    database: &Database,
     id: &ScheduledRoutineId,
 ) -> Result<Option<ScheduledRoutine>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, project_id, name, cron_expression, action_kind, action_payload, enabled, \
@@ -105,8 +103,8 @@ fn find_blocking(
     rows.next().transpose().map_err(|e| PortError::Repository(e.to_string()))
 }
 
-fn upsert_blocking(path: &std::path::Path, routine: &ScheduledRoutine) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn upsert_blocking(database: &Database, routine: &ScheduledRoutine) -> Result<(), PortError> {
+    let conn = database.open()?;
     conn.execute(
         "INSERT INTO scheduled_routines (
             id, project_id, name, cron_expression, action_kind, action_payload, enabled,
@@ -140,8 +138,8 @@ fn upsert_blocking(path: &std::path::Path, routine: &ScheduledRoutine) -> Result
     Ok(())
 }
 
-fn delete_blocking(path: &std::path::Path, id: &ScheduledRoutineId) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn delete_blocking(database: &Database, id: &ScheduledRoutineId) -> Result<(), PortError> {
+    let conn = database.open()?;
     let changed = conn
         .execute("DELETE FROM scheduled_routines WHERE id = ?1", params![id.as_str()])
         .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -154,9 +152,9 @@ fn delete_blocking(path: &std::path::Path, id: &ScheduledRoutineId) -> Result<()
 #[async_trait::async_trait]
 impl ScheduledRoutineRepository for SqliteScheduledRoutineRepository {
     async fn list(&self, project_id: Option<&str>) -> Result<Vec<ScheduledRoutine>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.map(str::to_owned);
-        tokio::task::spawn_blocking(move || list_blocking(&path, project.as_deref()))
+        tokio::task::spawn_blocking(move || list_blocking(&database, project.as_deref()))
             .await
             .map_err(|e| PortError::Repository(format!("join list routines: {e}")))?
     }
@@ -165,25 +163,25 @@ impl ScheduledRoutineRepository for SqliteScheduledRoutineRepository {
         &self,
         id: &ScheduledRoutineId,
     ) -> Result<Option<ScheduledRoutine>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || find_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || find_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join find routine: {e}")))?
     }
 
     async fn upsert(&self, routine: &ScheduledRoutine) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = routine.clone();
-        tokio::task::spawn_blocking(move || upsert_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || upsert_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join upsert routine: {e}")))?
     }
 
     async fn delete(&self, id: &ScheduledRoutineId) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || delete_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || delete_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join delete routine: {e}")))?
     }

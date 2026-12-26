@@ -8,7 +8,7 @@ use orch_application::project::ports::ProjectRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{Card, CardArtifactPresence, CardId, ProjectId};
 
-use crate::shared::safe_project_path::{create_parent_dirs, resolve_safe_relative_path};
+use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
 
 pub struct FsCardArtifactStore {
     projects: Arc<dyn ProjectRepository>,
@@ -120,10 +120,7 @@ impl CardArtifactStore for FsCardArtifactStore {
     ) -> Result<(), PortError> {
         let root = self.project_root(project_id).await?;
         let path = Self::join_spec(&root, card, relative_path)?;
-        create_parent_dirs(&path)?;
-        tokio::fs::write(&path, content.as_bytes())
-            .await
-            .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))
+        atomic_write(&path, content.as_bytes()).await
     }
 
     async fn list_prompts(
@@ -163,13 +160,14 @@ mod tests {
     };
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
 
     #[tokio::test]
     async fn rejects_path_traversal_outside_spec_dir() {
         let dir = tempfile::tempdir().expect("temp");
         let config = dir.path().join("cfg");
-        let repo = Arc::new(FileProjectRepository::with_config_dir(config));
+        let repo = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("p1").expect("id"),
             DisplayName::new("P").expect("name"),

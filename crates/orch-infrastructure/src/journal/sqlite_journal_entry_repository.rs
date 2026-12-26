@@ -1,6 +1,4 @@
-//! [`JournalEntryRepository`] SQLite adapter for `~/.orch-v3/journal.db`.
-
-use std::path::{Path, PathBuf};
+//! [`JournalEntryRepository`] SQLite adapter.
 
 use async_trait::async_trait;
 use orch_application::journal::ports::{
@@ -14,140 +12,26 @@ use orch_domain::{
 };
 use rusqlite::{Connection, Row, params, types::Value};
 
-use super::journal_db_paths::journal_db_path;
-use crate::shared::rename_first_stage;
-use crate::shared::safe_project_path::guard_persistence_file_path;
-
-const SCHEMA_VERSION: u32 = 3;
+use crate::shared::database::Database;
 
 /// Persisted journal rows in SQLite.
 pub struct SqliteJournalEntryRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteJournalEntryRepository {
-    /// Production adapter using the default journal path.
+    /// Works on the database of this machine.
     #[must_use]
-    pub fn new() -> Self {
-        Self { db_path: journal_db_path() }
-    }
-
-    /// Opens the store at an explicit path (`config_dir/journal.db` in bootstrap).
-    #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
 }
 
-impl Default for SqliteJournalEntryRepository {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-fn guard_db_path(path: &Path) -> Result<(), PortError> {
-    guard_persistence_file_path(path, "journal database")
-}
-
-pub(super) fn open_connection(path: &Path) -> Result<Connection, PortError> {
-    guard_db_path(path)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch("PRAGMA foreign_keys = ON;")
-        .map_err(|e| PortError::Repository(format!("pragma: {e}")))?;
-    ensure_schema(&conn)?;
-    Ok(conn)
-}
-
-fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS journal_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS journal_entries (
-            id TEXT PRIMARY KEY NOT NULL,
-            source TEXT NOT NULL,
-            actor_kind TEXT NOT NULL,
-            actor_name TEXT NOT NULL,
-            command_or_title TEXT NOT NULL,
-            working_directory TEXT NOT NULL,
-            git_branch TEXT,
-            cli_provider TEXT,
-            scope TEXT,
-            project_id TEXT,
-            card_id TEXT,
-            terminal_id TEXT,
-            status TEXT NOT NULL,
-            exit_code INTEGER,
-            duration_ms INTEGER,
-            cost_usd REAL,
-            input_tokens INTEGER,
-            output_tokens INTEGER,
-            cache_read_tokens INTEGER,
-            output_summary TEXT,
-            created_at_unix_ms INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS journal_entries_created_at ON journal_entries(created_at_unix_ms);
-        CREATE INDEX IF NOT EXISTS journal_entries_project_id ON journal_entries(project_id);
-        CREATE INDEX IF NOT EXISTS journal_entries_card_id ON journal_entries(card_id);
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    migrate_schema(conn)?;
-    set_meta(conn, "schema_version", &SCHEMA_VERSION.to_string())?;
-    Ok(())
-}
-
-fn migrate_schema(conn: &Connection) -> Result<(), PortError> {
-    let version = read_schema_version(conn);
-    if version >= SCHEMA_VERSION {
-        return Ok(());
-    }
-    if version < 2 {
-        conn.execute_batch(
-            "
-            ALTER TABLE journal_entries ADD COLUMN agent_profile_id TEXT;
-            ALTER TABLE journal_entries ADD COLUMN stage TEXT;
-            ALTER TABLE journal_entries ADD COLUMN cost_usd_micros INTEGER;
-            CREATE INDEX IF NOT EXISTS journal_entries_agent_profile_id ON journal_entries(agent_profile_id);
-            CREATE INDEX IF NOT EXISTS journal_entries_stage ON journal_entries(stage);
-            ",
-        )
-        .map_err(|e| PortError::Repository(format!("migrate journal v2: {e}")))?;
-    }
-    if version == 2 {
-        rename_first_stage(conn, "journal_entries", "stage")?;
-    }
-    Ok(())
-}
-
-fn read_schema_version(conn: &Connection) -> u32 {
-    let raw: Option<String> = conn
-        .query_row("SELECT value FROM journal_meta WHERE key = 'schema_version'", [], |row| {
-            row.get(0)
-        })
-        .ok();
-    raw.and_then(|value| value.parse().ok()).unwrap_or(1)
-}
-
-fn set_meta(conn: &Connection, key: &str, value: &str) -> Result<(), PortError> {
-    conn.execute(
-        "INSERT INTO journal_meta(key, value) VALUES(?1, ?2)
-         ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-        params![key, value],
-    )
-    .map_err(|e| PortError::Repository(format!("meta {key}: {e}")))?;
-    Ok(())
-}
-
-fn record_blocking(path: &Path, record: JournalEntryRecord) -> Result<JournalEntry, PortError> {
-    let conn = open_connection(path)?;
+fn record_blocking(
+    database: &Database,
+    record: JournalEntryRecord,
+) -> Result<JournalEntry, PortError> {
+    let conn = database.open()?;
     insert_entry(&conn, &record)?;
     Ok(JournalEntry::from_record(record))
 }
@@ -194,8 +78,11 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
     Ok(())
 }
 
-fn get_blocking(path: &Path, id: &JournalEntryId) -> Result<Option<JournalEntry>, PortError> {
-    let conn = open_connection(path)?;
+fn get_blocking(
+    database: &Database,
+    id: &JournalEntryId,
+) -> Result<Option<JournalEntry>, PortError> {
+    let conn = database.open()?;
     let sql = format!("{ENTRY_SELECT_SQL} WHERE id = ?1");
     let mut stmt =
         conn.prepare(&sql).map_err(|e| PortError::Repository(format!("prepare get: {e}")))?;
@@ -210,10 +97,10 @@ fn get_blocking(path: &Path, id: &JournalEntryId) -> Result<Option<JournalEntry>
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     criteria: &JournalListCriteria,
 ) -> Result<JournalListResult, PortError> {
-    let conn = open_connection(path)?;
+    let conn = database.open()?;
     let (where_sql, bind_values) = build_where_clause(criteria);
     let order_sql = sort_order_sql(criteria.sort);
 
@@ -488,24 +375,24 @@ fn repo_row_err(column: &str, err: rusqlite::Error) -> PortError {
 #[async_trait]
 impl JournalEntryRepository for SqliteJournalEntryRepository {
     async fn record(&self, record: JournalEntryRecord) -> Result<JournalEntry, PortError> {
-        let path = self.db_path.clone();
-        tokio::task::spawn_blocking(move || record_blocking(&path, record))
+        let database = self.database.clone();
+        tokio::task::spawn_blocking(move || record_blocking(&database, record))
             .await
             .map_err(|e| PortError::Repository(format!("record join: {e}")))?
     }
 
     async fn get(&self, id: &JournalEntryId) -> Result<Option<JournalEntry>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || get_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || get_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("get join: {e}")))?
     }
 
     async fn list(&self, criteria: &JournalListCriteria) -> Result<JournalListResult, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let criteria = criteria.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path, &criteria))
+        tokio::task::spawn_blocking(move || list_blocking(&database, &criteria))
             .await
             .map_err(|e| PortError::Repository(format!("list join: {e}")))?
     }
@@ -514,10 +401,10 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
         &self,
         filter: &JournalTelemetryFilter,
     ) -> Result<JournalTelemetrySummary, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let filter = filter.clone();
         tokio::task::spawn_blocking(move || {
-            super::sqlite_journal_telemetry::summarize_blocking(&path, &filter)
+            super::sqlite_journal_telemetry::summarize_blocking(&database, &filter)
         })
         .await
         .map_err(|e| PortError::Repository(format!("summarize join: {e}")))?
@@ -529,11 +416,11 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
         now_unix_ms: i64,
         project_id: Option<&str>,
     ) -> Result<Vec<DailyUsagePoint>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project_owned = project_id.map(str::to_owned);
         tokio::task::spawn_blocking(move || {
             super::sqlite_journal_telemetry::list_daily_usage_blocking(
-                &path,
+                &database,
                 window,
                 now_unix_ms,
                 project_owned.as_deref(),
@@ -547,6 +434,7 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
 #[cfg(test)]
 mod tests {
     use super::{get_blocking, record_blocking};
+    use crate::shared::database::Database;
     use orch_domain::{
         JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
     };
@@ -584,38 +472,20 @@ mod tests {
     #[test]
     fn get_by_id_returns_row_and_missing_is_none() {
         let dir = TempDir::new().expect("dir");
-        let path = dir.path().join("journal.db");
+        let database = Database::in_dir(dir.path());
         let record = sample_record("entry-a");
-        record_blocking(&path, record).expect("record");
+        record_blocking(&database, record).expect("record");
 
-        let found = get_blocking(&path, &JournalEntryId::new("entry-a".to_string()).expect("id"))
-            .expect("get")
-            .expect("some");
+        let found =
+            get_blocking(&database, &JournalEntryId::new("entry-a".to_string()).expect("id"))
+                .expect("get")
+                .expect("some");
         assert_eq!(found.id().as_str(), "entry-a");
         assert_eq!(found.command_or_title(), "echo hello");
 
-        let missing = get_blocking(&path, &JournalEntryId::new("missing".to_string()).expect("id"))
-            .expect("get missing");
+        let missing =
+            get_blocking(&database, &JournalEntryId::new("missing".to_string()).expect("id"))
+                .expect("get missing");
         assert!(missing.is_none());
-    }
-
-    #[test]
-    fn entries_of_the_first_stage_are_read_under_its_current_name() {
-        let dir = tempfile::tempdir().expect("temp");
-        let path = dir.path().join("journal.db");
-        let conn = super::open_connection(&path).expect("open");
-        conn.execute_batch(
-            "UPDATE journal_meta SET value = '2' WHERE key = 'schema_version';
-             INSERT INTO journal_entries (id, source, actor_kind, actor_name, command_or_title,
-                 working_directory, status, created_at_unix_ms, stage)
-             VALUES ('e', 'activity', 'agent', 'a', 't', '', 'success', 1, 'refinement');",
-        )
-        .expect("row of version 2");
-        drop(conn);
-        let conn = super::open_connection(&path).expect("reopen");
-        let stage: String = conn
-            .query_row("SELECT stage FROM journal_entries", [], |row| row.get(0))
-            .expect("stage");
-        assert_eq!(stage, "specify");
     }
 }

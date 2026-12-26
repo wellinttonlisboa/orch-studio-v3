@@ -1,7 +1,4 @@
-//! File-backed [`McpCheckRepository`].
-
-use std::collections::BTreeMap;
-use std::path::PathBuf;
+//! [`SqliteMcpCheckRepository`].
 
 use orch_application::mcp::ports::McpCheckRepository;
 use orch_application::shared::ports::PortError;
@@ -11,16 +8,12 @@ use orch_domain::{
 };
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tokio::sync::Mutex;
 
-use crate::shared::safe_project_path::atomic_write;
+use crate::shared::database::{Database, Records};
 
-const FILE: &str = "mcp_checks.json";
-
-/// Keeps the checks in the configuration folder of this machine, never in a project.
-pub struct FileMcpCheckRepository {
-    path: PathBuf,
-    writing: Mutex<()>,
+/// Checks of MCP servers made on this machine, never in a project.
+pub struct SqliteMcpCheckRepository {
+    checks: Records<StoredCheck>,
 }
 
 #[derive(Clone, Serialize, Deserialize)]
@@ -39,35 +32,18 @@ struct StoredTool {
     access: String,
 }
 
-type StoredChecks = BTreeMap<String, StoredCheck>;
-
-impl FileMcpCheckRepository {
-    /// Creates the adapter.
+impl SqliteMcpCheckRepository {
+    /// Works on the database of this machine.
     #[must_use]
-    pub fn new(config_dir: &std::path::Path) -> Self {
-        Self { path: config_dir.join(FILE), writing: Mutex::new(()) }
-    }
-
-    /// An unreadable file only means that servers have to be checked again.
-    async fn load(&self) -> StoredChecks {
-        let bytes = tokio::fs::read(&self.path).await.unwrap_or_default();
-        serde_json::from_slice(&bytes).unwrap_or_default()
-    }
-
-    async fn edit(&self, edit: impl FnOnce(&mut StoredChecks) + Send) -> Result<(), PortError> {
-        let _writing = self.writing.lock().await;
-        let mut checks = self.load().await;
-        edit(&mut checks);
-        let bytes = serde_json::to_vec_pretty(&checks)
-            .map_err(|error| PortError::Repository(error.to_string()))?;
-        atomic_write(&self.path, &bytes).await
+    pub const fn new(database: Database) -> Self {
+        Self { checks: Records::new(database, "mcp_check") }
     }
 }
 
 #[async_trait::async_trait]
-impl McpCheckRepository for FileMcpCheckRepository {
+impl McpCheckRepository for SqliteMcpCheckRepository {
     async fn find(&self, server: &McpServerConfig) -> Result<Option<McpCheck>, PortError> {
-        let stored = self.load().await.remove(&key(server));
+        let stored = self.checks.find("", &key(server)).await?;
         Ok(stored.filter(|check| check.connection == connection(server)).map(restored))
     }
 
@@ -88,11 +64,11 @@ impl McpCheckRepository for FileMcpCheckRepository {
                 })
                 .collect(),
         };
-        self.edit(|checks| drop(checks.insert(key(server), stored))).await
+        self.checks.save("", &key(server), &stored).await
     }
 
     async fn forget(&self, server: &McpServerConfig) -> Result<(), PortError> {
-        self.edit(|checks| drop(checks.remove(&key(server)))).await
+        self.checks.delete("", &key(server)).await.map(drop)
     }
 }
 
@@ -139,7 +115,7 @@ mod tests {
         McpToolAccess, McpToolSummary, McpTransport,
     };
 
-    use super::FileMcpCheckRepository;
+    use super::{Database, SqliteMcpCheckRepository};
 
     fn server(id: &str, url: &str) -> McpServerConfig {
         let transport = McpTransport::Http { url: url.to_owned(), headers: vec![] };
@@ -150,7 +126,7 @@ mod tests {
     #[tokio::test]
     async fn a_check_lasts_while_the_connection_stays_the_same() {
         let dir = tempfile::tempdir().expect("dir");
-        let checks = FileMcpCheckRepository::new(dir.path());
+        let checks = SqliteMcpCheckRepository::new(Database::in_dir(dir.path()));
         let tool = McpToolSummary::new("get", Some("Reads".to_owned()), McpToolAccess::Read);
         let result = McpProbeResult::success(vec![tool.expect("tool")]);
         let check = McpCheck { result, checked_at_unix_ms: 7 };
@@ -165,7 +141,7 @@ mod tests {
     #[tokio::test]
     async fn checks_saved_together_are_all_kept() {
         let dir = tempfile::tempdir().expect("dir");
-        let checks = FileMcpCheckRepository::new(dir.path());
+        let checks = SqliteMcpCheckRepository::new(Database::in_dir(dir.path()));
         let failure = McpProbeResult::failure(McpProbeFailure::TimedOut, "slow");
         let check = McpCheck { result: failure, checked_at_unix_ms: 1 };
         let servers: Vec<_> =

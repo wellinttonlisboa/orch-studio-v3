@@ -1,4 +1,4 @@
-//! JSON schema for `.orch-v3/sessions/*.json`.
+//! Document of a conversation.
 
 use serde::{Deserialize, Serialize};
 

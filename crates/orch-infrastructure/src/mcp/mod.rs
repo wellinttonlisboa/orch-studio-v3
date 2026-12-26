@@ -7,7 +7,7 @@ mod sign_in;
 
 pub use catalog::BuiltinMcpCatalog;
 pub use persistence::{
-    FileMcpCheckRepository, FileMcpRagExposureRepository, FileMcpServerRepository,
+    FileMcpRagExposureRepository, FileMcpServerRepository, SqliteMcpCheckRepository,
 };
 pub use probe::JsonRpcMcpClient;
 pub use sign_in::{BrowserMcpSignIn, OAuthMcpSessions};

@@ -1,8 +1,5 @@
 //! Journal telemetry aggregation queries (SQLite).
 
-use std::collections::BTreeMap;
-use std::path::Path;
-
 use chrono::TimeZone;
 use chrono::Utc;
 use orch_application::journal::ports::JournalTelemetryFilter;
@@ -12,14 +9,15 @@ use orch_domain::{
     UsageWindow,
 };
 use rusqlite::{Connection, Row, params};
+use std::collections::BTreeMap;
 
-use super::sqlite_journal_entry_repository::open_connection;
+use crate::shared::database::Database;
 
 pub(super) fn summarize_blocking(
-    path: &Path,
+    database: &Database,
     filter: &JournalTelemetryFilter,
 ) -> Result<JournalTelemetrySummary, PortError> {
-    let conn = open_connection(path)?;
+    let conn = database.open()?;
     let after = filter.created_after_unix_ms();
     let by_agent = aggregate_dimension(
         &conn,
@@ -41,12 +39,12 @@ pub(super) fn summarize_blocking(
 }
 
 pub(super) fn list_daily_usage_blocking(
-    path: &Path,
+    database: &Database,
     window: UsageWindow,
     now_unix_ms: i64,
     project_id: Option<&str>,
 ) -> Result<Vec<DailyUsagePoint>, PortError> {
-    let conn = open_connection(path)?;
+    let conn = database.open()?;
     let day_ms = 86_400_000_i64;
     let after = now_unix_ms.saturating_sub(i64::from(window.day_count()) * day_ms);
     let sql = "

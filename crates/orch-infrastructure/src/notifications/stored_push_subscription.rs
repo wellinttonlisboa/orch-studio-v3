@@ -1,9 +1,6 @@
-use serde::{Deserialize, Serialize};
+//! Document of a push subscription.
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct PushSubscriptionsFile {
-    pub subscriptions: Vec<StoredPushSubscription>,
-}
+use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StoredPushSubscription {

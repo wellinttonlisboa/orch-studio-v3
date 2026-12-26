@@ -1,78 +1,24 @@
 //! SQLite [`StageHookExecutionRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::shared::ports::PortError;
 use orch_application::stage_hook::ports::StageHookExecutionRepository;
 use orch_domain::{
     CardId, CardStage, HookTiming, ProjectId, StageHookExecution, StageHookExecutionCreateParams,
     StageHookId,
 };
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use crate::shared::rename_first_stage;
-
-const SCHEMA_VERSION: u32 = 2;
+use crate::shared::database::Database;
 
 pub struct SqliteStageHookExecutionRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteStageHookExecutionRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS stage_hook_execution_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS stage_hook_executions (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            project_id TEXT NOT NULL,
-            hook_id TEXT NOT NULL,
-            card_id TEXT NOT NULL,
-            stage TEXT NOT NULL,
-            timing TEXT NOT NULL,
-            exit_code INTEGER NOT NULL,
-            stdout_excerpt TEXT NOT NULL,
-            stderr_excerpt TEXT NOT NULL,
-            duration_ms INTEGER NOT NULL,
-            succeeded INTEGER NOT NULL,
-            executed_at_unix_ms INTEGER NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row(
-            "SELECT CAST(value AS INTEGER) FROM stage_hook_execution_meta WHERE key = \'schema_version\'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    if version == 1 {
-        rename_first_stage(&conn, "stage_hook_executions", "stage")?;
-    }
-    if version < i64::from(SCHEMA_VERSION) {
-        conn.execute(
-            "INSERT OR REPLACE INTO stage_hook_execution_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(conn)
 }
 
 fn row_to_execution(row: &Row<'_>) -> rusqlite::Result<StageHookExecution> {
@@ -110,11 +56,11 @@ fn row_to_execution(row: &Row<'_>) -> rusqlite::Result<StageHookExecution> {
 }
 
 fn record_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &ProjectId,
     execution: &StageHookExecution,
 ) -> Result<(), PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     conn.execute(
         "INSERT INTO stage_hook_executions (
             project_id, hook_id, card_id, stage, timing, exit_code, stdout_excerpt, stderr_excerpt,
@@ -139,12 +85,12 @@ fn record_blocking(
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &ProjectId,
     card_id: &CardId,
     limit: u32,
 ) -> Result<Vec<StageHookExecution>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, hook_id, card_id, stage, timing, exit_code, stdout_excerpt, stderr_excerpt, \
@@ -172,10 +118,10 @@ impl StageHookExecutionRepository for SqliteStageHookExecutionRepository {
         project_id: &ProjectId,
         execution: &StageHookExecution,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let snapshot = execution.clone();
-        tokio::task::spawn_blocking(move || record_blocking(&path, &project, &snapshot))
+        tokio::task::spawn_blocking(move || record_blocking(&database, &project, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join record hook exec: {e}")))?
     }
@@ -186,10 +132,10 @@ impl StageHookExecutionRepository for SqliteStageHookExecutionRepository {
         card_id: &CardId,
         limit: u32,
     ) -> Result<Vec<StageHookExecution>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let card = card_id.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path, &project, &card, limit))
+        tokio::task::spawn_blocking(move || list_blocking(&database, &project, &card, limit))
             .await
             .map_err(|e| PortError::Repository(format!("join list hook exec: {e}")))?
     }

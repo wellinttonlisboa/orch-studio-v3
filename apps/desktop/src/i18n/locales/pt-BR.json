@@ -1504,6 +1504,7 @@
   "errors.mcp.other_sign_in": "Este endereço é de outra entrada. Copie o endereço inteiro da última página.",
   "errors.agent.no_headless_mode": "{{subject}} não roda sem um terminal.",
   "errors.board.busy": "O board de {{subject}} está ocupado. Tente de novo em instantes.",
+  "errors.storage.newer_version": "O banco de dados do app foi gravado por uma versão mais nova. Atualize o app para abri-lo. Nada foi alterado.",
   "errors.board.unreadable_card": "O card {{subject}} no board.json está danificado. O board não foi alterado, para nada se perder.",
   "errors.agent.already_running": "“{{subject}}” já tem um agente em execução.",
   "errors.agent.profile_not_found": "O agente “{{subject}}” não existe mais. Escolha outro em Configurações, Agentes por etapa.",

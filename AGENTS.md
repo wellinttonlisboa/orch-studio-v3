@@ -23,6 +23,14 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 - **DTO mapping** happens only at driving adapters (`orch-server`, `orch-cli`, `apps/desktop` renderer).
 - Inject **time** via `Clock` port — never call `chrono` from `orch-application`.
 
+## Storage rule
+
+- **Shared with the team** → files in the project's `.orch-v3/`, one file per item where possible.
+- **Edited by a person on this machine** → JSON in the configuration folder, written with `atomic_write`.
+- **Recorded by the app** → `orch.db`, through `shared/database`. Use `Records<T>` for documents that are only read whole, and a table in the context's `schema.sql` for what is searched or added up. A released schema never changes: add a version.
+- **Derived** → a cache that can be deleted at any time.
+- Adapters receive the configuration folder or the `Database`; they never look for the home folder themselves.
+
 ## Frontend hexagon (`apps/desktop/src`)
 
 - `domain/` — pure TypeScript models (no Electron preload, no generated bindings).

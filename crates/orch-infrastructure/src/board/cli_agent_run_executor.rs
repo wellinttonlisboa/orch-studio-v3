@@ -503,7 +503,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 terminal,
                 events,
                 mut snapshot,
-                tail_event,
+                mut tail_event,
                 project_id,
                 card,
                 stage,
@@ -511,14 +511,10 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                 failure_message,
             )) = follow_up
             {
-                let _ = events.send(AgentRunEvent::StatusChanged { status: terminal });
-                let _ = events.send(tail_event);
-                sync_registry(registry.as_ref(), &project_id, &snapshot).await;
-
+                // The results are saved first: whoever hears that the run ended reads them.
                 if let Some(applier) = outcome_applier {
-                    let registry_project = project_id.clone();
                     let outcome = AgentRunOutcome {
-                        project_id,
+                        project_id: project_id.clone(),
                         card,
                         stage,
                         provider_slug: provider_slug_spawn,
@@ -534,11 +530,17 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                         finished_at_unix_ms: finished_at,
                     };
                     if let Err(err) = applier.apply(outcome).await {
-                        let _ = events.send(AgentRunEvent::Failed { message: err.to_string() });
+                        tail_event = AgentRunEvent::Failed { message: err.to_string() };
                         snapshot.set_status(AgentRunStatus::Failed);
-                        sync_registry(registry.as_ref(), &registry_project, &snapshot).await;
+                        if let Some(handle) = runs_weak.lock().await.get_mut(run_id_spawn.as_str())
+                        {
+                            handle.snapshot.set_status(AgentRunStatus::Failed);
+                        }
                     }
                 }
+                sync_registry(registry.as_ref(), &project_id, &snapshot).await;
+                let _ = events.send(AgentRunEvent::StatusChanged { status: snapshot.status() });
+                let _ = events.send(tail_event);
             }
         });
 

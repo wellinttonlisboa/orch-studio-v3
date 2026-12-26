@@ -1,8 +1,8 @@
-mod attention_ack_file_schema;
-mod file_attention_acknowledgement_repository;
-mod file_push_subscription_repository;
-mod notification_paths;
-mod push_subscription_file_schema;
+//! Attention and push subscriptions.
 
-pub use file_attention_acknowledgement_repository::FileAttentionAcknowledgementRepository;
-pub use file_push_subscription_repository::FilePushSubscriptionRepository;
+mod sqlite_attention_acknowledgement_repository;
+mod sqlite_push_subscription_repository;
+mod stored_push_subscription;
+
+pub use sqlite_attention_acknowledgement_repository::SqliteAttentionAcknowledgementRepository;
+pub use sqlite_push_subscription_repository::SqlitePushSubscriptionRepository;

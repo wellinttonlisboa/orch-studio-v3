@@ -13,7 +13,7 @@ use orch_application::journal::use_cases::record_journal_entry::{
 };
 use orch_application::settings::ports::UsagePrivacySettingsRepository;
 use orch_application::shared::ports::{Clock, PortError, domain_unix_ms};
-use orch_application::shared::unique_entity_id::flow_entity_id;
+use orch_application::shared::unique_entity_id::unique_entity_id;
 use orch_application::vault::ports::VaultSecretRedactionSourcePort;
 use orch_domain::{
     AgentQuestion, AgentQuestionId, AgentRunStatus, JournalActorKind, JournalEntryId,
@@ -87,7 +87,7 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
 
         let now = domain_unix_ms(self.clock.as_ref())?;
         for parsed in &parsed_questions {
-            let id = AgentQuestionId::new(flow_entity_id("question", now))
+            let id = AgentQuestionId::new(unique_entity_id("question", now))
                 .map_err(|e| PortError::Validation(e.to_string()))?;
             let question = AgentQuestion::new_open(
                 id,

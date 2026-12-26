@@ -1,0 +1,145 @@
+//! [`Database`].
+
+use std::path::{Path, PathBuf};
+
+use orch_application::shared::ports::PortError;
+use rusqlite::{Connection, TransactionBehavior};
+
+use super::schema::VERSIONS;
+use crate::shared::safe_project_path::{create_parent_dirs, guard_persistence_file_path};
+
+const FILE: &str = "orch.db";
+/// Code of a database written by a newer app, which this one could damage.
+const NEWER_VERSION: &str = "storage.newer_version";
+
+/// Opens the one database of this machine, shared by the app and the command line.
+#[derive(Debug, Clone)]
+pub struct Database {
+    path: PathBuf,
+}
+
+impl Database {
+    /// The database of a configuration folder.
+    #[must_use]
+    pub fn in_dir(config_dir: &Path) -> Self {
+        Self { path: config_dir.join(FILE) }
+    }
+
+    /// A connection with every table in place. It blocks, so call it from [`Self::run`] or from
+    /// a blocking task.
+    pub fn open(&self) -> Result<Connection, PortError> {
+        guard_persistence_file_path(&self.path, "database")?;
+        create_parent_dirs(&self.path)?;
+        let mut conn = Connection::open(&self.path).map_err(|e| self.failed(&e))?;
+        conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;")
+            .map_err(|e| self.failed(&e))?;
+        self.upgrade(&mut conn)?;
+        Ok(conn)
+    }
+
+    /// Works on a connection outside the async threads.
+    pub async fn run<T: Send + 'static>(
+        &self,
+        work: impl FnOnce(&Connection) -> Result<T, PortError> + Send + 'static,
+    ) -> Result<T, PortError> {
+        let database = self.clone();
+        tokio::task::spawn_blocking(move || work(&database.open()?))
+            .await
+            .map_err(|e| PortError::Repository(format!("database task: {e}")))?
+    }
+
+    fn upgrade(&self, conn: &mut Connection) -> Result<(), PortError> {
+        if self.version(conn)? == VERSIONS.len() {
+            return Ok(());
+        }
+        // Readers and the one writer do not wait for each other.
+        conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(())).map_err(|e| self.failed(&e))?;
+        self.keep_private()?;
+        // Another process may be upgrading too: the version only counts inside the transaction.
+        let upgrade = conn
+            .transaction_with_behavior(TransactionBehavior::Immediate)
+            .map_err(|e| self.failed(&e))?;
+        for tables in VERSIONS.iter().skip(self.version(&upgrade)?) {
+            for sql in *tables {
+                upgrade.execute_batch(sql).map_err(|e| self.failed(&e))?;
+            }
+        }
+        upgrade
+            .pragma_update(None, "user_version", VERSIONS.len())
+            .and_then(|()| upgrade.commit())
+            .map_err(|e| self.failed(&e))
+    }
+
+    fn version(&self, conn: &Connection) -> Result<usize, PortError> {
+        let version = conn
+            .query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))
+            .map_err(|e| self.failed(&e))? as usize;
+        if version > VERSIONS.len() {
+            let subject = self.path.display().to_string();
+            return Err(PortError::Refused { code: NEWER_VERSION, subject });
+        }
+        Ok(version)
+    }
+
+    /// It holds conversations and the fingerprints of paired devices.
+    #[cfg(unix)]
+    fn keep_private(&self) -> Result<(), PortError> {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(&self.path, std::fs::Permissions::from_mode(0o600))
+            .map_err(|e| PortError::Io(format!("protect {}: {e}", self.path.display())))
+    }
+
+    #[cfg(not(unix))]
+    #[allow(clippy::unused_self, clippy::unnecessary_wraps)]
+    fn keep_private(&self) -> Result<(), PortError> {
+        Ok(())
+    }
+
+    fn failed(&self, error: &rusqlite::Error) -> PortError {
+        PortError::Repository(format!("database {}: {error}", self.path.display()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use orch_application::shared::ports::PortError;
+
+    use super::Database;
+
+    #[test]
+    fn many_openers_at_once_get_one_complete_database() {
+        let dir = tempfile::tempdir().expect("temp");
+        let openers: Vec<_> = (0..8)
+            .map(|_| {
+                let database = Database::in_dir(dir.path());
+                std::thread::spawn(move || database.open().map(drop))
+            })
+            .collect();
+        for opener in openers {
+            opener.join().expect("thread").expect("open");
+        }
+    }
+
+    #[test]
+    fn a_database_of_a_newer_app_is_left_alone() {
+        let dir = tempfile::tempdir().expect("temp");
+        let database = Database::in_dir(dir.path());
+        database.open().expect("open").pragma_update(None, "user_version", 99).expect("version");
+        let error = database.open().expect_err("refused");
+        assert!(matches!(error, PortError::Refused { code: "storage.newer_version", .. }));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn only_the_user_reads_it_and_links_are_refused() {
+        use std::os::unix::fs::{PermissionsExt, symlink};
+        let dir = tempfile::tempdir().expect("temp");
+        Database::in_dir(dir.path()).open().expect("open");
+        let file = dir.path().join("orch.db");
+        assert_eq!(std::fs::metadata(&file).expect("meta").permissions().mode() & 0o777, 0o600);
+        let linked = dir.path().join("linked");
+        std::fs::create_dir(&linked).expect("dir");
+        symlink(&file, linked.join("orch.db")).expect("link");
+        assert!(Database::in_dir(&linked).open().is_err());
+    }
+}

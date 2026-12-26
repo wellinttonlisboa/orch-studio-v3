@@ -5,6 +5,7 @@ use super::query::CreateAgentSessionQuery;
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
+use crate::shared::unique_entity_id::unique_entity_id;
 use orch_domain::{AgentSession, AgentSessionCreateParams, AgentSessionId, ProjectId};
 
 /// Creates a new agent session document.
@@ -38,7 +39,7 @@ impl<'a> CreateAgentSessionHandler<'a> {
             .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
-        let id = AgentSessionId::new(format!("session-{now}"))
+        let id = AgentSessionId::new(unique_entity_id("session", now))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let session = AgentSession::create(AgentSessionCreateParams {
             id,

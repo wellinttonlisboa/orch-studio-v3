@@ -5,7 +5,7 @@ use orch_domain::{ProjectId, SessionMetricRecord};
 
 use crate::shared::ports::PortError;
 
-/// Append-only session metrics under `.orch-v3/quality`.
+/// Append-only session metrics of a project, on this machine.
 #[async_trait]
 pub trait SessionMetricRepository: Send + Sync {
     /// Appends a metric row.

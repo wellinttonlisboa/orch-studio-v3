@@ -110,7 +110,7 @@ pnpm run test:e2e:install   # once per machine / CI image
 pnpm run test:e2e
 ```
 
-E2E uses `XDG_CONFIG_HOME` and `HOME` under `apps/desktop/e2e/.data` so `projects.json` and `.orch-v3` indexes do not touch your real profile.
+E2E uses `XDG_CONFIG_HOME` and `HOME` under `apps/desktop/e2e/.data` so the database, settings, and indexes do not touch your real profile.
 
 ## Quality gates
 

@@ -1,16 +1,6 @@
-//! JSON schema for the device registry file.
+//! Documents of the paired devices.
 
 use serde::{Deserialize, Serialize};
-
-/// On-disk device registry.
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
-pub struct DevicesFile {
-    /// Paired devices.
-    pub devices: Vec<StoredDevice>,
-    /// Active pairing challenge, if any.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    pub pairing: Option<StoredPairingChallenge>,
-}
 
 /// Serialized device row.
 #[derive(Debug, Clone, Serialize, Deserialize)]

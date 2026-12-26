@@ -1,27 +1,23 @@
 //! SQLite [`VerificationRunRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::shared::ports::PortError;
 use orch_application::verification::ports::VerificationRunRepository;
 use orch_domain::{
     CardId, CardStage, GateAttempt, GateOutcome, VerificationGateId, VerificationRun,
     VerificationRunCreateParams, VerificationRunId,
 };
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use crate::shared::rename_first_stage;
-
-const SCHEMA_VERSION: u32 = 2;
+use crate::shared::database::Database;
 
 pub struct SqliteVerificationRunRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteVerificationRunRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
 }
 
@@ -34,53 +30,6 @@ struct AttemptJson {
     duration_ms: i64,
     passed: bool,
     outcome: String,
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS verification_run_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS verification_runs (
-            run_id TEXT PRIMARY KEY NOT NULL,
-            project_id TEXT NOT NULL,
-            card_id TEXT NOT NULL,
-            gate_id TEXT NOT NULL,
-            stage TEXT NOT NULL,
-            outcome TEXT NOT NULL,
-            attempts_json TEXT NOT NULL,
-            started_at_unix_ms INTEGER NOT NULL,
-            finished_at_unix_ms INTEGER NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row(
-            "SELECT CAST(value AS INTEGER) FROM verification_run_meta WHERE key = \'schema_version\'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    if version == 1 {
-        rename_first_stage(&conn, "verification_runs", "stage")?;
-    }
-    if version < i64::from(SCHEMA_VERSION) {
-        conn.execute(
-            "INSERT OR REPLACE INTO verification_run_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(conn)
 }
 
 fn attempts_to_json(attempts: &[GateAttempt]) -> Result<String, PortError> {
@@ -157,11 +106,11 @@ fn row_to_run(row: &Row<'_>) -> rusqlite::Result<VerificationRun> {
 }
 
 fn save_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &orch_domain::ProjectId,
     run: &VerificationRun,
 ) -> Result<(), PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let attempts_json = attempts_to_json(run.attempts())?;
     conn.execute(
         "INSERT INTO verification_runs (
@@ -189,12 +138,12 @@ fn save_blocking(
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &orch_domain::ProjectId,
     card_id: &CardId,
     stage: Option<CardStage>,
 ) -> Result<Vec<VerificationRun>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut out = Vec::new();
     if let Some(step) = stage {
         let stage_token = step.as_str();
@@ -237,10 +186,10 @@ impl VerificationRunRepository for SqliteVerificationRunRepository {
         project_id: &orch_domain::ProjectId,
         run: &VerificationRun,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let snapshot = run.clone();
-        tokio::task::spawn_blocking(move || save_blocking(&path, &project, &snapshot))
+        tokio::task::spawn_blocking(move || save_blocking(&database, &project, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join save run: {e}")))?
     }
@@ -251,10 +200,10 @@ impl VerificationRunRepository for SqliteVerificationRunRepository {
         card_id: &CardId,
         stage: Option<CardStage>,
     ) -> Result<Vec<VerificationRun>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let card = card_id.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path, &project, &card, stage))
+        tokio::task::spawn_blocking(move || list_blocking(&database, &project, &card, stage))
             .await
             .map_err(|e| PortError::Repository(format!("join list runs: {e}")))?
     }

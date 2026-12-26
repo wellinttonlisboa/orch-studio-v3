@@ -1,7 +1,5 @@
 //! SQLite [`AgentProfileRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::agent_profile::ports::AgentProfileRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::agent::AgentError;
@@ -9,91 +7,21 @@ use orch_domain::{
     AgentKindSlug, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
     AgentProfileSlug, CardStage, ModelId, PermissionCeiling, ReasoningEffort,
 };
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use super::agent_profile_db_paths::agent_profile_db_path;
-use crate::shared::safe_project_path::guard_persistence_file_path;
-
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::database::Database;
 
 /// SQLite-backed global profile store.
 pub struct SqliteAgentProfileRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteAgentProfileRepository {
+    /// Works on the database of this machine.
     #[must_use]
-    pub fn new() -> Self {
-        Self { db_path: agent_profile_db_path() }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-
-    /// Opens the store at an explicit path (bootstrap `config_dir/agent_profiles.db`).
-    #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
-    }
-}
-
-impl Default for SqliteAgentProfileRepository {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
-fn guard_db(path: &Path) -> Result<(), PortError> {
-    guard_persistence_file_path(path, "agent profiles database")
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    guard_db(path)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    ensure_schema(&conn)?;
-    Ok(conn)
-}
-
-fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS agent_profile_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS agent_profiles (
-            id TEXT PRIMARY KEY NOT NULL,
-            slug TEXT NOT NULL UNIQUE,
-            name TEXT NOT NULL,
-            role TEXT NOT NULL,
-            provider_id TEXT NOT NULL,
-            model_id TEXT NOT NULL,
-            reasoning_effort TEXT NOT NULL,
-            permission_ceiling TEXT NOT NULL,
-            stage_bindings_json TEXT NOT NULL,
-            skill_ids_json TEXT NOT NULL,
-            allowed_mcp_servers_json TEXT NOT NULL,
-            system_instructions TEXT,
-            is_builtin INTEGER NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row("SELECT value FROM agent_profile_meta WHERE key = 'schema_version'", [], |row| {
-            row.get(0)
-        })
-        .unwrap_or(0);
-    if version == 0 {
-        conn.execute(
-            "INSERT OR IGNORE INTO agent_profile_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(())
 }
 
 fn encode_stages(stages: &[CardStage]) -> Result<String, PortError> {
@@ -179,8 +107,8 @@ fn map_agent_slug(err: AgentError) -> PortError {
 #[async_trait::async_trait]
 impl AgentProfileRepository for SqliteAgentProfileRepository {
     async fn list(&self) -> Result<Vec<AgentProfile>, PortError> {
-        let path = self.db_path.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path))
+        let database = self.database.clone();
+        tokio::task::spawn_blocking(move || list_blocking(&database))
             .await
             .map_err(|e| PortError::Repository(format!("join list profiles: {e}")))?
     }
@@ -189,40 +117,40 @@ impl AgentProfileRepository for SqliteAgentProfileRepository {
         &self,
         slug: &AgentProfileSlug,
     ) -> Result<Option<AgentProfile>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let slug_token = slug.as_str().to_owned();
-        tokio::task::spawn_blocking(move || find_slug_blocking(&path, &slug_token))
+        tokio::task::spawn_blocking(move || find_slug_blocking(&database, &slug_token))
             .await
             .map_err(|e| PortError::Repository(format!("join find slug: {e}")))?
     }
 
     async fn find_by_id(&self, id: &AgentProfileId) -> Result<Option<AgentProfile>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id_token = id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || find_id_blocking(&path, &id_token))
+        tokio::task::spawn_blocking(move || find_id_blocking(&database, &id_token))
             .await
             .map_err(|e| PortError::Repository(format!("join find id: {e}")))?
     }
 
     async fn save(&self, profile: &AgentProfile) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = profile.clone();
-        tokio::task::spawn_blocking(move || save_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || save_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join save profile: {e}")))?
     }
 
     async fn delete(&self, slug: &AgentProfileSlug) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let slug_token = slug.as_str().to_owned();
-        tokio::task::spawn_blocking(move || delete_blocking(&path, &slug_token))
+        tokio::task::spawn_blocking(move || delete_blocking(&database, &slug_token))
             .await
             .map_err(|e| PortError::Repository(format!("join delete profile: {e}")))?
     }
 }
 
-fn list_blocking(path: &Path) -> Result<Vec<AgentProfile>, PortError> {
-    let conn = open(path)?;
+fn list_blocking(database: &Database) -> Result<Vec<AgentProfile>, PortError> {
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, slug, name, role, provider_id, model_id, reasoning_effort, permission_ceiling,
@@ -240,8 +168,8 @@ fn list_blocking(path: &Path) -> Result<Vec<AgentProfile>, PortError> {
     Ok(items)
 }
 
-fn find_slug_blocking(path: &Path, slug: &str) -> Result<Option<AgentProfile>, PortError> {
-    let conn = open(path)?;
+fn find_slug_blocking(database: &Database, slug: &str) -> Result<Option<AgentProfile>, PortError> {
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, slug, name, role, provider_id, model_id, reasoning_effort, permission_ceiling,
@@ -255,8 +183,8 @@ fn find_slug_blocking(path: &Path, slug: &str) -> Result<Option<AgentProfile>, P
     found.map(row_to_profile).transpose()
 }
 
-fn find_id_blocking(path: &Path, id: &str) -> Result<Option<AgentProfile>, PortError> {
-    let conn = open(path)?;
+fn find_id_blocking(database: &Database, id: &str) -> Result<Option<AgentProfile>, PortError> {
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, slug, name, role, provider_id, model_id, reasoning_effort, permission_ceiling,
@@ -271,8 +199,8 @@ fn find_id_blocking(path: &Path, id: &str) -> Result<Option<AgentProfile>, PortE
     found.map(row_to_profile).transpose()
 }
 
-fn save_blocking(path: &Path, profile: &AgentProfile) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn save_blocking(database: &Database, profile: &AgentProfile) -> Result<(), PortError> {
+    let conn = database.open()?;
     let stages = encode_stages(profile.stage_bindings())?;
     let skills = encode_strings(profile.skill_ids())?;
     let mcp = encode_strings(profile.allowed_mcp_servers())?;
@@ -306,8 +234,8 @@ fn save_blocking(path: &Path, profile: &AgentProfile) -> Result<(), PortError> {
     Ok(())
 }
 
-fn delete_blocking(path: &Path, slug: &str) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn delete_blocking(database: &Database, slug: &str) -> Result<(), PortError> {
+    let conn = database.open()?;
     let flag = match conn.query_row(
         "SELECT is_builtin FROM agent_profiles WHERE slug = ?1",
         params![slug],
@@ -329,17 +257,16 @@ fn delete_blocking(path: &Path, slug: &str) -> Result<(), PortError> {
 mod tests {
     use super::*;
     use orch_domain::builtin_agent_profiles;
-    use tempfile::NamedTempFile;
 
     #[test]
     fn round_trip_builtin_seed() {
-        let file = NamedTempFile::new().expect("temp");
-        let path = file.path().to_path_buf();
+        let dir = tempfile::tempdir().expect("temp");
+        let database = Database::in_dir(dir.path());
         let seeds = builtin_agent_profiles().expect("builtins");
         for profile in &seeds {
-            save_blocking(&path, profile).expect("save");
+            save_blocking(&database, profile).expect("save");
         }
-        let listed = list_blocking(&path).expect("list");
+        let listed = list_blocking(&database).expect("list");
         assert_eq!(listed.len(), 6);
     }
 }

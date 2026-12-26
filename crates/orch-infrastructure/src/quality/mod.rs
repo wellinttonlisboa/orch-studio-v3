@@ -1,6 +1,6 @@
 //! Quality metrics infrastructure adapters.
 
-mod file_session_metric_repository;
-mod quality_file_schema;
+mod sqlite_session_metric_repository;
+mod stored_session_metric;
 
-pub use file_session_metric_repository::FileSessionMetricRepository;
+pub use sqlite_session_metric_repository::SqliteSessionMetricRepository;

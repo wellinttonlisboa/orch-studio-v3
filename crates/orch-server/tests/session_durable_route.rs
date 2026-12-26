@@ -33,7 +33,7 @@ async fn checkpoint_side_chat_and_health() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
-    std::fs::create_dir_all(workspace.join(".orch-v3/sessions")).expect("sessions");
+    std::fs::create_dir_all(workspace.join(".orch-v3")).expect("project");
 
     let runtime =
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));
@@ -106,7 +106,7 @@ async fn preview_rewind_rewind_and_behavior() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
-    std::fs::create_dir_all(workspace.join(".orch-v3/sessions")).expect("sessions");
+    std::fs::create_dir_all(workspace.join(".orch-v3")).expect("project");
 
     let runtime =
         Arc::new(OrchRuntime::bootstrap_with_config_dir(config).await.expect("bootstrap"));

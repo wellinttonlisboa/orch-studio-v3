@@ -5,7 +5,7 @@ use orch_domain::{AgentSession, AgentSessionId, ProjectId};
 
 use crate::shared::ports::PortError;
 
-/// Persists free-form agent sessions under `.orch-v3/sessions/`.
+/// Persists free-form agent sessions on this machine.
 #[async_trait]
 pub trait AgentSessionRepository: Send + Sync {
     /// Lists sessions for a project (newest first).

@@ -1,7 +1,5 @@
 //! SQLite [`EventTriggerRepository`].
 
-use std::path::PathBuf;
-
 use orch_application::automations::ports::EventTriggerRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{
@@ -10,16 +8,16 @@ use orch_domain::{
 };
 use rusqlite::{Row, params};
 
-use super::automations_db::open;
+use crate::shared::database::Database;
 
 pub struct SqliteEventTriggerRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteEventTriggerRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
 }
 
@@ -60,11 +58,11 @@ fn row_to_trigger(row: &Row<'_>) -> rusqlite::Result<EventTrigger> {
 }
 
 fn list_blocking(
-    path: &std::path::Path,
+    database: &Database,
     project_id: Option<&str>,
     event_kind: Option<AutomationEventKind>,
 ) -> Result<Vec<EventTrigger>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut sql = String::from(
         "SELECT id, project_id, name, event_kind, stage_filter, action_kind, action_payload, \
          enabled, created_at_unix_ms, updated_at_unix_ms FROM event_triggers WHERE 1=1",
@@ -95,10 +93,10 @@ fn list_blocking(
 }
 
 fn find_blocking(
-    path: &std::path::Path,
+    database: &Database,
     id: &EventTriggerId,
 ) -> Result<Option<EventTrigger>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, project_id, name, event_kind, stage_filter, action_kind, action_payload, \
@@ -111,8 +109,8 @@ fn find_blocking(
     rows.next().transpose().map_err(|e| PortError::Repository(e.to_string()))
 }
 
-fn upsert_blocking(path: &std::path::Path, trigger: &EventTrigger) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn upsert_blocking(database: &Database, trigger: &EventTrigger) -> Result<(), PortError> {
+    let conn = database.open()?;
     conn.execute(
         "INSERT INTO event_triggers (
             id, project_id, name, event_kind, stage_filter, action_kind, action_payload, enabled,
@@ -144,8 +142,8 @@ fn upsert_blocking(path: &std::path::Path, trigger: &EventTrigger) -> Result<(),
     Ok(())
 }
 
-fn delete_blocking(path: &std::path::Path, id: &EventTriggerId) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn delete_blocking(database: &Database, id: &EventTriggerId) -> Result<(), PortError> {
+    let conn = database.open()?;
     let changed = conn
         .execute("DELETE FROM event_triggers WHERE id = ?1", params![id.as_str()])
         .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -162,33 +160,35 @@ impl EventTriggerRepository for SqliteEventTriggerRepository {
         project_id: Option<&str>,
         event_kind: Option<AutomationEventKind>,
     ) -> Result<Vec<EventTrigger>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.map(str::to_owned);
-        tokio::task::spawn_blocking(move || list_blocking(&path, project.as_deref(), event_kind))
-            .await
-            .map_err(|e| PortError::Repository(format!("join list triggers: {e}")))?
+        tokio::task::spawn_blocking(move || {
+            list_blocking(&database, project.as_deref(), event_kind)
+        })
+        .await
+        .map_err(|e| PortError::Repository(format!("join list triggers: {e}")))?
     }
 
     async fn find_by_id(&self, id: &EventTriggerId) -> Result<Option<EventTrigger>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || find_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || find_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join find trigger: {e}")))?
     }
 
     async fn upsert(&self, trigger: &EventTrigger) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = trigger.clone();
-        tokio::task::spawn_blocking(move || upsert_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || upsert_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join upsert trigger: {e}")))?
     }
 
     async fn delete(&self, id: &EventTriggerId) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id = id.clone();
-        tokio::task::spawn_blocking(move || delete_blocking(&path, &id))
+        tokio::task::spawn_blocking(move || delete_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join delete trigger: {e}")))?
     }

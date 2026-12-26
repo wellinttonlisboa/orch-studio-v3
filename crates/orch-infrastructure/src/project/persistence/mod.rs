@@ -1,6 +1,8 @@
-//! File-backed project repository.
+//! Registered projects.
 
-mod file_project_repository;
-mod projects_file_schema;
+mod sqlite_project_repository;
+mod stored_project;
 
-pub use file_project_repository::{FileProjectRepository, ensure_config_dir};
+pub use sqlite_project_repository::{
+    SqliteProjectRepository, default_config_dir, ensure_config_dir,
+};

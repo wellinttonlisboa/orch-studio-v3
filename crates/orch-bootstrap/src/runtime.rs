@@ -88,7 +88,7 @@ use orch_infrastructure::agent_profile::{
     TomlProjectAgentOverrideStore,
 };
 use orch_infrastructure::agent_session::{
-    CliAgentSessionTurnRunner, CliSessionGitSnapshot, FileAgentSessionRepository,
+    CliAgentSessionTurnRunner, CliSessionGitSnapshot, SqliteAgentSessionRepository,
     SqliteSessionDurableRepository,
 };
 use orch_infrastructure::automations::{
@@ -102,7 +102,7 @@ use orch_infrastructure::board::{
     SqliteLabelGroupRepository,
 };
 use orch_infrastructure::devices::{
-    FileDeviceRegistry, SecureDeviceEntropy, Sha256BearerTokenHasher,
+    SecureDeviceEntropy, Sha256BearerTokenHasher, SqliteDeviceRegistry,
 };
 use orch_infrastructure::doctor::{FsConfigDiskUsage, OsEnvironmentProbe};
 use orch_infrastructure::flow::{FileAgentQuestionRepository, FileApprovalRepository};
@@ -110,11 +110,11 @@ use orch_infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use orch_infrastructure::journal::SqliteJournalEntryRepository;
 use orch_infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use orch_infrastructure::mcp::{
-    BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpCheckRepository, FileMcpRagExposureRepository,
-    FileMcpServerRepository, JsonRpcMcpClient, OAuthMcpSessions,
+    BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpRagExposureRepository, FileMcpServerRepository,
+    JsonRpcMcpClient, OAuthMcpSessions, SqliteMcpCheckRepository,
 };
 use orch_infrastructure::notifications::{
-    FileAttentionAcknowledgementRepository, FilePushSubscriptionRepository,
+    SqliteAttentionAcknowledgementRepository, SqlitePushSubscriptionRepository,
 };
 use orch_infrastructure::permissions::{
     InMemorySessionPermissionGrantStore, SqliteInteractiveApprovalRepository,
@@ -126,10 +126,12 @@ use orch_infrastructure::project::FsOrchProjectGitPolicyWriter;
 use orch_infrastructure::project::FsProjectInitializer;
 use orch_infrastructure::project::FsWorkspaceInspector;
 use orch_infrastructure::project::LocalProjectWorkspace;
-use orch_infrastructure::project::persistence::{FileProjectRepository, ensure_config_dir};
+use orch_infrastructure::project::persistence::{
+    SqliteProjectRepository, default_config_dir, ensure_config_dir,
+};
 use orch_infrastructure::project_files::{FsProjectFileLister, FsProjectFileReader};
 use orch_infrastructure::provider_usage::DetectedCliProviderUsageCollector;
-use orch_infrastructure::quality::FileSessionMetricRepository;
+use orch_infrastructure::quality::SqliteSessionMetricRepository;
 use orch_infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
 use orch_infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use orch_infrastructure::sdd::FsSpecKitStore;
@@ -137,6 +139,7 @@ use orch_infrastructure::settings::{
     FileAppSettingsRepository, FileAttentionShortcutSettingsRepository,
     FileUsagePrivacySettingsRepository,
 };
+use orch_infrastructure::shared::database::{Database, import_previous_storage, previous_home_dir};
 use orch_infrastructure::skills::{
     FileGlobalSkillRepository, FileSkillRepository, global_skills_root,
 };
@@ -155,8 +158,8 @@ use orch_infrastructure::verification::{
     SqliteVerificationGateRepository, SqliteVerificationRunRepository, TokioVerificationRunner,
 };
 use orch_infrastructure::worktree::{
-    CliCardWorktreeGit, CliCardWorktreeGitSync, FileCardWorktreeSpecRepository,
-    FileWorktreeMetadataRepository,
+    CliCardWorktreeGit, CliCardWorktreeGitSync, SqliteCardWorktreeSpecRepository,
+    SqliteWorktreeMetadataRepository,
 };
 use std::path::PathBuf;
 
@@ -259,18 +262,10 @@ pub struct OrchRuntime {
 impl OrchRuntime {
     /// Production bootstrap.
     pub async fn bootstrap() -> Result<Self, PortError> {
-        Self::bootstrap_internal(
-            FileProjectRepository::default_config().config_dir().to_path_buf(),
-            false,
-            None,
-            None,
-            None,
-            None,
-        )
-        .await
+        Self::bootstrap_internal(default_config_dir(), false, None, None, None, None).await
     }
 
-    /// Isolated bootstrap for integration tests (`config_dir` holds `projects.json`).
+    /// Isolated bootstrap for integration tests (nothing outside `config_dir` is read).
     #[doc(hidden)]
     pub async fn bootstrap_with_config_dir(config_dir: PathBuf) -> Result<Self, PortError> {
         Self::bootstrap_internal(config_dir, true, None, None, None, None).await
@@ -323,7 +318,7 @@ impl OrchRuntime {
 
     async fn bootstrap_internal(
         config_dir: PathBuf,
-        colocate_device_store: bool,
+        isolated: bool,
         card_review_checks_override: Option<Arc<dyn CardReviewChecksRunner>>,
         command_runners_override: Option<(
             Arc<dyn VerificationRunnerPort>,
@@ -333,8 +328,11 @@ impl OrchRuntime {
         agent_run_shim_program: Option<String>,
     ) -> Result<Self, PortError> {
         ensure_config_dir(&config_dir).await?;
-        let file_repo = FileProjectRepository::with_config_dir(config_dir.clone());
-        let projects: Arc<dyn ProjectRepository> = Arc::new(file_repo);
+        let database = Database::in_dir(&config_dir);
+        let other_dir = if isolated { None } else { previous_home_dir() };
+        import_previous_storage(&database, &config_dir, other_dir).await?;
+        let projects: Arc<dyn ProjectRepository> =
+            Arc::new(SqliteProjectRepository::new(database.clone()));
         let boards: Arc<dyn BoardRepository> =
             Arc::new(FileBoardRepository::new(Arc::clone(&projects), config_dir.join("locks")));
         let card_spec_scaffolder: Arc<dyn CardSpecScaffolder> =
@@ -359,11 +357,11 @@ impl OrchRuntime {
         let rag_index: Arc<dyn RagIndexPort> =
             Arc::new(LocalRagIndex::new(Arc::clone(&projects), Arc::clone(&rag)));
         let mcp_servers: Arc<dyn McpServerRepository> =
-            Arc::new(FileMcpServerRepository::new(Arc::clone(&projects)));
+            Arc::new(FileMcpServerRepository::new(&config_dir, Arc::clone(&projects)));
         let mcp_probe: Arc<dyn McpProbePort> = Arc::new(JsonRpcMcpClient);
         let mcp_catalog: Arc<dyn McpCatalog> = Arc::new(BuiltinMcpCatalog::new());
         let mcp_checks: Arc<dyn McpCheckRepository> =
-            Arc::new(FileMcpCheckRepository::new(&config_dir));
+            Arc::new(SqliteMcpCheckRepository::new(database.clone()));
         let mcp_rag_exposure: Arc<dyn McpRagExposureRepository> =
             Arc::new(FileMcpRagExposureRepository::new(Arc::clone(&projects)));
         let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
@@ -385,9 +383,8 @@ impl OrchRuntime {
             Arc::clone(&detection_services.search_path),
             Arc::clone(&clock),
         ));
-        let agent_profiles: Arc<dyn AgentProfileRepository> = Arc::new(
-            SqliteAgentProfileRepository::with_db_path(config_dir.join("agent_profiles.db")),
-        );
+        let agent_profiles: Arc<dyn AgentProfileRepository> =
+            Arc::new(SqliteAgentProfileRepository::new(database.clone()));
         let project_agent_overrides: Arc<dyn ProjectAgentOverrideStore> =
             Arc::new(TomlProjectAgentOverrideStore::new(Arc::clone(&projects)));
         let provider_model_catalog: Arc<dyn ProviderModelCatalogPort> =
@@ -399,9 +396,9 @@ impl OrchRuntime {
         let agent_questions: Arc<dyn AgentQuestionRepository> =
             Arc::new(FileAgentQuestionRepository::new(Arc::clone(&projects)));
         let worktrees: Arc<dyn WorktreeMetadataRepository> =
-            Arc::new(FileWorktreeMetadataRepository::new(Arc::clone(&projects)));
+            Arc::new(SqliteWorktreeMetadataRepository::new(database.clone()));
         let worktree_specs: Arc<dyn CardWorktreeSpecRepository> =
-            Arc::new(FileCardWorktreeSpecRepository::new(Arc::clone(&projects)));
+            Arc::new(SqliteCardWorktreeSpecRepository::new(database.clone()));
         let worktree_git: Arc<dyn CardWorktreeGit> = Arc::new(CliCardWorktreeGit);
         let worktree_git_sync: Arc<dyn CardWorktreeGitSync> = Arc::new(CliCardWorktreeGitSync);
         let additional_roots: Arc<dyn AdditionalRootRepository> =
@@ -417,9 +414,10 @@ impl OrchRuntime {
         let cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver> =
             Arc::new(FsShellWorkingDirectoryResolver::new(Arc::clone(&projects)));
         let session_metrics: Arc<dyn SessionMetricRepository> =
-            Arc::new(FileSessionMetricRepository::new(Arc::clone(&projects)));
-        let read_model_index: Arc<dyn ReadModelIndex> =
-            Arc::new(SqliteWorkspaceReadModel::new(ReadModelSources {
+            Arc::new(SqliteSessionMetricRepository::new(database.clone()));
+        let read_model_index: Arc<dyn ReadModelIndex> = Arc::new(SqliteWorkspaceReadModel::new(
+            &config_dir,
+            ReadModelSources {
                 projects: Arc::clone(&projects),
                 boards: Arc::clone(&boards),
                 sprints: Arc::clone(&sprints),
@@ -428,66 +426,58 @@ impl OrchRuntime {
                 memories: Arc::clone(&memories),
                 rules: Arc::clone(&rules),
                 metrics: Arc::clone(&session_metrics),
-            }));
-        let device_registry: Arc<dyn DeviceRegistry> = Arc::new(if colocate_device_store {
-            FileDeviceRegistry::with_path(config_dir.join("devices.json"))
-        } else {
-            FileDeviceRegistry::new()
-        });
+            },
+        ));
+        let device_registry: Arc<dyn DeviceRegistry> =
+            Arc::new(SqliteDeviceRegistry::new(database.clone()));
         let device_entropy: Arc<dyn DeviceEntropy> = Arc::new(SecureDeviceEntropy);
         let bearer_token_hasher: Arc<dyn BearerTokenHasher> = Arc::new(Sha256BearerTokenHasher);
         let push_subscriptions: Arc<dyn PushSubscriptionRepository> =
-            Arc::new(FilePushSubscriptionRepository::new());
+            Arc::new(SqlitePushSubscriptionRepository::new(database.clone()));
         let attention_acks: Arc<dyn AttentionAcknowledgementRepository> =
-            Arc::new(FileAttentionAcknowledgementRepository::new());
+            Arc::new(SqliteAttentionAcknowledgementRepository::new(database.clone()));
         let project_file_lister: Arc<dyn ProjectFileLister> = Arc::new(FsProjectFileLister::new());
         let project_file_reader: Arc<dyn ProjectFileReader> = Arc::new(FsProjectFileReader::new());
         let agent_sessions: Arc<dyn AgentSessionRepository> =
-            Arc::new(FileAgentSessionRepository::new(Arc::clone(&projects)));
+            Arc::new(SqliteAgentSessionRepository::new(database.clone()));
         let agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner> =
             Arc::new(CliAgentSessionTurnRunner::new(Arc::clone(&agents), config_dir.join("runs")));
-        let interactive_approvals: Arc<dyn InteractiveApprovalRepository> = Arc::new(
-            SqliteInteractiveApprovalRepository::with_db_path(config_dir.join("approvals.db")),
-        );
+        let interactive_approvals: Arc<dyn InteractiveApprovalRepository> =
+            Arc::new(SqliteInteractiveApprovalRepository::new(database.clone()));
         let session_permission_grants: Arc<dyn SessionPermissionGrantStore> =
             Arc::new(InMemorySessionPermissionGrantStore::new());
-        let secret_store: Arc<dyn SecretStorePort> = if colocate_device_store {
+        let secret_store: Arc<dyn SecretStorePort> = if isolated {
             Arc::new(CompositeSecretStore::bootstrap_encrypted_fallback(&config_dir)?)
         } else {
             Arc::new(CompositeSecretStore::bootstrap_production(&config_dir).await?)
         };
         let mcp_oauth = Arc::new(OAuthMcpSessions::new(
-            &config_dir,
+            database.clone(),
             Arc::clone(&secret_store),
             Arc::clone(&clock),
         )?);
         let mcp_sign_in: Arc<dyn McpSignInFlow> =
             Arc::new(BrowserMcpSignIn::new(Arc::clone(&mcp_oauth)));
         let mcp_sessions: Arc<dyn McpSessions> = mcp_oauth;
-        let secret_metadata: Arc<dyn SecretMetadataRepository> = Arc::new(
-            SqliteSecretMetadataRepository::with_db_path(config_dir.join("vault_metadata.db")),
-        );
+        let secret_metadata: Arc<dyn SecretMetadataRepository> =
+            Arc::new(SqliteSecretMetadataRepository::new(database.clone()));
         let git_workspace_inspector: Arc<dyn GitWorkspaceInspector> =
             Arc::new(CliGitWorkspaceInspector);
         let spec_kit_store: Arc<dyn SpecKitStore> =
             Arc::new(FsSpecKitStore::new(Arc::clone(&projects)));
-        let session_durable: Arc<SqliteSessionDurableRepository> = Arc::new(
-            SqliteSessionDurableRepository::with_db_path(config_dir.join("durable_sessions.db")),
-        );
+        let session_durable: Arc<SqliteSessionDurableRepository> =
+            Arc::new(SqliteSessionDurableRepository::new(database.clone()));
         let session_checkpoints: Arc<dyn SessionCheckpointRepository> = session_durable.clone();
         let side_chat: Arc<dyn SideChatRepository> = session_durable.clone();
         let session_behavior: Arc<dyn SessionBehaviorRepository> = session_durable;
         let session_git_snapshot: Arc<dyn SessionGitSnapshot> =
             Arc::new(CliSessionGitSnapshot::new(Arc::clone(&projects)));
         let label_groups: Arc<dyn LabelGroupRepository> =
-            Arc::new(SqliteLabelGroupRepository::with_db_path(config_dir.join("label_groups.db")));
+            Arc::new(SqliteLabelGroupRepository::new(database.clone()));
         let verification_gates: Arc<dyn VerificationGateRepository> =
-            Arc::new(SqliteVerificationGateRepository::with_db_path(
-                config_dir.join("verification_gates.db"),
-            ));
-        let verification_runs: Arc<dyn VerificationRunRepository> = Arc::new(
-            SqliteVerificationRunRepository::with_db_path(config_dir.join("verification_runs.db")),
-        );
+            Arc::new(SqliteVerificationGateRepository::new(database.clone()));
+        let verification_runs: Arc<dyn VerificationRunRepository> =
+            Arc::new(SqliteVerificationRunRepository::new(database.clone()));
         let verification_runner: Arc<dyn VerificationRunnerPort> =
             if let Some((runner, _)) = command_runners_override.as_ref() {
                 Arc::clone(runner)
@@ -495,11 +485,9 @@ impl OrchRuntime {
                 Arc::new(TokioVerificationRunner::new())
             };
         let stage_hooks: Arc<dyn StageHookRepository> =
-            Arc::new(SqliteStageHookRepository::with_db_path(config_dir.join("stage_hooks.db")));
+            Arc::new(SqliteStageHookRepository::new(database.clone()));
         let stage_hook_executions: Arc<dyn StageHookExecutionRepository> =
-            Arc::new(SqliteStageHookExecutionRepository::with_db_path(
-                config_dir.join("stage_hook_executions.db"),
-            ));
+            Arc::new(SqliteStageHookExecutionRepository::new(database.clone()));
         let stage_hook_runner: Arc<dyn StageHookRunnerPort> =
             if let Some((_, runner)) = command_runners_override {
                 runner
@@ -519,7 +507,7 @@ impl OrchRuntime {
         let orch_project_config_reader: Arc<dyn OrchProjectConfigReader> =
             Arc::new(FsOrchProjectConfigReader);
         let journal_entries: Arc<dyn JournalEntryRepository> =
-            Arc::new(SqliteJournalEntryRepository::with_db_path(config_dir.join("journal.db")));
+            Arc::new(SqliteJournalEntryRepository::new(database.clone()));
         let agent_run_outcome_applier: Arc<dyn AgentRunOutcomeApplier> =
             Arc::new(DefaultAgentRunOutcomeApplier::new(
                 Arc::clone(&boards),
@@ -551,13 +539,12 @@ impl OrchRuntime {
                     config_dir.join("runs"),
                 )),
             };
-        let automations_db = config_dir.join("automations.db");
         let event_triggers: Arc<dyn EventTriggerRepository> =
-            Arc::new(SqliteEventTriggerRepository::with_db_path(automations_db.clone()));
+            Arc::new(SqliteEventTriggerRepository::new(database.clone()));
         let scheduled_routines: Arc<dyn ScheduledRoutineRepository> =
-            Arc::new(SqliteScheduledRoutineRepository::with_db_path(automations_db.clone()));
+            Arc::new(SqliteScheduledRoutineRepository::new(database.clone()));
         let automation_runs: Arc<dyn AutomationRunRepository> =
-            Arc::new(SqliteAutomationRunRepository::with_db_path(automations_db));
+            Arc::new(SqliteAutomationRunRepository::new(database.clone()));
         let automation_action_executor: Arc<dyn AutomationActionExecutor> =
             Arc::new(TokioAutomationActionExecutor::new(AutomationActionExecutorDeps {
                 environment: Arc::clone(&environment),

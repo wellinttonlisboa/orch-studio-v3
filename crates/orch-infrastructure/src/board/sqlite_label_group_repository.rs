@@ -1,62 +1,22 @@
 //! SQLite [`LabelGroupRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::board::ports::LabelGroupRepository;
 use orch_application::shared::ports::PortError;
 use orch_domain::{CardLabel, CardLabelId, LabelGroup, LabelGroupId};
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::database::Database;
 
-/// SQLite store at `{config_dir}/label_groups.db`.
+/// Label groups of this machine.
 pub struct SqliteLabelGroupRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteLabelGroupRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS label_group_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS label_groups (
-            id TEXT PRIMARY KEY NOT NULL,
-            name TEXT NOT NULL,
-            project_id TEXT,
-            ordinal INTEGER NOT NULL,
-            labels_json TEXT NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row("SELECT value FROM label_group_meta WHERE key = 'schema_version'", [], |row| {
-            row.get(0)
-        })
-        .unwrap_or(0);
-    if version == 0 {
-        conn.execute(
-            "INSERT OR IGNORE INTO label_group_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(conn)
 }
 
 #[derive(serde::Deserialize, serde::Serialize)]
@@ -91,8 +51,11 @@ fn row_to_group(row: &Row<'_>) -> rusqlite::Result<LabelGroup> {
     Ok(group)
 }
 
-fn list_blocking(path: &Path, project_id: Option<String>) -> Result<Vec<LabelGroup>, PortError> {
-    let conn = open(path)?;
+fn list_blocking(
+    database: &Database,
+    project_id: Option<String>,
+) -> Result<Vec<LabelGroup>, PortError> {
+    let conn = database.open()?;
     let mut out = Vec::new();
     if let Some(pid) = project_id {
         let mut stmt = conn
@@ -123,8 +86,8 @@ fn list_blocking(path: &Path, project_id: Option<String>) -> Result<Vec<LabelGro
     Ok(out)
 }
 
-fn upsert_blocking(path: &Path, group: &LabelGroup) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn upsert_blocking(database: &Database, group: &LabelGroup) -> Result<(), PortError> {
+    let conn = database.open()?;
     let labels_json: Vec<LabelJson> = group
         .labels()
         .iter()
@@ -154,8 +117,12 @@ fn upsert_blocking(path: &Path, group: &LabelGroup) -> Result<(), PortError> {
     Ok(())
 }
 
-fn delete_blocking(path: &Path, id: &str, project_id: Option<&str>) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn delete_blocking(
+    database: &Database,
+    id: &str,
+    project_id: Option<&str>,
+) -> Result<(), PortError> {
+    let conn = database.open()?;
     let changed = project_id
         .map_or_else(
             || conn.execute("DELETE FROM label_groups WHERE id = ?1 AND project_id IS NULL", params![id]),
@@ -179,17 +146,17 @@ impl LabelGroupRepository for SqliteLabelGroupRepository {
         &self,
         project_id: Option<&orch_domain::ProjectId>,
     ) -> Result<Vec<LabelGroup>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project_token = project_id.map(|id| id.as_str().to_owned());
-        tokio::task::spawn_blocking(move || list_blocking(&path, project_token))
+        tokio::task::spawn_blocking(move || list_blocking(&database, project_token))
             .await
             .map_err(|e| PortError::Repository(format!("join list labels: {e}")))?
     }
 
     async fn upsert(&self, group: &LabelGroup) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = group.clone();
-        tokio::task::spawn_blocking(move || upsert_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || upsert_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join upsert labels: {e}")))?
     }
@@ -199,11 +166,11 @@ impl LabelGroupRepository for SqliteLabelGroupRepository {
         id: &LabelGroupId,
         project_id: Option<&orch_domain::ProjectId>,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id_token = id.as_str().to_owned();
         let project_token = project_id.map(|pid| pid.as_str().to_owned());
         tokio::task::spawn_blocking(move || {
-            delete_blocking(&path, &id_token, project_token.as_deref())
+            delete_blocking(&database, &id_token, project_token.as_deref())
         })
         .await
         .map_err(|e| PortError::Repository(format!("join delete labels: {e}")))?

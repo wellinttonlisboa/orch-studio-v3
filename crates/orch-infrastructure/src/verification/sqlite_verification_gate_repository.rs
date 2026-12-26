@@ -1,77 +1,24 @@
 //! SQLite [`VerificationGateRepository`].
 
-use std::path::{Path, PathBuf};
-
 use orch_application::shared::ports::PortError;
 use orch_application::verification::ports::VerificationGateRepository;
 use orch_domain::{
     CardStage, ProjectId, StopLimits, VerificationGate, VerificationGateCreateParams,
     VerificationGateId,
 };
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use crate::shared::rename_first_stage;
-
-const SCHEMA_VERSION: u32 = 2;
+use crate::shared::database::Database;
 
 pub struct SqliteVerificationGateRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteVerificationGateRepository {
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS verification_gate_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS verification_gates (
-            id TEXT PRIMARY KEY NOT NULL,
-            project_id TEXT NOT NULL,
-            stage TEXT NOT NULL,
-            name TEXT NOT NULL,
-            command TEXT NOT NULL,
-            max_attempts INTEGER NOT NULL,
-            no_progress_window INTEGER NOT NULL,
-            timeout_secs INTEGER NOT NULL,
-            enabled INTEGER NOT NULL,
-            blocking INTEGER NOT NULL,
-            rubric_json TEXT NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row(
-            "SELECT CAST(value AS INTEGER) FROM verification_gate_meta WHERE key = \'schema_version\'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    if version == 1 {
-        rename_first_stage(&conn, "verification_gates", "stage")?;
-    }
-    if version < i64::from(SCHEMA_VERSION) {
-        conn.execute(
-            "INSERT OR REPLACE INTO verification_gate_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(conn)
 }
 
 fn row_to_gate(row: &Row<'_>) -> rusqlite::Result<VerificationGate> {
@@ -112,11 +59,11 @@ fn row_to_gate(row: &Row<'_>) -> rusqlite::Result<VerificationGate> {
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &ProjectId,
     stage: Option<CardStage>,
 ) -> Result<Vec<VerificationGate>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut out = Vec::new();
     if let Some(step) = stage {
         let stage_token = step.as_str();
@@ -152,11 +99,11 @@ fn list_blocking(
 }
 
 fn get_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &ProjectId,
     gate_id: &VerificationGateId,
 ) -> Result<Option<VerificationGate>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, project_id, stage, name, command, max_attempts, no_progress_window, \
@@ -170,8 +117,8 @@ fn get_blocking(
     rows.next().transpose().map_err(|e| PortError::Repository(e.to_string()))
 }
 
-fn upsert_blocking(path: &Path, gate: &VerificationGate) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn upsert_blocking(database: &Database, gate: &VerificationGate) -> Result<(), PortError> {
+    let conn = database.open()?;
     let rubric_json = serde_json::to_string(gate.rubric_criteria())
         .map_err(|e| PortError::Repository(e.to_string()))?;
     let limits = gate.stop_limits();
@@ -212,11 +159,11 @@ fn upsert_blocking(path: &Path, gate: &VerificationGate) -> Result<(), PortError
 }
 
 fn delete_blocking(
-    path: &Path,
+    database: &Database,
     project_id: &ProjectId,
     gate_id: &VerificationGateId,
 ) -> Result<(), PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let changed = conn
         .execute(
             "DELETE FROM verification_gates WHERE project_id = ?1 AND id = ?2",
@@ -236,9 +183,9 @@ impl VerificationGateRepository for SqliteVerificationGateRepository {
         project_id: &ProjectId,
         stage: Option<CardStage>,
     ) -> Result<Vec<VerificationGate>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
-        tokio::task::spawn_blocking(move || list_blocking(&path, &project, stage))
+        tokio::task::spawn_blocking(move || list_blocking(&database, &project, stage))
             .await
             .map_err(|e| PortError::Repository(format!("join list gates: {e}")))?
     }
@@ -248,18 +195,18 @@ impl VerificationGateRepository for SqliteVerificationGateRepository {
         project_id: &ProjectId,
         gate_id: &VerificationGateId,
     ) -> Result<Option<VerificationGate>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let gate = gate_id.clone();
-        tokio::task::spawn_blocking(move || get_blocking(&path, &project, &gate))
+        tokio::task::spawn_blocking(move || get_blocking(&database, &project, &gate))
             .await
             .map_err(|e| PortError::Repository(format!("join get gate: {e}")))?
     }
 
     async fn upsert(&self, gate: &VerificationGate) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = gate.clone();
-        tokio::task::spawn_blocking(move || upsert_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || upsert_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join upsert gate: {e}")))?
     }
@@ -269,10 +216,10 @@ impl VerificationGateRepository for SqliteVerificationGateRepository {
         project_id: &ProjectId,
         gate_id: &VerificationGateId,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project = project_id.clone();
         let gate = gate_id.clone();
-        tokio::task::spawn_blocking(move || delete_blocking(&path, &project, &gate))
+        tokio::task::spawn_blocking(move || delete_blocking(&database, &project, &gate))
             .await
             .map_err(|e| PortError::Repository(format!("join delete gate: {e}")))?
     }

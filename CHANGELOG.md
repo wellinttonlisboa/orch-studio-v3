@@ -24,6 +24,10 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Fixed
 
+- **A run ends only after its results are saved:** the spec, questions, and journal entry are in place before the screen hears that the run finished. Before this it could read the card too early and show the old spec.
+- The app, the command line, and agents can record at the same moment: writes wait for each other, and ids no longer repeat between processes, which made one record replace another.
+- A database written by a newer version of the app is refused instead of changed.
+- Card artifacts, sprints, and the RAG settings are replaced in one step, so an interrupted write no longer leaves a cut file.
 - **Board changes no longer overwrite each other:** the app, the CLI, and finishing agents take turns on a lock and replace `board.json` in one step. Before this, two changes at the same moment kept only the last one, and an interrupted write could leave the file cut.
 - Two quick clicks start one agent, a run that does not start leaves the card as it was, and cards created in the same millisecond all stay.
 - A project without rules files no longer breaks the completion checks; it only gets a warning.
@@ -32,9 +36,12 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- **One storage model.** What a team shares stays in files of the project's `.orch-v3` (board, specs, approvals, questions, knowledge, sprints, picked agents, MCP servers). Settings that people edit stay in files of the configuration folder. Everything the app records by itself lives in one database, `orch.db`, in that folder: registered projects, conversations, metrics, journal, worktrees, hooks, verification, automations, labels, agent profiles, devices, and vault metadata. The search index, the RAG index, and the probe cache can be deleted at any time.
+- Conversations, metrics, and worktree records no longer go into the project's repository, and nothing is written to `~/.orch-v3` anymore: devices, push subscriptions, acknowledged attention items, global MCP servers, and the search index follow the configuration folder.
+- The first start imports the earlier databases and files, once, and leaves them as they were. A project on a disk that is not connected is imported when it comes back.
 - The default agents for plan, implement, and review are gone, along with `--global-agent-kind`: they were stored and no run used them. Starting a run no longer needs a provider.
 - **One lifecycle per card:** a card stores only its stage (`specify`, `analysis`, `test_design`, `tasks`, `prompts`, `implement`, `review`, `verdict`, `release`, `done`). The board column, the progress bar, the pending decision, and the next step are computed from it in one place, so every screen says the same. Status, phase, journey step, and profile stage no longer exist as separate values.
-- `board.json` holds `stage` instead of `status` and `phase`. There is no conversion: a card without a valid `stage` is reported as unreadable and never overwritten. Journal entries, hooks, verification gates, and automations stored under the old stage name are updated when their database opens.
+- `board.json` holds `stage` instead of `status` and `phase`. There is no conversion: a card without a valid `stage` is reported as unreadable and never overwritten. Journal entries, hooks, verification gates, and automations stored under the old stage name are updated when they are imported.
 - Homologation and production are steps of the release, told apart by the rollout. Only the rollout approves its two gates, and closing the release is the only way to deliver a card; it checks open questions, pending approvals, and uncommitted changes first.
 - Approving a gate leads to the next stage of the card's track, never backwards, and going back to a stage asks for its approvals again. Stages that the track skips are skipped in both directions.
 - The planner asks for the test design and for the implementation instead of assuming they were done, and a hotfix is implemented before its review.

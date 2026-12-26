@@ -1,5 +1,4 @@
 mod agent_override_toml_schema;
-mod agent_profile_db_paths;
 mod file_stage_agents_repository;
 mod registry_provider_model_catalog;
 mod sqlite_agent_profile_repository;

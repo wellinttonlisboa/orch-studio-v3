@@ -1,6 +1,4 @@
-//! SQLite [`InteractiveApprovalRepository`] (`config_dir/approvals.db`).
-
-use std::path::{Path, PathBuf};
+//! SQLite [`InteractiveApprovalRepository`].
 
 use async_trait::async_trait;
 use orch_application::permissions::ports::InteractiveApprovalRepository;
@@ -10,87 +8,21 @@ use orch_domain::{
     InteractiveApprovalRequest, InteractiveApprovalStatus, PermissionMode, ProjectId,
     RequestedActionKind,
 };
-use rusqlite::{Connection, Row, params};
+use rusqlite::{Row, params};
 
-use crate::shared::safe_project_path::guard_persistence_file_path;
-
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::database::Database;
 
 /// SQLite-backed interactive approval store.
 pub struct SqliteInteractiveApprovalRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteInteractiveApprovalRepository {
-    /// Opens at `config_dir/approvals.db`.
+    /// Works on the database of this machine.
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn guard_db(path: &Path) -> Result<(), PortError> {
-    guard_persistence_file_path(path, "approvals database")
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    guard_db(path)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    ensure_schema(&conn)?;
-    Ok(conn)
-}
-
-fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS interactive_approval_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS interactive_approvals (
-            id TEXT PRIMARY KEY NOT NULL,
-            project_id TEXT,
-            agent_profile_slug TEXT NOT NULL,
-            stage TEXT NOT NULL,
-            action_kind TEXT NOT NULL,
-            target TEXT NOT NULL,
-            command_or_detail TEXT,
-            risk_rationale TEXT NOT NULL,
-            permission_ceiling_mode TEXT NOT NULL,
-            status TEXT NOT NULL,
-            session_grant_active INTEGER NOT NULL,
-            decided_by TEXT,
-            decision_rationale TEXT,
-            created_at_unix_ms INTEGER NOT NULL,
-            updated_at_unix_ms INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_interactive_approvals_status
-            ON interactive_approvals(status);
-        CREATE INDEX IF NOT EXISTS idx_interactive_approvals_project
-            ON interactive_approvals(project_id);
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: i64 = conn
-        .query_row(
-            "SELECT value FROM interactive_approval_meta WHERE key = 'schema_version'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or(0);
-    if version == 0 {
-        conn.execute(
-            "INSERT OR IGNORE INTO interactive_approval_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("meta: {e}")))?;
-    }
-    Ok(())
 }
 
 fn row_get<T: rusqlite::types::FromSql>(row: &Row<'_>, idx: usize) -> Result<T, PortError> {
@@ -151,10 +83,10 @@ impl InteractiveApprovalRepository for SqliteInteractiveApprovalRepository {
         project_id: Option<&ProjectId>,
         status: Option<InteractiveApprovalStatus>,
     ) -> Result<Vec<InteractiveApprovalRequest>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project_token = project_id.map(|id| id.as_str().to_owned());
         let status_token = status.map(InteractiveApprovalStatus::as_str).map(str::to_owned);
-        tokio::task::spawn_blocking(move || list_blocking(&path, project_token, status_token))
+        tokio::task::spawn_blocking(move || list_blocking(&database, project_token, status_token))
             .await
             .map_err(|e| PortError::Repository(format!("join list approvals: {e}")))?
     }
@@ -163,36 +95,36 @@ impl InteractiveApprovalRepository for SqliteInteractiveApprovalRepository {
         &self,
         id: &InteractiveApprovalId,
     ) -> Result<Option<InteractiveApprovalRequest>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let id_token = id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || find_blocking(&path, &id_token))
+        tokio::task::spawn_blocking(move || find_blocking(&database, &id_token))
             .await
             .map_err(|e| PortError::Repository(format!("join find approval: {e}")))?
     }
 
     async fn save(&self, item: &InteractiveApprovalRequest) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let snapshot = item.clone();
-        tokio::task::spawn_blocking(move || save_blocking(&path, &snapshot))
+        tokio::task::spawn_blocking(move || save_blocking(&database, &snapshot))
             .await
             .map_err(|e| PortError::Repository(format!("join save approval: {e}")))?
     }
 
     async fn count_pending(&self, project_id: Option<&ProjectId>) -> Result<u32, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let project_token = project_id.map(|id| id.as_str().to_owned());
-        tokio::task::spawn_blocking(move || count_pending_blocking(&path, project_token))
+        tokio::task::spawn_blocking(move || count_pending_blocking(&database, project_token))
             .await
             .map_err(|e| PortError::Repository(format!("join count approvals: {e}")))?
     }
 }
 
 fn list_blocking(
-    path: &Path,
+    database: &Database,
     project_id: Option<String>,
     status: Option<String>,
 ) -> Result<Vec<InteractiveApprovalRequest>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut sql = format!("SELECT {SELECT_COLS} FROM interactive_approvals WHERE 1=1");
     let mut bindings: Vec<String> = Vec::new();
     if let Some(pid) = project_id {
@@ -223,8 +155,11 @@ fn list_blocking(
     Ok(items)
 }
 
-fn find_blocking(path: &Path, id: &str) -> Result<Option<InteractiveApprovalRequest>, PortError> {
-    let conn = open(path)?;
+fn find_blocking(
+    database: &Database,
+    id: &str,
+) -> Result<Option<InteractiveApprovalRequest>, PortError> {
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(&format!("SELECT {SELECT_COLS} FROM interactive_approvals WHERE id = ?1"))
         .map_err(|e| PortError::Repository(format!("prepare find: {e}")))?;
@@ -234,8 +169,8 @@ fn find_blocking(path: &Path, id: &str) -> Result<Option<InteractiveApprovalRequ
     found.map(row_to_request).transpose()
 }
 
-fn save_blocking(path: &Path, item: &InteractiveApprovalRequest) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn save_blocking(database: &Database, item: &InteractiveApprovalRequest) -> Result<(), PortError> {
+    let conn = database.open()?;
     let record = item.to_record();
     let project_id = record.project_id.as_ref().map(|id| id.as_str().to_owned());
     conn.execute(
@@ -280,8 +215,11 @@ fn save_blocking(path: &Path, item: &InteractiveApprovalRequest) -> Result<(), P
     Ok(())
 }
 
-fn count_pending_blocking(path: &Path, project_id: Option<String>) -> Result<u32, PortError> {
-    let conn = open(path)?;
+fn count_pending_blocking(
+    database: &Database,
+    project_id: Option<String>,
+) -> Result<u32, PortError> {
+    let conn = database.open()?;
     let count: i64 = project_id
         .map_or_else(
             || {
@@ -307,12 +245,11 @@ fn count_pending_blocking(path: &Path, project_id: Option<String>) -> Result<u32
 mod tests {
     use super::*;
     use orch_domain::RequestedAction;
-    use tempfile::NamedTempFile;
 
     #[test]
     fn round_trip_pending_approval() {
-        let file = NamedTempFile::new().expect("temp");
-        let path = file.path().to_path_buf();
+        let dir = tempfile::tempdir().expect("temp");
+        let database = Database::in_dir(dir.path());
         let slug = AgentProfileSlug::new("refiner").expect("slug");
         let id = InteractiveApprovalId::new("iap-test-1").expect("id");
         let action =
@@ -326,8 +263,8 @@ mod tests {
             PermissionMode::ReadOnly,
             1,
         );
-        save_blocking(&path, &request).expect("save");
-        let loaded = find_blocking(&path, "iap-test-1").expect("find").expect("row");
+        save_blocking(&database, &request).expect("save");
+        let loaded = find_blocking(&database, "iap-test-1").expect("find").expect("row");
         assert_eq!(loaded.id().as_str(), "iap-test-1");
         assert_eq!(loaded.status(), InteractiveApprovalStatus::Pending);
     }

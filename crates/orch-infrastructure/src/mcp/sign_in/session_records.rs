@@ -1,15 +1,9 @@
 //! [`SessionRecords`].
 
-use std::collections::BTreeMap;
-use std::path::{Path, PathBuf};
-
 use orch_application::shared::ports::PortError;
 use serde::{Deserialize, Serialize};
-use tokio::sync::Mutex;
 
-use crate::shared::safe_project_path::atomic_write;
-
-const FILE: &str = "mcp_sessions.json";
+use crate::shared::database::{Database, Records};
 
 /// What is not secret about a session.
 #[derive(Clone, Serialize, Deserialize)]
@@ -22,36 +16,25 @@ pub struct SessionRecord {
     pub renews: bool,
 }
 
-/// Sessions by server address, in the configuration folder of this machine.
+/// Sessions by server address, on this machine.
 pub struct SessionRecords {
-    path: PathBuf,
-    writing: Mutex<()>,
+    sessions: Records<SessionRecord>,
 }
 
 impl SessionRecords {
-    pub fn new(config_dir: &Path) -> Self {
-        Self { path: config_dir.join(FILE), writing: Mutex::new(()) }
+    pub const fn new(database: Database) -> Self {
+        Self { sessions: Records::new(database, "mcp_session") }
     }
 
-    pub async fn find(&self, address: &str) -> Option<SessionRecord> {
-        self.load().await.remove(address)
+    pub async fn find(&self, address: &str) -> Result<Option<SessionRecord>, PortError> {
+        self.sessions.find("", address).await
     }
 
     /// `None` removes the record.
     pub async fn set(&self, address: &str, record: Option<SessionRecord>) -> Result<(), PortError> {
-        let _writing = self.writing.lock().await;
-        let mut all = self.load().await;
         match record {
-            Some(record) => drop(all.insert(address.to_owned(), record)),
-            None => drop(all.remove(address)),
+            Some(record) => self.sessions.save("", address, &record).await,
+            None => self.sessions.delete("", address).await.map(drop),
         }
-        let bytes = serde_json::to_vec_pretty(&all)
-            .map_err(|error| PortError::Repository(error.to_string()))?;
-        atomic_write(&self.path, &bytes).await
-    }
-
-    async fn load(&self) -> BTreeMap<String, SessionRecord> {
-        let bytes = tokio::fs::read(&self.path).await.unwrap_or_default();
-        serde_json::from_slice(&bytes).unwrap_or_default()
     }
 }

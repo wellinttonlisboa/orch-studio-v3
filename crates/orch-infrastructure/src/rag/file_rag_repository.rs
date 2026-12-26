@@ -85,9 +85,7 @@ impl RagRepository for FileRagRepository {
         let row = Self::stored_from_domain(config);
         let bytes = serde_json::to_vec_pretty(&row)
             .map_err(|e| PortError::Repository(format!("encode rag config: {e}")))?;
-        tokio::fs::write(&path, bytes)
-            .await
-            .map_err(|e| PortError::Repository(format!("write {}: {e}", path.display())))
+        crate::shared::safe_project_path::atomic_write(&path, &bytes).await
     }
 
     async fn get_status(&self, project_id: &ProjectId) -> Result<RagIndexStatus, PortError> {

@@ -1,6 +1,4 @@
-//! SQLite durable session store (`config_dir/durable_sessions.db`).
-
-use std::path::{Path, PathBuf};
+//! SQLite durable session store.
 
 use async_trait::async_trait;
 use orch_application::agent_session::ports::{
@@ -11,91 +9,21 @@ use orch_domain::{
     AgentSessionId, AgentSessionMessageRole, SessionCheckpoint, SessionCheckpointId,
     SessionInputMode, SessionWatchdogPolicy, SideChatMessage,
 };
-use rusqlite::{Connection, params};
+use rusqlite::params;
 
-use crate::shared::safe_project_path::guard_persistence_file_path;
-
-const SCHEMA_VERSION: u32 = 1;
+use crate::shared::database::Database;
 
 /// SQLite-backed checkpoints, side chat, and behavior settings.
 pub struct SqliteSessionDurableRepository {
-    db_path: PathBuf,
+    database: Database,
 }
 
 impl SqliteSessionDurableRepository {
-    /// Opens at `config_dir/durable_sessions.db`.
+    /// Works on the database of this machine.
     #[must_use]
-    pub fn with_db_path(db_path: PathBuf) -> Self {
-        Self { db_path }
+    pub const fn new(database: Database) -> Self {
+        Self { database }
     }
-}
-
-fn guard_db(path: &Path) -> Result<(), PortError> {
-    guard_persistence_file_path(path, "durable sessions database")
-}
-
-fn open(path: &Path) -> Result<Connection, PortError> {
-    guard_db(path)?;
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)
-            .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", parent.display())))?;
-    }
-    let conn = Connection::open(path)
-        .map_err(|e| PortError::Repository(format!("open sqlite {}: {e}", path.display())))?;
-    ensure_schema(&conn)?;
-    Ok(conn)
-}
-
-fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
-    conn.execute_batch(
-        "
-        CREATE TABLE IF NOT EXISTS durable_session_meta (
-            key TEXT PRIMARY KEY NOT NULL,
-            value TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS session_checkpoints (
-            id TEXT PRIMARY KEY NOT NULL,
-            session_id TEXT NOT NULL,
-            turn_index INTEGER NOT NULL,
-            label TEXT NOT NULL,
-            git_tree_sha TEXT,
-            changed_files_json TEXT NOT NULL,
-            created_at_unix_ms INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_session_checkpoints_session
-            ON session_checkpoints(session_id);
-        CREATE TABLE IF NOT EXISTS side_chat_messages (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            session_id TEXT NOT NULL,
-            role TEXT NOT NULL,
-            content TEXT NOT NULL,
-            created_at_unix_ms INTEGER NOT NULL
-        );
-        CREATE INDEX IF NOT EXISTS idx_side_chat_session ON side_chat_messages(session_id);
-        CREATE TABLE IF NOT EXISTS session_behavior (
-            session_id TEXT PRIMARY KEY NOT NULL,
-            quiet_after_secs INTEGER NOT NULL,
-            stop_grace_secs INTEGER NOT NULL,
-            input_mode TEXT NOT NULL
-        );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    let version: String = conn
-        .query_row(
-            "SELECT value FROM durable_session_meta WHERE key = 'schema_version'",
-            [],
-            |row| row.get(0),
-        )
-        .unwrap_or_default();
-    if version.is_empty() {
-        conn.execute(
-            "INSERT OR IGNORE INTO durable_session_meta (key, value) VALUES ('schema_version', ?1)",
-            params![SCHEMA_VERSION.to_string()],
-        )
-        .map_err(|e| PortError::Repository(format!("schema version: {e}")))?;
-    }
-    Ok(())
 }
 
 fn parse_changed_files(json: &str) -> Result<Vec<String>, PortError> {
@@ -106,17 +34,17 @@ fn parse_changed_files(json: &str) -> Result<Vec<String>, PortError> {
 #[async_trait]
 impl SessionCheckpointRepository for SqliteSessionDurableRepository {
     async fn list(&self, session_id: &AgentSessionId) -> Result<Vec<SessionCheckpoint>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || list_checkpoints_blocking(&path, &sid))
+        tokio::task::spawn_blocking(move || list_checkpoints_blocking(&database, &sid))
             .await
             .map_err(|e| PortError::Repository(format!("join checkpoints: {e}")))?
     }
 
     async fn save(&self, checkpoint: &SessionCheckpoint) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let row = checkpoint.clone();
-        tokio::task::spawn_blocking(move || save_checkpoint_blocking(&path, &row))
+        tokio::task::spawn_blocking(move || save_checkpoint_blocking(&database, &row))
             .await
             .map_err(|e| PortError::Repository(format!("join save checkpoint: {e}")))?
     }
@@ -126,10 +54,10 @@ impl SessionCheckpointRepository for SqliteSessionDurableRepository {
         session_id: &AgentSessionId,
         checkpoint_id: &SessionCheckpointId,
     ) -> Result<Option<SessionCheckpoint>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
         let cid = checkpoint_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || get_checkpoint_blocking(&path, &sid, &cid))
+        tokio::task::spawn_blocking(move || get_checkpoint_blocking(&database, &sid, &cid))
             .await
             .map_err(|e| PortError::Repository(format!("join get checkpoint: {e}")))?
     }
@@ -138,9 +66,9 @@ impl SessionCheckpointRepository for SqliteSessionDurableRepository {
 #[async_trait]
 impl SideChatRepository for SqliteSessionDurableRepository {
     async fn list(&self, session_id: &AgentSessionId) -> Result<Vec<SideChatMessage>, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || list_side_blocking(&path, &sid))
+        tokio::task::spawn_blocking(move || list_side_blocking(&database, &sid))
             .await
             .map_err(|e| PortError::Repository(format!("join side list: {e}")))?
     }
@@ -150,10 +78,10 @@ impl SideChatRepository for SqliteSessionDurableRepository {
         session_id: &AgentSessionId,
         message: &SideChatMessage,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
         let message = message.clone();
-        tokio::task::spawn_blocking(move || append_side_blocking(&path, &sid, &message))
+        tokio::task::spawn_blocking(move || append_side_blocking(&database, &sid, &message))
             .await
             .map_err(|e| PortError::Repository(format!("join side append: {e}")))?
     }
@@ -162,9 +90,9 @@ impl SideChatRepository for SqliteSessionDurableRepository {
 #[async_trait]
 impl SessionBehaviorRepository for SqliteSessionDurableRepository {
     async fn get(&self, session_id: &AgentSessionId) -> Result<SessionWatchdogPolicy, PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || get_behavior_blocking(&path, &sid))
+        tokio::task::spawn_blocking(move || get_behavior_blocking(&database, &sid))
             .await
             .map_err(|e| PortError::Repository(format!("join behavior get: {e}")))?
     }
@@ -174,19 +102,19 @@ impl SessionBehaviorRepository for SqliteSessionDurableRepository {
         session_id: &AgentSessionId,
         policy: SessionWatchdogPolicy,
     ) -> Result<(), PortError> {
-        let path = self.db_path.clone();
+        let database = self.database.clone();
         let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || save_behavior_blocking(&path, &sid, policy))
+        tokio::task::spawn_blocking(move || save_behavior_blocking(&database, &sid, policy))
             .await
             .map_err(|e| PortError::Repository(format!("join behavior save: {e}")))?
     }
 }
 
 fn list_checkpoints_blocking(
-    path: &Path,
+    database: &Database,
     session_id: &str,
 ) -> Result<Vec<SessionCheckpoint>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, session_id, turn_index, label, git_tree_sha, changed_files_json, created_at_unix_ms
@@ -227,8 +155,11 @@ fn list_checkpoints_blocking(
     Ok(out)
 }
 
-fn save_checkpoint_blocking(path: &Path, checkpoint: &SessionCheckpoint) -> Result<(), PortError> {
-    let conn = open(path)?;
+fn save_checkpoint_blocking(
+    database: &Database,
+    checkpoint: &SessionCheckpoint,
+) -> Result<(), PortError> {
+    let conn = database.open()?;
     let changed_json = serde_json::to_string(&checkpoint.changed_files)
         .map_err(|e| PortError::Repository(format!("encode changed_files: {e}")))?;
     conn.execute(
@@ -250,11 +181,11 @@ fn save_checkpoint_blocking(path: &Path, checkpoint: &SessionCheckpoint) -> Resu
 }
 
 fn get_checkpoint_blocking(
-    path: &Path,
+    database: &Database,
     session_id: &str,
     checkpoint_id: &str,
 ) -> Result<Option<SessionCheckpoint>, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT id, session_id, turn_index, label, git_tree_sha, changed_files_json, created_at_unix_ms
@@ -293,8 +224,11 @@ fn get_checkpoint_blocking(
     }))
 }
 
-fn list_side_blocking(path: &Path, session_id: &str) -> Result<Vec<SideChatMessage>, PortError> {
-    let conn = open(path)?;
+fn list_side_blocking(
+    database: &Database,
+    session_id: &str,
+) -> Result<Vec<SideChatMessage>, PortError> {
+    let conn = database.open()?;
     let mut stmt = conn
         .prepare(
             "SELECT role, content, created_at_unix_ms FROM side_chat_messages
@@ -318,11 +252,11 @@ fn list_side_blocking(path: &Path, session_id: &str) -> Result<Vec<SideChatMessa
 }
 
 fn append_side_blocking(
-    path: &Path,
+    database: &Database,
     session_id: &str,
     message: &SideChatMessage,
 ) -> Result<(), PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     conn.execute(
         "INSERT INTO side_chat_messages (session_id, role, content, created_at_unix_ms)
          VALUES (?1, ?2, ?3, ?4)",
@@ -333,10 +267,10 @@ fn append_side_blocking(
 }
 
 fn get_behavior_blocking(
-    path: &Path,
+    database: &Database,
     session_id: &str,
 ) -> Result<SessionWatchdogPolicy, PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     let result = conn.query_row(
         "SELECT quiet_after_secs, stop_grace_secs, input_mode FROM session_behavior WHERE session_id = ?1",
         params![session_id],
@@ -364,11 +298,11 @@ fn get_behavior_blocking(
 }
 
 fn save_behavior_blocking(
-    path: &Path,
+    database: &Database,
     session_id: &str,
     policy: SessionWatchdogPolicy,
 ) -> Result<(), PortError> {
-    let conn = open(path)?;
+    let conn = database.open()?;
     conn.execute(
         "INSERT OR REPLACE INTO session_behavior (session_id, quiet_after_secs, stop_grace_secs, input_mode)
          VALUES (?1, ?2, ?3, ?4)",

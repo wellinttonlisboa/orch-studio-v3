@@ -1,7 +1,6 @@
 //! [`OAuthMcpSessions`].
 
 use std::collections::BTreeMap;
-use std::path::Path;
 use std::sync::Arc;
 
 use async_trait::async_trait;
@@ -18,6 +17,7 @@ use super::client_identity::ClientIdentity;
 use super::oauth_http::{OAuthHttp, OAuthReply};
 use super::secret_blob;
 use super::session_records::{SessionRecord, SessionRecords};
+use crate::shared::database::Database;
 
 const SESSION: &str = "MCP_SESSION";
 
@@ -45,7 +45,7 @@ pub struct OAuthMcpSessions {
 impl OAuthMcpSessions {
     /// Creates the adapter.
     pub fn new(
-        config_dir: &Path,
+        database: Database,
         store: Arc<dyn SecretStorePort>,
         clock: Arc<dyn Clock>,
     ) -> Result<Self, PortError> {
@@ -53,7 +53,7 @@ impl OAuthMcpSessions {
             http: Arc::new(OAuthHttp::new()?),
             store,
             clock,
-            records: SessionRecords::new(config_dir),
+            records: SessionRecords::new(database),
             renewing: Mutex::new(()),
         })
     }
@@ -139,7 +139,7 @@ impl OAuthMcpSessions {
 #[async_trait]
 impl McpSessions for OAuthMcpSessions {
     async fn session(&self, address: &str) -> Result<Option<McpSignInSession>, PortError> {
-        Ok(self.records.find(address).await.map(|record| McpSignInSession {
+        Ok(self.records.find(address).await?.map(|record| McpSignInSession {
             issuer: record.issuer,
             signed_in_at_unix_ms: record.signed_in_at_unix_ms,
             expires_at_unix_ms: record.expires_at_unix_ms,
@@ -150,7 +150,7 @@ impl McpSessions for OAuthMcpSessions {
     async fn access_token(&self, address: &str) -> Result<Option<String>, PortError> {
         let _renewing = self.renewing.lock().await;
         let place = secret_blob::place(SESSION, address)?;
-        let Some(record) = self.records.find(address).await else { return Ok(None) };
+        let Some(record) = self.records.find(address).await? else { return Ok(None) };
         let secrets: Option<SessionSecrets> =
             secret_blob::load(self.store.as_ref(), &place).await?;
         let Some(secrets) = secrets else { return Ok(None) };
@@ -169,7 +169,7 @@ impl McpSessions for OAuthMcpSessions {
         let secrets: Option<SessionSecrets> =
             secret_blob::load(self.store.as_ref(), &place).await?;
         let endpoint =
-            self.records.find(address).await.and_then(|record| record.revocation_endpoint);
+            self.records.find(address).await?.and_then(|record| record.revocation_endpoint);
         if let (Some(secrets), Some(endpoint)) = (secrets, endpoint) {
             let tokens = [
                 ("refresh_token", secrets.refresh.clone()),

@@ -1,10 +1,10 @@
-mod agent_session_file_schema;
 mod cli_agent_session_turn_runner;
 mod cli_session_git_snapshot;
-mod file_agent_session_repository;
+mod sqlite_agent_session_repository;
 mod sqlite_session_durable_repository;
+mod stored_agent_session;
 
 pub use cli_agent_session_turn_runner::CliAgentSessionTurnRunner;
 pub use cli_session_git_snapshot::CliSessionGitSnapshot;
-pub use file_agent_session_repository::FileAgentSessionRepository;
+pub use sqlite_agent_session_repository::SqliteAgentSessionRepository;
 pub use sqlite_session_durable_repository::SqliteSessionDurableRepository;

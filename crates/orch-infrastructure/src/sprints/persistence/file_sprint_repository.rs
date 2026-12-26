@@ -12,7 +12,7 @@ use orch_domain::{ProjectId, Sprint, SprintCardLink, SprintId, SprintScope, Spri
 use tracing::warn;
 
 use super::sprint_file_schema::StoredSprint;
-use crate::project::persistence::FileProjectRepository;
+use crate::shared::safe_project_path::atomic_write;
 
 const ORCH_DIR: &str = ".orch-v3";
 const SPRINTS_DIR: &str = "sprints";
@@ -25,12 +25,6 @@ pub struct FileSprintRepository {
 impl FileSprintRepository {
     #[must_use]
     pub fn new(projects: Arc<dyn ProjectRepository>, config_dir: PathBuf) -> Self {
-        Self { projects, config_dir }
-    }
-
-    #[must_use]
-    pub fn from_project_repo(projects: Arc<FileProjectRepository>) -> Self {
-        let config_dir = projects.config_dir().to_path_buf();
         Self { projects, config_dir }
     }
 
@@ -195,9 +189,7 @@ impl SprintRepository for FileSprintRepository {
         let row = Self::to_stored(sprint);
         let bytes = serde_json::to_vec_pretty(&row)
             .map_err(|e| PortError::Repository(format!("encode sprint: {e}")))?;
-        tokio::fs::write(&path, bytes)
-            .await
-            .map_err(|e| PortError::Repository(format!("write {}: {e}", path.display())))
+        atomic_write(&path, &bytes).await
     }
 
     async fn delete(&self, scope: &SprintScope, id: &SprintId) -> Result<(), PortError> {
@@ -217,7 +209,8 @@ mod tests {
     use orch_domain::{DisplayName, Project, ProjectPath, SprintScope};
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
 
     #[tokio::test]
     async fn sprint_roundtrip_project_scope() {
@@ -225,7 +218,7 @@ mod tests {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = FileProjectRepository::with_config_dir(config.clone());
+        let projects = SqliteProjectRepository::new(Database::in_dir(&config));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
@@ -255,7 +248,7 @@ mod tests {
     async fn list_returns_empty_when_storage_dir_missing() {
         let dir = tempfile::tempdir().expect("temp");
         let config = dir.path().join("cfg");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config.clone()));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let repo = FileSprintRepository::new(projects, config);
         let listed = repo.list_by_scope(&SprintScope::Global).await.expect("list");
         assert_eq!(listed.len(), 0);
@@ -282,7 +275,7 @@ mod tests {
             "updated_at_unix_ms": 1
         }"#;
         tokio::fs::write(&bad, json).await.expect("write");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config.clone()));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let repo = FileSprintRepository::new(projects, config);
         let err = repo.list_by_scope(&SprintScope::Global).await.unwrap_err();
         assert!(matches!(err, PortError::Repository(_)));

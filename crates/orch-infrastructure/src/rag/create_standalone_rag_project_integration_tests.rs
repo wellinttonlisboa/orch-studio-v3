@@ -5,9 +5,10 @@ use std::sync::Arc;
 use crate::git::CliGitWorkspaceInspector;
 use crate::project::FsProjectInitializer;
 use crate::project::LocalProjectWorkspace;
-use crate::project::persistence::FileProjectRepository;
+use crate::project::persistence::SqliteProjectRepository;
 use crate::rag::FileRagRepository;
 use crate::rag::FsStandaloneRagProjectWorkspace;
+use crate::shared::database::Database;
 use crate::system::SystemClock;
 use orch_application::project::ports::ProjectInitializer;
 use orch_application::rag::use_cases::{
@@ -22,7 +23,7 @@ async fn creates_registered_project_with_rag_enabled() {
     let folder_name = "my_knowledge_base";
 
     let projects: Arc<dyn orch_application::project::ports::ProjectRepository> =
-        Arc::new(FileProjectRepository::with_config_dir(config_dir.path().to_path_buf()));
+        Arc::new(SqliteProjectRepository::new(Database::in_dir(config_dir.path())));
     let rag: Arc<dyn orch_application::rag::ports::RagRepository> =
         Arc::new(FileRagRepository::new(Arc::clone(&projects)));
     let workspace = LocalProjectWorkspace;

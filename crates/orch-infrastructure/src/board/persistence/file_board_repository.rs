@@ -161,7 +161,8 @@ mod tests {
     use orch_domain::{DisplayName, Project, ProjectId, ProjectPath};
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
 
     #[tokio::test]
     async fn reloads_cards_in_every_stage() {
@@ -184,7 +185,7 @@ mod tests {
         .await
         .expect("write board");
 
-        let projects = FileProjectRepository::with_config_dir(config);
+        let projects = SqliteProjectRepository::new(Database::in_dir(&config));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
@@ -202,7 +203,7 @@ mod tests {
     async fn demo(dir: &tempfile::TempDir) -> (ProjectId, Arc<dyn ProjectRepository>) {
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = FileProjectRepository::with_config_dir(dir.path().join("cfg"));
+        let projects = SqliteProjectRepository::new(Database::in_dir(&dir.path().join("cfg")));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),

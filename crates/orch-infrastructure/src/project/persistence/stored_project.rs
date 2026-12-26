@@ -1,12 +1,6 @@
-//! On-disk JSON schema (v3).
+//! Document of a registered project.
 
 use serde::{Deserialize, Serialize};
-
-/// Root projects file.
-#[derive(Debug, Deserialize, Serialize)]
-pub(super) struct ProjectsFile {
-    pub(super) projects: Vec<StoredProject>,
-}
 
 #[derive(Debug, Deserialize, Serialize)]
 pub(super) struct StoredProject {

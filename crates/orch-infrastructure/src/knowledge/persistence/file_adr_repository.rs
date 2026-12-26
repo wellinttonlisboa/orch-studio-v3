@@ -145,7 +145,8 @@ mod tests {
     use orch_domain::{DisplayName, Project, ProjectPath};
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
 
     #[tokio::test]
     async fn adr_roundtrip() {
@@ -153,7 +154,7 @@ mod tests {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
@@ -175,7 +176,7 @@ mod tests {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
@@ -194,7 +195,7 @@ mod tests {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),

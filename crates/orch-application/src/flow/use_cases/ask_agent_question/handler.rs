@@ -8,7 +8,7 @@ use crate::board::ports::BoardRepository;
 use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
-use crate::shared::unique_entity_id::flow_entity_id;
+use crate::shared::unique_entity_id::unique_entity_id;
 
 /// Opens a new agent question on a board card.
 pub struct AskAgentQuestionHandler<'a> {
@@ -47,7 +47,7 @@ impl<'a> AskAgentQuestionHandler<'a> {
             return Err(PortError::Validation("card not found".into()));
         }
         let now = domain_unix_ms(self.clock)?;
-        let id = AgentQuestionId::new(flow_entity_id("question", now))
+        let id = AgentQuestionId::new(unique_entity_id("question", now))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let question =
             AgentQuestion::new_open(id, card_id, query.prompt, query.choices, query.blocking, now)

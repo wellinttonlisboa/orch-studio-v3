@@ -9,7 +9,7 @@ use super::query::RecordSessionMetricQuery;
 use crate::project::ports::ProjectRepository;
 use crate::quality::ports::SessionMetricRepository;
 use crate::shared::ports::{Clock, PortError};
-use crate::shared::unique_entity_id::session_metric_id;
+use crate::shared::unique_entity_id::unique_entity_id;
 
 /// Appends a session economics metric.
 pub struct RecordSessionMetricHandler<'a> {
@@ -48,7 +48,7 @@ impl<'a> RecordSessionMetricHandler<'a> {
         let millis = self.clock.unix_millis();
         let recorded_at_unix_ms = i64::try_from(millis)
             .map_err(|_| PortError::Validation("clock out of range".into()))?;
-        let id = SessionMetricId::new(session_metric_id(recorded_at_unix_ms))
+        let id = SessionMetricId::new(unique_entity_id("m", recorded_at_unix_ms))
             .map_err(|e| PortError::Validation(e.to_string()))?;
         let draft = SessionMetricDraft {
             id,

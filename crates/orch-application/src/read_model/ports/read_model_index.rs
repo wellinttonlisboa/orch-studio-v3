@@ -4,7 +4,7 @@ use orch_domain::{ProjectId, ReadModelStatus, WorkspaceSearchHit};
 
 use crate::shared::ports::PortError;
 
-/// Indexes project sources of truth into `~/.orch-v3/index.db`.
+/// Indexes project sources of truth into a search index that can be built again.
 #[async_trait::async_trait]
 pub trait ReadModelIndex: Send + Sync {
     /// Returns schema version, counts, and last rebuild timestamp.

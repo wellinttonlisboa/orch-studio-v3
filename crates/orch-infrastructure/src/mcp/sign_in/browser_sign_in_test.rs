@@ -13,6 +13,7 @@ use tokio::net::TcpListener;
 
 use super::return_address::ReturnAddress;
 use super::{BrowserMcpSignIn, OAuthMcpSessions};
+use crate::shared::database::Database;
 
 #[derive(Default)]
 struct Vault(Mutex<Vec<(String, Vec<u8>)>>);
@@ -144,7 +145,9 @@ async fn bench() -> Bench {
     let (vault, watch) = (Arc::new(Vault::default()), Arc::new(Watch(Mutex::new(1_000))));
     let store: Arc<dyn SecretStorePort> = vault.clone();
     let clock: Arc<dyn Clock> = watch.clone();
-    let sessions = Arc::new(OAuthMcpSessions::new(dir.path(), store, clock).expect("sessions"));
+    let sessions = Arc::new(
+        OAuthMcpSessions::new(Database::in_dir(dir.path()), store, clock).expect("sessions"),
+    );
     let free = TcpListener::bind("127.0.0.1:0").await.expect("bind");
     let port = free.local_addr().expect("address").port();
     drop(free);
@@ -188,8 +191,11 @@ async fn the_browser_comes_back_and_tokens_stay_in_the_vault() {
     assert_eq!(progress.state, McpSignInState::Done);
 
     assert_eq!(bench.sessions.access_token(&address).await.expect("token").as_deref(), Some("a1"));
-    let file = std::fs::read_to_string(bench.dir.path().join("mcp_sessions.json")).expect("file");
-    assert!(!file.contains("a1") && !file.contains("r1"), "{file}");
+    let database = Database::in_dir(bench.dir.path()).open().expect("database");
+    let record: String = database
+        .query_row("SELECT body FROM records WHERE kind = 'mcp_session'", [], |row| row.get(0))
+        .expect("record");
+    assert!(!record.contains("a1") && !record.contains("r1"), "{record}");
 
     // Close to its end the token is renewed.
     *bench.watch.0.lock().expect("watch") += 45 * 60 * 1000;

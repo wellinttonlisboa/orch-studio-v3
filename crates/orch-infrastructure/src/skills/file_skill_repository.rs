@@ -134,14 +134,15 @@ mod tests {
     use orch_domain::{DisplayName, Project, ProjectId, ProjectPath, Skill};
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
     use crate::skills::skill_markdown::render_skill_markdown;
 
-    async fn demo_project(dir: &tempfile::TempDir) -> (Arc<FileProjectRepository>, Project) {
+    async fn demo_project(dir: &tempfile::TempDir) -> (Arc<SqliteProjectRepository>, Project) {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),

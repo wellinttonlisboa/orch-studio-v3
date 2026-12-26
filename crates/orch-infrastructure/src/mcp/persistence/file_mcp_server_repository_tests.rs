@@ -50,7 +50,7 @@ async fn roundtrips_project_server_row() {
         )
         .expect("project"),
     }) as Arc<dyn ProjectRepository>;
-    let repo = FileMcpServerRepository::new(projects);
+    let repo = FileMcpServerRepository::new(temp.path(), projects);
     let scope = McpServerScope::Project(project_id);
 
     let server = McpServerConfig::new(

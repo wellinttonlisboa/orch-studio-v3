@@ -1,4 +1,4 @@
-//! [`ReadModelIndex`] SQLite adapter for `~/.orch-v3/index.db`.
+//! [`ReadModelIndex`] SQLite adapter for the search index, `index.db`.
 
 use std::path::{Path, PathBuf};
 
@@ -15,7 +15,6 @@ use orch_domain::{ProjectId, ReadModelStatus, SearchHitKind, SprintScope, Worksp
 use rusqlite::{Connection, params};
 
 use super::read_model_sources::ReadModelSources;
-use super::workspace_index_paths::workspace_index_db_path;
 use crate::shared::safe_project_path::guard_persistence_file_path;
 
 /// Indexes registered projects into a rebuildable SQLite read model.
@@ -25,16 +24,11 @@ pub struct SqliteWorkspaceReadModel {
 }
 
 impl SqliteWorkspaceReadModel {
-    /// Production adapter using the default index path.
+    /// Keeps the index in the configuration folder, apart from the database: everything in it can
+    /// be built again.
     #[must_use]
-    pub fn new(sources: ReadModelSources) -> Self {
-        Self { db_path: workspace_index_db_path(), sources }
-    }
-
-    #[cfg(test)]
-    #[must_use]
-    pub fn with_db_path(db_path: PathBuf, sources: ReadModelSources) -> Self {
-        Self { db_path, sources }
+    pub fn new(config_dir: &Path, sources: ReadModelSources) -> Self {
+        Self { db_path: config_dir.join("index.db"), sources }
     }
 }
 
@@ -190,12 +184,6 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
             key TEXT PRIMARY KEY NOT NULL,
             value TEXT NOT NULL
         );
-        ",
-    )
-    .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
-    drop_outdated_cards(conn)?;
-    conn.execute_batch(
-        "
         CREATE TABLE IF NOT EXISTS indexed_projects (
             project_id TEXT PRIMARY KEY NOT NULL
         );
@@ -251,16 +239,6 @@ fn ensure_schema(conn: &Connection) -> Result<(), PortError> {
     )
     .map_err(|e| PortError::Repository(format!("schema: {e}")))?;
     set_meta(conn, "schema_version", &ReadModelStatus::CURRENT_SCHEMA_VERSION.to_string())?;
-    Ok(())
-}
-
-/// The index is rebuilt from the boards, so a table of another shape is dropped, not converted.
-fn drop_outdated_cards(conn: &Connection) -> Result<(), PortError> {
-    let stored = get_meta(conn, "schema_version")?.and_then(|raw| raw.parse::<u32>().ok());
-    if stored.is_some_and(|version| version < ReadModelStatus::CURRENT_SCHEMA_VERSION) {
-        conn.execute_batch("DROP TABLE IF EXISTS cards;")
-            .map_err(|e| PortError::Repository(format!("drop cards: {e}")))?;
-    }
     Ok(())
 }
 

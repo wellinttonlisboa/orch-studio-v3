@@ -1,4 +1,3 @@
-mod automations_db;
 mod sqlite_automation_run_repository;
 mod sqlite_event_trigger_repository;
 mod sqlite_scheduled_routine_repository;

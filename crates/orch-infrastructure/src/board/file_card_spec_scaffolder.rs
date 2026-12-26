@@ -74,7 +74,8 @@ mod tests {
     };
 
     use super::*;
-    use crate::project::persistence::FileProjectRepository;
+    use crate::project::persistence::SqliteProjectRepository;
+    use crate::shared::database::Database;
 
     #[tokio::test]
     async fn scaffolds_spec_md_under_orch_v3() {
@@ -82,7 +83,7 @@ mod tests {
         let config = dir.path().join("cfg");
         let ws = dir.path().join("ws");
         tokio::fs::create_dir_all(&ws).await.expect("ws");
-        let projects = Arc::new(FileProjectRepository::with_config_dir(config));
+        let projects = Arc::new(SqliteProjectRepository::new(Database::in_dir(&config)));
         let project = Project::with_default_catalog(
             ProjectId::new("demo").expect("id"),
             DisplayName::new("Demo").expect("name"),
