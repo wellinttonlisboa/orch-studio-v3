@@ -61,6 +61,20 @@ pub enum AgentOutputChange {
     Plan(Vec<PlanStep>),
     /// The usage as it is now, replacing what was known.
     Usage(AgentUsage),
+    /// What the CLI says about the memory of the model. What it leaves out stays as it was.
+    Context {
+        /// Tokens in it.
+        used: Option<u64>,
+        /// Most tokens that fit.
+        size: Option<u64>,
+    },
+    /// The CLI keeps this work under a name, and can go on with it later.
+    Session {
+        /// Name of the session in the CLI.
+        id: String,
+        /// Whether the CLI sums the session up when it is asked to.
+        sums_up: bool,
+    },
     /// The plan of the person ran out.
     Limit(UsageLimit),
     /// Model that answers.

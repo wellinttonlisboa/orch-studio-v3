@@ -1,5 +1,6 @@
 //! Live agent CLI execution (domain model).
 
+mod agent_memory;
 mod agent_run_event;
 mod agent_run_failure;
 mod agent_run_id;
@@ -11,6 +12,7 @@ mod agent_run_status;
 mod agent_task;
 mod plan_reminder;
 
+pub use agent_memory::{AgentMemory, ResumedSession, SessionAsk};
 pub use agent_run_event::AgentRunEvent;
 pub use agent_run_failure::AgentRunFailure;
 pub use agent_run_id::{AgentRunId, InvalidAgentRunId};

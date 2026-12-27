@@ -63,6 +63,7 @@ const output = (own: Partial<AgentRunOutput>): AgentRunOutput => ({
   run: run(),
   items: [],
   usage,
+  context: null,
   limit: null,
   model: "gpt-codex",
   raw: "",
@@ -77,6 +78,7 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
   providerSlug: "codex",
   permission: "approval_required",
   copyBranch: null,
+  canSumUp: false,
   status: "idle",
   messages: [
     { role: "user", content: "Which screens use it?", createdAtUnixMs: 1, runId: "r1" },
@@ -106,6 +108,7 @@ const agentSession = {
   sendAgentSessionMessage: vi.fn(),
   deleteAgentSession: vi.fn(),
   stopAgentSession: vi.fn(),
+  sumUpAgentSession: vi.fn(),
   listRuns: vi.fn(),
   getCopyChanges: vi.fn(),
   closeCopy: vi.fn(),
@@ -162,7 +165,15 @@ beforeEach(() => {
   agentSession.listAgentSessions.mockResolvedValue([]);
   agentRun.listWorkingAgents.mockResolvedValue([]);
   agentSession.listRuns.mockResolvedValue([
-    { run: run(), usage, model: "gpt-codex", actions: 6, changedFiles: 0, failure: null },
+    {
+      run: run(),
+      usage,
+      context: null,
+      model: "gpt-codex",
+      actions: 6,
+      changedFiles: 0,
+      failure: null,
+    },
   ]);
   agentRun.getRunOutput.mockResolvedValue(
     output({
@@ -231,6 +242,44 @@ describe("Conversation", () => {
       }),
     );
     await waitFor(() => expect(box).toHaveValue(""));
+  });
+});
+
+describe("Context window", () => {
+  const filled = (usedTokens: number) => ({
+    run: run(),
+    usage,
+    context: { beganTokens: 38_000, usedTokens, sizeTokens: 258_000 },
+    model: "gpt-codex",
+    actions: 0,
+    changedFiles: 0,
+    failure: null,
+  });
+
+  it("says how full it is and what takes it", async () => {
+    agentSession.listRuns.mockResolvedValue([filled(142_000)]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const meter = await screen.findByRole("button", { name: "Context window: 55% full" });
+    expect(screen.queryByTestId("context-notice")).toBeNull();
+    fireEvent.click(meter);
+    const breakdown = within(await screen.findByTestId("context-breakdown"));
+    const rows = breakdown.getAllByRole("listitem").map((row) => row.textContent);
+    expect(rows).toEqual(["Which screens use it?104K", "Beginning: rules, tools, and MCP38K"]);
+    // This CLI does not know how to.
+    expect(breakdown.queryByRole("button", { name: "Sum up now" })).toBeNull();
+  });
+
+  it("warns once when it is nearly full, and sums the conversation up", async () => {
+    agentSession.getAgentSession.mockResolvedValue(session({ canSumUp: true }));
+    agentSession.sumUpAgentSession.mockResolvedValue(session({ canSumUp: true }));
+    agentSession.listRuns.mockResolvedValue([filled(227_000)]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const notice = within(await screen.findByTestId("context-notice"));
+    fireEvent.click(notice.getByRole("button", { name: "Sum up now" }));
+    await waitFor(() => expect(agentSession.sumUpAgentSession).toHaveBeenCalledWith("p", "s1"));
+    fireEvent.click(notice.getByRole("button", { name: "Close" }));
+    expect(screen.queryByTestId("context-notice")).toBeNull();
+    expect(screen.getByTestId("context-meter")).toBeInTheDocument();
   });
 });
 

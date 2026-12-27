@@ -12,6 +12,7 @@ mod agent_request;
 mod agent_request_answer;
 mod agent_request_error;
 mod agent_usage;
+mod context_window;
 mod diff_line;
 mod file_change;
 mod plan_step;
@@ -26,6 +27,7 @@ pub use agent_request::{AgentAsk, AgentRequest, AskedOption, AskedQuestion, RunA
 pub use agent_request_answer::{AgentRequestAnswer, QuestionAnswer};
 pub use agent_request_error::AgentRequestError;
 pub use agent_usage::{AgentUsage, UsageCoverage};
+pub use context_window::ContextWindow;
 pub use diff_line::{DiffLine, DiffLineKind};
 pub use file_change::{FileChange, FileChangeKind};
 pub use plan_step::{PlanStep, PlanStepState};

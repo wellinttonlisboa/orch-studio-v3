@@ -4,17 +4,19 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Component, Path};
 
 use domain::{
-    AgentAsk, AgentItemKind, AgentOutputChange, AgentRequestAnswer, PermissionCeiling, RunAllowance,
+    AgentAsk, AgentItemKind, AgentMemory, AgentOutputChange, AgentRequestAnswer, PermissionCeiling,
+    ResumedSession, RunAllowance, SessionAsk,
 };
 use serde_json::{Value, json};
 
-use super::{AgentDialogue, Heard, WorkEnd};
+use super::{AgentDialogue, Heard, WorkEnd, cost_usd};
 use crate::agent::output::{AcpReader, ToolNames};
 
 const PROTOCOL_VERSION: u32 = 1;
 const INITIALIZE: u64 = 1;
 const NEW_SESSION: u64 = 2;
 const PROMPT: u64 = 3;
+const LOAD_SESSION: u64 = 4;
 /// JSON-RPC: this side does not know the method.
 const UNKNOWN_METHOD: i32 = -32_601;
 /// Tools of the CLIs that change nothing outside the conversation, but ask like the others.
@@ -25,6 +27,7 @@ pub struct AcpSession {
     pub folder: String,
     pub prompt: String,
     pub ceiling: PermissionCeiling,
+    pub memory: AgentMemory,
 }
 
 /// A request that waits, and what the CLI takes as an answer.
@@ -39,6 +42,8 @@ pub struct AcpDialogue {
     waiting: HashMap<String, Waiting>,
     /// Items that a person, or the ceiling, refused.
     refused: HashSet<String>,
+    /// The CLI tells everything that the session already did before it goes on.
+    remembering: bool,
 }
 
 impl AcpDialogue {
@@ -48,32 +53,67 @@ impl AcpDialogue {
             session,
             waiting: HashMap::new(),
             refused: HashSet::new(),
+            remembering: false,
         }
+    }
+
+    fn new_session(&self) -> Heard {
+        let session = json!({ "cwd": self.session.folder, "mcpServers": [] });
+        Heard { say: vec![request(NEW_SESSION, "session/new", &session)], ..Heard::default() }
+    }
+
+    /// Goes on with the session that the CLI keeps, if it has one and knows how to.
+    fn begin(&mut self, capabilities: &Value) -> Heard {
+        let AgentMemory::GoOn(own) = &self.session.memory else { return self.new_session() };
+        if capabilities["loadSession"] != json!(true) {
+            self.session.memory = AgentMemory::Begin;
+            return self.new_session();
+        }
+        let session = json!({ "sessionId": own.id, "cwd": self.session.folder, "mcpServers": [] });
+        self.remembering = true;
+        Heard { say: vec![request(LOAD_SESSION, "session/load", &session)], ..Heard::default() }
+    }
+
+    /// The session is there: it hears what it is for.
+    fn go_on(&self, session_id: &Value, shown: &Value) -> Heard {
+        let words = match &self.session.memory {
+            AgentMemory::GoOn(ResumedSession { ask: SessionAsk::Say(news), .. }) => news,
+            _ => &self.session.prompt,
+        };
+        let prompt = json!({
+            "sessionId": session_id,
+            "prompt": [{ "type": "text", "text": words }],
+        });
+        let mut changes = AcpReader::session(shown);
+        if self.session.memory != AgentMemory::None
+            && let Some(id) = session_id.as_str()
+        {
+            changes.push(AgentOutputChange::Session { id: id.to_owned(), sums_up: false });
+        }
+        Heard { changes, say: vec![request(PROMPT, "session/prompt", &prompt)], over: None }
     }
 
     /// An answer to something this side asked for.
     fn answered(&mut self, id: u64, message: &Value, shown: &Value) -> Heard {
         if message["error"].is_object() {
+            // The CLI does not have the session anymore: everything begins again.
+            if id == LOAD_SESSION {
+                self.remembering = false;
+                self.session.memory = AgentMemory::Begin;
+                return self.new_session();
+            }
             let changes = vec![self.reader.failure(&shown["error"])];
             return Heard { changes, over: Some(WorkEnd::Failed), say: Vec::new() };
         }
         let (result, shown) = (&message["result"], &shown["result"]);
         match id {
-            INITIALIZE => {
-                let session = json!({ "cwd": self.session.folder, "mcpServers": [] });
-                let say = vec![request(NEW_SESSION, "session/new", &session)];
-                Heard { say, ..Heard::default() }
-            }
-            NEW_SESSION => {
-                let prompt = json!({
-                    "sessionId": result["sessionId"],
-                    "prompt": [{ "type": "text", "text": self.session.prompt }],
-                });
-                Heard {
-                    changes: AcpReader::session(shown),
-                    say: vec![request(PROMPT, "session/prompt", &prompt)],
-                    over: None,
-                }
+            INITIALIZE => self.begin(&result["agentCapabilities"]),
+            NEW_SESSION => self.go_on(&result["sessionId"], shown),
+            LOAD_SESSION => {
+                self.remembering = false;
+                let AgentMemory::GoOn(own) = &self.session.memory else { return Heard::default() };
+                self.reader.after(cost_usd(own));
+                self.go_on(&json!(own.id), shown)
             }
             PROMPT => {
                 let done = result["stopReason"] == json!("end_turn");
@@ -184,6 +224,7 @@ impl AgentDialogue for AcpDialogue {
             ("", id) if id.is_u64() => {
                 self.answered(id.as_u64().unwrap_or_default(), &message, &shown_message)
             }
+            ("session/update", Value::Null) if self.remembering => Heard::default(),
             ("session/update", Value::Null) => {
                 self.reader.update(&shown_message["params"]["update"], &self.refused).into()
             }

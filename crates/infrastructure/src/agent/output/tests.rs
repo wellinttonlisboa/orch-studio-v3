@@ -60,7 +60,9 @@ fn show(log: &AgentOutputLog) -> Vec<String> {
                 AgentItemKind::Subagent { task } => format!("agent {task}"),
                 AgentItemKind::Tool { name, subject } => format!("tool {name} {subject}"),
                 AgentItemKind::Question { texts } => format!("ask {}", texts.join(" ")),
-                AgentItemKind::ContextCompaction => "compaction".to_owned(),
+                AgentItemKind::ContextCompaction { before, after } => {
+                    format!("compaction {before:?} {after:?}")
+                }
                 AgentItemKind::Error { message } => format!("error {message}"),
                 AgentItemKind::Unknown { line } => format!("? {line}"),
             };
@@ -94,7 +96,7 @@ fn claude_code() {
             "+ mcp docs/get-page",
             "+ agent Check style",
             "  + search fn ",
-            "+ compaction",
+            "+ compaction Some(170000) Some(9000)",
             "+ say Done.",
         ]
     );
@@ -133,7 +135,7 @@ fn codex() {
             "x run git push = None",
             "+ web codex",
             "+ agent Check style",
-            "+ compaction",
+            "+ compaction None None",
             "+ say Working.",
             "+ say Done.",
         ]

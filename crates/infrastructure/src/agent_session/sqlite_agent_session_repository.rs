@@ -4,11 +4,11 @@ use application::agent_session::ports::AgentSessionRepository;
 use application::shared::ports::PortError;
 use domain::{
     AgentRunId, AgentSession, AgentSessionId, AgentSessionMessage, AgentSessionMessageRole,
-    AgentSessionRecord, AgentSessionStatus, PermissionCeiling, ProjectId, SessionCopy,
+    AgentSessionRecord, AgentSessionStatus, CliSession, PermissionCeiling, ProjectId, SessionCopy,
 };
 
 use super::stored_agent_session::{
-    StoredAgentSession, StoredAgentSessionMessage, StoredSessionCopy,
+    StoredAgentSession, StoredAgentSessionMessage, StoredCliSession, StoredSessionCopy,
 };
 use crate::shared::database::{Database, Records};
 
@@ -57,6 +57,17 @@ impl SqliteAgentSessionRepository {
             }),
             status,
             messages,
+            cli_sessions: row
+                .cli_sessions
+                .into_iter()
+                .map(|own| CliSession {
+                    provider_slug: own.provider_slug,
+                    id: own.id,
+                    known_messages: own.known_messages,
+                    cost_micro_usd: own.cost_micro_usd,
+                    sums_up: own.sums_up,
+                })
+                .collect(),
             created_at_unix_ms: row.created_at_unix_ms,
             updated_at_unix_ms: row.updated_at_unix_ms,
         })
@@ -84,6 +95,17 @@ impl SqliteAgentSessionRepository {
                     content: m.content().to_owned(),
                     created_at_unix_ms: m.created_at_unix_ms(),
                     run_id: m.run_id().map(|id| id.as_str().to_owned()),
+                })
+                .collect(),
+            cli_sessions: session
+                .cli_sessions()
+                .iter()
+                .map(|own| StoredCliSession {
+                    provider_slug: own.provider_slug.clone(),
+                    id: own.id.clone(),
+                    known_messages: own.known_messages,
+                    cost_micro_usd: own.cost_micro_usd,
+                    sums_up: own.sums_up,
                 })
                 .collect(),
             created_at_unix_ms: session.created_at_unix_ms(),

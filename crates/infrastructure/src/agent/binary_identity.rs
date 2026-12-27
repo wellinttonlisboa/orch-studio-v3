@@ -10,12 +10,23 @@ pub fn version_output_matches(slug: &AgentKindSlug, version_line: &str, binary_n
         "claude_code" => lower.contains("claude") && !lower.contains("anthropic desktop"),
         "codex_cli" => lower.contains("codex") || lower.contains("openai"),
         "cursor_cli" => cursor_agent_identity(version_line, &lower, binary_name),
-        "opencode" => lower.contains("opencode") || lower.contains("open code"),
-        "gemini_cli" => lower.contains("gemini"),
+        "opencode" => lower.contains("opencode") || only_a_number(version_line),
+        "gemini_cli" => lower.contains("gemini") || only_a_number(version_line),
         "kiro" => lower.contains("kiro"),
         "generic" => lower.contains("generic"),
         _ => true,
     }
+}
+
+/// Some CLIs answer `1.19.6` alone. The name of the program is what tells them apart.
+fn only_a_number(version_line: &str) -> bool {
+    let line = version_line.trim();
+    let line = line.strip_prefix('v').unwrap_or(line);
+    let mut parts = line.split('.');
+    let number = |part: Option<&str>| {
+        part.is_some_and(|own| !own.is_empty() && own.chars().all(|one| one.is_ascii_digit()))
+    };
+    !line.contains(char::is_whitespace) && number(parts.next()) && number(parts.next())
 }
 
 fn cursor_agent_identity(version_line: &str, lower: &str, _binary_name: &str) -> bool {
@@ -100,6 +111,15 @@ mod tests {
 
     fn cursor_slug() -> AgentKindSlug {
         AgentKindSlug::new("cursor_cli").expect("slug")
+    }
+
+    #[test]
+    fn a_version_alone_is_enough_for_the_clis_that_say_nothing_else() {
+        for (slug, line) in [("opencode", "1.19.6"), ("gemini_cli", "0.75.0-nightly.1")] {
+            let slug = AgentKindSlug::new(slug).expect("slug");
+            assert!(version_output_matches(&slug, line, "cli"), "{line}");
+            assert!(!version_output_matches(&slug, "Usage: other tool 1.2", "cli"));
+        }
     }
 
     #[test]

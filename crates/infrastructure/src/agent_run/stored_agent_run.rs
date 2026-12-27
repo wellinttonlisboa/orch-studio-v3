@@ -5,8 +5,8 @@ use domain::{
     AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputLog, AgentRequest,
     AgentRequestAnswer, AgentRunFailure, AgentRunId, AgentRunOwner, AgentRunRecord,
     AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentUsage, AskedOption,
-    AskedQuestion, CardStage, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep,
-    PlanStepState, QuestionAnswer, RunAllowance, UsageLimit,
+    AskedQuestion, CardStage, ContextWindow, DiffLine, DiffLineKind, FileChange, FileChangeKind,
+    PlanStep, PlanStepState, QuestionAnswer, RunAllowance, UsageLimit,
 };
 use serde::{Deserialize, Serialize};
 
@@ -99,12 +99,23 @@ pub(super) struct StoredSummary {
     finished_at: Option<u64>,
     #[serde(with = "StoredUsage")]
     usage: AgentUsage,
+    /// Runs kept before it was told have none.
+    #[serde(default)]
+    context: Option<StoredContext>,
     model: Option<String>,
     /// Runs kept before it was counted have none.
     #[serde(default)]
     actions: u32,
     changed_files: u32,
     failure: Option<(String, String)>,
+}
+
+/// Tokens in the memory of the model.
+#[derive(Serialize, Deserialize)]
+struct StoredContext {
+    began: u64,
+    used: u64,
+    size: Option<u64>,
 }
 
 /// The rest of a run.
@@ -137,6 +148,11 @@ impl StoredSummary {
             started_at: run.started_at_unix_ms(),
             finished_at: run.finished_at_unix_ms(),
             usage: summary.usage,
+            context: summary.context.map(|own| StoredContext {
+                began: own.began_tokens,
+                used: own.used_tokens,
+                size: own.size_tokens,
+            }),
             model: summary.model,
             actions: summary.actions,
             changed_files: summary.changed_files,
@@ -162,6 +178,11 @@ impl StoredSummary {
                 finished_at_unix_ms: self.finished_at,
             }),
             usage: self.usage,
+            context: self.context.map(|own| ContextWindow {
+                began_tokens: own.began,
+                used_tokens: own.used,
+                size_tokens: own.size,
+            }),
             model: self.model,
             actions: self.actions,
             changed_files: self.changed_files,
@@ -192,6 +213,9 @@ impl StoredWork {
             log: AgentOutputLog {
                 items: pieces.items.into_iter().map(|row| row.0).collect(),
                 usage: summary.usage,
+                context: summary.context,
+                // Whoever goes on with the session keeps it.
+                session: None,
                 limit: self.limited.then_some(limit),
                 model: summary.model,
                 answer: self.answer,
@@ -285,7 +309,10 @@ enum StoredItemKind {
     Question {
         texts: Vec<String>,
     },
-    ContextCompaction,
+    ContextCompaction {
+        before: Option<u64>,
+        after: Option<u64>,
+    },
     Error {
         message: String,
     },

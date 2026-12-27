@@ -2,6 +2,7 @@
 
 mod agent_commands;
 mod claude_code;
+mod claude_sessions;
 mod codex_cli;
 mod cursor_cli;
 mod gemini_cli;

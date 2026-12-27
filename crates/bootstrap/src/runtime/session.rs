@@ -2,6 +2,7 @@
 
 use super::Runtime;
 use super::foundation::Foundation;
+use application::agent_session::ConversationTurns;
 use application::agent_session::ports::{
     AgentSessionRepository, SessionCheckpointRepository, SessionCopies, SessionGitSnapshot,
     SideChatRepository,
@@ -45,6 +46,19 @@ impl SessionPorts {
 }
 
 impl Runtime {
+    /// What begins the turns of the conversations.
+    #[must_use]
+    pub fn conversation_turns(&self) -> ConversationTurns<'_> {
+        ConversationTurns {
+            projects: self.projects(),
+            sessions: self.agent_sessions(),
+            executor: self.agent_run_executor(),
+            runs: self.agent_run_registry(),
+            clock: self.clock(),
+            mcp: self.connect_mcp_servers(),
+        }
+    }
+
     /// Terminals of this computer.
     #[must_use]
     pub fn terminals(&self) -> &dyn Terminals {

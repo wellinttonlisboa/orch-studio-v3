@@ -32,6 +32,8 @@ export interface AgentSessionGateway {
     content: string,
     agent: SessionAgent,
   ): Promise<AgentSession>;
+  /** Asks the agent to sum up what it remembers, which gives it room to go on. */
+  sumUpAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
   stopAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
   /** What a conversation did in its copy of the project. */
   getCopyChanges(sessionId: string): Promise<SessionCopyChanges>;

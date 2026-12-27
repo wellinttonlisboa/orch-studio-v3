@@ -1,7 +1,7 @@
 //! Gemini CLI: `gemini --acp`, or one answer when it only reads.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, McpTransport, PermissionCeiling};
+use domain::{AgentMemory, AgentTask, McpTransport, PermissionCeiling};
 use serde_json::json;
 
 use super::headless_cli::monologue;
@@ -23,8 +23,9 @@ impl HeadlessCli for GeminiCliHeadless {
     fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
         let Workplace { files, folder, tools, .. } = at;
         let ceiling = task.settings.permission_ceiling();
-        // A run that only reads has nothing to ask.
-        let reads = ceiling == PermissionCeiling::ReadOnly;
+        // A run that only reads has nothing to ask. The other mode is the one that goes on with a
+        // session, or begins another when it is gone.
+        let reads = ceiling == PermissionCeiling::ReadOnly && task.memory == AgentMemory::None;
         let mut args = args(if reads { &["--output-format", "stream-json"] } else { &["--acp"] });
         args.extend(self::args(&[
             "--approval-mode",
@@ -40,7 +41,8 @@ impl HeadlessCli for GeminiCliHeadless {
             let invocation = HeadlessInvocation::with_stdin(args, prompt);
             monologue(invocation, GeminiCliReader::new(tools))
         } else {
-            let session = AcpSession { folder: folder.display().to_string(), prompt, ceiling };
+            let folder = folder.display().to_string();
+            let session = AcpSession { folder, prompt, ceiling, memory: task.memory.clone() };
             (HeadlessInvocation::talking(args), Box::new(AcpDialogue::new(tools, session)))
         };
         if !task.mcp_servers.is_empty() {

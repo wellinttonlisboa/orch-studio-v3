@@ -16,7 +16,7 @@ pub use claude_code::ClaudeCodeDialogue;
 pub use codex_app_server::{CodexAppServerDialogue, CodexThread};
 pub use monologue::Monologue;
 
-use domain::{AgentOutputChange, AgentRequestAnswer};
+use domain::{AgentOutputChange, AgentRequestAnswer, ResumedSession};
 
 /// One side of a conversation with a CLI. Everything said is one line.
 pub trait AgentDialogue: Send {
@@ -55,6 +55,12 @@ pub struct Heard {
 pub enum WorkEnd {
     Done,
     Failed,
+}
+
+/// What a session cost before it goes on.
+#[allow(clippy::cast_precision_loss)]
+pub fn cost_usd(session: &ResumedSession) -> f64 {
+    session.cost_micro_usd as f64 / 1_000_000.0
 }
 
 impl From<Vec<AgentOutputChange>> for Heard {

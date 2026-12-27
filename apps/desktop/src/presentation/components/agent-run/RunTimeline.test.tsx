@@ -45,6 +45,7 @@ function output(own: Partial<AgentRunOutput>, status: AgentRunOutput["run"]["sta
       costUsd: null,
       coverage: "unavailable",
     },
+    context: null,
     limit: null,
     model: null,
     raw: "",

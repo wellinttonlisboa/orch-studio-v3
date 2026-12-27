@@ -50,8 +50,8 @@ pub use agent::{
 pub use agent_output::{
     AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentOutputLog,
     AgentOutputUpdate, AgentRequest, AgentRequestAnswer, AgentRequestError, AgentUsage,
-    AskedOption, AskedQuestion, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep,
-    PlanStepState, QuestionAnswer, RunAllowance, UsageCoverage, UsageLimit,
+    AskedOption, AskedQuestion, ContextWindow, DiffLine, DiffLineKind, FileChange, FileChangeKind,
+    PlanStep, PlanStepState, QuestionAnswer, RunAllowance, UsageCoverage, UsageLimit,
 };
 pub use agent_profile::{
     AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
@@ -61,14 +61,15 @@ pub use agent_profile::{
     builtin_agent_profiles, resolve_effective_agent_profile, resolve_stage_agent,
 };
 pub use agent_run::{
-    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunOwner, AgentRunRecord, AgentRunSnapshot,
-    AgentRunSnapshotParams, AgentRunStatus, AgentTask, InvalidAgentRunId, PlanReminder,
+    AgentMemory, AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunOwner, AgentRunRecord,
+    AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, InvalidAgentRunId,
+    PlanReminder, ResumedSession, SessionAsk,
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
-    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, RewindFileChange, RewindMode,
-    RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat, SideChatId,
-    SideChatMessage, session_turn_prompt,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, RewindFileChange,
+    RewindMode, RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat,
+    SideChatId, SideChatMessage, session_turn_prompt,
 };
 pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,

@@ -1,7 +1,7 @@
 //! OpenCode: `opencode acp`, or `opencode run` when it only reads.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, McpTransport, PermissionCeiling};
+use domain::{AgentMemory, AgentTask, McpTransport, PermissionCeiling};
 use serde_json::{Map, json};
 
 use super::headless_cli::monologue;
@@ -28,26 +28,28 @@ impl HeadlessCli for OpenCodeHeadless {
         // may change the project asks before it runs one.
         let mut rules = Map::new();
         let mut config = Map::new();
-        let (mut invocation, dialogue): Conversation = if ceiling == PermissionCeiling::ReadOnly {
-            // The agent that only plans may still run commands.
-            rules.insert("bash".to_owned(), json!("deny"));
+        let reads = ceiling == PermissionCeiling::ReadOnly;
+        // The agent that only plans may still run commands.
+        rules.insert("bash".to_owned(), json!(if reads { "deny" } else { "ask" }));
+        let alone = task.memory == AgentMemory::None;
+        let (mut invocation, dialogue): Conversation = if reads && alone {
             let mut args = args(&["run", "--format", "json", "--agent", "plan"]);
             push_model(&mut args, task);
             args.push(prompt);
             monologue(HeadlessInvocation::with_args(args), OpenCodeReader::new(tools))
         } else {
-            rules.insert("bash".to_owned(), json!("ask"));
             if ceiling == PermissionCeiling::ApprovalRequired {
                 rules.insert("edit".to_owned(), json!("ask"));
                 rules.insert("webfetch".to_owned(), json!("ask"));
             }
-            config.insert("default_agent".to_owned(), json!("build"));
+            config.insert("default_agent".to_owned(), json!(if reads { "plan" } else { "build" }));
             // Otherwise a refusal ends the work instead of only the action.
             config.insert("experimental".to_owned(), json!({ "continue_loop_on_deny": true }));
             if let Some(model) = task.settings.model() {
                 config.insert("model".to_owned(), json!(model.as_str()));
             }
-            let session = AcpSession { folder: folder.display().to_string(), prompt, ceiling };
+            let folder = folder.display().to_string();
+            let session = AcpSession { folder, prompt, ceiling, memory: task.memory.clone() };
             let dialogue = AcpDialogue::new(tools, session);
             (HeadlessInvocation::talking(self::args(&["acp"])), Box::new(dialogue))
         };

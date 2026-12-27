@@ -153,6 +153,7 @@ describe("followAgentRun", () => {
       costUsd: null,
       coverage: "unavailable",
     },
+    context: null,
     limit: null,
     model: null,
     raw: "",

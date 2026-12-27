@@ -15,6 +15,7 @@ import type {
   FileChange,
   PlanStep,
 } from "@/domain/agentRun/agentRun";
+import type { ContextWindow } from "@/domain/agentRun/contextWindow";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type {
   AgentAskDto,
@@ -27,6 +28,7 @@ import type {
   AgentRunSnapshotDto,
   AgentRunSummaryDto,
   AgentUsageDto,
+  ContextWindowDto,
   FileChangeDto,
   UsageLimitDto,
   WorkingAgentDto,
@@ -68,6 +70,14 @@ function mapUsage(dto: AgentUsageDto): AgentUsage {
   };
 }
 
+function mapContext(dto: ContextWindowDto): ContextWindow {
+  return {
+    beganTokens: dto.began_tokens ?? 0,
+    usedTokens: dto.used_tokens ?? 0,
+    sizeTokens: dto.size_tokens ?? null,
+  };
+}
+
 export function mapFileChange(dto: FileChangeDto): FileChange {
   return {
     path: dto.path,
@@ -96,6 +106,8 @@ function mapKind(dto: AgentItemKindDto): AgentItemKind {
           state: step.state as PlanStep["state"],
         })),
       };
+    case "context_compaction":
+      return { type: "context_compaction", before: dto.before ?? null, after: dto.after ?? null };
     default:
       return dto;
   }
@@ -157,6 +169,7 @@ export function mapAgentRunSummary(dto: AgentRunSummaryDto): AgentRunSummary {
   return {
     run: mapAgentRunSnapshot(dto.run),
     usage: mapUsage(dto.usage),
+    context: dto.context ? mapContext(dto.context) : null,
     model: dto.model ?? null,
     actions: dto.actions,
     changedFiles: dto.changed_files,
@@ -169,6 +182,7 @@ export function mapAgentRunOutput(dto: AgentRunOutputDto): AgentRunOutput {
     run: mapAgentRunSnapshot(dto.run),
     items: dto.items.map(mapItem),
     usage: mapUsage(dto.usage),
+    context: dto.context ? mapContext(dto.context) : null,
     limit: dto.limit ? mapLimit(dto.limit) : null,
     model: dto.model ?? null,
     raw: dto.raw,
@@ -186,6 +200,8 @@ export function mapAgentRunEvent(dto: AgentRunEventDto): AgentRunEvent {
       return { kind: "item", item: mapItem(dto.item) };
     case "usage":
       return { kind: "usage", usage: mapUsage(dto.usage) };
+    case "context":
+      return { kind: "context", context: mapContext(dto.context) };
     case "limit":
       return { kind: "limit", limit: mapLimit(dto.limit) };
     default:

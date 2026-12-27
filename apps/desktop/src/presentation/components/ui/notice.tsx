@@ -3,7 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/presentation/lib/cn";
 
-const noticeVariants = cva("flex items-start gap-3 rounded-xl border px-4 py-3", {
+const noticeVariants = cva("flex flex-wrap items-start gap-3 rounded-xl border px-4 py-3", {
   variants: {
     tone: {
       you: "border-status-amber/35 bg-linear-to-r from-status-amber/12 to-transparent",
@@ -44,11 +44,13 @@ function Notice({ icon: Icon, tone, title, children, actions, className, ...prop
       >
         <Icon className="size-4" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1 self-center">
+      <div className="min-w-48 flex-1 self-center">
         <p className="text-[14.5px] font-semibold text-text-primary">{title}</p>
         {children ? <div className="text-[13px] text-text-secondary">{children}</div> : null}
       </div>
-      {actions ? <div className="flex shrink-0 flex-wrap gap-2 self-center">{actions}</div> : null}
+      {actions ? (
+        <div className="ml-auto flex shrink-0 flex-wrap gap-2 self-center">{actions}</div>
+      ) : null}
     </div>
   );
 }

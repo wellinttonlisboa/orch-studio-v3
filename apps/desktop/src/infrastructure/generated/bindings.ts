@@ -110,7 +110,7 @@ export type AgentItemDto = {
 };
 
 /**  What an item is. */
-export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "question"; texts: string[] } | { type: "context_compaction" } | { type: "error"; message: string } | { type: "unknown"; line: string };
+export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "question"; texts: string[] } | { type: "context_compaction"; before?: number | null; after?: number | null } | { type: "error"; message: string } | { type: "unknown"; line: string };
 
 /**  Per-agent economics roll-up on the wire. */
 export type AgentKindBreakdownDto = {
@@ -214,7 +214,7 @@ export type AgentRunEventDto =
 /**  Everything until now. It comes first, and replaces what was known. */
 { kind: "output"; output: AgentRunOutputDto } | { kind: "status_changed"; status: string } | { kind: "output_chunk"; stream: string; text: string } | 
 /**  An item as it is now. It replaces the one with the same id. */
-{ kind: "item"; item: AgentItemDto } | { kind: "usage"; usage: AgentUsageDto } | { kind: "limit"; limit: UsageLimitDto } | { kind: "model"; model: string } | { kind: "completed" } | { kind: "failed"; failure: AgentRunFailureDto } | { kind: "stopped" };
+{ kind: "item"; item: AgentItemDto } | { kind: "usage"; usage: AgentUsageDto } | { kind: "context"; context: ContextWindowDto } | { kind: "limit"; limit: UsageLimitDto } | { kind: "model"; model: string } | { kind: "completed" } | { kind: "failed"; failure: AgentRunFailureDto } | { kind: "stopped" };
 
 /**  Why a run failed. */
 export type AgentRunFailureDto = {
@@ -229,6 +229,7 @@ export type AgentRunOutputDto = {
 	run: AgentRunSnapshotDto,
 	items: AgentItemDto[],
 	usage: AgentUsageDto,
+	context?: ContextWindowDto | null,
 	limit?: UsageLimitDto | null,
 	model?: string | null,
 	/**  The end of what the program wrote. */
@@ -258,6 +259,7 @@ export type AgentRunSnapshotDto = {
 export type AgentRunSummaryDto = {
 	run: AgentRunSnapshotDto,
 	usage: AgentUsageDto,
+	context?: ContextWindowDto | null,
 	model?: string | null,
 	/**  How many things it did, words aside. */
 	actions: number,
@@ -279,6 +281,8 @@ export type AgentSessionDto = {
 	permission_ceiling: string,
 	/**  Branch of its own copy of the project, when it has one. */
 	copy_branch?: string | null,
+	/**  Whether the agent can sum up what it remembers of it. */
+	can_sum_up: boolean,
 	/**  Lifecycle status token. */
 	status: string,
 	/**  Conversation transcript. */
@@ -890,6 +894,15 @@ export type CompleteDevicePairingResultDto = {
 	device: DeviceRecordDto,
 	/**  Plain bearer token (shown once). */
 	bearer_token: string,
+};
+
+/**  How much of the memory of the model is taken. */
+export type ContextWindowDto = {
+	/**  When the run first told. */
+	began_tokens: number,
+	used_tokens: number,
+	/**  Null when the CLI does not tell. */
+	size_tokens?: number | null,
 };
 
 /**  How a conversation begins. A missing choice follows the next level. */

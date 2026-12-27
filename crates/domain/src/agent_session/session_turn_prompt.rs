@@ -1,8 +1,9 @@
 //! Prompt for the next turn of a conversation.
 
 use super::agent_session_message::AgentSessionMessage;
+use super::agent_session_message_role::AgentSessionMessageRole;
 
-/// Provider CLIs keep nothing between turns, so earlier messages travel with the new one.
+/// Messages that the CLI does not know travel with the new one.
 ///
 /// Whole messages are dropped from the oldest once `max_chars` is reached; the newest always
 /// stays. A conversation with a single message is sent as written.
@@ -11,6 +12,8 @@ pub fn session_turn_prompt(messages: &[AgentSessionMessage], max_chars: usize) -
     let Some((latest, earlier)) = messages.split_last() else {
         return String::new();
     };
+    let said = |message: &&AgentSessionMessage| message.role() != AgentSessionMessageRole::SumUp;
+    let earlier: Vec<_> = earlier.iter().filter(said).collect();
     if earlier.is_empty() {
         return latest.content().to_owned();
     }

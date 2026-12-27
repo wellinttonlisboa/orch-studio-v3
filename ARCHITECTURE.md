@@ -157,7 +157,7 @@ A command that comes in these files is somebody else's until a person reads it. 
 
 ## Agent executions
 
-`ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).
+`ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked; what the CLI already knows stays out of the prompt (see "What a CLI remembers").
 
 A run works for an `AgentRunOwner`, a card or a conversation, and everything about it is the same for both: `application::agent_run` has its ports and the use cases that need only the project and the id of the run. What differs is what the end of a run changes, so each owner has an `AgentRunOutcome` of its own (`card_run_outcome_applier`, `conversation_run_outcome_applier`). Sending a message returns as soon as the agent begins; the answer reaches the conversation when the run ends. The database keeps the last 30 runs of a card and the last 100 of a conversation.
 
@@ -180,7 +180,7 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 | --- | --- |
 | `ClaudeCodeDialogue` | `--input-format stream-json --permission-prompt-tool stdio`: `can_use_tool` requests, `AskUserQuestion` included |
 | `CodexAppServerDialogue` | `codex app-server`: JSON-RPC with approval and question requests |
-| `AcpDialogue` | the Agent Client Protocol: `gemini --acp` and `opencode acp`, when the ceiling leaves something to ask |
+| `AcpDialogue` | the Agent Client Protocol: `gemini --acp` and `opencode acp`, when the ceiling leaves something to ask or the session goes on |
 | `Monologue` | every other CLI, and those two when they only read: it got everything when it started, and refuses by itself |
 
 - **Capability, not name.** `HeadlessCli::conversation` gives a dialogue or nothing. The snapshot carries `takes_answers`, and the screen says when a CLI does not wait.
@@ -204,6 +204,16 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 - **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, and only the items and the output that are new (`run_pieces.rs`), signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
+
+### What a CLI remembers
+
+A conversation keeps a `CliSession` for each CLI that worked in it: the name of the session there, how many messages it knows, and what it cost. `AgentSession::next_turn` gives the whole prompt and an `AgentMemory`: a run of a card remembers nothing, a first message begins a session, and a later one goes on with only what is new.
+
+- **A lost session costs nothing to the person.** The dialogues of Codex and of the Agent Client Protocol begin another in the same run, with the whole prompt. Claude Code only says it when it is too late, so `claude_sessions` looks for its file first. A run that ends without naming its session makes the conversation forget it.
+- **What is undone is forgotten.** Rewinding, and leaving a copy, drop every session.
+- **Numbers of a session are not numbers of a run.** Claude Code and the Agent Client Protocol tell the cost of the whole session, and Codex its tokens: the readers take off what came before.
+- **`ContextWindow`** is what the model has in memory, and `AgentUsage` what was spent. The first shrinks when the agent sums up; the second only grows. The size comes from the CLI or is absent.
+- **Summing up** is a run like the others, begun by `SumUpAgentSessionHandler` and marked in the conversation by a message with the role `sum_up`, which no agent reads. The CLI says if it can do it (`AgentOutputChange::Session`).
 
 ### The copy of a conversation
 

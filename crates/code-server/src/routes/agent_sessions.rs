@@ -5,6 +5,7 @@ use application::agent_session::use_cases::{
     DeleteAgentSessionQuery, GetAgentSessionHandler, GetAgentSessionQuery,
     ListAgentSessionsHandler, ListAgentSessionsQuery, SendAgentSessionMessageHandler,
     SendAgentSessionMessageQuery, StopAgentSessionHandler, StopAgentSessionQuery,
+    SumUpAgentSessionHandler, SumUpAgentSessionQuery,
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, State};
@@ -27,6 +28,7 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/api/projects/{id}/agent-sessions/{session_id}/messages", post(send_message))
         .route("/api/projects/{id}/agent-sessions/{session_id}/stop", post(stop_session))
+        .route("/api/projects/{id}/agent-sessions/{session_id}/sum-up", post(sum_up_session))
         .route("/api/projects/{id}/agent-sessions/{session_id}/runs", get(list_runs))
 }
 
@@ -116,15 +118,8 @@ async fn send_message(
     Path((id, session_id)): Path<(String, String)>,
     Json(body): Json<SendMessageBody>,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
-    let handler = SendAgentSessionMessageHandler::new(
-        state.runtime.projects(),
-        state.runtime.agent_sessions(),
-        state.runtime.agent_run_executor(),
-        state.runtime.agent_run_registry(),
-        state.runtime.clock(),
-        state.runtime.connect_mcp_servers(),
-    );
-    let out = handler
+    let handler = SendAgentSessionMessageHandler::new(state.runtime.conversation_turns());
+    let standing = handler
         .handle(SendAgentSessionMessageQuery {
             project_id: id,
             session_id,
@@ -133,7 +128,16 @@ async fn send_message(
             permission_ceiling: body.permission_ceiling,
         })
         .await?;
-    Ok(Json(AgentSessionDto::from(out.standing)))
+    Ok(Json(standing.into()))
+}
+
+async fn sum_up_session(
+    State(state): State<AppState>,
+    Path((project_id, session_id)): Path<(String, String)>,
+) -> Result<Json<AgentSessionDto>, ApiError> {
+    let handler = SumUpAgentSessionHandler::new(state.runtime.conversation_turns());
+    let standing = handler.handle(SumUpAgentSessionQuery { project_id, session_id }).await?;
+    Ok(Json(standing.into()))
 }
 
 async fn stop_session(

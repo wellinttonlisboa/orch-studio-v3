@@ -1,3 +1,5 @@
+import type { ContextWindow } from "@/domain/agentRun/contextWindow";
+
 export type AgentRunStatus = "idle" | "running" | "completed" | "failed" | "stopped";
 
 /** A run and where it stands. */
@@ -67,7 +69,8 @@ export type AgentItemKind =
   | { type: "subagent"; task: string }
   | { type: "tool"; name: string; subject: string }
   | { type: "question"; texts: string[] }
-  | { type: "context_compaction" }
+  /** Tokens before and after, when told. */
+  | { type: "context_compaction"; before: number | null; after: number | null }
   | { type: "error"; message: string }
   | { type: "unknown"; line: string };
 
@@ -137,6 +140,8 @@ export interface AgentRunOutput {
   run: AgentRunSnapshot;
   items: AgentItem[];
   usage: AgentUsage;
+  /** Null when the CLI does not tell. */
+  context: ContextWindow | null;
   /** Set when the plan of the person ran out. */
   limit: { resetsAtUnixMs: number | null } | null;
   model: string | null;
@@ -149,6 +154,7 @@ export interface AgentRunOutput {
 export interface AgentRunSummary {
   run: AgentRunSnapshot;
   usage: AgentUsage;
+  context: ContextWindow | null;
   model: string | null;
   /** Things it did, words aside. */
   actions: number;
@@ -183,6 +189,7 @@ export type AgentRunEvent =
   /** It replaces the item with the same id. */
   | { kind: "item"; item: AgentItem }
   | { kind: "usage"; usage: AgentUsage }
+  | { kind: "context"; context: ContextWindow }
   | { kind: "limit"; limit: { resetsAtUnixMs: number | null } }
   | { kind: "model"; model: string }
   | { kind: "completed" }
@@ -228,6 +235,9 @@ function take(output: AgentRunOutput, event: Exclude<AgentRunEvent, { kind: "out
       break;
     case "usage":
       output.usage = event.usage;
+      break;
+    case "context":
+      output.context = event.context;
       break;
     case "limit":
       output.limit = event.limit;

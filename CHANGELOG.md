@@ -21,6 +21,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **Merge requests of GitLab.** The new screen lists the ones of the project, yours, the ones that wait for your review, and the ones that went in, each with its pipeline, approvals, open conversations, and card. The code opens here, with each conversation of the review under its line.
 - **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
 - **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, and gets what people wrote or the end of the log. It does not commit, push, or answer in GitLab.
+- **The context window of a conversation.** A ring beside the send button says how full the memory of the agent is, and a click shows what takes it. From 80% on, a notice offers to sum the conversation up, with Claude Code and Codex. The size is only shown when the CLI tells it.
+- **Conversations go on with the session of their CLI.** The agent remembers what it read and did, and each message costs less, because the earlier ones do not go again. When the CLI lost the session, or another CLI comes in, the app tells it what was said. Going back to a checkpoint also takes what was undone from the memory of the agent.
 - **Commit and send from the card.** When the agent ends, the card says what is only on this computer. You pick the files, see what changed in each, write the message, and send. The commit is in your name and goes through the checks of the repository; when one refuses it, the agent can solve it. Files that may have a credential begin left out.
 - When somebody else sent commits to the same branch, the app asks you to bring them first. It never overwrites what is in GitLab, and a conflict leaves everything as it was.
 - The app enters through `glab`, whose key it never sees, or with a key of yours that stays in the vault and only goes to the server it was given for.
@@ -81,6 +83,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- Gemini CLI and OpenCode are found on the computer. They answer their version without a name, and the app took them for other programs.
 - **The agents of a card work in the folder and the branch of the card.** From Build on, each card has its own, so two cards no longer mix their changes in the branch that the project has open. Before this the app made the folder and the agents did not use it.
 - A branch that already existed keeps its commits when the app makes the folder of its card, also when somebody deleted the folder. Before this the branch began again from the base.
 - The review of a card shows everything that changed since its base, committed or not, and runs its tests in the right folder.

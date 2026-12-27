@@ -40,7 +40,12 @@ impl AgentCommands for Asking {
         Ok(AgentCommand {
             program: "sh".into(),
             invocation: HeadlessInvocation::talking(vec!["-c".to_owned(), ASKS.to_owned()]),
-            dialogue: Box::new(ClaudeCodeDialogue::new(tools, prompt, PermissionCeiling::ReadOnly)),
+            dialogue: Box::new(ClaudeCodeDialogue::new(
+                tools,
+                prompt,
+                PermissionCeiling::ReadOnly,
+                0.0,
+            )),
         })
     }
 }

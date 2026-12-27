@@ -11,8 +11,10 @@ import { useAgentSession } from "@/application/useCases/agentSession/useAgentSes
 import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
+import { useSumUpAgentSession } from "@/application/useCases/agentSession/useSumUpAgentSession";
 import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { asChangedFile, changedFiles } from "@/domain/agentRun/agentRunTimeline";
+import { type ContextReading, currentContext } from "@/domain/agentRun/contextWindow";
 import { sessionTurns } from "@/domain/agentSession/agentSession";
 import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
@@ -27,11 +29,14 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
+import { ContextMeter } from "@/presentation/features/sessions/ContextMeter";
+import { ContextNotice } from "@/presentation/features/sessions/ContextNotice";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
 import { ConversationCopy } from "@/presentation/features/sessions/ConversationCopy";
 import { ConversationHeader } from "@/presentation/features/sessions/ConversationHeader";
 import { ConversationInspector } from "@/presentation/features/sessions/ConversationInspector";
 import { ConversationNotes } from "@/presentation/features/sessions/ConversationNotes";
+import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -51,6 +56,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const liveId = session?.run?.id ?? null;
   const followed = useFollowedRun(projectId, liveId);
   const send = useSendAgentSessionMessage(projectId, sessionId);
+  const sumUp = useSumUpAgentSession(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
   const showSide = useShowInSidePanel("conversation");
   const scroller = useRef<HTMLDivElement>(null);
@@ -89,6 +95,17 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     return sumUsage([...ended.map((own) => own.usage), ...(live ? [live.usage] : [])]);
   }, [live, runs.data]);
 
+  const provider = picked?.providerSlug ?? session?.providerSlug;
+  // What was undone is not in the memory of the agent, and neither is the work of another CLI.
+  const readings = useMemo(() => {
+    const said = new Set(turns.map((turn) => turn.runId));
+    const ended = (runs.data ?? []).filter((own) => own.run.id !== live?.run.id);
+    return [...ended, ...(live ? [live] : [])]
+      .filter((own) => own.run.providerSlug === provider && said.has(own.run.id))
+      .sort((left, right) => left.run.startedAtUnixMs - right.run.startedAtUnixMs)
+      .map(({ run, model, context }): ContextReading => ({ runId: run.id, model, context }));
+  }, [live, provider, runs.data, turns]);
+
   // A conversation opens at its end, and goes there with each message.
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new turn moves the end
   useEffect(() => {
@@ -121,6 +138,16 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     busy: working || send.isPending,
     with: (providerSlug) =>
       send.mutate({ message: t("sessions.goOnMessage"), agent: { ...agent, providerSlug } }),
+  };
+  const now = currentContext(readings);
+  const context: ConversationContext | null = now && {
+    now,
+    runs: readings,
+    turns,
+    cliName: cliName(agent.providerSlug),
+    sumUp:
+      session.canSumUp && agent.providerSlug === session.providerSlug ? () => sumUp.mutate() : null,
+    ready: !working && !send.isPending && !sumUp.isPending,
   };
   const raw = rawOf === followedId ? live?.raw : rawEnded.data?.raw;
 
@@ -182,6 +209,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
         <div className="px-[22px] pb-4">
           <div className="mx-auto max-w-[860px] space-y-2">
             {other && !working ? <SharedFolderNotice agent={other} /> : null}
+            {context ? <ContextNotice context={context} /> : null}
             <ConversationComposer
               message={message}
               onMessageChange={setMessage}
@@ -195,7 +223,8 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                     : "sessions.nextMessage",
               )}
               sendLabel={t("sessions.send")}
-              ready={!working && !send.isPending}
+              meter={context ? <ContextMeter context={context} /> : null}
+              ready={!working && !send.isPending && !sumUp.isPending}
               onSend={() =>
                 send.mutate(
                   { message: message.trim(), agent },
@@ -224,6 +253,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                 session={session}
                 model={last?.model ?? null}
                 usage={usage}
+                context={context}
                 items={last?.items ?? []}
               />
             ),

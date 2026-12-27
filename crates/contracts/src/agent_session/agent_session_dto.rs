@@ -22,6 +22,8 @@ pub struct AgentSessionDto {
     pub permission_ceiling: String,
     /// Branch of its own copy of the project, when it has one.
     pub copy_branch: Option<String>,
+    /// Whether the agent can sum up what it remembers of it.
+    pub can_sum_up: bool,
     /// Lifecycle status token.
     pub status: String,
     /// Conversation transcript.
@@ -44,6 +46,7 @@ impl From<AgentSessionStanding> for AgentSessionDto {
             provider_slug: value.provider_slug().to_owned(),
             permission_ceiling: value.permission_ceiling().as_str().to_owned(),
             copy_branch: value.copy().map(|copy| copy.branch.clone()),
+            can_sum_up: value.sum_up().is_some(),
             run: run.map(Into::into),
             status: value.status().as_str().to_owned(),
             messages: value.messages().iter().cloned().map(Into::into).collect(),

@@ -2,7 +2,9 @@
 
 use std::collections::BTreeSet;
 
-use domain::{AgentItemKind, AgentRunFailure, AgentRunRecord, AgentRunSnapshot, AgentUsage};
+use domain::{
+    AgentItemKind, AgentRunFailure, AgentRunRecord, AgentRunSnapshot, AgentUsage, ContextWindow,
+};
 
 /// A run in a list: enough to tell it from the others.
 #[derive(Debug, Clone, PartialEq)]
@@ -11,6 +13,8 @@ pub struct AgentRunSummary {
     pub snapshot: AgentRunSnapshot,
     /// What it used.
     pub usage: AgentUsage,
+    /// How much of the memory of the model was taken at the end, when told.
+    pub context: Option<ContextWindow>,
     /// Model that answered, when told.
     pub model: Option<String>,
     /// How many things it did, words aside.
@@ -42,6 +46,7 @@ impl From<&AgentRunRecord> for AgentRunSummary {
         Self {
             snapshot: record.snapshot.clone(),
             usage: record.log.usage,
+            context: record.log.context,
             model: record.log.model.clone(),
             actions: u32::try_from(actions).unwrap_or(u32::MAX),
             changed_files: u32::try_from(files.len()).unwrap_or(u32::MAX),

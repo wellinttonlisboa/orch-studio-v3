@@ -65,6 +65,13 @@ export function createHttpAgentSessionGateway(
       );
       return mapAgentSession(dto);
     },
+    async sumUpAgentSession(projectId, sessionId) {
+      const dto = await postJson<AgentSessionDto>(
+        `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}/sum-up`,
+        {},
+      );
+      return mapAgentSession(dto);
+    },
     async stopAgentSession(projectId, sessionId) {
       const dto = await postJson<AgentSessionDto>(
         `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}/stop`,

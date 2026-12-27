@@ -20,6 +20,7 @@ export function mapAgentSession(dto: AgentSessionDto): AgentSession {
     providerSlug: dto.provider_slug,
     permission: dto.permission_ceiling as PermissionMode,
     copyBranch: dto.copy_branch ?? null,
+    canSumUp: dto.can_sum_up,
     status: dto.status,
     messages: dto.messages.map(mapAgentSessionMessage),
     run: dto.run ? mapAgentRunSnapshot(dto.run) : null,

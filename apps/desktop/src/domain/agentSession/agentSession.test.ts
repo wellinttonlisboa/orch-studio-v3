@@ -15,6 +15,7 @@ const session = (own: Partial<AgentSession>): AgentSession => ({
   providerSlug: "codex",
   permission: "approval_required",
   copyBranch: null,
+  canSumUp: false,
   status: "idle",
   messages: [],
   run: null,

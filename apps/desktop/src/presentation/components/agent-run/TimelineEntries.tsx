@@ -217,7 +217,7 @@ const ItemRow = memo(function ItemRow({
   const took = (item.finishedAtUnixMs ?? 0) - item.startedAtUnixMs;
   // Most actions take no time worth telling.
   const duration = took >= 1_000 ? formats.duration(took) : null;
-  const { body, ...row } = rowOf(item, subitems, duration, t);
+  const { body, ...row } = rowOf(item, subitems, duration, t, formats.compact);
   return (
     <TimelineRow {...row} state={item.state}>
       {body}
@@ -225,7 +225,13 @@ const ItemRow = memo(function ItemRow({
   );
 });
 
-function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, t: TFunction): Row {
+function rowOf(
+  item: AgentItem,
+  subitems: AgentItem[],
+  duration: string | null,
+  t: TFunction,
+  compact: (tokens: number) => string,
+): Row {
   const { kind, state } = item;
   const said = item.output.trim() || decisionOf(item) ? <Said item={item} /> : null;
   const facts = (...all: (string | null)[]) => all.filter((fact) => fact !== null).join(" · ");
@@ -329,7 +335,13 @@ function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, 
       return {
         icon: FoldVertical,
         label: t("cardJourney.run.item.compaction"),
-        detail: t("cardJourney.run.compactionDetail"),
+        detail:
+          kind.before !== null && kind.after !== null
+            ? t("cardJourney.run.compactionTokens", {
+                before: compact(kind.before),
+                after: compact(kind.after),
+              })
+            : t("cardJourney.run.compactionDetail"),
       };
     case "error":
       return {

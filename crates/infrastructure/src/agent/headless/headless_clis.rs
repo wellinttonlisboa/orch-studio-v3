@@ -91,9 +91,10 @@ mod tests {
 
     use application::agent::ports::AgentRegistry;
     use domain::{
-        AgentExecutionSettings, AgentKindSlug, AgentProfile, AgentProfileId, AgentProfileParams,
-        AgentProfileSlug, AgentTask, CardStage, ConnectedMcpServer, McpServerId, McpTransport,
-        ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog, ReasoningEffort,
+        AgentExecutionSettings, AgentKindSlug, AgentMemory, AgentProfile, AgentProfileId,
+        AgentProfileParams, AgentProfileSlug, AgentTask, CardStage, ConnectedMcpServer,
+        McpServerId, McpTransport, ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog,
+        ReasoningEffort,
     };
 
     use tempfile::TempDir;
@@ -139,6 +140,7 @@ mod tests {
             prompt: "do it".to_owned(),
             settings: AgentExecutionSettings::for_profile(&profile, Some(&catalog)),
             mcp_servers: vec![],
+            memory: AgentMemory::None,
         }
     }
 
@@ -374,6 +376,19 @@ mod tests {
                 let line = line(provider, "cli", ceiling);
                 assert_eq!(line.contains("session/prompt"), ceiling != PermissionCeiling::ReadOnly);
             }
+        }
+    }
+
+    #[test]
+    fn a_conversation_that_only_reads_can_still_go_on_with_its_session() {
+        for provider in ["gemini_cli", "opencode"] {
+            let mut task = task(provider, PermissionCeiling::ReadOnly);
+            task.memory = AgentMemory::Begin;
+            let (invocation, said, _root) = prepared(provider, "cli", &task);
+            assert!(said.contains("session/prompt"), "{provider}: {said}");
+            let config = invocation.env.iter().map(|(_, value)| value.as_str());
+            let line = format!("{} {}", invocation.args.join(" "), config.collect::<String>());
+            assert!(line.contains("plan"), "{provider}: {line}");
         }
     }
 

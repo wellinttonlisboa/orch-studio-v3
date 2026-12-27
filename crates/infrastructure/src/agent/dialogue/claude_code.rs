@@ -33,8 +33,14 @@ pub struct ClaudeCodeDialogue {
 }
 
 impl ClaudeCodeDialogue {
-    pub fn new(tools: ToolNames, prompt: String, ceiling: PermissionCeiling) -> Self {
-        let reader = ClaudeCodeReader::new(tools);
+    /// `cost_before` is what the session cost until now, when it goes on with one.
+    pub fn new(
+        tools: ToolNames,
+        prompt: String,
+        ceiling: PermissionCeiling,
+        cost_before: f64,
+    ) -> Self {
+        let reader = ClaudeCodeReader::new(tools).after(cost_before);
         Self { reader, prompt, ceiling, waiting: HashMap::new() }
     }
 

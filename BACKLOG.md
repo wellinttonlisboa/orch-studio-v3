@@ -10,12 +10,21 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - **OpenCode tells the tokens of its last step only** when it waits for a person, with the whole cost. The usage shows as partial. A run that only reads still tells everything.
 - **Gemini ignores MCP servers in a folder that it was not told to trust**, and says it only in its log. Trusting the folder for the person would also turn on the hooks of the repository, so the app does not. The screen should say it.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
-- Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
+- Cursor and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
+- Only Claude Code and Codex sum a conversation up when the person asks. Gemini and OpenCode do it by themselves, and take no order for it through their protocol.
+- Going on in another conversation, with a summary that the person reads first, is drawn on the canvas and not made yet. So are the queue of messages and the attachments.
+- Cursor and Kiro do not tell how much of the context window is taken.
 - A separate copy is offered only when a conversation begins. One that already works in the folder of the project is told about the other agent and stays there.
 - When a separate copy does not fit in the project, nothing is brought and the screen names the file. There is no screen to solve the conflict: the person does it with git, in the branch of the copy.
 - Agents work only while the app is open. It asks before it closes, but none goes on in the background.
 - A reminder that the plan is back needs the app open, and the time that the CLI told. A limit without a time offers only another CLI.
 - Claude Code and Gemini tell what a command printed only when it ends.
+
+## Memory of a project (RAG)
+
+- **What a conversation learned goes to the memory of the project before the context window is full.** The next conversations look there for what matters to them, instead of beginning from nothing. A person should see and correct what is kept, and nothing that may be a credential goes in.
+- **The database for the vectors is to be decided with a test, in a branch of its own.** The choice is between Turso, written in Rust and with vectors inside, for everything, and SQLite with an extension (`vec1`, made by SQLite itself, or `sqlite-vec`). What the test has to answer about Turso: the app and `cs` open the same file at the same time, which is still experimental there; the search by words uses FTS5, which it does not have; and `incremental_vacuum` does not exist. Only one of them stays in the app.
+- The model that turns text into vectors is still to be chosen. One on this computer keeps the text of the client here; a service does not.
 
 ## Text still written in the code
 

@@ -11,6 +11,8 @@ pub enum AgentSessionMessageRole {
     Assistant,
     /// System prompt or notice.
     System,
+    /// Where the agent was asked to sum the conversation up. Agents never read it.
+    SumUp,
 }
 
 impl AgentSessionMessageRole {
@@ -21,6 +23,7 @@ impl AgentSessionMessageRole {
             Self::User => "user",
             Self::Assistant => "assistant",
             Self::System => "system",
+            Self::SumUp => "sum_up",
         }
     }
 
@@ -30,6 +33,7 @@ impl AgentSessionMessageRole {
             "user" => Ok(Self::User),
             "assistant" => Ok(Self::Assistant),
             "system" => Ok(Self::System),
+            "sum_up" => Ok(Self::SumUp),
             other => Err(AgentSessionError::InvalidMessageRole(other.to_owned())),
         }
     }

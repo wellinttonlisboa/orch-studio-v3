@@ -2,7 +2,7 @@
 
 use super::{
     AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentRequest,
-    AgentRequestAnswer, AgentRequestError, AgentUsage, UsageLimit,
+    AgentRequestAnswer, AgentRequestError, AgentUsage, ContextWindow, UsageLimit,
 };
 
 /// Longest output kept for an item, in bytes. The end is what tells how it went.
@@ -18,6 +18,10 @@ pub struct AgentOutputLog {
     pub items: Vec<AgentItem>,
     /// Usage so far.
     pub usage: AgentUsage,
+    /// How much of the memory of the model is taken, when told.
+    pub context: Option<ContextWindow>,
+    /// Name of the session in the CLI, and whether it sums it up when asked.
+    pub session: Option<(String, bool)>,
     /// Set when the plan of the person ran out.
     pub limit: Option<UsageLimit>,
     /// Model, when the CLI tells it.
@@ -35,6 +39,8 @@ pub enum AgentOutputUpdate {
     Item(AgentItem),
     /// The usage as it is now.
     Usage(AgentUsage),
+    /// How much of the memory of the model is taken now.
+    Context(ContextWindow),
     /// The plan of the person ran out.
     Limit(UsageLimit),
     /// Model that answers.
@@ -71,6 +77,16 @@ impl AgentOutputLog {
                 self.usage = usage;
                 AgentOutputUpdate::Usage(usage)
             }),
+            AgentOutputChange::Context { used, size } => {
+                let now = ContextWindow::read(self.context, used, size);
+                let news = now.filter(|_| now != self.context)?;
+                self.context = now;
+                Some(AgentOutputUpdate::Context(news))
+            }
+            AgentOutputChange::Session { id, sums_up } => {
+                self.session = Some((id, sums_up));
+                None
+            }
             AgentOutputChange::Limit(limit) => {
                 self.limit = Some(limit);
                 Some(AgentOutputUpdate::Limit(limit))
@@ -180,7 +196,7 @@ impl AgentOutputLog {
             kind,
             AgentItemKind::Message { .. }
                 | AgentItemKind::Reasoning { .. }
-                | AgentItemKind::ContextCompaction
+                | AgentItemKind::ContextCompaction { .. }
                 | AgentItemKind::Error { .. }
                 | AgentItemKind::Unknown { .. }
         );

@@ -1,17 +1,21 @@
 //! Claude Code: `claude -p`. Permissions and questions come through it too.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, McpTransport, PermissionCeiling};
+use domain::{AgentMemory, AgentTask, McpTransport, PermissionCeiling, ResumedSession, SessionAsk};
 use serde_json::json;
 
+use super::claude_sessions::is_kept;
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
 use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
-use crate::agent::dialogue::ClaudeCodeDialogue;
+use crate::agent::dialogue::{ClaudeCodeDialogue, cost_usd};
 
 /// Shell commands run without asking, but only inside the operating system sandbox: they write to
 /// the project alone and have no direct network. Where the sandbox is missing they stay refused.
 const SANDBOXED_COMMANDS: &str = r#"{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false}}"#;
+
+/// Command of the CLI.
+const SUM_UP: &str = "/compact";
 
 pub(super) struct ClaudeCodeHeadless;
 
@@ -26,8 +30,24 @@ impl HeadlessCli for ClaudeCodeHeadless {
         args.extend(self::args(&["--permission-prompt-tool", "stdio"]));
         push_settings(&mut args, task, at.files)?;
         let ceiling = task.settings.permission_ceiling();
-        let dialogue = ClaudeCodeDialogue::new(at.tools, task.prompt.clone(), ceiling);
+        let mut hears = (task.prompt.clone(), 0.0);
+        if let AgentMemory::GoOn(session) = &task.memory {
+            if is_kept(&session.id) {
+                hears = (words(session), cost_usd(session));
+                args.extend(["--resume".to_owned(), session.id.clone()]);
+            } else if session.ask == SessionAsk::SumUp {
+                return Err(PortError::missing("session.nothing_to_sum_up", ""));
+            }
+        }
+        let dialogue = ClaudeCodeDialogue::new(at.tools, hears.0, ceiling, hears.1);
         Ok((HeadlessInvocation::talking(args), Box::new(dialogue)))
+    }
+}
+
+fn words(session: &ResumedSession) -> String {
+    match &session.ask {
+        SessionAsk::Say(news) => news.clone(),
+        SessionAsk::SumUp => SUM_UP.to_owned(),
     }
 }
 

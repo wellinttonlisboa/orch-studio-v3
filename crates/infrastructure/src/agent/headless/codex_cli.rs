@@ -27,6 +27,7 @@ impl HeadlessCli for CodexCliHeadless {
             model: task.settings.model().map(|model| model.as_str().to_owned()),
             instructions: task.settings.system_instructions().map(str::to_owned),
             ceiling: task.settings.permission_ceiling(),
+            memory: task.memory.clone(),
         };
         Ok((invocation, Box::new(CodexAppServerDialogue::new(at.tools, thread))))
     }

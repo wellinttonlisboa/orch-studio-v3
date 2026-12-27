@@ -72,7 +72,12 @@ pub enum AgentItemKind {
         texts: Vec<String>,
     },
     /// The agent summed up the conversation to go on.
-    ContextCompaction,
+    ContextCompaction {
+        /// Tokens before, when told.
+        before: Option<u64>,
+        /// Tokens after, when told.
+        after: Option<u64>,
+    },
     /// A failure that the CLI reports, in its own words.
     Error {
         /// Text of the CLI.
@@ -102,7 +107,7 @@ impl AgentItemKind {
             | Self::Reasoning { .. }
             | Self::Plan { .. }
             | Self::Question { .. }
-            | Self::ContextCompaction
+            | Self::ContextCompaction { .. }
             | Self::Error { .. }
             | Self::Unknown { .. } => false,
         }

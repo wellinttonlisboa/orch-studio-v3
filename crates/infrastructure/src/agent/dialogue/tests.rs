@@ -1,8 +1,8 @@
 use std::path::Path;
 
 use domain::{
-    AgentAsk, AgentItemKind, AgentItemState, AgentOutputLog, AgentRequestAnswer, PermissionCeiling,
-    QuestionAnswer, RunAllowance,
+    AgentAsk, AgentItemKind, AgentItemState, AgentMemory, AgentOutputLog, AgentRequestAnswer,
+    PermissionCeiling, QuestionAnswer, ResumedSession, RunAllowance, SessionAsk,
 };
 use serde_json::{Value, json};
 
@@ -19,7 +19,7 @@ fn tools() -> ToolNames {
 }
 
 fn claude(ceiling: PermissionCeiling) -> ClaudeCodeDialogue {
-    ClaudeCodeDialogue::new(tools(), "do it".to_owned(), ceiling)
+    ClaudeCodeDialogue::new(tools(), "do it".to_owned(), ceiling, 0.0)
 }
 
 fn codex(ceiling: PermissionCeiling) -> CodexAppServerDialogue {
@@ -29,6 +29,7 @@ fn codex(ceiling: PermissionCeiling) -> CodexAppServerDialogue {
         model: Some("some-model".to_owned()),
         instructions: None,
         ceiling,
+        memory: AgentMemory::None,
     };
     CodexAppServerDialogue::new(tools(), thread)
 }
@@ -258,7 +259,12 @@ fn a_turn_that_codex_could_not_do_is_a_failure() {
 }
 
 fn acp(ceiling: PermissionCeiling) -> AcpDialogue {
-    let session = AcpSession { folder: "/work".to_owned(), prompt: "do it".to_owned(), ceiling };
+    let session = AcpSession {
+        folder: "/work".to_owned(),
+        prompt: "do it".to_owned(),
+        ceiling,
+        memory: AgentMemory::None,
+    };
     AcpDialogue::new(ToolNames::new(Path::new("/work"), vec!["docs".to_owned()]), session)
 }
 
@@ -394,4 +400,135 @@ fn an_acp_agent_says_why_it_could_not_work() {
     let line = json!({ "id": 3, "result": { "stopReason": "max_tokens" } }).to_string();
     let heard = acp(PermissionCeiling::WorkspaceWrite).hear(&line, &line);
     assert_eq!(heard.over, Some(WorkEnd::Failed));
+}
+
+fn going_on(ask: SessionAsk) -> AgentMemory {
+    AgentMemory::GoOn(ResumedSession { id: "s1".to_owned(), ask, cost_micro_usd: 500_000 })
+}
+
+fn news() -> AgentMemory {
+    going_on(SessionAsk::Say("only this".to_owned()))
+}
+
+fn codex_with(memory: AgentMemory) -> CodexAppServerDialogue {
+    let thread = CodexThread {
+        folder: "/work".to_owned(),
+        prompt: "everything".to_owned(),
+        model: None,
+        instructions: None,
+        ceiling: PermissionCeiling::WorkspaceWrite,
+        memory,
+    };
+    CodexAppServerDialogue::new(tools(), thread)
+}
+
+fn acp_with(memory: AgentMemory) -> AcpDialogue {
+    let session = AcpSession {
+        folder: "/work".to_owned(),
+        prompt: "everything".to_owned(),
+        ceiling: PermissionCeiling::WorkspaceWrite,
+        memory,
+    };
+    AcpDialogue::new(tools(), session)
+}
+
+/// How the thread was, then the turn of this run.
+const CODEX_GOES_ON: &str = r#"{"id":1,"result":{}}
+{"id":4,"result":{"thread":{"id":"s1"},"model":"m"}}
+{"method":"thread/tokenUsage/updated","params":{"turnId":"old","tokenUsage":{"total":{"inputTokens":5000,"cachedInputTokens":4500,"outputTokens":250},"last":{"totalTokens":1050},"modelContextWindow":258400}}}
+{"id":3,"result":{"turn":{"id":"new"}}}
+{"method":"turn/started","params":{"turn":{"id":"new"}}}
+{"method":"thread/tokenUsage/updated","params":{"turnId":"new","tokenUsage":{"total":{"inputTokens":7000,"cachedInputTokens":6300,"outputTokens":300},"last":{"totalTokens":2050},"modelContextWindow":258400}}}
+{"method":"turn/completed","params":{"turn":{"id":"new","status":"completed"}}}"#;
+
+#[test]
+fn codex_goes_on_with_its_thread_and_counts_only_this_run() {
+    let (log, said, end) =
+        play(&mut codex_with(news()), CODEX_GOES_ON, |_| AgentRequestAnswer::Deny);
+    assert_eq!(said[2]["method"], "thread/resume");
+    assert_eq!((&said[2]["params"]["threadId"], end), (&json!("s1"), Some(WorkEnd::Done)));
+    assert_eq!(said[3]["params"]["input"][0]["text"], "only this");
+    assert_eq!((log.usage.input_tokens, log.usage.cached_input_tokens), (Some(200), Some(1800)));
+    let context = log.context.expect("context");
+    assert_eq!((context.began_tokens, context.used_tokens), (1050, 2050));
+    assert_eq!((context.size_tokens, log.session), (Some(258_400), Some(("s1".to_owned(), true))));
+}
+
+#[test]
+fn codex_sums_a_thread_up_and_tells_what_it_freed() {
+    let stream = r#"{"id":1,"result":{}}
+{"id":4,"result":{"thread":{"id":"s1"}}}
+{"method":"thread/tokenUsage/updated","params":{"turnId":"old","tokenUsage":{"total":{"inputTokens":5000},"last":{"totalTokens":227000}}}}
+{"id":3,"result":{}}
+{"method":"turn/started","params":{"turn":{"id":"new"}}}
+{"method":"item/started","params":{"item":{"type":"contextCompaction","id":"c"}}}
+{"method":"thread/tokenUsage/updated","params":{"turnId":"new","tokenUsage":{"total":{"inputTokens":6000},"last":{"totalTokens":41000}}}}
+{"method":"item/completed","params":{"item":{"type":"contextCompaction","id":"c"}}}
+{"method":"turn/completed","params":{"turn":{"id":"new","status":"completed"}}}"#;
+    let mut dialogue = codex_with(going_on(SessionAsk::SumUp));
+    let (log, said, end) = play(&mut dialogue, stream, |_| AgentRequestAnswer::Deny);
+    assert_eq!(
+        (said[3]["method"].as_str(), end),
+        (Some("thread/compact/start"), Some(WorkEnd::Done))
+    );
+    let summed = AgentItemKind::ContextCompaction { before: Some(227_000), after: Some(41_000) };
+    assert_eq!((log.items.len(), &log.items[0].kind), (1, &summed));
+    assert_eq!(log.usage.input_tokens, Some(1000));
+}
+
+#[test]
+fn a_session_that_the_cli_lost_begins_again_with_everything() {
+    let lost = r#"{"id":1,"result":{"agentCapabilities":{"loadSession":true}}}
+{"id":4,"error":{"code":-32600,"message":"no rollout found"}}
+{"id":2,"result":{"thread":{"id":"s2"},"sessionId":"s2"}}"#;
+    let (log, said, end) = play(&mut codex_with(news()), lost, |_| AgentRequestAnswer::Deny);
+    assert_eq!((said[3]["method"].as_str(), end), (Some("thread/start"), None));
+    assert_eq!(said[3]["params"]["ephemeral"], false);
+    assert_eq!(said[4]["params"]["input"][0]["text"], "everything");
+    assert_eq!((log.items.len(), log.session.expect("session").0), (0, "s2".to_owned()));
+
+    let (log, said, end) = play(&mut acp_with(news()), lost, |_| AgentRequestAnswer::Deny);
+    let methods: Vec<_> = said.iter().filter_map(|own| own["method"].as_str()).collect();
+    assert_eq!(methods, ["initialize", "session/load", "session/new", "session/prompt"]);
+    assert_eq!((&said[3]["params"]["prompt"][0]["text"], end), (&json!("everything"), None));
+    assert_eq!(log.session.expect("session").0, "s2");
+}
+
+#[test]
+fn acp_goes_on_without_showing_the_past_or_counting_its_cost() {
+    let stream = r#"{"id":1,"result":{"agentCapabilities":{"loadSession":true}}}
+{"method":"session/update","params":{"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"old words"}}}}
+{"id":4,"result":{}}
+{"method":"session/update","params":{"update":{"sessionUpdate":"agent_message_chunk","content":{"type":"text","text":"new words"}}}}
+{"method":"session/update","params":{"update":{"sessionUpdate":"usage_update","used":1000,"size":200000,"cost":{"amount":0.75,"currency":"USD"}}}}
+{"id":3,"result":{"stopReason":"end_turn","usage":{"inputTokens":100,"outputTokens":50,"totalTokens":1050,"cachedReadTokens":900}}}"#;
+    let (log, said, end) = play(&mut acp_with(news()), stream, |_| AgentRequestAnswer::Deny);
+    assert_eq!(said[1]["params"]["sessionId"], "s1");
+    assert_eq!(
+        (&said[2]["params"]["prompt"][0]["text"], end),
+        (&json!("only this"), Some(WorkEnd::Done))
+    );
+    assert_eq!((log.answer_text().as_str(), log.usage.cost_usd), ("new words", Some(0.25)));
+    assert_eq!(log.context.and_then(|own| own.size_tokens), Some(200_000));
+}
+
+#[test]
+fn a_cli_that_cannot_load_a_session_begins_another() {
+    let stream = r#"{"id":1,"result":{"agentCapabilities":{}}}"#;
+    let (_, said, _) = play(&mut acp_with(news()), stream, |_| AgentRequestAnswer::Deny);
+    assert_eq!(said[1]["method"], "session/new");
+}
+
+#[test]
+fn claude_code_tells_the_cost_of_the_run_and_what_is_in_its_memory() {
+    let stream = r#"{"type":"system","subtype":"init","session_id":"s1","model":"m"}
+{"type":"assistant","message":{"id":"a","model":"m","content":[],"usage":{"input_tokens":10,"cache_creation_input_tokens":100,"cache_read_input_tokens":1000,"output_tokens":5}}}
+{"type":"assistant","parent_tool_use_id":"t","message":{"id":"b","model":"small","content":[],"usage":{"input_tokens":1,"output_tokens":1}}}
+{"type":"result","is_error":false,"result":"Done","total_cost_usd":0.75,"usage":{"input_tokens":10,"output_tokens":5},"modelUsage":{"m":{"contextWindow":200000},"small":{"contextWindow":9}}}"#;
+    let ceiling = PermissionCeiling::WorkspaceWrite;
+    let mut dialogue = ClaudeCodeDialogue::new(tools(), "only this".to_owned(), ceiling, 0.5);
+    let (log, _, _) = play(&mut dialogue, stream, |_| AgentRequestAnswer::Deny);
+    let context = log.context.expect("context");
+    assert_eq!((context.used_tokens, context.size_tokens), (1115, Some(200_000)));
+    assert_eq!((log.usage.cost_usd, log.session), (Some(0.25), Some(("s1".to_owned(), true))));
 }

@@ -32,6 +32,8 @@ pub struct AcpReader {
     /// What is known of each call. An update only tells what changed.
     calls: HashMap<String, Map<String, Value>>,
     usage: AgentUsage,
+    /// What the session cost before this run. The CLI tells the cost of all of it.
+    cost_before: f64,
 }
 
 impl AcpReader {
@@ -42,7 +44,13 @@ impl AcpReader {
             coming: None,
             calls: HashMap::new(),
             usage: AgentUsage::default(),
+            cost_before: 0.0,
         }
+    }
+
+    /// Goes on with a session that already cost this much.
+    pub const fn after(&mut self, cost_usd: f64) {
+        self.cost_before = cost_usd;
     }
 
     pub fn unknown(&mut self, line: &str) -> Vec<AgentOutputChange> {
@@ -124,9 +132,11 @@ impl AcpReader {
             // Tokens come at the end of the turn. This one counts the context, and the money.
             "usage_update" => {
                 let cost = update["cost"]["amount"].as_f64();
+                let cost = cost.map(|all| (all - self.cost_before).max(0.0));
                 let dollars = text(update, "/cost/currency") == "USD";
                 self.usage.cost_usd = cost.filter(|_| dollars).or(self.usage.cost_usd);
-                Vec::new()
+                let (used, size) = (number(update, "/used"), number(update, "/size"));
+                vec![AgentOutputChange::Context { used, size }]
             }
             // Commands and settings that a person could pick in the CLI.
             _ => Vec::new(),

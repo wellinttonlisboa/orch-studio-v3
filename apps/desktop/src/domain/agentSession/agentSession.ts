@@ -18,6 +18,8 @@ export type AgentSession = {
   permission: PermissionMode;
   /** Branch of its own copy of the project. Null when it works in the project itself. */
   copyBranch: string | null;
+  /** Whether the agent can sum up what it remembers. */
+  canSumUp: boolean;
   status: string;
   messages: AgentSessionMessage[];
   /** The agent that is answering now. */
@@ -66,6 +68,8 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
     if (message.role === "user") {
       const { content: question, runId } = message;
       turns.push({ id: `${place}`, question, runId, answer: null });
+    } else if (message.role === "sum_up") {
+      turns.push({ id: `${place}`, question: null, runId: message.runId, answer: null });
     } else if (last && last.answer === null) {
       last.answer = message.content;
     } else {

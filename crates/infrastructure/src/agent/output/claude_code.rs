@@ -50,6 +50,10 @@ pub struct ClaudeCodeReader {
     decided: HashMap<String, AgentItemState>,
     /// Usage of the messages that ended, and of the one that is coming, with its id.
     usage: (AgentUsage, String, AgentUsage),
+    /// Model that answers.
+    model: String,
+    /// What the session cost before this run. The CLI tells the cost of all of it.
+    cost_before: f64,
 }
 
 impl ClaudeCodeReader {
@@ -62,7 +66,16 @@ impl ClaudeCodeReader {
             plan_calls: HashMap::new(),
             decided: HashMap::new(),
             usage: (AgentUsage::default(), String::new(), AgentUsage::default()),
+            model: String::new(),
+            cost_before: 0.0,
         }
+    }
+
+    /// Goes on with a session that already cost this much.
+    #[must_use]
+    pub const fn after(mut self, cost_usd: f64) -> Self {
+        self.cost_before = cost_usd;
+        self
     }
 
     /// What a call of a tool is.
@@ -87,7 +100,9 @@ impl ClaudeCodeReader {
             let model = text(event, "/message/model");
             // The CLI answers by itself, for a limit for example, under the name `<synthetic>`.
             if !model.is_empty() && !model.starts_with('<') {
+                model.clone_into(&mut self.model);
                 changes.push(AgentOutputChange::Model(model.to_owned()));
+                changes.extend(context(&event["message"]["usage"]));
             }
             changes.extend(self.count(text(event, "/message/id"), &event["message"]["usage"]));
         }
@@ -232,11 +247,16 @@ impl ClaudeCodeReader {
     fn result(&mut self, event: &Value) -> Vec<AgentOutputChange> {
         let mut changes = Vec::new();
         let usage = AgentUsage {
-            cost_usd: event["total_cost_usd"].as_f64(),
+            cost_usd: event["total_cost_usd"].as_f64().map(|all| (all - self.cost_before).max(0.0)),
             is_final: true,
             ..tokens(&event["usage"]).unwrap_or_default()
         };
         changes.push(AgentOutputChange::Usage(usage));
+        let models = &event["modelUsage"];
+        // Subagents may use other models, with windows of their own.
+        if let Some(size) = number(&models[&self.model], "/contextWindow") {
+            changes.push(AgentOutputChange::Context { used: None, size: Some(size) });
+        }
         for denial in event["permission_denials"].as_array().into_iter().flatten() {
             changes.push(AgentOutputChange::Finished {
                 id: text(denial, "/tool_use_id").to_owned(),
@@ -269,11 +289,16 @@ impl AgentOutputReader for ClaudeCodeReader {
             "user" => self.tool_results(&event),
             "result" => self.result(&event),
             "system" if text(&event, "/subtype") == "compact_boundary" => {
-                vec![AgentOutputChange::Started {
-                    id: self.numbers.next("compaction"),
-                    parent_id: None,
-                    kind: AgentItemKind::ContextCompaction,
-                }]
+                let told = &event["compact_metadata"];
+                let (before, after) = (number(told, "/pre_tokens"), number(told, "/post_tokens"));
+                vec![
+                    AgentOutputChange::Started {
+                        id: self.numbers.next("compaction"),
+                        parent_id: None,
+                        kind: AgentItemKind::ContextCompaction { before, after },
+                    },
+                    AgentOutputChange::Context { used: after, size: None },
+                ]
             }
             "system" if text(&event, "/subtype") == "permission_denied" => {
                 vec![AgentOutputChange::Finished {
@@ -285,7 +310,16 @@ impl AgentOutputReader for ClaudeCodeReader {
             }
             "system" => match text(&event, "/model") {
                 "" => Vec::new(),
-                model => vec![AgentOutputChange::Model(model.to_owned())],
+                model => {
+                    model.clone_into(&mut self.model);
+                    vec![
+                        AgentOutputChange::Model(model.to_owned()),
+                        AgentOutputChange::Session {
+                            id: text(&event, "/session_id").to_owned(),
+                            sums_up: true,
+                        },
+                    ]
+                }
             },
             "rate_limit_event" => {
                 let info = &event["rate_limit_info"];
@@ -300,6 +334,14 @@ impl AgentOutputReader for ClaudeCodeReader {
             _ => self.numbers.unknown(line),
         }
     }
+}
+
+/// What the model read for an answer, and the answer, are in its memory now.
+fn context(usage: &Value) -> Option<AgentOutputChange> {
+    let own = tokens(usage)?;
+    let all = [own.input_tokens, own.cached_input_tokens, own.output_tokens];
+    let used = all.into_iter().flatten().sum();
+    Some(AgentOutputChange::Context { used: Some(used), size: None })
 }
 
 fn tokens(usage: &Value) -> Option<AgentUsage> {

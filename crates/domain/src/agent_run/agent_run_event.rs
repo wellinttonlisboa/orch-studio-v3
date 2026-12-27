@@ -1,7 +1,7 @@
 //! [`AgentRunEvent`] — streaming events from CLI runs.
 
 use super::{AgentRunFailure, AgentRunStatus};
-use crate::agent_output::{AgentItem, AgentOutputUpdate, AgentUsage, UsageLimit};
+use crate::agent_output::{AgentItem, AgentOutputUpdate, AgentUsage, ContextWindow, UsageLimit};
 
 /// Live event emitted while an agent run executes.
 #[derive(Debug, Clone, PartialEq)]
@@ -22,6 +22,8 @@ pub enum AgentRunEvent {
     Item(AgentItem),
     /// Usage so far.
     Usage(AgentUsage),
+    /// How much of the memory of the model is taken now.
+    Context(ContextWindow),
     /// The plan of the person ran out.
     Limit(UsageLimit),
     /// Model that answers.
@@ -39,6 +41,7 @@ impl From<AgentOutputUpdate> for AgentRunEvent {
         match update {
             AgentOutputUpdate::Item(item) => Self::Item(item),
             AgentOutputUpdate::Usage(usage) => Self::Usage(usage),
+            AgentOutputUpdate::Context(context) => Self::Context(context),
             AgentOutputUpdate::Limit(limit) => Self::Limit(limit),
             AgentOutputUpdate::Model(model) => Self::Model(model),
         }

@@ -3,8 +3,8 @@
 use std::collections::HashMap;
 
 use domain::{
-    AgentAsk, AgentItemKind, AgentItemState, AgentOutputChange, AgentRequestAnswer,
-    PermissionCeiling, RunAllowance,
+    AgentAsk, AgentItemKind, AgentItemState, AgentMemory, AgentOutputChange, AgentRequestAnswer,
+    PermissionCeiling, ResumedSession, RunAllowance, SessionAsk,
 };
 use serde_json::{Map, Value, json};
 
@@ -14,6 +14,7 @@ use crate::agent::output::{AgentOutputReader, CodexReader, ToolNames, questions,
 const INITIALIZE: u64 = 1;
 const START_THREAD: u64 = 2;
 const START_TURN: u64 = 3;
+const RESUME_THREAD: u64 = 4;
 /// JSON-RPC: this side does not know the method.
 const UNKNOWN_METHOD: i32 = -32_601;
 /// What the agent hears when the person has no preference.
@@ -34,6 +35,7 @@ pub struct CodexThread {
     pub model: Option<String>,
     pub instructions: Option<String>,
     pub ceiling: PermissionCeiling,
+    pub memory: AgentMemory,
 }
 
 struct Waiting {
@@ -62,7 +64,7 @@ impl CodexAppServerDialogue {
     }
 
     /// The sandbox does what it can alone; the policy says when to ask for more.
-    fn start_thread(&self) -> Value {
+    fn thread(&self) -> Value {
         let (sandbox, policy) = match self.thread.ceiling {
             PermissionCeiling::ReadOnly => ("read-only", "never"),
             PermissionCeiling::WorkspaceWrite => ("workspace-write", "on-request"),
@@ -74,35 +76,69 @@ impl CodexAppServerDialogue {
             "approvalPolicy": policy,
             "model": self.thread.model,
             "developerInstructions": self.thread.instructions,
-            "ephemeral": true,
         })
     }
 
-    fn start_turn(&self, thread_id: &Value) -> Value {
-        json!({
-            "threadId": thread_id,
-            "input": [{ "type": "text", "text": self.thread.prompt }],
-        })
+    fn start_thread(&self) -> String {
+        let mut thread = self.thread();
+        thread["ephemeral"] = json!(self.thread.memory == AgentMemory::None);
+        request(START_THREAD, "thread/start", &thread)
+    }
+
+    fn resume_thread(&self, session: &ResumedSession) -> String {
+        let mut thread = self.thread();
+        thread["threadId"] = json!(session.id);
+        thread["excludeTurns"] = json!(true);
+        request(RESUME_THREAD, "thread/resume", &thread)
+    }
+
+    /// The thread is there: it hears what it is for.
+    fn go_on(&self, thread_id: &Value) -> Heard {
+        let say = match &self.thread.memory {
+            AgentMemory::GoOn(ResumedSession { ask: SessionAsk::SumUp, .. }) => {
+                request(START_TURN, "thread/compact/start", &json!({ "threadId": thread_id }))
+            }
+            AgentMemory::GoOn(ResumedSession { ask: SessionAsk::Say(news), .. }) => {
+                request(START_TURN, "turn/start", &turn(thread_id, news))
+            }
+            AgentMemory::None | AgentMemory::Begin => {
+                request(START_TURN, "turn/start", &turn(thread_id, &self.thread.prompt))
+            }
+        };
+        let kept = self.thread.memory != AgentMemory::None;
+        let id = thread_id.as_str().filter(|_| kept).map(str::to_owned);
+        let session = id.map(|id| AgentOutputChange::Session { id, sums_up: true });
+        Heard { changes: session.into_iter().collect(), say: vec![say], over: None }
     }
 
     /// An answer to something this side asked for.
     fn answered(&mut self, id: u64, message: &Value, shown: &Value) -> Heard {
         if message["error"].is_object() {
+            // The CLI does not have the thread anymore: everything begins again.
+            if id == RESUME_THREAD
+                && !matches!(
+                    self.thread.memory,
+                    AgentMemory::GoOn(ResumedSession { ask: SessionAsk::SumUp, .. })
+                )
+            {
+                self.thread.memory = AgentMemory::Begin;
+                return Heard { say: vec![self.start_thread()], ..Heard::default() };
+            }
             let changes = vec![self.reader.failure(&shown["error"])];
             return Heard { changes, over: Some(WorkEnd::Failed), say: Vec::new() };
         }
-        let say = match id {
-            INITIALIZE => vec![
-                json!({ "method": "initialized" }).to_string(),
-                request(START_THREAD, "thread/start", &self.start_thread()),
-            ],
-            START_THREAD => {
-                let turn = self.start_turn(&message["result"]["thread"]["id"]);
-                vec![request(START_TURN, "turn/start", &turn)]
+        match id {
+            INITIALIZE => {
+                let thread = match &self.thread.memory {
+                    AgentMemory::GoOn(session) => self.resume_thread(session),
+                    AgentMemory::None | AgentMemory::Begin => self.start_thread(),
+                };
+                let say = vec![json!({ "method": "initialized" }).to_string(), thread];
+                Heard { say, ..Heard::default() }
             }
-            _ => Vec::new(),
-        };
-        Heard { say, ..Heard::default() }
+            START_THREAD | RESUME_THREAD => self.go_on(&message["result"]["thread"]["id"]),
+            _ => Heard::default(),
+        }
     }
 
     /// The server wants something from this side.
@@ -246,6 +282,10 @@ impl AgentDialogue for CodexAppServerDialogue {
     fn end(&mut self) -> Vec<AgentOutputChange> {
         self.reader.end()
     }
+}
+
+fn turn(thread_id: &Value, words: &str) -> Value {
+    json!({ "threadId": thread_id, "input": [{ "type": "text", "text": words }] })
 }
 
 fn permission(reason: String) -> AgentAsk {

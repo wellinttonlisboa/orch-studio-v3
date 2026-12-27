@@ -19,6 +19,12 @@ pub struct CodexReader {
     tools: ToolNames,
     numbers: Numbering,
     usage: AgentUsage,
+    /// The turn of this run, and what the thread used before it: the CLI tells the sum of all.
+    turn: Option<String>,
+    before: Option<Value>,
+    /// Tokens in the memory of the model, and when it began to sum itself up.
+    in_context: Option<u64>,
+    summed_from: Option<u64>,
     /// When the plan is available again, once it runs out.
     resets_at_unix_ms: Option<u64>,
 }
@@ -29,6 +35,10 @@ impl CodexReader {
             tools,
             numbers: Numbering::default(),
             usage: AgentUsage::default(),
+            turn: None,
+            before: None,
+            in_context: None,
+            summed_from: None,
             resets_at_unix_ms: None,
         }
     }
@@ -94,7 +104,15 @@ impl CodexReader {
             "dynamicToolCall" => {
                 AgentItemKind::Tool { name: text(item, "/tool").to_owned(), subject: String::new() }
             }
-            "contextCompaction" => AgentItemKind::ContextCompaction,
+            "contextCompaction" => {
+                let before = *self.summed_from.get_or_insert(self.in_context.unwrap_or_default());
+                let after = self.in_context.filter(|_| ended);
+                if ended {
+                    self.summed_from = None;
+                }
+                let before = Some(before).filter(|own| *own > 0);
+                AgentItemKind::ContextCompaction { before, after }
+            }
             silent if SILENT.contains(&silent) => return Vec::new(),
             _ => return self.numbers.unknown(line),
         };
@@ -118,6 +136,24 @@ impl CodexReader {
             _ => (FileChangeKind::Modified, diff::unified(diff)),
         };
         FileChange::with_lines(path, kind, lines)
+    }
+
+    fn counted(&mut self, params: &Value) -> Vec<AgentOutputChange> {
+        let (total, last) = (&params["tokenUsage"]["total"], &params["tokenUsage"]["last"]);
+        self.in_context = number(last, "/totalTokens").or(self.in_context);
+        let size = number(params, "/tokenUsage/modelContextWindow");
+        let mut changes = vec![AgentOutputChange::Context { used: self.in_context, size }];
+        // A thread that goes on first tells how it was.
+        let turn = text(params, "/turnId");
+        if !turn.is_empty() && self.turn.as_deref() != Some(turn) {
+            self.before = Some(total.clone());
+            return changes;
+        }
+        if let Some(usage) = usage(total, self.before.as_ref()) {
+            self.usage = usage;
+            changes.push(AgentOutputChange::Usage(usage));
+        }
+        changes
     }
 
     fn turn_completed(&mut self, turn: &Value) -> Vec<AgentOutputChange> {
@@ -146,13 +182,11 @@ impl AgentOutputReader for CodexReader {
             }],
             "turn/plan/updated" => vec![AgentOutputChange::Plan(steps(&params["plan"]))],
             "turn/completed" => self.turn_completed(&params["turn"]),
-            "thread/tokenUsage/updated" => match usage(&params["tokenUsage"]["total"]) {
-                Some(usage) => {
-                    self.usage = usage;
-                    vec![AgentOutputChange::Usage(usage)]
-                }
-                None => Vec::new(),
-            },
+            "turn/started" => {
+                self.turn = Some(text(params, "/turn/id").to_owned());
+                Vec::new()
+            }
+            "thread/tokenUsage/updated" => self.counted(params),
             "account/rateLimits/updated" => {
                 self.resets_at_unix_ms = exhausted_until(&params["rateLimits"]);
                 Vec::new()
@@ -184,15 +218,17 @@ fn steps(plan: &Value) -> Vec<PlanStep> {
 }
 
 /// The CLI counts the cache inside the input, and does not tell a cost.
-fn usage(total: &Value) -> Option<AgentUsage> {
-    let cached = number(total, "/cachedInputTokens");
+fn usage(total: &Value, before: Option<&Value>) -> Option<AgentUsage> {
+    let own = |name: &str| {
+        let earlier = before.and_then(|before| number(before, name)).unwrap_or_default();
+        number(total, name).map(|all| all.saturating_sub(earlier))
+    };
+    let cached = own("/cachedInputTokens");
     Some(AgentUsage {
-        input_tokens: Some(
-            number(total, "/inputTokens")?.saturating_sub(cached.unwrap_or_default()),
-        ),
+        input_tokens: Some(own("/inputTokens")?.saturating_sub(cached.unwrap_or_default())),
         cached_input_tokens: cached,
-        output_tokens: number(total, "/outputTokens"),
-        reasoning_tokens: number(total, "/reasoningOutputTokens"),
+        output_tokens: own("/outputTokens"),
+        reasoning_tokens: own("/reasoningOutputTokens"),
         ..AgentUsage::default()
     })
 }

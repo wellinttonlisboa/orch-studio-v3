@@ -12,6 +12,7 @@ mod preview_session_rewind;
 mod send_agent_session_message;
 mod send_side_chat_message;
 mod stop_agent_session;
+mod sum_up_agent_session;
 
 pub use close_session_copy::{CloseSessionCopyHandler, CloseSessionCopyQuery};
 pub use create_agent_session::{
@@ -37,7 +38,7 @@ pub use preview_session_rewind::{
     PreviewSessionRewindHandler, PreviewSessionRewindOutput, PreviewSessionRewindQuery,
 };
 pub use send_agent_session_message::{
-    SendAgentSessionMessageHandler, SendAgentSessionMessageOutput, SendAgentSessionMessageQuery,
+    SendAgentSessionMessageHandler, SendAgentSessionMessageQuery,
 };
 pub use send_side_chat_message::{
     SendSideChatMessageHandler, SendSideChatMessageOutput, SendSideChatMessageQuery,
@@ -45,3 +46,4 @@ pub use send_side_chat_message::{
 pub use stop_agent_session::{
     StopAgentSessionHandler, StopAgentSessionOutput, StopAgentSessionQuery,
 };
+pub use sum_up_agent_session::{SumUpAgentSessionHandler, SumUpAgentSessionQuery};

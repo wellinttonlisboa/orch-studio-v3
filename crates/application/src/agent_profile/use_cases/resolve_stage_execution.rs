@@ -39,6 +39,7 @@ impl StageExecution {
     /// Completes the run with its prompt.
     pub fn into_task(self, prompt: String) -> AgentTask {
         AgentTask {
+            memory: domain::AgentMemory::None,
             provider_slug: self.provider_slug,
             prompt,
             settings: self.settings,

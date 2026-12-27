@@ -1,4 +1,4 @@
-import type { KeyboardEvent, Ref } from "react";
+import type { KeyboardEvent, ReactNode, Ref } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { Button } from "@/presentation/components/ui/button";
@@ -15,6 +15,8 @@ type ConversationComposerProps = {
   /** Whether a message may go now. */
   ready: boolean;
   onSend: () => void;
+  /** How full the memory of the agent is. */
+  meter?: ReactNode;
   inputRef?: Ref<HTMLTextAreaElement>;
 };
 
@@ -28,6 +30,7 @@ export function ConversationComposer({
   sendLabel,
   ready,
   onSend,
+  meter,
   inputRef,
 }: ConversationComposerProps) {
   const { t } = useTranslation();
@@ -63,7 +66,7 @@ export function ConversationComposer({
         onChange={(event) => onMessageChange(event.target.value)}
         onKeyDown={sendOnEnter}
       />
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <AgentPicker
           value={agent.providerSlug}
           onChange={(providerSlug) => onAgentChange({ ...agent, providerSlug })}
@@ -72,9 +75,12 @@ export function ConversationComposer({
           value={agent.permission}
           onChange={(permission) => onAgentChange({ ...agent, permission })}
         />
-        <Button type="submit" size="sm" className="ml-auto" disabled={!sends}>
-          {sendLabel}
-        </Button>
+        <div className="ml-auto flex items-center gap-1.5">
+          {meter}
+          <Button type="submit" size="sm" disabled={!sends}>
+            {sendLabel}
+          </Button>
+        </div>
       </div>
     </form>
   );

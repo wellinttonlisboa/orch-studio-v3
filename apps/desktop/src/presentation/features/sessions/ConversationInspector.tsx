@@ -7,7 +7,9 @@ import { RunPlanPane } from "@/presentation/components/agent-run/RunPlanPane";
 import { UsagePane } from "@/presentation/components/agent-run/UsagePane";
 import { Facts } from "@/presentation/components/ui/facts";
 import { Pane } from "@/presentation/components/ui/pane";
+import { ContextPane } from "@/presentation/features/sessions/ContextPane";
 import { ConversationCheckpoints } from "@/presentation/features/sessions/ConversationCheckpoints";
+import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
 type ConversationInspectorProps = {
@@ -15,6 +17,7 @@ type ConversationInspectorProps = {
   session: AgentSession;
   model: string | null;
   usage: AgentUsage;
+  context: ConversationContext | null;
   /** What the last answer did. */
   items: AgentItem[];
 };
@@ -25,6 +28,7 @@ export function ConversationInspector({
   session,
   model,
   usage,
+  context,
   items,
 }: ConversationInspectorProps) {
   const { t } = useTranslation();
@@ -32,6 +36,7 @@ export function ConversationInspector({
   const steps = useMemo(() => planSteps(items), [items]);
   return (
     <>
+      {context ? <ContextPane context={context} /> : null}
       <Pane title={t("cardJourney.pane.agent")}>
         <Facts
           facts={[

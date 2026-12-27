@@ -20,6 +20,15 @@ pub struct StoredSessionCopy {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StoredCliSession {
+    pub provider_slug: String,
+    pub id: String,
+    pub known_messages: usize,
+    pub cost_micro_usd: u64,
+    pub sums_up: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StoredAgentSession {
     pub id: String,
     pub project_id: String,
@@ -31,6 +40,8 @@ pub struct StoredAgentSession {
     pub copy: Option<StoredSessionCopy>,
     pub status: String,
     pub messages: Vec<StoredAgentSessionMessage>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub cli_sessions: Vec<StoredCliSession>,
     pub created_at_unix_ms: i64,
     pub updated_at_unix_ms: i64,
 }

@@ -3,6 +3,7 @@
 use super::agent_session_id::AgentSessionId;
 use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_status::AgentSessionStatus;
+use super::cli_session::CliSession;
 use super::session_copy::SessionCopy;
 use crate::agent_profile::PermissionCeiling;
 use crate::project::ProjectId;
@@ -26,6 +27,8 @@ pub struct AgentSessionRecord {
     pub status: AgentSessionStatus,
     /// Transcript rows.
     pub messages: Vec<AgentSessionMessage>,
+    /// What each CLI keeps of it.
+    pub cli_sessions: Vec<CliSession>,
     /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
     /// Updated at (Unix ms).

@@ -15,7 +15,8 @@ use super::capability_prober::{CapabilityProbeKey, CapabilityProber};
 use super::detection_services::DetectionServices;
 use super::search_path::is_valid_executable;
 
-const VERSION_PROBE_TIMEOUT: Duration = Duration::from_secs(3);
+/// Some CLIs load everything before they say their version.
+const VERSION_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
 
 /// Probe outcome for a CLI binary.
 #[derive(Debug, Clone, PartialEq, Eq)]

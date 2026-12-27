@@ -5,9 +5,12 @@ use super::agent_session_id::AgentSessionId;
 use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_record::AgentSessionRecord;
 use super::agent_session_status::AgentSessionStatus;
+use super::cli_session::CliSession;
 use super::error::AgentSessionError;
 use super::session_copy::SessionCopy;
+use super::session_turn_prompt::session_turn_prompt;
 use crate::agent_profile::PermissionCeiling;
+use crate::agent_run::{AgentMemory, ResumedSession, SessionAsk};
 use crate::project::{ProjectId, ProjectPath};
 
 /// Persisted free-form agent conversation bound to one project.
@@ -21,6 +24,7 @@ pub struct AgentSession {
     copy: Option<SessionCopy>,
     status: AgentSessionStatus,
     messages: Vec<AgentSessionMessage>,
+    cli_sessions: Vec<CliSession>,
     created_at_unix_ms: i64,
     updated_at_unix_ms: i64,
 }
@@ -44,6 +48,7 @@ impl AgentSession {
             copy: None,
             status: AgentSessionStatus::Idle,
             messages: Vec::new(),
+            cli_sessions: Vec::new(),
             created_at_unix_ms: params.created_at_unix_ms,
             updated_at_unix_ms: params.created_at_unix_ms,
         })
@@ -63,6 +68,7 @@ impl AgentSession {
             copy: record.copy,
             status: record.status,
             messages: record.messages,
+            cli_sessions: record.cli_sessions,
             created_at_unix_ms: record.created_at_unix_ms,
             updated_at_unix_ms: record.updated_at_unix_ms,
         })
@@ -98,7 +104,7 @@ impl AgentSession {
         self.permission_ceiling
     }
 
-    /// Goes on with another CLI. The conversation so far travels with the next message.
+    /// Goes on with another CLI. What it does not know yet travels with the next message.
     pub fn work_with(&mut self, provider_slug: String) -> Result<(), AgentSessionError> {
         if provider_slug.trim().is_empty() {
             return Err(AgentSessionError::InvalidTitle(provider_slug));
@@ -116,6 +122,8 @@ impl AgentSession {
     /// Works in a copy of the project from now on, or in the project itself.
     pub fn work_in(&mut self, copy: Option<SessionCopy>) {
         self.copy = copy;
+        // A CLI looks for its sessions by the folder where they began.
+        self.cli_sessions.clear();
     }
 
     /// Folder where its agent works.
@@ -146,6 +154,49 @@ impl AgentSession {
     /// Mutable transcript for append during a turn.
     pub fn messages_mut(&mut self) -> &mut Vec<AgentSessionMessage> {
         &mut self.messages
+    }
+
+    /// What each CLI keeps of the conversation.
+    #[must_use]
+    pub fn cli_sessions(&self) -> &[CliSession] {
+        &self.cli_sessions
+    }
+
+    /// What the CLI of the conversation keeps of it.
+    #[must_use]
+    pub fn cli_session(&self) -> Option<&CliSession> {
+        self.cli_sessions.iter().find(|own| own.provider_slug == self.provider_slug)
+    }
+
+    /// Takes what a CLI keeps of the conversation in, or that it keeps nothing anymore.
+    pub fn keep_cli_session(&mut self, provider_slug: &str, kept: Option<CliSession>) {
+        self.cli_sessions.retain(|own| own.provider_slug != provider_slug);
+        self.cli_sessions.extend(kept);
+    }
+
+    /// What the agent hears for the newest message: everything, for a CLI that begins, and what it
+    /// can leave out because it knows the rest already.
+    #[must_use]
+    pub fn next_turn(&self, max_chars: usize) -> (String, AgentMemory) {
+        let whole = session_turn_prompt(&self.messages, max_chars);
+        let known = self.cli_session().filter(|own| own.known_messages < self.messages.len());
+        let memory = known.map_or(AgentMemory::Begin, |own| {
+            let news = session_turn_prompt(&self.messages[own.known_messages..], max_chars);
+            Self::going_on(own, SessionAsk::Say(news))
+        });
+        (whole, memory)
+    }
+
+    /// Asks the CLI to sum up what it keeps. Nothing when it keeps nothing, or cannot do it.
+    #[must_use]
+    pub fn sum_up(&self) -> Option<AgentMemory> {
+        let own = self.cli_session().filter(|own| own.sums_up)?;
+        Some(Self::going_on(own, SessionAsk::SumUp))
+    }
+
+    fn going_on(own: &CliSession, ask: SessionAsk) -> AgentMemory {
+        let (id, cost_micro_usd) = (own.id.clone(), own.cost_micro_usd);
+        AgentMemory::GoOn(ResumedSession { id, ask, cost_micro_usd })
     }
 
     /// Created at (Unix ms).
@@ -198,7 +249,82 @@ impl AgentSession {
     pub fn truncate_messages(&mut self, keep_len: usize, now_unix_ms: i64) {
         if self.messages.len() > keep_len {
             self.messages.truncate(keep_len);
+            // What goes away here would still be in the memory of the CLIs.
+            self.cli_sessions.clear();
             self.updated_at_unix_ms = now_unix_ms;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::agent_session::AgentSessionMessageRole::{Assistant, SumUp, User};
+
+    fn session(said: &[(super::super::AgentSessionMessageRole, &str)]) -> AgentSession {
+        let mut session = AgentSession::create(AgentSessionCreateParams {
+            id: AgentSessionId::new("s").expect("id"),
+            project_id: ProjectId::new("p").expect("id"),
+            title: "t".to_owned(),
+            provider_slug: "one".to_owned(),
+            permission_ceiling: PermissionCeiling::ReadOnly,
+            created_at_unix_ms: 1,
+        })
+        .expect("session");
+        let said = said.iter().map(|(role, text)| AgentSessionMessage::new(*role, *text, 1));
+        session.messages.extend(said.map(|own| own.expect("message")));
+        session
+    }
+
+    fn kept(provider: &str, known_messages: usize) -> CliSession {
+        CliSession {
+            provider_slug: provider.to_owned(),
+            id: format!("{provider}-1"),
+            known_messages,
+            cost_micro_usd: 7,
+            sums_up: provider == "one",
+        }
+    }
+
+    fn news(session: &AgentSession) -> Option<String> {
+        match session.next_turn(100).1 {
+            AgentMemory::GoOn(ResumedSession { ask: SessionAsk::Say(news), .. }) => Some(news),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn a_cli_hears_only_what_it_does_not_know() {
+        let mut own = session(&[(User, "a"), (Assistant, "b"), (User, "c")]);
+        assert_eq!(own.next_turn(100).1, AgentMemory::Begin);
+        own.keep_cli_session("one", Some(kept("one", 2)));
+        assert_eq!(news(&own).as_deref(), Some("c"));
+        // Another CLI answered in between.
+        own.keep_cli_session("one", Some(kept("one", 1)));
+        assert!(news(&own).expect("news").contains("[assistant]\nb"));
+        assert!(own.next_turn(100).0.contains("[user]\na"));
+
+        own.work_with("two".to_owned()).expect("cli");
+        assert_eq!((news(&own), own.sum_up()), (None, None));
+        own.work_with("one".to_owned()).expect("cli");
+        assert!(own.sum_up().is_some());
+    }
+
+    #[test]
+    fn what_is_undone_leaves_the_memory_of_the_clis() {
+        let mut own = session(&[(User, "a"), (Assistant, "b"), (User, "c")]);
+        own.keep_cli_session("one", Some(kept("one", 2)));
+        own.truncate_messages(2, 9);
+        assert!(own.cli_sessions().is_empty());
+        own.keep_cli_session("one", Some(kept("one", 1)));
+        own.work_in(None);
+        assert!(own.cli_sessions().is_empty());
+    }
+
+    #[test]
+    fn agents_never_read_where_a_conversation_was_summed_up() {
+        let own = session(&[(User, "a"), (SumUp, "sum_up"), (User, "c")]);
+        assert!(!own.next_turn(100).0.contains("sum_up"));
+        assert_eq!(session(&[(SumUp, "sum_up"), (User, "c")]).next_turn(100).0, "c");
     }
 }

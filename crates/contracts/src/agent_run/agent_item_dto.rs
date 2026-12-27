@@ -1,6 +1,8 @@
 //! What an agent said and did.
 
-use domain::{AgentItem, AgentItemKind, AgentUsage, DiffLine, FileChange, PlanStep, UsageLimit};
+use domain::{
+    AgentItem, AgentItemKind, AgentUsage, ContextWindow, DiffLine, FileChange, PlanStep, UsageLimit,
+};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -40,7 +42,7 @@ pub enum AgentItemKindDto {
     Subagent { task: String },
     Tool { name: String, subject: String },
     Question { texts: Vec<String> },
-    ContextCompaction,
+    ContextCompaction { before: Option<u64>, after: Option<u64> },
     Error { message: String },
     Unknown { line: String },
 }
@@ -85,6 +87,18 @@ pub struct AgentUsageDto {
     pub coverage: String,
 }
 
+/// How much of the memory of the model is taken.
+// The unit is a part of the name on the wire.
+#[allow(clippy::struct_field_names)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct ContextWindowDto {
+    /// When the run first told.
+    pub began_tokens: u64,
+    pub used_tokens: u64,
+    /// Null when the CLI does not tell.
+    pub size_tokens: Option<u64>,
+}
+
 /// The plan of the person ran out.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct UsageLimitDto {
@@ -125,7 +139,9 @@ impl From<AgentItemKind> for AgentItemKindDto {
             AgentItemKind::Subagent { task } => Self::Subagent { task },
             AgentItemKind::Tool { name, subject } => Self::Tool { name, subject },
             AgentItemKind::Question { texts } => Self::Question { texts },
-            AgentItemKind::ContextCompaction => Self::ContextCompaction,
+            AgentItemKind::ContextCompaction { before, after } => {
+                Self::ContextCompaction { before, after }
+            }
             AgentItemKind::Error { message } => Self::Error { message },
             AgentItemKind::Unknown { line } => Self::Unknown { line },
         }
@@ -165,6 +181,16 @@ impl From<AgentUsage> for AgentUsageDto {
             reasoning_tokens: usage.reasoning_tokens,
             cost_usd: usage.cost_usd,
             coverage: usage.coverage().as_str().to_owned(),
+        }
+    }
+}
+
+impl From<ContextWindow> for ContextWindowDto {
+    fn from(own: ContextWindow) -> Self {
+        Self {
+            began_tokens: own.began_tokens,
+            used_tokens: own.used_tokens,
+            size_tokens: own.size_tokens,
         }
     }
 }

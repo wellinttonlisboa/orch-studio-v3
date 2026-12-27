@@ -4,7 +4,7 @@ use domain::AgentRunEvent;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::agent_item_dto::{AgentItemDto, AgentUsageDto, UsageLimitDto};
+use super::agent_item_dto::{AgentItemDto, AgentUsageDto, ContextWindowDto, UsageLimitDto};
 use super::agent_run_dto::{AgentRunFailureDto, AgentRunOutputDto};
 
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
@@ -28,6 +28,9 @@ pub enum AgentRunEventDto {
     Usage {
         usage: AgentUsageDto,
     },
+    Context {
+        context: ContextWindowDto,
+    },
     Limit {
         limit: UsageLimitDto,
     },
@@ -50,6 +53,7 @@ impl From<AgentRunEvent> for AgentRunEventDto {
             AgentRunEvent::OutputChunk { stream, text } => Self::OutputChunk { stream, text },
             AgentRunEvent::Item(item) => Self::Item { item: item.into() },
             AgentRunEvent::Usage(usage) => Self::Usage { usage: usage.into() },
+            AgentRunEvent::Context(context) => Self::Context { context: context.into() },
             AgentRunEvent::Limit(limit) => Self::Limit { limit: limit.into() },
             AgentRunEvent::Model(model) => Self::Model { model },
             AgentRunEvent::Completed => Self::Completed,

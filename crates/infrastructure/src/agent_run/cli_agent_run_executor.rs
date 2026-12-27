@@ -493,7 +493,7 @@ mod tests {
     use application::vault::ports::VaultSecretRedactionLiteral;
     use async_trait::async_trait;
     use domain::{
-        AgentExecutionSettings, AgentItemState, AgentRunOwner, AgentTask, CardId,
+        AgentExecutionSettings, AgentItemState, AgentMemory, AgentRunOwner, AgentTask, CardId,
         PermissionCeiling, UsagePrivacySettings,
     };
     use tempfile::TempDir;
@@ -522,7 +522,7 @@ mod tests {
             let args = vec!["-c".into(), self.0.into()];
             let (invocation, dialogue): (_, Box<dyn AgentDialogue>) = if self.0.contains("read ") {
                 let ceiling = PermissionCeiling::ApprovalRequired;
-                let dialogue = ClaudeCodeDialogue::new(tools, "do it".to_owned(), ceiling);
+                let dialogue = ClaudeCodeDialogue::new(tools, "do it".to_owned(), ceiling, 0.0);
                 (HeadlessInvocation::talking(args), Box::new(dialogue))
             } else {
                 let reader = Box::new(ClaudeCodeReader::new(tools));
@@ -608,6 +608,7 @@ mod tests {
                 prompt: "do it".to_owned(),
                 settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
                 mcp_servers: vec![],
+                memory: AgentMemory::None,
             };
             let run = NewAgentRun {
                 id: self.executor.next_id()?,

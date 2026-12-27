@@ -5,7 +5,7 @@ use domain::{AgentRunFailure, AgentRunOwner, AgentRunRecord, AgentRunSnapshot};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::agent_item_dto::{AgentItemDto, AgentUsageDto, UsageLimitDto};
+use super::agent_item_dto::{AgentItemDto, AgentUsageDto, ContextWindowDto, UsageLimitDto};
 
 /// A run and where it stands.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -40,6 +40,7 @@ pub struct AgentRunFailureDto {
 pub struct AgentRunSummaryDto {
     pub run: AgentRunSnapshotDto,
     pub usage: AgentUsageDto,
+    pub context: Option<ContextWindowDto>,
     pub model: Option<String>,
     /// How many things it did, words aside.
     pub actions: u32,
@@ -53,6 +54,7 @@ pub struct AgentRunOutputDto {
     pub run: AgentRunSnapshotDto,
     pub items: Vec<AgentItemDto>,
     pub usage: AgentUsageDto,
+    pub context: Option<ContextWindowDto>,
     pub limit: Option<UsageLimitDto>,
     pub model: Option<String>,
     /// The end of what the program wrote.
@@ -92,6 +94,7 @@ impl From<AgentRunSummary> for AgentRunSummaryDto {
         Self {
             run: summary.snapshot.into(),
             usage: summary.usage.into(),
+            context: summary.context.map(Into::into),
             model: summary.model,
             actions: summary.actions,
             changed_files: summary.changed_files,
@@ -106,6 +109,7 @@ impl From<AgentRunRecord> for AgentRunOutputDto {
             run: record.snapshot.into(),
             items: record.log.items.into_iter().map(Into::into).collect(),
             usage: record.log.usage.into(),
+            context: record.log.context.map(Into::into),
             limit: record.log.limit.map(Into::into),
             model: record.log.model,
             raw: record.raw,
