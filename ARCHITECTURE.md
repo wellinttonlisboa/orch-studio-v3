@@ -81,7 +81,7 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
-| `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}` |
+| `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}`. `…/hand-off` and `…/continue` go on in another one |
 | `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
 | `/api/terminals/…` | Terminals of the computer, without an agent |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
@@ -214,6 +214,13 @@ A conversation keeps a `CliSession` for each CLI that worked in it: the name of 
 - **Numbers of a session are not numbers of a run.** Claude Code and the Agent Client Protocol tell the cost of the whole session, and Codex its tokens: the readers take off what came before.
 - **`ContextWindow`** is what the model has in memory, and `AgentUsage` what was spent. The first shrinks when the agent sums up; the second only grows. The size comes from the CLI or is absent.
 - **Summing up** is a run like the others, begun by `SumUpAgentSessionHandler` and marked in the conversation by a message with the role `sum_up`, which no agent reads. The CLI says if it can do it (`AgentOutputChange::Session`).
+
+### Going on in another conversation
+
+Two steps, with the person in between. `WriteHandOffHandler` begins a turn with the role `hand_off` that only reads, whatever the conversation allows; its answer is the summary, and it stays in the conversation. `ContinueElsewhereHandler` creates the new conversation with the text that the person approved as its first message, and begins its agent.
+
+- **The separate copy moves only after the agent began.** Until then the first conversation has it, and a failure removes the new one and nothing else. The checkpoints of the copy are forgotten, as when a copy closes.
+- **The queue of the first conversation does not go on by itself** after a summary, because the work is about to leave.
 
 ### What comes with a message
 

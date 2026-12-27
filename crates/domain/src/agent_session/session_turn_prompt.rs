@@ -13,7 +13,9 @@ pub fn session_turn_prompt(messages: &[AgentSessionMessage], max_chars: usize) -
     let Some((latest, earlier)) = messages.split_last() else {
         return String::new();
     };
-    let said = |message: &&AgentSessionMessage| message.role() != AgentSessionMessageRole::SumUp;
+    // What the app asked for is not a part of what was said.
+    let asked = [AgentSessionMessageRole::SumUp, AgentSessionMessageRole::HandOff];
+    let said = |message: &&AgentSessionMessage| !asked.contains(&message.role());
     let earlier: Vec<_> = earlier.iter().filter(said).collect();
     if earlier.is_empty() {
         return latest.content().to_owned();

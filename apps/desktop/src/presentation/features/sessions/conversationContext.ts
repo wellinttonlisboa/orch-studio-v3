@@ -10,6 +10,8 @@ export type ConversationContext = {
   cliName: string;
   /** Null when the CLI does not know how to. */
   sumUp: (() => void) | null;
-  /** Whether it can be asked for now. */
+  /** Opens the way to another conversation. */
+  handOff: () => void;
+  /** Whether they can be asked for now. */
   ready: boolean;
 };

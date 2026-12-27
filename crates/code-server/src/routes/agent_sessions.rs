@@ -1,11 +1,12 @@
 use application::agent_run::use_cases::{ListAgentRunsHandler, ListAgentRunsQuery};
 use application::agent_session::AgentSessionStanding;
 use application::agent_session::use_cases::{
-    CreateAgentSessionHandler, CreateAgentSessionQuery, DeleteAgentSessionHandler,
-    DeleteAgentSessionQuery, GetAgentSessionHandler, GetAgentSessionQuery,
-    ListAgentSessionsHandler, ListAgentSessionsQuery, SendAgentSessionMessageHandler,
-    SendAgentSessionMessageQuery, StopAgentSessionHandler, StopAgentSessionQuery,
-    SumUpAgentSessionHandler, SumUpAgentSessionQuery,
+    ContinueElsewhereHandler, ContinueElsewhereQuery, CreateAgentSessionHandler,
+    CreateAgentSessionQuery, DeleteAgentSessionHandler, DeleteAgentSessionQuery,
+    GetAgentSessionHandler, GetAgentSessionQuery, ListAgentSessionsHandler, ListAgentSessionsQuery,
+    SendAgentSessionMessageHandler, SendAgentSessionMessageQuery, StopAgentSessionHandler,
+    StopAgentSessionQuery, SumUpAgentSessionHandler, SumUpAgentSessionQuery, WriteHandOffHandler,
+    WriteHandOffQuery,
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, State};
@@ -33,6 +34,8 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/api/projects/{id}/agent-sessions/{session_id}/stop", post(stop_session))
         .route("/api/projects/{id}/agent-sessions/{session_id}/sum-up", post(sum_up_session))
+        .route("/api/projects/{id}/agent-sessions/{session_id}/hand-off", post(write_hand_off))
+        .route("/api/projects/{id}/agent-sessions/{session_id}/continue", post(continue_elsewhere))
         .route("/api/projects/{id}/agent-sessions/{session_id}/runs", get(list_runs))
 }
 
@@ -158,6 +161,45 @@ async fn sum_up_session(
     let (project, session) = (project_id.clone(), session_id.clone());
     handler.handle(SumUpAgentSessionQuery { project_id: project, session_id: session }).await?;
     now(&state, project_id, session_id).await
+}
+
+async fn write_hand_off(
+    State(state): State<AppState>,
+    Path((project_id, session_id)): Path<(String, String)>,
+) -> Result<Json<AgentSessionDto>, ApiError> {
+    let handler = WriteHandOffHandler::new(state.runtime.conversation_turns());
+    let (project, session) = (project_id.clone(), session_id.clone());
+    handler.handle(WriteHandOffQuery { project_id: project, session_id: session }).await?;
+    now(&state, project_id, session_id).await
+}
+
+#[derive(Deserialize)]
+struct ContinueBody {
+    title: String,
+    content: String,
+    provider_slug: String,
+    permission_ceiling: String,
+}
+
+/// Answers with the new conversation.
+async fn continue_elsewhere(
+    State(state): State<AppState>,
+    Path((project_id, session_id)): Path<(String, String)>,
+    Json(body): Json<ContinueBody>,
+) -> Result<Json<AgentSessionDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler =
+        ContinueElsewhereHandler::new(runtime.conversation_turns(), runtime.session_checkpoints());
+    let query = ContinueElsewhereQuery {
+        project_id: project_id.clone(),
+        session_id,
+        title: body.title,
+        content: body.content,
+        provider_slug: body.provider_slug,
+        permission_ceiling: body.permission_ceiling,
+    };
+    let id = handler.handle(query).await?;
+    now(&state, project_id, id.as_str().to_owned()).await
 }
 
 async fn stop_session(

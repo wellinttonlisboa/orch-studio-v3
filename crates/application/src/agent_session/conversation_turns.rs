@@ -2,7 +2,8 @@
 
 use domain::{
     AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentSession, AgentSessionId,
-    AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, Project, ProjectId,
+    AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, PermissionCeiling,
+    Project, ProjectId,
 };
 
 use tokio::sync::OwnedMutexGuard;
@@ -57,6 +58,8 @@ pub(super) struct TurnMessage {
     pub(super) content: String,
     /// What the conversation already keeps.
     pub(super) attachments: Vec<MessageAttachment>,
+    /// What the agent may do in this turn, when it is not what the person picked.
+    pub(super) ceiling: Option<PermissionCeiling>,
     /// The one of the queue that it was. It leaves the queue when it is in the conversation.
     pub(super) queued_id: Option<String>,
 }
@@ -114,6 +117,7 @@ impl ConversationTurns<'_> {
             allowed: Vec::new(),
         };
         let mcp_servers = self.mcp.handle(servers).await?;
+        let ceiling = message.ceiling.unwrap_or(session.permission_ceiling());
         let now = domain_unix_ms(self.clock)?;
         let run_id = self.executor.next_id()?;
         let said = AgentSessionMessage::new(message.role, message.content, now)
@@ -132,7 +136,7 @@ impl ConversationTurns<'_> {
         let task = AgentTask {
             provider_slug: session.provider_slug().to_owned(),
             prompt,
-            settings: AgentExecutionSettings::without_profile(session.permission_ceiling()),
+            settings: AgentExecutionSettings::without_profile(ceiling),
             mcp_servers,
             images,
             memory,

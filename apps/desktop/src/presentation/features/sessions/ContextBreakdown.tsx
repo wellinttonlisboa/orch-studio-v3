@@ -13,7 +13,7 @@ const MOST = 4;
 export function ContextBreakdown({ context }: { context: ConversationContext }) {
   const { t } = useTranslation();
   const formats = useFormats();
-  const { now, runs, turns, cliName, sumUp, ready } = context;
+  const { now, runs, turns, cliName, sumUp, handOff, ready } = context;
   const shares = contextShares(runs, MOST);
   const largest = shares.reduce((most, own) => Math.max(most, own.tokens), 1);
   const nameOf = (share: ContextShare) => {
@@ -62,12 +62,17 @@ export function ContextBreakdown({ context }: { context: ConversationContext }) 
           </ul>
         </div>
       ) : null}
-      {sumUp ? (
-        <Button size="sm" variant="outline" disabled={!ready} onClick={sumUp}>
-          <FoldVertical aria-hidden />
-          {t("sessions.context.sumUp")}
+      <div className="flex flex-wrap gap-2">
+        {sumUp ? (
+          <Button size="sm" variant="outline" disabled={!ready} onClick={sumUp}>
+            <FoldVertical aria-hidden />
+            {t("sessions.context.sumUp")}
+          </Button>
+        ) : null}
+        <Button size="sm" variant="ghost" disabled={!ready} onClick={handOff}>
+          {t("sessions.handOff.action")}
         </Button>
-      ) : null}
+      </div>
     </div>
   );
 }

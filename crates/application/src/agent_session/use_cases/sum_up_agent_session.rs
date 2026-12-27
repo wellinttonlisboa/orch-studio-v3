@@ -39,7 +39,13 @@ impl<'a> SumUpAgentSessionHandler<'a> {
         self.turns
             .begin(
                 conversation,
-                TurnMessage { role, content, attachments: Vec::new(), queued_id: None },
+                TurnMessage {
+                    role,
+                    content,
+                    attachments: Vec::new(),
+                    ceiling: None,
+                    queued_id: None,
+                },
                 ask,
             )
             .await

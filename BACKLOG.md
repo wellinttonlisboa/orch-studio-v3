@@ -12,7 +12,7 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
 - Cursor and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
 - Only Claude Code and Codex sum a conversation up when the person asks. Gemini and OpenCode do it by themselves, and take no order for it through their protocol.
-- Going on in another conversation, with a summary that the person reads first, is drawn on the canvas and not made yet.
+- The summary for another conversation is written by the CLI of the conversation. When its plan has no tokens left, the person writes it, or changes the CLI in the same conversation. The new conversation does not link back to the first, and the messages that wait in the queue stay there.
 - `@` looks for files in the folder of the project. In a conversation with a separate copy, one that is only in the copy is not found, and one that is only in the project stops the message with an error.
 - Whether a CLI takes images is known, and whether the model it uses does is not. OpenCode tells a model without them that there was an image.
 - An attachment is only told by its name in the parts of the conversation that a CLI has to read again, for example after a change of CLI. The files of a message that was rewound, or taken out of the queue, stay on disk until the conversation is deleted.

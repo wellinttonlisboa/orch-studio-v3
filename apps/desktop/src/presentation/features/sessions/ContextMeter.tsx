@@ -16,7 +16,11 @@ export function ContextMeter({ context }: { context: ConversationContext }) {
   const filled = contextFilled(context.now);
   const nearly = isNearlyFull(context.now);
   const shown = filled === null ? formats.compact(context.now.usedTokens) : formats.percent(filled);
-  const { sumUp } = context;
+  const { sumUp, handOff } = context;
+  const closing = (action: () => void) => () => {
+    setOpen(false);
+    action();
+  };
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -39,12 +43,8 @@ export function ContextMeter({ context }: { context: ConversationContext }) {
         <ContextBreakdown
           context={{
             ...context,
-            sumUp: sumUp
-              ? () => {
-                  setOpen(false);
-                  sumUp();
-                }
-              : null,
+            sumUp: sumUp && closing(sumUp),
+            handOff: closing(handOff),
           }}
         />
       </PopoverContent>

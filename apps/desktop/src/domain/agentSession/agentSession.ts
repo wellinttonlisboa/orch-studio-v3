@@ -65,6 +65,8 @@ export type SessionTurn = {
   /** The run that worked on it. */
   runId: string | null;
   answer: string | null;
+  /** Whether the answer is a summary for another conversation. */
+  handsOff: boolean;
 };
 
 /** Pairs each message of the person with its answer. */
@@ -74,14 +76,15 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
     const last = turns.at(-1);
     if (message.role === "user") {
       const { content: question, runId, attachments } = message;
-      turns.push({ id: `${place}`, question, attachments, runId, answer: null });
-    } else if (message.role === "sum_up") {
+      turns.push({ id: `${place}`, question, attachments, runId, answer: null, handsOff: false });
+    } else if (message.role === "sum_up" || message.role === "hand_off") {
       turns.push({
         id: `${place}`,
         question: null,
         attachments: [],
         runId: message.runId,
         answer: null,
+        handsOff: message.role === "hand_off",
       });
     } else if (last && last.answer === null) {
       last.answer = message.content;
@@ -92,10 +95,17 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
         attachments: [],
         runId: message.runId,
         answer: message.content,
+        handsOff: false,
       });
     }
   });
   return turns;
+}
+
+/** The summary that the agent just wrote for another conversation. */
+export function handOffSummary(turns: SessionTurn[]): string | null {
+  const last = turns.at(-1);
+  return last?.handsOff ? last.answer : null;
 }
 
 export type SessionDay = "today" | "yesterday" | "week" | "older";

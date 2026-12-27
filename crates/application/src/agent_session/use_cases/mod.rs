@@ -1,4 +1,5 @@
 mod close_session_copy;
+mod continue_elsewhere;
 mod create_agent_session;
 mod create_session_checkpoint;
 mod delete_agent_session;
@@ -17,8 +18,10 @@ mod send_queued_message;
 mod send_side_chat_message;
 mod stop_agent_session;
 mod sum_up_agent_session;
+mod write_hand_off;
 
 pub use close_session_copy::{CloseSessionCopyHandler, CloseSessionCopyQuery};
+pub use continue_elsewhere::{ContinueElsewhereHandler, ContinueElsewhereQuery};
 pub use create_agent_session::{
     CreateAgentSessionHandler, CreateAgentSessionOutput, CreateAgentSessionQuery,
 };
@@ -53,3 +56,4 @@ pub use send_side_chat_message::{
 };
 pub use stop_agent_session::{StopAgentSessionHandler, StopAgentSessionQuery};
 pub use sum_up_agent_session::{SumUpAgentSessionHandler, SumUpAgentSessionQuery};
+pub use write_hand_off::{WriteHandOffHandler, WriteHandOffQuery};

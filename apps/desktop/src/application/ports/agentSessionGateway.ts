@@ -37,6 +37,14 @@ export interface AgentSessionGateway {
   readImage(projectId: string, sessionId: string, imageId: string): Promise<string>;
   /** Asks the agent to sum up what it remembers, which gives it room to go on. */
   sumUpAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
+  /** Asks the agent for a summary that another conversation can begin with. */
+  writeHandOff(projectId: string, sessionId: string): Promise<AgentSession>;
+  /** Goes on with the work in a new conversation, and gives it. The separate copy goes along. */
+  continueElsewhere(
+    projectId: string,
+    sessionId: string,
+    next: { title: string; content: string; agent: SessionAgent },
+  ): Promise<AgentSession>;
   stopAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
   /** What a conversation did in its copy of the project. */
   getCopyChanges(sessionId: string): Promise<SessionCopyChanges>;

@@ -34,7 +34,11 @@ export function ContextNotice({ context }: { context: ConversationContext }) {
             <Button size="sm" variant="outline" disabled={!context.ready} onClick={context.sumUp}>
               {t("sessions.context.sumUp")}
             </Button>
-          ) : null}
+          ) : (
+            <Button size="sm" variant="outline" disabled={!context.ready} onClick={context.handOff}>
+              {t("sessions.handOff.action")}
+            </Button>
+          )}
           <Button
             size="icon-sm"
             variant="ghost"

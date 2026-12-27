@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { Bot, FileDiff, FolderTree, Info, NotebookPen } from "lucide-react";
+import { Bot, FileDiff, FolderTree, Info, MessageSquareShare, NotebookPen } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
@@ -13,10 +13,11 @@ import { useChangeMessageQueue } from "@/application/useCases/agentSession/useCh
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import { useSumUpAgentSession } from "@/application/useCases/agentSession/useSumUpAgentSession";
+import { useWriteHandOff } from "@/application/useCases/agentSession/useWriteHandOff";
 import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { asChangedFile, changedFiles } from "@/domain/agentRun/agentRunTimeline";
 import { type ContextReading, currentContext } from "@/domain/agentRun/contextWindow";
-import { sessionState, sessionTurns } from "@/domain/agentSession/agentSession";
+import { handOffSummary, sessionState, sessionTurns } from "@/domain/agentSession/agentSession";
 import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import { ChangesTab } from "@/presentation/components/side-panel/ChangesTab";
@@ -39,6 +40,7 @@ import { ConversationInspector } from "@/presentation/features/sessions/Conversa
 import { ConversationNotes } from "@/presentation/features/sessions/ConversationNotes";
 import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
+import { HandOffDialog } from "@/presentation/features/sessions/HandOffDialog";
 import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
 import { SentAttachments } from "@/presentation/features/sessions/SentAttachments";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
@@ -61,6 +63,8 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const followed = useFollowedRun(projectId, liveId);
   const send = useSendAgentSessionMessage(projectId, sessionId);
   const sumUp = useSumUpAgentSession(projectId, sessionId);
+  const writeHandOff = useWriteHandOff(projectId, sessionId);
+  const [handingOff, setHandingOff] = useState(false);
   const queue = useChangeMessageQueue(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
   const showSide = useShowInSidePanel("conversation");
@@ -161,6 +165,13 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
       send.mutate({ message, agent }, { onSuccess: clear });
     }
   };
+  const summary = handOffSummary(turns);
+  const handOff = () => {
+    setHandingOff(true);
+    if (summary === null) {
+      writeHandOff.mutate();
+    }
+  };
   const now = currentContext(readings);
   const context: ConversationContext | null = now && {
     now,
@@ -169,6 +180,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     cliName: cliName(agent.providerSlug),
     sumUp:
       session.canSumUp && agent.providerSlug === session.providerSlug ? () => sumUp.mutate() : null,
+    handOff,
     ready: !working && !send.isPending && !sumUp.isPending,
   };
   const raw = rawOf === followedId ? live?.raw : rawEnded.data?.raw;
@@ -179,7 +191,12 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
         className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface-canvas"
         data-testid="sessions-conversation"
       >
-        <ConversationHeader projectId={projectId} session={session} output={live} />
+        <ConversationHeader
+          projectId={projectId}
+          session={session}
+          output={live}
+          onHandOff={handOff}
+        />
         {session.copyBranch ? (
           <ConversationCopy
             session={session}
@@ -203,6 +220,12 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                 {turn.question ? (
                   <p className="max-w-[80%] self-end rounded-2xl rounded-br-sm border border-border-subtle bg-surface-interactive px-3.5 py-2.5 text-sm leading-[21px] break-words whitespace-pre-wrap">
                     {turn.question}
+                  </p>
+                ) : null}
+                {turn.handsOff ? (
+                  <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">
+                    <MessageSquareShare className="size-3.5 shrink-0" aria-hidden />
+                    {t("sessions.handOff.mark")}
                   </p>
                 ) : null}
                 {turn.runId !== null && turn.runId === followedId ? (
@@ -306,6 +329,16 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
           },
         ]}
       />
+      {handingOff ? (
+        <HandOffDialog
+          projectId={projectId}
+          session={session}
+          summary={working ? null : summary}
+          writing={working || writeHandOff.isPending}
+          onWrite={() => writeHandOff.mutate()}
+          onClose={() => setHandingOff(false)}
+        />
+      ) : null}
       <Dialog open={rawOf !== null} onOpenChange={() => setRawOf(null)}>
         <DialogContent
           aria-describedby={undefined}

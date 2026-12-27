@@ -13,6 +13,9 @@ pub enum AgentSessionMessageRole {
     System,
     /// Where the agent was asked to sum the conversation up. Agents never read it.
     SumUp,
+    /// Where the agent was asked for a summary that goes to another conversation. Later turns do not
+    /// repeat it, and keep the answer.
+    HandOff,
 }
 
 impl AgentSessionMessageRole {
@@ -24,6 +27,7 @@ impl AgentSessionMessageRole {
             Self::Assistant => "assistant",
             Self::System => "system",
             Self::SumUp => "sum_up",
+            Self::HandOff => "hand_off",
         }
     }
 
@@ -34,6 +38,7 @@ impl AgentSessionMessageRole {
             "assistant" => Ok(Self::Assistant),
             "system" => Ok(Self::System),
             "sum_up" => Ok(Self::SumUp),
+            "hand_off" => Ok(Self::HandOff),
             other => Err(AgentSessionError::InvalidMessageRole(other.to_owned())),
         }
     }

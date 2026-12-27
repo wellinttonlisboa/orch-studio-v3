@@ -125,6 +125,8 @@ const agentSession = {
   deleteAgentSession: vi.fn(),
   stopAgentSession: vi.fn(),
   sumUpAgentSession: vi.fn(),
+  writeHandOff: vi.fn(),
+  continueElsewhere: vi.fn(),
   listRuns: vi.fn(),
   getCopyChanges: vi.fn(),
   closeCopy: vi.fn(),
@@ -329,6 +331,63 @@ describe("Queue of messages", () => {
     expect(said()[1]).toMatchObject({ type: "rewrite", content: "Another" });
     fireEvent.click(own.getByRole("button", { name: "Take message 2 out" }));
     await waitFor(() => expect(said()[2]).toMatchObject({ type: "remove" }));
+  });
+});
+
+describe("Going on in another conversation", () => {
+  const asked: AgentSessionMessage = {
+    role: "hand_off",
+    content: "Write a summary",
+    createdAtUnixMs: 3,
+    runId: "r2",
+    attachments: [],
+  };
+  const open = async () => {
+    fireEvent.keyDown(await screen.findByRole("button", { name: "More actions" }), {
+      key: "Enter",
+    });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Go on in another conversation" }));
+    return within(await screen.findByTestId("hand-off"));
+  };
+
+  it("shows the summary of the agent, which can be changed before it goes", async () => {
+    const answer = { ...asked, role: "assistant", content: "Dates are done." };
+    const written = session({ messages: [...session().messages, asked, answer] });
+    agentSession.writeHandOff.mockResolvedValue(written);
+    agentSession.continueElsewhere.mockResolvedValue(session({ id: "s2" }));
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const dialog = await open();
+    expect(agentSession.writeHandOff).toHaveBeenCalledTimes(1);
+    const box = await dialog.findByRole("textbox", { name: "Summary that goes along" });
+    await waitFor(() => expect(box).toHaveValue("Dates are done."));
+    fireEvent.change(box, { target: { value: "Dates are done. Texts are left." } });
+    fireEvent.click(dialog.getByRole("button", { name: "Begin" }));
+    await waitFor(() =>
+      expect(agentSession.continueElsewhere).toHaveBeenCalledWith("p", "s1", {
+        title: "Going on: Swap the date library",
+        content: expect.stringMatching(/summary:\n\nDates are done. Texts are left.$/),
+        agent: { providerSlug: "codex", permission: "approval_required" },
+      }),
+    );
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({
+        to: "/sessions/$sessionId",
+        params: { sessionId: "s2" },
+      }),
+    );
+  });
+
+  it("lets the person write when the agent did not", async () => {
+    agentSession.getAgentSession.mockResolvedValue(
+      session({ status: "failed", messages: [...session().messages, asked] }),
+    );
+    agentSession.writeHandOff.mockRejectedValue(new Error("offline"));
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const dialog = await open();
+    expect(await dialog.findByText(/There is no summary from Codex/)).toBeInTheDocument();
+    expect(dialog.getByRole("button", { name: "Begin" })).toBeDisabled();
+    fireEvent.change(dialog.getByRole("textbox"), { target: { value: "By hand" } });
+    expect(dialog.getByRole("button", { name: "Begin" })).toBeEnabled();
   });
 });
 

@@ -1,6 +1,8 @@
 //! [`SendQueuedMessageHandler`].
 
-use domain::{AgentSession, AgentSessionMessageRole, AgentSessionStatus, QueuedMessage};
+use domain::{
+    AgentSession, AgentSessionMessage, AgentSessionMessageRole, AgentSessionStatus, QueuedMessage,
+};
 
 use super::send_agent_session_message::MAX_CONVERSATION_CHARS;
 use crate::agent_session::ConversationTurns;
@@ -43,7 +45,11 @@ impl<'a> SendQueuedMessageHandler<'a> {
     /// the agent, the queue waits for the person.
     pub async fn advance(&self, project_id: String, session_id: String) -> Result<(), PortError> {
         let conversation = self.turns.quiet(project_id, session_id, WhileWorking::Refuse).await?;
-        if conversation.session.status() != AgentSessionStatus::Idle {
+        let asked = conversation.session.messages().iter().map(AgentSessionMessage::role);
+        let mut asked = asked.filter(|role| *role != AgentSessionMessageRole::Assistant);
+        // The work goes on in another conversation, so nothing more happens here by itself.
+        let hands_off = asked.next_back() == Some(AgentSessionMessageRole::HandOff);
+        if conversation.session.status() != AgentSessionStatus::Idle || hands_off {
             return Ok(());
         }
         let queue = self.turns.queue.of(conversation.session.id()).await?;
@@ -66,6 +72,7 @@ impl<'a> SendQueuedMessageHandler<'a> {
             role: AgentSessionMessageRole::User,
             content: message.content().to_owned(),
             attachments: message.attachments().to_vec(),
+            ceiling: None,
             queued_id: Some(message.id().to_owned()),
         };
         self.turns.begin(conversation, message, ask).await

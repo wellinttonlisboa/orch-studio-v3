@@ -355,3 +355,62 @@ async fn a_message_that_waits_keeps_what_came_with_it() {
     assert!(task.images.is_empty());
     assert!(task.prompt.contains("<image name=\"screen.png\">This image cannot"));
 }
+
+#[tokio::test]
+async fn the_work_goes_on_in_another_conversation() {
+    let mut bench = Bench::new().await;
+    let folder = bench.dir.path().to_owned();
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git").args(args).current_dir(&folder).output();
+        assert!(done.expect("git").status.success(), "{args:?}");
+    };
+    git(&["init", "-q"]);
+    let who = ["-c", "user.name=a", "-c", "user.email=a@a"];
+    git(&[&who[..], &["commit", "-q", "--allow-empty", "-m", "first"]].concat());
+    let sessions = "/api/projects/demo/agent-sessions";
+    let own = json!({
+        "title": "Dates", "provider_slug": "claude_code",
+        "permission_ceiling": "workspace_write", "separate_copy": true,
+    });
+    let (_, before) = call(&bench.app, "POST", sessions, own).await;
+    let branch = before["copy_branch"].as_str().expect("copy").to_owned();
+    bench.url = format!("{sessions}/{}", before["id"].as_str().expect("id"));
+    let refused = call(&bench.app, "POST", &format!("{}/hand-off", bench.url), json!({})).await;
+    assert_eq!(refused.1["code"], "session.nothing_to_sum_up");
+
+    bench.say("change the dates").await;
+    let session = bench.after("hand-off", json!({})).await;
+    let roles: Vec<_> = session["messages"].as_array().expect("messages").iter().collect();
+    assert_eq!((&roles[2]["role"], &roles[3]["content"]), (&json!("hand_off"), &json!("Done")));
+    let task = bench.asked.0.lock().expect("lock").last().expect("asked").clone();
+    assert_eq!(task.settings.permission_ceiling().as_str(), "read_only");
+    assert_eq!(session["permission_ceiling"], "workspace_write");
+
+    let go = |cli: &str| {
+        json!({
+            "title": "More dates", "content": "Go on: Done", "provider_slug": cli,
+            "permission_ceiling": "workspace_write",
+        })
+    };
+    let next = bench.at("POST", "/continue", go("codex_cli")).await;
+    assert_eq!(
+        (&next["title"], &next["provider_slug"]),
+        (&json!("More dates"), &json!("codex_cli"))
+    );
+    assert_eq!(next["copy_branch"], json!(branch));
+    let task = bench.asked.0.lock().expect("lock").last().expect("asked").clone();
+    assert_eq!((task.prompt.as_str(), task.memory), ("Go on: Done", AgentMemory::Begin));
+    let before = bench.at("GET", "", Value::Null).await;
+    assert_eq!(
+        (&before["copy_branch"], &before["messages"][3]["content"]),
+        (&Value::Null, &json!("Done"))
+    );
+
+    // What cannot begin leaves nothing behind.
+    let mut empty = go("codex_cli");
+    empty["content"] = json!(" ");
+    let (status, _) = call(&bench.app, "POST", &format!("{}/continue", bench.url), empty).await;
+    assert_ne!(status, StatusCode::OK);
+    let (_, all) = call(&bench.app, "GET", sessions, Value::Null).await;
+    assert_eq!(all.as_array().expect("sessions").len(), 3);
+}

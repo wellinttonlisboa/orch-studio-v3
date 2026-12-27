@@ -58,6 +58,7 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             attachments,
             role: AgentSessionMessageRole::User,
             content: query.content,
+            ceiling: None,
             queued_id: None,
         };
         let ask = |session: &AgentSession| session.next_turn(MAX_CONVERSATION_CHARS);

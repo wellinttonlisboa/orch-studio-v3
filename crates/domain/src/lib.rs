@@ -67,8 +67,8 @@ pub use agent_run::{
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
-    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, ImageKind,
-    MessageAttachment, QueuedMessage, RewindFileChange, RewindMode, RewindPreview,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, HAND_OFF_REQUEST,
+    ImageKind, MessageAttachment, QueuedMessage, RewindFileChange, RewindMode, RewindPreview,
     SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat, SideChatId, SideChatMessage,
     TextOrigin, session_turn_prompt,
 };

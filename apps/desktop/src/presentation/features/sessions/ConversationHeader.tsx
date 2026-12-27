@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { EllipsisVertical, Square, Trash2 } from "lucide-react";
+import { EllipsisVertical, MessageSquareShare, Square, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useDeleteAgentSession } from "@/application/useCases/agentSession/useDeleteAgentSession";
@@ -28,9 +28,16 @@ type ConversationHeaderProps = {
   session: AgentSession;
   /** The run that was followed last. */
   output: AgentRunOutput | null;
+  /** Goes on with the work in another conversation. */
+  onHandOff: () => void;
 };
 
-export function ConversationHeader({ projectId, session, output }: ConversationHeaderProps) {
+export function ConversationHeader({
+  projectId,
+  session,
+  output,
+  onHandOff,
+}: ConversationHeaderProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const stop = useStopAgentSession(projectId, session.id);
@@ -63,6 +70,13 @@ export function ConversationHeader({ projectId, session, output }: ConversationH
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
+          <DropdownMenuItem
+            disabled={working || session.messages.length === 0}
+            onSelect={onHandOff}
+          >
+            <MessageSquareShare aria-hidden />
+            {t("sessions.handOff.action")}
+          </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
             disabled={working}

@@ -259,7 +259,7 @@ impl AgentSession {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::agent_session::AgentSessionMessageRole::{Assistant, SumUp, User};
+    use crate::agent_session::AgentSessionMessageRole::{Assistant, HandOff, SumUp, User};
 
     fn session(said: &[(super::super::AgentSessionMessageRole, &str)]) -> AgentSession {
         let mut session = AgentSession::create(AgentSessionCreateParams {
@@ -326,5 +326,8 @@ mod tests {
         let own = session(&[(User, "a"), (SumUp, "sum_up"), (User, "c")]);
         assert!(!own.next_turn(100).0.contains("sum_up"));
         assert_eq!(session(&[(SumUp, "sum_up"), (User, "c")]).next_turn(100).0, "c");
+        let own = session(&[(User, "a"), (HandOff, "sum it"), (Assistant, "all"), (User, "c")]);
+        assert!(!own.next_turn(100).0.contains("sum it"));
+        assert!(own.next_turn(100).0.contains("[assistant]\nall"));
     }
 }

@@ -82,6 +82,15 @@ export function createHttpAgentSessionGateway(
       );
       return mapAgentSession(dto);
     },
+    async writeHandOff(projectId, sessionId) {
+      const session = `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}`;
+      return mapAgentSession(await postJson<AgentSessionDto>(`${session}/hand-off`, {}));
+    },
+    async continueElsewhere(projectId, sessionId, { title, content, agent }) {
+      const session = `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}`;
+      const body = { title, content, ...toAgentBody(agent) };
+      return mapAgentSession(await postJson<AgentSessionDto>(`${session}/continue`, body));
+    },
     async stopAgentSession(projectId, sessionId) {
       const dto = await postJson<AgentSessionDto>(
         `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}/stop`,
