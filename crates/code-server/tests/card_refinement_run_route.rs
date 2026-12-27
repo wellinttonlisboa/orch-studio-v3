@@ -12,7 +12,9 @@ use bootstrap::{Runtime, TestDoubles};
 use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use infrastructure::agent::{AgentCommand, AgentCommands, HeadlessInvocation, PlainTextReader};
+use infrastructure::agent::{
+    AgentCommand, AgentCommands, HeadlessInvocation, Monologue, PlainTextReader,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -38,8 +40,8 @@ impl AgentCommands for Shim {
         _: &std::path::Path,
     ) -> Result<AgentCommand, PortError> {
         let invocation = HeadlessInvocation::with_args(vec![task.prompt.clone()]);
-        let reader = Box::new(PlainTextReader::default());
-        Ok(AgentCommand { program: self.0.clone(), invocation, reader })
+        let dialogue = Box::new(Monologue(Box::new(PlainTextReader::default())));
+        Ok(AgentCommand { program: self.0.clone(), invocation, dialogue })
     }
 }
 

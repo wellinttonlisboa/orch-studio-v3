@@ -1,13 +1,14 @@
-//! The fixtures follow the formats that each maker documents. Replace them with streams recorded
-//! from the real CLIs when they are at hand.
+//! The fixtures follow the formats that each maker documents, and cover every kind of item. The ones
+//! in `recorded` are what the real CLIs wrote against a model that answers from a script: Claude Code
+//! 2.1, Codex 0.180, Gemini CLI 0.74, and OpenCode 1.19.
 
 use std::path::Path;
 
 use domain::{AgentItemKind, AgentItemState, AgentOutputLog, PlanStepState, UsageCoverage};
 
 use super::{
-    AgentOutputReader, ClaudeCodeReader, CodexCliReader, CursorCliReader, GeminiCliReader,
-    OpenCodeReader, PlainTextReader, ToolNames, read_all,
+    AgentOutputReader, ClaudeCodeReader, CodexAppServerReader, CodexCliReader, CursorCliReader,
+    GeminiCliReader, OpenCodeReader, PlainTextReader, ToolNames, read_all,
 };
 
 fn tools() -> ToolNames {
@@ -58,6 +59,7 @@ fn show(log: &AgentOutputLog) -> Vec<String> {
                 AgentItemKind::McpTool { server, tool } => format!("mcp {server}/{tool}"),
                 AgentItemKind::Subagent { task } => format!("agent {task}"),
                 AgentItemKind::Tool { name, subject } => format!("tool {name} {subject}"),
+                AgentItemKind::Question { texts } => format!("ask {}", texts.join(" ")),
                 AgentItemKind::ContextCompaction => "compaction".to_owned(),
                 AgentItemKind::Error { message } => format!("error {message}"),
                 AgentItemKind::Unknown { line } => format!("? {line}"),
@@ -230,4 +232,85 @@ fn a_line_that_no_reader_knows_is_kept_and_nothing_breaks() {
         // An older CLI that ignores the format still gives its answer.
         assert!(log.answer_text().contains("warning: old version"), "{log:?}");
     }
+}
+
+#[test]
+fn what_the_real_clis_write() {
+    let shown = |reader: Box<dyn AgentOutputReader>, stream: &str| {
+        let log = read_all(reader, stream);
+        assert_eq!(log.usage.input_tokens.is_some(), log.usage.output_tokens.is_some());
+        assert!(log.usage.input_tokens.is_some(), "{log:?}");
+        show(&log)
+    };
+    assert_eq!(
+        shown(
+            Box::new(ClaudeCodeReader::new(tools())),
+            include_str!("fixtures/recorded/claude_code.jsonl")
+        ),
+        [
+            "+ say I will look.",
+            "+ read a.rs",
+            "x change modified a.rs Some(1) Some(1) None",
+            "x change created n.rs Some(1) Some(0) Some(1)",
+            "x run echo hi; exit 3 = None",
+            "x run touch deny; exit 1 = None",
+            "x ask Which color?",
+            "+ say Done.",
+        ]
+    );
+    assert_eq!(
+        shown(
+            Box::new(CodexCliReader::new(tools())),
+            include_str!("fixtures/recorded/codex_exec.jsonl")
+        ),
+        [
+            "+ say I will look.",
+            "! run cat a.rs; exit 2 = Some(2)",
+            "! run touch /outside/outside = None",
+            "+ tool update_plan ",
+            "+ tool request_user_input ",
+            "+ say Done.",
+        ]
+    );
+    assert_eq!(
+        shown(
+            Box::new(CodexAppServerReader::new(tools())),
+            include_str!("fixtures/recorded/codex_app_server.jsonl")
+        ),
+        [
+            "+ say I will look.",
+            "! run cat a.rs; exit 2 = Some(2)",
+            "x run touch /outside/outside = None",
+            "+ change modified a.rs Some(1) Some(1) Some(1) created w1.rs Some(1) Some(0) Some(1)",
+            "+ say Done.",
+        ]
+    );
+    assert_eq!(
+        shown(
+            Box::new(GeminiCliReader::new(tools())),
+            include_str!("fixtures/recorded/gemini_cli.jsonl")
+        ),
+        [
+            "+ say I will look.",
+            "+ read a.rs",
+            "+ change modified a.rs Some(1) Some(1) None",
+            "x run echo hi = None",
+            "+ search fn",
+            "+ say Done.",
+        ]
+    );
+    assert_eq!(
+        shown(
+            Box::new(OpenCodeReader::new(tools())),
+            include_str!("fixtures/recorded/open_code.jsonl")
+        ),
+        [
+            "+ say I will look.",
+            "+ read a.rs",
+            "+ change modified a.rs Some(1) Some(1) Some(1)",
+            "! run echo hi; exit 4 = Some(4)",
+            "~ plan Do:now",
+            "+ say Done.",
+        ]
+    );
 }

@@ -1,4 +1,4 @@
-//! Codex: `codex exec`.
+//! Codex: `codex exec`, or `codex app-server` when a person may answer.
 
 use std::path::Path;
 
@@ -7,7 +7,8 @@ use domain::{AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, Rea
 use serde_json::{Value, json};
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use crate::agent::dialogue::{CodexAppServerDialogue, CodexThread};
 use crate::agent::output::{AgentOutputReader, CodexCliReader, ToolNames};
 
 pub(super) struct CodexCliHeadless;
@@ -33,13 +34,7 @@ impl HeadlessCli for CodexCliHeadless {
             },
         ]);
         push_model(&mut args, task);
-        if let Some(effort) = task.settings.reasoning_effort() {
-            let level = match effort {
-                ReasoningEffort::Max => "xhigh",
-                other => other.as_str(),
-            };
-            args.extend(["-c".to_owned(), format!("model_reasoning_effort=\"{level}\"")]);
-        }
+        push_effort(&mut args, task);
         let env = push_mcp_servers(&mut args, &task.mcp_servers);
         args.push("-".to_owned());
         let mut invocation = HeadlessInvocation::with_stdin(args, prompt_with_instructions(task));
@@ -47,8 +42,40 @@ impl HeadlessCli for CodexCliHeadless {
         Ok(invocation)
     }
 
+    fn conversation(
+        &self,
+        task: &AgentTask,
+        folder: &Path,
+        tools: ToolNames,
+        _files: &mut RunFiles,
+    ) -> Result<Option<Conversation>, PortError> {
+        let mut args = args(&["app-server"]);
+        push_effort(&mut args, task);
+        let env = push_mcp_servers(&mut args, &task.mcp_servers);
+        let mut invocation = HeadlessInvocation::talking(args);
+        invocation.env = env;
+        let thread = CodexThread {
+            folder: folder.display().to_string(),
+            prompt: task.prompt.clone(),
+            model: task.settings.model().map(|model| model.as_str().to_owned()),
+            instructions: task.settings.system_instructions().map(str::to_owned),
+            ceiling: task.settings.permission_ceiling(),
+        };
+        Ok(Some((invocation, Box::new(CodexAppServerDialogue::new(tools, thread)))))
+    }
+
     fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
         Box::new(CodexCliReader::new(tools))
+    }
+}
+
+fn push_effort(args: &mut Vec<String>, task: &AgentTask) {
+    if let Some(effort) = task.settings.reasoning_effort() {
+        let level = match effort {
+            ReasoningEffort::Max => "xhigh",
+            other => other.as_str(),
+        };
+        args.extend(["-c".to_owned(), format!("model_reasoning_effort=\"{level}\"")]);
     }
 }
 

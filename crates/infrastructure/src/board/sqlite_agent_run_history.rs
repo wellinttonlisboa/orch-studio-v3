@@ -117,9 +117,10 @@ impl AgentRunHistory for SqliteAgentRunHistory {
 #[cfg(test)]
 mod tests {
     use domain::{
-        AgentItemKind, AgentItemState, AgentOutputChange, AgentRunFailure, AgentRunSnapshot,
-        AgentRunSnapshotParams, AgentRunStatus, AgentUsage, CardStage, FileChange, FileChangeKind,
-        PlanStep, PlanStepState, UsageLimit,
+        AgentAsk, AgentItemKind, AgentItemState, AgentOutputChange, AgentRequestAnswer,
+        AgentRunFailure, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentUsage,
+        AskedOption, AskedQuestion, CardStage, FileChange, FileChangeKind, PlanStep, PlanStepState,
+        QuestionAnswer, RunAllowance, UsageLimit,
     };
 
     use super::*;
@@ -131,6 +132,7 @@ mod tests {
             stage: CardStage::Implement,
             provider_slug: "codex_cli".to_owned(),
             status: AgentRunStatus::Running,
+            takes_answers: true,
             started_at_unix_ms: id,
             finished_at_unix_ms: None,
         }))
@@ -152,6 +154,25 @@ mod tests {
             }],
         );
         let step = PlanStep { text: "Do".to_owned(), state: PlanStepState::InProgress };
+        let question = AskedQuestion {
+            id: "0".to_owned(),
+            text: "Color?".to_owned(),
+            options: vec![AskedOption { label: "Red".to_owned(), description: String::new() }],
+            picks_many: false,
+        };
+        let asked = AgentOutputChange::Asked {
+            id: "q".to_owned(),
+            kind: AgentItemKind::Question { texts: vec!["Color?".to_owned()] },
+            ask: AgentAsk::Questions(vec![question]),
+        };
+        let permission = AgentOutputChange::Asked {
+            id: "p".to_owned(),
+            kind: AgentItemKind::Command { command: "ls".to_owned(), exit_code: None },
+            ask: AgentAsk::Permission {
+                reason: "why".to_owned(),
+                for_run: RunAllowance::Matching(vec!["ls *".to_owned()]),
+            },
+        };
         for change in [
             AgentOutputChange::Plan(vec![step]),
             AgentOutputChange::Finished {
@@ -160,6 +181,7 @@ mod tests {
                 kind: Some(AgentItemKind::FileChange { files: vec![file.clone(), file] }),
                 output: "ok".to_owned(),
             },
+            asked,
             AgentOutputChange::Usage(AgentUsage { input_tokens: Some(3), ..AgentUsage::default() }),
             AgentOutputChange::Limit(UsageLimit { resets_at_unix_ms: None }),
             AgentOutputChange::Model("m".to_owned()),
@@ -167,6 +189,9 @@ mod tests {
         ] {
             run.apply(change, 2);
         }
+        let words = QuestionAnswer { question_id: "0".to_owned(), words: vec!["Red".to_owned()] };
+        run.answer("q", AgentRequestAnswer::Answer(vec![words]), 3).expect("fits");
+        run.apply(permission, 4);
         run.keep_raw("raw\n");
         let failure = AgentRunFailure::new("agent_run.exited", "1");
         run.end(AgentRunStatus::Failed, Some(failure), 9);

@@ -12,7 +12,10 @@ import {
   EmptyTitle,
 } from "@/presentation/components/ui/empty";
 import { Notice } from "@/presentation/components/ui/notice";
-import { TimelineEntries } from "@/presentation/features/card-journey/run/TimelineEntries";
+import {
+  type AnswerItem,
+  TimelineEntries,
+} from "@/presentation/features/card-journey/run/TimelineEntries";
 import { TimelineRow } from "@/presentation/features/card-journey/run/TimelineRow";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
@@ -21,6 +24,7 @@ type RunTimelineProps = {
   loading: boolean;
   cliName: string;
   onShowRaw: () => void;
+  answer?: AnswerItem;
   /** What to do after a run that went well. */
   nextStep?: ReactNode;
 };
@@ -31,7 +35,14 @@ const FOLDED_FROM = 4;
 const NEAR_END = 60;
 
 /** What the agent says and does, as it happens and after it. */
-export function RunTimeline({ output, loading, cliName, onShowRaw, nextStep }: RunTimelineProps) {
+export function RunTimeline({
+  output,
+  loading,
+  cliName,
+  onShowRaw,
+  answer,
+  nextStep,
+}: RunTimelineProps) {
   const { t } = useTranslation();
   const formats = useFormats();
   const end = useRef<HTMLDivElement>(null);
@@ -87,9 +98,14 @@ export function RunTimeline({ output, loading, cliName, onShowRaw, nextStep }: R
           </div>
         </TimelineRow>
       ) : null}
-      <TimelineEntries entries={folds ? folded.answer : entries} />
+      <TimelineEntries entries={folds ? folded.answer : entries} answer={answer} />
       {status === "running" && entries.length === 0 ? (
         <p className="px-2.5 py-2 text-sm text-text-secondary">{t("cardJourney.run.starting")}</p>
+      ) : null}
+      {status === "running" && !run.takesAnswers ? (
+        <p className="px-2.5 py-2 text-[13px] text-text-secondary" data-testid="run-no-answers">
+          {t("cardJourney.run.noAnswers", { cli: cliName })}
+        </p>
       ) : null}
       <RunEnd output={output} cliName={cliName} onShowRaw={onShowRaw} />
       {status === "completed" ? nextStep : null}

@@ -1,6 +1,9 @@
 use std::convert::Infallible;
 
 use application::agent_profile::use_cases::ResolveStageExecutionHandler;
+use application::board::use_cases::answer_card_run_request::{
+    AnswerCardRunRequestHandler, AnswerCardRunRequestQuery,
+};
 use application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
@@ -58,11 +61,12 @@ use axum::response::sse::{Event, Sse};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::board::{
-    AgentRunEventDto, AgentRunOutputDto, AgentRunSnapshotDto, AgentRunSummaryDto, ApproveGateBody,
-    CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts, CardReviewReportDto,
-    CardReviewReportParts, CardRolloutDto, CardRolloutParts, CardRolloutRecordDto,
-    CompleteCardReleaseBody, CompleteCardReleaseDto, PromoteCardToProductionDto,
-    RecordCardDeploymentBody, SubmitCardVerdictBody, UpdateCardRolloutValidationBody,
+    AgentRequestAnswerDto, AgentRunEventDto, AgentRunOutputDto, AgentRunSnapshotDto,
+    AgentRunSummaryDto, ApproveGateBody, CardArtifactDto, CardDto, CardReconcileDto,
+    CardReconcileParts, CardReviewReportDto, CardReviewReportParts, CardRolloutDto,
+    CardRolloutParts, CardRolloutRecordDto, CompleteCardReleaseBody, CompleteCardReleaseDto,
+    PromoteCardToProductionDto, RecordCardDeploymentBody, SubmitCardVerdictBody,
+    UpdateCardRolloutValidationBody,
 };
 use serde::Deserialize;
 use tokio_stream::StreamExt;
@@ -84,6 +88,10 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
         .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/output", get(run_output))
+        .route(
+            "/api/projects/{id}/cards/{card_id}/runs/{run_id}/items/{item_id}/answer",
+            post(answer_run_request),
+        )
         .route("/api/projects/{id}/cards/{card_id}/runs/history", get(list_runs))
         .route("/api/projects/{id}/cards/{card_id}/review", get(review_report))
         .route("/api/projects/{id}/cards/{card_id}/review/checks", post(run_review_checks))
@@ -228,6 +236,22 @@ async fn stop_run(
     );
     let out = handler.handle(StopCardLiveRunQuery { project_id, card_id }).await?;
     Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))
+}
+
+async fn answer_run_request(
+    State(state): State<AppState>,
+    Path((project_id, card_id, run_id, item_id)): Path<(String, String, String, String)>,
+    Json(answer): Json<AgentRequestAnswerDto>,
+) -> Result<(), ApiError> {
+    let handler = AnswerCardRunRequestHandler::new(
+        state.runtime.agent_run_executor(),
+        state.runtime.agent_run_registry(),
+    );
+    let answer = answer.into();
+    handler
+        .handle(AnswerCardRunRequestQuery { project_id, card_id, run_id, item_id, answer })
+        .await
+        .map_err(ApiError::from)
 }
 
 async fn run_snapshot(

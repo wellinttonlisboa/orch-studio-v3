@@ -1,6 +1,9 @@
 //! [`AgentOutputLog`].
 
-use super::{AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentUsage, UsageLimit};
+use super::{
+    AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentRequest,
+    AgentRequestAnswer, AgentRequestError, AgentUsage, UsageLimit,
+};
 
 /// Longest output kept for an item, in bytes. The end is what tells how it went.
 const MAX_OUTPUT: usize = 24 * 1024;
@@ -49,6 +52,12 @@ impl AgentOutputLog {
             AgentOutputChange::Finished { id, state, kind, output } => {
                 self.finish(id, state, kind, &output, now)
             }
+            AgentOutputChange::Asked { id, kind, ask } => self.ask(id, kind, ask, now),
+            AgentOutputChange::Withdrawn { id } => {
+                let item = self.items.iter_mut().rfind(|item| item.id == id && item.waits())?;
+                item.request = None;
+                Some(AgentOutputUpdate::Item(item.clone()))
+            }
             AgentOutputChange::Plan(steps) => {
                 self.put(PLAN.to_owned(), None, AgentItemKind::Plan { steps }, now)
             }
@@ -69,6 +78,27 @@ impl AgentOutputLog {
                 None
             }
         }
+    }
+
+    /// Gives the answer of a person to the item that waits for it.
+    pub fn answer(
+        &mut self,
+        id: &str,
+        answer: AgentRequestAnswer,
+        now: u64,
+    ) -> Result<&AgentItem, AgentRequestError> {
+        let item = self.items.iter_mut().rfind(|item| item.id == id);
+        let item = item.ok_or(AgentRequestError::NotWaiting)?;
+        let open = item.state == AgentItemState::InProgress;
+        let request = item.request.as_mut().filter(|_| open);
+        request.ok_or(AgentRequestError::NotWaiting)?.take(answer, now)?;
+        Ok(item)
+    }
+
+    /// Whether the agent stands still until a person answers.
+    #[must_use]
+    pub fn waits(&self) -> bool {
+        self.items.iter().any(AgentItem::waits)
     }
 
     /// Ends what is still open when the run ends, whatever the reason.
@@ -142,11 +172,29 @@ impl AgentOutputLog {
             kind,
             state,
             output: String::new(),
+            request: None,
             started_at_unix_ms: now,
             finished_at_unix_ms: done.then_some(now),
         };
         self.items.push(item.clone());
         Some(AgentOutputUpdate::Item(item))
+    }
+
+    fn ask(
+        &mut self,
+        id: String,
+        kind: AgentItemKind,
+        ask: AgentAsk,
+        now: u64,
+    ) -> Option<AgentOutputUpdate> {
+        if !self.items.iter().any(|item| item.id == id) {
+            self.put(id.clone(), None, kind, now)?;
+        }
+        let item = self.items.iter_mut().rfind(|item| item.id == id)?;
+        item.state = AgentItemState::InProgress;
+        item.finished_at_unix_ms = None;
+        item.request = Some(AgentRequest::new(ask, now));
+        Some(AgentOutputUpdate::Item(item.clone()))
     }
 
     fn append(
@@ -240,6 +288,33 @@ mod tests {
         let settled = log.settle(AgentItemState::Interrupted, 10);
         assert_eq!(settled.len(), 1);
         assert_eq!(log.items[1].state, AgentItemState::Interrupted);
+    }
+
+    #[test]
+    fn an_agent_waits_until_it_is_answered_or_its_item_ends() {
+        let mut log = AgentOutputLog::default();
+        let asked = |id: &str| AgentOutputChange::Asked {
+            id: id.to_owned(),
+            kind: command("ls"),
+            ask: AgentAsk::Permission {
+                reason: String::new(),
+                for_run: crate::agent_output::RunAllowance::None,
+            },
+        };
+        log.apply(asked("a"), 1);
+        log.apply(asked("b"), 2);
+        assert!(log.waits());
+        let item = log.answer("a", AgentRequestAnswer::AllowOnce, 5).expect("waits");
+        assert!(!item.waits());
+        assert!(log.waits());
+        log.apply(AgentOutputChange::Withdrawn { id: "b".to_owned() }, 6);
+        assert!(!log.waits());
+
+        log.apply(asked("c"), 7);
+        log.settle(AgentItemState::Interrupted, 8);
+        assert!(!log.waits());
+        let late = log.answer("c", AgentRequestAnswer::AllowOnce, 9).map(|_| ());
+        assert_eq!(late, Err(AgentRequestError::NotWaiting));
     }
 
     #[test]

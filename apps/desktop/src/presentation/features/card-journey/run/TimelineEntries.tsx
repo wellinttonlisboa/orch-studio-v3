@@ -3,7 +3,9 @@ import {
   Bot,
   Brain,
   CircleAlert,
+  CircleHelp,
   FileDiff,
+  FileText,
   FoldVertical,
   Globe,
   type LucideIcon,
@@ -14,16 +16,29 @@ import {
 } from "lucide-react";
 import { memo, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { AgentItem, FileChange } from "@/domain/board/agentRun";
+import { type AgentItem, type AgentRequestAnswer, waitsForPerson } from "@/domain/board/agentRun";
 import { runTimeline, type TimelineEntry } from "@/domain/board/agentRunTimeline";
 import { AgentAnswer } from "@/presentation/features/card-journey/run/AgentAnswer";
-import { DiffLines } from "@/presentation/features/card-journey/run/DiffLines";
+import { AgentRequestCard } from "@/presentation/features/card-journey/run/AgentRequestCard";
+import { FileChanges } from "@/presentation/features/card-journey/run/FileChanges";
 import { LineCounts } from "@/presentation/features/card-journey/run/LineCounts";
 import { TimelineRow } from "@/presentation/features/card-journey/run/TimelineRow";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
+/** How to answer what the agent asks. Without it, it can only be read. */
+export type AnswerItem = {
+  busy: boolean;
+  send: (itemId: string, answer: AgentRequestAnswer) => void;
+};
+
 /** What the agent did, in order. */
-export function TimelineEntries({ entries }: { entries: TimelineEntry[] }) {
+export function TimelineEntries({
+  entries,
+  answer,
+}: {
+  entries: TimelineEntry[];
+  answer?: AnswerItem;
+}) {
   return entries.map((entry) => {
     switch (entry.type) {
       case "explored":
@@ -31,6 +46,17 @@ export function TimelineEntries({ entries }: { entries: TimelineEntry[] }) {
       case "unknown":
         return <UnknownRow key={entry.id} items={entry.items} state={entry.state} />;
       default:
+        if (answer && waitsForPerson(entry.item)) {
+          const { id } = entry.item;
+          return (
+            <AgentRequestCard
+              key={entry.id}
+              item={entry.item}
+              busy={answer.busy}
+              onAnswer={(own) => answer.send(id, own)}
+            />
+          );
+        }
         return <ItemRow key={entry.id} item={entry.item} subitems={entry.children} />;
     }
   });
@@ -96,35 +122,58 @@ function Output({ text }: { text: string }) {
   );
 }
 
-function Changes({ files }: { files: FileChange[] }) {
-  const { t } = useTranslation();
-  return files.map((file) => (
-    <div key={file.path} className="space-y-1.5">
-      {files.length > 1 ? (
-        <div className="flex items-center gap-2 font-mono text-xs text-text-secondary">
-          <span className="truncate">{file.path}</span>
-          <LineCounts added={file.added} removed={file.removed} />
-        </div>
-      ) : null}
-      {file.lines.length > 0 ? (
-        <DiffLines lines={file.lines} className="max-h-80" />
-      ) : (
-        <p className="text-xs text-text-muted">{t("cardJourney.run.noDiff")}</p>
-      )}
-    </div>
-  ));
-}
-
 /** What was answered to an action, and why it was refused. */
 function Said({ item }: { item: AgentItem }) {
   const { t } = useTranslation();
   const output = item.output.trim();
+  const decision = decisionOf(item);
   return (
     <>
-      {item.state === "declined" ? (
-        <p className="text-[13px] text-text-secondary">{t("cardJourney.run.declined")}</p>
-      ) : null}
+      {decision ? <p className="text-[13px] text-text-secondary">{t(decision)}</p> : null}
       {output ? <Output text={output} /> : null}
+    </>
+  );
+}
+
+const DECISIONS = {
+  allow_once: "cardJourney.run.allowedOnce",
+  allow_for_run: "cardJourney.run.allowedForRun",
+  deny: "cardJourney.run.refusedByYou",
+  leave_to_agent: "cardJourney.run.leftToAgent",
+} as const;
+
+/** Who decided about an action: the person, or the permissions of the agent. */
+function decisionOf(item: AgentItem): string | null {
+  const said = item.request?.answer;
+  if (said && said.type !== "answer") {
+    return DECISIONS[said.type];
+  }
+  return item.state === "declined" ? "cardJourney.run.declined" : null;
+}
+
+/** Each question with what the person answered. */
+function Answers({ item }: { item: AgentItem }) {
+  const { t } = useTranslation();
+  const { ask, answer } = item.request ?? {};
+  if (ask?.type !== "questions") {
+    return <Said item={item} />;
+  }
+  const decision = decisionOf(item);
+  return (
+    <>
+      <dl className="space-y-2 text-[13px]">
+        {ask.questions.map((question) => {
+          const answers = answer?.type === "answer" ? answer.answers : [];
+          const words = answers.find((own) => own.questionId === question.id)?.words ?? [];
+          return (
+            <div key={question.id}>
+              <dt className="text-text-secondary">{question.text}</dt>
+              {words.length > 0 ? <dd className="font-medium">{words.join(", ")}</dd> : null}
+            </div>
+          );
+        })}
+      </dl>
+      {decision ? <p className="text-[13px] text-text-secondary">{t(decision)}</p> : null}
     </>
   );
 }
@@ -164,7 +213,7 @@ const ItemRow = memo(function ItemRow({
 
 function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, t: TFunction): Row {
   const { kind, state } = item;
-  const said = item.output.trim() || state === "declined" ? <Said item={item} /> : null;
+  const said = item.output.trim() || decisionOf(item) ? <Said item={item} /> : null;
   const facts = (...all: (string | null)[]) => all.filter((fact) => fact !== null).join(" · ");
   switch (kind.type) {
     case "reasoning":
@@ -197,7 +246,7 @@ function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, 
         detail: one?.path ?? t("cardJourney.run.files", { count: kind.files.length }),
         code: one !== undefined,
         aside: one ? <LineCounts added={one.added} removed={one.removed} /> : null,
-        body: state === "completed" ? <Changes files={kind.files} /> : said,
+        body: state === "completed" ? <FileChanges files={kind.files} /> : said,
         startsOpen: state === "declined",
       };
     }
@@ -238,6 +287,30 @@ function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, 
         aside: duration,
         body: said,
       };
+    case "question":
+      return {
+        icon: CircleHelp,
+        label: t("cardJourney.run.item.question"),
+        detail: kind.texts.join(" · "),
+        body: <Answers item={item} />,
+        startsOpen: true,
+      };
+    // Alone only when the person was asked about it.
+    case "file_read":
+      return {
+        icon: FileText,
+        label: t("cardJourney.run.item.read"),
+        detail: kind.path,
+        code: true,
+        body: said,
+      };
+    case "search":
+      return {
+        icon: Search,
+        label: t("cardJourney.run.item.search"),
+        detail: kind.query,
+        body: said,
+      };
     case "context_compaction":
       return {
         icon: FoldVertical,
@@ -255,8 +328,6 @@ function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, 
     // These have a row of their own above, or a place of their own.
     case "message":
     case "plan":
-    case "file_read":
-    case "search":
     case "unknown":
       return { icon: Wrench, label: kind.type };
   }

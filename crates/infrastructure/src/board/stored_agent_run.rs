@@ -2,10 +2,11 @@
 
 use application::board::AgentRunSummary;
 use domain::{
-    AgentItem, AgentItemKind, AgentItemState, AgentOutputLog, AgentRunFailure, AgentRunId,
-    AgentRunRecord, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentUsage, CardId,
+    AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputLog, AgentRequest,
+    AgentRequestAnswer, AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot,
+    AgentRunSnapshotParams, AgentRunStatus, AgentUsage, AskedOption, AskedQuestion, CardId,
     CardStage, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep, PlanStepState,
-    UsageLimit,
+    QuestionAnswer, RunAllowance, UsageLimit,
 };
 use serde::{Deserialize, Serialize};
 
@@ -42,6 +43,51 @@ list_of!(items, AgentItem, "StoredItem");
 list_of!(files, FileChange, "StoredFileChange");
 list_of!(lines, DiffLine, "StoredDiffLine");
 list_of!(steps, PlanStep, "StoredPlanStep");
+list_of!(questions, AskedQuestion, "StoredQuestion");
+list_of!(options, AskedOption, "StoredOption");
+list_of!(answers, QuestionAnswer, "StoredQuestionAnswer");
+
+mod request {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer};
+
+    use super::*;
+
+    #[derive(Serialize, Deserialize)]
+    struct Own {
+        #[serde(with = "StoredAsk")]
+        ask: AgentAsk,
+        asked_at: u64,
+        answer: Option<Answer>,
+    }
+
+    #[derive(Serialize, Deserialize)]
+    struct Answer(#[serde(with = "StoredAnswer")] AgentRequestAnswer, u64);
+
+    // The way serde calls it.
+    #[allow(clippy::ref_option)]
+    pub(super) fn serialize<S: Serializer>(
+        request: &Option<AgentRequest>,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
+        let own = request.clone().map(|own| Own {
+            ask: own.ask,
+            asked_at: own.asked_at_unix_ms,
+            answer: own.answer.map(|(answer, at)| Answer(answer, at)),
+        });
+        own.serialize(serializer)
+    }
+
+    pub(super) fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Option<AgentRequest>, D::Error> {
+        let own = Option::<Own>::deserialize(deserializer)?;
+        Ok(own.map(|own| AgentRequest {
+            ask: own.ask,
+            asked_at_unix_ms: own.asked_at,
+            answer: own.answer.map(|Answer(answer, at)| (answer, at)),
+        }))
+    }
+}
 
 /// A run in a list.
 #[derive(Serialize, Deserialize)]
@@ -98,6 +144,8 @@ impl StoredSummary {
                 stage: CardStage::from_str_token(&self.stage)?,
                 provider_slug: self.provider,
                 status: AgentRunStatus::from_str_token(&self.status)?,
+                // Nobody answers a run that ended.
+                takes_answers: false,
                 started_at_unix_ms: self.started_at,
                 finished_at_unix_ms: self.finished_at,
             }),
@@ -158,6 +206,8 @@ struct StoredItem {
     #[serde(with = "StoredItemState")]
     state: AgentItemState,
     output: String,
+    #[serde(default, with = "request")]
+    request: Option<AgentRequest>,
     started_at_unix_ms: u64,
     finished_at_unix_ms: Option<u64>,
 }
@@ -212,6 +262,9 @@ enum StoredItemKind {
     Tool {
         name: String,
         subject: String,
+    },
+    Question {
+        texts: Vec<String>,
     },
     ContextCompaction,
     Error {
@@ -273,4 +326,58 @@ enum StoredPlanStepState {
     Pending,
     InProgress,
     Completed,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AgentAsk", rename_all = "snake_case")]
+enum StoredAsk {
+    Permission {
+        reason: String,
+        #[serde(with = "StoredRunAllowance")]
+        for_run: RunAllowance,
+    },
+    Questions(#[serde(with = "questions")] Vec<AskedQuestion>),
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "RunAllowance", rename_all = "snake_case")]
+enum StoredRunAllowance {
+    None,
+    SameAction,
+    EveryFileChange,
+    Matching(Vec<String>),
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AskedQuestion")]
+struct StoredQuestion {
+    id: String,
+    text: String,
+    #[serde(with = "options")]
+    options: Vec<AskedOption>,
+    picks_many: bool,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AskedOption")]
+struct StoredOption {
+    label: String,
+    description: String,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "AgentRequestAnswer", rename_all = "snake_case")]
+enum StoredAnswer {
+    AllowOnce,
+    AllowForRun,
+    Deny,
+    Answer(#[serde(with = "answers")] Vec<QuestionAnswer>),
+    LeaveToAgent,
+}
+
+#[derive(Serialize, Deserialize)]
+#[serde(remote = "QuestionAnswer")]
+struct StoredQuestionAnswer {
+    question_id: String,
+    words: Vec<String>,
 }

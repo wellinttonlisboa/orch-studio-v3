@@ -6,10 +6,12 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 The card follows its agent and keeps its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
 
-- **Answer while the agent works:** approvals and questions in the middle of a run, for the CLIs that allow it. This needs a two-way process instead of one call per run. The mockup is ready.
-- **Streams recorded from the real CLIs.** The fixtures in `infrastructure/src/agent/output/fixtures` follow the documentation of each maker; replace them with recorded ones and correct the readers with them.
+- **Answers for more CLIs.** Claude Code and Codex wait for a person. OpenCode has a server (`opencode serve`) and Gemini has `--acp`, which could carry requests too; Cursor and Kiro were not checked.
+- **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
+- **Cursor and Kiro streams are not recorded.** Their fixtures follow the documentation; the other four were checked with the real CLI.
+- An agent that waits tells it inside the app only. A notification of the system would reach a person who is away.
 - Kiro has a JSON output in some versions. Read it when the installed version offers it.
-- Free conversations still show only the final answer, not the actions, though the readers are the same.
+- Free conversations still show only the final answer, not the actions, and refuse instead of asking, though the readers and the dialogues are the same.
 - A run is saved when it ends. If the app closes in the middle, that run is lost from the history and its agent stops.
 - A usage limit could offer to go on with another CLI, or to tell when the plan is back.
 - Running commands show their output only when they end: the readers do not ask the CLIs for partial output.

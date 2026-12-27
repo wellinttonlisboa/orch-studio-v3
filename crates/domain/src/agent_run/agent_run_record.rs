@@ -1,7 +1,10 @@
 //! [`AgentRunRecord`].
 
 use super::{AgentRunEvent, AgentRunFailure, AgentRunSnapshot, AgentRunStatus};
-use crate::agent_output::{AgentItemState, AgentOutputChange, AgentOutputLog};
+use crate::agent_output::{
+    AgentItem, AgentItemState, AgentOutputChange, AgentOutputLog, AgentRequestAnswer,
+    AgentRequestError,
+};
 
 /// Most raw output kept, in bytes: the end of it.
 const MAX_RAW: usize = 256 * 1024;
@@ -37,7 +40,21 @@ impl AgentRunRecord {
 
     /// Takes in a change of the output, and says what is different.
     pub fn apply(&mut self, change: AgentOutputChange, now: u64) -> Option<AgentRunEvent> {
-        self.log.apply(change, now).map(AgentRunEvent::from)
+        let update = self.log.apply(change, now);
+        self.snapshot.wait_for_person(self.log.waits());
+        update.map(AgentRunEvent::from)
+    }
+
+    /// Gives the answer of a person to the item that waits for it.
+    pub fn answer(
+        &mut self,
+        item_id: &str,
+        answer: AgentRequestAnswer,
+        now: u64,
+    ) -> Result<AgentItem, AgentRequestError> {
+        let item = self.log.answer(item_id, answer, now)?.clone();
+        self.snapshot.wait_for_person(self.log.waits());
+        Ok(item)
     }
 
     /// Ends the run, and says what is different in its items.
@@ -86,6 +103,7 @@ mod tests {
             stage: CardStage::Implement,
             provider_slug: "codex_cli".to_owned(),
             status: AgentRunStatus::Running,
+            takes_answers: true,
             started_at_unix_ms: 1,
             finished_at_unix_ms: None,
         }))

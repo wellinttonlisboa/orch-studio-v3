@@ -66,6 +66,11 @@ pub enum AgentItemKind {
         /// Its main argument, or empty.
         subject: String,
     },
+    /// Something the agent wants to know from the person.
+    Question {
+        /// Text of each question.
+        texts: Vec<String>,
+    },
     /// The agent summed up the conversation to go on.
     ContextCompaction,
     /// A failure that the CLI reports, in its own words.

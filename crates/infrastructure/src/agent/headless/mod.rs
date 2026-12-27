@@ -16,7 +16,7 @@ mod open_code;
 mod run_files;
 
 pub use agent_commands::{AgentCommand, AgentCommands};
-pub use headless_cli::HeadlessCli;
+pub use headless_cli::{Conversation, HeadlessCli};
 pub use headless_clis::HeadlessClis;
 pub use headless_invocation::HeadlessInvocation;
 pub use installed_agent_commands::InstalledAgentCommands;

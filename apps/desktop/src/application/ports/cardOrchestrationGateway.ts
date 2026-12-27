@@ -1,5 +1,6 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
+  AgentRequestAnswer,
   AgentRunEvent,
   AgentRunOutput,
   AgentRunSnapshot,
@@ -42,6 +43,14 @@ export interface CardOrchestrationGateway {
   startRun(projectId: string, cardId: string, input: StartCardRunInput): Promise<AgentRunSnapshot>;
   getLiveRun(projectId: string, cardId: string): Promise<AgentRunSnapshot | null>;
   stopRun(projectId: string, cardId: string): Promise<AgentRunSnapshot>;
+  /** Answers the item of a run that waits for a person. */
+  answerRequest(
+    projectId: string,
+    cardId: string,
+    runId: string,
+    itemId: string,
+    answer: AgentRequestAnswer,
+  ): Promise<void>;
   /** Runs that ended, newest first. */
   listRuns(projectId: string, cardId: string): Promise<AgentRunSummary[]>;
   /** All that a run that ended did. */

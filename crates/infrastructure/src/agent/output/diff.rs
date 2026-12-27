@@ -17,6 +17,14 @@ pub(super) fn created(text: &str) -> Vec<DiffLine> {
         .collect()
 }
 
+/// Every line is gone.
+pub(super) fn deleted(text: &str) -> Vec<DiffLine> {
+    text.lines()
+        .zip(1..)
+        .map(|(own, number)| line(DiffLineKind::Removed, Some(number), own))
+        .collect()
+}
+
 /// A piece of text replaced by another. Its place in the file is unknown.
 pub(super) fn replaced(old: &str, new: &str) -> Vec<DiffLine> {
     let (old, new): (Vec<_>, Vec<_>) = (old.lines().collect(), new.lines().collect());

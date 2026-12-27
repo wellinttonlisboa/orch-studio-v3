@@ -1,10 +1,11 @@
-import type {
-  AgentItem,
-  AgentItemKind,
-  AgentItemState,
-  DiffLine,
-  FileChange,
-  PlanStep,
+import {
+  type AgentItem,
+  type AgentItemKind,
+  type AgentItemState,
+  type DiffLine,
+  type FileChange,
+  type PlanStep,
+  waitsForPerson,
 } from "@/domain/board/agentRun";
 
 /** A line of the timeline: one item, or many that say the same. */
@@ -24,6 +25,9 @@ function isKind<T extends AgentItemKind["type"]>(
 }
 
 function groupOf(item: AgentItem): "explored" | "unknown" | null {
+  if (waitsForPerson(item)) {
+    return null;
+  }
   const { type } = item.kind;
   if (type === "file_read" || type === "search") {
     return "explored";
@@ -35,12 +39,14 @@ function groupOf(item: AgentItem): "explored" | "unknown" | null {
 export function runTimeline(items: AgentItem[]): TimelineEntry[] {
   const entries: TimelineEntry[] = [];
   const children = Map.groupBy(
-    items.filter((item) => item.parentId),
+    items.filter((item) => item.parentId && !waitsForPerson(item)),
     (item) => item.parentId as string,
   );
   for (const item of items) {
     const silent = isKind(item, "reasoning") && !item.kind.text.trim();
-    if (item.parentId || silent || item.kind.type === "plan") {
+    // What waits for the person comes to the front, whoever in the team of the agent asked.
+    const inside = item.parentId && !waitsForPerson(item);
+    if (inside || silent || item.kind.type === "plan") {
       continue;
     }
     const type = groupOf(item);
@@ -71,7 +77,15 @@ export function foldWork(entries: TimelineEntry[]): {
 
 /** Counts actions, subagents' own included; words are not actions. */
 export function countActions(items: AgentItem[]): number {
-  const words = ["message", "reasoning", "plan", "unknown", "error", "context_compaction"];
+  const words = [
+    "message",
+    "reasoning",
+    "plan",
+    "unknown",
+    "error",
+    "question",
+    "context_compaction",
+  ];
   return items.filter((item) => !words.includes(item.kind.type)).length;
 }
 
@@ -115,7 +129,9 @@ export function changedFiles(items: AgentItem[]): ChangedFile[] {
 
 /** The command to show in the output: the one running, or the last one. */
 export function lastCommand(items: AgentItem[]): (AgentItem & { kind: Kind<"command"> }) | null {
-  const commands = items.filter((item) => isKind(item, "command"));
+  const commands = items
+    .filter((item) => !waitsForPerson(item))
+    .filter((item) => isKind(item, "command"));
   return commands.findLast((item) => item.state === "in_progress") ?? commands.at(-1) ?? null;
 }
 

@@ -43,9 +43,10 @@ pub use agent::{
     SyncedRuleAction, SyncedRuleFile,
 };
 pub use agent_output::{
-    AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentOutputLog, AgentOutputUpdate,
-    AgentUsage, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep, PlanStepState,
-    UsageCoverage, UsageLimit,
+    AgentAsk, AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentOutputLog,
+    AgentOutputUpdate, AgentRequest, AgentRequestAnswer, AgentRequestError, AgentUsage,
+    AskedOption, AskedQuestion, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep,
+    PlanStepState, QuestionAnswer, RunAllowance, UsageCoverage, UsageLimit,
 };
 pub use agent_profile::{
     AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,

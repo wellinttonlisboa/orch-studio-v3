@@ -15,6 +15,10 @@ pub struct AgentRunSnapshotDto {
     pub stage: String,
     pub provider_slug: String,
     pub status: String,
+    /// Whether a person may answer while the agent works.
+    pub takes_answers: bool,
+    /// Whether the agent stands still until a person answers.
+    pub waits_for_person: bool,
     pub started_at_unix_ms: u64,
     pub finished_at_unix_ms: Option<u64>,
 }
@@ -59,6 +63,8 @@ impl From<AgentRunSnapshot> for AgentRunSnapshotDto {
             stage: s.stage().as_str().to_owned(),
             provider_slug: s.provider_slug().to_owned(),
             status: s.status().as_str().to_owned(),
+            takes_answers: s.takes_answers(),
+            waits_for_person: s.waits_for_person(),
             started_at_unix_ms: s.started_at_unix_ms(),
             finished_at_unix_ms: s.finished_at_unix_ms(),
         }

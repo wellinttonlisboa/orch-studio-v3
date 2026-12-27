@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import {
   Bot,
   CircleHelp,
+  Clock3,
   FileText,
   Flag,
   ListChecks,
@@ -16,6 +17,7 @@ import { findAgentSessionForCard } from "@/application/useCases/agentSession/fin
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
+import { useAnswerAgentRequest } from "@/application/useCases/cardOrchestration/useAnswerAgentRequest";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
 import { useCardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
 import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
@@ -24,6 +26,7 @@ import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStop
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
+import { type AgentRequestAnswer, waitsForPerson } from "@/domain/board/agentRun";
 import { changedFiles, planSteps } from "@/domain/board/agentRunTimeline";
 import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
@@ -85,6 +88,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   useRefreshAfterRun(projectId, cardId);
   const startRun = useStartCardRun(projectId, cardId);
   const stopRun = useStopCardRun(projectId, cardId);
+  const answerRequest = useAnswerAgentRequest(projectId, cardId);
   const transitionStage = useTransitionCardStage(projectId, cardId);
   const sessions = useAgentSessions(projectId).data;
   const agents = useDetectedAgents().data?.agents;
@@ -108,6 +112,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const card = journeyQuery.data?.card;
   const { output, running } = view;
   const files = useMemo(() => changedFiles(output?.items ?? []), [output?.items]);
+  const waits = running && (output?.items.some(waitsForPerson) ?? false);
   const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
   const openFile = files.find((file) => file.path === openPath) ?? null;
   const cliName = useCallback(
@@ -181,6 +186,12 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       },
     });
 
+  const sendAnswer = (itemId: string, answer: AgentRequestAnswer) => {
+    if (output) {
+      answerRequest.mutate({ runId: output.run.id, itemId, answer });
+    }
+  };
+
   const nextStep =
     open.length > 0 ? (
       <Notice
@@ -248,6 +259,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         busy={startRun.isPending || stopRun.isPending}
         onRun={run}
         onStop={() => stopRun.mutate()}
+        onAnswer={waits && tab !== "live" ? () => setPickedTab("live") : undefined}
         onStageClick={(stage) => setPickedTab(stageToTab(stage))}
         transition={{
           pending: transitionStage.isPending,
@@ -300,7 +312,13 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             <TabsList variant="editor" aria-label={t("cardJourney.tabs.label")}>
               {TABS.map(({ id, icon: Icon }) => (
                 <TabsTrigger key={id} value={id} data-testid={`card-journey-tab-${id}`}>
-                  {id === "live" && running ? <Spinner /> : <Icon aria-hidden />}
+                  {id === "live" && waits ? (
+                    <Clock3 className="text-status-amber" aria-hidden />
+                  ) : id === "live" && running ? (
+                    <Spinner />
+                  ) : (
+                    <Icon aria-hidden />
+                  )}
                   {t(`cardJourney.tabs.${id}`)}
                 </TabsTrigger>
               ))}
@@ -366,6 +384,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                     loading={view.loading}
                     cliName={cliName(output?.run.providerSlug ?? "")}
                     onShowRaw={() => showBottom("raw")}
+                    answer={{ busy: answerRequest.isPending, send: sendAnswer }}
                     nextStep={nextStep}
                   />
                 </TabsContent>

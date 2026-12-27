@@ -35,7 +35,11 @@ impl GeminiCliReader {
         let kind = self.calls.remove(id)?;
         let failed = text(event, "/status") == "error";
         let reason = text(event, "/error/message");
-        let state = if failed && REFUSALS.iter().any(|words| reason.contains(words)) {
+        // What the permissions do not grant is not even offered to the agent.
+        let missing = text(event, "/error/type") == "tool_not_registered";
+        let known = !matches!(kind, AgentItemKind::Tool { .. });
+        let refused = REFUSALS.iter().any(|words| reason.contains(words)) || (missing && known);
+        let state = if failed && refused {
             AgentItemState::Declined
         } else if failed {
             AgentItemState::Failed

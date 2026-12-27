@@ -1,5 +1,6 @@
 //! Board application use cases.
 
+pub mod answer_card_run_request;
 pub mod approve_card_gate;
 pub mod build_card_run_prompt;
 pub mod complete_card_release;

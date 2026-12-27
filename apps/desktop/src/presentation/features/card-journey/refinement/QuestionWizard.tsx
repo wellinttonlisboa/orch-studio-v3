@@ -1,15 +1,11 @@
 import { Check, ChevronLeft, ChevronRight, CornerDownLeft, Pencil } from "lucide-react";
-import {
-  type KeyboardEvent as ReactKeyboardEvent,
-  type ReactNode,
-  useEffect,
-  useState,
-} from "react";
+import { type KeyboardEvent as ReactKeyboardEvent, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentQuestion } from "@/domain/flow/flowTypes";
 import { MarkdownText } from "@/presentation/components/common/MarkdownText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
+import { Choice } from "@/presentation/components/ui/choice";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { cn } from "@/presentation/lib/cn";
 
@@ -149,7 +145,7 @@ function Asked({
               mark={index + 1}
               picked={pick === index}
               onPick={() => setPick(index)}
-              testId={`refinement-option-${choice.id}`}
+              data-testid={`refinement-option-${choice.id}`}
             >
               <MarkdownText text={choice.label} />
               {index === 0 ? (
@@ -161,7 +157,7 @@ function Asked({
             mark={<Pencil className="size-3" aria-hidden />}
             picked={pick === OTHER}
             onPick={() => setPick(OTHER)}
-            testId="refinement-option-other"
+            data-testid="refinement-option-other"
           >
             {t(
               question.choices.length > 0
@@ -221,45 +217,5 @@ function Asked({
         )}
       </footer>
     </section>
-  );
-}
-
-function Choice({
-  mark,
-  picked,
-  onPick,
-  testId,
-  children,
-}: {
-  mark: ReactNode;
-  picked: boolean;
-  onPick: () => void;
-  testId: string;
-  children: ReactNode;
-}) {
-  return (
-    // biome-ignore lint/a11y/useSemanticElements: the whole box is the choice, with its text inside
-    <button
-      type="button"
-      role="radio"
-      aria-checked={picked}
-      data-testid={testId}
-      className={cn(
-        "flex w-full items-center gap-3 rounded-xl border border-border-subtle bg-surface-canvas/40 p-3 text-left text-sm text-text-secondary transition-colors duration-motion-fast hover:border-accent-brand/60 hover:text-text-primary",
-        picked &&
-          "border-accent-brand bg-linear-to-r from-accent-brand/20 to-accent-brand/8 text-text-primary ring-3 ring-accent-brand/15",
-      )}
-      onClick={onPick}
-    >
-      <span
-        className={cn(
-          "grid h-[22px] min-w-[22px] place-items-center rounded-md border border-border-subtle text-xs font-semibold",
-          picked && "border-accent-brand",
-        )}
-      >
-        {mark}
-      </span>
-      <span className="flex min-w-0 flex-1 items-center justify-between gap-3">{children}</span>
-    </button>
   );
 }

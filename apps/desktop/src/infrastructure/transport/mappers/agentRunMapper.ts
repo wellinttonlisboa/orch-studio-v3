@@ -1,7 +1,10 @@
 import type {
+  AgentAsk,
   AgentItem,
   AgentItemKind,
   AgentItemState,
+  AgentRequest,
+  AgentRequestAnswer,
   AgentRunEvent,
   AgentRunOutput,
   AgentRunSnapshot,
@@ -13,8 +16,11 @@ import type {
   PlanStep,
 } from "@/domain/board/agentRun";
 import type {
+  AgentAskDto,
   AgentItemDto,
   AgentItemKindDto,
+  AgentRequestAnswerDto,
+  AgentRequestDto,
   AgentRunEventDto,
   AgentRunOutputDto,
   AgentRunSnapshotDto,
@@ -31,6 +37,7 @@ export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot 
     stage: dto.stage,
     providerSlug: dto.provider_slug,
     status: dto.status as AgentRunStatus,
+    takesAnswers: dto.takes_answers,
     startedAtUnixMs: dto.started_at_unix_ms ?? 0,
     finishedAtUnixMs: dto.finished_at_unix_ms ?? null,
   };
@@ -80,6 +87,41 @@ function mapKind(dto: AgentItemKindDto): AgentItemKind {
   }
 }
 
+function mapAsk(dto: AgentAskDto): AgentAsk {
+  if (dto.type === "permission") {
+    return { type: "permission", reason: dto.reason, forRun: dto.for_run };
+  }
+  const questions = dto.questions.map(({ picks_many, ...question }) => ({
+    ...question,
+    picksMany: picks_many,
+  }));
+  return { type: "questions", questions };
+}
+
+function mapAnswer(dto: AgentRequestAnswerDto): AgentRequestAnswer {
+  if (dto.type !== "answer") {
+    return dto;
+  }
+  const answers = dto.answers.map((own) => ({ questionId: own.question_id, words: own.words }));
+  return { type: "answer", answers };
+}
+
+export function toAnswerDto(answer: AgentRequestAnswer): AgentRequestAnswerDto {
+  if (answer.type !== "answer") {
+    return answer;
+  }
+  const answers = answer.answers.map((own) => ({ question_id: own.questionId, words: own.words }));
+  return { type: "answer", answers };
+}
+
+function mapRequest(dto: AgentRequestDto): AgentRequest {
+  return {
+    ask: mapAsk(dto.ask),
+    askedAtUnixMs: dto.asked_at_unix_ms ?? 0,
+    answer: dto.answer ? mapAnswer(dto.answer) : null,
+  };
+}
+
 function mapItem(dto: AgentItemDto): AgentItem {
   return {
     id: dto.id,
@@ -87,6 +129,7 @@ function mapItem(dto: AgentItemDto): AgentItem {
     kind: mapKind(dto.kind),
     state: dto.state as AgentItemState,
     output: dto.output,
+    request: dto.request ? mapRequest(dto.request) : null,
     startedAtUnixMs: dto.started_at_unix_ms ?? 0,
     finishedAtUnixMs: dto.finished_at_unix_ms ?? null,
   };

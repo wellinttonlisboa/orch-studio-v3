@@ -220,21 +220,25 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
         }
 
         for run in self.runs.list_for_project(&project_id).await? {
-            if run.status() != AgentRunStatus::Failed {
+            let (id, kind) = if run.waits_for_person() {
+                ("waiting-run", AttentionKind::AgentRequest)
+            } else if run.status() == AgentRunStatus::Failed {
+                ("failed-run", AttentionKind::FailedRun)
+            } else {
                 continue;
-            }
+            };
             self.push_unless_acknowledged(
                 &mut items,
                 AttentionItemParams {
                     id: AttentionItemId::new(format!(
-                        "failed-run-{}-{}",
+                        "{id}-{}-{}",
                         project_id.as_str(),
                         run.id().as_str()
                     ))
                     .map_err(PortError::rejected)?,
                     project_id: project_id.clone(),
                     card_id: Some(run.card_id().clone()),
-                    kind: AttentionKind::FailedRun,
+                    kind,
                     severity: AttentionSeverity::Critical,
                     target: card_target(run.card_id(), Some("live"))?,
                     title: run.stage().as_str().to_owned(),

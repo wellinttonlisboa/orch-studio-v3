@@ -1,0 +1,13 @@
+{"type":"init","model":"gemini-2.5-pro"}
+{"type":"message","role":"user","content":"do it\n"}
+{"type":"message","role":"assistant","content":"I will look.","delta":true}
+{"type":"tool_use","tool_name":"read_file","tool_id":"read_file__read_file_1798335440492_0","parameters":{"file_path":"a.rs"}}
+{"type":"tool_result","tool_id":"read_file__read_file_1798335440492_0","status":"success","output":""}
+{"type":"tool_use","tool_name":"replace","tool_id":"replace__replace_1798335440581_0","parameters":{"file_path":"/work/a.rs","old_string":"fn c() {}","new_string":"fn d() {}","instruction":"x"}}
+{"type":"tool_result","tool_id":"replace__replace_1798335440581_0","status":"success"}
+{"type":"tool_use","tool_name":"run_shell_command","tool_id":"run_shell_command__run_shell_command_1798335440610_0","parameters":{"command":"echo hi","description":"x"}}
+{"type":"tool_result","tool_id":"run_shell_command__run_shell_command_1798335440610_0","status":"error","output":"Tool \"run_shell_command\" not found. Did you mean one of: \"update_topic\", \"grep_search\", \"replace\"?","error":{"type":"tool_not_registered","message":"Tool \"run_shell_command\" not found. Did you mean one of: \"update_topic\", \"grep_search\", \"replace\"?"}}
+{"type":"tool_use","tool_name":"grep_search","tool_id":"grep_search__grep_search_1798335440619_0","parameters":{"pattern":"fn"}}
+{"type":"tool_result","tool_id":"grep_search__grep_search_1798335440619_0","status":"success"}
+{"type":"message","role":"assistant","content":"Done.","delta":true}
+{"type":"result","status":"success","stats":{"total_tokens":5250,"input_tokens":5000,"output_tokens":250,"cached":4500,"input":500,"duration_ms":213,"tool_calls":4,"models":{"gemini-x":{"total_tokens":5250,"input_tokens":5000,"output_tokens":250,"cached":4500,"input":500}}}}

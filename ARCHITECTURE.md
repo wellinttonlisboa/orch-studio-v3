@@ -112,16 +112,37 @@ A board held for more than 30 seconds answers `409 board.busy`. A stored card th
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Free sessions have no profile and run as `approval_required`, with the earlier messages in each prompt (`session_turn_prompt`).
 
-Each provider has one file in `infrastructure/src/agent/headless/` that writes its command line. Nobody can answer a prompt during these runs, so what the ceiling does not grant is refused:
+Each provider has one file in `infrastructure/src/agent/headless/` that writes its command line. What the ceiling does not grant is refused, or asked when the CLI can wait for a person:
 
 | Provider | `read_only` | `workspace_write` | `approval_required` |
 | --- | --- | --- | --- |
-| Claude Code | `dontAsk` without edit tools or Bash | `acceptEdits`, commands only inside its sandbox | `dontAsk` (the user's own allow rules still hold) |
-| Codex | sandbox `read-only` | sandbox `workspace-write` | sandbox `read-only` |
+| Claude Code, card run | without edit tools or Bash; only questions reach the person | `acceptEdits`, commands inside its sandbox, asks for the rest | asks for everything the user's own rules do not allow |
+| Claude Code, conversation | `dontAsk` without edit tools or Bash | the same, and refuses the rest | `dontAsk` (the user's own allow rules still hold) |
+| Codex, card run | sandbox `read-only`, never asks | sandbox `workspace-write`, asks to leave it | sandbox `read-only`, asks for all but safe reads |
+| Codex, conversation | sandbox `read-only` | sandbox `workspace-write` | sandbox `read-only` |
 | Cursor | mode `ask` | `--force` with the sandbox on | print mode, approvals rejected |
 | Gemini CLI | `plan` | `auto_edit` | `default` |
 | Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
 | OpenCode | agent `plan` | agent `build` | agent `plan` |
+
+### Answering while the agent works
+
+A card run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/dialogue/`). A dialogue knows one protocol: what to say first, what to answer at once, and how a person's answer travels. The reader still says what the work means.
+
+| Dialogue | Protocol |
+| --- | --- |
+| `ClaudeCodeDialogue` | `--input-format stream-json --permission-prompt-tool stdio`: `can_use_tool` requests, `AskUserQuestion` included |
+| `CodexAppServerDialogue` | `codex app-server`: JSON-RPC with approval and question requests |
+| `Monologue` | every other CLI: it got everything when it started, and refuses by itself |
+
+- **Capability, not name.** `HeadlessCli::conversation` gives a dialogue or nothing. The snapshot carries `takes_answers`, and the screen says when a CLI does not wait.
+- **The request lives in its item.** `AgentItem::request` holds what is asked (`AgentAsk`) and the answer. An item waits while it is in progress and nobody answered, so the stream, the history, and the board need nothing else. `AgentRequest::take` checks the answer.
+- **For this run only.** A permission for the whole run never outlives it: rules of Claude Code go to the session, and Codex keeps them in its thread. The screen shows how far it goes.
+- **Secrets.** A dialogue hears the raw line, because it has to give the input back as it came; whatever is kept or shown comes from the redacted one. A question marked as secret is not asked.
+- **Time.** The time spent waiting for a person does not count toward the limit of one hour.
+- **The end is told.** The CLI says that the work is over and its input closes. If it leaves without saying so, the run failed.
+
+`POST …/runs/{run_id}/items/{item_id}/answer` answers. While an agent waits, its card is in the column that needs the person, with the reason `agent_request`.
 
 ### What the agent does
 
@@ -132,7 +153,7 @@ Each provider has one file in `infrastructure/src/agent/headless/` that writes i
 - **Following.** `AgentRunExecutor::subscribe` gives the record until now and the events from now on, with nothing missing in between. The stream of the API sends them in that order; a client that falls behind is disconnected and gets everything again when it comes back.
 - **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps the last 30 runs of each card in `code-studio.db`.
 
-To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`.
+To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
 
 ### MCP servers in a run
 

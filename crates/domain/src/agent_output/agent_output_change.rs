@@ -1,6 +1,6 @@
 //! [`AgentOutputChange`].
 
-use super::{AgentItemKind, AgentItemState, AgentUsage, PlanStep, UsageLimit};
+use super::{AgentAsk, AgentItemKind, AgentItemState, AgentUsage, PlanStep, UsageLimit};
 
 /// What one line of a CLI means.
 #[derive(Debug, Clone, PartialEq)]
@@ -33,6 +33,20 @@ pub enum AgentOutputChange {
         kind: Option<AgentItemKind>,
         /// What it answered.
         output: String,
+    },
+    /// The agent waits for a person before it goes on with an item.
+    Asked {
+        /// Id of the item. It begins when it is new.
+        id: String,
+        /// What it is.
+        kind: AgentItemKind,
+        /// What it asks.
+        ask: AgentAsk,
+    },
+    /// The agent does not wait anymore, though nobody answered.
+    Withdrawn {
+        /// Id of the item.
+        id: String,
     },
     /// The to-do list as it is now.
     Plan(Vec<PlanStep>),

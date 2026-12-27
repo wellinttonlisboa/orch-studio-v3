@@ -3,6 +3,8 @@
 /// Most pressing thing a person has to do on a card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum NeedsYouReason {
+    /// The agent stopped in the middle of its work until someone answers.
+    AgentRequest,
     /// Flow approval pending.
     PendingApproval,
     /// The agent asked something it cannot go on without.
@@ -20,6 +22,7 @@ impl NeedsYouReason {
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
+            Self::AgentRequest => "agent_request",
             Self::PendingApproval => "pending_approval",
             Self::OpenQuestion => "open_question",
             Self::UnresolvedClarification => "unresolved_clarification",

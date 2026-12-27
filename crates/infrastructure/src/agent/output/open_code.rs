@@ -34,7 +34,13 @@ impl OpenCodeReader {
         };
         let error = text(state, "/error");
         let ended = match text(state, "/status") {
-            "completed" => AgentItemState::Completed,
+            // The tool did its part even when the command went wrong.
+            "completed" => match kind {
+                AgentItemKind::Command { exit_code: Some(code), .. } if code != 0 => {
+                    AgentItemState::Failed
+                }
+                _ => AgentItemState::Completed,
+            },
             "error" if REFUSALS.iter().any(|words| error.contains(words)) => {
                 AgentItemState::Declined
             }

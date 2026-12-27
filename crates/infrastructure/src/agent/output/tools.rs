@@ -2,14 +2,26 @@
 
 use std::path::{Path, PathBuf};
 
-use domain::{AgentItemKind, FileChange, FileChangeKind, PlanStep, PlanStepState};
+use domain::{
+    AgentItemKind, AskedOption, AskedQuestion, FileChange, FileChangeKind, PlanStep, PlanStepState,
+};
 use serde_json::Value;
 
 use super::diff::{created, replaced};
 
 /// Arguments that say what a tool works on, the most telling first.
-const SUBJECTS: [&str; 9] =
-    ["description", "query", "pattern", "url", "file_path", "filePath", "path", "command", "name"];
+const SUBJECTS: [&str; 10] = [
+    "description",
+    "query",
+    "pattern",
+    "url",
+    "host",
+    "file_path",
+    "filePath",
+    "path",
+    "command",
+    "name",
+];
 
 /// What a call of a tool means.
 pub(super) enum ToolCall {
@@ -62,6 +74,9 @@ impl ToolNames {
             "task" | "agent" | "delegatetoagent" => {
                 AgentItemKind::Subagent { task: argument(&["description", "prompt", "objective"]) }
             }
+            "askuserquestion" | "askuser" | "question" => AgentItemKind::Question {
+                texts: questions(input).into_iter().map(|own| own.text).collect(),
+            },
             "todowrite" | "writetodos" => return ToolCall::Plan(plan(&input["todos"])),
             _ => self.other(name, argument(&SUBJECTS)),
         })
@@ -106,6 +121,28 @@ fn edited(path: String, input: &Value) -> FileChange {
     let edits = input["edits"].as_array();
     let lines = edits.map_or_else(|| one(input), |edits| edits.iter().flat_map(one).collect());
     FileChange::with_lines(path, FileChangeKind::Modified, lines)
+}
+
+/// Questions of a tool that asks. Without an id of their own they go by their place.
+pub fn questions(input: &Value) -> Vec<AskedQuestion> {
+    let own = |value: &Value, name: &str| value[name].as_str().unwrap_or_default().to_owned();
+    let questions = input["questions"].as_array().into_iter().flatten().enumerate();
+    questions
+        .map(|(place, question)| AskedQuestion {
+            id: question["id"].as_str().map_or_else(|| place.to_string(), str::to_owned),
+            text: own(question, "question"),
+            options: question["options"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .map(|option| AskedOption {
+                    label: own(option, "label"),
+                    description: own(option, "description"),
+                })
+                .collect(),
+            picks_many: question["multiSelect"].as_bool().unwrap_or(false),
+        })
+        .collect()
 }
 
 /// The steps of a to-do list.

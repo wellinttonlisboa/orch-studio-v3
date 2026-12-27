@@ -12,7 +12,8 @@ use super::gemini_cli::GeminiCliHeadless;
 use super::generic::GenericHeadless;
 use super::kiro::KiroHeadless;
 use super::open_code::OpenCodeHeadless;
-use super::{HeadlessCli, HeadlessInvocation, RunFiles};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles};
+use crate::agent::dialogue::Monologue;
 use crate::agent::output::{AgentOutputReader, ToolNames};
 use crate::agent::search_path::SearchPathResolver;
 
@@ -42,22 +43,36 @@ impl HeadlessClis {
         }
     }
 
-    /// Prepares `task` for `program`, configuration files included.
+    /// Prepares `task` for `program`, configuration files included, when nobody can answer.
     pub async fn invocation(
         &self,
         program: &Path,
         task: &AgentTask,
     ) -> Result<HeadlessInvocation, PortError> {
         let mut files = RunFiles::create(&self.run_files_root)?;
-        let mut invocation =
-            self.find(&task.provider_slug)?.invocation(program, task, &mut files)?.owning(files);
-        // An app opened from the desktop gets a short PATH; the CLI and the MCP servers it starts
-        // need the one that found the CLI.
-        let directories = SearchPathResolver::new().search_directories().await;
-        if let Ok(path) = std::env::join_paths(directories.iter()) {
-            invocation.env.push(("PATH".to_owned(), path.to_string_lossy().into_owned()));
-        }
-        Ok(invocation)
+        let invocation = self.find(&task.provider_slug)?.invocation(program, task, &mut files)?;
+        Ok(on_search_path(invocation.owning(files)).await)
+    }
+
+    /// Prepares `task` for `program` when a person may answer. A CLI that cannot wait only tells
+    /// what it does.
+    pub async fn conversation(
+        &self,
+        program: &Path,
+        task: &AgentTask,
+        folder: &Path,
+    ) -> Result<Conversation, PortError> {
+        let mut files = RunFiles::create(&self.run_files_root)?;
+        let cli = self.find(&task.provider_slug)?;
+        let (invocation, dialogue): Conversation =
+            match cli.conversation(task, folder, tool_names(task, folder), &mut files)? {
+                Some(own) => own,
+                None => (
+                    cli.invocation(program, task, &mut files)?,
+                    Box::new(Monologue(cli.reader(tool_names(task, folder)))),
+                ),
+            };
+        Ok((on_search_path(invocation.owning(files)).await, dialogue))
     }
 
     /// Understands what the CLI of `task` writes when it works in `folder`.
@@ -66,8 +81,7 @@ impl HeadlessClis {
         task: &AgentTask,
         folder: &Path,
     ) -> Result<Box<dyn AgentOutputReader>, PortError> {
-        let servers = task.mcp_servers.iter().map(|server| server.id.as_str().to_owned()).collect();
-        Ok(self.find(&task.provider_slug)?.reader(ToolNames::new(folder, servers)))
+        Ok(self.find(&task.provider_slug)?.reader(tool_names(task, folder)))
     }
 
     /// Fails for an unknown provider rather than guess a command line.
@@ -81,6 +95,21 @@ impl HeadlessClis {
                 subject: provider_slug.to_owned(),
             })
     }
+}
+
+/// An app opened from the desktop gets a short PATH; the CLI and the MCP servers it starts need the
+/// one that found the CLI.
+async fn on_search_path(mut invocation: HeadlessInvocation) -> HeadlessInvocation {
+    let directories = SearchPathResolver::new().search_directories().await;
+    if let Ok(path) = std::env::join_paths(directories.iter()) {
+        invocation.env.push(("PATH".to_owned(), path.to_string_lossy().into_owned()));
+    }
+    invocation
+}
+
+fn tool_names(task: &AgentTask, folder: &Path) -> ToolNames {
+    let servers = task.mcp_servers.iter().map(|server| server.id.as_str().to_owned()).collect();
+    ToolNames::new(folder, servers)
 }
 
 #[cfg(test)]
@@ -354,6 +383,69 @@ mod tests {
                     assert!(!line.contains(bypass), "{provider}: {line}");
                 }
             }
+        }
+    }
+
+    /// The command line and everything said first, for a run where a person may answer.
+    fn conversation(provider: &str, task: &AgentTask) -> Option<(HeadlessInvocation, String)> {
+        let root = TempDir::new().expect("root");
+        let mut files = RunFiles::create(&root.path().join("runs")).expect("files");
+        let folder = Path::new("/work");
+        let clis = HeadlessClis::builtin(PathBuf::new());
+        let own = clis
+            .find(provider)
+            .expect("provider")
+            .conversation(task, folder, super::tool_names(task, folder), &mut files)
+            .expect("conversation");
+        own.map(|(invocation, mut dialogue)| {
+            assert!(dialogue.takes_answers() && invocation.stdin.is_none());
+            let mut said = dialogue.open();
+            // What Codex hears before it gets the prompt.
+            for id in 1..=2 {
+                let line = format!(r#"{{"id":{id},"result":{{"thread":{{"id":"t"}}}}}}"#);
+                said.extend(dialogue.hear(&line, &line).say);
+            }
+            let text = format!("{}\n{}", invocation.args.join(" "), said.join("\n"));
+            (invocation, text)
+        })
+    }
+
+    #[test]
+    fn a_cli_that_waits_gets_the_whole_task_and_asks_beyond_its_ceiling() {
+        for (provider, parts) in [
+            (
+                "claude_code",
+                [
+                    "--disallowedTools Edit,Write,NotebookEdit,Bash",
+                    "--permission-mode acceptEdits --settings {\"sandbox\":{\"enabled\":true",
+                    "--permission-mode default",
+                ],
+            ),
+            (
+                "codex_cli",
+                [
+                    r#""approvalPolicy":"never""#,
+                    r#""sandbox":"workspace-write""#,
+                    r#""approvalPolicy":"untrusted""#,
+                ],
+            ),
+        ] {
+            for (ceiling, part) in CEILINGS.into_iter().zip(parts) {
+                let (_, text) = conversation(provider, &task(provider, ceiling)).expect("waits");
+                for wanted in [part, "do it", "some-model", "be brief", "high"] {
+                    assert!(text.contains(wanted), "{provider} {ceiling:?} lacks {wanted}: {text}");
+                }
+                for bypass in ["dangerously", "bypass", "danger-full-access"] {
+                    assert!(!text.contains(bypass), "{provider}: {text}");
+                }
+            }
+            let (invocation, text) = conversation(provider, &with_mcp(provider)).expect("waits");
+            let args = invocation.args.join(" ");
+            assert!(!args.contains("s3cret") && text.contains("jira"), "{provider}: {text}");
+        }
+        for provider in ["cursor_cli", "gemini_cli", "opencode", "kiro"] {
+            let task = task(provider, PermissionCeiling::WorkspaceWrite);
+            assert!(conversation(provider, &task).is_none(), "{provider}");
         }
     }
 

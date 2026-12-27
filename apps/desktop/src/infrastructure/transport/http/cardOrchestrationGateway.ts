@@ -28,6 +28,7 @@ import {
   mapAgentRunOutput,
   mapAgentRunSnapshot,
   mapAgentRunSummary,
+  toAnswerDto,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
 import {
   mapApprovedCard,
@@ -104,6 +105,13 @@ export function createHttpCardOrchestrationGateway(
         {},
       );
       return mapAgentRunSnapshot(dto);
+    },
+    async answerRequest(projectId, cardId, runId, itemId, answer) {
+      const run = `${cardBase(projectId, cardId, baseUrl)}/runs/${encodeURIComponent(runId)}`;
+      await postJson<unknown>(
+        `${run}/items/${encodeURIComponent(itemId)}/answer`,
+        toAnswerDto(answer),
+      );
     },
     async listRuns(projectId, cardId) {
       const url = `${cardBase(projectId, cardId, baseUrl)}/runs/history`;

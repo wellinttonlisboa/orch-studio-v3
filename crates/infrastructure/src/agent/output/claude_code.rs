@@ -14,15 +14,40 @@ use super::usage_limit::usage_limit;
 use super::{AgentOutputReader, diff};
 
 /// Events that say nothing to a person.
-const SILENT: [&str; 4] = ["stream_event", "control_request", "control_response", "keep_alive"];
+const SILENT: [&str; 7] = [
+    "stream_event",
+    "control_request",
+    "control_response",
+    "control_cancel_request",
+    "keep_alive",
+    "active_goal",
+    "autocompact_state",
+];
 /// How the CLI words a refusal inside the answer of a tool.
-const REFUSALS: [&str; 2] = ["requested permissions to", "has been denied"];
+const REFUSALS: [&str; 4] = [
+    "requested permissions to",
+    "has been denied",
+    "requires approval",
+    "is disabled for this session",
+];
+
+/// What a call does to the list of the agent.
+enum PlanCall {
+    Replace(Vec<PlanStep>),
+    Add(String),
+    /// By its number, from one on.
+    Move(usize, PlanStepState),
+}
 
 pub struct ClaudeCodeReader {
     tools: ToolNames,
     numbers: Numbering,
     calls: HashMap<String, AgentItemKind>,
-    tasks: Vec<PlanStep>,
+    /// The list of the agent, and the calls that would change it.
+    steps: Vec<PlanStep>,
+    plan_calls: HashMap<String, PlanCall>,
+    /// Calls whose end a person already decided.
+    decided: HashMap<String, AgentItemState>,
     /// Usage of the messages that ended, and of the one that is coming, with its id.
     usage: (AgentUsage, String, AgentUsage),
 }
@@ -33,9 +58,26 @@ impl ClaudeCodeReader {
             tools,
             numbers: Numbering::default(),
             calls: HashMap::new(),
-            tasks: Vec::new(),
+            steps: Vec::new(),
+            plan_calls: HashMap::new(),
+            decided: HashMap::new(),
             usage: (AgentUsage::default(), String::new(), AgentUsage::default()),
         }
+    }
+
+    /// What a call of a tool is.
+    pub fn kind_of(&self, name: &str, input: &Value) -> AgentItemKind {
+        match self.tools.call(name, input) {
+            ToolCall::Item(kind) => kind,
+            ToolCall::Plan(_) => {
+                AgentItemKind::Tool { name: name.to_owned(), subject: String::new() }
+            }
+        }
+    }
+
+    /// A person decided how a call ends. What the CLI tells the agent about it is not for people.
+    pub fn decide(&mut self, id: &str, state: AgentItemState) {
+        self.decided.insert(id.to_owned(), state);
     }
 
     fn assistant(&mut self, event: &Value) -> Vec<AgentOutputChange> {
@@ -76,29 +118,40 @@ impl ClaudeCodeReader {
 
     fn tool_use(&mut self, block: &Value, parent_id: Option<String>) -> Option<AgentOutputChange> {
         let (id, name, input) = (text(block, "/id"), text(block, "/name"), &block["input"]);
-        match name {
-            "TaskCreate" => {
-                let text = text(input, "/subject").to_owned();
-                self.tasks.push(PlanStep { text, state: PlanStepState::Pending });
-                return Some(AgentOutputChange::Plan(self.tasks.clone()));
-            }
-            "TaskUpdate" => {
-                let number = text(input, "/taskId").parse::<usize>().ok()?;
-                let step = self.tasks.get_mut(number.checked_sub(1)?)?;
-                step.state = step_state(input["status"].as_str()?);
-                return Some(AgentOutputChange::Plan(self.tasks.clone()));
-            }
-            _ => {}
+        let planned = match name {
+            "TaskCreate" => PlanCall::Add(text(input, "/subject").to_owned()),
+            "TaskUpdate" => PlanCall::Move(
+                text(input, "/taskId").parse().ok()?,
+                step_state(input["status"].as_str()?),
+            ),
+            _ => match self.tools.call(name, input) {
+                ToolCall::Plan(steps) => PlanCall::Replace(steps),
+                ToolCall::Item(kind) => {
+                    self.calls.insert(id.to_owned(), kind.clone());
+                    return Some(AgentOutputChange::Started { id: id.to_owned(), parent_id, kind });
+                }
+            },
+        };
+        // The list of a subagent is its own business.
+        if parent_id.is_none() {
+            self.plan_calls.insert(id.to_owned(), planned);
         }
-        match self.tools.call(name, input) {
-            ToolCall::Plan(steps) => {
-                (parent_id.is_none()).then_some(AgentOutputChange::Plan(steps))
+        None
+    }
+
+    /// The list changes when the CLI says so: some sessions do not offer these tools, and the agent
+    /// may try them anyway.
+    fn planned(&mut self, call: PlanCall) -> Option<AgentOutputChange> {
+        match call {
+            PlanCall::Replace(steps) => self.steps = steps,
+            PlanCall::Add(text) => {
+                self.steps.push(PlanStep { text, state: PlanStepState::Pending });
             }
-            ToolCall::Item(kind) => {
-                self.calls.insert(id.to_owned(), kind.clone());
-                Some(AgentOutputChange::Started { id: id.to_owned(), parent_id, kind })
+            PlanCall::Move(number, state) => {
+                self.steps.get_mut(number.checked_sub(1)?)?.state = state;
             }
         }
+        Some(AgentOutputChange::Plan(self.steps.clone()))
     }
 
     fn tool_results(&mut self, event: &Value) -> Vec<AgentOutputChange> {
@@ -107,8 +160,16 @@ impl ClaudeCodeReader {
             .filter(|block| text(block, "/type") == "tool_result")
             .filter_map(|block| {
                 let id = text(block, "/tool_use_id");
+                if let Some(call) = self.plan_calls.remove(id) {
+                    let worked = !block["is_error"].as_bool().unwrap_or(false);
+                    return worked.then(|| self.planned(call)).flatten();
+                }
                 let kind = self.calls.remove(id)?;
                 let output = content(&block["content"]);
+                if let Some(state) = self.decided.remove(id) {
+                    let (id, output) = (id.to_owned(), String::new());
+                    return Some(AgentOutputChange::Finished { id, state, kind: None, output });
+                }
                 let failed = block["is_error"].as_bool().unwrap_or(false);
                 let state = if failed && REFUSALS.iter().any(|words| output.contains(words)) {
                     AgentItemState::Declined
@@ -212,6 +273,14 @@ impl AgentOutputReader for ClaudeCodeReader {
                     id: self.numbers.next("compaction"),
                     parent_id: None,
                     kind: AgentItemKind::ContextCompaction,
+                }]
+            }
+            "system" if text(&event, "/subtype") == "permission_denied" => {
+                vec![AgentOutputChange::Finished {
+                    id: text(&event, "/tool_use_id").to_owned(),
+                    state: AgentItemState::Declined,
+                    kind: None,
+                    output: String::new(),
                 }]
             }
             "system" => match text(&event, "/model") {

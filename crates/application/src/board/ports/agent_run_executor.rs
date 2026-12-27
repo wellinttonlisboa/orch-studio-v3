@@ -2,8 +2,8 @@
 
 use async_trait::async_trait;
 use domain::{
-    AgentRunEvent, AgentRunId, AgentRunRecord, AgentRunSnapshot, AgentTask, Card, CardStage,
-    ProjectId,
+    AgentRequestAnswer, AgentRunEvent, AgentRunId, AgentRunRecord, AgentRunSnapshot, AgentTask,
+    Card, CardStage, ProjectId,
 };
 use tokio::sync::broadcast;
 
@@ -37,6 +37,14 @@ pub trait AgentRunExecutor: Send + Sync {
         &self,
         run_id: &AgentRunId,
     ) -> Result<Option<AgentRunSubscription>, PortError>;
+
+    /// Gives the answer of a person to the item of a run that waits for it. The agent goes on.
+    async fn answer(
+        &self,
+        run_id: &AgentRunId,
+        item_id: &str,
+        answer: AgentRequestAnswer,
+    ) -> Result<(), PortError>;
 
     /// Requests cancellation of a running process.
     async fn stop(&self, run_id: &AgentRunId) -> Result<(), PortError>;

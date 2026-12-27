@@ -5,6 +5,7 @@
 //! [`domain::AgentItemKind::Unknown`] item and the run goes on.
 
 mod claude_code;
+mod codex_app_server;
 mod codex_cli;
 mod cursor_cli;
 mod diff;
@@ -16,12 +17,13 @@ mod tools;
 mod usage_limit;
 
 pub use claude_code::ClaudeCodeReader;
-pub use codex_cli::CodexCliReader;
+pub use codex_app_server::CodexAppServerReader;
+pub use codex_cli::{CodexCliReader, without_shell};
 pub use cursor_cli::CursorCliReader;
 pub use gemini_cli::GeminiCliReader;
 pub use open_code::OpenCodeReader;
 pub use plain_text::PlainTextReader;
-pub use tools::ToolNames;
+pub use tools::{ToolNames, questions};
 
 use domain::{AgentOutputChange, AgentOutputLog};
 

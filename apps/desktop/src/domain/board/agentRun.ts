@@ -7,6 +7,8 @@ export interface AgentRunSnapshot {
   stage: string;
   providerSlug: string;
   status: AgentRunStatus;
+  /** Whether a person may answer while the agent works. */
+  takesAnswers: boolean;
   startedAtUnixMs: number;
   finishedAtUnixMs: number | null;
 }
@@ -61,9 +63,51 @@ export type AgentItemKind =
   | { type: "mcp_tool"; server: string; tool: string }
   | { type: "subagent"; task: string }
   | { type: "tool"; name: string; subject: string }
+  | { type: "question"; texts: string[] }
   | { type: "context_compaction" }
   | { type: "error"; message: string }
   | { type: "unknown"; line: string };
+
+/** What a permission for the whole run would allow. */
+export type RunAllowance =
+  | { type: "none" }
+  | { type: "same_action" }
+  | { type: "every_file_change" }
+  /** Patterns as the CLI writes them. */
+  | { type: "matching"; patterns: string[] };
+
+export interface AskedQuestion {
+  id: string;
+  text: string;
+  options: { label: string; description: string }[];
+  picksMany: boolean;
+}
+
+export type AgentAsk =
+  /** The reason is in the words of the agent, or empty. */
+  | { type: "permission"; reason: string; forRun: RunAllowance }
+  | { type: "questions"; questions: AskedQuestion[] };
+
+export interface QuestionAnswer {
+  questionId: string;
+  /** Labels of the options picked, or what the person wrote. */
+  words: string[];
+}
+
+export type AgentRequestAnswer =
+  | { type: "allow_once" }
+  | { type: "allow_for_run" }
+  | { type: "deny" }
+  | { type: "answer"; answers: QuestionAnswer[] }
+  | { type: "leave_to_agent" };
+
+/** What an agent asks a person in the middle of its work. */
+export interface AgentRequest {
+  ask: AgentAsk;
+  askedAtUnixMs: number;
+  /** Null while it waits. */
+  answer: AgentRequestAnswer | null;
+}
 
 /** One thing an agent said or did. */
 export interface AgentItem {
@@ -72,8 +116,17 @@ export interface AgentItem {
   kind: AgentItemKind;
   state: AgentItemState;
   output: string;
+  /** What the agent asked before it went on. */
+  request: AgentRequest | null;
   startedAtUnixMs: number;
   finishedAtUnixMs: number | null;
+}
+
+/** Whether the agent stands still until a person answers this. */
+export function waitsForPerson(
+  item: AgentItem,
+): item is AgentItem & { request: AgentRequest & { answer: null } } {
+  return item.state === "in_progress" && item.request !== null && item.request.answer === null;
 }
 
 /** A run and all that it did until now. */

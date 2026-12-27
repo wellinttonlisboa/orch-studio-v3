@@ -9,6 +9,9 @@ export function useBoardProjection(projectId: string | null, filters: BoardProje
     enabled: Boolean(projectId),
     queryFn: () => board.getBoardProjection(projectId as string, filters),
     // Runs end on their own; nothing else tells the board.
-    refetchInterval: (query) => (query.state.data?.agentWorkingCount ? 3_000 : false),
+    refetchInterval: ({ state }) => {
+      const asks = state.data?.cards.some((card) => card.needsYouReason === "agent_request");
+      return state.data?.agentWorkingCount || asks ? 3_000 : false;
+    },
   });
 }

@@ -18,16 +18,23 @@ pub struct HeadlessInvocation {
     pub stdin: Option<String>,
     /// Added to the environment of the CLI.
     pub env: Vec<(String, String)>,
+    /// Whether standard input stays open for a conversation.
+    talks: bool,
     files: Option<RunFiles>,
 }
 
 impl HeadlessInvocation {
     pub fn with_stdin(args: Vec<String>, stdin: String) -> Self {
-        Self { args, stdin: Some(stdin), env: Vec::new(), files: None }
+        Self { args, stdin: Some(stdin), env: Vec::new(), talks: false, files: None }
     }
 
     pub fn with_args(args: Vec<String>) -> Self {
-        Self { args, stdin: None, env: Vec::new(), files: None }
+        Self { args, stdin: None, env: Vec::new(), talks: false, files: None }
+    }
+
+    /// Leaves standard input to a dialogue.
+    pub fn talking(args: Vec<String>) -> Self {
+        Self { talks: true, ..Self::with_args(args) }
     }
 
     /// Command ready to spawn, with captured output.
@@ -38,7 +45,7 @@ impl HeadlessInvocation {
             .envs(self.env.iter().map(|(key, value)| (key, value)))
             .current_dir(working_directory)
             .kill_on_drop(true)
-            .stdin(if self.stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+            .stdin(if self.stdin.is_some() || self.talks { Stdio::piped() } else { Stdio::null() })
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         command
@@ -55,7 +62,9 @@ impl HeadlessInvocation {
     /// The returned files must live as long as the process.
     #[must_use = "dropping the files removes the configuration the CLI is reading"]
     pub fn feed(self, child: &mut Child) -> Option<RunFiles> {
-        if let (Some(body), Some(mut stdin)) = (self.stdin, child.stdin.take()) {
+        if let Some(body) = self.stdin
+            && let Some(mut stdin) = child.stdin.take()
+        {
             tokio::spawn(async move {
                 let _ = stdin.write_all(body.as_bytes()).await;
                 let _ = stdin.shutdown().await;

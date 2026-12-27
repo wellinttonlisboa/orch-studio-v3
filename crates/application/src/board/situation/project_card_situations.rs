@@ -50,6 +50,10 @@ impl ProjectCardSituations<'_> {
             String::new()
         };
         let signals = CardSignals {
+            agent_waits: self
+                .runs
+                .iter()
+                .any(|run| run.card_id() == card.id() && run.waits_for_person()),
             agent_running: last_run == Some(AgentRunStatus::Running),
             pending_approval_count: count(&self.approvals, |approval| {
                 approval.card_id() == card.id() && approval.blocks_gate()

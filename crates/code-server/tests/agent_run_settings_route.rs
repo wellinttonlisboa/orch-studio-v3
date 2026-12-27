@@ -10,8 +10,8 @@ use async_trait::async_trait;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
 use domain::{
-    AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, Card,
-    CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
+    AgentRequestAnswer, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
+    AgentTask, Card, CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
 };
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
@@ -44,6 +44,7 @@ impl AgentRunExecutor for RecordingExecutor {
             stage,
             provider_slug: task.provider_slug.clone(),
             status: AgentRunStatus::Completed,
+            takes_answers: false,
             started_at_unix_ms: 1,
             finished_at_unix_ms: Some(1),
         });
@@ -53,6 +54,15 @@ impl AgentRunExecutor for RecordingExecutor {
 
     async fn subscribe(&self, _: &AgentRunId) -> Result<Option<AgentRunSubscription>, PortError> {
         Ok(None)
+    }
+
+    async fn answer(
+        &self,
+        _: &AgentRunId,
+        _: &str,
+        _: AgentRequestAnswer,
+    ) -> Result<(), PortError> {
+        Ok(())
     }
 
     async fn stop(&self, _: &AgentRunId) -> Result<(), PortError> {

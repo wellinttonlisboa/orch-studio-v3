@@ -16,6 +16,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Answer the agent while it works:** when Claude Code or Codex needs a permission or a decision in the middle of a card run, it waits for you. The card shows the whole command or the lines it wants to change, and you allow it once, allow it for this run, or refuse. Questions take a choice, many, or your own words, or you let the agent decide. The board, the header, and the attention list say which card is waiting, and that time does not count toward the limit of the run. Other CLIs do not wait, and the card says so.
 - **Follow the agent while it works:** the card shows what the agent says, reads, runs, and changes, each with its state, instead of raw lines. Files open as a diff, commands show their output, and the agent's own plan, usage, and model stay beside them. It works for Claude Code, Codex, Cursor, Gemini, and OpenCode; Kiro and other CLIs only write text, so their paragraphs are shown. A line in an unknown format is kept as it came.
 - **Runs can be read again:** the last 30 runs of each card stay in the database with everything they did, also the ones that failed or were stopped.
 - **Usage that says what it knows:** input, cache, output, and reasoning tokens and the cost, marked as complete, partial, or unavailable. A number the CLI does not report is never shown as zero, in the journal either.
@@ -29,6 +30,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- Codex changes show their lines, a warning of Codex is no longer shown as an error, and its other tools appear by name.
+- An action refused by Claude Code or Gemini shows as refused instead of failed, and a plan the CLI did not accept is not shown. In OpenCode, a command that ends with an error shows as failed.
 - Output that is not UTF-8 no longer hides everything the agent writes after it.
 - When an agent ends with an error, the screen shows its last words instead of the exit code alone.
 

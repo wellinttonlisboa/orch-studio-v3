@@ -126,6 +126,7 @@ mod tests {
             stage: CardStage::Specify,
             provider_slug: "mock".to_owned(),
             status: AgentRunStatus::Running,
+            takes_answers: true,
             started_at_unix_ms: 1,
             finished_at_unix_ms: None,
         });

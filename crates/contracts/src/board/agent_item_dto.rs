@@ -4,6 +4,8 @@ use domain::{AgentItem, AgentItemKind, AgentUsage, DiffLine, FileChange, PlanSte
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::agent_request_dto::AgentRequestDto;
+
 /// One thing an agent said or did.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct AgentItemDto {
@@ -16,6 +18,8 @@ pub struct AgentItemDto {
     pub state: String,
     /// What a command or a tool answered.
     pub output: String,
+    /// What the agent asked a person before it went on.
+    pub request: Option<AgentRequestDto>,
     pub started_at_unix_ms: u64,
     pub finished_at_unix_ms: Option<u64>,
 }
@@ -35,6 +39,7 @@ pub enum AgentItemKindDto {
     McpTool { server: String, tool: String },
     Subagent { task: String },
     Tool { name: String, subject: String },
+    Question { texts: Vec<String> },
     ContextCompaction,
     Error { message: String },
     Unknown { line: String },
@@ -94,6 +99,7 @@ impl From<AgentItem> for AgentItemDto {
             kind: item.kind.into(),
             state: item.state.as_str().to_owned(),
             output: item.output,
+            request: item.request.map(Into::into),
             started_at_unix_ms: item.started_at_unix_ms,
             finished_at_unix_ms: item.finished_at_unix_ms,
         }
@@ -118,6 +124,7 @@ impl From<AgentItemKind> for AgentItemKindDto {
             AgentItemKind::McpTool { server, tool } => Self::McpTool { server, tool },
             AgentItemKind::Subagent { task } => Self::Subagent { task },
             AgentItemKind::Tool { name, subject } => Self::Tool { name, subject },
+            AgentItemKind::Question { texts } => Self::Question { texts },
             AgentItemKind::ContextCompaction => Self::ContextCompaction,
             AgentItemKind::Error { message } => Self::Error { message },
             AgentItemKind::Unknown { line } => Self::Unknown { line },

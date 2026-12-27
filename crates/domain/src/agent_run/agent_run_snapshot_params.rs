@@ -17,6 +17,8 @@ pub struct AgentRunSnapshotParams {
     pub provider_slug: String,
     /// Current status.
     pub status: AgentRunStatus,
+    /// Whether a person may answer while the agent works.
+    pub takes_answers: bool,
     /// Start timestamp (unix ms).
     pub started_at_unix_ms: u64,
     /// End timestamp (unix ms), when it ended.

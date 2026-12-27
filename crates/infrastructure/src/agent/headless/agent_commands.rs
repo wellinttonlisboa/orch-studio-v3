@@ -6,14 +6,14 @@ use application::shared::ports::PortError;
 use domain::AgentTask;
 
 use super::HeadlessInvocation;
-use crate::agent::output::AgentOutputReader;
+use crate::agent::dialogue::AgentDialogue;
 
 /// Program to start for a task and how to call it.
 pub struct AgentCommand {
     pub program: PathBuf,
     pub invocation: HeadlessInvocation,
-    /// Understands what the program writes.
-    pub reader: Box<dyn AgentOutputReader>,
+    /// Talks with the program while it works.
+    pub dialogue: Box<dyn AgentDialogue>,
 }
 
 /// Turns a task into the command of the agent that works on it.

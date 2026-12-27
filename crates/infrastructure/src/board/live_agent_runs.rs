@@ -9,12 +9,15 @@ use domain::{
 };
 use tokio::sync::{broadcast, oneshot};
 
+use super::run_voice::RunVoice;
+
 /// Events that a slow reader may leave waiting. One that falls behind starts again.
 const WAITING_EVENTS: usize = 1_024;
 
 struct LiveRun {
     project_id: ProjectId,
     record: AgentRunRecord,
+    voice: Arc<RunVoice>,
     events: broadcast::Sender<AgentRunEvent>,
     stop: Option<oneshot::Sender<()>>,
 }
@@ -30,29 +33,44 @@ impl LiveAgentRuns {
         &self,
         project_id: ProjectId,
         record: AgentRunRecord,
+        voice: Arc<RunVoice>,
     ) -> oneshot::Receiver<()> {
         let (stop, stopped) = oneshot::channel();
         let id = record.snapshot.id().as_str().to_owned();
         let (events, _) = broadcast::channel(WAITING_EVENTS);
-        self.runs().insert(id, LiveRun { project_id, record, events, stop: Some(stop) });
+        self.runs().insert(id, LiveRun { project_id, record, voice, events, stop: Some(stop) });
         stopped
     }
 
-    /// Changes a run and tells who follows it.
+    /// Changes a run and tells who follows it. Says whether it began or stopped to wait for a person.
     pub(super) fn change(
         &self,
         run_id: &AgentRunId,
         change: impl FnOnce(&mut AgentRunRecord) -> Vec<AgentRunEvent>,
-    ) {
-        if let Some(run) = self.runs().get_mut(run_id.as_str()) {
-            for event in change(&mut run.record) {
-                let _ = run.events.send(event);
-            }
+    ) -> bool {
+        let mut runs = self.runs();
+        let Some(run) = runs.get_mut(run_id.as_str()) else { return false };
+        let waited = run.record.snapshot.waits_for_person();
+        for event in change(&mut run.record) {
+            let _ = run.events.send(event);
         }
+        let waits = run.record.snapshot.waits_for_person();
+        drop(runs);
+        waited != waits
     }
 
     pub(super) fn record(&self, run_id: &AgentRunId) -> Option<AgentRunRecord> {
         self.runs().get(run_id.as_str()).map(|run| run.record.clone())
+    }
+
+    /// The project of a run, where it stands, and the voice that talks with its program.
+    pub(super) fn find(
+        &self,
+        run_id: &AgentRunId,
+    ) -> Option<(ProjectId, AgentRunSnapshot, Arc<RunVoice>)> {
+        self.runs().get(run_id.as_str()).map(|run| {
+            (run.project_id.clone(), run.record.snapshot.clone(), Arc::clone(&run.voice))
+        })
     }
 
     pub(super) fn subscribe(&self, run_id: &AgentRunId) -> Option<AgentRunSubscription> {
@@ -62,21 +80,16 @@ impl LiveAgentRuns {
         })
     }
 
-    /// Asks a run to stop. Until its program is gone it stays here, already as stopped.
-    pub(super) fn stop(
-        &self,
-        run_id: &AgentRunId,
-        now: u64,
-    ) -> Option<(ProjectId, AgentRunSnapshot)> {
+    /// Asks a run to stop. Until its program is gone it stays here, already as stopped. Says whether it was here.
+    pub(super) fn stop(&self, run_id: &AgentRunId, now: u64) -> bool {
         let mut runs = self.runs();
-        let run = runs.get_mut(run_id.as_str())?;
+        let Some(run) = runs.get_mut(run_id.as_str()) else { return false };
         if let Some(stop) = run.stop.take() {
             run.record.snapshot.end(AgentRunStatus::Stopped, now);
             let _ = stop.send(());
         }
-        let stopped = (run.project_id.clone(), run.record.snapshot.clone());
         drop(runs);
-        Some(stopped)
+        true
     }
 
     /// Removes a run and tells its last events.

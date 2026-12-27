@@ -13,21 +13,25 @@ use application::settings::ports::UsagePrivacySettingsRepository;
 use application::shared::ports::{Clock, PortError};
 use application::vault::ports::VaultSecretRedactionSourcePort;
 use domain::{
-    AgentItemKind, AgentOutputChange, AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord,
-    AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, Card, CardId, CardStage,
-    ProjectId, SecretRedactor,
+    AgentItemKind, AgentOutputChange, AgentRequestAnswer, AgentRequestError, AgentRunEvent,
+    AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot, AgentRunSnapshotParams,
+    AgentRunStatus, AgentTask, Card, CardId, CardStage, ProjectId, QuestionAnswer, SecretRedactor,
 };
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::Child;
-use tokio::sync::oneshot;
+use tokio::sync::{Mutex, oneshot};
 use tokio::task::JoinHandle;
 use tracing::warn;
 
 use super::live_agent_runs::LiveAgentRuns;
-use crate::agent::{AgentCommand, AgentCommands, AgentOutputReader};
+use super::run_voice::RunVoice;
+use crate::agent::{AgentCommand, AgentCommands, WorkEnd};
 
-/// An agent that implements a card works for long; this only ends one that hangs.
+/// An agent that implements a card works for long; this only ends one that hangs. The time it
+/// waits for a person does not count.
 const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_hours(1);
+/// A program that told the end of its work, and heard that nothing else comes, ends by itself.
+const GOODBYE_TIMEOUT: Duration = Duration::from_secs(30);
 /// Something that the program started may keep the output open after it ends.
 const STREAM_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 /// Last words of the program kept to explain a failure.
@@ -46,6 +50,7 @@ pub struct AgentRunResults {
 /// Starts agent CLIs and tells what they do while they work.
 pub struct CliAgentRunExecutor {
     runs: LiveAgentRuns,
+    register: Register,
     clock: Arc<dyn Clock>,
     commands: Arc<dyn AgentCommands>,
     results: Arc<AgentRunResults>,
@@ -64,11 +69,18 @@ impl CliAgentRunExecutor {
         usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
         vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
     ) -> Self {
+        let runs = LiveAgentRuns::default();
+        let results = Arc::new(results);
         Self {
-            runs: LiveAgentRuns::default(),
+            register: Register {
+                runs: runs.clone(),
+                registry: Arc::clone(&results.registry),
+                turn: Arc::default(),
+            },
+            runs,
             clock,
             commands,
-            results: Arc::new(results),
+            results,
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
@@ -93,23 +105,43 @@ impl CliAgentRunExecutor {
     }
 }
 
+/// Tells the rest of the app where a run stands. One at a time, so the last word is the newest.
+#[derive(Clone)]
+struct Register {
+    runs: LiveAgentRuns,
+    registry: Arc<dyn AgentRunRegistry>,
+    turn: Arc<Mutex<()>>,
+}
+
+impl Register {
+    async fn tell(&self, run_id: &AgentRunId) {
+        let _turn = self.turn.lock().await;
+        if let Some((project_id, snapshot, _)) = self.runs.find(run_id) {
+            let _ = self.registry.upsert(&project_id, snapshot).await;
+        }
+    }
+}
+
 /// One run, while its program works.
 struct Follower {
     run_id: AgentRunId,
     runs: LiveAgentRuns,
+    register: Register,
+    voice: Arc<RunVoice>,
     clock: Arc<dyn Clock>,
     redactor: SecretRedactor,
 }
 
 impl Follower {
     /// Reads what the program answers.
-    async fn stdout(&self, output: impl AsyncRead + Unpin, mut reader: Box<dyn AgentOutputReader>) {
+    async fn stdout(&self, output: impl AsyncRead + Unpin) {
         let mut lines = Lines::new(output);
         while let Some(line) = lines.next().await {
-            let line = self.redactor.redact(&line);
-            self.take("stdout", &line, reader.read(&line));
+            let shown = self.redactor.redact(&line);
+            self.show("stdout", &shown);
+            self.apply(self.voice.hear(&line, &shown)).await;
         }
-        self.apply(reader.end());
+        self.apply(self.voice.end()).await;
     }
 
     /// Reads what the program complains about, and gives its last words back.
@@ -118,7 +150,7 @@ impl Follower {
         let mut last = String::new();
         while let Some(line) = lines.next().await {
             let line = self.redactor.redact(&line);
-            self.take("stderr", &line, Vec::new());
+            self.show("stderr", &line);
             last.push_str(&line);
             last.push('\n');
             while last.len() > MAX_LAST_WORDS
@@ -130,20 +162,57 @@ impl Follower {
         last
     }
 
-    fn take(&self, stream: &str, line: &str, changes: Vec<AgentOutputChange>) {
+    fn show(&self, stream: &str, line: &str) {
         let text = format!("{line}\n");
         self.runs.change(&self.run_id, |record| {
             record.keep_raw(&text);
             vec![AgentRunEvent::OutputChunk { stream: stream.to_owned(), text }]
         });
-        self.apply(changes);
     }
 
-    fn apply(&self, changes: Vec<AgentOutputChange>) {
+    async fn apply(&self, changes: Vec<AgentOutputChange>) {
         let now = self.clock.unix_millis();
-        self.runs.change(&self.run_id, |record| {
+        let waits_or_goes_on = self.runs.change(&self.run_id, |record| {
             changes.into_iter().filter_map(|change| record.apply(change, now)).collect()
         });
+        if waits_or_goes_on {
+            self.register.tell(&self.run_id).await;
+        }
+    }
+
+    fn waits_for_person(&self) -> bool {
+        self.runs.find(&self.run_id).is_some_and(|(_, run, _)| run.waits_for_person())
+    }
+
+    /// Waits for the program to end, to be stopped, or to take too long.
+    async fn wait_for(
+        &self,
+        mut child: Child,
+        mut stop: oneshot::Receiver<()>,
+        timeout: Duration,
+    ) -> End {
+        let look = (timeout / 20).clamp(Duration::from_millis(10), Duration::from_secs(1));
+        let mut worked = Duration::ZERO;
+        let end = loop {
+            tokio::select! {
+                biased;
+                Ok(()) = &mut stop => break None,
+                status = child.wait() => return End::Exited(status),
+                () = tokio::time::sleep(look) => {}
+            }
+            if self.voice.over().is_some_and(|(_, since)| since.elapsed() > GOODBYE_TIMEOUT) {
+                break Some(End::Told);
+            }
+            if !self.waits_for_person() {
+                worked += look;
+            }
+            if worked >= timeout {
+                break Some(End::TimedOut(timeout));
+            }
+        };
+        let _ = child.start_kill();
+        let status = child.wait().await;
+        end.unwrap_or(End::Exited(status))
     }
 
     /// Puts what the program did not say in its format where a person finds it.
@@ -181,19 +250,9 @@ impl<R: AsyncRead + Unpin> Lines<R> {
 /// How a program ended.
 enum End {
     Exited(std::io::Result<ExitStatus>),
+    /// It told the end of the work and stayed.
+    Told,
     TimedOut(Duration),
-}
-
-async fn wait_for(mut child: Child, stop: oneshot::Receiver<()>, timeout: Duration) -> End {
-    let stopped = tokio::select! {
-        biased;
-        Ok(()) = stop => true,
-        status = child.wait() => return End::Exited(status),
-        () = tokio::time::sleep(timeout) => false,
-    };
-    let _ = child.start_kill();
-    let status = child.wait().await;
-    if stopped { End::Exited(status) } else { End::TimedOut(timeout) }
 }
 
 /// Waits for the rest of an output, but not forever.
@@ -204,24 +263,26 @@ async fn drain<T: Default>(mut task: JoinHandle<T>) -> T {
 }
 
 /// Why the run failed, if it did.
-fn failure(end: End, record: &AgentRunRecord) -> Option<AgentRunFailure> {
+fn failure(end: End, told: Option<WorkEnd>, record: &AgentRunRecord) -> Option<AgentRunFailure> {
     let limited = record.log.limit.is_some();
     let ended = match end {
         End::TimedOut(timeout) => {
             let minutes = timeout.as_secs().div_ceil(60).to_string();
             return Some(AgentRunFailure::new("agent_run.timed_out", minutes));
         }
-        End::Exited(Ok(status)) if status.success() => {
+        End::Told if told == Some(WorkEnd::Done) => return None,
+        End::Exited(Ok(status)) if status.success() && told != Some(WorkEnd::Failed) => {
             // Some CLIs end well after telling that the plan ran out.
             if !limited || !record.log.answer_text().is_empty() {
                 return None;
             }
             AgentRunFailure::new("agent_run.usage_limit", "")
         }
-        End::Exited(Ok(status)) => {
+        End::Exited(Ok(status)) if !status.success() => {
             let code = status.code().map_or_else(|| "?".to_owned(), |code| code.to_string());
             AgentRunFailure::new("agent_run.exited", code)
         }
+        End::Exited(Ok(_)) | End::Told => AgentRunFailure::new("agent_run.told_failure", ""),
         End::Exited(Err(_)) => AgentRunFailure::new("internal.agent", ""),
     };
     Some(if limited { AgentRunFailure::new("agent_run.usage_limit", "") } else { ended })
@@ -239,7 +300,12 @@ async fn conclude(
     let Some(mut record) = follower.runs.record(&follower.run_id) else { return };
     let now = follower.clock.unix_millis();
     let stopped = record.snapshot.status() == AgentRunStatus::Stopped;
-    let failure = if stopped { None } else { failure(end, &record) };
+    let told = match follower.voice.over() {
+        Some((told, _)) => Some(told),
+        // In a conversation the end is told; without it the program left in the middle.
+        None => record.snapshot.takes_answers().then_some(WorkEnd::Failed),
+    };
+    let failure = if stopped { None } else { failure(end, told, &record) };
     let status = match &failure {
         _ if stopped => AgentRunStatus::Stopped,
         Some(_) => AgentRunStatus::Failed,
@@ -261,7 +327,11 @@ async fn conclude(
     if let Err(error) = results.history.save(&project_id, &record).await {
         warn!(%error, "the run ended but is not in the history");
     }
-    let _ = results.registry.upsert(&project_id, record.snapshot.clone()).await;
+    follower.runs.change(&follower.run_id, |live| {
+        live.snapshot = record.snapshot.clone();
+        Vec::new()
+    });
+    follower.register.tell(&follower.run_id).await;
     last.push(AgentRunEvent::StatusChanged { status: record.snapshot.status() });
     last.push(match record.failure {
         _ if stopped => AgentRunEvent::Stopped,
@@ -269,6 +339,25 @@ async fn conclude(
         None => AgentRunEvent::Completed,
     });
     follower.runs.finish(&follower.run_id, last);
+}
+
+fn refused(error: AgentRequestError) -> PortError {
+    match error {
+        AgentRequestError::AnswerDoesNotFit => PortError::rejected(error),
+        AgentRequestError::NotWaiting | AgentRequestError::AlreadyAnswered => {
+            PortError::Refused { code: error.code(), subject: String::new() }
+        }
+    }
+}
+
+/// The answer as the run keeps it. The program gets it as it was written.
+fn without_secrets(redactor: &SecretRedactor, answer: &AgentRequestAnswer) -> AgentRequestAnswer {
+    let AgentRequestAnswer::Answer(answers) = answer else { return answer.clone() };
+    let own = answers.iter().map(|own| QuestionAnswer {
+        question_id: own.question_id.clone(),
+        words: own.words.iter().map(|words| redactor.redact(words)).collect(),
+    });
+    AgentRequestAnswer::Answer(own.collect())
 }
 
 fn make_run_id(card_id: &CardId, clock: &dyn Clock) -> Result<AgentRunId, PortError> {
@@ -286,7 +375,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         working_directory: &str,
         task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError> {
-        let AgentCommand { program, invocation, reader } =
+        let AgentCommand { program, invocation, dialogue } =
             self.commands.command_for(&task, Path::new(working_directory)).await?;
         let redactor = self.redactor().await;
         let run_id = make_run_id(card.id(), self.clock.as_ref())?;
@@ -301,22 +390,28 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             stage,
             provider_slug: task.provider_slug,
             status: AgentRunStatus::Running,
+            takes_answers: dialogue.takes_answers(),
             started_at_unix_ms: self.clock.unix_millis(),
             finished_at_unix_ms: None,
         });
-        let stop = self.runs.begin(project_id.clone(), AgentRunRecord::new(snapshot.clone()));
-        let _ = self.results.registry.upsert(project_id, snapshot.clone()).await;
-
         let run_files = invocation.feed(&mut child);
+        // What is left open belongs to the conversation.
+        let voice = Arc::new(RunVoice::begin(dialogue, child.stdin.take()));
+        let record = AgentRunRecord::new(snapshot.clone());
+        let stop = self.runs.begin(project_id.clone(), record, Arc::clone(&voice));
+        self.register.tell(&run_id).await;
+
         let follower = Arc::new(Follower {
             run_id,
             runs: self.runs.clone(),
+            register: self.register.clone(),
+            voice,
             clock: Arc::clone(&self.clock),
             redactor,
         });
         let answers = child.stdout.take().map(|output| {
             let follower = Arc::clone(&follower);
-            tokio::spawn(async move { follower.stdout(output, reader).await })
+            tokio::spawn(async move { follower.stdout(output).await })
         });
         let complaints = child.stderr.take().map(|output| {
             let follower = Arc::clone(&follower);
@@ -326,7 +421,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let (project_id, card, timeout) =
             (project_id.clone(), card.clone(), self.execution_timeout);
         tokio::spawn(async move {
-            let end = wait_for(child, stop, timeout).await;
+            let end = follower.wait_for(child, stop, timeout).await;
             drop(run_files);
             if let Some(answers) = answers {
                 drain(answers).await;
@@ -347,12 +442,39 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         Ok(self.runs.subscribe(run_id))
     }
 
+    async fn answer(
+        &self,
+        run_id: &AgentRunId,
+        item_id: &str,
+        answer: AgentRequestAnswer,
+    ) -> Result<(), PortError> {
+        let (_, _, voice) =
+            self.runs.find(run_id).ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
+        let kept = without_secrets(&self.redactor().await, &answer);
+        let now = self.clock.unix_millis();
+        let mut taken = Err(AgentRequestError::NotWaiting);
+        self.runs.change(run_id, |record| match record.answer(item_id, kept, now) {
+            Ok(item) => {
+                taken = Ok(());
+                vec![AgentRunEvent::Item(item)]
+            }
+            Err(error) => {
+                taken = Err(error);
+                Vec::new()
+            }
+        });
+        taken.map_err(refused)?;
+        voice.answer(item_id, &answer);
+        self.register.tell(run_id).await;
+        Ok(())
+    }
+
     async fn stop(&self, run_id: &AgentRunId) -> Result<(), PortError> {
-        let (project_id, snapshot) = self
-            .runs
-            .stop(run_id, self.clock.unix_millis())
-            .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
-        self.results.registry.upsert(&project_id, snapshot).await
+        if !self.runs.stop(run_id, self.clock.unix_millis()) {
+            return Err(PortError::missing("agent.run_not_found", ""));
+        }
+        self.register.tell(run_id).await;
+        Ok(())
     }
 }
 
@@ -367,12 +489,16 @@ mod tests {
     use tempfile::TempDir;
 
     use super::*;
-    use crate::agent::{ClaudeCodeReader, HeadlessInvocation, ToolNames};
+    use crate::agent::{
+        AgentDialogue, ClaudeCodeDialogue, ClaudeCodeReader, HeadlessInvocation, Monologue,
+        ToolNames,
+    };
     use crate::board::{InMemoryAgentRunRegistry, SqliteAgentRunHistory};
     use crate::shared::database::Database;
     use crate::system::SystemClock;
 
-    /// Runs a script of the shell, whatever the task, and reads it as Claude Code.
+    /// Runs a script of the shell, whatever the task, and reads it as Claude Code. A script that
+    /// reads its input is a conversation.
     struct Script(&'static str);
 
     #[async_trait]
@@ -382,11 +508,18 @@ mod tests {
             _: &AgentTask,
             folder: &Path,
         ) -> Result<AgentCommand, PortError> {
-            Ok(AgentCommand {
-                program: if self.0.is_empty() { "/no/such/agent" } else { "sh" }.into(),
-                invocation: HeadlessInvocation::with_args(vec!["-c".into(), self.0.into()]),
-                reader: Box::new(ClaudeCodeReader::new(ToolNames::new(folder, vec![]))),
-            })
+            let tools = ToolNames::new(folder, vec![]);
+            let args = vec!["-c".into(), self.0.into()];
+            let (invocation, dialogue): (_, Box<dyn AgentDialogue>) = if self.0.contains("read ") {
+                let ceiling = PermissionCeiling::ApprovalRequired;
+                let dialogue = ClaudeCodeDialogue::new(tools, "do it".to_owned(), ceiling);
+                (HeadlessInvocation::talking(args), Box::new(dialogue))
+            } else {
+                let reader = Box::new(ClaudeCodeReader::new(tools));
+                (HeadlessInvocation::with_args(args), Box::new(Monologue(reader)))
+            };
+            let program = if self.0.is_empty() { "/no/such/agent" } else { "sh" }.into();
+            Ok(AgentCommand { program, invocation, dialogue })
         }
     }
 
@@ -433,6 +566,10 @@ mod tests {
 
     impl Bench {
         fn new(script: &'static str) -> Self {
+            Self::with_timeout(script, DEFAULT_EXECUTION_TIMEOUT)
+        }
+
+        fn with_timeout(script: &'static str, timeout: Duration) -> Self {
             let dir = TempDir::new().expect("dir");
             let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
             let history: Arc<dyn AgentRunHistory> =
@@ -448,7 +585,8 @@ mod tests {
                 results,
                 Arc::new(Doubles),
                 Arc::new(Doubles),
-            );
+            )
+            .with_execution_timeout(timeout);
             let card = Card::create(CreateCardParams {
                 id: CardId::new("card").expect("id"),
                 title: "T".to_owned(),
@@ -562,6 +700,86 @@ echo '{"type":"result","is_error":false,"result":"Done","total_cost_usd":0.5,"us
         let (_, record) = bench.follow(&run).await;
         assert_eq!(record.snapshot.status(), AgentRunStatus::Stopped);
         assert_eq!(record.log.items[0].state, AgentItemState::Interrupted);
+    }
+
+    /// Asks for a command, tells what it heard, and ends when its input closes.
+    const ASKS: &str = r#"read prompt
+echo '{"type":"control_request","request_id":"r","request":{"subtype":"can_use_tool","tool_name":"Bash","tool_use_id":"t","input":{"command":"ls s3cret-value"}}}'
+read answer
+echo "heard $answer" >&2
+case "$answer" in *'"allow"'*'ls s3cret-value'*) error=false;; *) error=true;; esac
+echo '{"type":"user","message":{"content":[{"type":"tool_result","tool_use_id":"t","content":"a","is_error":'$error'}]}}'
+echo '{"type":"result","is_error":false,"result":"Done","usage":{"input_tokens":1,"output_tokens":2}}'
+read end; exit 0"#;
+
+    impl Bench {
+        /// Waits until the agent asks something.
+        async fn until_it_waits(&self, run: &AgentRunSnapshot) {
+            loop {
+                let own = self.registry.get(&self.project, run.id()).await.expect("get");
+                let own = own.expect("registered");
+                assert_eq!(own.status(), AgentRunStatus::Running, "it ended without asking");
+                if own.waits_for_person() {
+                    return;
+                }
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        }
+    }
+
+    #[tokio::test]
+    async fn an_agent_waits_for_the_person_and_goes_on() {
+        let bench = Bench::with_timeout(ASKS, Duration::from_millis(200));
+        let run = bench.start().await.expect("start");
+        assert!(run.takes_answers());
+        bench.until_it_waits(&run).await;
+        // Longer than it may work: the time of the person does not count.
+        tokio::time::sleep(Duration::from_millis(500)).await;
+
+        let answer = |item: &'static str, answer| bench.executor.answer(run.id(), item, answer);
+        let error = answer("t", AgentRequestAnswer::LeaveToAgent).await.expect_err("no question");
+        assert_eq!(error.message().0, "agent.request_answer_does_not_fit");
+        let error = answer("x", AgentRequestAnswer::Deny).await.expect_err("no item");
+        assert_eq!(error.message().0, "agent.request_not_waiting");
+
+        let live = bench.executor.subscribe(run.id()).await.expect("live").expect("live");
+        assert!(live.record.log.waits());
+        answer("t", AgentRequestAnswer::AllowOnce).await.expect("taken");
+        assert!(answer("t", AgentRequestAnswer::Deny).await.is_err());
+
+        let (_, record) = bench.follow(&run).await;
+        assert_eq!(record.failure, None, "{record:?}");
+        assert_eq!(record.log.answer_text(), "Done");
+        let item = &record.log.items[0];
+        assert_eq!(item.state, AgentItemState::Completed);
+        let request = item.request.as_ref().expect("kept in the history");
+        assert_eq!(request.answer.as_ref().expect("answered").0, AgentRequestAnswer::AllowOnce);
+        assert!(!record.raw.contains("s3cret"), "{}", record.raw);
+        let own = bench.registry.get(&bench.project, run.id()).await.expect("get").expect("run");
+        assert_eq!(own.status(), AgentRunStatus::Completed);
+        assert!(!own.waits_for_person());
+    }
+
+    #[tokio::test]
+    async fn a_run_that_waits_can_be_stopped() {
+        let bench = Bench::new(ASKS);
+        let run = bench.start().await.expect("start");
+        bench.until_it_waits(&run).await;
+        bench.executor.stop(run.id()).await.expect("stop");
+        let own = bench.registry.get(&bench.project, run.id()).await.expect("get").expect("run");
+        assert!(!own.waits_for_person());
+        let (_, record) = bench.follow(&run).await;
+        assert_eq!(record.log.items[0].state, AgentItemState::Interrupted);
+        let late = bench.executor.answer(run.id(), "t", AgentRequestAnswer::Deny).await;
+        assert_eq!(late.expect_err("ended").message().0, "agent.run_not_found");
+    }
+
+    #[tokio::test]
+    async fn a_conversation_without_its_end_is_a_failure() {
+        let bench = Bench::new("read prompt; exit 0");
+        let run = bench.start().await.expect("start");
+        let (_, record) = bench.follow(&run).await;
+        assert_eq!(record.failure.expect("failure").code, "agent_run.told_failure");
     }
 
     #[tokio::test]

@@ -1,5 +1,6 @@
 /** What a card waits a person for. */
 const NEEDS_YOU_REASONS = [
+  "agent_request",
   "pending_approval",
   "open_question",
   "unresolved_clarification",

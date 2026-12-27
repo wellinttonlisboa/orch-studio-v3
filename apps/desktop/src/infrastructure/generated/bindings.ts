@@ -36,6 +36,11 @@ export type AdrDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  What it wants to know. */
+export type AgentAskDto = { type: "permission"; 
+/**  Why, in the words of the agent, or empty. */
+reason: string; for_run: RunAllowanceDto } | { type: "questions"; questions: AskedQuestionDto[] };
+
 /**  Capability flags for clients. */
 export type AgentCapabilitiesDto = {
 	/**  Hooks. */
@@ -85,12 +90,14 @@ export type AgentItemDto = {
 	state: string,
 	/**  What a command or a tool answered. */
 	output: string,
+	/**  What the agent asked a person before it went on. */
+	request?: AgentRequestDto | null,
 	started_at_unix_ms: number,
 	finished_at_unix_ms?: number | null,
 };
 
 /**  What an item is. */
-export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "context_compaction" } | { type: "error"; message: string } | { type: "unknown"; line: string };
+export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "question"; texts: string[] } | { type: "context_compaction" } | { type: "error"; message: string } | { type: "unknown"; line: string };
 
 /**  Per-agent economics roll-up on the wire. */
 export type AgentKindBreakdownDto = {
@@ -166,6 +173,18 @@ export type AgentQuestionDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  What a person says to an agent that waits. */
+export type AgentRequestAnswerDto = { type: "allow_once" } | { type: "allow_for_run" } | { type: "deny" } | { type: "answer"; answers: QuestionAnswerDto[] } | { type: "leave_to_agent" };
+
+/**  What an agent waits for before it goes on with an item. */
+export type AgentRequestDto = {
+	ask: AgentAskDto,
+	asked_at_unix_ms: number,
+	/**  Empty while it waits. */
+	answer?: AgentRequestAnswerDto | null,
+	answered_at_unix_ms?: number | null,
+};
+
 /**  Provider-level sync row. */
 export type AgentRuleSyncEntryDto = {
 	/**  Agent kind slug. */
@@ -211,6 +230,10 @@ export type AgentRunSnapshotDto = {
 	stage: string,
 	provider_slug: string,
 	status: string,
+	/**  Whether a person may answer while the agent works. */
+	takes_answers: boolean,
+	/**  Whether the agent stands still until a person answers. */
+	waits_for_person: boolean,
 	started_at_unix_ms: number,
 	finished_at_unix_ms?: number | null,
 };
@@ -337,6 +360,20 @@ export type AskAgentQuestionBody = {
 	choices: AgentQuestionChoiceDto[],
 	/**  `blocking` field. */
 	blocking: boolean,
+};
+
+/**  One answer that the agent suggests. */
+export type AskedOptionDto = {
+	label: string,
+	description: string,
+};
+
+/**  One question. */
+export type AskedQuestionDto = {
+	id: string,
+	text: string,
+	options: AskedOptionDto[],
+	picks_many: boolean,
 };
 
 /**  Assisted exit readiness plan on the wire. */
@@ -1822,6 +1859,13 @@ export type PushSubscriptionDto = {
 	created_at_unix_ms: number,
 };
 
+/**  Answer of one question. */
+export type QuestionAnswerDto = {
+	question_id: string,
+	/**  Labels of the options picked, or what the person wrote. */
+	words: string[],
+};
+
 /**  RAG settings on the wire. */
 export type RagConfigDto = {
 	/**  Whether RAG is enabled. */
@@ -2042,6 +2086,9 @@ export type RuleSyncReportDto = {
 	/**  Per-provider outcomes. */
 	entries: AgentRuleSyncEntryDto[],
 };
+
+/**  What a permission for the whole run would allow. */
+export type RunAllowanceDto = { type: "none" } | { type: "same_action" } | { type: "every_file_change" } | { type: "matching"; patterns: string[] };
 
 /**  Create or replace a global agent profile. */
 export type SaveAgentProfileBody = {

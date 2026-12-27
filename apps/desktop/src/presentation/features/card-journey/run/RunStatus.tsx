@@ -1,6 +1,6 @@
 import { Check, CircleX, Clock3, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import type { AgentRunOutput } from "@/domain/board/agentRun";
+import { type AgentRunOutput, waitsForPerson } from "@/domain/board/agentRun";
 import { Spinner } from "@/presentation/components/ui/spinner";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useNow } from "@/presentation/hooks/useNow";
@@ -14,6 +14,14 @@ export function RunStatus({ output }: { output: AgentRunOutput }) {
   const now = useNow(running);
   const time = formats.dateTime(run.finishedAtUnixMs ?? now);
   const look = "flex items-center gap-1.5 text-[13px] font-semibold whitespace-nowrap";
+  if (running && output.items.some(waitsForPerson)) {
+    return (
+      <span className={`${look} text-status-amber`} data-testid="run-status" role="status">
+        <Clock3 className="size-[15px]" aria-hidden />
+        {t("cardJourney.run.waiting")}
+      </span>
+    );
+  }
   if (running) {
     return (
       <span className={`${look} text-status-blue`} data-testid="run-status">

@@ -16,6 +16,7 @@ mod live_agent_runs;
 pub mod persistence;
 mod review_report_file_schema;
 mod rollout_file_schema;
+mod run_voice;
 mod sqlite_agent_run_history;
 mod sqlite_label_group_repository;
 mod stored_agent_run;

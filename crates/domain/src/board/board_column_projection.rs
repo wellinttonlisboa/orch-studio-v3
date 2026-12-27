@@ -9,6 +9,8 @@ use super::needs_you_reason::NeedsYouReason;
 pub struct CardSignals {
     /// An agent is working on the card.
     pub agent_running: bool,
+    /// It stands still until a person answers.
+    pub agent_waits: bool,
     /// Pending flow approvals on the card.
     pub pending_approval_count: u32,
     /// Blocking questions without an answer.
@@ -31,14 +33,14 @@ pub struct BoardColumnProjection {
 }
 
 /// Derives the board column. A delivered card waits for nothing, and while an agent works there is
-/// nothing to decide yet.
+/// nothing to decide yet, unless the agent itself asks.
 #[must_use]
 pub fn project_board_column(stage: CardStage, signals: CardSignals) -> BoardColumnProjection {
     let at = |column| BoardColumnProjection { column, needs_you_reason: None };
     if stage == CardStage::Done {
         return at(BoardColumn::Delivered);
     }
-    if signals.agent_running {
+    if signals.agent_running && !signals.agent_waits {
         return at(BoardColumn::AgentWorking);
     }
     if let Some(reason) = needs_you(signals) {
@@ -56,6 +58,7 @@ pub fn project_board_column(stage: CardStage, signals: CardSignals) -> BoardColu
 
 fn needs_you(signals: CardSignals) -> Option<NeedsYouReason> {
     [
+        (signals.agent_waits, NeedsYouReason::AgentRequest),
         (signals.pending_approval_count > 0, NeedsYouReason::PendingApproval),
         (signals.open_question_count > 0, NeedsYouReason::OpenQuestion),
         (signals.unresolved_clarification_count > 0, NeedsYouReason::UnresolvedClarification),
@@ -93,6 +96,19 @@ mod tests {
         };
         assert_eq!(column(CardStage::Implement, busy), BoardColumn::AgentWorking);
         assert_eq!(column(CardStage::Done, busy), BoardColumn::Delivered);
+    }
+
+    #[test]
+    fn an_agent_that_asks_needs_the_person_now() {
+        let asks = CardSignals {
+            agent_running: true,
+            agent_waits: true,
+            open_question_count: 1,
+            ..CardSignals::default()
+        };
+        let shown = project_board_column(CardStage::Implement, asks);
+        assert_eq!(shown.column, BoardColumn::NeedsYou);
+        assert_eq!(shown.needs_you_reason, Some(NeedsYouReason::AgentRequest));
     }
 
     #[test]

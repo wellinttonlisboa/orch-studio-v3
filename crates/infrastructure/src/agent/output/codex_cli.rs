@@ -6,10 +6,10 @@ use domain::{
 };
 use serde_json::Value;
 
-use super::AgentOutputReader;
 use super::json::{Numbering, content, number, object, text};
 use super::tools::ToolNames;
 use super::usage_limit::usage_limit;
+use super::{AgentOutputReader, diff};
 
 pub struct CodexCliReader {
     tools: ToolNames,
@@ -21,7 +21,7 @@ impl CodexCliReader {
         Self { tools, numbers: Numbering::default() }
     }
 
-    fn item(&mut self, item: &Value, ended: bool, line: &str) -> Vec<AgentOutputChange> {
+    pub(super) fn item(&mut self, item: &Value, ended: bool, line: &str) -> Vec<AgentOutputChange> {
         let id = text(item, "/id").to_owned();
         let mut output = String::new();
         let kind = match text(item, "/type") {
@@ -39,6 +39,8 @@ impl CodexCliReader {
             }
             "reasoning" => AgentItemKind::Reasoning { text: text(item, "/text").to_owned() },
             "todo_list" => return vec![AgentOutputChange::Plan(steps(&item["items"]))],
+            // A warning is about the CLI, not about the work.
+            "error" if text(item, "/severity") == "warning" => return Vec::new(),
             "error" => return vec![self.failure(text(item, "/message"))],
             "command_execution" => {
                 text(item, "/aggregated_output").clone_into(&mut output);
@@ -52,14 +54,7 @@ impl CodexCliReader {
                     .as_array()
                     .into_iter()
                     .flatten()
-                    .map(|change| {
-                        let kind = match text(change, "/kind") {
-                            "add" => FileChangeKind::Created,
-                            "delete" => FileChangeKind::Deleted,
-                            _ => FileChangeKind::Modified,
-                        };
-                        FileChange::named(self.tools.path(text(change, "/path")), kind)
-                    })
+                    .map(|change| self.file_change(change))
                     .collect(),
             },
             "mcp_tool_call" => {
@@ -78,6 +73,10 @@ impl CodexCliReader {
                 AgentItemKind::Subagent { task: text(item, "/prompt").to_owned() }
             }
             "web_search" => AgentItemKind::Web { query: text(item, "/query").to_owned() },
+            "tool_call" => {
+                AgentItemKind::Tool { name: text(item, "/tool").to_owned(), subject: String::new() }
+            }
+            "context_compaction" => AgentItemKind::ContextCompaction,
             _ => return self.numbers.unknown(line),
         };
         if !ended {
@@ -91,7 +90,24 @@ impl CodexCliReader {
         vec![AgentOutputChange::Finished { id, state, kind: Some(kind), output }]
     }
 
-    fn failure(&mut self, message: &str) -> AgentOutputChange {
+    /// `codex exec` names the files; `codex app-server` also gives a diff, or the whole text of a
+    /// file that begins or ends.
+    fn file_change(&self, change: &Value) -> FileChange {
+        let path = self.tools.path(text(change, "/path"));
+        let own = change["kind"].as_str().unwrap_or_else(|| text(change, "/kind/type"));
+        let diff = change["diff"].as_str();
+        let (kind, lines) = match own {
+            "add" => (FileChangeKind::Created, diff.map(diff::created)),
+            "delete" => (FileChangeKind::Deleted, diff.map(diff::deleted)),
+            _ => (FileChangeKind::Modified, diff.map(diff::unified)),
+        };
+        match lines {
+            Some(lines) => FileChange::with_lines(path, kind, lines),
+            None => FileChange::named(path, kind),
+        }
+    }
+
+    pub(super) fn failure(&mut self, message: &str) -> AgentOutputChange {
         usage_limit(message).map_or_else(|| self.numbers.error(message), AgentOutputChange::Limit)
     }
 }
@@ -142,7 +158,7 @@ fn steps(items: &Value) -> Vec<PlanStep> {
 }
 
 /// `/bin/zsh -lc 'npm test'` is `npm test` for a person.
-fn without_shell(command: &str) -> String {
+pub fn without_shell(command: &str) -> String {
     let Some((shell, own)) = command.split_once(" -lc ") else { return command.to_owned() };
     if shell.contains(' ') {
         return command.to_owned();

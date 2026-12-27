@@ -28,6 +28,8 @@ type CardHeaderProps = {
   busy: boolean;
   onRun: () => void;
   onStop: () => void;
+  /** Leads to what the agent asks, when that is not on screen. */
+  onAnswer?: () => void;
   onStageClick: (stage: CardWorkStage) => void;
   transition: {
     pending: boolean;
@@ -51,6 +53,7 @@ export function CardHeader({
   busy,
   onRun,
   onStop,
+  onAnswer,
   onStageClick,
   transition,
 }: CardHeaderProps) {
@@ -82,6 +85,11 @@ export function CardHeader({
         ) : null}
         <span className="flex-1" />
         {output ? <RunStatus output={output} /> : null}
+        {onAnswer ? (
+          <Button size="sm" onClick={onAnswer}>
+            {t("cardJourney.request.answerNow")}
+          </Button>
+        ) : null}
         {running ? (
           <Button
             size="sm"

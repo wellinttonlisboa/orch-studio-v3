@@ -47,8 +47,8 @@ impl AgentCommands for InstalledAgentCommands {
         working_directory: &Path,
     ) -> Result<AgentCommand, PortError> {
         let program = self.executable(&task.provider_slug).await?;
-        let invocation = self.clis.invocation(&program, task).await?;
-        let reader = self.clis.reader(task, working_directory)?;
-        Ok(AgentCommand { program, invocation, reader })
+        let (invocation, dialogue) =
+            self.clis.conversation(&program, task, working_directory).await?;
+        Ok(AgentCommand { program, invocation, dialogue })
     }
 }
