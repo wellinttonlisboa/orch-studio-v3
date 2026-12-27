@@ -152,7 +152,7 @@ fn claude_code_is_never_left_without_an_answer() {
 
 #[test]
 fn codex_starts_its_turn_and_hears_a_refusal() {
-    let stream = include_str!("../output/fixtures/recorded/codex_app_server.jsonl");
+    let stream = include_str!("../output/fixtures/recorded/codex.jsonl");
     let mut dialogue = codex(PermissionCeiling::WorkspaceWrite);
     let (log, said, end) = play(&mut dialogue, stream, |_| AgentRequestAnswer::Deny);
     assert_eq!(end, Some(WorkEnd::Done));

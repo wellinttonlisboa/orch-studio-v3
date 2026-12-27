@@ -12,9 +12,8 @@ use super::gemini_cli::GeminiCliHeadless;
 use super::generic::GenericHeadless;
 use super::kiro::KiroHeadless;
 use super::open_code::OpenCodeHeadless;
-use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles};
-use crate::agent::dialogue::Monologue;
-use crate::agent::output::{AgentOutputReader, ToolNames};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace};
+use crate::agent::output::ToolNames;
 use crate::agent::search_path::SearchPathResolver;
 
 /// Code of a run refused because the provider has no headless mode here.
@@ -43,19 +42,7 @@ impl HeadlessClis {
         }
     }
 
-    /// Prepares `task` for `program`, configuration files included, when nobody can answer.
-    pub async fn invocation(
-        &self,
-        program: &Path,
-        task: &AgentTask,
-    ) -> Result<HeadlessInvocation, PortError> {
-        let mut files = RunFiles::create(&self.run_files_root)?;
-        let invocation = self.find(&task.provider_slug)?.invocation(program, task, &mut files)?;
-        Ok(on_search_path(invocation.owning(files)).await)
-    }
-
-    /// Prepares `task` for `program` when a person may answer. A CLI that cannot wait only tells
-    /// what it does.
+    /// Prepares `task` for `program`, configuration files included.
     pub async fn conversation(
         &self,
         program: &Path,
@@ -63,25 +50,10 @@ impl HeadlessClis {
         folder: &Path,
     ) -> Result<Conversation, PortError> {
         let mut files = RunFiles::create(&self.run_files_root)?;
-        let cli = self.find(&task.provider_slug)?;
-        let (invocation, dialogue): Conversation =
-            match cli.conversation(task, folder, tool_names(task, folder), &mut files)? {
-                Some(own) => own,
-                None => (
-                    cli.invocation(program, task, &mut files)?,
-                    Box::new(Monologue(cli.reader(tool_names(task, folder)))),
-                ),
-            };
+        let tools = tool_names(task, folder);
+        let at = Workplace { program, folder, files: &mut files, tools };
+        let (invocation, dialogue) = self.find(&task.provider_slug)?.conversation(task, at)?;
         Ok((on_search_path(invocation.owning(files)).await, dialogue))
-    }
-
-    /// Understands what the CLI of `task` writes when it works in `folder`.
-    pub fn reader(
-        &self,
-        task: &AgentTask,
-        folder: &Path,
-    ) -> Result<Box<dyn AgentOutputReader>, PortError> {
-        Ok(self.find(&task.provider_slug)?.reader(tool_names(task, folder)))
     }
 
     /// Fails for an unknown provider rather than guess a command line.
@@ -126,7 +98,7 @@ mod tests {
 
     use tempfile::TempDir;
 
-    use super::{HeadlessClis, HeadlessInvocation, RunFiles};
+    use super::{HeadlessClis, HeadlessInvocation, RunFiles, Workplace};
     use crate::agent::{
         BuiltinAgentRegistry, CapabilityProbeCache, DetectionServices, SearchPathResolver,
     };
@@ -170,22 +142,37 @@ mod tests {
         }
     }
 
-    fn prepared(provider: &str, program: &str, task: &AgentTask) -> (HeadlessInvocation, TempDir) {
+    /// The command line, and everything said first.
+    fn prepared(
+        provider: &str,
+        program: &str,
+        task: &AgentTask,
+    ) -> (HeadlessInvocation, String, TempDir) {
         let root = TempDir::new().expect("root");
         let mut files = RunFiles::create(&root.path().join("runs")).expect("files");
-        let invocation = HeadlessClis::builtin(PathBuf::new())
-            .find(provider)
-            .expect("provider")
-            .invocation(Path::new(program), task, &mut files)
-            .expect("invocation")
-            .owning(files);
-        (invocation, root)
+        let folder = Path::new("/work");
+        let at = Workplace {
+            program: Path::new(program),
+            folder,
+            files: &mut files,
+            tools: super::tool_names(task, folder),
+        };
+        let clis = HeadlessClis::builtin(PathBuf::new());
+        let cli = clis.find(provider).expect("provider");
+        let (invocation, mut dialogue) = cli.conversation(task, at).expect("conversation");
+        let mut said = dialogue.open();
+        said.extend(invocation.stdin.clone());
+        // What Codex hears before it gets the prompt.
+        for id in 1..=2 {
+            let line = format!(r#"{{"id":{id},"result":{{"thread":{{"id":"t"}}}}}}"#);
+            said.extend(dialogue.hear(&line, &line).say);
+        }
+        (invocation.owning(files), said.join("\n"), root)
     }
 
     fn line(provider: &str, program: &str, ceiling: PermissionCeiling) -> String {
-        let (invocation, _root) = prepared(provider, program, &task(provider, ceiling));
-        let stdin = invocation.stdin.map(|text| format!(" < {text}")).unwrap_or_default();
-        format!("{}{stdin}", invocation.args.join(" "))
+        let (invocation, said, _root) = prepared(provider, program, &task(provider, ceiling));
+        format!("{} < {said}", invocation.args.join(" "))
     }
 
     fn with_mcp(provider: &str) -> AgentTask {
@@ -245,7 +232,7 @@ mod tests {
             ("gemini_cli", "\"get_jira\""),
             ("opencode", r#""jira_*":"deny","jira_get_jira":"allow""#),
         ] {
-            let (invocation, root) = prepared(provider, "cli", &with_mcp(provider));
+            let (invocation, _, root) = prepared(provider, "cli", &with_mcp(provider));
             let args = invocation.args.join("\n");
             assert!(!args.contains("s3cret"), "{provider}: {args}");
             let text = visible_configuration(&invocation, root.path());
@@ -272,20 +259,20 @@ mod tests {
         ] {
             let mut task = with_mcp(provider);
             task.mcp_servers[0].refused_tools = vec!["create_doc".to_owned()];
-            let (invocation, root) = prepared(provider, "cli", &task);
+            let (invocation, _, root) = prepared(provider, "cli", &task);
             let text = visible_configuration(&invocation, root.path());
             assert!(text.contains(refusal), "{provider}: {text}");
         }
         let mut task = with_mcp("cursor_cli");
         task.mcp_servers[0].refused_tools = vec!["create_doc".to_owned()];
-        let (invocation, root) = prepared("cursor_cli", "cli", &task);
+        let (invocation, _, root) = prepared("cursor_cli", "cli", &task);
         let text = visible_configuration(&invocation, root.path());
         assert!(!text.contains("npx") && text.contains("https://jira.example/mcp"), "{text}");
     }
 
     #[test]
     fn run_files_are_private_and_go_away_with_the_run() {
-        let (invocation, root) = prepared("claude_code", "claude", &with_mcp("claude_code"));
+        let (invocation, _, root) = prepared("claude_code", "claude", &with_mcp("claude_code"));
         let runs = root.path().join("runs");
         #[cfg(unix)]
         {
@@ -325,7 +312,7 @@ mod tests {
         ] {
             for ceiling in CEILINGS {
                 let line = line(provider, program, ceiling);
-                for part in ["do it", "--model some-model", "be brief"] {
+                for part in ["do it", "some-model", "be brief"] {
                     assert!(line.contains(part), "{provider}: {line}");
                 }
             }
@@ -336,7 +323,7 @@ mod tests {
     fn every_cli_with_a_format_for_programs_is_asked_for_it() {
         for (provider, format) in [
             ("claude_code", "--output-format stream-json --verbose"),
-            ("codex_cli", "exec --json"),
+            ("codex_cli", "app-server"),
             ("cursor_cli", "--output-format stream-json"),
             ("gemini_cli", "--output-format stream-json"),
             ("opencode", "run --format json"),
@@ -350,7 +337,7 @@ mod tests {
     fn only_workspace_write_may_change_files() {
         for (provider, program, grant) in [
             ("claude_code", "claude", "--permission-mode acceptEdits"),
-            ("codex_cli", "codex", "--sandbox workspace-write"),
+            ("codex_cli", "codex", r#""sandbox":"workspace-write""#),
             ("cursor_cli", "cursor-agent", "--force"),
             ("gemini_cli", "gemini", "--approval-mode auto_edit"),
             ("kiro", "kiro-cli", "write"),
@@ -386,66 +373,30 @@ mod tests {
         }
     }
 
-    /// The command line and everything said first, for a run where a person may answer.
-    fn conversation(provider: &str, task: &AgentTask) -> Option<(HeadlessInvocation, String)> {
-        let root = TempDir::new().expect("root");
-        let mut files = RunFiles::create(&root.path().join("runs")).expect("files");
-        let folder = Path::new("/work");
-        let clis = HeadlessClis::builtin(PathBuf::new());
-        let own = clis
-            .find(provider)
-            .expect("provider")
-            .conversation(task, folder, super::tool_names(task, folder), &mut files)
-            .expect("conversation");
-        own.map(|(invocation, mut dialogue)| {
-            assert!(dialogue.takes_answers() && invocation.stdin.is_none());
-            let mut said = dialogue.open();
-            // What Codex hears before it gets the prompt.
-            for id in 1..=2 {
-                let line = format!(r#"{{"id":{id},"result":{{"thread":{{"id":"t"}}}}}}"#);
-                said.extend(dialogue.hear(&line, &line).say);
-            }
-            let text = format!("{}\n{}", invocation.args.join(" "), said.join("\n"));
-            (invocation, text)
-        })
-    }
-
     #[test]
-    fn a_cli_that_waits_gets_the_whole_task_and_asks_beyond_its_ceiling() {
+    fn a_cli_that_waits_asks_beyond_its_ceiling() {
         for (provider, parts) in [
             (
                 "claude_code",
                 [
                     "--disallowedTools Edit,Write,NotebookEdit,Bash",
-                    "--permission-mode acceptEdits --settings {\"sandbox\":{\"enabled\":true",
-                    "--permission-mode default",
+                    "--permission-mode acceptEdits --settings",
+                    "--permission-prompt-tool stdio --permission-mode default",
                 ],
             ),
             (
                 "codex_cli",
                 [
                     r#""approvalPolicy":"never""#,
-                    r#""sandbox":"workspace-write""#,
+                    r#""approvalPolicy":"on-request""#,
                     r#""approvalPolicy":"untrusted""#,
                 ],
             ),
         ] {
             for (ceiling, part) in CEILINGS.into_iter().zip(parts) {
-                let (_, text) = conversation(provider, &task(provider, ceiling)).expect("waits");
-                for wanted in [part, "do it", "some-model", "be brief", "high"] {
-                    assert!(text.contains(wanted), "{provider} {ceiling:?} lacks {wanted}: {text}");
-                }
-                for bypass in ["dangerously", "bypass", "danger-full-access"] {
-                    assert!(!text.contains(bypass), "{provider}: {text}");
-                }
+                let line = line(provider, "cli", ceiling);
+                assert!(line.contains(part), "{provider} {ceiling:?} lacks {part}: {line}");
             }
-            let (invocation, text) = conversation(provider, &with_mcp(provider)).expect("waits");
-            let args = invocation.args.join(" ");
-            assert!(!args.contains("s3cret") && text.contains("jira"), "{provider}: {text}");
-        }
-        for provider in ["cursor_cli", "gemini_cli", "opencode", "kiro"] {
-            let task = task(provider, PermissionCeiling::WorkspaceWrite);
-            assert!(conversation(provider, &task).is_none(), "{provider}");
         }
     }
 

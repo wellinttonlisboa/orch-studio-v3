@@ -4,7 +4,6 @@ import {
   useExecuteSessionRewind,
   usePreviewSessionRewind,
 } from "@/application/useCases/sessionDurable/useSessionRewind";
-import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { RewindMode, SessionCheckpoint } from "@/domain/sessionDurable/sessionDurable";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -25,54 +24,34 @@ import {
 } from "@/presentation/components/ui/select";
 
 type SessionRewindDialogProps = {
+  projectId: string;
   sessionId: string;
-  checkpoint: SessionCheckpoint | null;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+  checkpoint: SessionCheckpoint;
+  onClose: () => void;
 };
 
+/** Goes back to a point, once the person saw what is lost. */
 export function SessionRewindDialog({
+  projectId,
   sessionId,
   checkpoint,
-  open,
-  onOpenChange,
+  onClose,
 }: SessionRewindDialogProps) {
   const { t } = useTranslation();
-  const { activeProjectId } = useActiveProject();
   const preview = usePreviewSessionRewind(sessionId);
   const execute = useExecuteSessionRewind(sessionId);
   const [mode, setMode] = useState<RewindMode>("conversation_only");
 
-  useEffect(() => {
-    if (!open || !checkpoint) {
-      return;
-    }
-    void preview.mutateAsync(checkpoint.id);
-  }, [open, checkpoint?.id, preview.mutateAsync, checkpoint]);
-
-  const previewData = preview.data;
-
-  const onConfirm = async () => {
-    if (!checkpoint || !activeProjectId) {
-      return;
-    }
-    await execute.mutateAsync({
-      checkpointId: checkpoint.id,
-      mode,
-      projectId: activeProjectId,
-    });
-    onOpenChange(false);
-  };
+  const { mutate: readPreview, data: previewData } = preview;
+  useEffect(() => readPreview(checkpoint.id), [checkpoint.id, readPreview]);
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open onOpenChange={onClose}>
       <DialogContent data-testid="session-rewind-dialog">
         <DialogHeader>
           <DialogTitle>{t("sessions.rewind.title")}</DialogTitle>
           <DialogDescription>
-            {checkpoint
-              ? t("sessions.rewind.description", { label: checkpoint.label })
-              : t("sessions.rewind.noCheckpoint")}
+            {checkpoint.label || t("sessions.checkpointUnnamed")}
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-3 text-sm">
@@ -116,15 +95,20 @@ export function SessionRewindDialog({
           ) : null}
         </div>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="outline" onClick={onClose}>
             {t("common.cancel")}
           </Button>
           <Button
             type="button"
             variant="destructive"
-            disabled={!checkpoint || execute.isPending}
+            disabled={execute.isPending}
             data-testid="session-rewind-confirm"
-            onClick={() => void onConfirm()}
+            onClick={() =>
+              execute.mutate(
+                { checkpointId: checkpoint.id, mode, projectId },
+                { onSuccess: onClose },
+              )
+            }
           >
             {t("sessions.rewind.confirm")}
           </Button>

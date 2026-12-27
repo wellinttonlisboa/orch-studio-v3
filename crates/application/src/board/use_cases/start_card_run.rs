@@ -1,7 +1,8 @@
 //! Starts an agent CLI run for a card workflow stage.
 
 use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardRepository, CardArtifactStore};
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
+use crate::board::ports::{BoardRepository, CardArtifactStore};
 use crate::board::use_cases::build_card_run_prompt::{
     BuildCardRunPromptHandler, BuildCardRunPromptQuery,
 };
@@ -9,7 +10,7 @@ use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run
 use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use domain::{AgentRunSnapshot, CardId, CardStage, ProjectId};
+use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId};
 
 /// Starts an agent CLI run for the card's current or requested stage.
 pub struct StartCardRunQuery {
@@ -109,15 +110,17 @@ impl<'a> StartCardRunHandler<'a> {
             })
             .await?
             .into_task(prompt);
-        let card_snapshot = card.clone();
         let snapshot = start_run_in_edit(
             edit,
             self.executor,
-            &project_id,
-            &card_snapshot,
-            stage,
-            project.path().as_str(),
-            task,
+            NewAgentRun {
+                id: self.executor.next_id()?,
+                project_id,
+                owner: AgentRunOwner::Card(card_id),
+                stage: Some(stage),
+                working_directory: project.path().as_str().to_owned(),
+                task,
+            },
         )
         .await?;
         Ok(StartCardRunOutput { snapshot })

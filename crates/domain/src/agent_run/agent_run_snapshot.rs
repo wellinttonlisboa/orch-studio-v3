@@ -1,6 +1,7 @@
 //! [`AgentRunSnapshot`] — a run and where it stands.
 
 use super::agent_run_id::AgentRunId;
+use super::agent_run_owner::AgentRunOwner;
 use super::agent_run_snapshot_params::AgentRunSnapshotParams;
 use super::agent_run_status::AgentRunStatus;
 use crate::board::{CardId, CardStage};
@@ -9,8 +10,8 @@ use crate::board::{CardId, CardStage};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentRunSnapshot {
     id: AgentRunId,
-    card_id: CardId,
-    stage: CardStage,
+    owner: AgentRunOwner,
+    stage: Option<CardStage>,
     provider_slug: String,
     status: AgentRunStatus,
     takes_answers: bool,
@@ -25,7 +26,7 @@ impl AgentRunSnapshot {
     pub fn from_params(params: AgentRunSnapshotParams) -> Self {
         Self {
             id: params.id,
-            card_id: params.card_id,
+            owner: params.owner,
             stage: params.stage,
             provider_slug: params.provider_slug,
             status: params.status,
@@ -42,15 +43,24 @@ impl AgentRunSnapshot {
         &self.id
     }
 
-    /// Card id.
+    /// What the agent works for.
     #[must_use]
-    pub fn card_id(&self) -> &CardId {
-        &self.card_id
+    pub const fn owner(&self) -> &AgentRunOwner {
+        &self.owner
     }
 
-    /// Active stage.
+    /// The card, when it works for one.
     #[must_use]
-    pub const fn stage(&self) -> CardStage {
+    pub const fn card_id(&self) -> Option<&CardId> {
+        match &self.owner {
+            AgentRunOwner::Card(id) => Some(id),
+            AgentRunOwner::Conversation(_) => None,
+        }
+    }
+
+    /// Stage of the card, when it works for one.
+    #[must_use]
+    pub const fn stage(&self) -> Option<CardStage> {
         self.stage
     }
 

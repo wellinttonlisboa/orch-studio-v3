@@ -16,6 +16,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Conversations show the work:** a free conversation now follows the agent as a card does, with its actions, diffs, plan, usage, and model, and Claude Code and Codex wait there for your permissions and answers. Earlier answers keep their work in one line that opens. Each message picks the CLI and what the agent may do: only read, ask first, or change the project.
+- A conversation begins with its first message, which also names it, on the CLI chosen in the settings. The list shows them by day, and which ones wait for you, work, or failed. One that waits is in the attention list too.
 - **Answer the agent while it works:** when Claude Code or Codex needs a permission or a decision in the middle of a card run, it waits for you. The card shows the whole command or the lines it wants to change, and you allow it once, allow it for this run, or refuse. Questions take a choice, many, or your own words, or you let the agent decide. The board, the header, and the attention list say which card is waiting, and that time does not count toward the limit of the run. Other CLIs do not wait, and the card says so.
 - **Follow the agent while it works:** the card shows what the agent says, reads, runs, and changes, each with its state, instead of raw lines. Files open as a diff, commands show their output, and the agent's own plan, usage, and model stay beside them. It works for Claude Code, Codex, Cursor, Gemini, and OpenCode; Kiro and other CLIs only write text, so their paragraphs are shown. A line in an unknown format is kept as it came.
 - **Runs can be read again:** the last 30 runs of each card stay in the database with everything they did, also the ones that failed or were stopped.
@@ -47,6 +49,11 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- API: a run has one address for cards and conversations, `/api/projects/{id}/runs/{run_id}/{stream,output,items/{item_id}/answer}`, instead of one under its card. Sending a message answers when the agent begins, not when it ends, and `409 session.busy` while it works.
+- The side chat became notes for you: it answered every message with the same text, and no agent read it.
+- Going back to a point is refused while the agent works, and a point without a name no longer gets one in English.
+- Settings that nothing read left the app and the API: quiet time, stop time, and input mode of a conversation, with its health.
+- The card no longer shows the tools of a conversation that only had the same title.
 - **New look:** navy and violet, dark and light, with the card as a workbench: stages at the top, contents of the run at the left, documents, run, and files as tabs, details at the right, and output, runs, and checks in a panel below. The side menu starts narrow, and notifications moved to the top bar.
 - An agent may work for one hour instead of ten minutes before it is stopped.
 - API: `GET …/runs/history` and `GET …/runs/{run_id}/output` are new. The stream of a run starts with everything until then (`output`) and sends each action as an `item`; `tool_use` and `metrics_updated` are gone, and a run no longer carries token counts of zero.

@@ -3,8 +3,8 @@
 use application::agent_session::ports::AgentSessionRepository;
 use application::shared::ports::PortError;
 use domain::{
-    AgentSession, AgentSessionId, AgentSessionMessage, AgentSessionMessageRole, AgentSessionRecord,
-    AgentSessionStatus, ProjectId,
+    AgentRunId, AgentSession, AgentSessionId, AgentSessionMessage, AgentSessionMessageRole,
+    AgentSessionRecord, AgentSessionStatus, PermissionCeiling, ProjectId,
 };
 
 use super::stored_agent_session::{StoredAgentSession, StoredAgentSessionMessage};
@@ -28,13 +28,17 @@ impl SqliteAgentSessionRepository {
             ProjectId::new(row.project_id).map_err(|e| PortError::Repository(e.to_string()))?;
         let status = AgentSessionStatus::from_str_token(&row.status)
             .map_err(|e| PortError::Repository(e.to_string()))?;
+        let permission_ceiling = PermissionCeiling::from_str_token(&row.permission_ceiling)
+            .map_err(|e| PortError::Repository(e.to_string()))?;
         let messages = row
             .messages
             .into_iter()
             .map(|m| {
                 let role = AgentSessionMessageRole::from_str_token(&m.role)
                     .map_err(|e| PortError::Repository(e.to_string()))?;
+                let run_id = m.run_id.and_then(|id| AgentRunId::new(id).ok());
                 AgentSessionMessage::new(role, m.content, m.created_at_unix_ms)
+                    .map(|message| message.of_run(run_id))
                     .map_err(|e| PortError::Repository(e.to_string()))
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -43,6 +47,7 @@ impl SqliteAgentSessionRepository {
             project_id,
             title: row.title,
             provider_slug: row.provider_slug,
+            permission_ceiling,
             status,
             messages,
             created_at_unix_ms: row.created_at_unix_ms,
@@ -57,6 +62,7 @@ impl SqliteAgentSessionRepository {
             project_id: session.project_id().as_str().to_owned(),
             title: session.title().to_owned(),
             provider_slug: session.provider_slug().to_owned(),
+            permission_ceiling: session.permission_ceiling().as_str().to_owned(),
             status: session.status().as_str().to_owned(),
             messages: session
                 .messages()
@@ -65,6 +71,7 @@ impl SqliteAgentSessionRepository {
                     role: m.role().as_str().to_owned(),
                     content: m.content().to_owned(),
                     created_at_unix_ms: m.created_at_unix_ms(),
+                    run_id: m.run_id().map(|id| id.as_str().to_owned()),
                 })
                 .collect(),
             created_at_unix_ms: session.created_at_unix_ms(),

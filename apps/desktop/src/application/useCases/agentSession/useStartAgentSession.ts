@@ -1,0 +1,34 @@
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useGateways } from "@/application/gateways";
+import type { SessionAgent } from "@/application/ports/agentSessionGateway";
+import { titleOfMessage } from "@/domain/agentSession/agentSession";
+
+type Started = { message: string; agent: SessionAgent };
+
+/** Begins a conversation with its first message, which also names it. */
+export function useStartAgentSession(projectId: string) {
+  const { agentSession } = useGateways();
+  const client = useQueryClient();
+
+  return useMutation({
+    meta: { announceFailure: true },
+    mutationFn: async ({ message, agent }: Started) => {
+      const { id } = await agentSession.createAgentSession(
+        projectId,
+        titleOfMessage(message),
+        agent,
+      );
+      try {
+        return await agentSession.sendAgentSessionMessage(projectId, id, message, agent);
+      } catch (error) {
+        // An empty conversation would stay in the list; the message is still in the composer.
+        await agentSession.deleteAgentSession(projectId, id).catch(() => undefined);
+        throw error;
+      }
+    },
+    onSuccess: (session) => {
+      client.setQueryData(["agent-session", projectId, session.id], session);
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: ["agent-sessions", projectId] }),
+  });
+}

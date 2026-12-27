@@ -28,6 +28,8 @@ import { Route as TerminalRouteImport } from './presentation/routes/terminal'
 import { Route as VaultRouteImport } from './presentation/routes/vault'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
+import { Route as SessionsIndexRouteImport } from './presentation/routes/sessions.index'
+import { Route as SessionsSessionIdRouteImport } from './presentation/routes/sessions.$sessionId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -124,6 +126,16 @@ const BoardCardIdRoute = BoardCardIdRouteImport.update({
   path: '/$cardId',
   getParentRoute: () => BoardRoute,
 } as any)
+const SessionsIndexRoute = SessionsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SessionsRoute,
+} as any)
+const SessionsSessionIdRoute = SessionsSessionIdRouteImport.update({
+  id: '/$sessionId',
+  path: '/$sessionId',
+  getParentRoute: () => SessionsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -137,14 +149,16 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
-  '/sessions': typeof SessionsRoute
+  '/sessions': typeof SessionsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
+  '/sessions/': typeof SessionsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -157,14 +171,15 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
-  '/sessions': typeof SessionsRoute
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board': typeof BoardIndexRoute
+  '/sessions': typeof SessionsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -179,14 +194,16 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
-  '/sessions': typeof SessionsRoute
+  '/sessions': typeof SessionsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
   '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
+  '/sessions/': typeof SessionsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -209,7 +226,9 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/vault'
     | '/board/$cardId'
+    | '/sessions/$sessionId'
     | '/board/'
+    | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -222,14 +241,15 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/projects'
     | '/quality'
-    | '/sessions'
     | '/settings'
     | '/skills'
     | '/sprints'
     | '/terminal'
     | '/vault'
     | '/board/$cardId'
+    | '/sessions/$sessionId'
     | '/board'
+    | '/sessions'
   id:
     | '__root__'
     | '/'
@@ -250,7 +270,9 @@ export interface FileRouteTypes {
     | '/terminal'
     | '/vault'
     | '/board/$cardId'
+    | '/sessions/$sessionId'
     | '/board/'
+    | '/sessions/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -265,7 +287,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   ProjectsRoute: typeof ProjectsRoute
   QualityRoute: typeof QualityRoute
-  SessionsRoute: typeof SessionsRoute
+  SessionsRoute: typeof SessionsRouteWithChildren
   SettingsRoute: typeof SettingsRoute
   SkillsRoute: typeof SkillsRoute
   SprintsRoute: typeof SprintsRoute
@@ -408,6 +430,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoardCardIdRouteImport
       parentRoute: typeof BoardRoute
     }
+    '/sessions/': {
+      id: '/sessions/'
+      path: '/'
+      fullPath: '/sessions/'
+      preLoaderRoute: typeof SessionsIndexRouteImport
+      parentRoute: typeof SessionsRoute
+    }
+    '/sessions/$sessionId': {
+      id: '/sessions/$sessionId'
+      path: '/$sessionId'
+      fullPath: '/sessions/$sessionId'
+      preLoaderRoute: typeof SessionsSessionIdRouteImport
+      parentRoute: typeof SessionsRoute
+    }
   }
 }
 
@@ -423,6 +459,20 @@ const BoardRouteChildren: BoardRouteChildren = {
 
 const BoardRouteWithChildren = BoardRoute._addFileChildren(BoardRouteChildren)
 
+interface SessionsRouteChildren {
+  SessionsSessionIdRoute: typeof SessionsSessionIdRoute
+  SessionsIndexRoute: typeof SessionsIndexRoute
+}
+
+const SessionsRouteChildren: SessionsRouteChildren = {
+  SessionsSessionIdRoute: SessionsSessionIdRoute,
+  SessionsIndexRoute: SessionsIndexRoute,
+}
+
+const SessionsRouteWithChildren = SessionsRoute._addFileChildren(
+  SessionsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AgentsRoute: AgentsRoute,
@@ -435,7 +485,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   ProjectsRoute: ProjectsRoute,
   QualityRoute: QualityRoute,
-  SessionsRoute: SessionsRoute,
+  SessionsRoute: SessionsRouteWithChildren,
   SettingsRoute: SettingsRoute,
   SkillsRoute: SkillsRoute,
   SprintsRoute: SprintsRoute,

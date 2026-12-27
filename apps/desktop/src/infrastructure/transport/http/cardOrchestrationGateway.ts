@@ -4,8 +4,6 @@ import type {
 } from "@/application/ports/cardOrchestrationGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
-  AgentRunEventDto,
-  AgentRunOutputDto,
   AgentRunSnapshotDto,
   AgentRunSummaryDto,
   CardArtifactDto,
@@ -24,11 +22,8 @@ import {
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
-  mapAgentRunEvent,
-  mapAgentRunOutput,
   mapAgentRunSnapshot,
   mapAgentRunSummary,
-  toAnswerDto,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
 import {
   mapApprovedCard,
@@ -106,42 +101,9 @@ export function createHttpCardOrchestrationGateway(
       );
       return mapAgentRunSnapshot(dto);
     },
-    async answerRequest(projectId, cardId, runId, itemId, answer) {
-      const run = `${cardBase(projectId, cardId, baseUrl)}/runs/${encodeURIComponent(runId)}`;
-      await postJson<unknown>(
-        `${run}/items/${encodeURIComponent(itemId)}/answer`,
-        toAnswerDto(answer),
-      );
-    },
     async listRuns(projectId, cardId) {
       const url = `${cardBase(projectId, cardId, baseUrl)}/runs/history`;
       return (await getJson<AgentRunSummaryDto[]>(url)).map(mapAgentRunSummary);
-    },
-    async getRunOutput(projectId, cardId, runId) {
-      const url = `${cardBase(projectId, cardId, baseUrl)}/runs/${encodeURIComponent(runId)}/output`;
-      return mapAgentRunOutput(await getJson<AgentRunOutputDto>(url));
-    },
-    subscribeRunEvents(projectId, cardId, runId, onEvent) {
-      const url = apiUrl(
-        `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/runs/${encodeURIComponent(runId)}/stream`,
-        resolveApiBaseUrl(),
-      );
-      const source = new EventSource(url);
-      source.addEventListener("agent_run", (event) => {
-        const message = event as MessageEvent<string>;
-        if (typeof message.data !== "string") {
-          return;
-        }
-        try {
-          const dto = JSON.parse(message.data) as AgentRunEventDto;
-          onEvent(mapAgentRunEvent(dto));
-        } catch {
-          // ignore malformed frames
-        }
-      });
-      return () => {
-        source.close();
-      };
     },
     async getReviewReport(projectId, cardId) {
       const dto = await getJson<CardReviewReportDto>(

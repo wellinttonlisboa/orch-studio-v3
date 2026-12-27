@@ -1,6 +1,7 @@
 import { createContext, useContext } from "react";
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { AgentProfileGateway } from "@/application/ports/agentProfileGateway";
+import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { AgentSessionGateway } from "@/application/ports/agentSessionGateway";
 import type { ApprovalsGateway } from "@/application/ports/approvalsGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
@@ -44,6 +45,7 @@ export type Gateways = {
   doctor: DoctorGateway;
   agent: AgentGateway;
   agentProfile: AgentProfileGateway;
+  agentRun: AgentRunGateway;
   agentSession: AgentSessionGateway;
   project: ProjectGateway;
   providerUsage: ProviderUsageGateway;

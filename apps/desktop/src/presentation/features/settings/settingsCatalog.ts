@@ -2,7 +2,6 @@ export type SettingsGroupId =
   "delivery" | "agentsRuntime" | "securityGovernance" | "systemWorkspace";
 
 export type SettingsSectionId =
-  | "deliveryGeneral"
   | "deliveryLabels"
   | "attention"
   | "devicesNotifications"
@@ -32,12 +31,6 @@ export const SETTINGS_GROUPS: SettingsGroupId[] = [
 ];
 
 export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
-  {
-    id: "deliveryGeneral",
-    group: "delivery",
-    titleKey: "settings.delivery.title",
-    keywords: ["delivery", "quiet", "input", "session", "steer", "queue"],
-  },
   {
     id: "deliveryLabels",
     group: "delivery",

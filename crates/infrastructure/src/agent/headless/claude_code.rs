@@ -1,6 +1,4 @@
-//! Claude Code: `claude -p`. With a person around, permissions and questions come through it too.
-
-use std::path::Path;
+//! Claude Code: `claude -p`. Permissions and questions come through it too.
 
 use application::shared::ports::PortError;
 use domain::{AgentTask, McpTransport, PermissionCeiling};
@@ -8,9 +6,8 @@ use serde_json::json;
 
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
-use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
 use crate::agent::dialogue::ClaudeCodeDialogue;
-use crate::agent::output::{AgentOutputReader, ClaudeCodeReader, ToolNames};
 
 /// Shell commands run without asking, but only inside the operating system sandbox: they write to
 /// the project alone and have no direct network. Where the sandbox is missing they stay refused.
@@ -23,53 +20,30 @@ impl HeadlessCli for ClaudeCodeHeadless {
         "claude_code"
     }
 
-    fn invocation(
-        &self,
-        _program: &Path,
-        task: &AgentTask,
-        files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
-        let mut args = args(&["-p", "--output-format", "stream-json", "--verbose"]);
-        // `dontAsk` refuses whatever the user's own rules do not already allow.
-        self::push_settings(&mut args, task, "dontAsk", files)?;
-        Ok(HeadlessInvocation::with_stdin(args, task.prompt.clone()))
-    }
-
-    fn conversation(
-        &self,
-        task: &AgentTask,
-        _folder: &Path,
-        tools: ToolNames,
-        files: &mut RunFiles,
-    ) -> Result<Option<Conversation>, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
         let mut args = args(&["-p", "--output-format", "stream-json", "--verbose"]);
         args.extend(self::args(&["--input-format", "stream-json"]));
         args.extend(self::args(&["--permission-prompt-tool", "stdio"]));
-        // `default` asks for whatever the user's own rules do not already allow.
-        self::push_settings(&mut args, task, "default", files)?;
+        push_settings(&mut args, task, at.files)?;
         let ceiling = task.settings.permission_ceiling();
-        let dialogue = ClaudeCodeDialogue::new(tools, task.prompt.clone(), ceiling);
-        Ok(Some((HeadlessInvocation::talking(args), Box::new(dialogue))))
-    }
-
-    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
-        Box::new(ClaudeCodeReader::new(tools))
+        let dialogue = ClaudeCodeDialogue::new(at.tools, task.prompt.clone(), ceiling);
+        Ok((HeadlessInvocation::talking(args), Box::new(dialogue)))
     }
 }
 
-/// What the task asks for. `careful` is the permission mode of a ceiling that grants no changes.
+/// What the task asks for.
 fn push_settings(
     args: &mut Vec<String>,
     task: &AgentTask,
-    careful: &str,
     files: &RunFiles,
 ) -> Result<(), PortError> {
     let mut refused: Vec<String> = Vec::new();
+    // `default` asks for whatever the user's own rules do not already allow.
     match task.settings.permission_ceiling() {
-        // Read-only also overrides the rules of the user.
+        // Read-only also overrides those rules.
         PermissionCeiling::ReadOnly => {
             refused.extend(["Edit", "Write", "NotebookEdit", "Bash"].map(str::to_owned));
-            args.extend(self::args(&["--permission-mode", careful]));
+            args.extend(self::args(&["--permission-mode", "default"]));
         }
         PermissionCeiling::WorkspaceWrite => args.extend(self::args(&[
             "--permission-mode",
@@ -78,7 +52,7 @@ fn push_settings(
             SANDBOXED_COMMANDS,
         ])),
         PermissionCeiling::ApprovalRequired => {
-            args.extend(self::args(&["--permission-mode", careful]));
+            args.extend(self::args(&["--permission-mode", "default"]));
         }
     }
     push_model(args, task);

@@ -2,9 +2,10 @@ import { Link } from "@tanstack/react-router";
 import { ChevronLeft, GitBranch, Play, RotateCcw, Square } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCardWorktreeSpec } from "@/application/useCases/worktree/useCardWorktreeSpec";
-import type { AgentRunOutput } from "@/domain/board/agentRun";
+import type { AgentRunOutput } from "@/domain/agentRun/agentRun";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardWorkStage } from "@/domain/board/cardStage";
+import { RunStatus } from "@/presentation/components/agent-run/RunStatus";
 import { TypeChip } from "@/presentation/components/common/TypeChip";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
@@ -15,7 +16,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/ui/tooltip";
-import { RunStatus } from "@/presentation/features/card-journey/run/RunStatus";
 import { StageStepper } from "@/presentation/features/card-journey/StageStepper";
 
 type CardHeaderProps = {

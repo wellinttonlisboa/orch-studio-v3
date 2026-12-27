@@ -1,15 +1,17 @@
 //! Project-scoped attention queue aggregation.
 
-use crate::board::ports::{AgentRunRegistry, BoardRepository, CardRolloutStore};
+use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_session::ports::AgentSessionRepository;
+use crate::board::ports::{BoardRepository, CardRolloutStore};
 use crate::board::situation::CardSituationReader;
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use domain::{
-    AgentQuestionStatus, AgentRunStatus, ApprovalStatus, AttentionItem, AttentionItemId,
-    AttentionItemParams, AttentionKind, AttentionSeverity, AttentionTarget, CardId, CardStage,
-    HumanGate, ProjectId, ValidationCheckStatus,
+    AgentQuestionStatus, AgentRunOwner, AgentRunStatus, ApprovalStatus, AttentionItem,
+    AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity, AttentionTarget,
+    CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
 };
 
 /// Lists attention items for one active project.
@@ -36,6 +38,8 @@ pub struct ListProjectAttentionItemsDependencies<'a> {
     pub rollouts: &'a dyn CardRolloutStore,
     /// Agent run registry.
     pub runs: &'a dyn AgentRunRegistry,
+    /// Conversations with agents.
+    pub sessions: &'a dyn AgentSessionRepository,
     /// Approvals.
     pub approvals: &'a dyn ApprovalRepository,
     /// Blocking questions.
@@ -53,6 +57,7 @@ pub struct ListProjectAttentionItemsHandler<'a> {
     situations: CardSituationReader<'a>,
     rollouts: &'a dyn CardRolloutStore,
     runs: &'a dyn AgentRunRegistry,
+    sessions: &'a dyn AgentSessionRepository,
     approvals: &'a dyn ApprovalRepository,
     questions: &'a dyn AgentQuestionRepository,
     acknowledgements: &'a dyn AttentionAcknowledgementRepository,
@@ -69,6 +74,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             situations: deps.situations,
             rollouts: deps.rollouts,
             runs: deps.runs,
+            sessions: deps.sessions,
             approvals: deps.approvals,
             questions: deps.questions,
             acknowledgements: deps.acknowledgements,
@@ -227,6 +233,22 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             } else {
                 continue;
             };
+            let (target, title) = match run.owner() {
+                AgentRunOwner::Card(card_id) => {
+                    let stage = run.stage().map_or("", CardStage::as_str);
+                    (card_target(card_id, Some("live"))?, stage.to_owned())
+                }
+                // The conversation itself shows a failure to who is talking.
+                AgentRunOwner::Conversation(_) if kind == AttentionKind::FailedRun => continue,
+                AgentRunOwner::Conversation(session_id) => {
+                    let Some(session) = self.sessions.get(&project_id, session_id).await? else {
+                        continue;
+                    };
+                    let route = format!("/sessions/{}", session_id.as_str());
+                    let target = AttentionTarget::new(route, None).map_err(PortError::rejected)?;
+                    (target, session.title().to_owned())
+                }
+            };
             self.push_unless_acknowledged(
                 &mut items,
                 AttentionItemParams {
@@ -237,11 +259,11 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                     ))
                     .map_err(PortError::rejected)?,
                     project_id: project_id.clone(),
-                    card_id: Some(run.card_id().clone()),
+                    card_id: run.card_id().cloned(),
                     kind,
                     severity: AttentionSeverity::Critical,
-                    target: card_target(run.card_id(), Some("live"))?,
-                    title: run.stage().as_str().to_owned(),
+                    target,
+                    title,
                     created_at_unix_ms: i64::try_from(run.started_at_unix_ms()).unwrap_or(i64::MAX),
                     acknowledged_at_unix_ms: None,
                 },

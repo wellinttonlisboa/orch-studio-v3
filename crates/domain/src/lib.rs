@@ -56,14 +56,13 @@ pub use agent_profile::{
     resolve_effective_agent_profile, resolve_stage_agent,
 };
 pub use agent_run::{
-    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot,
+    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunOwner, AgentRunRecord, AgentRunSnapshot,
     AgentRunSnapshotParams, AgentRunStatus, AgentTask, InvalidAgentRunId,
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
     AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, RewindFileChange, RewindMode,
-    RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionHealth, SessionInputMode,
-    SessionWatchdogPolicy, SideChat, SideChatId, SideChatMessage, compute_session_health,
+    RewindPreview, SessionCheckpoint, SessionCheckpointId, SideChat, SideChatId, SideChatMessage,
     session_turn_prompt,
 };
 pub use api_access::{

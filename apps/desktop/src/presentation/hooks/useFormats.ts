@@ -15,6 +15,7 @@ export function useFormats() {
     const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" });
     return {
       number: (value: number) => number.format(value),
+      time: (unixMs: number) => time.format(unixMs),
       usd: (value: number) => money.format(value),
       /** Day and time; today is only named. */
       dateTime: (unixMs: number) =>

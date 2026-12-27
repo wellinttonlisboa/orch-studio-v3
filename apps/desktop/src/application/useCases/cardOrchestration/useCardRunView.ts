@@ -1,10 +1,9 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { useGateways } from "@/application/gateways";
+import { useFollowedRun } from "@/application/useCases/agentRun/useFollowedRun";
+import { useRunOutput } from "@/application/useCases/agentRun/useRunOutput";
 import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCardLiveRun";
 import { useCardRuns } from "@/application/useCases/cardOrchestration/useCardRuns";
-import { useFollowedRun } from "@/application/useCases/cardOrchestration/useFollowedRun";
-import type { AgentRunOutput, AgentRunSummary } from "@/domain/board/agentRun";
+import type { AgentRunOutput, AgentRunSummary } from "@/domain/agentRun/agentRun";
 
 export type CardRunView = {
   running: boolean;
@@ -19,11 +18,10 @@ export type CardRunView = {
 
 /** The runs of a card and the one that is on screen. */
 export function useCardRunView(projectId: string, cardId: string): CardRunView {
-  const { cardOrchestration } = useGateways();
   const live = useCardLiveRun(projectId, cardId).data;
   const liveId = live?.status === "running" ? live.id : null;
   const runs = useCardRuns(projectId, cardId);
-  const followed = useFollowedRun(projectId, cardId, liveId);
+  const followed = useFollowedRun(projectId, liveId);
   const [picked, setPicked] = useState<string | null>(null);
 
   // A run that begins comes to the front.
@@ -35,13 +33,7 @@ export function useCardRunView(projectId: string, cardId: string): CardRunView {
 
   const shownId = picked ?? liveId ?? followed?.run.id ?? runs.data?.[0]?.run.id ?? null;
   const isFollowed = shownId !== null && shownId === (liveId ?? followed?.run.id);
-  const ended = useQuery({
-    queryKey: ["cardOrchestration", "runOutput", projectId, cardId, shownId],
-    enabled: shownId !== null && !isFollowed,
-    // A run that ended does not change.
-    staleTime: Number.POSITIVE_INFINITY,
-    queryFn: () => cardOrchestration.getRunOutput(projectId, cardId, shownId as string),
-  });
+  const ended = useRunOutput(projectId, isFollowed ? null : shownId);
   const shown = isFollowed ? followed : (ended.data ?? null);
 
   return {

@@ -4,14 +4,15 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 ## Live agent output
 
-The card follows its agent and keeps its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
+Cards and conversations follow their agent and keep its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
 
 - **Answers for more CLIs.** Claude Code and Codex wait for a person. OpenCode has a server (`opencode serve`) and Gemini has `--acp`, which could carry requests too; Cursor and Kiro were not checked.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
 - **Cursor and Kiro streams are not recorded.** Their fixtures follow the documentation; the other four were checked with the real CLI.
 - An agent that waits tells it inside the app only. A notification of the system would reach a person who is away.
 - Kiro has a JSON output in some versions. Read it when the installed version offers it.
-- Free conversations still show only the final answer, not the actions, and refuse instead of asking, though the readers and the dialogues are the same.
+- Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
+- A conversation has no worktree: two agents may change the same project folder at the same time.
 - A run is saved when it ends. If the app closes in the middle, that run is lost from the history and its agent stops.
 - A usage limit could offer to go on with another CLI, or to tell when the plan is back.
 - Running commands show their output only when they end: the readers do not ask the CLIs for partial output.
@@ -25,7 +26,7 @@ Failures are codes already. These are contents that the backend writes in Englis
 - Names of the rollout criteria and of its validation items.
 - Titles of attention items ("Gate blocked: …", "Needs you: …") and summaries of automations.
 - Titles and failure details of journal entries, including why a run failed.
-- Default titles of checkpoints and of the assisted exit, and the follow-up text of a hotfix.
+- Default titles of the assisted exit, and the follow-up text of a hotfix.
 - Names of the built-in agent roles.
 - `request.missing_field` mentions the technical name of the field.
 - About 50 texts are still in English in the Portuguese and Spanish catalogs: developer profile, appearance, agent profiles, skills, and quality numbers.
@@ -37,7 +38,6 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## Agents and runs
 
 - Skills picked in an agent profile do not reach the CLI.
-- Free conversations ignore the default CLI chosen in the settings.
 - Guided review only knows `cargo test` and `cargo clippy`; other stacks need their own commands, taken from the project.
 - Approving a gate changes the stage without firing stage hooks and automations; only the advance button does.
 - The card page asks again forever when the server refuses its worktree plan.

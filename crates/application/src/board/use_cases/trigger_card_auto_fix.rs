@@ -1,14 +1,14 @@
 //! Trigger auto-fix iteration use case.
 
 use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
-use crate::board::ports::{
-    AgentRunExecutor, AgentRunRegistry, BoardRepository, CardReviewReportStore,
-};
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
+use crate::board::ports::{BoardRepository, CardReviewReportStore};
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use domain::{
-    AgentRunSnapshot, CardId, CardReviewReport, CardStage, ProjectId, ReviewFindingSeverity,
+    AgentRunOwner, AgentRunSnapshot, CardId, CardReviewReport, CardStage, ProjectId,
+    ReviewFindingSeverity,
 };
 
 pub struct TriggerCardAutoFixQuery {
@@ -91,11 +91,14 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         let snapshot = start_run_in_edit(
             edit,
             self.executor,
-            &project_id,
-            &card_snapshot,
-            CardStage::Implement,
-            project.path().as_str(),
-            task,
+            NewAgentRun {
+                id: self.executor.next_id()?,
+                project_id: project_id.clone(),
+                owner: AgentRunOwner::Card(card_id),
+                stage: Some(CardStage::Implement),
+                working_directory: project.path().as_str().to_owned(),
+                task,
+            },
         )
         .await?;
         self.reports.save(&project_id, &card_snapshot, &report).await?;

@@ -4,6 +4,9 @@
 pub mod agent;
 /// Agent profile and provider catalog DTOs.
 pub mod agent_profile;
+/// Wire types of the work of agents.
+#[allow(missing_docs)]
+pub mod agent_run;
 /// Free-form agent session DTOs.
 pub mod agent_session;
 /// Automation triggers, routines, and run history DTOs.

@@ -1,14 +1,13 @@
 //! Cursor: `cursor-agent -p`, or `cursor agent -p` for the app binary.
 
-use std::path::Path;
-
 use application::shared::ports::PortError;
 use domain::{AgentTask, PermissionCeiling};
 use serde_json::json;
 
+use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
-use crate::agent::output::{AgentOutputReader, CursorCliReader, ToolNames};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use crate::agent::output::CursorCliReader;
 
 pub(super) struct CursorCliHeadless;
 
@@ -17,12 +16,8 @@ impl HeadlessCli for CursorCliHeadless {
         "cursor_cli"
     }
 
-    fn invocation(
-        &self,
-        program: &Path,
-        task: &AgentTask,
-        files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
+        let Workplace { program, files, tools, .. } = at;
         let is_app = program
             .file_stem()
             .and_then(|name| name.to_str())
@@ -59,10 +54,6 @@ impl HeadlessCli for CursorCliHeadless {
             ]);
         }
         args.push(prompt_with_instructions(task));
-        Ok(HeadlessInvocation::with_args(args))
-    }
-
-    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
-        Box::new(CursorCliReader::new(tools))
+        Ok(monologue(HeadlessInvocation::with_args(args), CursorCliReader::new(tools)))
     }
 }

@@ -1,6 +1,7 @@
 //! Lists registered projects enriched for the projects hub UI.
 
-use crate::board::ports::{AgentRunRegistry, BoardRepository};
+use crate::agent_run::ports::AgentRunRegistry;
+use crate::board::ports::BoardRepository;
 use crate::doctor::use_cases::project_doctor_checks::ProjectDoctorSnapshots;
 use crate::doctor::use_cases::project_hub_doctor_rollup::ProjectHubDoctorRollup;
 use crate::git::ports::GitWorkspaceInspector;

@@ -1,9 +1,11 @@
 //! [`StopAgentSessionHandler`].
 
-use crate::agent_session::ports::{AgentSessionRepository, AgentSessionTurnRunner};
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry};
+use crate::agent_session::AgentSessionStanding;
+use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
-use domain::{AgentSession, AgentSessionId, AgentSessionStatus, ProjectId};
+use domain::{AgentRunOwner, AgentSessionId, AgentSessionStatus, ProjectId};
 
 /// Stop signal for a running agent session.
 pub struct StopAgentSessionQuery {
@@ -16,14 +18,15 @@ pub struct StopAgentSessionQuery {
 /// Session after applying the stop request.
 pub struct StopAgentSessionOutput {
     /// Updated session (status may be `stopped`).
-    pub session: AgentSession,
+    pub standing: AgentSessionStanding,
 }
 
 /// Requests stop for a running session turn.
 pub struct StopAgentSessionHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
-    runner: &'a dyn AgentSessionTurnRunner,
+    executor: &'a dyn AgentRunExecutor,
+    runs: &'a dyn AgentRunRegistry,
     clock: &'a dyn Clock,
 }
 
@@ -33,10 +36,11 @@ impl<'a> StopAgentSessionHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
-        runner: &'a dyn AgentSessionTurnRunner,
+        executor: &'a dyn AgentRunExecutor,
+        runs: &'a dyn AgentRunRegistry,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { projects, sessions, runner, clock }
+        Self { projects, sessions, executor, runs, clock }
     }
 
     /// Stops an in-flight turn when the session is running.
@@ -50,18 +54,22 @@ impl<'a> StopAgentSessionHandler<'a> {
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
+        let owner = AgentRunOwner::Conversation(session_id.clone());
+        if let Some(run) = self.runs.active(&project_id, &owner).await? {
+            self.executor.stop(run.id()).await?;
+        }
+        // Read only now: the agent may have ended by itself in the meantime.
         let mut session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         if session.status() == AgentSessionStatus::Running {
-            self.runner.stop_turn(&session_id).await;
             let now = i64::try_from(self.clock.unix_millis())
                 .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
             session.mark_stopped(now);
             self.sessions.save(&session).await?;
         }
-        Ok(StopAgentSessionOutput { session })
+        Ok(StopAgentSessionOutput { standing: AgentSessionStanding { session, run: None } })
     }
 }

@@ -1,10 +1,11 @@
 //! Execute session rewind.
 
+use crate::agent_run::ports::AgentRunRegistry;
 use crate::agent_session::ports::{
     AgentSessionRepository, SessionCheckpointRepository, SessionGitSnapshot,
 };
 use crate::shared::ports::{Clock, PortError};
-use domain::{AgentSession, AgentSessionId, RewindMode, SessionCheckpointId};
+use domain::{AgentRunOwner, AgentSession, AgentSessionId, RewindMode, SessionCheckpointId};
 
 /// Executes rewind to checkpoint.
 pub struct ExecuteSessionRewindQuery {
@@ -27,6 +28,7 @@ pub struct ExecuteSessionRewindHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     checkpoints: &'a dyn SessionCheckpointRepository,
     git_snapshot: &'a dyn SessionGitSnapshot,
+    runs: &'a dyn AgentRunRegistry,
     clock: &'a dyn Clock,
 }
 
@@ -37,12 +39,13 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
         sessions: &'a dyn AgentSessionRepository,
         checkpoints: &'a dyn SessionCheckpointRepository,
         git_snapshot: &'a dyn SessionGitSnapshot,
+        runs: &'a dyn AgentRunRegistry,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { sessions, checkpoints, git_snapshot, clock }
+        Self { sessions, checkpoints, git_snapshot, runs, clock }
     }
 
-    /// Applies rewind.
+    /// Applies rewind. It is refused while the agent works.
     pub async fn handle(
         &self,
         query: ExecuteSessionRewindQuery,
@@ -57,6 +60,11 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
             .find_by_id(&session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
+        // The agent would go on in a project that changed under it.
+        let owner = AgentRunOwner::Conversation(session_id.clone());
+        if self.runs.active(session.project_id(), &owner).await?.is_some() {
+            return Err(PortError::Refused { code: "session.busy", subject: String::new() });
+        }
         let checkpoint = self
             .checkpoints
             .get(&session_id, &checkpoint_id)

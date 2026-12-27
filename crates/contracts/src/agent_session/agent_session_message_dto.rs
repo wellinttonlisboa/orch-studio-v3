@@ -13,6 +13,8 @@ pub struct AgentSessionMessageDto {
     pub content: String,
     /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
+    /// The run that this message began, or that answered with it.
+    pub run_id: Option<String>,
 }
 
 impl From<AgentSessionMessage> for AgentSessionMessageDto {
@@ -21,6 +23,7 @@ impl From<AgentSessionMessage> for AgentSessionMessageDto {
             role: value.role().as_str().to_owned(),
             content: value.content().to_owned(),
             created_at_unix_ms: value.created_at_unix_ms(),
+            run_id: value.run_id().map(|id| id.as_str().to_owned()),
         }
     }
 }

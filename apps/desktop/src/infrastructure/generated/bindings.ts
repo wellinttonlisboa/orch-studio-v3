@@ -226,8 +226,11 @@ export type AgentRunOutputDto = {
 /**  A run and where it stands. */
 export type AgentRunSnapshotDto = {
 	id: string,
-	card_id: string,
-	stage: string,
+	/**  The card or the conversation that the agent works for. */
+	card_id?: string | null,
+	conversation_id?: string | null,
+	/**  Stage of the card. */
+	stage?: string | null,
 	provider_slug: string,
 	status: string,
 	/**  Whether a person may answer while the agent works. */
@@ -243,6 +246,8 @@ export type AgentRunSummaryDto = {
 	run: AgentRunSnapshotDto,
 	usage: AgentUsageDto,
 	model?: string | null,
+	/**  How many things it did, words aside. */
+	actions: number,
 	changed_files: number,
 	failure?: AgentRunFailureDto | null,
 };
@@ -257,10 +262,14 @@ export type AgentSessionDto = {
 	title: string,
 	/**  Configured provider slug. */
 	provider_slug: string,
+	/**  `read_only`, `workspace_write`, or `approval_required`. */
+	permission_ceiling: string,
 	/**  Lifecycle status token. */
 	status: string,
 	/**  Conversation transcript. */
 	messages: AgentSessionMessageDto[],
+	/**  The agent that is answering now. */
+	run?: AgentRunSnapshotDto | null,
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
 	/**  Last updated at (Unix ms). */
@@ -275,6 +284,8 @@ export type AgentSessionMessageDto = {
 	content: string,
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
+	/**  The run that this message began, or that answered with it. */
+	run_id?: string | null,
 };
 
 /**  Tokens and cost. What the CLI does not tell is null, never zero. */
@@ -2176,16 +2187,6 @@ export type SendSideChatBody = {
 	content: string,
 };
 
-/**  Persisted session delivery behavior. */
-export type SessionBehaviorDto = {
-	/**  Quiet threshold seconds. */
-	quiet_after_secs: number,
-	/**  Stop grace seconds. */
-	stop_grace_secs: number,
-	/**  `steer` or `queue`. */
-	input_mode: string,
-};
-
 /**  Persisted session checkpoint. */
 export type SessionCheckpointDto = {
 	/**  Checkpoint id. */
@@ -2202,12 +2203,6 @@ export type SessionCheckpointDto = {
 	changed_files: string[],
 	/**  Created at Unix ms. */
 	created_at_unix_ms: number,
-};
-
-/**  Watchdog health snapshot. */
-export type SessionHealthDto = {
-	/**  Health token. */
-	health: string,
 };
 
 /**  Session economics row on the wire. */

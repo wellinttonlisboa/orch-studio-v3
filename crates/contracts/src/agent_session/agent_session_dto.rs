@@ -1,10 +1,11 @@
 //! Persisted agent session on the wire.
 
-use domain::AgentSession;
+use application::agent_session::AgentSessionStanding;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::agent_session_message_dto::AgentSessionMessageDto;
+use crate::agent_run::AgentRunSnapshotDto;
 
 /// Agent session document exposed over HTTP / IPC.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -17,23 +18,30 @@ pub struct AgentSessionDto {
     pub title: String,
     /// Configured provider slug.
     pub provider_slug: String,
+    /// `read_only`, `workspace_write`, or `approval_required`.
+    pub permission_ceiling: String,
     /// Lifecycle status token.
     pub status: String,
     /// Conversation transcript.
     pub messages: Vec<AgentSessionMessageDto>,
+    /// The agent that is answering now.
+    pub run: Option<AgentRunSnapshotDto>,
     /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
     /// Last updated at (Unix ms).
     pub updated_at_unix_ms: i64,
 }
 
-impl From<AgentSession> for AgentSessionDto {
-    fn from(value: AgentSession) -> Self {
+impl From<AgentSessionStanding> for AgentSessionDto {
+    fn from(standing: AgentSessionStanding) -> Self {
+        let AgentSessionStanding { session: value, run } = standing;
         Self {
             id: value.id().as_str().to_owned(),
             project_id: value.project_id().as_str().to_owned(),
             title: value.title().to_owned(),
             provider_slug: value.provider_slug().to_owned(),
+            permission_ceiling: value.permission_ceiling().as_str().to_owned(),
+            run: run.map(Into::into),
             status: value.status().as_str().to_owned(),
             messages: value.messages().iter().cloned().map(Into::into).collect(),
             created_at_unix_ms: value.created_at_unix_ms(),

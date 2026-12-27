@@ -1,14 +1,13 @@
 //! OpenCode: `opencode run`.
 
-use std::path::Path;
-
 use application::shared::ports::PortError;
 use domain::{AgentTask, McpTransport, PermissionCeiling};
 use serde_json::{Map, json};
 
+use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
-use crate::agent::output::{AgentOutputReader, OpenCodeReader, ToolNames};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use crate::agent::output::OpenCodeReader;
 
 /// Configuration layered over the user's own.
 const INLINE_CONFIG: &str = "OPENCODE_CONFIG_CONTENT";
@@ -20,12 +19,8 @@ impl HeadlessCli for OpenCodeHeadless {
         "opencode"
     }
 
-    fn invocation(
-        &self,
-        _program: &Path,
-        task: &AgentTask,
-        _files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
+        let Workplace { tools, .. } = at;
         let mut args = args(&[
             "run",
             "--format",
@@ -71,10 +66,6 @@ impl HeadlessCli for OpenCodeHeadless {
             let config = json!({ "mcp": servers, "permission": rules }).to_string();
             invocation.env.push((INLINE_CONFIG.to_owned(), config));
         }
-        Ok(invocation)
-    }
-
-    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
-        Box::new(OpenCodeReader::new(tools))
+        Ok(monologue(invocation, OpenCodeReader::new(tools)))
     }
 }

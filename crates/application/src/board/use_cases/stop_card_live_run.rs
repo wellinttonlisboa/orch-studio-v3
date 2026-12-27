@@ -1,8 +1,8 @@
 //! Stops the active agent CLI run for a board card.
 
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry};
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry};
 use crate::shared::ports::PortError;
-use domain::{AgentRunSnapshot, CardId, ProjectId};
+use domain::{AgentRunOwner, AgentRunSnapshot, CardId, ProjectId};
 
 pub struct StopCardLiveRunQuery {
     pub project_id: String,
@@ -32,7 +32,7 @@ impl<'a> StopCardLiveRunHandler<'a> {
         let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let active = self
             .runs
-            .active_for_card(&project_id, &card_id)
+            .active(&project_id, &AgentRunOwner::Card(card_id))
             .await?
             .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
         self.executor.stop(active.id()).await?;

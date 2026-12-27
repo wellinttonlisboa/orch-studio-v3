@@ -1,8 +1,9 @@
 //! Starts an agent run as part of a board edit.
 
-use domain::{AgentRunSnapshot, AgentTask, Card, CardId, CardStage, ProjectId};
+use domain::{AgentRunOwner, AgentRunSnapshot, CardId, ProjectId};
 
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, BoardEdit};
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
+use crate::board::ports::BoardEdit;
 use crate::shared::ports::PortError;
 
 /// Code of a run refused because the card already has one.
@@ -16,7 +17,7 @@ pub(super) async fn ensure_no_active_run(
     card_id: &CardId,
     title: &str,
 ) -> Result<(), PortError> {
-    if runs.active_for_card(project_id, card_id).await?.is_some() {
+    if runs.active(project_id, &AgentRunOwner::Card(card_id.clone())).await?.is_some() {
         return Err(PortError::Refused { code: ALREADY_RUNNING, subject: title.to_owned() });
     }
     Ok(())
@@ -27,13 +28,9 @@ pub(super) async fn ensure_no_active_run(
 pub(super) async fn start_run_in_edit(
     edit: Box<dyn BoardEdit>,
     executor: &dyn AgentRunExecutor,
-    project_id: &ProjectId,
-    card: &Card,
-    stage: CardStage,
-    working_directory: &str,
-    task: AgentTask,
+    run: NewAgentRun,
 ) -> Result<AgentRunSnapshot, PortError> {
-    let snapshot = executor.start(project_id, card, stage, working_directory, task).await?;
+    let snapshot = executor.start(run).await?;
     if let Err(error) = edit.save().await {
         let _ = executor.stop(snapshot.id()).await;
         return Err(error);

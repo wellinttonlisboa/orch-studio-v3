@@ -2,39 +2,16 @@ import type {
   RewindFileChange,
   RewindMode,
   RewindPreview,
-  SessionBehavior,
   SessionCheckpoint,
-  SessionHealth,
-  SessionHealthState,
-  SessionInputMode,
   SideChatMessage,
 } from "@/domain/sessionDurable/sessionDurable";
 import type {
   RewindFileChangeDto,
   RewindPreviewDto,
-  SessionBehaviorDto,
   SessionCheckpointDto,
-  SessionHealthDto,
   SideChatMessageDto,
 } from "@/infrastructure/generated/bindings";
 import { mapAgentSessionMessage } from "@/infrastructure/transport/mappers/agentSessionMapper";
-
-function mapHealthState(token: string): SessionHealthState {
-  switch (token) {
-    case "quiet":
-      return "quiet";
-    case "stalled":
-      return "stalled";
-    case "stopping":
-      return "stopping";
-    default:
-      return "healthy";
-  }
-}
-
-function mapInputMode(token: string): SessionInputMode {
-  return token === "queue" ? "queue" : "steer";
-}
 
 export function mapSessionCheckpoint(dto: SessionCheckpointDto): SessionCheckpoint {
   return {
@@ -67,28 +44,6 @@ export function mapSideChatMessage(dto: SideChatMessageDto): SideChatMessage {
     role: dto.role,
     content: dto.content,
     createdAtUnixMs: dto.created_at_unix_ms,
-  };
-}
-
-export function mapSessionHealth(dto: SessionHealthDto): SessionHealth {
-  return {
-    health: mapHealthState(dto.health),
-  };
-}
-
-export function mapSessionBehavior(dto: SessionBehaviorDto): SessionBehavior {
-  return {
-    quietAfterSecs: dto.quiet_after_secs,
-    stopGraceSecs: dto.stop_grace_secs,
-    inputMode: mapInputMode(dto.input_mode),
-  };
-}
-
-export function toSessionBehaviorDto(behavior: SessionBehavior): SessionBehaviorDto {
-  return {
-    quiet_after_secs: behavior.quietAfterSecs,
-    stop_grace_secs: behavior.stopGraceSecs,
-    input_mode: behavior.inputMode,
   };
 }
 

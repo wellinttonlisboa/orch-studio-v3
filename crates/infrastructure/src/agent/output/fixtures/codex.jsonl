@@ -1,0 +1,16 @@
+{"id":2,"result":{"thread":{"id":"t"},"model":"some-model"}}
+{"method":"item/completed","params":{"item":{"type":"userMessage","id":"0","content":[]},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"reasoning","id":"1","summary":["**Scanning**"],"content":[]},"threadId":"t","turnId":"u"}}
+{"method":"item/started","params":{"item":{"type":"commandExecution","id":"2","command":"/bin/zsh -lc 'npm test'","status":"inProgress","aggregatedOutput":null,"exitCode":null},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"commandExecution","id":"2","command":"/bin/zsh -lc 'npm test'","status":"failed","aggregatedOutput":"1 failed\n","exitCode":1},"threadId":"t","turnId":"u"}}
+{"method":"turn/plan/updated","params":{"plan":[{"step":"Read","status":"completed"},{"step":"Edit","status":"inProgress"}]}}
+{"method":"item/completed","params":{"item":{"type":"fileChange","id":"3","status":"completed","changes":[{"path":"/work/src/a.ts","kind":{"type":"update","move_path":null},"diff":"@@ -3 +3 @@\n-a\n+b\n"},{"path":"/work/old.ts","kind":{"type":"delete"},"diff":"x\ny\n"}]},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"mcpToolCall","id":"4","server":"docs","tool":"get-page","status":"completed","arguments":{},"result":{"content":[{"type":"text","text":"Page"}]},"error":null},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"commandExecution","id":"5","command":"git push","status":"declined","aggregatedOutput":null,"exitCode":null},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"webSearch","id":"6","query":"codex"},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"collabAgentToolCall","id":"7","prompt":"Check style","status":"completed","tool":"spawnAgent"},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"contextCompaction","id":"8"},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"agentMessage","id":"9","text":"Working."},"threadId":"t","turnId":"u"}}
+{"method":"item/completed","params":{"item":{"type":"agentMessage","id":"10","text":"Done."},"threadId":"t","turnId":"u"}}
+{"method":"thread/tokenUsage/updated","params":{"tokenUsage":{"total":{"inputTokens":1000,"cachedInputTokens":900,"outputTokens":50,"reasoningOutputTokens":10}}}}
+{"method":"turn/completed","params":{"turn":{"status":"completed","error":null}}}

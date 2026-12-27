@@ -43,6 +43,9 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const total =
     cardsToClarify + doctorIssues + flowItems + attentionOnlyCount + permissionApprovals;
 
+  // Goes straight to it when it is the only kind of thing that waits.
+  const target = (total === openAttention.length && openAttention[0]?.targetRoute) || "/board";
+
   if (collapsed) {
     const label =
       total === 0 ? t("nav.needsYou.healthy") : t("nav.needsYou.count", { count: total });
@@ -50,7 +53,7 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
       <Tooltip>
         <TooltipTrigger asChild>
           <Link
-            to="/board"
+            to={target}
             aria-label={label}
             className={cn(
               "relative mx-auto mt-2 grid size-[38px] place-items-center rounded-[11px] text-text-muted hover:text-text-primary",

@@ -1,0 +1,211 @@
+import { Link } from "@tanstack/react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { SessionAgent } from "@/application/ports/agentSessionGateway";
+import { useAnswerAgentRequest } from "@/application/useCases/agentRun/useAnswerAgentRequest";
+import { useFollowedRun } from "@/application/useCases/agentRun/useFollowedRun";
+import { useRunOutput } from "@/application/useCases/agentRun/useRunOutput";
+import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
+import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
+import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
+import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
+import { changedFiles } from "@/domain/agentRun/agentRunTimeline";
+import { sessionTurns } from "@/domain/agentSession/agentSession";
+import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
+import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/presentation/components/ui/dialog";
+import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
+import { ConversationHeader } from "@/presentation/features/sessions/ConversationHeader";
+import { ConversationInspector } from "@/presentation/features/sessions/ConversationInspector";
+import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
+import { useCliName } from "@/presentation/hooks/useCliName";
+
+type ConversationProps = {
+  projectId: string;
+  sessionId: string;
+};
+
+/** What was said and done in a conversation, and the place to go on with it. */
+export function Conversation({ projectId, sessionId }: ConversationProps) {
+  const { t } = useTranslation();
+  const cliName = useCliName();
+  const sessionQuery = useAgentSession(projectId, sessionId);
+  const session = sessionQuery.data;
+  const runs = useAgentSessionRuns(projectId, sessionId);
+  const liveId = session?.run?.id ?? null;
+  const followed = useFollowedRun(projectId, liveId);
+  const send = useSendAgentSessionMessage(projectId, sessionId);
+  const answerRequest = useAnswerAgentRequest(projectId);
+  const scroller = useRef<HTMLDivElement>(null);
+  const [message, setMessage] = useState("");
+  const [picked, setPicked] = useState<SessionAgent | null>(null);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [rawOf, setRawOf] = useState<string | null>(null);
+
+  const turns = useMemo(() => sessionTurns(session?.messages ?? []), [session?.messages]);
+  // It stays on screen as it was when it ends.
+  const followedId = liveId ?? followed?.run.id ?? null;
+  const lastId = turns.at(-1)?.runId ?? null;
+  const isKept = (runId: string | null) => runs.data?.some((own) => own.run.id === runId) ?? false;
+  const lastEnded = useRunOutput(
+    projectId,
+    lastId !== followedId && isKept(lastId) ? lastId : null,
+  );
+  const rawEnded = useRunOutput(projectId, rawOf !== followedId ? rawOf : null);
+  const live = followed?.run.id === followedId ? followed : null;
+  const last = lastId === followedId ? live : (lastEnded.data ?? null);
+  const files = useMemo(() => changedFiles(last?.items ?? []), [last?.items]);
+  const openFile = files.find((file) => file.path === openPath) ?? null;
+  const usage = useMemo(() => {
+    const ended = (runs.data ?? []).filter((own) => own.run.id !== live?.run.id);
+    return sumUsage([...ended.map((own) => own.usage), ...(live ? [live.usage] : [])]);
+  }, [live, runs.data]);
+
+  // A conversation opens at its end, and goes there with each message.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new turn moves the end
+  useEffect(() => {
+    if (scroller.current) {
+      scroller.current.scrollTop = scroller.current.scrollHeight;
+    }
+  }, [turns.length, runs.isSuccess]);
+
+  if (!session) {
+    return (
+      <div className="space-y-2 p-4 text-sm">
+        <p>{t(sessionQuery.isLoading ? "state.loading" : "sessions.notFound")}</p>
+        {sessionQuery.isError ? (
+          <Link to="/sessions" className="text-primary underline-offset-4 hover:underline">
+            {t("sessions.new")}
+          </Link>
+        ) : null}
+      </div>
+    );
+  }
+
+  const working = liveId !== null;
+  const waits = live?.items.some(waitsForPerson) ?? session.run?.waitsForPerson ?? false;
+  const agent = picked ?? {
+    providerSlug: session.providerSlug,
+    permission: session.permission,
+  };
+  const raw = rawOf === followedId ? live?.raw : rawEnded.data?.raw;
+
+  return (
+    <>
+      <section
+        className="flex min-w-0 flex-1 flex-col bg-surface-canvas"
+        data-testid="sessions-conversation"
+      >
+        <ConversationHeader projectId={projectId} session={session} output={live} />
+        <div
+          ref={scroller}
+          className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5"
+          data-run-scroll
+        >
+          <div className="mx-auto flex max-w-[860px] flex-col gap-3">
+            {turns.map((turn) => (
+              <div key={turn.id} className="flex flex-col gap-3" data-testid="sessions-turn">
+                {turn.question ? (
+                  <p className="max-w-[80%] self-end rounded-2xl rounded-br-sm border border-border-subtle bg-surface-interactive px-3.5 py-2.5 text-sm leading-[21px] break-words whitespace-pre-wrap">
+                    {turn.question}
+                  </p>
+                ) : null}
+                {turn.runId !== null && turn.runId === followedId ? (
+                  <RunTimeline
+                    output={live}
+                    loading
+                    place="conversation"
+                    cliName={cliName(session.run?.providerSlug ?? live?.run.providerSlug ?? "")}
+                    onShowRaw={() => setRawOf(turn.runId)}
+                    answer={{
+                      busy: answerRequest.isPending,
+                      send: (itemId, answer) =>
+                        answerRequest.mutate({ runId: turn.runId as string, itemId, answer }),
+                    }}
+                  />
+                ) : (
+                  <EndedTurn
+                    projectId={projectId}
+                    turn={turn}
+                    run={runs.data?.find((own) => own.run.id === turn.runId) ?? null}
+                    loading={runs.isLoading}
+                    onShowRaw={() => setRawOf(turn.runId)}
+                  />
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="px-[22px] pb-4">
+          <div className="mx-auto max-w-[860px]">
+            <ConversationComposer
+              message={message}
+              onMessageChange={setMessage}
+              agent={agent}
+              onAgentChange={setPicked}
+              placeholder={t(
+                waits
+                  ? "sessions.answerAbove"
+                  : working
+                    ? "sessions.writeMeanwhile"
+                    : "sessions.nextMessage",
+              )}
+              sendLabel={t("sessions.send")}
+              ready={!working && !send.isPending}
+              onSend={() =>
+                send.mutate(
+                  { message: message.trim(), agent },
+                  {
+                    onSuccess: () => {
+                      setMessage("");
+                      setPicked(null);
+                    },
+                  },
+                )
+              }
+            />
+          </div>
+        </div>
+      </section>
+      <ConversationInspector
+        projectId={projectId}
+        session={session}
+        model={last?.model ?? null}
+        usage={usage}
+        items={last?.items ?? []}
+        files={files}
+        openPath={openPath}
+        onOpenFile={setOpenPath}
+      />
+      <Dialog open={openFile !== null} onOpenChange={() => setOpenPath(null)}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"
+        >
+          <DialogHeader>
+            <DialogTitle>{t("cardJourney.pane.changes")}</DialogTitle>
+          </DialogHeader>
+          {openFile ? <ChangedFileView file={openFile} /> : null}
+        </DialogContent>
+      </Dialog>
+      <Dialog open={rawOf !== null} onOpenChange={() => setRawOf(null)}>
+        <DialogContent
+          aria-describedby={undefined}
+          className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"
+        >
+          <DialogHeader>
+            <DialogTitle>{t("sessions.rawTitle")}</DialogTitle>
+          </DialogHeader>
+          <pre className="font-mono text-xs leading-[19px] break-all whitespace-pre-wrap text-text-secondary">
+            {raw || t("sessions.rawEmpty")}
+          </pre>
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}

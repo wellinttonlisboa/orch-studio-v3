@@ -1,15 +1,12 @@
-//! Codex: `codex exec`, or `codex app-server` when a person may answer.
-
-use std::path::Path;
+//! Codex: `codex app-server`.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, ReasoningEffort};
+use domain::{AgentTask, ConnectedMcpServer, McpTransport, ReasoningEffort};
 use serde_json::{Value, json};
 
-use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use super::headless_invocation::args;
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
 use crate::agent::dialogue::{CodexAppServerDialogue, CodexThread};
-use crate::agent::output::{AgentOutputReader, CodexCliReader, ToolNames};
 
 pub(super) struct CodexCliHeadless;
 
@@ -18,54 +15,20 @@ impl HeadlessCli for CodexCliHeadless {
         "codex_cli"
     }
 
-    fn invocation(
-        &self,
-        _program: &Path,
-        task: &AgentTask,
-        _files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
-        let mut args = args(&[
-            "exec",
-            "--json",
-            "--sandbox",
-            match task.settings.permission_ceiling() {
-                PermissionCeiling::WorkspaceWrite => "workspace-write",
-                PermissionCeiling::ReadOnly | PermissionCeiling::ApprovalRequired => "read-only",
-            },
-        ]);
-        push_model(&mut args, task);
-        push_effort(&mut args, task);
-        let env = push_mcp_servers(&mut args, &task.mcp_servers);
-        args.push("-".to_owned());
-        let mut invocation = HeadlessInvocation::with_stdin(args, prompt_with_instructions(task));
-        invocation.env = env;
-        Ok(invocation)
-    }
-
-    fn conversation(
-        &self,
-        task: &AgentTask,
-        folder: &Path,
-        tools: ToolNames,
-        _files: &mut RunFiles,
-    ) -> Result<Option<Conversation>, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
         let mut args = args(&["app-server"]);
         push_effort(&mut args, task);
         let env = push_mcp_servers(&mut args, &task.mcp_servers);
         let mut invocation = HeadlessInvocation::talking(args);
         invocation.env = env;
         let thread = CodexThread {
-            folder: folder.display().to_string(),
+            folder: at.folder.display().to_string(),
             prompt: task.prompt.clone(),
             model: task.settings.model().map(|model| model.as_str().to_owned()),
             instructions: task.settings.system_instructions().map(str::to_owned),
             ceiling: task.settings.permission_ceiling(),
         };
-        Ok(Some((invocation, Box::new(CodexAppServerDialogue::new(tools, thread)))))
-    }
-
-    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
-        Box::new(CodexCliReader::new(tools))
+        Ok((invocation, Box::new(CodexAppServerDialogue::new(at.tools, thread))))
     }
 }
 

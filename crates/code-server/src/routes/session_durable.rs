@@ -1,19 +1,17 @@
-//! Durable session checkpoints, rewind, side chat, and health routes.
+//! Durable session checkpoints, rewind, and note routes.
 
 use application::agent_session::use_cases::{
     CreateSessionCheckpointHandler, CreateSessionCheckpointQuery, ExecuteSessionRewindHandler,
-    ExecuteSessionRewindQuery, GetSessionBehaviorHandler, GetSessionBehaviorQuery,
-    GetSessionHealthHandler, GetSessionHealthQuery, ListSessionCheckpointsHandler,
-    ListSessionCheckpointsQuery, ListSideChatHandler, ListSideChatQuery,
-    PreviewSessionRewindHandler, PreviewSessionRewindQuery, SendSideChatMessageHandler,
-    SendSideChatMessageQuery, UpdateSessionBehaviorHandler, UpdateSessionBehaviorQuery,
+    ExecuteSessionRewindQuery, ListSessionCheckpointsHandler, ListSessionCheckpointsQuery,
+    ListSideChatHandler, ListSideChatQuery, PreviewSessionRewindHandler, PreviewSessionRewindQuery,
+    SendSideChatMessageHandler, SendSideChatMessageQuery,
 };
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::agent_session::{
     CreateSessionCheckpointBody, RewindPreviewDto, RewindSessionBody, SendSideChatBody,
-    SessionBehaviorDto, SessionCheckpointDto, SessionHealthDto, SideChatMessageDto,
+    SessionCheckpointDto, SideChatMessageDto,
 };
 
 use crate::routes::api_error::ApiError;
@@ -37,8 +35,6 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/agent-sessions/{session_id}/side-chats/messages",
             get(list_side).post(send_side),
         )
-        .route("/api/agent-sessions/{session_id}/health", get(session_health))
-        .route("/api/agent-sessions/{session_id}/behavior", get(get_behavior).put(update_behavior))
 }
 
 async fn list_checkpoints(
@@ -91,6 +87,7 @@ async fn execute_rewind(
         state.runtime.agent_sessions(),
         state.runtime.session_checkpoints(),
         state.runtime.session_git_snapshot(),
+        state.runtime.agent_run_registry(),
         state.runtime.clock(),
     );
     handler
@@ -122,57 +119,4 @@ async fn send_side(
     let out =
         handler.handle(SendSideChatMessageQuery { session_id, content: body.content }).await?;
     Ok(Json(out.messages.into_iter().map(Into::into).collect()))
-}
-
-#[derive(serde::Deserialize)]
-struct HealthQuery {
-    stopping: Option<bool>,
-}
-
-async fn session_health(
-    State(state): State<AppState>,
-    Path(session_id): Path<String>,
-    axum::extract::Query(query): axum::extract::Query<HealthQuery>,
-) -> Result<Json<SessionHealthDto>, ApiError> {
-    let handler = GetSessionHealthHandler::new(
-        state.runtime.agent_sessions(),
-        state.runtime.session_behavior(),
-        state.runtime.clock(),
-    );
-    let out = handler
-        .handle(GetSessionHealthQuery { session_id, stopping: query.stopping.unwrap_or(false) })
-        .await?;
-    Ok(Json(out.health.into()))
-}
-
-async fn get_behavior(
-    State(state): State<AppState>,
-    Path(session_id): Path<String>,
-) -> Result<Json<SessionBehaviorDto>, ApiError> {
-    let handler = GetSessionBehaviorHandler::new(
-        state.runtime.agent_sessions(),
-        state.runtime.session_behavior(),
-    );
-    let out = handler.handle(GetSessionBehaviorQuery { session_id }).await?;
-    Ok(Json(out.policy.into()))
-}
-
-async fn update_behavior(
-    State(state): State<AppState>,
-    Path(session_id): Path<String>,
-    Json(body): Json<SessionBehaviorDto>,
-) -> Result<Json<SessionBehaviorDto>, ApiError> {
-    let handler = UpdateSessionBehaviorHandler::new(
-        state.runtime.agent_sessions(),
-        state.runtime.session_behavior(),
-    );
-    let out = handler
-        .handle(UpdateSessionBehaviorQuery {
-            session_id,
-            quiet_after_secs: body.quiet_after_secs,
-            stop_grace_secs: body.stop_grace_secs,
-            input_mode: body.input_mode,
-        })
-        .await?;
-    Ok(Json(out.policy.into()))
 }

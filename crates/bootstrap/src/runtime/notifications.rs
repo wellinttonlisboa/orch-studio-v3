@@ -99,6 +99,7 @@ impl Runtime {
             situations: self.card_situations(),
             rollouts: self.card_rollouts(),
             runs: self.agent_run_registry(),
+            sessions: self.agent_sessions(),
             approvals: self.approvals(),
             questions: self.agent_questions(),
             acknowledgements: self.attention_acks(),

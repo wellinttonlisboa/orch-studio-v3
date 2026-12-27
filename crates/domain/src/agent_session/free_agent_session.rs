@@ -6,6 +6,7 @@ use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_record::AgentSessionRecord;
 use super::agent_session_status::AgentSessionStatus;
 use super::error::AgentSessionError;
+use crate::agent_profile::PermissionCeiling;
 use crate::project::ProjectId;
 
 /// Persisted free-form agent conversation bound to one project.
@@ -15,6 +16,7 @@ pub struct AgentSession {
     project_id: ProjectId,
     title: String,
     provider_slug: String,
+    permission_ceiling: PermissionCeiling,
     status: AgentSessionStatus,
     messages: Vec<AgentSessionMessage>,
     created_at_unix_ms: i64,
@@ -36,6 +38,7 @@ impl AgentSession {
             project_id: params.project_id,
             title: params.title,
             provider_slug,
+            permission_ceiling: params.permission_ceiling,
             status: AgentSessionStatus::Idle,
             messages: Vec::new(),
             created_at_unix_ms: params.created_at_unix_ms,
@@ -53,6 +56,7 @@ impl AgentSession {
             project_id: record.project_id,
             title: record.title,
             provider_slug: record.provider_slug,
+            permission_ceiling: record.permission_ceiling,
             status: record.status,
             messages: record.messages,
             created_at_unix_ms: record.created_at_unix_ms,
@@ -82,6 +86,26 @@ impl AgentSession {
     #[must_use]
     pub fn provider_slug(&self) -> &str {
         &self.provider_slug
+    }
+
+    /// What the agent may do without asking.
+    #[must_use]
+    pub const fn permission_ceiling(&self) -> PermissionCeiling {
+        self.permission_ceiling
+    }
+
+    /// Goes on with another CLI. The conversation so far travels with the next message.
+    pub fn work_with(&mut self, provider_slug: String) -> Result<(), AgentSessionError> {
+        if provider_slug.trim().is_empty() {
+            return Err(AgentSessionError::InvalidTitle(provider_slug));
+        }
+        self.provider_slug = provider_slug;
+        Ok(())
+    }
+
+    /// Changes what the agent may do, from the next message on.
+    pub const fn allow(&mut self, ceiling: PermissionCeiling) {
+        self.permission_ceiling = ceiling;
     }
 
     /// Current lifecycle status.

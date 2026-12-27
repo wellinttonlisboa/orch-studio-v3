@@ -9,7 +9,7 @@ use application::agent_profile::ports::{
     AgentProfileRepository, ProjectAgentOverrideStore, ProviderModelCatalogPort,
     StageAgentsRepository,
 };
-use application::board::ports::AgentRunRegistry;
+use application::agent_run::ports::AgentRunRegistry;
 use infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use infrastructure::agent::{
     BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
@@ -19,7 +19,7 @@ use infrastructure::agent_profile::{
     FileStageAgentsRepository, RegistryProviderModelCatalog, SqliteAgentProfileRepository,
     TomlProjectAgentOverrideStore,
 };
-use infrastructure::board::InMemoryAgentRunRegistry;
+use infrastructure::agent_run::InMemoryAgentRunRegistry;
 use std::sync::Arc;
 
 /// Agent CLIs, their profiles, and the agent of each stage.

@@ -1,9 +1,11 @@
 //! [`ListAgentSessionsHandler`].
 
+use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_session::AgentSessionStanding;
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use domain::{AgentSession, ProjectId};
+use domain::ProjectId;
 
 /// Lists agent sessions for one project.
 pub struct ListAgentSessionsQuery {
@@ -14,13 +16,14 @@ pub struct ListAgentSessionsQuery {
 /// Sessions for a project.
 pub struct ListAgentSessionsOutput {
     /// Newest-first sessions.
-    pub sessions: Vec<AgentSession>,
+    pub sessions: Vec<AgentSessionStanding>,
 }
 
 /// Lists persisted agent sessions for a project.
 pub struct ListAgentSessionsHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
+    runs: &'a dyn AgentRunRegistry,
 }
 
 impl<'a> ListAgentSessionsHandler<'a> {
@@ -29,8 +32,9 @@ impl<'a> ListAgentSessionsHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
+        runs: &'a dyn AgentRunRegistry,
     ) -> Self {
-        Self { projects, sessions }
+        Self { projects, sessions, runs }
     }
 
     /// Lists sessions stored for the project.
@@ -43,7 +47,10 @@ impl<'a> ListAgentSessionsHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let runs = self.runs.list_for_project(&project_id).await?;
         let sessions = self.sessions.list(&project_id).await?;
+        let standing = |session| AgentSessionStanding::among(session, &runs);
+        let sessions = sessions.into_iter().map(standing).collect();
         Ok(ListAgentSessionsOutput { sessions })
     }
 }

@@ -11,25 +11,26 @@ import {
   ScanSearch,
   X,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
-import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
+import { useAnswerAgentRequest } from "@/application/useCases/agentRun/useAnswerAgentRequest";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
-import { useAnswerAgentRequest } from "@/application/useCases/cardOrchestration/useAnswerAgentRequest";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
 import { useCardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
 import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStopCardRun";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
-import { type AgentRequestAnswer, waitsForPerson } from "@/domain/board/agentRun";
-import { changedFiles, planSteps } from "@/domain/board/agentRunTimeline";
+import { type AgentRequestAnswer, waitsForPerson } from "@/domain/agentRun/agentRun";
+import { changedFiles, planSteps } from "@/domain/agentRun/agentRunTimeline";
 import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
+import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
+import { RunFilesPane } from "@/presentation/components/agent-run/RunFilesPane";
+import { RunPlanPane } from "@/presentation/components/agent-run/RunPlanPane";
+import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
 import { Spinner } from "@/presentation/components/ui/spinner";
@@ -49,10 +50,7 @@ import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRollo
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
 import { QuestionsPane } from "@/presentation/features/card-journey/refinement/QuestionsPane";
 import { RefinementPanel } from "@/presentation/features/card-journey/refinement/RefinementPanel";
-import { ChangedFileView } from "@/presentation/features/card-journey/run/ChangedFileView";
-import { RunFilesPane } from "@/presentation/features/card-journey/run/RunFilesPane";
-import { RunPlanPane } from "@/presentation/features/card-journey/run/RunPlanPane";
-import { RunTimeline } from "@/presentation/features/card-journey/run/RunTimeline";
+import { useCliName } from "@/presentation/hooks/useCliName";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 const TABS = [
@@ -90,8 +88,6 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const stopRun = useStopCardRun(projectId, cardId);
   const answerRequest = useAnswerAgentRequest(projectId, cardId);
   const transitionStage = useTransitionCardStage(projectId, cardId);
-  const sessions = useAgentSessions(projectId).data;
-  const agents = useDetectedAgents().data?.agents;
 
   const [pickedTab, setPickedTab] = useState<TabId | null>(() => knownTab(journeyTab));
   const [pickedBottom, setPickedBottom] = useState<BottomTab | null>(null);
@@ -115,10 +111,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const waits = running && (output?.items.some(waitsForPerson) ?? false);
   const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
   const openFile = files.find((file) => file.path === openPath) ?? null;
-  const cliName = useCallback(
-    (slug: string) => agents?.find((agent) => agent.kind === slug)?.displayName ?? slug,
-    [agents],
-  );
+  const cliName = useCliName();
   const questions = useMemo(
     () => (questionsQuery.data ?? []).filter((question) => question.status !== "dismissed"),
     [questionsQuery.data],
@@ -409,9 +402,6 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   output={output}
                   running={running}
                   cliName={cliName}
-                  sessionId={
-                    findAgentSessionForCard(sessions ?? [], cardId, card.title)?.id ?? null
-                  }
                   once={once}
                   onOnceChange={setOnce}
                 />

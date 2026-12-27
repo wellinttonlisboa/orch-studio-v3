@@ -10,7 +10,7 @@ use domain::{AgentSessionId, SessionCheckpoint, SessionCheckpointId};
 pub struct CreateSessionCheckpointQuery {
     /// Session id.
     pub session_id: String,
-    /// Optional label.
+    /// Name in the words of the person; it has none when none is given.
     pub label: Option<String>,
 }
 
@@ -55,10 +55,7 @@ impl<'a> CreateSessionCheckpointHandler<'a> {
             .map_err(|_| PortError::Repository("clock millis out of range".into()))?;
         let turn_index = session.messages().len() as u32;
         let git_tree_sha = self.git_snapshot.capture_tree(session.project_id()).await?;
-        let label = query
-            .label
-            .filter(|s| !s.trim().is_empty())
-            .unwrap_or_else(|| format!("Checkpoint at turn {turn_index}"));
+        let label = query.label.unwrap_or_default().trim().to_owned();
         let id = SessionCheckpointId::new(format!("chk-{now}-{turn_index}"))
             .map_err(PortError::rejected)?;
         let checkpoint = SessionCheckpoint {

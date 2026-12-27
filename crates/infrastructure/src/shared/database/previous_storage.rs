@@ -27,7 +27,7 @@ const DATABASES: [(&str, &[&str]); 11] = [
     ("agent_profiles.db", &["agent_profiles"]),
     ("approvals.db", &["interactive_approvals"]),
     ("automations.db", &["event_triggers", "scheduled_routines", "automation_runs"]),
-    ("durable_sessions.db", &["session_checkpoints", "side_chat_messages", "session_behavior"]),
+    ("durable_sessions.db", &["session_checkpoints", "side_chat_messages"]),
     ("journal.db", &["journal_entries"]),
     ("label_groups.db", &["label_groups"]),
     ("stage_hook_executions.db", &["stage_hook_executions"]),

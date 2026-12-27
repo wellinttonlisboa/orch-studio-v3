@@ -1,9 +1,11 @@
 //! [`GetAgentSessionHandler`].
 
+use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_session::AgentSessionStanding;
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use domain::{AgentSession, AgentSessionId, ProjectId};
+use domain::{AgentSessionId, ProjectId};
 
 /// Loads one agent session.
 pub struct GetAgentSessionQuery {
@@ -15,14 +17,15 @@ pub struct GetAgentSessionQuery {
 
 /// Loaded session aggregate.
 pub struct GetAgentSessionOutput {
-    /// Session document.
-    pub session: AgentSession,
+    /// The conversation and what is happening in it.
+    pub standing: AgentSessionStanding,
 }
 
 /// Loads one agent session for a project.
 pub struct GetAgentSessionHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
+    runs: &'a dyn AgentRunRegistry,
 }
 
 impl<'a> GetAgentSessionHandler<'a> {
@@ -31,8 +34,9 @@ impl<'a> GetAgentSessionHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
+        runs: &'a dyn AgentRunRegistry,
     ) -> Self {
-        Self { projects, sessions }
+        Self { projects, sessions, runs }
     }
 
     /// Returns the session when it belongs to the project.
@@ -51,6 +55,7 @@ impl<'a> GetAgentSessionHandler<'a> {
             .get(&project_id, &session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        Ok(GetAgentSessionOutput { session })
+        let standing = AgentSessionStanding::of(session, &project_id, self.runs).await?;
+        Ok(GetAgentSessionOutput { standing })
     }
 }

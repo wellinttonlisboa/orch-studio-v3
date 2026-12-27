@@ -2,7 +2,8 @@
 
 use std::sync::Arc;
 
-use application::board::ports::{AgentRunExecutor, CardReviewChecksRunner};
+use application::agent_run::ports::AgentRunExecutor;
+use application::board::ports::CardReviewChecksRunner;
 use application::stage_hook::ports::StageHookRunnerPort;
 use application::verification::ports::VerificationRunnerPort;
 use infrastructure::agent::AgentCommands;
@@ -17,7 +18,7 @@ pub struct TestDoubles {
     pub verification_runner: Option<Arc<dyn VerificationRunnerPort>>,
     /// Runs the commands of stage hooks.
     pub stage_hook_runner: Option<Arc<dyn StageHookRunnerPort>>,
-    /// Runs agents on cards.
+    /// Runs agents.
     pub agent_run_executor: Option<Arc<dyn AgentRunExecutor>>,
     /// Commands started instead of the agent CLIs.
     pub agent_commands: Option<Arc<dyn AgentCommands>>,

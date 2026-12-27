@@ -1,14 +1,13 @@
 //! Gemini CLI: headless whenever standard input is not a terminal.
 
-use std::path::Path;
-
 use application::shared::ports::PortError;
 use domain::{AgentTask, McpTransport, PermissionCeiling};
 use serde_json::json;
 
+use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
-use crate::agent::output::{AgentOutputReader, GeminiCliReader, ToolNames};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use crate::agent::output::GeminiCliReader;
 
 /// Points the CLI at an extra settings layer.
 const SETTINGS_PATH: &str = "GEMINI_CLI_SYSTEM_SETTINGS_PATH";
@@ -20,12 +19,8 @@ impl HeadlessCli for GeminiCliHeadless {
         "gemini_cli"
     }
 
-    fn invocation(
-        &self,
-        _program: &Path,
-        task: &AgentTask,
-        files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
+        let Workplace { files, tools, .. } = at;
         let mut args = args(&[
             "--output-format",
             "stream-json",
@@ -58,10 +53,6 @@ impl HeadlessCli for GeminiCliHeadless {
             let settings = files.write_json("settings.json", &json!({ "mcpServers": servers }))?;
             invocation.env.push((SETTINGS_PATH.to_owned(), settings.display().to_string()));
         }
-        Ok(invocation)
-    }
-
-    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
-        Box::new(GeminiCliReader::new(tools))
+        Ok(monologue(invocation, GeminiCliReader::new(tools)))
     }
 }

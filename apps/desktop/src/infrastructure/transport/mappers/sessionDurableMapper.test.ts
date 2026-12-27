@@ -1,10 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   mapRewindPreview,
-  mapSessionBehavior,
   mapSessionCheckpoint,
-  mapSessionHealth,
-  toSessionBehaviorDto,
 } from "@/infrastructure/transport/mappers/sessionDurableMapper";
 
 describe("sessionDurableMapper", () => {
@@ -20,17 +17,6 @@ describe("sessionDurableMapper", () => {
     });
     expect(cp.sessionId).toBe("s1");
     expect(cp.changedFiles).toEqual(["a.ts"]);
-  });
-
-  it("maps health and behavior tokens", () => {
-    expect(mapSessionHealth({ health: "stalled" }).health).toBe("stalled");
-    const behavior = mapSessionBehavior({
-      quiet_after_secs: 30,
-      stop_grace_secs: 5,
-      input_mode: "queue",
-    });
-    expect(behavior.inputMode).toBe("queue");
-    expect(toSessionBehaviorDto(behavior).input_mode).toBe("queue");
   });
 
   it("maps rewind preview nested messages", () => {

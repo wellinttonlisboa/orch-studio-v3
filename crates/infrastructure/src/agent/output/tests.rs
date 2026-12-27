@@ -7,8 +7,8 @@ use std::path::Path;
 use domain::{AgentItemKind, AgentItemState, AgentOutputLog, PlanStepState, UsageCoverage};
 
 use super::{
-    AgentOutputReader, ClaudeCodeReader, CodexAppServerReader, CodexCliReader, CursorCliReader,
-    GeminiCliReader, OpenCodeReader, PlainTextReader, ToolNames, read_all,
+    AgentOutputReader, ClaudeCodeReader, CodexReader, CursorCliReader, GeminiCliReader,
+    OpenCodeReader, PlainTextReader, ToolNames, read_all,
 };
 
 fn tools() -> ToolNames {
@@ -121,18 +121,19 @@ fn claude_code_counts_while_it_works_and_tells_a_limit() {
 
 #[test]
 fn codex() {
-    let log =
-        read_all(Box::new(CodexCliReader::new(tools())), include_str!("fixtures/codex_cli.jsonl"));
+    let log = read_all(Box::new(CodexReader::new(tools())), include_str!("fixtures/codex.jsonl"));
     assert_eq!(
         show(&log),
         [
             "+ think **Scanning**",
             "! run npm test = Some(1)",
-            "~ plan Read:done Edit:next",
-            "+ change modified src/a.ts None None None created src/b.ts None None None",
+            "~ plan Read:done Edit:now",
+            "+ change modified src/a.ts Some(1) Some(1) Some(3) deleted old.ts Some(0) Some(2) Some(1)",
             "+ mcp docs/get-page",
             "x run git push = None",
             "+ web codex",
+            "+ agent Check style",
+            "+ compaction",
             "+ say Working.",
             "+ say Done.",
         ]
@@ -140,7 +141,7 @@ fn codex() {
     assert_eq!(log.items[1].output, "1 failed\n");
     assert_eq!(usage(&log), (Some(100), Some(900), Some(50), Some(10)));
     assert_eq!(log.usage.coverage(), UsageCoverage::Partial);
-    assert_eq!(log.answer_text(), "Done.");
+    assert_eq!((log.answer_text().as_str(), log.model.as_deref()), ("Done.", Some("some-model")));
 }
 
 #[test]
@@ -218,7 +219,7 @@ fn plain_text_keeps_its_paragraphs_and_loses_its_colors() {
 fn a_line_that_no_reader_knows_is_kept_and_nothing_breaks() {
     let readers: [Box<dyn AgentOutputReader>; 5] = [
         Box::new(ClaudeCodeReader::new(tools())),
-        Box::new(CodexCliReader::new(tools())),
+        Box::new(CodexReader::new(tools())),
         Box::new(CursorCliReader::new(tools())),
         Box::new(GeminiCliReader::new(tools())),
         Box::new(OpenCodeReader::new(tools())),
@@ -259,24 +260,7 @@ fn what_the_real_clis_write() {
         ]
     );
     assert_eq!(
-        shown(
-            Box::new(CodexCliReader::new(tools())),
-            include_str!("fixtures/recorded/codex_exec.jsonl")
-        ),
-        [
-            "+ say I will look.",
-            "! run cat a.rs; exit 2 = Some(2)",
-            "! run touch /outside/outside = None",
-            "+ tool update_plan ",
-            "+ tool request_user_input ",
-            "+ say Done.",
-        ]
-    );
-    assert_eq!(
-        shown(
-            Box::new(CodexAppServerReader::new(tools())),
-            include_str!("fixtures/recorded/codex_app_server.jsonl")
-        ),
+        shown(Box::new(CodexReader::new(tools())), include_str!("fixtures/recorded/codex.jsonl")),
         [
             "+ say I will look.",
             "! run cat a.rs; exit 2 = Some(2)",

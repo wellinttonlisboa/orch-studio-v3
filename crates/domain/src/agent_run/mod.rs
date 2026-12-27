@@ -3,6 +3,7 @@
 mod agent_run_event;
 mod agent_run_failure;
 mod agent_run_id;
+mod agent_run_owner;
 mod agent_run_record;
 mod agent_run_snapshot;
 mod agent_run_snapshot_params;
@@ -12,6 +13,7 @@ mod agent_task;
 pub use agent_run_event::AgentRunEvent;
 pub use agent_run_failure::AgentRunFailure;
 pub use agent_run_id::{AgentRunId, InvalidAgentRunId};
+pub use agent_run_owner::AgentRunOwner;
 pub use agent_run_record::AgentRunRecord;
 pub use agent_run_snapshot::AgentRunSnapshot;
 pub use agent_run_snapshot_params::AgentRunSnapshotParams;

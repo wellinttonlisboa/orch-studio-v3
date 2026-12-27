@@ -46,6 +46,7 @@ async fn checkpoint_side_chat_and_health() {
                 project_id: ProjectId::new("demo").expect("pid"),
                 title: "Test".into(),
                 provider_slug: "cursor-cli".into(),
+                permission_ceiling: domain::PermissionCeiling::ApprovalRequired,
                 created_at_unix_ms: 1,
             })
             .expect("session"),
@@ -85,23 +86,11 @@ async fn checkpoint_side_chat_and_health() {
     let messages: Vec<Value> =
         serde_json::from_slice(&side.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
-    assert!(messages.len() >= 2);
-
-    let health = app
-        .oneshot(
-            Request::builder()
-                .method("GET")
-                .uri("/api/agent-sessions/sess-1/health")
-                .body(Body::empty())
-                .expect("req"),
-        )
-        .await
-        .expect("resp");
-    assert_eq!(health.status(), StatusCode::OK);
+    assert_eq!(messages.len(), 1);
 }
 
 #[tokio::test]
-async fn preview_rewind_rewind_and_behavior() {
+async fn preview_rewind_and_rewind() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
@@ -115,6 +104,7 @@ async fn preview_rewind_rewind_and_behavior() {
         project_id: ProjectId::new("demo").expect("pid"),
         title: "Rewind".into(),
         provider_slug: "cursor-cli".into(),
+        permission_ceiling: domain::PermissionCeiling::ApprovalRequired,
         created_at_unix_ms: 1,
     })
     .expect("session");
@@ -191,47 +181,4 @@ async fn preview_rewind_rewind_and_behavior() {
         .await
         .expect("resp");
     assert_eq!(rewind.status(), StatusCode::OK);
-
-    let get_behavior = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("GET")
-                .uri("/api/agent-sessions/sess-rewind/behavior")
-                .body(Body::empty())
-                .expect("req"),
-        )
-        .await
-        .expect("resp");
-    assert_eq!(get_behavior.status(), StatusCode::OK);
-
-    let put_behavior = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("PUT")
-                .uri("/api/agent-sessions/sess-rewind/behavior")
-                .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"quiet_after_secs":30,"stop_grace_secs":10,"input_mode":"queue"}"#,
-                ))
-                .expect("req"),
-        )
-        .await
-        .expect("resp");
-    assert_eq!(put_behavior.status(), StatusCode::OK);
-    let behavior_json = json_body(put_behavior).await;
-    assert_eq!(behavior_json["quiet_after_secs"], 30);
-
-    let missing_session = app
-        .oneshot(
-            Request::builder()
-                .method("GET")
-                .uri("/api/agent-sessions/missing-session/behavior")
-                .body(Body::empty())
-                .expect("req"),
-        )
-        .await
-        .expect("resp");
-    assert_eq!(missing_session.status(), StatusCode::NOT_FOUND);
 }

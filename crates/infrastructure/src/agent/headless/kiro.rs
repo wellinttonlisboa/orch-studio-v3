@@ -1,13 +1,15 @@
 //! Kiro: `kiro-cli chat --no-interactive`.
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use application::shared::ports::PortError;
 use domain::{AgentTask, PermissionCeiling};
 use serde_json::json;
 
+use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
-use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use crate::agent::output::PlainTextReader;
 
 pub(super) struct KiroHeadless;
 
@@ -16,12 +18,8 @@ impl HeadlessCli for KiroHeadless {
         "kiro"
     }
 
-    fn invocation(
-        &self,
-        _program: &Path,
-        task: &AgentTask,
-        files: &mut RunFiles,
-    ) -> Result<HeadlessInvocation, PortError> {
+    fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
+        let Workplace { files, .. } = at;
         let mut trusted = match task.settings.permission_ceiling() {
             PermissionCeiling::WorkspaceWrite => vec!["read", "grep", "write"],
             PermissionCeiling::ReadOnly | PermissionCeiling::ApprovalRequired => {
@@ -55,7 +53,10 @@ impl HeadlessCli for KiroHeadless {
         if let Some(effort) = task.settings.reasoning_effort() {
             args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);
         }
-        Ok(HeadlessInvocation::with_stdin(args, prompt_with_instructions(task)))
+        Ok(monologue(
+            HeadlessInvocation::with_stdin(args, prompt_with_instructions(task)),
+            PlainTextReader::default(),
+        ))
     }
 }
 

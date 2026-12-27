@@ -3,6 +3,7 @@
 use super::agent_session_id::AgentSessionId;
 use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_status::AgentSessionStatus;
+use crate::agent_profile::PermissionCeiling;
 use crate::project::ProjectId;
 
 /// Rehydration payload for [`super::AgentSession`].
@@ -16,6 +17,8 @@ pub struct AgentSessionRecord {
     pub title: String,
     /// Provider slug.
     pub provider_slug: String,
+    /// What the agent may do without asking.
+    pub permission_ceiling: PermissionCeiling,
     /// Lifecycle status.
     pub status: AgentSessionStatus,
     /// Transcript rows.

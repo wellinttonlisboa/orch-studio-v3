@@ -1,0 +1,254 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import "@/i18n";
+import type {
+  AgentItem,
+  AgentRunEvent,
+  AgentRunOutput,
+  AgentRunSnapshot,
+  AgentUsage,
+} from "@/domain/agentRun/agentRun";
+import type { AgentSession } from "@/domain/agentSession/agentSession";
+import { Conversation } from "@/presentation/features/sessions/Conversation";
+import { NewConversation } from "@/presentation/features/sessions/NewConversation";
+
+const navigate = vi.fn();
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+  useNavigate: () => navigate,
+}));
+
+const usage: AgentUsage = {
+  inputTokens: 10,
+  cachedInputTokens: null,
+  outputTokens: 2,
+  reasoningTokens: null,
+  costUsd: null,
+  coverage: "partial",
+};
+
+const run = (own: Partial<AgentRunSnapshot> = {}): AgentRunSnapshot => ({
+  id: "r1",
+  cardId: null,
+  stage: null,
+  providerSlug: "codex",
+  status: "completed",
+  takesAnswers: true,
+  waitsForPerson: false,
+  startedAtUnixMs: 1_000,
+  finishedAtUnixMs: 19_000,
+  ...own,
+});
+
+const command: AgentItem = {
+  id: "i1",
+  parentId: null,
+  kind: { type: "command", command: "pnpm test", exitCode: null },
+  state: "in_progress",
+  output: "",
+  request: {
+    ask: { type: "permission", reason: "", forRun: { type: "none" } },
+    askedAtUnixMs: 1_000,
+    answer: null,
+  },
+  startedAtUnixMs: 1_000,
+  finishedAtUnixMs: null,
+};
+
+const output = (own: Partial<AgentRunOutput>): AgentRunOutput => ({
+  run: run(),
+  items: [],
+  usage,
+  limit: null,
+  model: "gpt-codex",
+  raw: "",
+  failure: null,
+  ...own,
+});
+
+const session = (own: Partial<AgentSession> = {}): AgentSession => ({
+  id: "s1",
+  projectId: "p",
+  title: "Swap the date library",
+  providerSlug: "codex",
+  permission: "approval_required",
+  status: "idle",
+  messages: [
+    { role: "user", content: "Which screens use it?", createdAtUnixMs: 1, runId: "r1" },
+    { role: "assistant", content: "Three screens.", createdAtUnixMs: 2, runId: "r1" },
+  ],
+  run: null,
+  createdAtUnixMs: 1,
+  updatedAtUnixMs: 2,
+  ...own,
+});
+
+let tell: ((event: AgentRunEvent) => void) | undefined;
+const agentSession = {
+  kind: "test",
+  getAgentSession: vi.fn(),
+  listAgentSessions: vi.fn(),
+  createAgentSession: vi.fn(),
+  sendAgentSessionMessage: vi.fn(),
+  deleteAgentSession: vi.fn(),
+  stopAgentSession: vi.fn(),
+  listRuns: vi.fn(),
+};
+const agentRun = {
+  kind: "test",
+  getRunOutput: vi.fn(),
+  answerRequest: vi.fn(),
+  subscribeRunEvents: vi.fn((_project, _run, onEvent) => {
+    tell = onEvent;
+    return () => undefined;
+  }),
+};
+const stageAgents = { defaultProvider: null as string | null, stages: [] };
+const gateways = {
+  agentSession,
+  agentRun,
+  agent: {
+    kind: "test",
+    subscribeAgentsChanged: () => () => undefined,
+    detectInstalledAgents: () =>
+      Promise.resolve({
+        agents: [
+          { kind: "claude_code", displayName: "Claude Code", installed: true },
+          { kind: "codex", displayName: "Codex", installed: true },
+        ],
+      }),
+  },
+  agentProfile: { kind: "test", getStageAgents: () => Promise.resolve(stageAgents) },
+  sessionDurable: {
+    kind: "test",
+    listCheckpoints: vi.fn().mockResolvedValue([]),
+    listSideChatMessages: vi.fn().mockResolvedValue([]),
+  },
+};
+vi.mock("@/application/gateways", () => ({ useGateways: () => gateways }));
+
+function show(page: ReactNode) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(<QueryClientProvider client={client}>{page}</QueryClientProvider>);
+}
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  agentSession.getAgentSession.mockResolvedValue(session());
+  agentSession.listAgentSessions.mockResolvedValue([]);
+  agentSession.listRuns.mockResolvedValue([
+    { run: run(), usage, model: "gpt-codex", actions: 6, changedFiles: 0, failure: null },
+  ]);
+  agentRun.getRunOutput.mockResolvedValue(
+    output({
+      items: [
+        { ...command, state: "completed", request: null, finishedAtUnixMs: 1_100 },
+        {
+          ...command,
+          id: "i2",
+          request: null,
+          state: "completed",
+          kind: { type: "message", text: "Three screens." },
+        },
+      ],
+    }),
+  );
+});
+
+describe("Conversation", () => {
+  it("folds the work of an answer and opens it", async () => {
+    show(<Conversation projectId="p" sessionId="s1" />);
+    expect(await screen.findByText("Three screens.")).toBeInTheDocument();
+    const work = await screen.findByRole("button", { name: /Worked for 18 s.*6 actions/ });
+    expect(screen.queryByText("pnpm test")).toBeNull();
+    fireEvent.click(work);
+    expect(await screen.findByText("pnpm test")).toBeInTheDocument();
+  });
+
+  it("shows the agent that waits and takes the answer to it", async () => {
+    const live = run({ id: "r2", status: "running", finishedAtUnixMs: null });
+    agentSession.getAgentSession.mockResolvedValue(
+      session({
+        status: "running",
+        run: live,
+        messages: [
+          ...session().messages,
+          { role: "user", content: "Swap it.", createdAtUnixMs: 3, runId: "r2" },
+        ],
+      }),
+    );
+    show(<Conversation projectId="p" sessionId="s1" />);
+    await screen.findByText("Swap it.");
+    act(() => tell?.({ kind: "output", output: output({ run: live, items: [command] }) }));
+    fireEvent.click(await screen.findByRole("button", { name: "Allow once" }));
+    await waitFor(() =>
+      expect(agentRun.answerRequest).toHaveBeenCalledWith("p", "r2", "i1", { type: "allow_once" }),
+    );
+    expect(screen.getByPlaceholderText(/Answer above/)).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "And then" } });
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    // What was used until now counts too.
+    expect(screen.getByTestId("run-usage")).toHaveTextContent("20");
+  });
+
+  it("sends with Enter to the CLI of the conversation, and starts a line with Shift", async () => {
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session());
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const box = await screen.findByTestId("sessions-composer");
+    fireEvent.change(box, { target: { value: "Go on" } });
+    fireEvent.keyDown(box, { key: "Enter", shiftKey: true });
+    expect(agentSession.sendAgentSessionMessage).not.toHaveBeenCalled();
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() =>
+      expect(agentSession.sendAgentSessionMessage).toHaveBeenCalledWith("p", "s1", "Go on", {
+        providerSlug: "codex",
+        permission: "approval_required",
+      }),
+    );
+    await waitFor(() => expect(box).toHaveValue(""));
+  });
+});
+
+describe("NewConversation", () => {
+  it("names the conversation after its first message", async () => {
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session({ id: "new" }));
+    show(<NewConversation projectId="p" projectName="demo" />);
+    await screen.findByRole("button", { name: /Claude Code/ });
+    fireEvent.change(screen.getByTestId("sessions-composer"), {
+      target: { value: "Swap the date library\nand run the tests" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    const agent = { providerSlug: "claude_code", permission: "approval_required" };
+    expect(agentSession.createAgentSession).toHaveBeenCalledWith(
+      "p",
+      "Swap the date library",
+      agent,
+    );
+    expect(navigate.mock.calls[0]?.[0]).toMatchObject({ params: { sessionId: "new" } });
+  });
+
+  it("begins with the CLI chosen in the settings", async () => {
+    stageAgents.defaultProvider = "codex";
+    show(<NewConversation projectId="p" projectName="demo" />);
+    expect(await screen.findByRole("button", { name: /Codex/ })).toBeInTheDocument();
+    stageAgents.defaultProvider = null;
+  });
+
+  it("keeps the message and no empty conversation when the agent does not begin", async () => {
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockRejectedValue(new Error("no"));
+    agentSession.deleteAgentSession.mockResolvedValue(undefined);
+    show(<NewConversation projectId="p" projectName="demo" />);
+    await screen.findByRole("button", { name: /Claude Code/ });
+    const box = screen.getByTestId("sessions-composer");
+    fireEvent.change(box, { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(agentSession.deleteAgentSession).toHaveBeenCalledWith("p", "new"));
+    expect(box).toHaveValue("Hello");
+    expect(navigate).not.toHaveBeenCalled();
+  });
+});

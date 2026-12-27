@@ -53,7 +53,7 @@ impl ProjectCardSituations<'_> {
             agent_waits: self
                 .runs
                 .iter()
-                .any(|run| run.card_id() == card.id() && run.waits_for_person()),
+                .any(|run| run.card_id() == Some(card.id()) && run.waits_for_person()),
             agent_running: last_run == Some(AgentRunStatus::Running),
             pending_approval_count: count(&self.approvals, |approval| {
                 approval.card_id() == card.id() && approval.blocks_gate()
@@ -73,11 +73,11 @@ impl ProjectCardSituations<'_> {
     /// The run in progress, whatever its stage, or the last one of the current stage. Runs come
     /// newest first.
     fn last_run(&self, card: &Card) -> Option<AgentRunStatus> {
-        let mut own = self.runs.iter().filter(|run| run.card_id() == card.id());
+        let mut own = self.runs.iter().filter(|run| run.card_id() == Some(card.id()));
         if own.clone().any(|run| run.status() == AgentRunStatus::Running) {
             return Some(AgentRunStatus::Running);
         }
-        own.find(|run| run.stage() == card.stage()).map(AgentRunSnapshot::status)
+        own.find(|run| run.stage() == Some(card.stage())).map(AgentRunSnapshot::status)
     }
 }
 

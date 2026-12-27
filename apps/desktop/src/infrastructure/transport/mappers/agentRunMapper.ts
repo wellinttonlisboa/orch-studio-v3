@@ -14,7 +14,7 @@ import type {
   DiffLine,
   FileChange,
   PlanStep,
-} from "@/domain/board/agentRun";
+} from "@/domain/agentRun/agentRun";
 import type {
   AgentAskDto,
   AgentItemDto,
@@ -33,11 +33,12 @@ import type {
 export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot {
   return {
     id: dto.id,
-    cardId: dto.card_id,
-    stage: dto.stage,
+    cardId: dto.card_id ?? null,
+    stage: dto.stage ?? null,
     providerSlug: dto.provider_slug,
     status: dto.status as AgentRunStatus,
     takesAnswers: dto.takes_answers,
+    waitsForPerson: dto.waits_for_person,
     startedAtUnixMs: dto.started_at_unix_ms ?? 0,
     finishedAtUnixMs: dto.finished_at_unix_ms ?? null,
   };
@@ -144,6 +145,7 @@ export function mapAgentRunSummary(dto: AgentRunSummaryDto): AgentRunSummary {
     run: mapAgentRunSnapshot(dto.run),
     usage: mapUsage(dto.usage),
     model: dto.model ?? null,
+    actions: dto.actions,
     changedFiles: dto.changed_files,
     failure: dto.failure ?? null,
   };

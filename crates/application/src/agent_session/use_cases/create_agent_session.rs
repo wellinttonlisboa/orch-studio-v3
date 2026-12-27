@@ -4,7 +4,9 @@ use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::shared::unique_entity_id::unique_entity_id;
-use domain::{AgentSession, AgentSessionCreateParams, AgentSessionId, ProjectId};
+use domain::{
+    AgentSession, AgentSessionCreateParams, AgentSessionId, PermissionCeiling, ProjectId,
+};
 
 /// Creates a new empty agent session.
 pub struct CreateAgentSessionQuery {
@@ -14,6 +16,8 @@ pub struct CreateAgentSessionQuery {
     pub title: String,
     /// Configured agent provider slug.
     pub provider_slug: String,
+    /// What the agent may do without asking; it asks for everything when none is given.
+    pub permission_ceiling: Option<String>,
 }
 
 /// Created session aggregate.
@@ -50,6 +54,10 @@ impl<'a> CreateAgentSessionHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let permission_ceiling =
+            query.permission_ceiling.map_or(Ok(PermissionCeiling::ApprovalRequired), |own| {
+                PermissionCeiling::from_str_token(&own).map_err(PortError::rejected)
+            })?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         let id =
@@ -59,6 +67,7 @@ impl<'a> CreateAgentSessionHandler<'a> {
             project_id,
             title: query.title,
             provider_slug: query.provider_slug,
+            permission_ceiling,
             created_at_unix_ms: now,
         })
         .map_err(PortError::rejected)?;

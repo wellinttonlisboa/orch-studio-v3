@@ -1,4 +1,4 @@
-//! Answering an agent in the middle of its run, with a program that waits like Claude Code.
+//! Answering an agent in the middle of its work, with a program that waits like Claude Code.
 
 mod support;
 
@@ -57,10 +57,7 @@ async fn call(app: &axum::Router, method: &str, uri: &str, body: Value) -> (Stat
     let bytes = response.into_body().collect().await.expect("body").to_bytes();
     (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
 }
-
-#[tokio::test]
-async fn a_person_answers_and_the_card_goes_on() {
-    let dir = TempDir::new().expect("tempdir");
+async fn app_with_a_project(dir: &TempDir) -> axum::Router {
     let workspace = dir.path().join("ws");
     std::fs::create_dir_all(&workspace).expect("workspace");
     let doubles = TestDoubles { agent_commands: Some(Arc::new(Asking)), ..TestDoubles::default() };
@@ -73,8 +70,13 @@ async fn a_person_answers_and_the_card_goes_on() {
     )
     .expect("project");
     runtime.projects().save(&project).await.expect("save");
-    let app = support::local_client_router(Arc::new(runtime));
+    support::local_client_router(Arc::new(runtime))
+}
 
+#[tokio::test]
+async fn a_person_answers_and_the_card_goes_on() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = app_with_a_project(&dir).await;
     let (_, card) = call(&app, "POST", "/api/projects/demo/cards", json!({ "title": "T" })).await;
     let id = card["id"].as_str().expect("id");
     let runs = format!("/api/projects/demo/cards/{id}/runs");
@@ -97,8 +99,9 @@ async fn a_person_answers_and_the_card_goes_on() {
     assert!(items.to_string().contains("agent_request"), "{items}");
 
     let answer = json!({ "type": "answer", "answers": [{ "question_id": "0", "words": ["Red"] }] });
-    let uri = format!("{runs}/{run_id}/items/t%201/answer");
-    let other = uri.replace(id, "other-card");
+    let run = format!("/api/projects/demo/runs/{run_id}");
+    let uri = format!("{run}/items/t%201/answer");
+    let other = uri.replace("demo", "other");
     assert_eq!(call(&app, "POST", &other, answer.clone()).await.0, StatusCode::NOT_FOUND);
     let (status, error) = call(&app, "POST", &uri, json!({ "type": "allow_once" })).await;
     assert_eq!(status, StatusCode::BAD_REQUEST, "{error}");
@@ -108,9 +111,91 @@ async fn a_person_answers_and_the_card_goes_on() {
     while !call(&app, "GET", &runs, Value::Null).await.1.is_null() {
         tokio::time::sleep(Duration::from_millis(20)).await;
     }
-    let (_, output) = call(&app, "GET", &format!("{runs}/{run_id}/output"), Value::Null).await;
+    let (_, output) = call(&app, "GET", &format!("{run}/output"), Value::Null).await;
     let item = &output["items"][0];
     assert_eq!((&item["kind"]["type"], &item["state"]), (&json!("question"), &json!("completed")));
     assert_eq!(item["request"]["answer"]["answers"][0]["words"], json!(["Red"]));
     assert_ne!(place().await.1, json!("agent_request"));
+}
+
+#[tokio::test]
+async fn a_conversation_waits_for_its_person_and_keeps_the_work() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = app_with_a_project(&dir).await;
+    let all = "/api/projects/demo/agent-sessions";
+    let body = json!({ "title": "Colors", "provider_slug": "mock" });
+    let (_, session) = call(&app, "POST", all, body).await;
+    assert_eq!(session["permission_ceiling"], "approval_required");
+    let one = format!("{all}/{}", session["id"].as_str().expect("id"));
+
+    let message = json!({
+        "content": "Paint it",
+        "provider_slug": "other",
+        "permission_ceiling": "workspace_write",
+    });
+    let (status, sent) = call(&app, "POST", &format!("{one}/messages"), message.clone()).await;
+    assert_eq!((status, &sent["status"]), (StatusCode::OK, &json!("running")), "{sent}");
+    assert_eq!(sent["permission_ceiling"], "workspace_write");
+    let run = &sent["run"];
+    assert_eq!((&run["provider_slug"], &run["card_id"]), (&json!("other"), &Value::Null));
+    assert_eq!(sent["messages"][0]["run_id"], run["id"]);
+    while call(&app, "GET", &one, Value::Null).await.1["run"]["waits_for_person"] != true {
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    let (_, listed) = call(&app, "GET", all, Value::Null).await;
+    assert_eq!(listed[0]["run"]["waits_for_person"], true);
+    let (_, items) = call(&app, "GET", "/api/projects/demo/attention", Value::Null).await;
+    let route = format!("/sessions/{}", session["id"].as_str().expect("id"));
+    assert!(items.to_string().contains(&route), "{items}");
+    // One message at a time, and nothing disappears under a working agent.
+    let (status, _) = call(&app, "POST", &format!("{one}/messages"), message).await;
+    assert_eq!(status, StatusCode::CONFLICT);
+    assert_eq!(call(&app, "DELETE", &one, Value::Null).await.0, StatusCode::CONFLICT);
+    let rewind = format!("{}/checkpoints/any/rewind", one.replace("/api/projects/demo", "/api"));
+    let mode = json!({ "mode": "conversation_only" });
+    assert_eq!(call(&app, "POST", &rewind, mode).await.0, StatusCode::CONFLICT);
+
+    let run = format!("/api/projects/demo/runs/{}", run["id"].as_str().expect("run"));
+    let answer = json!({ "type": "leave_to_agent" });
+    let (status, _) = call(&app, "POST", &format!("{run}/items/t%201/answer"), answer).await;
+    assert_eq!(status, StatusCode::OK);
+    let done = loop {
+        let (_, own) = call(&app, "GET", &one, Value::Null).await;
+        if own["run"].is_null() {
+            break own;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    };
+    assert_eq!(done["status"], "idle");
+    assert_eq!(
+        (&done["messages"][1]["role"], &done["messages"][1]["content"]),
+        (&json!("assistant"), &json!("Done"))
+    );
+    assert_eq!(done["messages"][1]["run_id"], done["messages"][0]["run_id"]);
+    let (_, runs) = call(&app, "GET", &format!("{one}/runs"), Value::Null).await;
+    assert_eq!(runs.as_array().expect("runs").len(), 1);
+
+    assert_eq!(call(&app, "DELETE", &one, Value::Null).await.0, StatusCode::OK);
+    assert_eq!(
+        call(&app, "GET", &format!("{run}/output"), Value::Null).await.0,
+        StatusCode::NOT_FOUND
+    );
+}
+
+#[tokio::test]
+async fn a_stopped_conversation_goes_on_with_the_next_message() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = app_with_a_project(&dir).await;
+    let all = "/api/projects/demo/agent-sessions";
+    let body =
+        json!({ "title": "Colors", "provider_slug": "mock", "permission_ceiling": "read_only" });
+    let (_, session) = call(&app, "POST", all, body).await;
+    let one = format!("{all}/{}", session["id"].as_str().expect("id"));
+    let message = json!({ "content": "Paint it" });
+    call(&app, "POST", &format!("{one}/messages"), message.clone()).await;
+    let (_, stopped) = call(&app, "POST", &format!("{one}/stop"), json!({})).await;
+    assert_eq!((&stopped["status"], &stopped["run"]), (&json!("stopped"), &Value::Null));
+    let (status, again) = call(&app, "POST", &format!("{one}/messages"), message).await;
+    assert_eq!((status, &again["status"]), (StatusCode::OK, &json!("running")));
+    assert_eq!(again["messages"].as_array().expect("messages").len(), 2);
 }

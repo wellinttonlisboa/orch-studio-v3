@@ -1,13 +1,18 @@
+use application::agent_run::use_cases::{ListAgentRunsHandler, ListAgentRunsQuery};
+use application::agent_session::AgentSessionStanding;
 use application::agent_session::use_cases::{
     CreateAgentSessionHandler, CreateAgentSessionQuery, DeleteAgentSessionHandler,
     DeleteAgentSessionQuery, GetAgentSessionHandler, GetAgentSessionQuery,
     ListAgentSessionsHandler, ListAgentSessionsQuery, SendAgentSessionMessageHandler,
     SendAgentSessionMessageQuery, StopAgentSessionHandler, StopAgentSessionQuery,
 };
+use application::shared::ports::PortError;
 use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
+use contracts::agent_run::AgentRunSummaryDto;
 use contracts::agent_session::AgentSessionDto;
+use domain::{AgentRunOwner, AgentSessionId};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -22,14 +27,18 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/api/projects/{id}/agent-sessions/{session_id}/messages", post(send_message))
         .route("/api/projects/{id}/agent-sessions/{session_id}/stop", post(stop_session))
+        .route("/api/projects/{id}/agent-sessions/{session_id}/runs", get(list_runs))
 }
 
 async fn list_sessions(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<Vec<AgentSessionDto>>, ApiError> {
-    let handler =
-        ListAgentSessionsHandler::new(state.runtime.projects(), state.runtime.agent_sessions());
+    let handler = ListAgentSessionsHandler::new(
+        state.runtime.projects(),
+        state.runtime.agent_sessions(),
+        state.runtime.agent_run_registry(),
+    );
     let out = handler.handle(ListAgentSessionsQuery { project_id: id }).await?;
     Ok(Json(out.sessions.into_iter().map(Into::into).collect()))
 }
@@ -38,6 +47,7 @@ async fn list_sessions(
 struct CreateSessionBody {
     title: String,
     provider_slug: String,
+    permission_ceiling: Option<String>,
 }
 
 async fn create_session(
@@ -55,27 +65,35 @@ async fn create_session(
             project_id: id,
             title: body.title,
             provider_slug: body.provider_slug,
+            permission_ceiling: body.permission_ceiling,
         })
         .await?;
-    Ok(Json(AgentSessionDto::from(out.session)))
+    Ok(Json(AgentSessionDto::from(AgentSessionStanding { session: out.session, run: None })))
 }
 
 async fn get_session(
     State(state): State<AppState>,
     Path((id, session_id)): Path<(String, String)>,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
-    let handler =
-        GetAgentSessionHandler::new(state.runtime.projects(), state.runtime.agent_sessions());
+    let handler = GetAgentSessionHandler::new(
+        state.runtime.projects(),
+        state.runtime.agent_sessions(),
+        state.runtime.agent_run_registry(),
+    );
     let out = handler.handle(GetAgentSessionQuery { project_id: id, session_id }).await?;
-    Ok(Json(AgentSessionDto::from(out.session)))
+    Ok(Json(AgentSessionDto::from(out.standing)))
 }
 
 async fn delete_session(
     State(state): State<AppState>,
     Path((id, session_id)): Path<(String, String)>,
 ) -> Result<(), ApiError> {
-    let handler =
-        DeleteAgentSessionHandler::new(state.runtime.projects(), state.runtime.agent_sessions());
+    let handler = DeleteAgentSessionHandler::new(
+        state.runtime.projects(),
+        state.runtime.agent_sessions(),
+        state.runtime.agent_run_registry(),
+        state.runtime.agent_run_history(),
+    );
     handler.handle(DeleteAgentSessionQuery { project_id: id, session_id }).await?;
     Ok(())
 }
@@ -83,6 +101,9 @@ async fn delete_session(
 #[derive(Deserialize)]
 struct SendMessageBody {
     content: String,
+    /// From this message on.
+    provider_slug: Option<String>,
+    permission_ceiling: Option<String>,
 }
 
 async fn send_message(
@@ -93,14 +114,21 @@ async fn send_message(
     let handler = SendAgentSessionMessageHandler::new(
         state.runtime.projects(),
         state.runtime.agent_sessions(),
-        state.runtime.agent_session_turn_runner(),
+        state.runtime.agent_run_executor(),
+        state.runtime.agent_run_registry(),
         state.runtime.clock(),
         state.runtime.connect_mcp_servers(),
     );
     let out = handler
-        .handle(SendAgentSessionMessageQuery { project_id: id, session_id, content: body.content })
+        .handle(SendAgentSessionMessageQuery {
+            project_id: id,
+            session_id,
+            content: body.content,
+            provider_slug: body.provider_slug,
+            permission_ceiling: body.permission_ceiling,
+        })
         .await?;
-    Ok(Json(AgentSessionDto::from(out.session)))
+    Ok(Json(AgentSessionDto::from(out.standing)))
 }
 
 async fn stop_session(
@@ -110,9 +138,21 @@ async fn stop_session(
     let handler = StopAgentSessionHandler::new(
         state.runtime.projects(),
         state.runtime.agent_sessions(),
-        state.runtime.agent_session_turn_runner(),
+        state.runtime.agent_run_executor(),
+        state.runtime.agent_run_registry(),
         state.runtime.clock(),
     );
     let out = handler.handle(StopAgentSessionQuery { project_id: id, session_id }).await?;
-    Ok(Json(AgentSessionDto::from(out.session)))
+    Ok(Json(AgentSessionDto::from(out.standing)))
+}
+
+async fn list_runs(
+    State(state): State<AppState>,
+    Path((project_id, session_id)): Path<(String, String)>,
+) -> Result<Json<Vec<AgentRunSummaryDto>>, ApiError> {
+    let id = AgentSessionId::new(session_id).map_err(PortError::rejected)?;
+    let handler = ListAgentRunsHandler::new(state.runtime.agent_run_history());
+    let owner = AgentRunOwner::Conversation(id);
+    let out = handler.handle(ListAgentRunsQuery { project_id, owner }).await?;
+    Ok(Json(out.runs.into_iter().map(Into::into).collect()))
 }

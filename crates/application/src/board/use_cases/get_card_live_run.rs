@@ -1,8 +1,8 @@
 //! Loads the active agent run snapshot for a board card.
 
-use crate::board::ports::AgentRunRegistry;
+use crate::agent_run::ports::AgentRunRegistry;
 use crate::shared::ports::PortError;
-use domain::{AgentRunSnapshot, CardId, ProjectId};
+use domain::{AgentRunOwner, AgentRunSnapshot, CardId, ProjectId};
 
 pub struct GetCardLiveRunQuery {
     pub project_id: String,
@@ -29,7 +29,7 @@ impl<'a> GetCardLiveRunHandler<'a> {
     ) -> Result<GetCardLiveRunOutput, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
-        let snapshot = self.runs.active_for_card(&project_id, &card_id).await?;
+        let snapshot = self.runs.active(&project_id, &AgentRunOwner::Card(card_id)).await?;
         Ok(GetCardLiveRunOutput { snapshot })
     }
 }

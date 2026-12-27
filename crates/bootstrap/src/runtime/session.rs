@@ -1,19 +1,16 @@
 //! Conversations with agents and terminals.
 
 use super::Runtime;
-use super::agents::AgentPorts;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use application::agent_session::ports::{
-    AgentSessionRepository, AgentSessionTurnRunner, SessionBehaviorRepository,
-    SessionCheckpointRepository, SessionGitSnapshot, SideChatRepository,
+    AgentSessionRepository, SessionCheckpointRepository, SessionGitSnapshot, SideChatRepository,
 };
 use application::terminal::ports::{
     PtyRunner, ShellWorkingDirectoryResolver, TerminalSessionStore,
 };
 use infrastructure::agent_session::{
-    CliAgentSessionTurnRunner, CliSessionGitSnapshot, SqliteAgentSessionRepository,
-    SqliteSessionDurableRepository,
+    CliSessionGitSnapshot, SqliteAgentSessionRepository, SqliteSessionDurableRepository,
 };
 use infrastructure::terminal::{
     FsShellWorkingDirectoryResolver, InMemoryTerminalSessionStore, PortablePtyRunner,
@@ -23,10 +20,8 @@ use std::sync::Arc;
 /// Conversations with agents and terminals.
 pub(super) struct SessionPorts {
     pub(super) agent_sessions: Arc<dyn AgentSessionRepository>,
-    pub(super) agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner>,
     pub(super) session_checkpoints: Arc<dyn SessionCheckpointRepository>,
     pub(super) side_chat: Arc<dyn SideChatRepository>,
-    pub(super) session_behavior: Arc<dyn SessionBehaviorRepository>,
     pub(super) session_git_snapshot: Arc<dyn SessionGitSnapshot>,
     pub(super) pty: Arc<dyn PtyRunner>,
     pub(super) terminal_sessions: Arc<dyn TerminalSessionStore>,
@@ -34,21 +29,15 @@ pub(super) struct SessionPorts {
 }
 
 impl SessionPorts {
-    pub(super) fn wire(base: &Foundation, agents: &AgentPorts, project: &ProjectPorts) -> Self {
+    pub(super) fn wire(base: &Foundation, project: &ProjectPorts) -> Self {
         let cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver> =
             Arc::new(FsShellWorkingDirectoryResolver::new(Arc::clone(&project.projects)));
         let agent_sessions: Arc<dyn AgentSessionRepository> =
             Arc::new(SqliteAgentSessionRepository::new(base.database.clone()));
-        let agent_session_turn_runner: Arc<dyn AgentSessionTurnRunner> =
-            Arc::new(CliAgentSessionTurnRunner::new(
-                Arc::clone(&agents.agents),
-                base.config_dir.join("runs"),
-            ));
         let session_durable: Arc<SqliteSessionDurableRepository> =
             Arc::new(SqliteSessionDurableRepository::new(base.database.clone()));
         let session_checkpoints: Arc<dyn SessionCheckpointRepository> = session_durable.clone();
-        let side_chat: Arc<dyn SideChatRepository> = session_durable.clone();
-        let session_behavior: Arc<dyn SessionBehaviorRepository> = session_durable;
+        let side_chat: Arc<dyn SideChatRepository> = session_durable;
         let session_git_snapshot: Arc<dyn SessionGitSnapshot> =
             Arc::new(CliSessionGitSnapshot::new(Arc::clone(&project.projects)));
         let pty: Arc<dyn PtyRunner> = Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>;
@@ -56,10 +45,8 @@ impl SessionPorts {
             Arc::new(InMemoryTerminalSessionStore::new()) as Arc<dyn TerminalSessionStore>;
         Self {
             agent_sessions,
-            agent_session_turn_runner,
             session_checkpoints,
             side_chat,
-            session_behavior,
             session_git_snapshot,
             pty,
             terminal_sessions,
@@ -99,12 +86,6 @@ impl Runtime {
         self.session.agent_sessions.as_ref()
     }
 
-    /// Free-form agent session CLI runner.
-    #[must_use]
-    pub fn agent_session_turn_runner(&self) -> &dyn AgentSessionTurnRunner {
-        self.session.agent_session_turn_runner.as_ref()
-    }
-
     /// Session checkpoint persistence.
     #[must_use]
     pub fn session_checkpoints(&self) -> &dyn SessionCheckpointRepository {
@@ -115,12 +96,6 @@ impl Runtime {
     #[must_use]
     pub fn side_chat(&self) -> &dyn SideChatRepository {
         self.session.side_chat.as_ref()
-    }
-
-    /// Per-session watchdog behavior store.
-    #[must_use]
-    pub fn session_behavior(&self) -> &dyn SessionBehaviorRepository {
-        self.session.session_behavior.as_ref()
     }
 
     /// Git snapshot adapter for session rewind.

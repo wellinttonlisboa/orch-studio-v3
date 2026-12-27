@@ -2,13 +2,11 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
   RewindMode,
   RewindPreview,
-  SessionBehavior,
   SessionCheckpoint,
-  SessionHealth,
   SideChatMessage,
 } from "@/domain/sessionDurable/sessionDurable";
 
-/** Port for durable session checkpoints, rewind, side chat, and behavior. */
+/** Port for durable session checkpoints, rewind, and notes. */
 export interface SessionDurableGateway {
   readonly kind: TransportKind;
   listCheckpoints(sessionId: string): Promise<SessionCheckpoint[]>;
@@ -17,7 +15,4 @@ export interface SessionDurableGateway {
   executeRewind(sessionId: string, checkpointId: string, mode: RewindMode): Promise<void>;
   listSideChatMessages(sessionId: string): Promise<SideChatMessage[]>;
   sendSideChatMessage(sessionId: string, content: string): Promise<SideChatMessage[]>;
-  getSessionHealth(sessionId: string, stopping?: boolean): Promise<SessionHealth>;
-  getSessionBehavior(sessionId: string): Promise<SessionBehavior>;
-  updateSessionBehavior(sessionId: string, behavior: SessionBehavior): Promise<SessionBehavior>;
 }

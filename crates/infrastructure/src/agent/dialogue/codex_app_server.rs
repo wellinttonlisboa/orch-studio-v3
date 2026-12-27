@@ -9,9 +9,7 @@ use domain::{
 use serde_json::{Map, Value, json};
 
 use super::{AgentDialogue, Heard, WorkEnd};
-use crate::agent::output::{
-    AgentOutputReader, CodexAppServerReader, ToolNames, questions, without_shell,
-};
+use crate::agent::output::{AgentOutputReader, CodexReader, ToolNames, questions, without_shell};
 
 const INITIALIZE: u64 = 1;
 const START_THREAD: u64 = 2;
@@ -46,7 +44,7 @@ struct Waiting {
 }
 
 pub struct CodexAppServerDialogue {
-    reader: CodexAppServerReader,
+    reader: CodexReader,
     thread: CodexThread,
     /// The request behind each item that waits.
     waiting: HashMap<String, Waiting>,
@@ -57,7 +55,7 @@ pub struct CodexAppServerDialogue {
 impl CodexAppServerDialogue {
     pub fn new(tools: ToolNames, thread: CodexThread) -> Self {
         Self {
-            reader: CodexAppServerReader::new(tools),
+            reader: CodexReader::new(tools),
             thread,
             waiting: HashMap::new(),
             answered: Vec::new(),

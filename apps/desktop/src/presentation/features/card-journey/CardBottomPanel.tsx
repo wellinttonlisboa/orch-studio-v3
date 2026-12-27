@@ -2,12 +2,12 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { CardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
-import { lastCommand } from "@/domain/board/agentRunTimeline";
+import { lastCommand } from "@/domain/agentRun/agentRunTimeline";
 import type { CardStage } from "@/domain/board/cardStage";
 import { Button } from "@/presentation/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { CardJourneyVerificationPanel } from "@/presentation/features/card-journey/CardJourneyVerificationPanel";
-import { RunList } from "@/presentation/features/card-journey/run/RunList";
+import { RunList } from "@/presentation/features/card-journey/RunList";
 import { cn } from "@/presentation/lib/cn";
 
 export type BottomTab = "output" | "raw" | "runs" | "checks";

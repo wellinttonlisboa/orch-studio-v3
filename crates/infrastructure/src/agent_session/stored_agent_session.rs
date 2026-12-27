@@ -7,6 +7,9 @@ pub struct StoredAgentSessionMessage {
     pub role: String,
     pub content: String,
     pub created_at_unix_ms: i64,
+    /// Conversations from before the runs were kept have none.
+    #[serde(default)]
+    pub run_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -15,8 +18,15 @@ pub struct StoredAgentSession {
     pub project_id: String,
     pub title: String,
     pub provider_slug: String,
+    #[serde(default = "asks_first")]
+    pub permission_ceiling: String,
     pub status: String,
     pub messages: Vec<StoredAgentSessionMessage>,
     pub created_at_unix_ms: i64,
     pub updated_at_unix_ms: i64,
+}
+
+/// How every conversation worked before a person could choose.
+fn asks_first() -> String {
+    domain::PermissionCeiling::ApprovalRequired.as_str().to_owned()
 }

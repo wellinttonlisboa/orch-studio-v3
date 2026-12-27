@@ -1,13 +1,11 @@
 //! SQLite durable session store.
 
-use application::agent_session::ports::{
-    SessionBehaviorRepository, SessionCheckpointRepository, SideChatRepository,
-};
+use application::agent_session::ports::{SessionCheckpointRepository, SideChatRepository};
 use application::shared::ports::PortError;
 use async_trait::async_trait;
 use domain::{
     AgentSessionId, AgentSessionMessageRole, SessionCheckpoint, SessionCheckpointId,
-    SessionInputMode, SessionWatchdogPolicy, SideChatMessage,
+    SideChatMessage,
 };
 use rusqlite::params;
 
@@ -84,29 +82,6 @@ impl SideChatRepository for SqliteSessionDurableRepository {
         tokio::task::spawn_blocking(move || append_side_blocking(&database, &sid, &message))
             .await
             .map_err(|e| PortError::Repository(format!("join side append: {e}")))?
-    }
-}
-
-#[async_trait]
-impl SessionBehaviorRepository for SqliteSessionDurableRepository {
-    async fn get(&self, session_id: &AgentSessionId) -> Result<SessionWatchdogPolicy, PortError> {
-        let database = self.database.clone();
-        let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || get_behavior_blocking(&database, &sid))
-            .await
-            .map_err(|e| PortError::Repository(format!("join behavior get: {e}")))?
-    }
-
-    async fn save(
-        &self,
-        session_id: &AgentSessionId,
-        policy: SessionWatchdogPolicy,
-    ) -> Result<(), PortError> {
-        let database = self.database.clone();
-        let sid = session_id.as_str().to_owned();
-        tokio::task::spawn_blocking(move || save_behavior_blocking(&database, &sid, policy))
-            .await
-            .map_err(|e| PortError::Repository(format!("join behavior save: {e}")))?
     }
 }
 
@@ -263,56 +238,5 @@ fn append_side_blocking(
         params![session_id, message.role.as_str(), message.content, message.created_at_unix_ms,],
     )
     .map_err(|e| PortError::Repository(format!("insert side: {e}")))?;
-    Ok(())
-}
-
-fn get_behavior_blocking(
-    database: &Database,
-    session_id: &str,
-) -> Result<SessionWatchdogPolicy, PortError> {
-    let conn = database.open()?;
-    let result = conn.query_row(
-        "SELECT quiet_after_secs, stop_grace_secs, input_mode FROM session_behavior WHERE session_id = ?1",
-        params![session_id],
-        |row| {
-            Ok((
-                row.get::<_, i64>(0)?,
-                row.get::<_, i64>(1)?,
-                row.get::<_, String>(2)?,
-            ))
-        },
-    );
-    match result {
-        Ok((quiet, grace, mode)) => {
-            let input_mode = SessionInputMode::from_str_token(&mode)
-                .ok_or_else(|| PortError::Repository(format!("invalid input_mode: {mode}")))?;
-            Ok(SessionWatchdogPolicy {
-                quiet_after_secs: quiet as u32,
-                stop_grace_secs: grace as u32,
-                input_mode,
-            })
-        }
-        Err(rusqlite::Error::QueryReturnedNoRows) => Ok(SessionWatchdogPolicy::default()),
-        Err(e) => Err(PortError::Repository(format!("behavior get: {e}"))),
-    }
-}
-
-fn save_behavior_blocking(
-    database: &Database,
-    session_id: &str,
-    policy: SessionWatchdogPolicy,
-) -> Result<(), PortError> {
-    let conn = database.open()?;
-    conn.execute(
-        "INSERT OR REPLACE INTO session_behavior (session_id, quiet_after_secs, stop_grace_secs, input_mode)
-         VALUES (?1, ?2, ?3, ?4)",
-        params![
-            session_id,
-            policy.quiet_after_secs,
-            policy.stop_grace_secs,
-            policy.input_mode.as_str(),
-        ],
-    )
-    .map_err(|e| PortError::Repository(format!("behavior save: {e}")))?;
     Ok(())
 }

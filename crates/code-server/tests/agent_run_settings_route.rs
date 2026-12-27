@@ -4,14 +4,14 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use application::board::ports::{AgentRunExecutor, AgentRunSubscription};
+use application::agent_run::ports::{AgentRunExecutor, AgentRunSubscription, NewAgentRun};
 use application::shared::ports::PortError;
 use async_trait::async_trait;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
 use domain::{
     AgentRequestAnswer, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
-    AgentTask, Card, CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
+    AgentTask, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
 };
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
@@ -30,17 +30,15 @@ struct RecordingExecutor {
 
 #[async_trait]
 impl AgentRunExecutor for RecordingExecutor {
-    async fn start(
-        &self,
-        _: &ProjectId,
-        card: &Card,
-        stage: CardStage,
-        _: &str,
-        task: AgentTask,
-    ) -> Result<AgentRunSnapshot, PortError> {
+    fn next_id(&self) -> Result<AgentRunId, PortError> {
+        Ok(AgentRunId::new("run-1").expect("id"))
+    }
+
+    async fn start(&self, run: NewAgentRun) -> Result<AgentRunSnapshot, PortError> {
+        let NewAgentRun { id, owner, stage, task, .. } = run;
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
-            id: AgentRunId::new("run-1").expect("id"),
-            card_id: card.id().clone(),
+            id,
+            owner,
             stage,
             provider_slug: task.provider_slug.clone(),
             status: AgentRunStatus::Completed,

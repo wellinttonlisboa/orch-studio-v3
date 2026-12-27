@@ -39,11 +39,6 @@ vi.mock("@/application/gateways", () => ({
       listRuns: vi.fn().mockResolvedValue([]),
     },
     flow: { kind: "test", listQuestions: vi.fn().mockResolvedValue([]) },
-    sessionDurable: {
-      kind: "test",
-      listCheckpoints: vi.fn().mockResolvedValue([]),
-      createCheckpoint: vi.fn(),
-    },
     approvals: { kind: "test" },
     project: { kind: "test", listProjects: vi.fn() },
     settings: { kind: "test", getAppSettings: vi.fn() },
@@ -75,23 +70,6 @@ vi.mock("@/application/useCases/board/useTransitionCardStage", () => ({
     },
     isPending: false,
     isError: false,
-  }),
-}));
-
-vi.mock("@/application/useCases/agentSession/useAgentSessions", () => ({
-  useAgentSessions: () => ({
-    data: [
-      {
-        id: "c1",
-        projectId: "p1",
-        title: "Journey card",
-        providerSlug: "cursor",
-        status: "idle",
-        messages: [],
-        createdAtUnixMs: 0,
-        updatedAtUnixMs: 0,
-      },
-    ],
   }),
 }));
 
@@ -244,7 +222,6 @@ describe("CardJourneyFeature", () => {
     expect(screen.getByRole("tab", { name: "Run" })).toBeInTheDocument();
     // A card begins in the place of its stage.
     expect(screen.getByTestId("card-refinement-qa")).toBeInTheDocument();
-    expect(screen.getByTestId("session-durable-toolbar")).toBeInTheDocument();
   });
 
   it("advances to the next stage of the track", () => {

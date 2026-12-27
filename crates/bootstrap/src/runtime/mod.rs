@@ -1,5 +1,6 @@
 //! [`Runtime`], put together context by context.
 
+mod agent_runs;
 mod agents;
 mod automation;
 mod board;
@@ -22,6 +23,7 @@ use std::path::{Path, PathBuf};
 use application::shared::ports::{Clock, PortError};
 use infrastructure::project::persistence::default_config_dir;
 
+use agent_runs::AgentRunPorts;
 use agents::AgentPorts;
 use automation::AutomationPorts;
 use board::BoardPorts;
@@ -43,6 +45,7 @@ use worktree::WorktreePorts;
 /// them, and gives access to them in its own file.
 pub struct Runtime {
     base: Foundation,
+    agent_runs: AgentRunPorts,
     agents: AgentPorts,
     automation: AutomationPorts,
     board: BoardPorts,
@@ -92,10 +95,11 @@ impl Runtime {
         let agents = AgentPorts::wire(&base, &project).await;
         let knowledge = KnowledgePorts::wire(&base, &project);
         let mcp = McpPorts::wire(&base, &project, &vault)?;
-        let session = SessionPorts::wire(&base, &agents, &project);
+        let session = SessionPorts::wire(&base, &project);
         let notifications = NotificationsPorts::wire(&base);
-        let board = BoardPorts::wire(
-            &base, &agents, &project, &flow, &vault, &records, &settings, &doubles,
+        let board = BoardPorts::wire(&base, &project, &doubles);
+        let agent_runs = AgentRunPorts::wire(
+            &base, &agents, &board, &session, &flow, &vault, &records, &settings, &doubles,
         );
         let insight = InsightPorts::wire(&base, &agents, &board, &project, &knowledge, &records);
         let automation = AutomationPorts::wire(
@@ -104,6 +108,7 @@ impl Runtime {
         );
         Ok(Self {
             base,
+            agent_runs,
             agents,
             automation,
             board,

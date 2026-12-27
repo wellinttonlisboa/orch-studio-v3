@@ -93,14 +93,14 @@ impl AgentRunRecord {
 mod tests {
     use super::*;
     use crate::agent_output::AgentItemKind;
-    use crate::agent_run::{AgentRunId, AgentRunSnapshotParams};
+    use crate::agent_run::{AgentRunId, AgentRunOwner, AgentRunSnapshotParams};
     use crate::board::{CardId, CardStage};
 
     fn record() -> AgentRunRecord {
         AgentRunRecord::new(AgentRunSnapshot::from_params(AgentRunSnapshotParams {
             id: AgentRunId::new("run").expect("id"),
-            card_id: CardId::new("card").expect("id"),
-            stage: CardStage::Implement,
+            owner: AgentRunOwner::Card(CardId::new("card").expect("id")),
+            stage: Some(CardStage::Implement),
             provider_slug: "codex_cli".to_owned(),
             status: AgentRunStatus::Running,
             takes_answers: true,

@@ -84,3 +84,27 @@ pub enum AgentItemKind {
         line: String,
     },
 }
+
+impl AgentItemKind {
+    /// Whether the agent did something, and did not only say it.
+    #[must_use]
+    pub const fn is_action(&self) -> bool {
+        match self {
+            Self::Command { .. }
+            | Self::FileChange { .. }
+            | Self::FileRead { .. }
+            | Self::Search { .. }
+            | Self::Web { .. }
+            | Self::McpTool { .. }
+            | Self::Subagent { .. }
+            | Self::Tool { .. } => true,
+            Self::Message { .. }
+            | Self::Reasoning { .. }
+            | Self::Plan { .. }
+            | Self::Question { .. }
+            | Self::ContextCompaction
+            | Self::Error { .. }
+            | Self::Unknown { .. } => false,
+        }
+    }
+}

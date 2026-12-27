@@ -12,7 +12,7 @@ export function usePreviewSessionRewind(sessionId: string | null) {
 }
 
 export function useExecuteSessionRewind(sessionId: string | null) {
-  const { sessionDurable, agentSession } = useGateways();
+  const { sessionDurable } = useGateways();
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: ({
@@ -33,10 +33,10 @@ export function useExecuteSessionRewind(sessionId: string | null) {
       });
       if (projectId && sessionId) {
         void queryClient.invalidateQueries({
-          queryKey: ["agent-sessions", projectId, agentSession.kind],
+          queryKey: ["agent-sessions", projectId],
         });
         void queryClient.invalidateQueries({
-          queryKey: ["agent-session", projectId, sessionId, agentSession.kind],
+          queryKey: ["agent-session", projectId, sessionId],
         });
       }
     },

@@ -5,6 +5,7 @@ import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import { createExternalLinks } from "@/infrastructure/desktop/externalLinks";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
+import { createHttpAgentRunGateway } from "@/infrastructure/transport/http/agentRunGateway";
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
 import { createHttpApprovalsGateway } from "@/infrastructure/transport/http/approvalsGateway";
 import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appUpdateGateway";
@@ -68,6 +69,7 @@ export function createGateways(
     doctor: createHttpDoctorGateway(kind, baseUrl),
     agent: createHttpAgentGateway(kind, baseUrl),
     agentProfile: createHttpAgentProfileGateway(kind, baseUrl),
+    agentRun: createHttpAgentRunGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
     providerUsage: createHttpProviderUsageGateway(kind, baseUrl),

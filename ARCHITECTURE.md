@@ -80,7 +80,9 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/projects/{id}/board` | The board as a whole and its columns |
 | `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
 | `/api/hub` | Summary of every project |
-| `/api/agent-sessions/{id}/…` | Checkpoints, side chat, and behavior of a conversation |
+| `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
+| `/api/projects/{id}/agent-sessions/…` | Conversations and their runs |
+| `/api/agent-sessions/{id}/…` | Checkpoints and notes of a conversation |
 | `/api/terminals/…` | Terminals |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
 
@@ -110,16 +112,16 @@ A board held for more than 30 seconds answers `409 board.busy`. A stored card th
 
 ## Agent executions
 
-`ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Free sessions have no profile and run as `approval_required`, with the earlier messages in each prompt (`session_turn_prompt`).
+`ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).
+
+A run works for an `AgentRunOwner`, a card or a conversation, and everything about it is the same for both: `application::agent_run` has its ports and the use cases that need only the project and the id of the run. What differs is what the end of a run changes, so each owner has an `AgentRunOutcome` of its own (`card_run_outcome_applier`, `conversation_run_outcome_applier`). Sending a message returns as soon as the agent begins; the answer reaches the conversation when the run ends. The database keeps the last 30 runs of a card and the last 100 of a conversation.
 
 Each provider has one file in `infrastructure/src/agent/headless/` that writes its command line. What the ceiling does not grant is refused, or asked when the CLI can wait for a person:
 
 | Provider | `read_only` | `workspace_write` | `approval_required` |
 | --- | --- | --- | --- |
-| Claude Code, card run | without edit tools or Bash; only questions reach the person | `acceptEdits`, commands inside its sandbox, asks for the rest | asks for everything the user's own rules do not allow |
-| Claude Code, conversation | `dontAsk` without edit tools or Bash | the same, and refuses the rest | `dontAsk` (the user's own allow rules still hold) |
-| Codex, card run | sandbox `read-only`, never asks | sandbox `workspace-write`, asks to leave it | sandbox `read-only`, asks for all but safe reads |
-| Codex, conversation | sandbox `read-only` | sandbox `workspace-write` | sandbox `read-only` |
+| Claude Code | without edit tools or Bash; only questions reach the person | `acceptEdits`, commands inside its sandbox, asks for the rest | asks for everything the user's own rules do not allow |
+| Codex | sandbox `read-only`, never asks | sandbox `workspace-write`, asks to leave it | sandbox `read-only`, asks for all but safe reads |
 | Cursor | mode `ask` | `--force` with the sandbox on | print mode, approvals rejected |
 | Gemini CLI | `plan` | `auto_edit` | `default` |
 | Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
@@ -127,7 +129,7 @@ Each provider has one file in `infrastructure/src/agent/headless/` that writes i
 
 ### Answering while the agent works
 
-A card run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/dialogue/`). A dialogue knows one protocol: what to say first, what to answer at once, and how a person's answer travels. The reader still says what the work means.
+A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/dialogue/`). A dialogue knows one protocol: what to say first, what to answer at once, and how a person's answer travels. The reader still says what the work means.
 
 | Dialogue | Protocol |
 | --- | --- |
@@ -142,7 +144,7 @@ A card run talks with its CLI through an `AgentDialogue` (`infrastructure/src/ag
 - **Time.** The time spent waiting for a person does not count toward the limit of one hour.
 - **The end is told.** The CLI says that the work is over and its input closes. If it leaves without saying so, the run failed.
 
-`POST …/runs/{run_id}/items/{item_id}/answer` answers. While an agent waits, its card is in the column that needs the person, with the reason `agent_request`.
+`POST …/runs/{run_id}/items/{item_id}/answer` answers. While an agent waits, its card is in the column that needs the person, with the reason `agent_request`; a conversation says so in its list and in the attention list.
 
 ### What the agent does
 
@@ -151,13 +153,13 @@ A card run talks with its CLI through an `AgentDialogue` (`infrastructure/src/ag
 - **Reading.** Each provider has one reader in `infrastructure/src/agent/output/` that turns a line into `AgentOutputChange`s. `HeadlessCli::reader` pairs it with the command line that asks for its format. A reader never fails: a line it does not know becomes an `Unknown` item.
 - **Keeping.** `AgentRunRecord` is the run, its `AgentOutputLog`, and the end of the raw text. When the run ends, for any reason, what is still open is settled.
 - **Following.** `AgentRunExecutor::subscribe` gives the record until now and the events from now on, with nothing missing in between. The stream of the API sends them in that order; a client that falls behind is disconnected and gets everything again when it comes back.
-- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps the last 30 runs of each card in `code-studio.db`.
+- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
 
 ### MCP servers in a run
 
-`ConnectMcpServersHandler` picks the servers: the ones chosen in the profile, or every enabled server when none is chosen; a project server replaces the global one of the same id. `vault:global/KEY` and `vault:project:<id>/KEY` inside headers and environment entries are resolved for the profile that runs. A chosen server whose secret is missing stops the run (`409 mcp.secret_unavailable`); an unchosen one is left out. Free sessions have no profile, so servers that need a secret do not reach them.
+`ConnectMcpServersHandler` picks the servers: the ones chosen in the profile, or every enabled server when none is chosen; a project server replaces the global one of the same id. `vault:global/KEY` and `vault:project:<id>/KEY` inside headers and environment entries are resolved for the profile that runs. A chosen server whose secret is missing stops the run (`409 mcp.secret_unavailable`); an unchosen one is left out. Conversations have no profile, so servers that need a secret do not reach them.
 
 Choosing a server also allows its tools, whatever the ceiling: the ceiling limits the workspace, not outside services.
 

@@ -1,0 +1,123 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { Bot, Code, Flag, Search } from "lucide-react";
+import { useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type { SessionAgent } from "@/application/ports/agentSessionGateway";
+import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgents";
+import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
+import { useStartAgentSession } from "@/application/useCases/agentSession/useStartAgentSession";
+import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import { groupSessionsByDay } from "@/domain/agentSession/agentSession";
+import { Button } from "@/presentation/components/ui/button";
+import { Notice } from "@/presentation/components/ui/notice";
+import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
+
+const SUGGESTIONS = [
+  { id: "understand", icon: Search },
+  { id: "adjust", icon: Code },
+  { id: "plan", icon: Flag },
+] as const;
+
+type NewConversationProps = {
+  projectId: string;
+  projectName: string;
+};
+
+/** The first message begins the conversation: there is nothing to fill in before. */
+export function NewConversation({ projectId, projectName }: NewConversationProps) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const input = useRef<HTMLTextAreaElement>(null);
+  const start = useStartAgentSession(projectId);
+  const agents = useDetectedAgents();
+  const sessions = useAgentSessions(projectId).data;
+  const chosen = useStageAgents(projectId).data?.defaultProvider;
+  const [message, setMessage] = useState("");
+  const [picked, setPicked] = useState<SessionAgent | null>(null);
+
+  const installed = (agents.data?.agents ?? []).filter((agent) => agent.installed);
+  const lastUsed = groupSessionsByDay(sessions ?? [], Date.now())[0]?.sessions[0]?.providerSlug;
+  // The CLI of the settings, the one of the last conversation, or any that is here.
+  const known =
+    [chosen, lastUsed]
+      .map((slug) => installed.find((agent) => agent.kind === slug))
+      .find((agent) => agent !== undefined) ?? installed[0];
+  const agent = picked ?? { providerSlug: known?.kind ?? "", permission: "approval_required" };
+
+  const send = () =>
+    start.mutate(
+      { message: message.trim(), agent },
+      {
+        onSuccess: ({ id }) => navigate({ to: "/sessions/$sessionId", params: { sessionId: id } }),
+      },
+    );
+
+  return (
+    <section
+      className="flex min-w-0 flex-1 flex-col bg-surface-canvas"
+      data-testid="sessions-new-page"
+    >
+      <header className="flex h-[52px] shrink-0 items-center border-b border-border-hairline px-[18px]">
+        <h1 className="text-base font-semibold">{t("sessions.new")}</h1>
+      </header>
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto p-6">
+        <div className="m-auto w-full max-w-[800px] space-y-4">
+          <div className="space-y-1.5 text-center">
+            <h2 className="text-[22px] font-semibold tracking-tight">
+              {t("sessions.newTitle", { project: projectName })}
+            </h2>
+            <p className="text-sm text-text-secondary">{t("sessions.newText")}</p>
+          </div>
+          {agents.data && installed.length === 0 ? (
+            <Notice
+              icon={Bot}
+              tone="you"
+              title={t("sessions.noCliTitle")}
+              actions={
+                <Button asChild size="sm">
+                  <Link to="/agents">{t("sessions.noCliAction")}</Link>
+                </Button>
+              }
+            >
+              {t("sessions.noCliText")}
+            </Notice>
+          ) : null}
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {SUGGESTIONS.map(({ id, icon: Icon }) => (
+              <button
+                key={id}
+                type="button"
+                className="flex items-start gap-3 rounded-xl border border-border-hairline bg-surface-elevated px-4 py-3.5 text-left hover:border-accent-brand/60"
+                onClick={() => {
+                  setMessage(t(`sessions.suggestion.${id}.message`));
+                  input.current?.focus();
+                }}
+              >
+                <Icon className="mt-0.5 size-4 shrink-0 text-accent-brand-bright" aria-hidden />
+                <span>
+                  <span className="block text-sm font-semibold">
+                    {t(`sessions.suggestion.${id}.title`)}
+                  </span>
+                  <span className="block text-[13px] text-text-secondary">
+                    {t(`sessions.suggestion.${id}.text`)}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+          <ConversationComposer
+            message={message}
+            onMessageChange={setMessage}
+            agent={agent}
+            onAgentChange={setPicked}
+            placeholder={t("sessions.firstMessage")}
+            sendLabel={t("sessions.start")}
+            ready={!start.isPending}
+            onSend={send}
+            inputRef={input}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

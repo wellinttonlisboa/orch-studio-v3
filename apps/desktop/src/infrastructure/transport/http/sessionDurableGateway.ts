@@ -1,28 +1,22 @@
 import type { SessionDurableGateway } from "@/application/ports/sessionDurableGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { RewindMode, SessionBehavior } from "@/domain/sessionDurable/sessionDurable";
+import type { RewindMode } from "@/domain/sessionDurable/sessionDurable";
 import type {
   RewindPreviewDto,
-  SessionBehaviorDto,
   SessionCheckpointDto,
-  SessionHealthDto,
   SideChatMessageDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   getJson,
   postJson,
-  putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
   mapRewindPreview,
-  mapSessionBehavior,
   mapSessionCheckpoint,
-  mapSessionHealth,
   mapSideChatMessage,
   toRewindSessionBody,
-  toSessionBehaviorDto,
 } from "@/infrastructure/transport/mappers/sessionDurableMapper";
 
 function sessionBase(sessionId: string, baseUrl: string): string {
@@ -73,24 +67,6 @@ export function createHttpSessionDurableGateway(
         { content },
       );
       return dto.map(mapSideChatMessage);
-    },
-    async getSessionHealth(sessionId, stopping) {
-      const query = stopping === undefined ? "" : `?stopping=${stopping ? "true" : "false"}`;
-      const dto = await getJson<SessionHealthDto>(
-        `${sessionBase(sessionId, baseUrl)}/health${query}`,
-      );
-      return mapSessionHealth(dto);
-    },
-    async getSessionBehavior(sessionId) {
-      const dto = await getJson<SessionBehaviorDto>(`${sessionBase(sessionId, baseUrl)}/behavior`);
-      return mapSessionBehavior(dto);
-    },
-    async updateSessionBehavior(sessionId, behavior: SessionBehavior) {
-      const dto = await putJson<SessionBehaviorDto>(
-        `${sessionBase(sessionId, baseUrl)}/behavior`,
-        toSessionBehaviorDto(behavior),
-      );
-      return mapSessionBehavior(dto);
     },
   };
 }

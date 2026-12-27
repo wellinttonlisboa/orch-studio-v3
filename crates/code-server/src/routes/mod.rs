@@ -3,6 +3,7 @@
 pub mod api_error;
 
 mod agent_profiles;
+mod agent_runs;
 mod agent_sessions;
 mod agents;
 mod automations;
@@ -64,6 +65,7 @@ pub fn router(state: AppState) -> Router {
         .merge(project_init::routes())
         .merge(git::routes())
         .merge(project_files::routes())
+        .merge(agent_runs::routes())
         .merge(agent_sessions::routes())
         .merge(board::routes())
         .merge(labels::routes())

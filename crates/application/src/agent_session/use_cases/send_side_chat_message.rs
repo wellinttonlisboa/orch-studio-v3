@@ -1,10 +1,10 @@
-//! Send side chat message.
+//! Keeps a note beside a conversation.
 
 use crate::agent_session::ports::{AgentSessionRepository, SideChatRepository};
 use crate::shared::ports::{Clock, PortError};
 use domain::{AgentSessionId, AgentSessionMessage, AgentSessionMessageRole, SideChatMessage};
 
-/// Appends a user side message (does not mutate main session).
+/// A note that the agent does not see.
 pub struct SendSideChatMessageQuery {
     /// Session id.
     pub session_id: String,
@@ -12,9 +12,9 @@ pub struct SendSideChatMessageQuery {
     pub content: String,
 }
 
-/// Updated side thread tail.
+/// The notes as they are now.
 pub struct SendSideChatMessageOutput {
-    /// All side messages including echo.
+    /// All notes.
     pub messages: Vec<SideChatMessage>,
 }
 
@@ -36,7 +36,7 @@ impl<'a> SendSideChatMessageHandler<'a> {
         Self { sessions, side_chat, clock }
     }
 
-    /// Stores user side message and lightweight assistant ack.
+    /// Stores the note.
     pub async fn handle(
         &self,
         query: SendSideChatMessageQuery,
@@ -62,23 +62,6 @@ impl<'a> SendSideChatMessageHandler<'a> {
                     role: user.role(),
                     content: user.content().to_owned(),
                     created_at_unix_ms: now,
-                },
-            )
-            .await?;
-        let ack_at = now + 1;
-        let ack = AgentSessionMessage::new(
-            AgentSessionMessageRole::Assistant,
-            String::from("Acknowledged (side thread)."),
-            ack_at,
-        )
-        .map_err(PortError::rejected)?;
-        self.side_chat
-            .append(
-                &session_id,
-                &SideChatMessage {
-                    role: ack.role(),
-                    content: ack.content().to_owned(),
-                    created_at_unix_ms: ack_at,
                 },
             )
             .await?;

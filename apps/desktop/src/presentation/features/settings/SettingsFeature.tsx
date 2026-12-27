@@ -5,7 +5,6 @@ import { Input } from "@/presentation/components/ui/input";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { SettingsAppearanceSection } from "@/presentation/features/settings/SettingsAppearanceSection";
 import { SettingsAttentionSection } from "@/presentation/features/settings/SettingsAttentionSection";
-import { SettingsDeliveryGeneralSection } from "@/presentation/features/settings/SettingsDeliveryGeneralSection";
 import { SettingsDeliveryLabelsSection } from "@/presentation/features/settings/SettingsDeliveryLabelsSection";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { SettingsObservabilitySection } from "@/presentation/features/settings/SettingsObservabilitySection";
@@ -123,7 +122,6 @@ export function SettingsFeature() {
       <div className="min-w-0 flex-1 space-y-6">
         {activeSection === "appearance" ? <SettingsAppearanceSection /> : null}
         {activeSection === "stageAgents" ? <SettingsStageAgentsSection /> : null}
-        {activeSection === "deliveryGeneral" ? <SettingsDeliveryGeneralSection /> : null}
         {activeSection === "deliveryLabels" ? <SettingsDeliveryLabelsSection /> : null}
         {activeSection === "attention" ? <SettingsAttentionSection /> : null}
         {activeSection === "devicesNotifications" ? <SettingsDevicesNotificationsSection /> : null}

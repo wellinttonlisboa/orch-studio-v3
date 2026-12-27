@@ -110,7 +110,7 @@ impl Database {
 mod tests {
     use application::shared::ports::PortError;
 
-    use super::Database;
+    use super::{Database, VERSIONS};
 
     #[test]
     fn many_openers_at_once_get_one_complete_database() {
@@ -124,6 +124,25 @@ mod tests {
         for opener in openers {
             opener.join().expect("thread").expect("open");
         }
+    }
+
+    #[test]
+    fn runs_kept_before_conversations_had_them_belong_to_their_cards() {
+        let dir = tempfile::tempdir().expect("temp");
+        let file = dir.path().join("code-studio.db");
+        let before = rusqlite::Connection::open(&file).expect("open");
+        for sql in VERSIONS.iter().take(2).flat_map(|tables| *tables) {
+            before.execute_batch(sql).expect("tables");
+        }
+        before.pragma_update(None, "user_version", 2).expect("version");
+        before
+            .execute_batch("INSERT INTO agent_runs VALUES ('run', 'p', 'c1', 1, '{}', '{}')")
+            .expect("run");
+        drop(before);
+        let now = Database::in_dir(dir.path()).open().expect("upgrade");
+        let owner: String =
+            now.query_row("SELECT owner FROM agent_runs", [], |row| row.get(0)).expect("run");
+        assert_eq!(owner, "card:c1");
     }
 
     #[test]

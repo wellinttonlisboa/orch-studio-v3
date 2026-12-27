@@ -3,9 +3,8 @@
 use domain::ProjectId;
 
 use super::project_card_situations::ProjectCardSituations;
-use crate::board::ports::{
-    AgentRunRegistry, CardArtifactStore, CardReviewReportStore, CardRolloutStore,
-};
+use crate::agent_run::ports::AgentRunRegistry;
+use crate::board::ports::{CardArtifactStore, CardReviewReportStore, CardRolloutStore};
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::shared::ports::PortError;
 

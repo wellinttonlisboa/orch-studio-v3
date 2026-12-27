@@ -466,7 +466,7 @@ async fn a_run_is_followed_while_it_works_and_read_after_it_ends() {
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
 
     // The stream ends by itself with the run.
-    let (status, stream) = get(&app, &format!("{runs}/{run}/stream")).await;
+    let (status, stream) = get(&app, &format!("/api/projects/demo/runs/{run}/stream")).await;
     assert_eq!(status, StatusCode::OK);
     let events: Vec<Value> = stream
         .lines()
@@ -486,15 +486,13 @@ async fn a_run_is_followed_while_it_works_and_read_after_it_ends() {
     assert_eq!(listed[0]["run"]["id"], run.as_str());
     assert_eq!(listed[0]["usage"]["coverage"], "unavailable");
     assert!(listed[0]["usage"]["cost_usd"].is_null());
-    let (_, output) = get(&app, &format!("{runs}/{run}/output")).await;
+    let (_, output) = get(&app, &format!("/api/projects/demo/runs/{run}/output")).await;
     let output: Value = serde_json::from_str(&output).expect("json");
     assert_eq!(
         (output["items"].as_array().expect("items").len(), &output["raw"]),
         (2, &json!("first\n\nlast\n"))
     );
 
-    let other = create_card(&app, "Other").await;
-    let (status, _) =
-        get(&app, &format!("/api/projects/demo/cards/{other}/runs/{run}/output")).await;
+    let (status, _) = get(&app, &format!("/api/projects/other/runs/{run}/output")).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
 }
