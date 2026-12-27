@@ -50,6 +50,13 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - Verification runs stay forever: the state of a card may depend on an old one.
 - Going back to a copy of the database (`backups/` in the configuration folder) is done by hand, with the app closed.
 
+## Usage
+
+- **The prices are refreshed by hand:** `crates/infrastructure/src/usage/prices.json` needs a new copy of the ones of LiteLLM when models change. The screen shows its day.
+- **Old runs of Claude Code may count twice** when the history of the CLIs is read: the ones that the app forgot before it kept the usage have no run to be compared with, and count as work outside.
+- **Work in the separate copies** of a project, made with a CLI outside of the app, shows under other folders.
+- **Cursor, Gemini, Kiro, and OpenCode** tell no limits, and their own history is not read.
+
 ## Rename to Code Studio
 
 - The repository and its folder are still called `orch-studio-v3`; `repository` in `Cargo.toml` follows them.

@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use application::settings::ports::UsagePrivacySettingsRepository;
 use application::shared::ports::PortError;
-use domain::UsagePrivacySettings;
+use domain::{CliHistoryPermission, UsagePrivacySettings};
 
 use super::usage_privacy_settings_schema::StoredUsagePrivacySettings;
 use crate::project::persistence::ensure_config_dir;
@@ -34,6 +34,11 @@ impl FileUsagePrivacySettingsRepository {
             raw.quota_polling_enabled,
             raw.quota_polling_interval_secs,
         )
+        .with_cli_history(match raw.cli_history_allowed {
+            None => CliHistoryPermission::NotAsked,
+            Some(true) => CliHistoryPermission::Allowed,
+            Some(false) => CliHistoryPermission::Refused,
+        })
     }
 
     fn to_stored(settings: &UsagePrivacySettings) -> StoredUsagePrivacySettings {
@@ -41,6 +46,11 @@ impl FileUsagePrivacySettingsRepository {
             redact_vault_secrets: settings.redact_vault_secrets(),
             quota_polling_enabled: settings.quota_polling_enabled(),
             quota_polling_interval_secs: settings.quota_polling_interval_secs(),
+            cli_history_allowed: match settings.cli_history() {
+                CliHistoryPermission::NotAsked => None,
+                CliHistoryPermission::Allowed => Some(true),
+                CliHistoryPermission::Refused => Some(false),
+            },
         }
     }
 }

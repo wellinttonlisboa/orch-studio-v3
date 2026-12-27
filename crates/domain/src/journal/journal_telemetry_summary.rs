@@ -1,7 +1,7 @@
 //! [`JournalTelemetrySummary`] rollups for journal filters.
 
 use super::journal_telemetry_bucket::JournalTelemetryBucket;
-use crate::provider_usage::UsageWindow;
+use super::usage_window::UsageWindow;
 
 /// Aggregated journal telemetry for the overview and journal strip.
 #[derive(Debug, Clone, PartialEq, Eq)]

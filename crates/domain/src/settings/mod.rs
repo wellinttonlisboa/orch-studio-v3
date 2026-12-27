@@ -16,4 +16,6 @@ pub use error::SettingsError;
 pub use language_preference::LanguagePreference;
 pub use shortcut_overrides::{SHORTCUT_ACTION_IDS, ShortcutOverrides};
 pub use theme_preference::ThemePreference;
-pub use usage_privacy_settings::{DEFAULT_QUOTA_POLL_INTERVAL_SECS, UsagePrivacySettings};
+pub use usage_privacy_settings::{
+    CliHistoryPermission, DEFAULT_QUOTA_POLL_INTERVAL_SECS, UsagePrivacySettings,
+};

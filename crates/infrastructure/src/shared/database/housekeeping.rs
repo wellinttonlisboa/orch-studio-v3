@@ -7,12 +7,13 @@ use tracing::info;
 use super::database_file::Database;
 
 const DAY_MS: i64 = 24 * 60 * 60 * 1_000;
-/// History that only grows, with the column of its age, and the days that it stays. The numbers of
-/// the usage come from the journal.
-const HISTORY: [(&str, &str, i64); 3] = [
+/// History that only grows, with the column of its age, and the days that it stays.
+const HISTORY: [(&str, &str, i64); 5] = [
     ("journal_entries", "created_at_unix_ms", 365),
     ("automation_runs", "started_at_unix_ms", 90),
     ("stage_hook_executions", "executed_at_unix_ms", 90),
+    ("usage_records", "at_unix_ms", 400),
+    ("usage_answers", "at_unix_ms", 400),
 ];
 /// `PRAGMA auto_vacuum` of a database that gives space back in steps.
 const INCREMENTAL: u32 = 2;

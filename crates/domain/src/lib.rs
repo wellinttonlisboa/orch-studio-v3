@@ -33,6 +33,7 @@ pub mod sprints;
 pub mod stage_hook;
 pub mod system;
 pub mod terminal;
+pub mod usage;
 pub mod vault;
 pub mod verification;
 pub mod worktree;
@@ -70,6 +71,12 @@ pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,
     InvalidTrustedOrigin, RequestSource, TrustedOrigin,
 };
+pub use automations::{
+    AutomationActionKind, AutomationError, AutomationEventKind, AutomationRun,
+    AutomationRunCreateParams, AutomationRunId, AutomationRunStatus, AutomationSourceKind,
+    CronExpression, CronFields, EventTrigger, EventTriggerCreateParams, EventTriggerId,
+    ScheduledRoutine, ScheduledRoutineCreateParams, ScheduledRoutineId,
+};
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
     BoardColumnProjection, Card, CardArtifactPresence, CardId, CardLabel, CardLabelId,
@@ -103,14 +110,7 @@ pub use journal::{
     ActivityText, JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord,
     JournalEntryStatus, JournalError, JournalSortOrder, JournalSource, JournalTelemetryBucket,
     JournalTelemetrySummary, SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor,
-    micros_to_usd, usd_to_micros,
-};
-pub mod provider_usage;
-pub use automations::{
-    AutomationActionKind, AutomationError, AutomationEventKind, AutomationRun,
-    AutomationRunCreateParams, AutomationRunId, AutomationRunStatus, AutomationSourceKind,
-    CronExpression, CronFields, EventTrigger, EventTriggerCreateParams, EventTriggerId,
-    ScheduledRoutine, ScheduledRoutineCreateParams, ScheduledRoutineId,
+    UsageWindow, micros_to_usd, usd_to_micros,
 };
 pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
@@ -142,10 +142,6 @@ pub use project::{
     WorkspaceOverlay, WorkspacePath, fallback_project_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
-pub use provider_usage::{
-    DailyUsagePoint, ProviderQuotaSnapshot, ProviderQuotaSnapshotCreate, ProviderUsageSlice,
-    QuotaStatus, UsageWindow,
-};
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
@@ -158,9 +154,9 @@ pub use sdd::{
     parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
-    AppSettings, AttentionPreferences, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DeveloperProfile,
-    LanguagePreference, SHORTCUT_ACTION_IDS, SettingsError, ShortcutOverrides, ThemePreference,
-    UsagePrivacySettings,
+    AppSettings, AttentionPreferences, CliHistoryPermission, DEFAULT_QUOTA_POLL_INTERVAL_SECS,
+    DeveloperProfile, LanguagePreference, SHORTCUT_ACTION_IDS, SettingsError, ShortcutOverrides,
+    ThemePreference, UsagePrivacySettings,
 };
 pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{
@@ -174,6 +170,11 @@ pub use system::{CommandName, CommandState, SystemError};
 pub use terminal::{
     CliProviderId, OpenTerminal, TerminalError, TerminalPlace, TerminalScope, TerminalSession,
     TerminalSessionId, TerminalState,
+};
+pub use usage::{
+    LimitWindow, LimitWindowKind, ModelPrice, ModelUsage, PlanLimits, PlanLimitsState,
+    ProjectUsage, TokenCounts, UsageAmount, UsageBucket, UsageGap, UsagePeriod, UsageRecord,
+    UsageReport, UsageWork,
 };
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,

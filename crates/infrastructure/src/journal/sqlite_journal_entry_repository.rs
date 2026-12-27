@@ -7,9 +7,9 @@ use application::journal::ports::{
 use application::shared::ports::PortError;
 use async_trait::async_trait;
 use domain::{
-    CardId, CardStage, CliProviderId, DailyUsagePoint, JournalActorKind, JournalEntry,
-    JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSortOrder, JournalSource,
-    JournalTelemetrySummary, ProjectId, TerminalScope, TerminalSessionId, UsageWindow,
+    CardId, CardStage, CliProviderId, JournalActorKind, JournalEntry, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSortOrder, JournalSource,
+    JournalTelemetrySummary, ProjectId, TerminalScope, TerminalSessionId,
 };
 use rusqlite::{Connection, Row, params, types::Value};
 
@@ -407,26 +407,6 @@ impl JournalEntryRepository for SqliteJournalEntryRepository {
         })
         .await
         .map_err(|e| PortError::Repository(format!("summarize join: {e}")))?
-    }
-
-    async fn list_daily_usage_series(
-        &self,
-        window: UsageWindow,
-        now_unix_ms: i64,
-        project_id: Option<&str>,
-    ) -> Result<Vec<DailyUsagePoint>, PortError> {
-        let database = self.database.clone();
-        let project_owned = project_id.map(str::to_owned);
-        tokio::task::spawn_blocking(move || {
-            super::sqlite_journal_telemetry::list_daily_usage_blocking(
-                &database,
-                window,
-                now_unix_ms,
-                project_owned.as_deref(),
-            )
-        })
-        .await
-        .map_err(|e| PortError::Repository(format!("daily usage join: {e}")))?
     }
 }
 

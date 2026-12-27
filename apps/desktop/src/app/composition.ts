@@ -27,7 +27,6 @@ import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
-import { createHttpProviderUsageGateway } from "@/infrastructure/transport/http/providerUsageGateway";
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpRagGateway } from "@/infrastructure/transport/http/ragGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
@@ -40,6 +39,7 @@ import { createHttpStageHooksGateway } from "@/infrastructure/transport/http/sta
 import { createHttpSupportBundleGateway } from "@/infrastructure/transport/http/supportBundleGateway";
 import { createHttpSystemGateway } from "@/infrastructure/transport/http/systemGateway";
 import { createHttpTerminalGateway } from "@/infrastructure/transport/http/terminalGateway";
+import { createHttpUsageGateway } from "@/infrastructure/transport/http/usageGateway";
 import { createHttpVaultGateway } from "@/infrastructure/transport/http/vaultGateway";
 import { createHttpVerificationGateway } from "@/infrastructure/transport/http/verificationGateway";
 import { createHttpWorktreeGateway } from "@/infrastructure/transport/http/worktreeGateway";
@@ -74,7 +74,7 @@ export function createGateways(
     agentRun: createHttpAgentRunGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
-    providerUsage: createHttpProviderUsageGateway(kind, baseUrl),
+    usage: createHttpUsageGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
     board: createHttpBoardGateway(kind, baseUrl),
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),

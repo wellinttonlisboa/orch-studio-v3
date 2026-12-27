@@ -1,17 +1,15 @@
 import { useTranslation } from "react-i18next";
-import { useProviderUsageOverview } from "@/application/useCases/providerUsage/useProviderUsageOverview";
-import { useUpdateUsagePrivacySettings } from "@/application/useCases/providerUsage/useUpdateUsagePrivacySettings";
-import { useUsagePrivacySettings } from "@/application/useCases/providerUsage/useUsagePrivacySettings";
-import { Button } from "@/presentation/components/ui/button";
+import { useUpdateUsagePrivacySettings } from "@/application/useCases/usage/useUpdateUsagePrivacySettings";
+import { useUsagePrivacySettings } from "@/application/useCases/usage/useUsagePrivacySettings";
 import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Switch } from "@/presentation/components/ui/switch";
+import { CliHistorySetting } from "@/presentation/features/settings/CliHistorySetting";
 
 export function SettingsUsageQuotasSection() {
   const { t } = useTranslation();
   const privacy = useUsagePrivacySettings();
   const updatePrivacy = useUpdateUsagePrivacySettings();
-  const overview = useProviderUsageOverview("7d", null);
 
   const settings = privacy.data;
 
@@ -66,27 +64,7 @@ export function SettingsUsageQuotasSection() {
           />
         </div>
       ) : null}
-      <div className="flex gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          onClick={() => void overview.refetch()}
-          disabled={overview.isFetching}
-        >
-          {t("settings.usageQuotas.refreshQuotas")}
-        </Button>
-      </div>
-      <ul className="space-y-2 text-sm">
-        {(overview.data?.quotaSnapshots ?? []).map((row) => (
-          <li key={row.providerId} className="rounded-md border border-border px-3 py-2">
-            <span className="font-medium">{row.displayName}</span>
-            <span className="ml-2 text-text-secondary">
-              {row.status === "unavailable" ? t("topbar.usage.unavailable") : row.status}
-            </span>
-          </li>
-        ))}
-      </ul>
+      <CliHistorySetting />
     </section>
   );
 }

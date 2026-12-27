@@ -64,6 +64,14 @@
   --project-ready-accent: #15803d;
   --project-needs-setup-accent: #b45309;
 
+  /* A color for each CLI, always the same. Told apart by who does not see all colors. */
+  --chart-1: #257de0;
+  --chart-2: #f47230;
+  --chart-3: #00b894;
+  --chart-4: #f2a600;
+  --chart-5: #ee7fac;
+  --chart-6: #008a17;
+
   --destructive: #dc2626;
   --destructive-muted: rgba(220, 38, 38, 0.1);
   --destructive-foreground: #ffffff;
@@ -116,6 +124,13 @@
   --board-staging-accent: #949dc0;
   --project-ready-accent: #4ade80;
   --project-needs-setup-accent: #f5a524;
+
+  --chart-1: #338ced;
+  --chart-2: #e76624;
+  --chart-3: #00a888;
+  --chart-4: #d28e05;
+  --chart-5: #e24d8b;
+  --chart-6: #0aac23;
 
   --destructive: #f87171;
   --destructive-muted: rgba(248, 113, 113, 0.14);

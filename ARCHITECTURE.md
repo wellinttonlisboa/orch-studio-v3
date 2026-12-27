@@ -181,6 +181,15 @@ To add a CLI: its command line, its reader, a fixture, and the expected items in
 
 A run that reached a limit is told apart from a failure (`UsageLimit`). `PlanReminder` keeps, for each owner, the run that stopped and when the plan is back. The attention list shows it (`plan_is_back`) only while that run is the last one of its owner.
 
+### Usage
+
+`domain::usage` sums what was consumed. `UsageReport` takes records and prices and sees them from each side; what is not known comes out as a `UsageGap`, never as a zero in silence.
+
+- **Runs of the app.** A trigger of the database (`usage/schema.sql`) writes the row of a run when it ends, however it ends. It stays after the history of the runs lets the run go, for 400 days.
+- **Sessions of the CLIs.** `LocalCliHistory` reads the logs of Claude Code and Codex, only after a yes. Each file goes on from where it stopped, and each answer counts once by the hash of its id, because the CLIs write the same one many times and in many files. `CountedAnswer` has no field for text. A session that a program started while a run of the app worked is that run, and `SqliteUsageLedger` leaves it out.
+- **Limits.** `CliPlanLimits` starts the installed CLI, asks it, and ends it: the control requests of `claude -p` with stream JSON, and `codex app-server`. Each one uses its own login, and nothing is sent to a model. An answer is good for two minutes.
+- **Prices.** `prices.json` comes with the app, taken from LiteLLM on the day that it says. A cost that the CLI tells goes before the estimate.
+
 ### Leaving with agents at work
 
 Electron holds the quit (`quitGuard.ts`) and asks the page, which reads `GET /api/working-agents`. While the person waits for them, `PUT /api/system/closing` makes `HeldAgentRunExecutor` refuse new runs with `app.closing` and stops the clock of the routines. A signal of the system is never held.

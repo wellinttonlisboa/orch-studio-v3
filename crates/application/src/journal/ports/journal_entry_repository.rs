@@ -1,10 +1,7 @@
 //! [`JournalEntryRepository`] outbound port.
 
 use async_trait::async_trait;
-use domain::{
-    DailyUsagePoint, JournalEntry, JournalEntryId, JournalEntryRecord, JournalTelemetrySummary,
-    UsageWindow,
-};
+use domain::{JournalEntry, JournalEntryId, JournalEntryRecord, JournalTelemetrySummary};
 
 use super::journal_list_criteria::JournalListCriteria;
 use super::journal_list_result::JournalListResult;
@@ -28,12 +25,4 @@ pub trait JournalEntryRepository: Send + Sync {
         &self,
         filter: &JournalTelemetryFilter,
     ) -> Result<JournalTelemetrySummary, PortError>;
-
-    /// Buckets daily spend & tokens for charting.
-    async fn list_daily_usage_series(
-        &self,
-        window: UsageWindow,
-        now_unix_ms: i64,
-        project_id: Option<&str>,
-    ) -> Result<Vec<DailyUsagePoint>, PortError>;
 }

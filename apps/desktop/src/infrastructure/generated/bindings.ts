@@ -332,6 +332,12 @@ export type AnswerAgentQuestionBody = {
 	answer: string,
 };
 
+/**  The answer of the person about the history of the CLIs. A no erases what was read. */
+export type AnswerCliHistoryBody = {
+	/**  Whether it may be read. */
+	allowed: boolean,
+};
+
 /**  Machine-wide settings on the wire. */
 export type AppSettingsDto = {
 	/**  Theme token. */
@@ -739,6 +745,18 @@ export type CheckSeverityDto =
 /**  Failed. */
 "fail";
 
+/**  What was read of the history of the CLIs. */
+export type CliHistoryDto = {
+	/**  `not_asked`, `allowed` or `refused`. */
+	permission: string,
+	/**  What is new is being read: the next report has it. */
+	reading: boolean,
+	/**  Sessions that have been read. */
+	sessions: number,
+	/**  End of the last reading since the app opened. */
+	read_at_unix_ms?: number | null,
+};
+
 /**  Request body for cloning a GitHub repository. */
 export type CloneGitHubProjectRequestDto = {
 	/**  Shorthand, HTTPS, or SSH GitHub repository reference. */
@@ -827,20 +845,6 @@ export type CreateStandaloneRagProjectResultDto = {
 	project: ProjectDto,
 	/**  Persisted RAG configuration. */
 	rag_config: RagConfigDto,
-};
-
-/**  Wire DTO for `DailyUsagePointDto`. */
-export type DailyUsagePointDto = {
-	/**  `date` wire field. */
-	date: string,
-	/**  `cost_usd_micros` wire field. */
-	cost_usd_micros: number,
-	/**  `input_tokens` wire field. */
-	input_tokens: number,
-	/**  `output_tokens` wire field. */
-	output_tokens: number,
-	/**  `provider_breakdown` wire field. */
-	provider_breakdown: ProviderUsageSliceDto[],
 };
 
 /**  JSON-serializable DTO. */
@@ -1273,6 +1277,33 @@ export type LabelGroupDto = {
 	labels: CardLabelDto[],
 };
 
+/**  How much of a limit was used. */
+export type LimitWindowDto = {
+	/**  What it covers. */
+	kind: LimitWindowKindDto,
+	/**  Only of the week of a model. */
+	model?: string | null,
+	/**  From 0 to 100. */
+	used_percent: number | null,
+	/**  When it is whole again. */
+	resets_at_unix_ms?: number | null,
+	/**  None when it has no fixed length. */
+	length_minutes?: number | null,
+};
+
+/**  What a limit covers. */
+export type LimitWindowKindDto = 
+/**  Some hours from the first message. */
+"session" | 
+/**  Seven days. */
+"week" | 
+/**  Seven days of the model of `model`. */
+"week_of_model" | 
+/**  Extra credits of the month. */
+"month" | 
+/**  The length of `length_minutes`. */
+"other";
+
 /**  Filters for listing journal rows over IPC. */
 export type ListJournalEntriesRequest = {
 	/**  Substring search. */
@@ -1597,6 +1628,24 @@ export type ModelEntryDto = {
 	supported_reasoning_efforts: string[],
 };
 
+/**  Consumption of a model. */
+export type ModelUsageDto = {
+	/**  Slug of the CLI. */
+	provider: string,
+	/**  None when the CLI did not tell it. */
+	model?: string | null,
+	/**  What was consumed. */
+	amount: UsageAmountDto,
+};
+
+/**  Consumption of one CLI, card, conversation or stage. */
+export type NamedUsageDto = {
+	/**  Slug or id. */
+	id: string,
+	/**  What was consumed. */
+	amount: UsageAmountDto,
+};
+
 /**  Recommended next orchestration activity. */
 export type NextCardActivityDto = 
 /**  Scaffold `spec.md`. */
@@ -1633,6 +1682,33 @@ export type PairingChallengeDto = {
 	/**  Expiry instant (Unix ms). */
 	expires_at_unix_ms: number,
 };
+
+/**  Limits of the plan that a CLI works with. */
+export type PlanLimitsDto = {
+	/**  Slug of the CLI. */
+	provider: string,
+	/**  Name of the plan, in the words of the CLI. */
+	plan?: string | null,
+	/**  What is known. */
+	state: PlanLimitsStateDto,
+	/**  Empty when they are not known. */
+	windows: LimitWindowDto[],
+	/**  When the CLI was asked. */
+	checked_at_unix_ms: number | null,
+};
+
+/**  What is known about the limits of a plan. */
+export type PlanLimitsStateDto = 
+/**  `windows` has them. */
+"known" | 
+/**  The person pays by use, with a key. */
+"pays_by_use" | 
+/**  Nobody signed in to the CLI. */
+"signed_out" | 
+/**  The CLI has no way to tell. */
+"not_told" | 
+/**  The CLI did not answer. */
+"failed";
 
 /**  A run whose plan a person waits for. */
 export type PlanReminderDto = {
@@ -1881,6 +1957,18 @@ export type ProjectQualitySummaryDto = {
 	by_agent_kind: AgentKindBreakdownDto[],
 };
 
+/**  Consumption of a project. */
+export type ProjectUsageDto = {
+	/**  None for the folders of no project. */
+	project_id?: string | null,
+	/**  None when the project is not on the list anymore. */
+	name?: string | null,
+	/**  What was consumed. */
+	amount: UsageAmountDto,
+	/**  The part of the cost that was not made by this app, in US dollars. */
+	outside_usd: number | null,
+};
+
 /**  Promotion response with updated card. */
 export type PromoteCardToProductionDto = {
 	/**  Updated board card. */
@@ -1897,48 +1985,6 @@ export type ProviderModelCatalogDto = {
 	provider_label: string,
 	/**  `models` on the wire. */
 	models: ModelEntryDto[],
-};
-
-/**  Wire DTO for `ProviderQuotaSnapshotDto`. */
-export type ProviderQuotaSnapshotDto = {
-	/**  `provider_id` wire field. */
-	provider_id: string,
-	/**  `display_name` wire field. */
-	display_name: string,
-	/**  `window_5h_used_pct` wire field. */
-	window_5h_used_pct?: number | null,
-	/**  `window_weekly_used_pct` wire field. */
-	window_weekly_used_pct?: number | null,
-	/**  `remaining_balance_usd_micros` wire field. */
-	remaining_balance_usd_micros?: number | null,
-	/**  `status` wire field. */
-	status: string,
-	/**  `reset_at_unix_ms` wire field. */
-	reset_at_unix_ms?: number | null,
-	/**  `collected_at_unix_ms` wire field. */
-	collected_at_unix_ms: number,
-};
-
-/**  Wire DTO for `ProviderUsageOverviewDto`. */
-export type ProviderUsageOverviewDto = {
-	/**  `window` wire field. */
-	window: string,
-	/**  `daily_series` wire field. */
-	daily_series: DailyUsagePointDto[],
-	/**  `quota_snapshots` wire field. */
-	quota_snapshots: ProviderQuotaSnapshotDto[],
-};
-
-/**  Wire DTO for `ProviderUsageSliceDto`. */
-export type ProviderUsageSliceDto = {
-	/**  `provider_id` wire field. */
-	provider_id: string,
-	/**  `cost_usd_micros` wire field. */
-	cost_usd_micros: number,
-	/**  `input_tokens` wire field. */
-	input_tokens: number,
-	/**  `output_tokens` wire field. */
-	output_tokens: number,
 };
 
 /**  Answer of one question. */
@@ -2883,6 +2929,43 @@ export type UpsertVerificationGateBody = {
 	rubric_criteria: string[],
 };
 
+/**  Tokens, and an estimate of what they cost in the API. */
+export type UsageAmountDto = {
+	/**  Input that did not come from the cache. */
+	input_tokens: number | null,
+	/**  Input that came from the cache. */
+	cached_tokens: number | null,
+	/**  Output, reasoning included. */
+	output_tokens: number | null,
+	/**  In US dollars. */
+	cost_usd: number | null,
+	/**  What the cache spared, in US dollars. */
+	saved_usd: number | null,
+};
+
+/**  A day or an hour of the period. */
+export type UsageBucketDto = {
+	/**  When it begins. */
+	starts_at_unix_ms: number | null,
+	/**  By CLI. Empty when nothing was consumed. */
+	providers: NamedUsageDto[],
+};
+
+/**  Something that is missing from the numbers. */
+export type UsageGapDto = 
+/**  Runs whose CLI told no tokens, or not all of them. */
+{ kind: "silent_runs"; 
+/**  Slug of the CLI. */
+provider: string; 
+/**  How many. */
+runs: number } | 
+/**  Tokens of a model without a known price. */
+{ kind: "unknown_price"; 
+/**  Name of the model, empty when the CLI did not tell it. */
+model: string; 
+/**  How many. */
+tokens: number | null };
+
 /**  The plan of the person ran out. */
 export type UsageLimitDto = {
 	resets_at_unix_ms?: number | null,
@@ -2896,6 +2979,30 @@ export type UsagePrivacySettingsDto = {
 	quota_polling_enabled: boolean,
 	/**  `quota_polling_interval_secs` wire field. */
 	quota_polling_interval_secs: number,
+};
+
+/**  What was consumed in a period. Each list has the largest cost first. */
+export type UsageReportDto = {
+	/**  Everything together. */
+	total: UsageAmountDto,
+	/**  By day or by hour, in order. */
+	buckets: UsageBucketDto[],
+	/**  By card. */
+	cards: NamedUsageDto[],
+	/**  By conversation of the app. */
+	conversations: NamedUsageDto[],
+	/**  By stage of the cards. */
+	stages: NamedUsageDto[],
+	/**  By model. */
+	models: ModelUsageDto[],
+	/**  By project. */
+	projects: ProjectUsageDto[],
+	/**  What is missing from the numbers. */
+	gaps: UsageGapDto[],
+	/**  Day of the prices of the estimate, as `YYYY-MM-DD`. */
+	prices_taken_on: string,
+	/**  What was read of the history of the CLIs. */
+	history: CliHistoryDto,
 };
 
 /**  Active vault storage backend. */

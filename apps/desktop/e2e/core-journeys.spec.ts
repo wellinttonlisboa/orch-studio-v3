@@ -52,7 +52,9 @@ test.describe("Code Studio core journeys", () => {
   test("loads workspace overview over HTTP transport", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByTestId("home-overview")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByRole("main").getByText("Spend & Usage")).toBeVisible();
+    await expect(
+      page.getByTestId("usage-chart").or(page.getByTestId("usage-empty")),
+    ).toBeVisible();
     await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
     await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
   });

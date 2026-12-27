@@ -22,8 +22,14 @@ impl<'a> UpdateUsagePrivacySettingsHandler<'a> {
         Self { repo }
     }
 
-    /// Persists settings.
-    pub async fn handle(&self, query: UpdateUsagePrivacySettingsQuery) -> Result<(), PortError> {
-        self.repo.save(&query.settings).await
+    /// Persists settings. The answer about the history of the CLIs stays: it is given elsewhere.
+    pub async fn handle(
+        &self,
+        query: UpdateUsagePrivacySettingsQuery,
+    ) -> Result<UsagePrivacySettings, PortError> {
+        let answer = self.repo.load().await?.cli_history();
+        let settings = query.settings.with_cli_history(answer);
+        self.repo.save(&settings).await?;
+        Ok(settings)
     }
 }

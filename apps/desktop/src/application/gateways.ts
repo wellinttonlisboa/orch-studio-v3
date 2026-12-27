@@ -23,7 +23,6 @@ import type { NotificationsGateway } from "@/application/ports/notificationsGate
 import type { PersonNotices } from "@/application/ports/personNotices";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
-import type { ProviderUsageGateway } from "@/application/ports/providerUsageGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
 import type { RagGateway } from "@/application/ports/ragGateway";
 import type { ReadModelGateway } from "@/application/ports/readModelGateway";
@@ -36,6 +35,7 @@ import type { StageHooksGateway } from "@/application/ports/stageHooksGateway";
 import type { SupportBundleGateway } from "@/application/ports/supportBundleGateway";
 import type { SystemGateway } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
+import type { UsageGateway } from "@/application/ports/usageGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
 import type { VerificationGateway } from "@/application/ports/verificationGateway";
 import type { WorktreeGateway } from "@/application/ports/worktreeGateway";
@@ -50,7 +50,7 @@ export type Gateways = {
   agentRun: AgentRunGateway;
   agentSession: AgentSessionGateway;
   project: ProjectGateway;
-  providerUsage: ProviderUsageGateway;
+  usage: UsageGateway;
   projectFiles: ProjectFilesGateway;
   board: BoardGateway;
   labelGroups: LabelGroupsGateway;

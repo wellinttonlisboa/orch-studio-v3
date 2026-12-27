@@ -5,7 +5,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
 import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
-import { UsageQuotasPopover } from "@/presentation/components/UsageQuotasPopover";
+import { UsagePopover } from "@/presentation/features/usage/UsagePopover";
 
 export function TopBar() {
   const { t } = useTranslation();
@@ -47,7 +47,7 @@ export function TopBar() {
         <CommandPaletteTrigger />
       </div>
       <div className="electron-no-drag flex items-center justify-end gap-2">
-        <UsageQuotasPopover />
+        <UsagePopover />
         {activeProjectId ? <AttentionPopover projectId={activeProjectId} /> : null}
       </div>
     </header>

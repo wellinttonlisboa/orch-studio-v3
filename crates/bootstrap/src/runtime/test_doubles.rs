@@ -6,8 +6,10 @@ use application::agent_run::ports::AgentRunExecutor;
 use application::board::ports::CardReviewChecksRunner;
 use application::mcp::ports::McpRegistry;
 use application::stage_hook::ports::StageHookRunnerPort;
+use application::usage::ports::PlanLimitsReader;
 use application::verification::ports::VerificationRunnerPort;
 use infrastructure::agent::AgentCommands;
+use infrastructure::usage::HistoryFolders;
 
 /// Stand-ins that integration tests put in place of the adapters that start programs.
 #[doc(hidden)]
@@ -25,4 +27,8 @@ pub struct TestDoubles {
     pub agent_commands: Option<Arc<dyn AgentCommands>>,
     /// Answers instead of the public MCP registry.
     pub mcp_registry: Option<Arc<dyn McpRegistry>>,
+    /// Answers instead of the CLIs about the limits of their plans.
+    pub plan_limits: Option<Arc<dyn PlanLimitsReader>>,
+    /// Folders in place of the ones where the CLIs keep their sessions.
+    pub history_folders: Option<HistoryFolders>,
 }

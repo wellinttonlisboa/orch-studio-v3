@@ -1,4 +1,4 @@
-//! Journal usage, privacy settings, and vault redaction HTTP integration tests.
+//! Journal, privacy settings, and vault redaction HTTP integration tests.
 
 mod support;
 
@@ -82,27 +82,4 @@ async fn journal_list_entries_accepts_scalar_and_repeated_query_params() {
         let rows: Vec<Value> = serde_json::from_slice(&bytes).expect("json");
         assert_eq!(rows.len(), 0);
     }
-}
-
-#[tokio::test]
-async fn usage_overview_returns_empty_series_without_fake_data() {
-    let dir = TempDir::new().expect("temp");
-    let cfg = dir.path().join("cfg");
-    let runtime = Runtime::bootstrap_with_config_dir(cfg).await.expect("bootstrap");
-    let app = support::local_client_router(Arc::new(runtime));
-    let response = app
-        .oneshot(
-            Request::builder()
-                .uri("/api/usage/overview?window=7d")
-                .body(Body::empty())
-                .expect("request"),
-        )
-        .await
-        .expect("response");
-    assert_eq!(response.status(), StatusCode::OK);
-    let bytes = response.into_body().collect().await.expect("body").to_bytes();
-    let payload: Value = serde_json::from_slice(&bytes).expect("json");
-    let series = payload.get("daily_series").and_then(Value::as_array).expect("series");
-    assert_eq!(series.len(), 7);
-    assert!(series.iter().all(|day| day.get("cost_usd_micros").and_then(Value::as_u64) == Some(0)));
 }

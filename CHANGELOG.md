@@ -17,6 +17,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **The usage screen:** what the agents of a project consumed, by day, card, stage, and model, or of all projects together, in cost or in tokens. The cost is an estimate at API prices, and the screen says what is missing from it: a CLI that did not tell its tokens, or a model without a known price. Runs of before are there too, and so are the ones that you stopped.
+- **The limits of your plans**, as Claude Code and Codex themselves tell, with a mark of where the use should be by now and a warning when it ends too early. The app reads no credential. The button of the top bar gets a dot when a week is ending.
+- **What you did outside Code Studio** counts too, if you allow it: only the date, the folder, the model, and the tokens of the sessions of Claude Code and Codex. "Erase and stop" in the settings removes everything that was read.
 - **Routines run by themselves** while the app is open, at their time. Schedules follow the five fields of cron in the time of your computer; before, any of them meant every minute. The screen says each schedule in words and shows the next times. A routine that you created before this waits until you let it run, and one that is still working does not start twice.
 - **The terminal of the computer opens above the status bar**, on any screen, with a button or Ctrl+`. It begins in the folder where you are: the project, the worktree of the card, or the copy of the conversation. Have as many as you want, two side by side, or one that fills the window. Each is called by what works in it, keeps what it wrote while you look at something else, and asks before it stops a program. Addresses open with Cmd or Ctrl and a click.
 - **A panel at the right with tabs** in cards and conversations: details and changes are always there, and you add files, subagents, or notes. It changes size and hides.

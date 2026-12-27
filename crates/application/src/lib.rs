@@ -26,7 +26,6 @@ pub mod notifications;
 pub mod permissions;
 pub mod project;
 pub mod project_files;
-pub mod provider_usage;
 pub mod quality;
 pub mod rag;
 pub mod read_model;
@@ -40,6 +39,7 @@ pub mod stage_hook;
 pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
+pub mod usage;
 pub mod vault;
 /// Bounded verification gate CRUD, runs, and runner port.
 pub mod verification;

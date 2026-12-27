@@ -32,7 +32,6 @@ pub mod project;
 /// Project file browser DTOs.
 pub mod project_files;
 /// Provider spend and quota DTOs.
-pub mod provider_usage;
 /// Quality metrics DTOs.
 pub mod quality;
 /// RAG DTOs.
@@ -53,6 +52,7 @@ pub mod system;
 #[allow(missing_docs)]
 pub mod terminal;
 /// Vault metadata DTOs.
+pub mod usage;
 pub mod vault;
 /// Verification gate and run wire types for HTTP and IPC.
 pub mod verification;

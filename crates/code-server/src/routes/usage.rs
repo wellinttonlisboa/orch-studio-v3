@@ -1,19 +1,25 @@
-use application::provider_usage::use_cases::{
+use application::journal::use_cases::{
     GetJournalTelemetrySummaryHandler, GetJournalTelemetrySummaryQuery,
-    GetProviderUsageOverviewHandler, GetProviderUsageOverviewQuery,
 };
 use application::settings::use_cases::{
     GetUsagePrivacySettingsHandler, GetUsagePrivacySettingsQuery,
     UpdateUsagePrivacySettingsHandler, UpdateUsagePrivacySettingsQuery,
 };
-use axum::extract::{Query, State};
-use axum::routing::get;
-use axum::{Json, Router};
-use contracts::provider_usage::{
-    DailyUsagePointDto, JournalTelemetrySummaryDto, ProviderQuotaSnapshotDto,
-    ProviderUsageOverviewDto, UpdateUsagePrivacySettingsBody, UsagePrivacySettingsDto,
+use application::shared::ports::PortError;
+use application::usage::use_cases::{
+    AnswerCliHistoryCommand, AnswerCliHistoryHandler, GetPlanLimitsHandler, GetPlanLimitsQuery,
+    GetUsageReportHandler, GetUsageReportQuery,
 };
-use domain::UsageWindow;
+use axum::extract::{Query, State};
+use axum::http::StatusCode;
+use axum::routing::{get, put};
+use axum::{Json, Router};
+use contracts::journal::JournalTelemetrySummaryDto;
+use contracts::usage::{
+    AnswerCliHistoryBody, PlanLimitsDto, UpdateUsagePrivacySettingsBody, UsagePrivacySettingsDto,
+    UsageReportDto,
+};
+use domain::{ProjectId, UsagePeriod, UsageWindow};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -21,9 +27,23 @@ use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
+        .route("/api/usage", get(get_report))
+        .route("/api/usage/limits", get(get_limits))
+        .route("/api/usage/history", put(answer_history))
         .route("/api/usage/privacy", get(get_privacy).put(update_privacy))
-        .route("/api/usage/overview", get(get_overview))
         .route("/api/usage/journal-telemetry", get(get_journal_telemetry))
+}
+
+#[derive(Deserialize)]
+struct ReportQuery {
+    period: String,
+    project_id: Option<String>,
+}
+
+#[derive(Deserialize)]
+struct LimitsQuery {
+    #[serde(default)]
+    fresh: bool,
 }
 
 #[derive(Deserialize)]
@@ -32,6 +52,44 @@ struct WindowQuery {
     project_id: Option<String>,
     agent_profile_id: Option<String>,
     stage: Option<String>,
+}
+
+fn invalid(value: &str) -> ApiError {
+    ApiError::from(PortError::invalid("request.invalid_value", value.to_owned()))
+}
+
+async fn get_report(
+    State(state): State<AppState>,
+    Query(query): Query<ReportQuery>,
+) -> Result<Json<UsageReportDto>, ApiError> {
+    let period = UsagePeriod::parse(&query.period).ok_or_else(|| invalid(&query.period))?;
+    let project_id =
+        query.project_id.map(ProjectId::new).transpose().map_err(PortError::rejected)?;
+    let handler = GetUsageReportHandler::new(state.runtime.usage_report());
+    let out = handler.handle(GetUsageReportQuery { period, project_id }).await?;
+    Ok(Json(UsageReportDto::from(&out)))
+}
+
+async fn get_limits(
+    State(state): State<AppState>,
+    Query(query): Query<LimitsQuery>,
+) -> Result<Json<Vec<PlanLimitsDto>>, ApiError> {
+    let handler = GetPlanLimitsHandler::new(state.runtime.plan_limits());
+    let limits = handler.handle(GetPlanLimitsQuery { fresh: query.fresh }).await?;
+    Ok(Json(limits.iter().map(PlanLimitsDto::from).collect()))
+}
+
+async fn answer_history(
+    State(state): State<AppState>,
+    Json(body): Json<AnswerCliHistoryBody>,
+) -> Result<StatusCode, ApiError> {
+    AnswerCliHistoryHandler::new(
+        state.runtime.usage_privacy_settings(),
+        state.runtime.cli_history(),
+    )
+    .handle(AnswerCliHistoryCommand { allowed: body.allowed })
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn get_privacy(
@@ -46,46 +104,20 @@ async fn update_privacy(
     State(state): State<AppState>,
     Json(body): Json<UpdateUsagePrivacySettingsBody>,
 ) -> Result<Json<UsagePrivacySettingsDto>, ApiError> {
-    let settings: domain::UsagePrivacySettings = body.into();
     let handler = UpdateUsagePrivacySettingsHandler::new(state.runtime.usage_privacy_settings());
-    handler.handle(UpdateUsagePrivacySettingsQuery { settings: settings.clone() }).await?;
+    let settings =
+        handler.handle(UpdateUsagePrivacySettingsQuery { settings: body.into() }).await?;
     Ok(Json(UsagePrivacySettingsDto::from(&settings)))
-}
-
-async fn get_overview(
-    State(state): State<AppState>,
-    Query(query): Query<WindowQuery>,
-) -> Result<Json<ProviderUsageOverviewDto>, ApiError> {
-    let window = parse_window(query.window.as_deref())?;
-    let now = i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
-        ApiError::from(application::shared::ports::PortError::Io("clock".to_owned()))
-    })?;
-    let handler = GetProviderUsageOverviewHandler::new(
-        state.runtime.journal_entries(),
-        state.runtime.provider_usage_collector(),
-    );
-    let out = handler
-        .handle(GetProviderUsageOverviewQuery {
-            window,
-            project_id: query.project_id,
-            now_unix_ms: now,
-        })
-        .await?;
-    Ok(Json(ProviderUsageOverviewDto {
-        window: window.as_str().to_owned(),
-        daily_series: out.daily_series.iter().map(DailyUsagePointDto::from).collect(),
-        quota_snapshots: out.quota_snapshots.iter().map(ProviderQuotaSnapshotDto::from).collect(),
-    }))
 }
 
 async fn get_journal_telemetry(
     State(state): State<AppState>,
     Query(query): Query<WindowQuery>,
 ) -> Result<Json<JournalTelemetrySummaryDto>, ApiError> {
-    let window = parse_window(query.window.as_deref())?;
-    let now = i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
-        ApiError::from(application::shared::ports::PortError::Io("clock".to_owned()))
-    })?;
+    let raw = query.window.as_deref().unwrap_or("7d");
+    let window = UsageWindow::parse(raw).ok_or_else(|| invalid(raw))?;
+    let now = i64::try_from(state.runtime.clock().unix_millis())
+        .map_err(|_| ApiError::from(PortError::Io("clock".to_owned())))?;
     let handler = GetJournalTelemetrySummaryHandler::new(state.runtime.journal_entries());
     let out = handler
         .handle(GetJournalTelemetrySummaryQuery {
@@ -97,11 +129,4 @@ async fn get_journal_telemetry(
         })
         .await?;
     Ok(Json(JournalTelemetrySummaryDto::from(&out.summary)))
-}
-
-fn parse_window(token: Option<&str>) -> Result<UsageWindow, ApiError> {
-    let raw = token.unwrap_or("7d");
-    UsageWindow::parse(raw).ok_or_else(|| {
-        ApiError::from(application::shared::ports::PortError::invalid("request.invalid_value", ""))
-    })
 }

@@ -1,24 +1,20 @@
-//! Search, usage, and diagnostics.
+//! Search and diagnostics.
 
 use super::Runtime;
-use super::agents::AgentPorts;
 use super::board::BoardPorts;
 use super::foundation::Foundation;
 use super::knowledge::KnowledgePorts;
 use super::project::ProjectPorts;
 use super::records::RecordsPorts;
 use application::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
-use application::provider_usage::ports::ProviderUsageCollectorPort;
 use application::read_model::ports::ReadModelIndex;
 use infrastructure::doctor::{FsConfigDiskUsage, OsEnvironmentProbe};
-use infrastructure::provider_usage::DetectedCliProviderUsageCollector;
 use infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
 use std::sync::Arc;
 
-/// Search, usage, and diagnostics.
+/// Search and diagnostics.
 pub(super) struct InsightPorts {
     pub(super) read_model_index: Arc<dyn ReadModelIndex>,
-    pub(super) provider_usage_collector: Arc<dyn ProviderUsageCollectorPort>,
     pub(super) config_disk_usage: Arc<dyn ConfigDiskUsagePort>,
     pub(super) environment: Arc<dyn EnvironmentProbe>,
 }
@@ -26,7 +22,6 @@ pub(super) struct InsightPorts {
 impl InsightPorts {
     pub(super) fn wire(
         base: &Foundation,
-        agents: &AgentPorts,
         board: &BoardPorts,
         project: &ProjectPorts,
         knowledge: &KnowledgePorts,
@@ -47,12 +42,7 @@ impl InsightPorts {
         ));
         let config_disk_usage: Arc<dyn ConfigDiskUsagePort> = Arc::new(FsConfigDiskUsage);
         let environment: Arc<dyn EnvironmentProbe> = Arc::new(OsEnvironmentProbe);
-        let provider_usage_collector: Arc<dyn ProviderUsageCollectorPort> =
-            Arc::new(DetectedCliProviderUsageCollector::new(
-                Arc::clone(&agents.agents),
-                Arc::clone(&base.clock),
-            ));
-        Self { read_model_index, provider_usage_collector, config_disk_usage, environment }
+        Self { read_model_index, config_disk_usage, environment }
     }
 }
 
@@ -67,12 +57,6 @@ impl Runtime {
     #[must_use]
     pub fn config_disk_usage(&self) -> &dyn ConfigDiskUsagePort {
         self.insight.config_disk_usage.as_ref()
-    }
-
-    /// Provider quota collector port.
-    #[must_use]
-    pub fn provider_usage_collector(&self) -> &dyn ProviderUsageCollectorPort {
-        self.insight.provider_usage_collector.as_ref()
     }
 
     /// Workspace SQLite read-model index.

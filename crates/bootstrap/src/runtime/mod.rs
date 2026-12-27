@@ -16,6 +16,7 @@ mod session;
 mod settings;
 mod system;
 mod test_doubles;
+mod usage;
 mod vault;
 mod worktree;
 
@@ -40,6 +41,7 @@ use session::SessionPorts;
 use settings::SettingsPorts;
 use system::SystemPorts;
 pub use test_doubles::TestDoubles;
+use usage::UsagePorts;
 use vault::VaultPorts;
 use worktree::WorktreePorts;
 
@@ -61,6 +63,7 @@ pub struct Runtime {
     session: SessionPorts,
     settings: SettingsPorts,
     system: SystemPorts,
+    usage: UsagePorts,
     vault: VaultPorts,
     worktree: WorktreePorts,
 }
@@ -105,7 +108,8 @@ impl Runtime {
         let agent_runs = AgentRunPorts::wire(
             &base, &agents, &board, &session, &flow, &vault, &records, &settings, &system, &doubles,
         );
-        let insight = InsightPorts::wire(&base, &agents, &board, &project, &knowledge, &records);
+        let insight = InsightPorts::wire(&base, &board, &project, &knowledge, &records);
+        let usage = UsagePorts::wire(&base, &agents, &doubles)?;
         let automation = AutomationPorts::wire(
             &base, &agents, &board, &project, &worktree, &vault, &records, &insight, &settings,
             doubles,
@@ -126,6 +130,7 @@ impl Runtime {
             session,
             settings,
             system,
+            usage,
             vault,
             worktree,
         })

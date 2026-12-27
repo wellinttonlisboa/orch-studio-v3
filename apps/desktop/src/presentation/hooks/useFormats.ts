@@ -13,8 +13,42 @@ export function useFormats() {
     const money = new Intl.NumberFormat(language, { style: "currency", currency: "USD" });
     const time = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" });
     const dateTime = new Intl.DateTimeFormat(language, { dateStyle: "short", timeStyle: "short" });
+    const compact = new Intl.NumberFormat(language, {
+      notation: "compact",
+      maximumFractionDigits: 1,
+    });
+    const percent = new Intl.NumberFormat(language, { style: "percent" });
+    const day = new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit" });
+    const date = new Intl.DateTimeFormat(language, { dateStyle: "medium" });
+    const weekday = new Intl.DateTimeFormat(language, {
+      weekday: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
     return {
       number: (value: number) => number.format(value),
+      /** With one decimal, and the name of the size: 41.2M. */
+      compact: (value: number) => compact.format(value),
+      /** From 0 to 1. */
+      percent: (value: number) => percent.format(value),
+      day: (unixMs: number) => day.format(unixMs),
+      /** A day written as `YYYY-MM-DD`, that is the same in every time zone. */
+      isoDay: (own: string) => date.format(new Date(`${own}T12:00:00`)),
+      /** Of the next days, the name is enough. */
+      soon: (unixMs: number) => {
+        if (new Date(unixMs).toDateString() === new Date().toDateString()) {
+          return t("time.today", { time: time.format(unixMs) });
+        }
+        return (unixMs - Date.now() < 6 * 24 * HOUR ? weekday : dateTime).format(unixMs);
+      },
+      /** How long ago, until a day. */
+      ago: (unixMs: number) => {
+        const minutes = Math.max(0, Math.round((Date.now() - unixMs) / MINUTE));
+        return minutes < 60
+          ? relative.format(-minutes, "minute")
+          : relative.format(-Math.round(minutes / 60), "hour");
+      },
       time: (unixMs: number) => time.format(unixMs),
       usd: (value: number) => money.format(value),
       /** Day and time; today is only named. */

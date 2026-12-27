@@ -12,6 +12,7 @@ mod journal_source;
 mod journal_telemetry_bucket;
 mod journal_telemetry_summary;
 mod secret_redactor;
+mod usage_window;
 mod usd_micros;
 
 pub use activity_text::ActivityText;
@@ -26,4 +27,5 @@ pub use journal_source::JournalSource;
 pub use journal_telemetry_bucket::JournalTelemetryBucket;
 pub use journal_telemetry_summary::JournalTelemetrySummary;
 pub use secret_redactor::{SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor};
+pub use usage_window::UsageWindow;
 pub use usd_micros::{micros_to_usd, usd_to_micros};
