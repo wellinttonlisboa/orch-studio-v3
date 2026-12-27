@@ -3,10 +3,13 @@ import { FitAddon } from "@xterm/addon-fit";
 import { WebLinksAddon } from "@xterm/addon-web-links";
 import { WebglAddon } from "@xterm/addon-webgl";
 import { Terminal as Screen } from "@xterm/xterm";
-import { useEffect, useRef } from "react";
+import { Paperclip } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { TERMINALS_KEY } from "@/application/useCases/terminal/useTerminals";
+import { Button } from "@/presentation/components/ui/button";
+import { useMessageInboxStore } from "@/stores/messageInboxStore";
 import { useUiStore } from "@/stores/uiStore";
 import "@xterm/xterm/css/xterm.css";
 
@@ -43,6 +46,8 @@ export function TerminalScreen({ terminalId, title, focused }: TerminalScreenPro
   const theme = useUiStore((s) => s.themePreference);
   const place = useRef<HTMLDivElement>(null);
   const screen = useRef<Screen | null>(null);
+  const [selected, setSelected] = useState("");
+  const { open: writing, put } = useMessageInboxStore();
 
   useEffect(() => {
     const box = place.current;
@@ -84,6 +89,7 @@ export function TerminalScreen({ terminalId, title, focused }: TerminalScreenPro
         terminal.write(terminalId, data).catch(() => {});
       }
     });
+    const picked = own.onSelectionChange(() => setSelected(own.getSelection().trimEnd()));
     const unfollow = terminal.follow(terminalId, {
       onPast: (bytes) => {
         replaying = true;
@@ -114,6 +120,8 @@ export function TerminalScreen({ terminalId, title, focused }: TerminalScreenPro
       watch.disconnect();
       unfollow();
       typed.dispose();
+      picked.dispose();
+      setSelected("");
       own.dispose();
       screen.current = null;
     };
@@ -139,10 +147,25 @@ export function TerminalScreen({ terminalId, title, focused }: TerminalScreenPro
   return (
     <section
       aria-label={t("terminal.screen", { name: title })}
-      className="min-h-0 min-w-0 flex-1 overflow-hidden px-3 py-2 font-mono"
+      className="relative min-h-0 min-w-0 flex-1 overflow-hidden px-3 py-2 font-mono"
       data-testid="terminal-screen"
     >
       <div ref={place} className="size-full" />
+      {writing && selected.trim() !== "" ? (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="absolute top-2 right-4 z-10 bg-surface-elevated font-sans shadow-md"
+          onClick={() => {
+            put({ type: "text", name: "", terminal: true, text: selected });
+            screen.current?.clearSelection();
+          }}
+        >
+          <Paperclip aria-hidden />
+          {t("files.attach")}
+        </Button>
+      ) : null}
     </section>
   );
 }

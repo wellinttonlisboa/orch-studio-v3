@@ -11,6 +11,7 @@ mod list_session_checkpoints;
 mod list_side_chat;
 mod preview_session_rewind;
 mod queue_message;
+mod read_message_image;
 mod send_agent_session_message;
 mod send_queued_message;
 mod send_side_chat_message;
@@ -42,6 +43,7 @@ pub use preview_session_rewind::{
     PreviewSessionRewindHandler, PreviewSessionRewindOutput, PreviewSessionRewindQuery,
 };
 pub use queue_message::{QueueMessageHandler, QueueMessageQuery};
+pub use read_message_image::{ReadMessageImageHandler, ReadMessageImageQuery};
 pub use send_agent_session_message::{
     SendAgentSessionMessageHandler, SendAgentSessionMessageQuery,
 };

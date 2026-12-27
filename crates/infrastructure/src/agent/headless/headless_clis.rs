@@ -140,6 +140,7 @@ mod tests {
             prompt: "do it".to_owned(),
             settings: AgentExecutionSettings::for_profile(&profile, Some(&catalog)),
             mcp_servers: vec![],
+            images: Vec::new(),
             memory: AgentMemory::None,
         }
     }

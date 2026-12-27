@@ -68,6 +68,8 @@ export type AgentCapabilitiesDto = {
 	mcp: boolean,
 	/**  Headless. */
 	headless: boolean,
+	/**  Pictures with the prompt. */
+	images: boolean,
 };
 
 /**  Capability flags and probe metadata on the wire. */
@@ -307,6 +309,8 @@ export type AgentSessionMessageDto = {
 	created_at_unix_ms: number,
 	/**  The run that this message began, or that answered with it. */
 	run_id?: string | null,
+	/**  What came with it. */
+	attachments: MessageAttachmentDto[],
 };
 
 /**  Tokens and cost. What the CLI does not tell is null, never zero. */
@@ -2034,6 +2038,49 @@ export type MergeRequestSummaryDto = {
 	card?: MergeRequestCardDto | null,
 };
 
+/**  Something that came with a message. */
+export type MessageAttachmentDto = 
+/**  A picture. */
+{ type: "image"; 
+/**  Finds it in the conversation. */
+id: string; 
+/**  Name of its file. */
+name: string } | 
+/**  A text that is not in the project. */
+{ type: "text"; 
+/**  Name of its file, or empty. */
+name: string; 
+/**  Whether it came from a terminal of the app. */
+terminal: boolean; 
+/**  How many lines it has. */
+lines: number } | 
+/**  A file of the project. */
+{ type: "project_file"; 
+/**  Its path in the project. */
+path: string; 
+/**  First and last line, when it is not all of it. */
+lines?: [number, number] | null } | 
+/**  A folder of the project. */
+{ type: "project_folder"; 
+/**  Its path in the project. */
+path: string } | 
+/**  A card of the board. */
+{ type: "card"; 
+/**  Id of the card. */
+id: string; 
+/**  Its title. */
+title: string } | 
+/**  An issue of the tracker. */
+{ type: "issue"; 
+/**  Its number in the tracker. */
+number: number | null; 
+/**  Its title. */
+title: string } | 
+/**  A skill. */
+{ type: "skill"; 
+/**  Its name. */
+slug: string };
+
 /**  One model row in a provider catalog. */
 export type ModelEntryDto = {
 	/**  `model_id` on the wire. */
@@ -2061,6 +2108,49 @@ export type NamedUsageDto = {
 	/**  What was consumed. */
 	amount: UsageAmountDto,
 };
+
+/**  Something that goes with a message. */
+export type NewAttachmentBody = 
+/**  A picture. */
+{ type: "image"; 
+/**  Name of its file. */
+name: string; 
+/**  The file, in base 64. */
+data: string } | 
+/**  A text that is not in the project. */
+{ type: "text"; 
+/**  Name of its file, or empty. */
+name: string; 
+/**  Whether it came from a terminal of the app. */
+terminal: boolean; 
+/**  The text. */
+text: string } | 
+/**  A file of the project. */
+{ type: "project_file"; 
+/**  Its path in the project. */
+path: string; 
+/**  First and last line, when it is not all of it. */
+lines?: [number, number] | null } | 
+/**  A folder of the project. */
+{ type: "project_folder"; 
+/**  Its path in the project. */
+path: string } | 
+/**  A card of the board. */
+{ type: "card"; 
+/**  Id of the card. */
+id: string; 
+/**  Its title. */
+title: string } | 
+/**  An issue of the tracker. */
+{ type: "issue"; 
+/**  Its number in the tracker. */
+number: number | null; 
+/**  Its title. */
+title: string } | 
+/**  A skill. */
+{ type: "skill"; 
+/**  Its name. */
+slug: string };
 
 /**  Recommended next orchestration activity. */
 export type NextCardActivityDto = 
@@ -2490,6 +2580,8 @@ export type QueuedMessageDto = {
 	provider_slug: string,
 	/**  `read_only`, `workspace_write`, or `approval_required`. */
 	permission_ceiling: string,
+	/**  What came with it. */
+	attachments: MessageAttachmentDto[],
 };
 
 /**  RAG settings on the wire. */

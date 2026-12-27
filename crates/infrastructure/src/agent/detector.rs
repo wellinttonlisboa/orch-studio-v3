@@ -128,7 +128,10 @@ async fn resolve_capabilities(
 ) -> Result<AgentCapabilityProfile, PortError> {
     if let Some(key) = CapabilityProbeKey::from_binary(executable, version_label) {
         if let Some(cached) = services.capability_cache.get(&key).await {
-            return Ok(cached);
+            // The help of a CLI says nothing about what the app learned since.
+            let all = cached.capabilities() | declared;
+            let probed_at = cached.probed_at().map(str::to_owned);
+            return Ok(AgentCapabilityProfile::new(all, cached.source(), probed_at));
         }
         let profile =
             CapabilityProber::probe(&executable.to_path_buf(), slug, declared, probed_at.clone())

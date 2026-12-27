@@ -21,5 +21,5 @@ pub use agent_run_record::AgentRunRecord;
 pub use agent_run_snapshot::AgentRunSnapshot;
 pub use agent_run_snapshot_params::AgentRunSnapshotParams;
 pub use agent_run_status::AgentRunStatus;
-pub use agent_task::AgentTask;
+pub use agent_task::{AgentTask, TaskImage};
 pub use plan_reminder::PlanReminder;

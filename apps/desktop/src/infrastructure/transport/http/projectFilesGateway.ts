@@ -40,6 +40,13 @@ export function createHttpProjectFilesGateway(
       const dto = await getJson<ProjectFileEntryDto[]>(url);
       return dto.map(mapProjectFileEntry);
     },
+    async findProjectFiles(projectId, words) {
+      const url = `${projectFilesPath(projectId, baseUrl, "/found")}?${new URLSearchParams({ words })}`;
+      return (await getJson<ProjectFileEntryDto[]>(url)).map(mapProjectFileEntry);
+    },
+    namesWithSecrets(names) {
+      return postJson<string[]>(apiUrl("/api/file-names/with-secrets", baseUrl), names);
+    },
     async readProjectFile(projectId, relativePath) {
       const dto = await postJson<ProjectFilePreviewDto>(
         projectFilesPath(projectId, baseUrl, "/read"),

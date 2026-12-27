@@ -9,6 +9,7 @@ import type {
 import {
   apiUrl,
   deleteJson,
+  getFile,
   getJson,
   postJson,
   resolveApiBaseUrl,
@@ -18,6 +19,7 @@ import {
   mapFileChange,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
 import { mapAgentSession } from "@/infrastructure/transport/mappers/agentSessionMapper";
+import { toAttachmentBody } from "@/infrastructure/transport/mappers/attachmentMapper";
 
 function sessionsBase(projectId: string, baseUrl: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}/agent-sessions`, baseUrl);
@@ -58,12 +60,20 @@ export function createHttpAgentSessionGateway(
     async deleteAgentSession(projectId, sessionId) {
       await deleteJson(`${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}`);
     },
-    async sendAgentSessionMessage(projectId, sessionId, content, agent) {
+    async sendAgentSessionMessage(projectId, sessionId, message, agent) {
       const dto = await postJson<AgentSessionDto>(
         `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}/messages`,
-        { content, ...toAgentBody(agent) },
+        {
+          content: message.content,
+          attachments: message.attachments.map(toAttachmentBody),
+          ...toAgentBody(agent),
+        },
       );
       return mapAgentSession(dto);
+    },
+    readImage(projectId, sessionId, imageId) {
+      const session = `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}`;
+      return getFile(`${session}/images/${encodeURIComponent(imageId)}`);
     },
     async sumUpAgentSession(projectId, sessionId) {
       const dto = await postJson<AgentSessionDto>(

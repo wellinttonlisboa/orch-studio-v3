@@ -8,7 +8,7 @@ use domain::{
 };
 use serde_json::{Value, json};
 
-use super::{AgentDialogue, Heard, WorkEnd};
+use super::{AgentDialogue, Heard, SeenImage, WorkEnd};
 use crate::agent::output::{AgentOutputReader, ClaudeCodeReader, ToolNames, questions};
 
 /// The tool that asks the person. The CLI lets it through the same door as the permissions.
@@ -28,6 +28,7 @@ struct Waiting {
 pub struct ClaudeCodeDialogue {
     reader: ClaudeCodeReader,
     prompt: String,
+    images: Vec<SeenImage>,
     ceiling: PermissionCeiling,
     waiting: HashMap<String, Waiting>,
 }
@@ -37,11 +38,12 @@ impl ClaudeCodeDialogue {
     pub fn new(
         tools: ToolNames,
         prompt: String,
+        images: Vec<SeenImage>,
         ceiling: PermissionCeiling,
         cost_before: f64,
     ) -> Self {
         let reader = ClaudeCodeReader::new(tools).after(cost_before);
-        Self { reader, prompt, ceiling, waiting: HashMap::new() }
+        Self { reader, prompt, images, ceiling, waiting: HashMap::new() }
     }
 
     fn requested(&mut self, message: &Value, shown: &Value) -> Heard {
@@ -94,9 +96,22 @@ impl AgentDialogue for ClaudeCodeDialogue {
     }
 
     fn open(&mut self) -> Vec<String> {
+        let words = std::mem::take(&mut self.prompt);
+        let content = if self.images.is_empty() {
+            json!(words)
+        } else {
+            let images = std::mem::take(&mut self.images).into_iter().map(|own| {
+                let source = json!({
+                    "type": "base64", "media_type": own.media_type, "data": own.data,
+                });
+                json!({ "type": "image", "source": source })
+            });
+            let words = json!({ "type": "text", "text": words });
+            Value::Array(images.chain([words]).collect())
+        };
         let message = json!({
             "type": "user",
-            "message": { "role": "user", "content": std::mem::take(&mut self.prompt) },
+            "message": { "role": "user", "content": content },
             "parent_tool_use_id": null,
             "session_id": "",
         });

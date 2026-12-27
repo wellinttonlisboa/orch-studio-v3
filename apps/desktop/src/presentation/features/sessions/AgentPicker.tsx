@@ -14,15 +14,17 @@ import { useCliName } from "@/presentation/hooks/useCliName";
 type AgentPickerProps = {
   value: string;
   onChange: (providerSlug: string) => void;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 };
 
 /** Which installed CLI answers. */
-export function AgentPicker({ value, onChange }: AgentPickerProps) {
+export function AgentPicker({ value, onChange, open, onOpenChange }: AgentPickerProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const installed = (useDetectedAgents().data?.agents ?? []).filter((agent) => agent.installed);
   return (
-    <DropdownMenu>
+    <DropdownMenu open={open} onOpenChange={onOpenChange}>
       <DropdownMenuTrigger asChild>
         <Button
           type="button"

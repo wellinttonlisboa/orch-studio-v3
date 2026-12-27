@@ -55,8 +55,12 @@ impl ProjectFileReader for FsProjectFileReader {
             .read_to_end(&mut bytes)
             .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
         let read_was_capped = bytes.len() > MAX_PREVIEW_BYTES;
-        while !bytes.is_empty() && std::str::from_utf8(&bytes).is_err() {
-            bytes.pop();
+        if read_was_capped
+            && let Err(error) = std::str::from_utf8(&bytes)
+            && error.error_len().is_none()
+        {
+            // Only the last character was cut in half.
+            bytes.truncate(error.valid_up_to());
         }
         if is_binary_payload(&bytes) {
             return ProjectFilePreview::new(relative_path, size_bytes, true, false, "")
@@ -86,6 +90,15 @@ mod tests {
         let reader = FsProjectFileReader::new();
         let err = reader.read_preview(&project_path, "../secret").await.expect_err("traversal");
         assert!(matches!(err, PortError::Validation(_)));
+    }
+
+    #[tokio::test]
+    async fn a_picture_is_not_an_empty_text() {
+        let dir = TempDir::new().expect("tempdir");
+        std::fs::write(dir.path().join("a.png"), b"\x89PNG\r\n").expect("write");
+        let root = ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path");
+        let read = FsProjectFileReader::new().read_preview(&root, "a.png").await.expect("read");
+        assert!(read.is_binary());
     }
 
     #[tokio::test]

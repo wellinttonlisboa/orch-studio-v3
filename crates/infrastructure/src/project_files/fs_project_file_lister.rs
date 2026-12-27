@@ -6,9 +6,8 @@ use application::project_files::ports::ProjectFileLister;
 use application::shared::ports::PortError;
 use domain::{ProjectFileEntry, ProjectPath};
 
+use super::skipped_folders::is_skipped;
 use crate::shared::safe_project_path::resolve_safe_relative_path;
-
-const SKIP_DIR_NAMES: &[&str] = &[".git", "node_modules", "target"];
 
 pub struct FsProjectFileLister;
 
@@ -23,10 +22,6 @@ impl FsProjectFileLister {
     pub const fn new() -> Self {
         Self
     }
-}
-
-fn should_skip_name(name: &str) -> bool {
-    SKIP_DIR_NAMES.contains(&name)
 }
 
 #[async_trait::async_trait]
@@ -54,7 +49,7 @@ impl ProjectFileLister for FsProjectFileLister {
             let entry =
                 entry.map_err(|e| PortError::Io(format!("dir entry {}: {e}", dir.display())))?;
             let file_name = entry.file_name().to_string_lossy().into_owned();
-            if should_skip_name(&file_name) {
+            if is_skipped(&file_name) {
                 continue;
             }
             if let Some(needle) = search_needle.as_deref()

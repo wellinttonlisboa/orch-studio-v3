@@ -11,10 +11,12 @@ import type {
   AgentUsage,
 } from "@/domain/agentRun/agentRun";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
-import type { AgentSession } from "@/domain/agentSession/agentSession";
+import type { AgentSession, AgentSessionMessage } from "@/domain/agentSession/agentSession";
+import type { MessageAttachment } from "@/domain/agentSession/attachment";
 import type { ConversationChoices } from "@/domain/settings/conversationDefaults";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
 import { NewConversation } from "@/presentation/features/sessions/NewConversation";
+import { useMessageInboxStore } from "@/stores/messageInboxStore";
 
 const navigate = vi.fn();
 vi.mock("@tanstack/react-router", () => ({
@@ -82,8 +84,20 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
   queue: [],
   status: "idle",
   messages: [
-    { role: "user", content: "Which screens use it?", createdAtUnixMs: 1, runId: "r1" },
-    { role: "assistant", content: "Three screens.", createdAtUnixMs: 2, runId: "r1" },
+    {
+      role: "user",
+      content: "Which screens use it?",
+      createdAtUnixMs: 1,
+      runId: "r1",
+      attachments: [],
+    },
+    {
+      role: "assistant",
+      content: "Three screens.",
+      createdAtUnixMs: 2,
+      runId: "r1",
+      attachments: [],
+    },
   ],
   run: null,
   createdAtUnixMs: 1,
@@ -107,6 +121,7 @@ const agentSession = {
   listAgentSessions: vi.fn(),
   createAgentSession: vi.fn(),
   sendAgentSessionMessage: vi.fn(),
+  readImage: vi.fn(),
   deleteAgentSession: vi.fn(),
   stopAgentSession: vi.fn(),
   sumUpAgentSession: vi.fn(),
@@ -131,10 +146,21 @@ const defaults = (own: Partial<ConversationChoices>) =>
     own: nothing,
     inEffect: { ...nothing, ...own },
   });
+const sees = (images: boolean) => ({ capabilityProfile: { capabilities: { images } } });
+const projectFiles = {
+  kind: "test",
+  findProjectFiles: vi.fn(),
+  namesWithSecrets: vi.fn(),
+};
+const attachedFiles = { read: vi.fn() };
 const messageQueue = { kind: "test", change: vi.fn() };
 const gateways = {
   agentSession,
   messageQueue,
+  projectFiles,
+  attachedFiles,
+  board: { kind: "test", getBoard: vi.fn().mockResolvedValue({ projectId: "p", cards: [] }) },
+  issue: { getSource: vi.fn().mockResolvedValue(null) },
   agentRun,
   agent: {
     kind: "test",
@@ -142,8 +168,8 @@ const gateways = {
     detectInstalledAgents: () =>
       Promise.resolve({
         agents: [
-          { kind: "claude_code", displayName: "Claude Code", installed: true },
-          { kind: "codex", displayName: "Codex", installed: true },
+          { kind: "claude_code", displayName: "Claude Code", installed: true, ...sees(true) },
+          { kind: "codex", displayName: "Codex", installed: true, ...sees(false) },
         ],
       }),
   },
@@ -166,6 +192,8 @@ beforeEach(() => {
   defaults({});
   agentSession.getAgentSession.mockResolvedValue(session());
   agentSession.listAgentSessions.mockResolvedValue([]);
+  projectFiles.findProjectFiles.mockResolvedValue([]);
+  projectFiles.namesWithSecrets.mockResolvedValue([]);
   agentRun.listWorkingAgents.mockResolvedValue([]);
   agentSession.listRuns.mockResolvedValue([
     {
@@ -212,7 +240,7 @@ describe("Conversation", () => {
         run: live,
         messages: [
           ...session().messages,
-          { role: "user", content: "Swap it.", createdAtUnixMs: 3, runId: "r2" },
+          { role: "user", content: "Swap it.", createdAtUnixMs: 3, runId: "r2", attachments: [] },
         ],
       }),
     );
@@ -226,7 +254,12 @@ describe("Conversation", () => {
     expect(screen.getByPlaceholderText(/Answer above/)).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "And then" } });
     fireEvent.click(screen.getByRole("button", { name: "Queue" }));
-    const message = { content: "And then", providerSlug: "codex", permission: "approval_required" };
+    const message = {
+      content: "And then",
+      attachments: [],
+      providerSlug: "codex",
+      permission: "approval_required",
+    };
     await waitFor(() =>
       expect(messageQueue.change).toHaveBeenCalledWith("p", "s1", { type: "add", message }),
     );
@@ -243,10 +276,15 @@ describe("Conversation", () => {
     expect(agentSession.sendAgentSessionMessage).not.toHaveBeenCalled();
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() =>
-      expect(agentSession.sendAgentSessionMessage).toHaveBeenCalledWith("p", "s1", "Go on", {
-        providerSlug: "codex",
-        permission: "approval_required",
-      }),
+      expect(agentSession.sendAgentSessionMessage).toHaveBeenCalledWith(
+        "p",
+        "s1",
+        { content: "Go on", attachments: [] },
+        {
+          providerSlug: "codex",
+          permission: "approval_required",
+        },
+      ),
     );
     await waitFor(() => expect(box).toHaveValue(""));
   });
@@ -258,6 +296,7 @@ describe("Queue of messages", () => {
     content,
     providerSlug: "codex",
     permission: "approval_required" as const,
+    attachments: [],
   }));
 
   it("goes on by hand after a failure", async () => {
@@ -290,6 +329,92 @@ describe("Queue of messages", () => {
     expect(said()[1]).toMatchObject({ type: "rewrite", content: "Another" });
     fireEvent.click(own.getByRole("button", { name: "Take message 2 out" }));
     await waitFor(() => expect(said()[2]).toMatchObject({ type: "remove" }));
+  });
+});
+
+describe("Attachments", () => {
+  const picture = { type: "image", name: "screen.png", data: "data:image/png;base64,AA==" };
+  const pick = (name: string) =>
+    fireEvent.change(screen.getByTestId("attach-files"), {
+      target: { files: [new File(["x"], name)] },
+    });
+  const sent = () => agentSession.sendAgentSessionMessage.mock.calls[0]?.[2];
+
+  it("mentions a file with the keyboard, and lets it go when its name leaves the text", async () => {
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session());
+    projectFiles.findProjectFiles.mockResolvedValue([
+      { name: "filters", relativePath: "src/filters", isDirectory: true },
+      { name: "Filters.tsx", relativePath: "src/Filters.tsx", isDirectory: false },
+    ]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const box = await screen.findByTestId<HTMLTextAreaElement>("sessions-composer");
+    fireEvent.change(box, { target: { value: "See @filt" } });
+    const menu = within(await screen.findByTestId("mention-menu"));
+    expect(menu.getAllByRole("option")).toHaveLength(2);
+    fireEvent.keyDown(box, { key: "ArrowDown" });
+    fireEvent.keyDown(box, { key: "Enter" });
+    await waitFor(() => expect(box).toHaveValue("See @Filters.tsx "));
+    expect(screen.queryByTestId("mention-menu")).toBeNull();
+    await waitFor(() => expect(screen.getByRole("button", { name: "Send" })).toBeEnabled());
+    fireEvent.keyDown(box, { key: "Enter" });
+    const file = { type: "file", path: "src/Filters.tsx", lines: null };
+    await waitFor(() =>
+      expect(sent()).toEqual({ content: "See @Filters.tsx", attachments: [file] }),
+    );
+  });
+
+  it("asks before a file that may have a secret goes", async () => {
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session());
+    const file = { type: "text", name: ".env.local", terminal: false, text: "KEY=1" };
+    attachedFiles.read.mockResolvedValue(file);
+    projectFiles.namesWithSecrets.mockResolvedValue([".env.local"]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const box = await screen.findByTestId("sessions-composer");
+    fireEvent.change(box, { target: { value: "Look" } });
+    pick(".env.local");
+    expect(await screen.findByText(".env.local may have a secret")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Attach anyway" }));
+    expect(screen.getByTestId("draft-attachments")).toHaveTextContent(".env.local1 line");
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
+    await waitFor(() => expect(sent()).toEqual({ content: "Look", attachments: [file] }));
+  });
+
+  it("says what cannot go, and which CLI does not see pictures", async () => {
+    show(<Conversation projectId="p" sessionId="s1" />);
+    await screen.findByTestId("sessions-composer");
+    attachedFiles.read.mockResolvedValueOnce(null);
+    pick("video.mp4");
+    expect(await screen.findByText("video.mp4 cannot be attached")).toBeInTheDocument();
+    attachedFiles.read.mockResolvedValueOnce(picture);
+    pick("screen.png");
+    expect(await screen.findByText("Codex takes no images here")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Take screen.png out" }));
+    expect(screen.queryByText("Codex takes no images here")).toBeNull();
+  });
+
+  it("takes pieces from the rest of the screen", async () => {
+    show(<Conversation projectId="p" sessionId="s1" />);
+    await screen.findByTestId("sessions-composer");
+    const piece = { type: "text", name: "", terminal: true, text: "a\nb" } as const;
+    act(() => useMessageInboxStore.getState().put(piece));
+    expect(await screen.findByTestId("draft-attachments")).toHaveTextContent("Terminal2 lines");
+  });
+
+  it("shows what went with a message", async () => {
+    agentSession.readImage.mockResolvedValue(picture.data);
+    const [question, answer] = session().messages as [AgentSessionMessage, AgentSessionMessage];
+    const attachments: MessageAttachment[] = [
+      { type: "image", id: "i", name: "screen.png" },
+      { type: "file", path: "src/a.ts", lines: [10, 32] },
+    ];
+    agentSession.getAgentSession.mockResolvedValue(
+      session({ messages: [{ ...question, attachments }, answer] }),
+    );
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const own = within(await screen.findByTestId("sent-attachments"));
+    expect(own.getByText("lines 10 to 32")).toBeInTheDocument();
+    expect(await own.findByRole("img", { name: "screen.png" })).toBeInTheDocument();
   });
 });
 

@@ -41,6 +41,7 @@ impl AgentProvider for ClaudeCodeAdapter {
     fn declared_capabilities(&self) -> AgentCapabilities {
         AgentCapabilities::HOOKS
             | AgentCapabilities::TOKEN_STREAM
+            | AgentCapabilities::IMAGES
             | AgentCapabilities::TERMINAL
             | AgentCapabilities::RULE_SYNC
             | AgentCapabilities::MCP

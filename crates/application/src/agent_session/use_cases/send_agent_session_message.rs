@@ -2,8 +2,9 @@
 
 use domain::{AgentSession, AgentSessionMessageRole, PermissionCeiling};
 
-use crate::agent_session::ConversationTurns;
 use crate::agent_session::conversation_turns::{TurnMessage, WhileWorking};
+use crate::agent_session::new_attachment::keep_attachments;
+use crate::agent_session::{ConversationTurns, NewAttachment};
 use crate::shared::ports::PortError;
 
 /// User message submitted to an agent session.
@@ -14,6 +15,8 @@ pub struct SendAgentSessionMessageQuery {
     pub session_id: String,
     /// User prompt text.
     pub content: String,
+    /// What comes with it.
+    pub attachments: Vec<NewAttachment>,
     /// CLI from this message on; the one of the conversation when none is given.
     pub provider_slug: Option<String>,
     /// What the agent may do from this message on; the same as before when none is given.
@@ -48,7 +51,11 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             let ceiling = PermissionCeiling::from_str_token(&ceiling);
             conversation.session.allow(ceiling.map_err(PortError::rejected)?);
         }
+        let store = self.turns.attachments.store;
+        let id = conversation.session.id();
+        let attachments = keep_attachments(store, id, query.attachments).await?;
         let message = TurnMessage {
+            attachments,
             role: AgentSessionMessageRole::User,
             content: query.content,
             queued_id: None,

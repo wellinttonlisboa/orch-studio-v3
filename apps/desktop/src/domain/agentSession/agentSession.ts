@@ -1,4 +1,5 @@
 import type { AgentRunSnapshot } from "@/domain/agentRun/agentRun";
+import type { MessageAttachment } from "@/domain/agentSession/attachment";
 import type { QueuedMessage } from "@/domain/agentSession/queuedMessage";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
@@ -8,6 +9,7 @@ export type AgentSessionMessage = {
   createdAtUnixMs: number;
   /** The run that this message began, or that answered with it. */
   runId: string | null;
+  attachments: MessageAttachment[];
 };
 
 /** A conversation with an agent about a project, without a card. */
@@ -58,6 +60,8 @@ export function titleOfMessage(message: string): string {
 export type SessionTurn = {
   id: string;
   question: string | null;
+  /** What came with the question. */
+  attachments: MessageAttachment[];
   /** The run that worked on it. */
   runId: string | null;
   answer: string | null;
@@ -69,14 +73,26 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
   messages.forEach((message, place) => {
     const last = turns.at(-1);
     if (message.role === "user") {
-      const { content: question, runId } = message;
-      turns.push({ id: `${place}`, question, runId, answer: null });
+      const { content: question, runId, attachments } = message;
+      turns.push({ id: `${place}`, question, attachments, runId, answer: null });
     } else if (message.role === "sum_up") {
-      turns.push({ id: `${place}`, question: null, runId: message.runId, answer: null });
+      turns.push({
+        id: `${place}`,
+        question: null,
+        attachments: [],
+        runId: message.runId,
+        answer: null,
+      });
     } else if (last && last.answer === null) {
       last.answer = message.content;
     } else {
-      turns.push({ id: `${place}`, question: null, runId: message.runId, answer: message.content });
+      turns.push({
+        id: `${place}`,
+        question: null,
+        attachments: [],
+        runId: message.runId,
+        answer: message.content,
+      });
     }
   });
   return turns;

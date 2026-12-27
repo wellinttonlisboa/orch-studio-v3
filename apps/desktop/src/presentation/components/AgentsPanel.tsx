@@ -21,6 +21,7 @@ const capabilityKeys = [
   "ruleSync",
   "mcp",
   "headless",
+  "images",
 ] as const satisfies readonly (keyof AgentCapabilities)[];
 
 const capabilityI18nKey: Record<(typeof capabilityKeys)[number], string> = {
@@ -30,6 +31,7 @@ const capabilityI18nKey: Record<(typeof capabilityKeys)[number], string> = {
   ruleSync: "agents.capability.rule_sync",
   mcp: "agents.capability.mcp",
   headless: "agents.capability.headless",
+  images: "agents.capability.images",
 };
 
 const providerAccent: Record<string, string> = {

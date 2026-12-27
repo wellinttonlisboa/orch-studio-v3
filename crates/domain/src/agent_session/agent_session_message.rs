@@ -2,6 +2,7 @@
 
 use super::agent_session_message_role::AgentSessionMessageRole;
 use super::error::AgentSessionError;
+use super::message_attachment::MessageAttachment;
 use crate::agent_run::AgentRunId;
 
 /// One message in a free-form agent session transcript.
@@ -11,6 +12,7 @@ pub struct AgentSessionMessage {
     content: String,
     created_at_unix_ms: i64,
     run_id: Option<AgentRunId>,
+    attachments: Vec<MessageAttachment>,
 }
 
 impl AgentSessionMessage {
@@ -24,7 +26,7 @@ impl AgentSessionMessage {
         if content.trim().is_empty() {
             return Err(AgentSessionError::InvalidMessageContent);
         }
-        Ok(Self { role, content, created_at_unix_ms, run_id: None })
+        Ok(Self { role, content, created_at_unix_ms, run_id: None, attachments: Vec::new() })
     }
 
     /// Names the run that this message began, or that answered with it.
@@ -32,6 +34,19 @@ impl AgentSessionMessage {
     pub fn of_run(mut self, run_id: Option<AgentRunId>) -> Self {
         self.run_id = run_id;
         self
+    }
+
+    /// Puts what the person attached beside the words.
+    #[must_use]
+    pub fn with(mut self, attachments: Vec<MessageAttachment>) -> Self {
+        self.attachments = attachments;
+        self
+    }
+
+    /// What the person attached.
+    #[must_use]
+    pub fn attachments(&self) -> &[MessageAttachment] {
+        &self.attachments
     }
 
     /// The run that this message began, or that answered with it.

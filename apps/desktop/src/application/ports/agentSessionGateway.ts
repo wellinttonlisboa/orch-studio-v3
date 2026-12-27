@@ -1,6 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { AgentRunSummary, FileChange } from "@/domain/agentRun/agentRun";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
+import type { NewMessage } from "@/domain/agentSession/attachment";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
 /** Who answers, and what it may do without asking. */
@@ -29,9 +30,11 @@ export interface AgentSessionGateway {
   sendAgentSessionMessage(
     projectId: string,
     sessionId: string,
-    content: string,
+    message: NewMessage,
     agent: SessionAgent,
   ): Promise<AgentSession>;
+  /** A picture that came with a message, as a `data:` address. */
+  readImage(projectId: string, sessionId: string, imageId: string): Promise<string>;
   /** Asks the agent to sum up what it remembers, which gives it room to go on. */
   sumUpAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
   stopAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;

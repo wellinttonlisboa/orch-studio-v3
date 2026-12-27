@@ -3,14 +3,15 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use application::agent_session::ports::{
-    AgentSessionRepository, QueuedMessages, SessionCheckpointRepository, SessionCopies,
-    SessionGitSnapshot, SideChatRepository,
+    AgentSessionRepository, AttachmentStore, QueuedMessages, SessionCheckpointRepository,
+    SessionCopies, SessionGitSnapshot, SideChatRepository,
 };
-use application::agent_session::{ConversationLocks, ConversationTurns};
+use application::agent_session::{AttachmentReader, ConversationLocks, ConversationTurns};
+use application::issue::use_cases::ReadIssueHandler;
 use application::terminal::ports::Terminals;
 use infrastructure::agent_session::{
-    CliSessionCopies, CliSessionGitSnapshot, SqliteAgentSessionRepository, SqliteQueuedMessages,
-    SqliteSessionDurableRepository,
+    CliSessionCopies, CliSessionGitSnapshot, FsAttachmentStore, SqliteAgentSessionRepository,
+    SqliteQueuedMessages, SqliteSessionDurableRepository,
 };
 use infrastructure::terminal::PtyTerminals;
 use std::sync::Arc;
@@ -19,6 +20,7 @@ use std::sync::Arc;
 pub(super) struct SessionPorts {
     pub(super) agent_sessions: Arc<dyn AgentSessionRepository>,
     pub(super) queued_messages: Arc<dyn QueuedMessages>,
+    pub(super) attachments: Arc<dyn AttachmentStore>,
     pub(super) conversation_locks: ConversationLocks,
     pub(super) session_checkpoints: Arc<dyn SessionCheckpointRepository>,
     pub(super) side_chat: Arc<dyn SideChatRepository>,
@@ -39,6 +41,7 @@ impl SessionPorts {
         Self {
             agent_sessions,
             queued_messages: Arc::new(SqliteQueuedMessages::new(base.database.clone())),
+            attachments: Arc::new(FsAttachmentStore::new(&base.config_dir)),
             conversation_locks: ConversationLocks::default(),
             session_checkpoints,
             side_chat,
@@ -57,6 +60,19 @@ impl Runtime {
             projects: self.projects(),
             sessions: self.agent_sessions(),
             queue: self.queued_messages(),
+            attachments: AttachmentReader {
+                store: self.attachments(),
+                files: self.project_file_reader(),
+                boards: self.boards(),
+                issues: ReadIssueHandler::new(
+                    self.tracker_keys(),
+                    self.issue_tracker(),
+                    self.boards(),
+                    self.card_issues(),
+                ),
+                skills: self.skill_reader(),
+                agents: self.agents(),
+            },
             locks: &self.session.conversation_locks,
             executor: self.agent_run_executor(),
             runs: self.agent_run_registry(),
@@ -81,6 +97,12 @@ impl Runtime {
     #[must_use]
     pub fn queued_messages(&self) -> &dyn QueuedMessages {
         self.session.queued_messages.as_ref()
+    }
+
+    /// Files that came with the messages.
+    #[must_use]
+    pub fn attachments(&self) -> &dyn AttachmentStore {
+        self.session.attachments.as_ref()
     }
 
     /// Session checkpoint persistence.

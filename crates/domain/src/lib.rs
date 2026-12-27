@@ -63,13 +63,14 @@ pub use agent_profile::{
 pub use agent_run::{
     AgentMemory, AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunOwner, AgentRunRecord,
     AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, InvalidAgentRunId,
-    PlanReminder, ResumedSession, SessionAsk,
+    PlanReminder, ResumedSession, SessionAsk, TaskImage,
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
-    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, QueuedMessage,
-    RewindFileChange, RewindMode, RewindPreview, SessionCheckpoint, SessionCheckpointId,
-    SessionCopy, SideChat, SideChatId, SideChatMessage, session_turn_prompt,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, ImageKind,
+    MessageAttachment, QueuedMessage, RewindFileChange, RewindMode, RewindPreview,
+    SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat, SideChatId, SideChatMessage,
+    TextOrigin, session_turn_prompt,
 };
 pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,
@@ -157,7 +158,7 @@ pub use project::{
     ProjectPath, ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay,
     WorkspacePath, resolve_git_policy,
 };
-pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
+pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview, may_have_secret};
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,

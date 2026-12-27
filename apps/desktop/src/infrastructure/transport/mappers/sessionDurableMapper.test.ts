@@ -21,7 +21,9 @@ describe("sessionDurableMapper", () => {
 
   it("maps rewind preview nested messages", () => {
     const preview = mapRewindPreview({
-      messages_to_remove: [{ role: "assistant", content: "hi", created_at_unix_ms: 1 }],
+      messages_to_remove: [
+        { role: "assistant", content: "hi", created_at_unix_ms: 1, attachments: [] },
+      ],
       file_changes: [{ path: "x", change_kind: "restore" }],
     });
     expect(preview.messagesToRemove[0]?.content).toBe("hi");

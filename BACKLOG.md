@@ -12,7 +12,11 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
 - Cursor and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
 - Only Claude Code and Codex sum a conversation up when the person asks. Gemini and OpenCode do it by themselves, and take no order for it through their protocol.
-- Going on in another conversation, with a summary that the person reads first, is drawn on the canvas and not made yet. So are the attachments.
+- Going on in another conversation, with a summary that the person reads first, is drawn on the canvas and not made yet.
+- `@` looks for files in the folder of the project. In a conversation with a separate copy, one that is only in the copy is not found, and one that is only in the project stops the message with an error.
+- Whether a CLI takes images is known, and whether the model it uses does is not. OpenCode tells a model without them that there was an image.
+- An attachment is only told by its name in the parts of the conversation that a CLI has to read again, for example after a change of CLI. The files of a message that was rewound, or taken out of the queue, stay on disk until the conversation is deleted.
+- Nothing looks for credentials in the text of a terminal, or inside a file: only the name of a file raises the question.
 - The queue of a conversation goes on only while the app is open. After it opens again, a person sends the next message.
 - Cursor and Kiro do not tell how much of the context window is taken.
 - A separate copy is offered only when a conversation begins. One that already works in the folder of the project is told about the other agent and stays there.

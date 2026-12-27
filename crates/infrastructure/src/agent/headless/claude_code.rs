@@ -8,7 +8,7 @@ use super::claude_sessions::is_kept;
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
 use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
-use crate::agent::dialogue::{ClaudeCodeDialogue, cost_usd};
+use crate::agent::dialogue::{ClaudeCodeDialogue, SeenImage, cost_usd};
 
 /// Shell commands run without asking, but only inside the operating system sandbox: they write to
 /// the project alone and have no direct network. Where the sandbox is missing they stay refused.
@@ -39,7 +39,8 @@ impl HeadlessCli for ClaudeCodeHeadless {
                 return Err(PortError::missing("session.nothing_to_sum_up", ""));
             }
         }
-        let dialogue = ClaudeCodeDialogue::new(at.tools, hears.0, ceiling, hears.1);
+        let images = SeenImage::of(task)?;
+        let dialogue = ClaudeCodeDialogue::new(at.tools, hears.0, images, ceiling, hears.1);
         Ok((HeadlessInvocation::talking(args), Box::new(dialogue)))
     }
 }

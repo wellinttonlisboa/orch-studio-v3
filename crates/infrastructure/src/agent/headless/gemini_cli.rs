@@ -7,7 +7,7 @@ use serde_json::json;
 use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
-use crate::agent::dialogue::{AcpDialogue, AcpSession};
+use crate::agent::dialogue::{AcpDialogue, AcpSession, SeenImage};
 use crate::agent::output::GeminiCliReader;
 
 /// Points the CLI at an extra settings layer.
@@ -42,7 +42,9 @@ impl HeadlessCli for GeminiCliHeadless {
             monologue(invocation, GeminiCliReader::new(tools))
         } else {
             let folder = folder.display().to_string();
-            let session = AcpSession { folder, prompt, ceiling, memory: task.memory.clone() };
+            let images = SeenImage::of(task)?;
+            let memory = task.memory.clone();
+            let session = AcpSession { folder, prompt, images, ceiling, memory };
             (HeadlessInvocation::talking(args), Box::new(AcpDialogue::new(tools, session)))
         };
         if !task.mcp_servers.is_empty() {

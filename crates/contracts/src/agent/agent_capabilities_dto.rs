@@ -19,6 +19,8 @@ pub struct AgentCapabilitiesDto {
     pub mcp: bool,
     /// Headless.
     pub headless: bool,
+    /// Pictures with the prompt.
+    pub images: bool,
 }
 
 impl From<AgentCapabilities> for AgentCapabilitiesDto {
@@ -30,6 +32,7 @@ impl From<AgentCapabilities> for AgentCapabilitiesDto {
             rule_sync: value.contains(AgentCapabilities::RULE_SYNC),
             mcp: value.contains(AgentCapabilities::MCP),
             headless: value.contains(AgentCapabilities::HEADLESS),
+            images: value.contains(AgentCapabilities::IMAGES),
         }
     }
 }

@@ -1,9 +1,10 @@
 import { ChevronRight, File, Folder } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useListProjectFiles } from "@/application/useCases/projectFiles/useListProjectFiles";
 import { useReadProjectFile } from "@/application/useCases/projectFiles/useReadProjectFile";
 import type { ProjectFileEntry } from "@/domain/projectFiles/projectFileEntry";
+import { AttachFileButton } from "@/presentation/components/AttachFileButton";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -187,6 +188,7 @@ function FileViewerBody({
   data: ReturnType<typeof useReadProjectFile>["data"];
   t: (key: string, options?: Record<string, unknown>) => string;
 }) {
+  const text = useRef<HTMLPreElement>(null);
   return (
     <div
       className="flex h-80 flex-col rounded-md border border-border bg-muted/20"
@@ -198,8 +200,9 @@ function FileViewerBody({
         </span>
         {data?.truncated ? <Badge variant="secondary">{t("files.truncated")}</Badge> : null}
         {data?.isBinary ? <Badge variant="outline">{t("files.binary")}</Badge> : null}
+        {data && !data.isBinary ? <AttachFileButton path={data.relativePath} text={text} /> : null}
       </div>
-      <ScrollArea className="flex-1 p-3">
+      <ScrollArea className="min-h-0 flex-1 p-3">
         {preview.isLoading ? (
           <p className="text-sm">{t("state.loading")}</p>
         ) : preview.isError ? (
@@ -207,7 +210,9 @@ function FileViewerBody({
         ) : data?.isBinary ? (
           <p className="text-sm text-text-secondary">{t("files.binaryHint")}</p>
         ) : (
-          <pre className="whitespace-pre-wrap font-mono text-xs">{data?.content ?? ""}</pre>
+          <pre ref={text} className="whitespace-pre-wrap font-mono text-xs">
+            {data?.content ?? ""}
+          </pre>
         )}
       </ScrollArea>
     </div>

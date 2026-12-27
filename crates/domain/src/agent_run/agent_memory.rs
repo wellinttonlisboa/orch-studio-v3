@@ -12,6 +12,20 @@ pub enum AgentMemory {
     GoOn(ResumedSession),
 }
 
+impl AgentMemory {
+    /// Puts something before what a session hears now.
+    #[must_use]
+    pub fn with_news(self, text: &str) -> Self {
+        match self {
+            Self::GoOn(ResumedSession { id, ask: SessionAsk::Say(news), cost_micro_usd }) => {
+                let ask = SessionAsk::Say(format!("{text}{news}"));
+                Self::GoOn(ResumedSession { id, ask, cost_micro_usd })
+            }
+            other => other,
+        }
+    }
+}
+
 /// A session that a CLI already has.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ResumedSession {

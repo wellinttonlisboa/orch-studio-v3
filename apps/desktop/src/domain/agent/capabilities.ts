@@ -6,4 +6,5 @@ export interface AgentCapabilities {
   ruleSync: boolean;
   mcp: boolean;
   headless: boolean;
+  images: boolean;
 }

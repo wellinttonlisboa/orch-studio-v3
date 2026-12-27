@@ -65,6 +65,7 @@ impl<'a> SendQueuedMessageHandler<'a> {
         let message = TurnMessage {
             role: AgentSessionMessageRole::User,
             content: message.content().to_owned(),
+            attachments: message.attachments().to_vec(),
             queued_id: Some(message.id().to_owned()),
         };
         self.turns.begin(conversation, message, ask).await

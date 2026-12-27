@@ -7,6 +7,7 @@ import {
   putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
+import { toAttachmentBody } from "@/infrastructure/transport/mappers/attachmentMapper";
 
 export function createHttpMessageQueueGateway(
   kind: TransportKind,
@@ -22,6 +23,7 @@ export function createHttpMessageQueueGateway(
         case "add":
           await postJson(queue, {
             content: change.message.content,
+            attachments: change.message.attachments.map(toAttachmentBody),
             provider_slug: change.message.providerSlug,
             permission_ceiling: change.message.permission,
           });

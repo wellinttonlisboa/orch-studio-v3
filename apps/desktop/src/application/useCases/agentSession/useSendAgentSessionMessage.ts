@@ -1,8 +1,9 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
+import type { NewMessage } from "@/domain/agentSession/attachment";
 
-type Sent = { message: string; agent: SessionAgent };
+type Sent = { message: NewMessage; agent: SessionAgent };
 
 export function useSendAgentSessionMessage(projectId: string, sessionId: string) {
   const { agentSession } = useGateways();

@@ -2,8 +2,9 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { titleOfMessage } from "@/domain/agentSession/agentSession";
+import type { NewMessage } from "@/domain/agentSession/attachment";
 
-type Started = { message: string; agent: SessionAgent; separateCopy: boolean };
+type Started = { message: NewMessage; agent: SessionAgent; separateCopy: boolean };
 
 /** Begins a conversation with its first message, which also names it. */
 export function useStartAgentSession(projectId: string) {
@@ -15,7 +16,7 @@ export function useStartAgentSession(projectId: string) {
     mutationFn: async ({ message, agent, separateCopy }: Started) => {
       const { id } = await agentSession.createAgentSession(
         projectId,
-        titleOfMessage(message),
+        titleOfMessage(message.content),
         agent,
         separateCopy,
       );

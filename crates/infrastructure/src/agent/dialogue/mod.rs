@@ -7,6 +7,7 @@ mod acp;
 mod claude_code;
 mod codex_app_server;
 mod monologue;
+mod seen_image;
 
 #[cfg(test)]
 mod tests;
@@ -15,6 +16,7 @@ pub use acp::{AcpDialogue, AcpSession};
 pub use claude_code::ClaudeCodeDialogue;
 pub use codex_app_server::{CodexAppServerDialogue, CodexThread};
 pub use monologue::Monologue;
+pub use seen_image::SeenImage;
 
 use domain::{AgentOutputChange, AgentRequestAnswer, ResumedSession};
 

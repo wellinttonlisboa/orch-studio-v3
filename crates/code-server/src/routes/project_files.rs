@@ -1,10 +1,12 @@
 use application::project_files::use_cases::{
-    ListProjectFilesHandler, ListProjectFilesQuery, ReadProjectFileHandler, ReadProjectFileQuery,
+    FindProjectFilesHandler, ListProjectFilesHandler, ListProjectFilesQuery,
+    ReadProjectFileHandler, ReadProjectFileQuery,
 };
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::project_files::{ProjectFileEntryDto, ProjectFilePreviewDto};
+use domain::may_have_secret;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -13,6 +15,8 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/projects/{id}/files", get(list_files))
+        .route("/api/projects/{id}/files/found", get(find_files))
+        .route("/api/file-names/with-secrets", post(names_with_secrets))
         .route("/api/projects/{id}/files/read", post(read_file))
 }
 
@@ -37,6 +41,28 @@ async fn list_files(
         })
         .await?;
     Ok(Json(out.entries.into_iter().map(Into::into).collect()))
+}
+
+#[derive(Deserialize)]
+struct FindFilesQuery {
+    words: String,
+}
+
+async fn find_files(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Query(FindFilesQuery { words }): Query<FindFilesQuery>,
+) -> Result<Json<Vec<ProjectFileEntryDto>>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = FindProjectFilesHandler::new(runtime.projects(), runtime.project_file_finder());
+    let found = handler.handle(id, &words).await?;
+    Ok(Json(found.into_iter().map(Into::into).collect()))
+}
+
+/// The names, among these, of files that may have a credential inside.
+async fn names_with_secrets(Json(mut names): Json<Vec<String>>) -> Json<Vec<String>> {
+    names.retain(|name| may_have_secret(name));
+    Json(names)
 }
 
 #[derive(Deserialize)]

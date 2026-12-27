@@ -1,4 +1,4 @@
-import { GripVertical, Pencil, X } from "lucide-react";
+import { GripVertical, Paperclip, Pencil, X } from "lucide-react";
 import { type DragEvent, type KeyboardEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { QueueChange, QueuedMessage } from "@/domain/agentSession/queuedMessage";
@@ -32,6 +32,8 @@ export function QueuedMessageRow({
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null);
   const number = place + 1;
+  const attached = message.attachments.length;
+  const onlyImages = message.attachments.every((own) => own.type === "image");
   if (text !== null) {
     const save = () => {
       onChange({ type: "rewrite", id: message.id, content: text });
@@ -101,6 +103,14 @@ export function QueuedMessageRow({
         <span className="min-w-0 flex-1 truncate text-[13px]" title={message.content}>
           {message.content}
         </span>
+        {attached > 0 ? (
+          <span className="flex shrink-0 items-center gap-1 text-xs text-text-secondary">
+            <Paperclip className="size-3" aria-hidden />
+            {t(onlyImages ? "sessions.attach.images" : "sessions.attach.count", {
+              count: attached,
+            })}
+          </span>
+        ) : null}
       </div>
       <div className="ml-auto flex items-center gap-0.5">
         <Button

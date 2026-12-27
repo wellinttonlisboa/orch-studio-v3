@@ -24,6 +24,7 @@ impl HeadlessCli for CodexCliHeadless {
         let thread = CodexThread {
             folder: at.folder.display().to_string(),
             prompt: task.prompt.clone(),
+            images: task.images.iter().map(|own| own.path.clone()).collect(),
             model: task.settings.model().map(|model| model.as_str().to_owned()),
             instructions: task.settings.system_instructions().map(str::to_owned),
             ceiling: task.settings.permission_ceiling(),

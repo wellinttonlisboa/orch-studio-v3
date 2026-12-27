@@ -18,6 +18,8 @@ bitflags! {
         const MCP = 1 << 4;
         /// Headless / CI mode.
         const HEADLESS = 1 << 5;
+        /// Pictures with the prompt.
+        const IMAGES = 1 << 6;
     }
 }
 
@@ -37,6 +39,7 @@ impl AgentCapabilities {
             (Self::RULE_SYNC, "rule_sync"),
             (Self::MCP, "mcp"),
             (Self::HEADLESS, "headless"),
+            (Self::IMAGES, "images"),
         ]
         .into_iter()
         .filter(move |(f, _)| self.contains(*f))

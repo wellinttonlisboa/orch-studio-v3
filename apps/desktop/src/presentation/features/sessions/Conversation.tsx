@@ -40,7 +40,9 @@ import { ConversationNotes } from "@/presentation/features/sessions/Conversation
 import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
 import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
+import { SentAttachments } from "@/presentation/features/sessions/SentAttachments";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
+import { useMessageDraft } from "@/presentation/features/sessions/useMessageDraft";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
 type ConversationProps = {
@@ -63,7 +65,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const answerRequest = useAnswerAgentRequest(projectId);
   const showSide = useShowInSidePanel("conversation");
   const scroller = useRef<HTMLDivElement>(null);
-  const [message, setMessage] = useState("");
+  const draft = useMessageDraft();
   const [picked, setPicked] = useState<SessionAgent | null>(null);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [rawOf, setRawOf] = useState<string | null>(null);
@@ -140,20 +142,23 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     projectId,
     busy: working || send.isPending,
     with: (providerSlug) =>
-      send.mutate({ message: t("sessions.goOnMessage"), agent: { ...agent, providerSlug } }),
+      send.mutate({
+        message: { content: t("sessions.goOnMessage"), attachments: [] },
+        agent: { ...agent, providerSlug },
+      }),
   };
   const state = waits ? "waiting" : sessionState(session);
-  const written = message.trim();
   const clear = () => {
-    setMessage("");
+    draft.clear();
     setPicked(null);
   };
   // While the agent works a message waits for it, with the choices of now.
   const say = () => {
+    const message = draft.message();
     if (working) {
-      queue.mutate({ type: "add", message: { content: written, ...agent } }, { onSuccess: clear });
+      queue.mutate({ type: "add", message: { ...message, ...agent } }, { onSuccess: clear });
     } else {
-      send.mutate({ message: written, agent }, { onSuccess: clear });
+      send.mutate({ message, agent }, { onSuccess: clear });
     }
   };
   const now = currentContext(readings);
@@ -171,7 +176,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   return (
     <>
       <section
-        className="flex min-w-0 flex-1 flex-col bg-surface-canvas"
+        className="flex min-w-0 flex-1 flex-col overflow-y-auto bg-surface-canvas"
         data-testid="sessions-conversation"
       >
         <ConversationHeader projectId={projectId} session={session} output={live} />
@@ -190,6 +195,11 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
           <div className="mx-auto flex max-w-[860px] flex-col gap-3">
             {turns.map((turn) => (
               <div key={turn.id} className="flex flex-col gap-3" data-testid="sessions-turn">
+                <SentAttachments
+                  projectId={projectId}
+                  sessionId={sessionId}
+                  attachments={turn.attachments}
+                />
                 {turn.question ? (
                   <p className="max-w-[80%] self-end rounded-2xl rounded-br-sm border border-border-subtle bg-surface-interactive px-3.5 py-2.5 text-sm leading-[21px] break-words whitespace-pre-wrap">
                     {turn.question}
@@ -223,14 +233,14 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
             ))}
           </div>
         </div>
-        <div className="px-[22px] pb-4">
-          <div className="mx-auto max-w-[860px] space-y-2">
+        <div className="flex min-h-0 flex-col px-[22px] pb-4">
+          <div className="mx-auto flex min-h-0 w-full max-w-[860px] flex-col gap-2">
             {other && !working ? <SharedFolderNotice agent={other} /> : null}
             {context ? <ContextNotice context={context} /> : null}
             <MessageQueue projectId={projectId} session={session} state={state} />
             <ConversationComposer
-              message={message}
-              onMessageChange={setMessage}
+              projectId={projectId}
+              draft={draft}
               agent={agent}
               onAgentChange={setPicked}
               placeholder={t(

@@ -30,6 +30,7 @@ const message = (role: string, content: string, runId: string | null = null) => 
   content,
   createdAtUnixMs: 0,
   runId,
+  attachments: [],
 });
 
 describe("sessionState", () => {

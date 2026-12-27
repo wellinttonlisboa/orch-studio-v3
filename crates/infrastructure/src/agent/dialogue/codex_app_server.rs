@@ -32,6 +32,8 @@ const PIECES: [&str; 5] = [
 pub struct CodexThread {
     pub folder: String,
     pub prompt: String,
+    /// Where the pictures are: the server reads them.
+    pub images: Vec<String>,
     pub model: Option<String>,
     pub instructions: Option<String>,
     pub ceiling: PermissionCeiling,
@@ -92,6 +94,13 @@ impl CodexAppServerDialogue {
         request(RESUME_THREAD, "thread/resume", &thread)
     }
 
+    fn turn(&self, thread_id: &Value, words: &str) -> Value {
+        let images = self.thread.images.iter();
+        let images = images.map(|path| json!({ "type": "localImage", "path": path }));
+        let words = json!({ "type": "text", "text": words });
+        json!({ "threadId": thread_id, "input": images.chain([words]).collect::<Vec<_>>() })
+    }
+
     /// The thread is there: it hears what it is for.
     fn go_on(&self, thread_id: &Value) -> Heard {
         let say = match &self.thread.memory {
@@ -99,10 +108,10 @@ impl CodexAppServerDialogue {
                 request(START_TURN, "thread/compact/start", &json!({ "threadId": thread_id }))
             }
             AgentMemory::GoOn(ResumedSession { ask: SessionAsk::Say(news), .. }) => {
-                request(START_TURN, "turn/start", &turn(thread_id, news))
+                request(START_TURN, "turn/start", &self.turn(thread_id, news))
             }
             AgentMemory::None | AgentMemory::Begin => {
-                request(START_TURN, "turn/start", &turn(thread_id, &self.thread.prompt))
+                request(START_TURN, "turn/start", &self.turn(thread_id, &self.thread.prompt))
             }
         };
         let kept = self.thread.memory != AgentMemory::None;
@@ -282,10 +291,6 @@ impl AgentDialogue for CodexAppServerDialogue {
     fn end(&mut self) -> Vec<AgentOutputChange> {
         self.reader.end()
     }
-}
-
-fn turn(thread_id: &Value, words: &str) -> Value {
-    json!({ "threadId": thread_id, "input": [{ "type": "text", "text": words }] })
 }
 
 fn permission(reason: String) -> AgentAsk {

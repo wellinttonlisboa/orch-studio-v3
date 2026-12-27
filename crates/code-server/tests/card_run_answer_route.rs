@@ -43,6 +43,7 @@ impl AgentCommands for Asking {
             dialogue: Box::new(ClaudeCodeDialogue::new(
                 tools,
                 prompt,
+                Vec::new(),
                 PermissionCeiling::ReadOnly,
                 0.0,
             )),

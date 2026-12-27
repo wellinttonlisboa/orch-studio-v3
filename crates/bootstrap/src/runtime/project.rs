@@ -7,7 +7,7 @@ use application::project::ports::{
     AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, ProjectConfigReader,
     ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands, WorkspaceInspector,
 };
-use application::project_files::ports::{ProjectFileLister, ProjectFileReader};
+use application::project_files::ports::{ProjectFileFinder, ProjectFileLister, ProjectFileReader};
 use application::shared::ports::PortError;
 use infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use infrastructure::project::persistence::SqliteProjectRepository;
@@ -16,7 +16,9 @@ use infrastructure::project::{
     FsProjectConfigReader, FsProjectInitializer, FsWorkspaceInspector, LocalProjectWorkspace,
     ProjectFiles, SqliteTrustedCommands, move_team_settings,
 };
-use infrastructure::project_files::{FsProjectFileLister, FsProjectFileReader};
+use infrastructure::project_files::{
+    FsProjectFileLister, FsProjectFileReader, GitProjectFileFinder,
+};
 use std::sync::Arc;
 
 /// Registered projects, their files, and git.
@@ -35,6 +37,7 @@ pub(super) struct ProjectPorts {
     pub(super) additional_roots: Arc<dyn AdditionalRootRepository>,
     pub(super) project_file_lister: Arc<dyn ProjectFileLister>,
     pub(super) project_file_reader: Arc<dyn ProjectFileReader>,
+    pub(super) project_file_finder: Arc<dyn ProjectFileFinder>,
 }
 
 impl ProjectPorts {
@@ -76,6 +79,7 @@ impl ProjectPorts {
             additional_roots,
             project_file_lister,
             project_file_reader,
+            project_file_finder: Arc::new(GitProjectFileFinder),
         })
     }
 }
@@ -175,6 +179,12 @@ impl Runtime {
     #[must_use]
     pub fn project_file_lister(&self) -> &dyn ProjectFileLister {
         self.project.project_file_lister.as_ref()
+    }
+
+    /// Finds files anywhere in a project.
+    #[must_use]
+    pub fn project_file_finder(&self) -> &dyn ProjectFileFinder {
+        self.project.project_file_finder.as_ref()
     }
 
     /// Project file preview reader.

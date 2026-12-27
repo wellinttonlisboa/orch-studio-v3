@@ -6,6 +6,7 @@ use async_trait::async_trait;
 use domain::{AgentSessionId, PermissionCeiling, ProjectId, QueuedMessage};
 use rusqlite::{Connection, params};
 
+use super::stored_attachment::StoredAttachment;
 use crate::shared::database::Database;
 
 /// Messages that wait, in the database of this machine.
@@ -34,23 +35,28 @@ impl SqliteQueuedMessages {
         column: &'static str,
         id: String,
     ) -> Result<Vec<QueuedMessage>, PortError> {
-        type Row = (String, String, String, String, String);
+        type Row = (String, String, String, String, String, String);
         let rows: Vec<Row> = self
             .run(move |conn| {
                 conn.prepare(&format!(
-                    "SELECT id, session_id, content, provider, permission FROM queued_messages
+                    "SELECT id, session_id, content, provider, permission, attachments
+                     FROM queued_messages
                      WHERE {column} = ?1 ORDER BY session_id, place"
                 ))?
                 .query_map([id], |row| {
-                    Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?, row.get(4)?))
+                    let text = |at: usize| row.get::<_, String>(at);
+                    Ok((text(0)?, text(1)?, text(2)?, text(3)?, text(4)?, text(5)?))
                 })?
                 .collect()
             })
             .await?;
-        let read = |(id, session, content, provider, permission): Row| {
+        let read = |(id, session, content, provider, permission, attachments): Row| {
             let session = AgentSessionId::new(session).ok()?;
             let permission = PermissionCeiling::from_str_token(&permission).ok()?;
-            QueuedMessage::new(id, session, &content, provider, permission).ok()
+            let attachments: Vec<StoredAttachment> = serde_json::from_str(&attachments).ok()?;
+            let attachments = attachments.into_iter().filter_map(StoredAttachment::read).collect();
+            let own = QueuedMessage::new(id, session, &content, provider, permission).ok()?;
+            Some(own.with(attachments))
         };
         Ok(rows.into_iter().filter_map(read).collect())
     }
@@ -68,12 +74,16 @@ impl QueuedMessages for SqliteQueuedMessages {
 
     async fn add(&self, project_id: &ProjectId, message: &QueuedMessage) -> Result<(), PortError> {
         let (project_id, message) = (project_id.as_str().to_owned(), message.clone());
+        let own = message.attachments().iter().cloned();
+        let own: Vec<StoredAttachment> = own.map(Into::into).collect();
+        let attachments = serde_json::to_string(&own)
+            .map_err(|e| PortError::Repository(format!("queued messages: {e}")))?;
         self.run(move |conn| {
             conn.execute(
                 "INSERT INTO queued_messages
-                 (id, project_id, session_id, place, provider, permission, content)
+                 (id, project_id, session_id, place, provider, permission, content, attachments)
                  VALUES (?1, ?2, ?3, (SELECT COALESCE(MAX(place), 0) + 1 FROM queued_messages
-                     WHERE session_id = ?3), ?4, ?5, ?6)",
+                     WHERE session_id = ?3), ?4, ?5, ?6, ?7)",
                 params![
                     message.id(),
                     project_id,
@@ -81,6 +91,7 @@ impl QueuedMessages for SqliteQueuedMessages {
                     message.provider_slug(),
                     message.permission_ceiling().as_str(),
                     message.content(),
+                    attachments,
                 ],
             )
             .map(drop)

@@ -10,7 +10,7 @@ use AgentItemState::{Completed, Declined, Failed};
 
 use super::{
     AcpDialogue, AcpSession, AgentDialogue, ClaudeCodeDialogue, CodexAppServerDialogue,
-    CodexThread, Heard, WorkEnd,
+    CodexThread, Heard, SeenImage, WorkEnd,
 };
 use crate::agent::output::ToolNames;
 
@@ -19,13 +19,14 @@ fn tools() -> ToolNames {
 }
 
 fn claude(ceiling: PermissionCeiling) -> ClaudeCodeDialogue {
-    ClaudeCodeDialogue::new(tools(), "do it".to_owned(), ceiling, 0.0)
+    ClaudeCodeDialogue::new(tools(), "do it".to_owned(), Vec::new(), ceiling, 0.0)
 }
 
 fn codex(ceiling: PermissionCeiling) -> CodexAppServerDialogue {
     let thread = CodexThread {
         folder: "/work".to_owned(),
         prompt: "do it".to_owned(),
+        images: Vec::new(),
         model: Some("some-model".to_owned()),
         instructions: None,
         ceiling,
@@ -262,6 +263,7 @@ fn acp(ceiling: PermissionCeiling) -> AcpDialogue {
     let session = AcpSession {
         folder: "/work".to_owned(),
         prompt: "do it".to_owned(),
+        images: Vec::new(),
         ceiling,
         memory: AgentMemory::None,
     };
@@ -414,6 +416,7 @@ fn codex_with(memory: AgentMemory) -> CodexAppServerDialogue {
     let thread = CodexThread {
         folder: "/work".to_owned(),
         prompt: "everything".to_owned(),
+        images: Vec::new(),
         model: None,
         instructions: None,
         ceiling: PermissionCeiling::WorkspaceWrite,
@@ -426,6 +429,7 @@ fn acp_with(memory: AgentMemory) -> AcpDialogue {
     let session = AcpSession {
         folder: "/work".to_owned(),
         prompt: "everything".to_owned(),
+        images: Vec::new(),
         ceiling: PermissionCeiling::WorkspaceWrite,
         memory,
     };
@@ -526,9 +530,51 @@ fn claude_code_tells_the_cost_of_the_run_and_what_is_in_its_memory() {
 {"type":"assistant","parent_tool_use_id":"t","message":{"id":"b","model":"small","content":[],"usage":{"input_tokens":1,"output_tokens":1}}}
 {"type":"result","is_error":false,"result":"Done","total_cost_usd":0.75,"usage":{"input_tokens":10,"output_tokens":5},"modelUsage":{"m":{"contextWindow":200000},"small":{"contextWindow":9}}}"#;
     let ceiling = PermissionCeiling::WorkspaceWrite;
-    let mut dialogue = ClaudeCodeDialogue::new(tools(), "only this".to_owned(), ceiling, 0.5);
+    let mut dialogue =
+        ClaudeCodeDialogue::new(tools(), "only this".to_owned(), Vec::new(), ceiling, 0.5);
     let (log, _, _) = play(&mut dialogue, stream, |_| AgentRequestAnswer::Deny);
     let context = log.context.expect("context");
     assert_eq!((context.used_tokens, context.size_tokens), (1115, Some(200_000)));
     assert_eq!((log.usage.cost_usd, log.session), (Some(0.25), Some(("s1".to_owned(), true))));
+}
+
+#[test]
+fn each_cli_gets_the_pictures_its_own_way() {
+    let image = || SeenImage { media_type: "image/png", data: "iVBO".to_owned() };
+    let ceiling = PermissionCeiling::ReadOnly;
+    let mut own = ClaudeCodeDialogue::new(tools(), "do it".to_owned(), vec![image()], ceiling, 0.0);
+    let said: Value = serde_json::from_str(&own.open()[0]).expect("json");
+    let content = &said["message"]["content"];
+    assert_eq!(content[0]["source"]["media_type"], "image/png");
+    assert_eq!(content[1], json!({ "type": "text", "text": "do it" }));
+
+    let created = r#"{"id":1,"result":{}}
+{"id":2,"result":{"sessionId":"s1","thread":{"id":"s1"}}}"#;
+    let session = AcpSession {
+        folder: "/work".to_owned(),
+        prompt: "do it".to_owned(),
+        images: vec![image()],
+        ceiling,
+        memory: AgentMemory::Begin,
+    };
+    let mut own = AcpDialogue::new(tools(), session);
+    let (_, said, _) = play(&mut own, created, |_| AgentRequestAnswer::Deny);
+    let prompt = &said.last().expect("prompt")["params"]["prompt"];
+    assert_eq!(prompt[0], json!({ "type": "image", "mimeType": "image/png", "data": "iVBO" }));
+    assert_eq!(prompt[1]["text"], "do it");
+
+    let thread = CodexThread {
+        folder: "/work".to_owned(),
+        prompt: "do it".to_owned(),
+        images: vec!["/kept/one".to_owned()],
+        model: None,
+        instructions: None,
+        ceiling,
+        memory: AgentMemory::Begin,
+    };
+    let mut own = CodexAppServerDialogue::new(tools(), thread);
+    let (_, said, _) = play(&mut own, created, |_| AgentRequestAnswer::Deny);
+    let input = &said.last().expect("turn")["params"]["input"];
+    assert_eq!(input[0], json!({ "type": "localImage", "path": "/kept/one" }));
+    assert_eq!(input[1]["text"], "do it");
 }

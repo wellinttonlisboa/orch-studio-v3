@@ -6,6 +6,7 @@ mod agent_profiles;
 mod agent_runs;
 mod agent_sessions;
 mod agents;
+mod attachments;
 mod automations;
 mod board;
 mod card_orchestration;
@@ -101,6 +102,7 @@ pub fn router(state: AppState) -> Router {
         .merge(worktree_policy::routes())
         .merge(verification::routes())
         .merge(stage_hooks::routes())
+        .merge(attachments::routes())
         .merge(automations::routes())
         .merge(support_bundle::routes())
         .layer(middleware::from_fn_with_state(state.clone(), api_access_middleware))

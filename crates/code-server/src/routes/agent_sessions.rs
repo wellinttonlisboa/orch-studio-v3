@@ -12,11 +12,12 @@ use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::agent_run::AgentRunSummaryDto;
-use contracts::agent_session::AgentSessionDto;
+use contracts::agent_session::{AgentSessionDto, NewAttachmentBody};
 use domain::{AgentRunOwner, AgentSessionId};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
+use crate::routes::attachments::{taken, with_files};
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
@@ -26,7 +27,10 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/projects/{id}/agent-sessions/{session_id}",
             get(get_session).delete(delete_session),
         )
-        .route("/api/projects/{id}/agent-sessions/{session_id}/messages", post(send_message))
+        .route(
+            "/api/projects/{id}/agent-sessions/{session_id}/messages",
+            post(send_message).layer(with_files()),
+        )
         .route("/api/projects/{id}/agent-sessions/{session_id}/stop", post(stop_session))
         .route("/api/projects/{id}/agent-sessions/{session_id}/sum-up", post(sum_up_session))
         .route("/api/projects/{id}/agent-sessions/{session_id}/runs", get(list_runs))
@@ -112,6 +116,7 @@ async fn delete_session(
         state.runtime.agent_run_history(),
         state.runtime.session_copies(),
         state.runtime.queued_messages(),
+        state.runtime.attachments(),
     );
     handler.handle(DeleteAgentSessionQuery { project_id: id, session_id }).await?;
     Ok(())
@@ -123,6 +128,8 @@ struct SendMessageBody {
     /// From this message on.
     provider_slug: Option<String>,
     permission_ceiling: Option<String>,
+    #[serde(default)]
+    attachments: Vec<NewAttachmentBody>,
 }
 
 async fn send_message(
@@ -135,6 +142,7 @@ async fn send_message(
         project_id: project_id.clone(),
         session_id: session_id.clone(),
         content: body.content,
+        attachments: taken(body.attachments)?,
         provider_slug: body.provider_slug,
         permission_ceiling: body.permission_ceiling,
     };

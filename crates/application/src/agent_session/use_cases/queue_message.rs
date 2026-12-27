@@ -3,7 +3,9 @@
 use domain::{AgentRunOwner, AgentSessionId, PermissionCeiling, ProjectId, QueuedMessage};
 
 use crate::agent_run::ports::{AgentRunEnds, AgentRunRegistry};
-use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages};
+use crate::agent_session::NewAttachment;
+use crate::agent_session::new_attachment::keep_attachments;
+use crate::agent_session::ports::{AgentSessionRepository, AttachmentStore, QueuedMessages};
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
 use crate::shared::unique_entity_id::unique_entity_id;
 
@@ -15,6 +17,8 @@ pub struct QueueMessageQuery {
     pub session_id: String,
     /// What it says.
     pub content: String,
+    /// What comes with it.
+    pub attachments: Vec<NewAttachment>,
     /// CLI that answers it.
     pub provider_slug: String,
     /// What the agent may do without asking.
@@ -25,6 +29,7 @@ pub struct QueueMessageQuery {
 pub struct QueueMessageHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     queue: &'a dyn QueuedMessages,
+    store: &'a dyn AttachmentStore,
     runs: &'a dyn AgentRunRegistry,
     ends: &'a dyn AgentRunEnds,
     clock: &'a dyn Clock,
@@ -36,11 +41,12 @@ impl<'a> QueueMessageHandler<'a> {
     pub const fn new(
         sessions: &'a dyn AgentSessionRepository,
         queue: &'a dyn QueuedMessages,
+        store: &'a dyn AttachmentStore,
         runs: &'a dyn AgentRunRegistry,
         ends: &'a dyn AgentRunEnds,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { sessions, queue, runs, ends, clock }
+        Self { sessions, queue, store, runs, ends, clock }
     }
 
     /// The agent may have ended while the person wrote: then the message goes at once.
@@ -58,6 +64,8 @@ impl<'a> QueueMessageHandler<'a> {
             ceiling.map_err(PortError::rejected)?,
         )
         .map_err(PortError::rejected)?;
+        let attachments = keep_attachments(self.store, &session_id, query.attachments).await?;
+        let message = message.with(attachments);
         self.queue.add(&project_id, &message).await?;
         let owner = AgentRunOwner::Conversation(session_id);
         if self.runs.active(&project_id, &owner).await?.is_none() {

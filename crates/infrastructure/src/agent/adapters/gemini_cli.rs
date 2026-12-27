@@ -33,6 +33,7 @@ impl AgentProvider for GeminiCliAdapter {
     fn declared_capabilities(&self) -> AgentCapabilities {
         AgentCapabilities::HOOKS
             | AgentCapabilities::TOKEN_STREAM
+            | AgentCapabilities::IMAGES
             | AgentCapabilities::HEADLESS
             | AgentCapabilities::MCP
             | AgentCapabilities::RULE_SYNC

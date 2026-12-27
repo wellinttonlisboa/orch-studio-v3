@@ -7,15 +7,17 @@ use application::agent_session::use_cases::{
 use axum::extract::{Path, State};
 use axum::routing::{post, put};
 use axum::{Json, Router};
+use contracts::agent_session::NewAttachmentBody;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
+use crate::routes::attachments::{taken, with_files};
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     let queue = "/api/projects/{id}/agent-sessions/{session_id}/queue";
     Router::new()
-        .route(queue, post(add).put(reorder))
+        .route(queue, post(add).put(reorder).layer(with_files()))
         .route(&format!("{queue}/{{message_id}}"), put(rewrite).delete(remove))
         .route(&format!("{queue}/{{message_id}}/send"), post(send_now))
 }
@@ -28,6 +30,8 @@ struct NewMessage {
     content: String,
     provider_slug: String,
     permission_ceiling: String,
+    #[serde(default)]
+    attachments: Vec<NewAttachmentBody>,
 }
 
 async fn add(
@@ -38,6 +42,7 @@ async fn add(
     let handler = QueueMessageHandler::new(
         state.runtime.agent_sessions(),
         state.runtime.queued_messages(),
+        state.runtime.attachments(),
         state.runtime.agent_run_registry(),
         state.runtime.agent_run_ends(),
         state.runtime.clock(),
@@ -46,6 +51,7 @@ async fn add(
         project_id,
         session_id,
         content: body.content,
+        attachments: taken(body.attachments)?,
         provider_slug: body.provider_slug,
         permission_ceiling: body.permission_ceiling,
     };

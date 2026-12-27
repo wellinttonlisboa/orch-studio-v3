@@ -36,6 +36,12 @@ impl<'a> SumUpAgentSessionHandler<'a> {
         let role = AgentSessionMessageRole::SumUp;
         let ask = |_: &domain::AgentSession| (String::new(), memory);
         let content = role.as_str().to_owned();
-        self.turns.begin(conversation, TurnMessage { role, content, queued_id: None }, ask).await
+        self.turns
+            .begin(
+                conversation,
+                TurnMessage { role, content, attachments: Vec::new(), queued_id: None },
+                ask,
+            )
+            .await
     }
 }

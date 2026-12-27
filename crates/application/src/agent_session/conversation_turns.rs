@@ -2,12 +2,13 @@
 
 use domain::{
     AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentSession, AgentSessionId,
-    AgentSessionMessage, AgentSessionMessageRole, AgentTask, Project, ProjectId,
+    AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, Project, ProjectId,
 };
 
 use tokio::sync::OwnedMutexGuard;
 
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
+use crate::agent_session::attachment_reader::{AttachmentReader, Material, Reading};
 use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages};
 use crate::agent_session::{AgentSessionStanding, ConversationLocks};
 use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
@@ -22,6 +23,8 @@ pub struct ConversationTurns<'a> {
     pub sessions: &'a dyn AgentSessionRepository,
     /// Messages that wait.
     pub queue: &'a dyn QueuedMessages,
+    /// Reads what comes with the messages.
+    pub attachments: AttachmentReader<'a>,
     /// Keeps two turns from beginning together.
     pub locks: &'a ConversationLocks,
     /// Starts the agents.
@@ -52,6 +55,8 @@ pub(super) enum WhileWorking {
 pub(super) struct TurnMessage {
     pub(super) role: AgentSessionMessageRole,
     pub(super) content: String,
+    /// What the conversation already keeps.
+    pub(super) attachments: Vec<MessageAttachment>,
     /// The one of the queue that it was. It leaves the queue when it is in the conversation.
     pub(super) queued_id: Option<String>,
 }
@@ -94,6 +99,15 @@ impl ConversationTurns<'_> {
     ) -> Result<(), PortError> {
         let QuietConversation { project, mut session, _turn } = conversation;
         let project_id = session.project_id().clone();
+        let folder = session.working_folder(project.path());
+        // Before anything is written: what cannot be read stops the message.
+        let reading = Reading {
+            project_id: &project_id,
+            session_id: session.id(),
+            folder: &folder,
+            provider_slug: session.provider_slug(),
+        };
+        let material = self.attachments.read(&reading, &message.attachments).await?;
         let servers = ConnectMcpServersQuery {
             project_id: project_id.clone(),
             profile: None,
@@ -104,7 +118,7 @@ impl ConversationTurns<'_> {
         let run_id = self.executor.next_id()?;
         let said = AgentSessionMessage::new(message.role, message.content, now)
             .map_err(PortError::rejected)?;
-        session.messages_mut().push(said.of_run(Some(run_id.clone())));
+        session.messages_mut().push(said.with(message.attachments).of_run(Some(run_id.clone())));
         session.mark_running(now).map_err(PortError::rejected)?;
         self.sessions.save(&session).await?;
         if let Some(id) = message.queued_id {
@@ -112,12 +126,15 @@ impl ConversationTurns<'_> {
         }
 
         let (prompt, memory) = ask(&session);
+        let Material { text, images } = material;
+        let (prompt, memory) = (format!("{text}{prompt}"), memory.with_news(&text));
         // Conversations have no profile: the person picks what the agent may do.
         let task = AgentTask {
             provider_slug: session.provider_slug().to_owned(),
             prompt,
             settings: AgentExecutionSettings::without_profile(session.permission_ceiling()),
             mcp_servers,
+            images,
             memory,
         };
         let run = NewAgentRun {
@@ -125,7 +142,7 @@ impl ConversationTurns<'_> {
             project_id,
             owner: AgentRunOwner::Conversation(session.id().clone()),
             stage: None,
-            working_directory: session.working_folder(project.path()),
+            working_directory: folder,
             task,
         };
         if let Err(error) = self.executor.start(run).await {

@@ -5,6 +5,7 @@ import { createAppQuit } from "@/infrastructure/desktop/appQuit";
 import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import { createExternalLinks } from "@/infrastructure/desktop/externalLinks";
 import { createPersonNotices } from "@/infrastructure/desktop/personNotices";
+import { createAttachedFiles } from "@/infrastructure/files/attachedFiles";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
 import { createHttpAgentRunGateway } from "@/infrastructure/transport/http/agentRunGateway";
@@ -93,6 +94,7 @@ export function createGateways(
     rag: createHttpRagGateway(kind, baseUrl),
     mcp: createHttpMcpGateway(kind, baseUrl),
     externalLinks: createExternalLinks(),
+    attachedFiles: createAttachedFiles(),
     personNotices: createPersonNotices(),
     appQuit: createAppQuit(),
     flow: createHttpFlowGateway(kind, baseUrl),

@@ -1,4 +1,5 @@
 import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
+import { readAsDataUrl } from "@/infrastructure/files/readAsDataUrl";
 import { HttpRequestError, readHttpErrorBody } from "@/infrastructure/transport/http/httpError";
 
 /** The desktop shell injects the sidecar address; in a browser the dev server proxies `/api`. */
@@ -34,6 +35,11 @@ async function sendJson<T>(method: string, url: string, body: unknown): Promise<
 export async function getJson<T>(url: string): Promise<T> {
   const response = await send(url, { headers: { Accept: JSON_CONTENT } });
   return (await response.json()) as T;
+}
+
+/** Reads a file as a `data:` address, which the page can show. */
+export async function getFile(url: string): Promise<string> {
+  return readAsDataUrl(await (await send(url, {})).blob());
 }
 
 export function postJson<T>(url: string, body: unknown): Promise<T> {

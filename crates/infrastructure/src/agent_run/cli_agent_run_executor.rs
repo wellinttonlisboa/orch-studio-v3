@@ -525,7 +525,8 @@ mod tests {
             let args = vec!["-c".into(), self.0.into()];
             let (invocation, dialogue): (_, Box<dyn AgentDialogue>) = if self.0.contains("read ") {
                 let ceiling = PermissionCeiling::ApprovalRequired;
-                let dialogue = ClaudeCodeDialogue::new(tools, "do it".to_owned(), ceiling, 0.0);
+                let dialogue =
+                    ClaudeCodeDialogue::new(tools, "do it".to_owned(), Vec::new(), ceiling, 0.0);
                 (HeadlessInvocation::talking(args), Box::new(dialogue))
             } else {
                 let reader = Box::new(ClaudeCodeReader::new(tools));
@@ -612,6 +613,7 @@ mod tests {
                 prompt: "do it".to_owned(),
                 settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
                 mcp_servers: vec![],
+                images: Vec::new(),
                 memory: AgentMemory::None,
             };
             let run = NewAgentRun {

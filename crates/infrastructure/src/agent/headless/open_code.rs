@@ -7,7 +7,7 @@ use serde_json::{Map, json};
 use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
-use crate::agent::dialogue::{AcpDialogue, AcpSession};
+use crate::agent::dialogue::{AcpDialogue, AcpSession, SeenImage};
 use crate::agent::output::OpenCodeReader;
 
 /// Configuration layered over the user's own.
@@ -49,7 +49,9 @@ impl HeadlessCli for OpenCodeHeadless {
                 config.insert("model".to_owned(), json!(model.as_str()));
             }
             let folder = folder.display().to_string();
-            let session = AcpSession { folder, prompt, ceiling, memory: task.memory.clone() };
+            let images = SeenImage::of(task)?;
+            let memory = task.memory.clone();
+            let session = AcpSession { folder, prompt, images, ceiling, memory };
             let dialogue = AcpDialogue::new(tools, session);
             (HeadlessInvocation::talking(self::args(&["acp"])), Box::new(dialogue))
         };

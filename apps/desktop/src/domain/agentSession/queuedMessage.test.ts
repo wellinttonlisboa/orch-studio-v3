@@ -11,6 +11,7 @@ const queue: QueuedMessage[] = ["a", "b", "c"].map((id) => ({
   content: id,
   providerSlug: "codex_cli",
   permission: "read_only",
+  attachments: [],
 }));
 const texts = (change: QueueChange) => withQueueChange(queue, change).map((own) => own.content);
 

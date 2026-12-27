@@ -15,6 +15,7 @@ import { Notice } from "@/presentation/components/ui/notice";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
 import { SharedFolderChoice } from "@/presentation/features/sessions/SharedFolderChoice";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
+import { useMessageDraft } from "@/presentation/features/sessions/useMessageDraft";
 
 const SUGGESTIONS = [
   { id: "understand", icon: Search },
@@ -37,7 +38,7 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
   const sessions = useAgentSessions(projectId).data;
   const defaults = useConversationDefaults(projectId);
   const chosen = defaults.data?.inEffect;
-  const [message, setMessage] = useState("");
+  const draft = useMessageDraft();
   const [picked, setPicked] = useState<SessionAgent | null>(null);
 
   const installed = (agents.data?.agents ?? []).filter((agent) => agent.installed);
@@ -60,7 +61,7 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
 
   const send = () =>
     start.mutate(
-      { message: message.trim(), agent, separateCopy },
+      { message: draft.message(), agent, separateCopy },
       {
         onSuccess: ({ id }) => navigate({ to: "/sessions/$sessionId", params: { sessionId: id } }),
       },
@@ -103,7 +104,7 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
                 type="button"
                 className="flex items-start gap-3 rounded-xl border border-border-hairline bg-surface-elevated px-4 py-3.5 text-left hover:border-accent-brand/60"
                 onClick={() => {
-                  setMessage(t(`sessions.suggestion.${id}.message`));
+                  draft.setText(t(`sessions.suggestion.${id}.message`));
                   input.current?.focus();
                 }}
               >
@@ -124,8 +125,8 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
           ) : null}
           {other && copies === "never" ? <SharedFolderNotice agent={other} /> : null}
           <ConversationComposer
-            message={message}
-            onMessageChange={setMessage}
+            projectId={projectId}
+            draft={draft}
             agent={agent}
             onAgentChange={setPicked}
             placeholder={t("sessions.firstMessage")}

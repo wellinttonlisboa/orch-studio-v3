@@ -2,6 +2,7 @@
 
 use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_message_role::AgentSessionMessageRole;
+use super::message_attachment::MessageAttachment;
 
 /// Messages that the CLI does not know travel with the new one.
 ///
@@ -31,7 +32,16 @@ pub fn session_turn_prompt(messages: &[AgentSessionMessage], max_chars: usize) -
     let omitted = earlier.len() - kept;
     let history = earlier[omitted..]
         .iter()
-        .map(|message| format!("[{}]\n{}", message.role().as_str(), message.content()))
+        .map(|message| {
+            let names: Vec<_> =
+                message.attachments().iter().map(MessageAttachment::label).collect();
+            let attached = if names.is_empty() {
+                String::new()
+            } else {
+                format!("\n(attached then: {})", names.join(", "))
+            };
+            format!("[{}]\n{}{attached}", message.role().as_str(), message.content())
+        })
         .collect::<Vec<_>>()
         .join("\n\n");
     format!(

@@ -1,7 +1,9 @@
 //! [`DeleteAgentSessionHandler`].
 
 use crate::agent_run::ports::{AgentRunHistory, AgentRunRegistry};
-use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages, SessionCopies};
+use crate::agent_session::ports::{
+    AgentSessionRepository, AttachmentStore, QueuedMessages, SessionCopies,
+};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use domain::{AgentRunOwner, AgentSession, AgentSessionId, ProjectId};
@@ -22,6 +24,7 @@ pub struct DeleteAgentSessionHandler<'a> {
     history: &'a dyn AgentRunHistory,
     copies: &'a dyn SessionCopies,
     queue: &'a dyn QueuedMessages,
+    attachments: &'a dyn AttachmentStore,
 }
 
 impl<'a> DeleteAgentSessionHandler<'a> {
@@ -34,8 +37,9 @@ impl<'a> DeleteAgentSessionHandler<'a> {
         history: &'a dyn AgentRunHistory,
         copies: &'a dyn SessionCopies,
         queue: &'a dyn QueuedMessages,
+        attachments: &'a dyn AttachmentStore,
     ) -> Self {
-        Self { projects, sessions, runs, history, copies, queue }
+        Self { projects, sessions, runs, history, copies, queue, attachments }
     }
 
     /// Deletes the session with its runs and its copy of the project, unless its agent is working.
@@ -57,6 +61,7 @@ impl<'a> DeleteAgentSessionHandler<'a> {
         }
         self.queue.forget(&session_id).await?;
         self.sessions.delete(&project_id, &session_id).await?;
+        self.attachments.forget(&session_id).await?;
         self.history.forget(&project_id, &owner).await
     }
 }

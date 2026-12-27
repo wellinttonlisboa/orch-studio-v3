@@ -2,6 +2,7 @@ import type { AgentSession, AgentSessionMessage } from "@/domain/agentSession/ag
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 import type { AgentSessionDto, AgentSessionMessageDto } from "@/infrastructure/generated/bindings";
 import { mapAgentRunSnapshot } from "@/infrastructure/transport/mappers/agentRunMapper";
+import { mapAttachment } from "@/infrastructure/transport/mappers/attachmentMapper";
 
 export function mapAgentSessionMessage(dto: AgentSessionMessageDto): AgentSessionMessage {
   return {
@@ -9,6 +10,7 @@ export function mapAgentSessionMessage(dto: AgentSessionMessageDto): AgentSessio
     content: dto.content,
     createdAtUnixMs: dto.created_at_unix_ms,
     runId: dto.run_id ?? null,
+    attachments: dto.attachments.map(mapAttachment),
   };
 }
 
@@ -29,6 +31,7 @@ export function mapAgentSession(dto: AgentSessionDto): AgentSession {
       content: own.content,
       providerSlug: own.provider_slug,
       permission: own.permission_ceiling as PermissionMode,
+      attachments: own.attachments.map(mapAttachment),
     })),
     createdAtUnixMs: dto.created_at_unix_ms,
     updatedAtUnixMs: dto.updated_at_unix_ms,

@@ -54,7 +54,13 @@ impl AgentCommands for Remembering {
         Ok(AgentCommand {
             program: "sh".into(),
             invocation: HeadlessInvocation::talking(vec!["-c".to_owned(), script.to_owned()]),
-            dialogue: Box::new(ClaudeCodeDialogue::new(tools, task.prompt.clone(), ceiling, 0.0)),
+            dialogue: Box::new(ClaudeCodeDialogue::new(
+                tools,
+                task.prompt.clone(),
+                Vec::new(),
+                ceiling,
+                0.0,
+            )),
         })
     }
 }
@@ -77,7 +83,7 @@ struct Bench {
     asked: Arc<Remembering>,
     url: String,
     queues: tokio::task::JoinHandle<()>,
-    _dir: TempDir,
+    dir: TempDir,
 }
 
 impl Bench {
@@ -102,7 +108,7 @@ impl Bench {
         let (_, session) = call(&app, "POST", "/api/projects/demo/agent-sessions", own).await;
         let id = session["id"].as_str().expect("id");
         let url = format!("/api/projects/demo/agent-sessions/{id}");
-        Self { app, asked, url, queues, _dir: dir }
+        Self { app, asked, url, queues, dir }
     }
 
     /// Asks for something, and waits until the agent ends.
@@ -260,4 +266,92 @@ async fn a_message_queued_just_after_the_agent_ended_goes_at_once() {
     bench.queue("second").await;
     bench.settled(4).await;
     assert!(bench.waiting().await.is_empty());
+}
+
+const PNG: &str = "iVBORw0KGgo=";
+
+#[tokio::test]
+async fn the_agent_gets_what_came_with_the_message() {
+    let bench = Bench::new().await;
+    std::fs::write(bench.dir.path().join("a.rs"), "one\ntwo\nthree\n").expect("file");
+    let (_, card) =
+        call(&bench.app, "POST", "/api/projects/demo/cards", json!({ "title": "Login" })).await;
+    let url = format!("/api/projects/demo/cards/{}", card["id"].as_str().expect("card"));
+    let own = json!({ "title": "Login", "description": "Ask for the e-mail" });
+    assert_eq!(call(&bench.app, "PUT", &url, own).await.0, StatusCode::OK);
+    let attachments = json!([
+        { "type": "image", "name": "screen.png", "data": PNG },
+        { "type": "text", "name": "", "terminal": true, "text": "error: boom" },
+        { "type": "project_file", "path": "a.rs", "lines": [2, 3] },
+        { "type": "card", "id": card["id"], "title": "Login" },
+    ]);
+    let own = json!({ "content": "look", "attachments": attachments });
+    let session = bench.after("messages", own).await;
+
+    let task = bench.asked.0.lock().expect("lock").last().expect("asked").clone();
+    for told in [
+        "<terminal>\nerror: boom\n</terminal>",
+        "<file path=\"a.rs\" lines=\"2-3\">\ntwo\nthree\n</file>",
+        "<card title=\"Login\" stage=\"specify\">\nAsk for the e-mail\n</card>",
+    ] {
+        assert!(task.prompt.contains(told), "{}", task.prompt);
+    }
+    assert!(task.prompt.ends_with("look"));
+    assert_eq!(std::fs::read(&task.images[0].path).expect("image"), b"\x89PNG\r\n\x1a\n");
+
+    let shown = &session["messages"][0];
+    assert_eq!(shown["content"], "look");
+    assert_eq!(shown["attachments"][1]["lines"], 1);
+    let image = format!("{}/images/{}", bench.url, shown["attachments"][0]["id"].as_str().unwrap());
+    let request = Request::get(&image).body(Body::empty()).expect("request");
+    let response = bench.app.clone().oneshot(request).await.expect("response");
+    assert_eq!(response.headers()["content-type"], "image/png");
+
+    // The session that goes on hears the names of what came before only when it has to.
+    bench.say("and now").await;
+    assert_eq!(bench.memory(), going_on(SessionAsk::Say("and now".to_owned()), 500_000));
+    let whole = bench.asked.0.lock().expect("lock").last().expect("asked").prompt.clone();
+    assert!(whole.contains("(attached then: screen.png, terminal output, a.rs"), "{whole}");
+}
+
+#[tokio::test]
+async fn what_cannot_be_read_stops_the_message() {
+    let bench = Bench::new().await;
+    let send = async |attachment: Value| {
+        let own = json!({ "content": "look", "attachments": [attachment] });
+        let url = format!("{}/messages", bench.url);
+        call(&bench.app, "POST", &url, own).await.1["code"].clone()
+    };
+    let gone = json!({ "type": "project_file", "path": "gone.rs", "lines": null });
+    assert_eq!(send(gone).await, "attachment.file_gone");
+    let outside = json!({ "type": "project_file", "path": "../x", "lines": null });
+    assert_eq!(send(outside).await, "file.unsafe_path");
+    let drawing = json!({ "type": "image", "name": "a.png", "data": "PHN2Zz4=" });
+    assert_eq!(send(drawing).await, "attachment.not_an_image");
+    let skill = json!({ "type": "skill", "slug": "nobody" });
+    assert_eq!(send(skill).await, "attachment.skill_gone");
+    let session = bench.at("GET", "", Value::Null).await;
+    assert_eq!(session["messages"], json!([]));
+}
+
+#[tokio::test]
+async fn a_message_that_waits_keeps_what_came_with_it() {
+    let bench = Bench::new().await;
+    let own = json!({ "content": "work long" });
+    bench.at("POST", "/messages", own).await;
+    let image = json!({ "type": "image", "name": "screen.png", "data": PNG });
+    let own = json!({
+        "content": "then this", "provider_slug": "cursor", "permission_ceiling": "read_only",
+        "attachments": [image],
+    });
+    bench.at("POST", "/queue", own).await;
+    let session = bench.at("GET", "", Value::Null).await;
+    assert_eq!(session["queue"][0]["attachments"][0]["name"], "screen.png");
+    let id = session["queue"][0]["id"].as_str().expect("id").to_owned();
+    bench.at("POST", &format!("/queue/{id}/send"), json!({})).await;
+    bench.settled(3).await;
+    let task = bench.asked.0.lock().expect("lock").last().expect("asked").clone();
+    // This CLI takes no pictures, so it hears that there was one.
+    assert!(task.images.is_empty());
+    assert!(task.prompt.contains("<image name=\"screen.png\">This image cannot"));
 }

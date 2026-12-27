@@ -22,6 +22,7 @@ export function mapAgentCapabilities(dto: AgentCapabilitiesDto): AgentCapabiliti
     ruleSync: dto.rule_sync,
     mcp: dto.mcp,
     headless: dto.headless,
+    images: dto.images,
   };
 }
 

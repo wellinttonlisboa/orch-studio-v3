@@ -2,6 +2,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::stored_attachment::StoredAttachment;
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StoredAgentSessionMessage {
     pub role: String,
@@ -10,6 +12,8 @@ pub struct StoredAgentSessionMessage {
     /// Conversations from before the runs were kept have none.
     #[serde(default)]
     pub run_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub attachments: Vec<StoredAttachment>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

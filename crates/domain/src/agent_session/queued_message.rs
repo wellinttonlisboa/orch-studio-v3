@@ -2,6 +2,7 @@
 
 use super::agent_session_id::AgentSessionId;
 use super::error::AgentSessionError;
+use super::message_attachment::MessageAttachment;
 use crate::agent_profile::PermissionCeiling;
 
 /// A message that a person wrote while the agent worked. It goes when the agent ends.
@@ -12,6 +13,7 @@ pub struct QueuedMessage {
     content: String,
     provider_slug: String,
     permission_ceiling: PermissionCeiling,
+    attachments: Vec<MessageAttachment>,
 }
 
 impl QueuedMessage {
@@ -24,7 +26,27 @@ impl QueuedMessage {
         permission_ceiling: PermissionCeiling,
     ) -> Result<Self, AgentSessionError> {
         let content = Self::content_of(content)?;
-        Ok(Self { id, session_id, content, provider_slug, permission_ceiling })
+        Ok(Self {
+            id,
+            session_id,
+            content,
+            provider_slug,
+            permission_ceiling,
+            attachments: Vec::new(),
+        })
+    }
+
+    /// Puts what the person attached beside the words.
+    #[must_use]
+    pub fn with(mut self, attachments: Vec<MessageAttachment>) -> Self {
+        self.attachments = attachments;
+        self
+    }
+
+    /// What the person attached.
+    #[must_use]
+    pub fn attachments(&self) -> &[MessageAttachment] {
+        &self.attachments
     }
 
     /// The text of a message as it is kept.

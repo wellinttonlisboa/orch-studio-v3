@@ -81,7 +81,7 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
-| `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, and the messages that wait in `…/queue` |
+| `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}` |
 | `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
 | `/api/terminals/…` | Terminals of the computer, without an agent |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
@@ -214,6 +214,16 @@ A conversation keeps a `CliSession` for each CLI that worked in it: the name of 
 - **Numbers of a session are not numbers of a run.** Claude Code and the Agent Client Protocol tell the cost of the whole session, and Codex its tokens: the readers take off what came before.
 - **`ContextWindow`** is what the model has in memory, and `AgentUsage` what was spent. The first shrinks when the agent sums up; the second only grows. The size comes from the CLI or is absent.
 - **Summing up** is a run like the others, begun by `SumUpAgentSessionHandler` and marked in the conversation by a message with the role `sum_up`, which no agent reads. The CLI says if it can do it (`AgentOutputChange::Session`).
+
+### What comes with a message
+
+A message keeps a list of `MessageAttachment`: what it is about, and never its content. `AttachmentReader` turns the list into content when the turn begins, so a message that waited in the queue takes the file or the card as it is then.
+
+- **Nothing is written before everything was read.** A file, card, or skill that is gone stops the message with a code of its own, and the message stays in the composer or in the queue.
+- **Two kinds of things.** Pictures and texts from outside the project are kept in `attachments/<conversation>/<hash>` in the configuration folder, by `AttachmentStore`, and go away with the conversation. The rest is read where it already is.
+- **What the agent gets.** Texts go before the words, in blocks that say where they came from, up to 40 KB each and 80 KB in all, because some CLIs take the prompt as an argument. A longer file of the project goes only by its path, as folders do. The block says that it is information and not a request; only a skill tells the agent how to work.
+- **Pictures** go in `AgentTask::images`, and each dialogue sends them the way its CLI wants. `AgentCapabilities::IMAGES` says which CLIs take them; the others hear that there was one. Their format is told by the bytes, and the page gets them with `nosniff`.
+- **Names that may have a secret** follow the same rule as the files of a commit, `may_have_secret`. The screen asks the server about each name and does not send before the person decides.
 
 ### The queue of a conversation
 

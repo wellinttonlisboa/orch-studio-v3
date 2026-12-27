@@ -9,7 +9,7 @@ use domain::{
 };
 use serde_json::{Value, json};
 
-use super::{AgentDialogue, Heard, WorkEnd, cost_usd};
+use super::{AgentDialogue, Heard, SeenImage, WorkEnd, cost_usd};
 use crate::agent::output::{AcpReader, ToolNames};
 
 const PROTOCOL_VERSION: u32 = 1;
@@ -26,6 +26,7 @@ const HARMLESS: [&str; 2] = ["write_todos", "update_topic"];
 pub struct AcpSession {
     pub folder: String,
     pub prompt: String,
+    pub images: Vec<SeenImage>,
     pub ceiling: PermissionCeiling,
     pub memory: AgentMemory,
 }
@@ -80,9 +81,14 @@ impl AcpDialogue {
             AgentMemory::GoOn(ResumedSession { ask: SessionAsk::Say(news), .. }) => news,
             _ => &self.session.prompt,
         };
+        let images =
+            self.session.images.iter().map(
+                |own| json!({ "type": "image", "mimeType": own.media_type, "data": own.data }),
+            );
+        let words = json!({ "type": "text", "text": words });
         let prompt = json!({
             "sessionId": session_id,
-            "prompt": [{ "type": "text", "text": words }],
+            "prompt": images.chain([words]).collect::<Vec<_>>(),
         });
         let mut changes = AcpReader::session(shown);
         if self.session.memory != AgentMemory::None

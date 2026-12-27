@@ -1,3 +1,4 @@
+import type { MessageAttachment, NewMessage } from "@/domain/agentSession/attachment";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
 /** A message that waits for the agent to end. */
@@ -6,11 +7,12 @@ export type QueuedMessage = {
   content: string;
   providerSlug: string;
   permission: PermissionMode;
+  attachments: MessageAttachment[];
 };
 
 /** What a person does with the messages that wait. */
 export type QueueChange =
-  | { type: "add"; message: Omit<QueuedMessage, "id"> }
+  | { type: "add"; message: NewMessage & { providerSlug: string; permission: PermissionMode } }
   | { type: "rewrite"; id: string; content: string }
   | { type: "remove"; id: string }
   | { type: "reorder"; ids: string[] }

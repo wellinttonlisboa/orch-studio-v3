@@ -6,6 +6,7 @@ import type { AgentSessionGateway } from "@/application/ports/agentSessionGatewa
 import type { AppQuit } from "@/application/ports/appQuit";
 import type { ApprovalsGateway } from "@/application/ports/approvalsGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
+import type { AttachedFiles } from "@/application/ports/attachedFiles";
 import type { AttentionSettingsGateway } from "@/application/ports/attentionSettingsGateway";
 import type { AutomationsGateway } from "@/application/ports/automationsGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
@@ -69,6 +70,7 @@ export type Gateways = {
   rag: RagGateway;
   mcp: McpGateway;
   externalLinks: ExternalLinks;
+  attachedFiles: AttachedFiles;
   personNotices: PersonNotices;
   appQuit: AppQuit;
   flow: FlowGateway;

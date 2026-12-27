@@ -45,10 +45,10 @@ export function MessageQueue({ projectId, session, state }: MessageQueueProps) {
   return (
     <section
       aria-label={t("sessions.queue.label")}
-      className="overflow-hidden rounded-xl border border-border-hairline bg-surface-docked"
+      className="flex min-h-9 flex-col overflow-hidden rounded-xl border border-border-hairline bg-surface-docked"
       data-testid="message-queue"
     >
-      <header className="flex min-h-9 items-center gap-2 border-b border-border-hairline px-3 py-1">
+      <header className="flex min-h-9 shrink-0 items-center gap-2 border-b border-border-hairline px-3 py-1">
         <ListOrdered className="size-3.5 shrink-0 text-accent-brand-bright" aria-hidden />
         <p className="min-w-0 flex-1 text-[12.5px] text-text-secondary" role="status">
           <span className="mr-2 font-semibold text-text-primary">
@@ -74,7 +74,7 @@ export function MessageQueue({ projectId, session, state }: MessageQueueProps) {
           </Button>
         ) : null}
       </header>
-      <ol className="max-h-60 overflow-y-auto">
+      <ol className="max-h-60 min-h-0 overflow-y-auto">
         {queue.map((message, place) => (
           <QueuedMessageRow
             key={message.id}
