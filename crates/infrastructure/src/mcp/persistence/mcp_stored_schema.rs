@@ -30,10 +30,12 @@ pub struct StoredMcpFile {
     pub servers: Vec<StoredMcpServer>,
 }
 
-/// Per-project MCP RAG exposure file.
+/// Per-project MCP knowledge exposure file.
 #[derive(Debug, Clone, Serialize, Deserialize)]
-pub struct StoredMcpRagExposure {
-    pub expose_rag_search: bool,
-    pub expose_rag_status: bool,
-    pub expose_knowledge_list: bool,
+pub struct StoredMcpKnowledgeExposure {
+    /// Named after the first search in files with an older version.
+    #[serde(alias = "expose_rag_search")]
+    pub search: bool,
+    #[serde(alias = "expose_knowledge_list")]
+    pub list: bool,
 }

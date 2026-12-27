@@ -182,15 +182,16 @@ async fn start_run(
         state.runtime.agent_questions(),
         state.runtime.card_issues(),
     );
-    let handler = StartCardRunHandler::new(
-        state.runtime.projects(),
-        state.runtime.boards(),
+    let handler = StartCardRunHandler {
+        projects: state.runtime.projects(),
+        boards: state.runtime.boards(),
         prompts,
-        state.runtime.agent_run_executor(),
-        state.runtime.agent_run_registry(),
-        stage_execution(&state),
-        state.runtime.card_folders(),
-    );
+        executor: state.runtime.agent_run_executor(),
+        runs: state.runtime.agent_run_registry(),
+        execution: stage_execution(&state),
+        folders: state.runtime.card_folders(),
+        recall: state.runtime.recall(),
+    };
     let out = handler
         .handle(StartCardRunQuery {
             project_id,

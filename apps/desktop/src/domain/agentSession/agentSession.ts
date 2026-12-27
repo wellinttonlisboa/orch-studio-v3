@@ -1,6 +1,7 @@
 import type { AgentRunSnapshot } from "@/domain/agentRun/agentRun";
 import type { MessageAttachment } from "@/domain/agentSession/attachment";
 import type { QueuedMessage } from "@/domain/agentSession/queuedMessage";
+import type { KnownPiece } from "@/domain/knowledge/knownPiece";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
 export type AgentSessionMessage = {
@@ -10,6 +11,8 @@ export type AgentSessionMessage = {
   /** The run that this message began, or that answered with it. */
   runId: string | null;
   attachments: MessageAttachment[];
+  /** What the agent was reminded of with it. */
+  recalled: KnownPiece[];
 };
 
 /** A conversation with an agent about a project, without a card. */
@@ -62,6 +65,8 @@ export type SessionTurn = {
   question: string | null;
   /** What came with the question. */
   attachments: MessageAttachment[];
+  /** What the agent was reminded of with it. */
+  recalled: KnownPiece[];
   /** The run that worked on it. */
   runId: string | null;
   answer: string | null;
@@ -75,13 +80,15 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
   messages.forEach((message, place) => {
     const last = turns.at(-1);
     if (message.role === "user") {
-      const { content: question, runId, attachments } = message;
-      turns.push({ id: `${place}`, question, attachments, runId, answer: null, handsOff: false });
+      const { content: question, runId, attachments, recalled } = message;
+      const own = { id: `${place}`, question, attachments, recalled, runId };
+      turns.push({ ...own, answer: null, handsOff: false });
     } else if (message.role === "sum_up" || message.role === "hand_off") {
       turns.push({
         id: `${place}`,
         question: null,
         attachments: [],
+        recalled: [],
         runId: message.runId,
         answer: null,
         handsOff: message.role === "hand_off",
@@ -93,6 +100,7 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
         id: `${place}`,
         question: null,
         attachments: [],
+        recalled: [],
         runId: message.runId,
         answer: message.content,
         handsOff: false,

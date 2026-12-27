@@ -1,30 +1,28 @@
-//! Delete memory use case.
+//! [`DeleteMemoryHandler`].
 
-use crate::knowledge::ports::MemoryRepository;
-use crate::shared::ports::PortError;
 use domain::{MemoryId, ProjectId};
 
-/// Deletes a memory by id.
-pub struct DeleteMemoryQuery {
-    /// Registered project id.
-    pub project_id: String,
-    /// Memory id slug.
-    pub memory_id: String,
+use crate::knowledge::ports::{MemoryRepository, MemoryUses};
+use crate::shared::ports::PortError;
+
+/// Forgets a memory, and where it was used.
+pub struct DeleteMemoryHandler<'a> {
+    memories: &'a dyn MemoryRepository,
+    uses: &'a dyn MemoryUses,
 }
 
-/// Deletes a memory.
-pub struct DeleteMemoryHandler<'a> {
-    repo: &'a dyn MemoryRepository,
-}
 impl<'a> DeleteMemoryHandler<'a> {
     /// Creates the handler.
-    pub const fn new(repo: &'a dyn MemoryRepository) -> Self {
-        Self { repo }
+    #[must_use]
+    pub const fn new(memories: &'a dyn MemoryRepository, uses: &'a dyn MemoryUses) -> Self {
+        Self { memories, uses }
     }
-    /// Removes the memory from the repository.
-    pub async fn handle(&self, query: DeleteMemoryQuery) -> Result<(), PortError> {
-        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
-        let id = MemoryId::new(query.memory_id).map_err(PortError::rejected)?;
-        self.repo.delete(&project_id, &id).await
+
+    /// Runs the use case.
+    pub async fn handle(&self, project_id: String, id: String) -> Result<(), PortError> {
+        let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
+        let id = MemoryId::new(id).map_err(PortError::rejected)?;
+        self.memories.delete(&project_id, &id).await?;
+        self.uses.forget(&project_id, &id).await
     }
 }

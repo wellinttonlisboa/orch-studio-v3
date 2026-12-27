@@ -156,7 +156,7 @@ struct ProjectBundle {
     sprints: Vec<domain::Sprint>,
     skills: Vec<domain::Skill>,
     adrs: Vec<domain::Adr>,
-    memories: Vec<domain::ProjectMemory>,
+    memories: Vec<domain::Memory>,
     rules: Vec<domain::ProjectRule>,
     quality_total_runs: u64,
     quality_total_tokens: u64,
@@ -453,8 +453,8 @@ fn index_project_rows(
             conn,
             pid,
             &format!("memory-{}", memory.id().as_str()),
-            memory.title(),
-            memory.content(),
+            memory.text().lines().next().unwrap_or_default(),
+            memory.text(),
             0,
         )?;
         insert_search_row(
@@ -462,8 +462,8 @@ fn index_project_rows(
             pid,
             SearchHitKind::Knowledge,
             &format!("memory-{}", memory.id().as_str()),
-            memory.title(),
-            memory.content(),
+            memory.text().lines().next().unwrap_or_default(),
+            memory.text(),
             0,
         )?;
     }

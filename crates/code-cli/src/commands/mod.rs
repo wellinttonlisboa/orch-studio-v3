@@ -36,8 +36,6 @@ pub mod quality_cli;
 pub mod quality_commands;
 pub mod questions_cli;
 pub mod questions_commands;
-pub mod rag_cli;
-pub mod rag_commands;
 pub mod search_cli;
 pub mod serve;
 pub mod settings_cli;
@@ -69,7 +67,6 @@ pub use self::notifications_cli::NotificationsCommands;
 pub use self::projects_cli::ProjectsCommands;
 pub use self::quality_cli::QualityCommands;
 pub use self::questions_cli::QuestionsCommands;
-pub use self::rag_cli::RagCommands;
 pub use self::settings_cli::SettingsCommands;
 pub use self::skills_cli::SkillsCommands;
 pub use self::sprint_cli::SprintCommands;
@@ -140,10 +137,6 @@ pub enum Commands {
     Knowledge {
         #[command(subcommand)]
         command: Box<KnowledgeCommands>,
-    },
-    Rag {
-        #[command(subcommand)]
-        command: RagCommands,
     },
     Mcp {
         #[command(subcommand)]

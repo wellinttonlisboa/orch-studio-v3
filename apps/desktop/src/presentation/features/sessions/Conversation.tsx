@@ -42,6 +42,7 @@ import type { ConversationContext } from "@/presentation/features/sessions/conve
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
 import { HandOffDialog } from "@/presentation/features/sessions/HandOffDialog";
 import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
+import { RecalledKnowledge } from "@/presentation/features/sessions/RecalledKnowledge";
 import { SentAttachments } from "@/presentation/features/sessions/SentAttachments";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 import { useMessageDraft } from "@/presentation/features/sessions/useMessageDraft";
@@ -221,6 +222,9 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                   <p className="max-w-[80%] self-end rounded-2xl rounded-br-sm border border-border-subtle bg-surface-interactive px-3.5 py-2.5 text-sm leading-[21px] break-words whitespace-pre-wrap">
                     {turn.question}
                   </p>
+                ) : null}
+                {turn.recalled.length > 0 ? (
+                  <RecalledKnowledge pieces={turn.recalled} last={turn === turns.at(-1)} />
                 ) : null}
                 {turn.handsOff ? (
                   <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">

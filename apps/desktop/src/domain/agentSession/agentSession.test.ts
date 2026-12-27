@@ -31,6 +31,7 @@ const message = (role: string, content: string, runId: string | null = null) => 
   createdAtUnixMs: 0,
   runId,
   attachments: [],
+  recalled: [],
 });
 
 describe("sessionState", () => {

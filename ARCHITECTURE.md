@@ -77,8 +77,9 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | --- | --- |
 | `/api/projects/{id}/…` | Everything of a registered project |
 | `/api/projects/{id}/cards/{card_id}/…` | Everything of a card: journey, runs, review, rollout, specs, worktree, verification |
+| `/api/projects/{id}/knowledge/…` | Memories, decisions, rules, the chosen documents, and `search` in all of them. `/api/memory-choices` says whether agents are reminded |
 | `/api/projects/{id}/board` | The board as a whole and its columns |
-| `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
+| `/api/workspaces/{analyze,init,clone}` | Folders that are not registered yet |
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
 | `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}`. `…/hand-off` and `…/continue` go on in another one |
@@ -228,6 +229,14 @@ An archived project stays registered. `ListProjectsHub`, the attention feed, and
 `RunProjectAction` types the command in a terminal that belongs to the action (`TerminalAction`) and to a place: the folder of the card, the copy of the conversation, or the project. There is one for each action and place.
 
 Who makes a worktree marks it as new, in the folder that git keeps for it (`GitNewCopies`). When an agent is about to begin in a folder with the mark, `CliAgentRunExecutor` asks `CopyPreparation` for the commands, runs them as items of the run, and takes the mark away when all went well. A failure ends the run before the agent starts, and the next run prepares the copy again. These commands get the search path of the agent and nothing else of its environment.
+
+### What an agent is reminded of
+
+A `Memory` says one thing about a project: of the team, in `.code/knowledge/memories`, or of the person, in `memories.json` of the configuration folder. One that `holds_credential` is refused. With the decisions in force and the documents of `.code/knowledge-sources.json`, they are what is known about a project.
+
+`KnowledgeBase` gives one search over all of it. `KnowledgeIndex` only has copies, in `knowledge-index.db` beside the database of the app: it can be deleted at any time, and a new version of its tables makes it again. Each search first takes in what changed, by the content of the memories and decisions and by the date and size of the documents, so nobody has to ask for an index. The words are compared by their beginning and without accents.
+
+`Recall` picks what matters for a request: a piece needs two of its words, and enough of the rare ones, or nothing goes. It has a limit of six pieces and 8,000 characters. `ConversationTurns` puts them before the message of the person, keeps them with the message, so the screen shows exactly what the agent read, and does not repeat what the session of the CLI already has. `StartCardRunHandler` does the same with the title and the description of a card. A failure here never stops an agent. `MemoryUses` counts where each memory went, after the agent began.
 
 ### Going on in another conversation
 

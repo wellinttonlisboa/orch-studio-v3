@@ -1,3 +1,14 @@
-pub mod persistence;
+//! What is known about the projects.
 
-pub use persistence::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
+mod fs_project_documents;
+mod persistence;
+mod sqlite_knowledge_index;
+mod sqlite_memory_uses;
+
+pub use fs_project_documents::FsProjectDocuments;
+pub use persistence::{
+    FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
+    FileMemoryRepository, FileRuleRepository,
+};
+pub use sqlite_knowledge_index::SqliteKnowledgeIndex;
+pub use sqlite_memory_uses::SqliteMemoryUses;

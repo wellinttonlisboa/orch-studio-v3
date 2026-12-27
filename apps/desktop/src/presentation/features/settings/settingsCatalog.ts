@@ -4,6 +4,7 @@ import type { SettingsScope } from "@/presentation/features/settings/settingsLev
 export type SettingsSectionId =
   | "project"
   | "agents"
+  | "memory"
   | "git"
   | "issues"
   | "codeHost"
@@ -64,6 +65,12 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
         titleKey: `cardStage.${stage}`,
       })),
     ],
+  },
+  {
+    id: "memory",
+    scopes: BOTH,
+    prefixes: ["memory."],
+    entries: [{ id: "memory.remember", titleKey: "settings.memory.remember" }],
   },
   {
     id: "git",

@@ -3,6 +3,7 @@
 use domain::{AttentionChoices, ConversationDefaults, GitChoices, Project, StageAgents};
 
 use crate::agent_profile::ports::StageAgentsRepository;
+use crate::knowledge::ports::MemoryChoicesRepository;
 use crate::project::ports::{GitChoicesRepository, ProjectRepository};
 use crate::project_action::ports::ProjectActionRepository;
 use crate::settings::ports::{AttentionShortcutSettingsRepository, ConversationDefaultsRepository};
@@ -42,6 +43,8 @@ pub struct ProjectOverridesPorts<'a> {
     pub gates: &'a dyn VerificationGateRepository,
     /// Commands that run with one click.
     pub actions: &'a dyn ProjectActionRepository,
+    /// What agents are reminded of.
+    pub memory: &'a dyn MemoryChoicesRepository,
 }
 
 /// Lists what each project does in its own way.
@@ -87,6 +90,7 @@ impl<'a> ListProjectOverridesHandler<'a> {
         add("conversation.provider", provider.is_some());
         add("conversation.permission", permission.is_some());
         add("conversation.separate_copy", separate_copy.is_some());
+        add("memory.remember", ports.memory.load(Some(id)).await?.remember.is_some());
         let agents: StageAgents = ports.stage_agents.load(Some(id)).await?;
         add("stage.default_provider", agents.default_provider().is_some());
         for stage in agents.choices().keys() {

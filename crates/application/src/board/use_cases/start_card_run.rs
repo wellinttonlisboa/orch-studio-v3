@@ -7,10 +7,11 @@ use crate::board::use_cases::build_card_run_prompt::{
     BuildCardRunPromptHandler, BuildCardRunPromptQuery,
 };
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
+use crate::knowledge::services::Recall;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
-use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId};
+use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId, recalled_text};
 
 /// Starts an agent CLI run for the card's current or requested stage.
 pub struct StartCardRunQuery {
@@ -39,29 +40,25 @@ const ALREADY_DELIVERED: &str = "card.already_delivered";
 
 /// Starts an agent CLI run for a card stage.
 pub struct StartCardRunHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    boards: &'a dyn BoardRepository,
-    prompts: BuildCardRunPromptHandler<'a>,
-    executor: &'a dyn AgentRunExecutor,
-    runs: &'a dyn AgentRunRegistry,
-    execution: ResolveStageExecutionHandler<'a>,
-    folders: CardFolder<'a>,
+    /// Registered projects.
+    pub projects: &'a dyn ProjectRepository,
+    /// Where the card is.
+    pub boards: &'a dyn BoardRepository,
+    /// Writes what the agent is asked for.
+    pub prompts: BuildCardRunPromptHandler<'a>,
+    /// Starts the agent.
+    pub executor: &'a dyn AgentRunExecutor,
+    /// Agents that work now.
+    pub runs: &'a dyn AgentRunRegistry,
+    /// Which agent does the stage.
+    pub execution: ResolveStageExecutionHandler<'a>,
+    /// Where it works.
+    pub folders: CardFolder<'a>,
+    /// Reminds the agent of what is known about the project.
+    pub recall: Recall<'a>,
 }
 
-impl<'a> StartCardRunHandler<'a> {
-    #[must_use]
-    pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        boards: &'a dyn BoardRepository,
-        prompts: BuildCardRunPromptHandler<'a>,
-        executor: &'a dyn AgentRunExecutor,
-        runs: &'a dyn AgentRunRegistry,
-        execution: ResolveStageExecutionHandler<'a>,
-        folders: CardFolder<'a>,
-    ) -> Self {
-        Self { projects, boards, prompts, executor, runs, execution, folders }
-    }
-
+impl StartCardRunHandler<'_> {
     pub async fn handle(&self, query: StartCardRunQuery) -> Result<StartCardRunOutput, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
@@ -84,6 +81,13 @@ impl<'a> StartCardRunHandler<'a> {
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         // Making a folder may ask the server, and nobody should wait for the board meanwhile.
         let working_directory = self.folders.for_agent(&project, &card_id, stage).await?;
+        let request = format!("{}\n{}", card.title(), card.description());
+        // A prompt of the person goes as it is.
+        let recalled = if query.prompt.is_none() {
+            self.recall.about(&project, &request, &[]).await
+        } else {
+            Vec::new()
+        };
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
@@ -102,7 +106,7 @@ impl<'a> StartCardRunHandler<'a> {
                     stage: Some(stage.as_str().to_owned()),
                 })
                 .await?;
-            built.prompt
+            recalled_text(&recalled) + &built.prompt
         };
         let task = self
             .execution
@@ -114,19 +118,21 @@ impl<'a> StartCardRunHandler<'a> {
             })
             .await?
             .into_task(prompt);
+        let owner = AgentRunOwner::Card(card_id);
         let snapshot = start_run_in_edit(
             edit,
             self.executor,
             NewAgentRun {
                 id: self.executor.next_id()?,
-                project_id,
-                owner: AgentRunOwner::Card(card_id),
+                project_id: project_id.clone(),
+                owner: owner.clone(),
                 stage: Some(stage),
                 working_directory,
                 task,
             },
         )
         .await?;
+        self.recall.used(&project_id, &owner, &recalled).await;
         Ok(StartCardRunOutput { snapshot })
     }
 }

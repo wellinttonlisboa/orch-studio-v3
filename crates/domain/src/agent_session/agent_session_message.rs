@@ -4,6 +4,7 @@ use super::agent_session_message_role::AgentSessionMessageRole;
 use super::error::AgentSessionError;
 use super::message_attachment::MessageAttachment;
 use crate::agent_run::AgentRunId;
+use crate::knowledge::RecalledPiece;
 
 /// One message in a free-form agent session transcript.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,6 +14,7 @@ pub struct AgentSessionMessage {
     created_at_unix_ms: i64,
     run_id: Option<AgentRunId>,
     attachments: Vec<MessageAttachment>,
+    recalled: Vec<RecalledPiece>,
 }
 
 impl AgentSessionMessage {
@@ -26,7 +28,8 @@ impl AgentSessionMessage {
         if content.trim().is_empty() {
             return Err(AgentSessionError::InvalidMessageContent);
         }
-        Ok(Self { role, content, created_at_unix_ms, run_id: None, attachments: Vec::new() })
+        let (attachments, recalled) = (Vec::new(), Vec::new());
+        Ok(Self { role, content, created_at_unix_ms, run_id: None, attachments, recalled })
     }
 
     /// Names the run that this message began, or that answered with it.
@@ -41,6 +44,19 @@ impl AgentSessionMessage {
     pub fn with(mut self, attachments: Vec<MessageAttachment>) -> Self {
         self.attachments = attachments;
         self
+    }
+
+    /// Keeps what the agent was reminded of with it.
+    #[must_use]
+    pub fn recalling(mut self, recalled: Vec<RecalledPiece>) -> Self {
+        self.recalled = recalled;
+        self
+    }
+
+    /// What the agent was reminded of with it.
+    #[must_use]
+    pub fn recalled(&self) -> &[RecalledPiece] {
+        &self.recalled
     }
 
     /// What the person attached.

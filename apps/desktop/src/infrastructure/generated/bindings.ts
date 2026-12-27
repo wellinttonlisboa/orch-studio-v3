@@ -311,6 +311,8 @@ export type AgentSessionMessageDto = {
 	run_id?: string | null,
 	/**  What came with it. */
 	attachments: MessageAttachmentDto[],
+	/**  What the agent was reminded of with it. */
+	recalled: RecalledPieceDto[],
 };
 
 /**  Tokens and cost. What the CLI does not tell is null, never zero. */
@@ -947,26 +949,6 @@ export type CreateSessionCheckpointBody = {
 	label?: string | null,
 };
 
-/**  Request body to create a RAG-first project folder and register it. */
-export type CreateStandaloneRagProjectInputDto = {
-	/**  Parent directory that will contain the new folder. */
-	parent_path: string,
-	/**  New directory name under `parent_path`. */
-	folder_name: string,
-	/**  Optional display label (defaults to `folder_name`). */
-	display_name?: string | null,
-	/**  Run `git init` when bootstrapping. */
-	init_git: boolean,
-};
-
-/**  Registered project with RAG pre-enabled. */
-export type CreateStandaloneRagProjectResultDto = {
-	/**  Newly registered project. */
-	project: ProjectDto,
-	/**  Persisted RAG configuration. */
-	rag_config: RagConfigDto,
-};
-
 /**  Name and icon of a project. */
 export type CustomizeProjectBody = {
 	/**  Its name. */
@@ -1096,6 +1078,28 @@ export type DoctorReportDto = {
 	checked_at_epoch_ms: number | null,
 };
 
+/**  A place that was chosen. */
+export type DocumentSourceDto = {
+	/**  Its path in the project. */
+	path: string,
+	/**  How many documents it has now. */
+	documents: number,
+};
+
+/**  Documents that agents may be reminded of. */
+export type DocumentSourcesDto = {
+	/**  Folders and files that were chosen. */
+	sources: DocumentSourceDto[],
+	/**  Folders and files that are often good and nobody chose. */
+	suggestions: string[],
+};
+
+/**  The places to choose instead of the ones before. */
+export type DocumentSourcesInputDto = {
+	/**  Paths in the project. */
+	paths: string[],
+};
+
 /**  Resolved profile for a project. */
 export type EffectiveAgentProfileDto = {
 	/**  `profile` on the wire. */
@@ -1186,6 +1190,20 @@ export type FileLayerDiffDto = {
 	additions: number,
 	deletions: number,
 	diff_excerpt: string,
+};
+
+/**  A part of something that is known about a project, with words of a search. */
+export type FoundKnowledgeDto = {
+	/**  `memory`, `decision`, or `document`. */
+	source: string,
+	/**  An id, or the path of a document. */
+	place: string,
+	/**  Title of the part. Empty when it has none. */
+	heading: string,
+	/**  Of a memory. */
+	kind?: string | null,
+	/**  The part. */
+	text: string,
 };
 
 /**  One row in a verification gate attempt timeline. */
@@ -1700,6 +1718,14 @@ export type McpKeyDto = {
 	kept: boolean,
 };
 
+/**  Per-project MCP tool exposure flags. */
+export type McpKnowledgeExposureDto = {
+	/**  Expose `knowledge_search`. */
+	search: boolean,
+	/**  Expose `knowledge_list`. */
+	list: boolean,
+};
+
 /**  What a server answered. */
 export type McpProbeResultDto = {
 	/**  Translatable reason when it did not work. */
@@ -1708,16 +1734,6 @@ export type McpProbeResultDto = {
 	detail?: string | null,
 	/**  Tools it offers. */
 	tools: McpToolDto[],
-};
-
-/**  Per-project MCP tool exposure flags. */
-export type McpRagExposureDto = {
-	/**  Expose `rag_search`. */
-	expose_rag_search: boolean,
-	/**  Expose `rag_status`. */
-	expose_rag_status: boolean,
-	/**  Expose `knowledge_list`. */
-	expose_knowledge_list: boolean,
 };
 
 /**  A value that a server of the registry asks for. */
@@ -1922,24 +1938,60 @@ export type McpTransportDto = {
 	headers: string[],
 };
 
-/**  Durable project memory on the wire. */
+/**  Choices about the memory. A missing one follows the next level. */
+export type MemoryChoicesDto = {
+	/**  Whether agents are reminded of what is known about the project. */
+	remember?: boolean | null,
+};
+
+/**  Something that is good to know about a project. */
 export type MemoryDto = {
 	/**  Stable memory id. */
 	id: string,
-	/**  Title. */
-	title: string,
-	/**  Body content. */
-	content: string,
-	/**  Tags for filtering. */
-	tags: string[],
-	/**  Provenance label. */
-	source: string,
-	/**  Kind label. */
+	/**  `team` or `person`. */
+	owner: string,
+	/**  `decision`, `how_to`, `caution`, or `fact`. */
 	kind: string,
+	/**  What it says. */
+	text: string,
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number | null,
 	/**  Last updated at (Unix ms). */
 	updated_at_unix_ms: number | null,
+	/**  How many times agents began with it. */
+	times: number,
+	/**  The last places where they did. */
+	uses: MemoryUseDto[],
+};
+
+/**  A memory as a person writes it. */
+export type MemoryInputDto = {
+	/**  `team` or `person`. */
+	owner: string,
+	/**  `decision`, `how_to`, `caution`, or `fact`. */
+	kind: string,
+	/**  What it says. */
+	text: string,
+};
+
+/**  Choices of a level, and what comes out of them. */
+export type MemorySettingsDto = {
+	/**  What was chosen there. */
+	own: MemoryChoicesDto,
+	/**  With the general choices below. */
+	remembers: boolean,
+};
+
+/**  A place where a memory was of use. */
+export type MemoryUseDto = {
+	/**  `card` or `conversation`. */
+	owner_kind: string,
+	/**  Which one. */
+	owner_id: string,
+	/**  None when it is gone. */
+	title?: string | null,
+	/**  The last time (Unix ms). */
+	last_at_unix_ms: number | null,
 };
 
 /**  Something that happened, in the words of the server. */
@@ -2643,58 +2695,6 @@ export type QueuedMessageDto = {
 	attachments: MessageAttachmentDto[],
 };
 
-/**  RAG settings on the wire. */
-export type RagConfigDto = {
-	/**  Whether RAG is enabled. */
-	enabled: boolean,
-	/**  Chunk size in characters. */
-	chunk_size: number,
-	/**  Chunk overlap in characters. */
-	chunk_overlap: number,
-	/**  Include globs. */
-	include_globs: string[],
-	/**  Exclude globs. */
-	exclude_globs: string[],
-};
-
-/**  Observed RAG index metadata. */
-export type RagIndexStatusDto = {
-	/**  Config enabled flag mirrored for convenience. */
-	enabled: boolean,
-	/**  Whether a non-empty index exists. */
-	indexed: boolean,
-	/**  Indexed document count. */
-	document_count: number,
-	/**  Indexed chunk count. */
-	chunk_count: number,
-	/**  Last successful index time (Unix ms). */
-	last_indexed_at_unix_ms?: number | null,
-	/**  Last error message. */
-	last_error?: string | null,
-};
-
-/**  Ranked search result row. */
-export type RagSearchHitDto = {
-	/**  Source path relative to the project root. */
-	source_path: string,
-	/**  Source kind token. */
-	source_kind: string,
-	/**  Snippet text. */
-	snippet: string,
-	/**  Relevance score. */
-	score: number | null,
-	/**  Chunk index within the source. */
-	chunk_index: number,
-};
-
-/**  Configuration plus index snapshot. */
-export type RagStatusDto = {
-	/**  Persisted settings. */
-	config: RagConfigDto,
-	/**  Observed index status. */
-	status: RagIndexStatusDto,
-};
-
 /**  SQLite workspace index statistics. */
 export type ReadModelStatusDto = {
 	/**  Schema version of the index file. */
@@ -2711,6 +2711,20 @@ export type ReadModelStatusDto = {
 	knowledge_count: number,
 	/**  Indexed skill count. */
 	skill_count: number,
+};
+
+/**  Something about the project that an agent was reminded of. */
+export type RecalledPieceDto = {
+	/**  `memory`, `decision`, or `document`. */
+	source: string,
+	/**  An id, or the path of a document. */
+	place: string,
+	/**  Title of the part. Empty when it has none. */
+	heading: string,
+	/**  Of a memory. */
+	kind?: string | null,
+	/**  What the agent read. */
+	text: string,
 };
 
 /**  Request body for recording a deployment. */
@@ -3501,34 +3515,6 @@ export type UpdateCardRolloutValidationBody = {
 	status: string,
 	/**  Evidence note. */
 	evidence_note: string,
-};
-
-/**  Fields accepted when updating an existing project memory. */
-export type UpdateMemoryInputDto = {
-	/**  Memory title. */
-	title: string,
-	/**  Markdown or plain body. */
-	content: string,
-	/**  Classification tags. */
-	tags: string[],
-	/**  Provenance label. */
-	source: string,
-	/**  Kind token (for example `note`). */
-	kind: string,
-};
-
-/**  Request body for updating RAG settings. */
-export type UpdateRagConfigInputDto = {
-	/**  Whether RAG is enabled. */
-	enabled: boolean,
-	/**  Chunk size in characters. */
-	chunk_size: number,
-	/**  Chunk overlap in characters. */
-	chunk_overlap: number,
-	/**  Include globs. */
-	include_globs: string[],
-	/**  Exclude globs. */
-	exclude_globs: string[],
 };
 
 /**  Fields accepted when updating an existing project rule. */

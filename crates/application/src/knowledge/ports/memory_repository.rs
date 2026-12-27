@@ -1,26 +1,19 @@
 //! [`MemoryRepository`] outbound port.
 
 use async_trait::async_trait;
-use domain::{MemoryId, ProjectId, ProjectMemory};
+use domain::{Memory, MemoryId, ProjectId};
 
 use crate::shared::ports::PortError;
 
-/// Persists durable project memories and notes.
+/// Memories of the projects, of the team and of the person.
 #[async_trait]
 pub trait MemoryRepository: Send + Sync {
-    /// Lists memories for a project.
-    async fn list(&self, project_id: &ProjectId) -> Result<Vec<ProjectMemory>, PortError>;
+    /// The newest first. One that cannot be read does not hide the others.
+    async fn list(&self, project_id: &ProjectId) -> Result<Vec<Memory>, PortError>;
 
-    /// Finds one memory by id.
-    async fn find_by_id(
-        &self,
-        project_id: &ProjectId,
-        id: &MemoryId,
-    ) -> Result<Option<ProjectMemory>, PortError>;
+    /// Keeps one where its owner has them, and nowhere else.
+    async fn save(&self, project_id: &ProjectId, memory: &Memory) -> Result<(), PortError>;
 
-    /// Inserts or updates a memory.
-    async fn save(&self, project_id: &ProjectId, item: &ProjectMemory) -> Result<(), PortError>;
-
-    /// Deletes a memory when present.
+    /// Forgets one. One that is gone is no error.
     async fn delete(&self, project_id: &ProjectId, id: &MemoryId) -> Result<(), PortError>;
 }

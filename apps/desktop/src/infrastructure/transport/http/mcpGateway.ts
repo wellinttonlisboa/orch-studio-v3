@@ -4,8 +4,8 @@ import type { McpServerRef } from "@/domain/mcp/mcpServerRef";
 import type {
   McpCatalogAddDto,
   McpCatalogEntryDto,
+  McpKnowledgeExposureDto,
   McpProbeResultDto,
-  McpRagExposureDto,
   McpRegistryPageDto,
   McpSecretInputDto,
   McpServerDto,
@@ -25,12 +25,12 @@ import {
 import {
   mapMcpCatalogEntry,
   mapMcpCheck,
-  mapMcpRagExposure,
+  mapMcpKnowledgeExposure,
   mapMcpRegistryPage,
   mapMcpServer,
   mapMcpServerOverview,
   mapMcpSignIn,
-  toMcpRagExposureDto,
+  toMcpKnowledgeExposureDto,
   toMcpServerInput,
   toMcpSignInRequestDto,
 } from "@/infrastructure/transport/mappers/mcpMapper";
@@ -46,7 +46,7 @@ export function createHttpMcpGateway(
   const server = (ref: McpServerRef, path = "") =>
     servers(ref.projectId, `/${encodeURIComponent(ref.id)}${path}`);
   const exposure = (projectId: string) =>
-    apiUrl(`/api/projects/${encodeURIComponent(projectId)}/mcp/rag-exposure`, baseUrl);
+    apiUrl(`/api/projects/${encodeURIComponent(projectId)}/mcp/knowledge-exposure`, baseUrl);
 
   return {
     kind,
@@ -104,12 +104,14 @@ export function createHttpMcpGateway(
     },
     cancelMcpSignIn: (ref) => deleteJson(server(ref, "/sign-in")),
     signOutMcpServer: (ref) => deleteJson(server(ref, "/session")),
-    async getMcpRagExposure(projectId) {
-      return mapMcpRagExposure(await getJson<McpRagExposureDto>(exposure(projectId)));
+    async getMcpKnowledgeExposure(projectId) {
+      return mapMcpKnowledgeExposure(await getJson<McpKnowledgeExposureDto>(exposure(projectId)));
     },
-    async setMcpRagExposure(projectId, value) {
-      const body = toMcpRagExposureDto(value);
-      return mapMcpRagExposure(await postJson<McpRagExposureDto>(exposure(projectId), body));
+    async setMcpKnowledgeExposure(projectId, value) {
+      const body = toMcpKnowledgeExposureDto(value);
+      return mapMcpKnowledgeExposure(
+        await postJson<McpKnowledgeExposureDto>(exposure(projectId), body),
+      );
     },
   };
 }

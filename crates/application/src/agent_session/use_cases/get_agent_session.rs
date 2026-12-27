@@ -54,12 +54,13 @@ impl<'a> GetAgentSessionHandler<'a> {
         let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         // First: a message that goes meanwhile is seen twice for a moment, and never lost.
         let queue = self.queue.of(&session_id).await?;
+        // The run ends after its answer is kept: read before, its end means that the answer is there.
+        let runs = self.runs.list_for_project(&project_id).await?;
         let session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        let runs = self.runs.list_for_project(&project_id).await?;
         let standing = AgentSessionStanding::among(session, &runs).with_queue(queue);
         Ok(GetAgentSessionOutput { standing })
     }

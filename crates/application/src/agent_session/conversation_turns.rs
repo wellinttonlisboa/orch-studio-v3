@@ -3,7 +3,7 @@
 use domain::{
     AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentSession, AgentSessionId,
     AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, PermissionCeiling,
-    Project, ProjectId,
+    Project, ProjectId, RecalledPiece, recalled_text,
 };
 
 use tokio::sync::OwnedMutexGuard;
@@ -12,6 +12,7 @@ use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
 use crate::agent_session::attachment_reader::{AttachmentReader, Material, Reading};
 use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages};
 use crate::agent_session::{AgentSessionStanding, ConversationLocks};
+use crate::knowledge::services::Recall;
 use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
@@ -36,6 +37,8 @@ pub struct ConversationTurns<'a> {
     pub clock: &'a dyn Clock,
     /// MCP servers that the agents may call.
     pub mcp: ConnectMcpServersHandler<'a>,
+    /// Reminds the agents of what is known about the project.
+    pub recall: Recall<'a>,
 }
 
 /// A conversation where no agent works, and none begins until this goes away.
@@ -118,11 +121,13 @@ impl ConversationTurns<'_> {
         };
         let mcp_servers = self.mcp.handle(servers).await?;
         let ceiling = message.ceiling.unwrap_or(session.permission_ceiling());
+        let recalled = self.remember(&project, &session, &message).await;
         let now = domain_unix_ms(self.clock)?;
         let run_id = self.executor.next_id()?;
         let said = AgentSessionMessage::new(message.role, message.content, now)
             .map_err(PortError::rejected)?;
-        session.messages_mut().push(said.with(message.attachments).of_run(Some(run_id.clone())));
+        let said = said.with(message.attachments).recalling(recalled.clone());
+        session.messages_mut().push(said.of_run(Some(run_id.clone())));
         session.mark_running(now).map_err(PortError::rejected)?;
         self.sessions.save(&session).await?;
         if let Some(id) = message.queued_id {
@@ -131,6 +136,7 @@ impl ConversationTurns<'_> {
 
         let (prompt, memory) = ask(&session);
         let Material { text, images } = material;
+        let text = recalled_text(&recalled) + &text;
         let (prompt, memory) = (format!("{text}{prompt}"), memory.with_news(&text));
         // Conversations have no profile: the person picks what the agent may do.
         let task = AgentTask {
@@ -154,6 +160,26 @@ impl ConversationTurns<'_> {
             self.sessions.save(&session).await?;
             return Err(error);
         }
+        let owner = AgentRunOwner::Conversation(session.id().clone());
+        self.recall.used(session.project_id(), &owner, &recalled).await;
         Ok(())
+    }
+
+    /// What is known about the project that has to do with a message of the person. Its agent
+    /// still has what came with the messages that its CLI kept.
+    async fn remember(
+        &self,
+        project: &Project,
+        session: &AgentSession,
+        message: &TurnMessage,
+    ) -> Vec<RecalledPiece> {
+        // A command of the CLI has to be the first thing that it reads.
+        if message.role != AgentSessionMessageRole::User || message.content.starts_with('/') {
+            return Vec::new();
+        }
+        let kept = session.cli_session().map_or(0, |own| own.known_messages);
+        let kept = session.messages().iter().take(kept);
+        let known: Vec<_> = kept.flat_map(|own| own.recalled().iter().cloned()).collect();
+        self.recall.about(project, &message.content, &known).await
     }
 }

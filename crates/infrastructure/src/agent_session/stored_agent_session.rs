@@ -1,5 +1,6 @@
 //! Document of a conversation.
 
+use domain::{KnowledgeSource, MemoryKind, RecalledPiece};
 use serde::{Deserialize, Serialize};
 
 use super::stored_attachment::StoredAttachment;
@@ -14,6 +15,43 @@ pub struct StoredAgentSessionMessage {
     pub run_id: Option<String>,
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub attachments: Vec<StoredAttachment>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub recalled: Vec<StoredRecalledPiece>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StoredRecalledPiece {
+    pub source: String,
+    pub place: String,
+    pub heading: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub kind: Option<String>,
+    pub text: String,
+}
+
+impl From<&RecalledPiece> for StoredRecalledPiece {
+    fn from(own: &RecalledPiece) -> Self {
+        Self {
+            source: own.source.as_str().to_owned(),
+            place: own.place.clone(),
+            heading: own.heading.clone(),
+            kind: own.kind.map(|kind| kind.as_str().to_owned()),
+            text: own.text.clone(),
+        }
+    }
+}
+
+impl StoredRecalledPiece {
+    /// None for one of a newer version.
+    pub fn read(self) -> Option<RecalledPiece> {
+        Some(RecalledPiece {
+            source: KnowledgeSource::parse(&self.source).ok()?,
+            place: self.place,
+            heading: self.heading,
+            kind: self.kind.and_then(|own| MemoryKind::parse(&own).ok()),
+            text: self.text,
+        })
+    }
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

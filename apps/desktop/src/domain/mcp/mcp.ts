@@ -97,8 +97,7 @@ export type McpSignInRequest = {
   failedText: string;
 };
 
-export type McpRagExposure = {
-  exposeRagSearch: boolean;
-  exposeRagStatus: boolean;
-  exposeKnowledgeList: boolean;
+export type McpKnowledgeExposure = {
+  search: boolean;
+  list: boolean;
 };

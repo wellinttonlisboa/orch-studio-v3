@@ -22,6 +22,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
 - **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, and gets what people wrote or the end of the log. It does not commit, push, or answer in GitLab.
 - **Projects have a face.** Give a project a name, and an icon with letters, an emoji, or a picture, only on this computer. Pin the ones that you use most. The page of the projects says in each one who waits for you, who works, and what to check, and the name at the top of the app opens the others.
+- **A memory for each project.** Write what is good to know, as a decision, a how-to, a caution, or a fact, for the team, in Git, or only for you. When a conversation or a card begins, its agent gets what has to do with the request, and nothing when nothing does. The conversation shows what it remembered, and each memory says where it was of use. A text that looks like it has a password or a key is refused. In the settings this can be turned off, in general or in a project.
+- **Documents of the project go to the memory too.** Choose the folders and files that agents may get parts of. What changes in them is taken in by itself.
+- **One search** over memories, decisions, and documents, in the Knowledge screen, in `cs knowledge search`, and for other tools through `cs mcp serve` (`knowledge_search`).
 - **Actions of a project.** Give a command a name, an icon, and a shortcut (`Alt+1` to `Alt+9`), and run it from the top of the app or from the card of the project. It works in a terminal of its own at the bottom, with a button to stop it; running it again goes to the same terminal. An action is of the team, in `.code/actions.json`, or only yours. A command that came with the repository runs only after you read it and trust it, and asks again when it changes.
 - **Copies ready to work.** An action may run when a copy is created: the separate folder of a card or of a conversation is prepared before its agent begins, in sight as any other command. When it fails, the agent does not start and you see why.
 - **Archive a project** to take it out of sight without losing its cards, conversations, usage, or files. Its routines stop until it comes back. Removing a project from the list now asks first.
@@ -86,10 +89,13 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Removed
 
+- The RAG screen, its settings of patterns and sizes, `cs rag`, and the tools `rag_search` and `rag_status` of the MCP server. The memory of the project does the same without anything to set up or to index. A client that called `rag_search` calls `knowledge_search`.
+- The title, the tags, and the source of a memory. The ones that already exist keep their title as the first line of the text.
 - Push subscriptions, which nothing used, and the routes that read a single sprint, ADR, rule, or memory.
 
 ### Fixed
 
+- A conversation no longer shows as stopped for a moment when its agent ends.
 - Gemini CLI and OpenCode are found on the computer. They answer their version without a name, and the app took them for other programs.
 - **The agents of a card work in the folder and the branch of the card.** From Build on, each card has its own, so two cards no longer mix their changes in the branch that the project has open. Before this the app made the folder and the agents did not use it.
 - A branch that already existed keeps its commits when the app makes the folder of its card, also when somebody deleted the folder. Before this the branch began again from the base.

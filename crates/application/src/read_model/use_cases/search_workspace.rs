@@ -45,7 +45,7 @@ impl<'a> SearchWorkspaceHandler<'a> {
     ) -> Result<SearchWorkspaceOutput, PortError> {
         let trimmed = query.query.trim();
         if trimmed.is_empty() {
-            return Err(PortError::invalid("rag.invalid_query", ""));
+            return Err(PortError::invalid("search.invalid_query", ""));
         }
         let limit = if query.limit == 0 { DEFAULT_LIMIT } else { query.limit.min(MAX_LIMIT) };
         let project_scope = match query.project_id {

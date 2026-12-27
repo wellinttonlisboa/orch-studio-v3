@@ -29,7 +29,6 @@ import type { ProjectActionGateway } from "@/application/ports/projectActionGate
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
-import type { RagGateway } from "@/application/ports/ragGateway";
 import type { ReadModelGateway } from "@/application/ports/readModelGateway";
 import type { SessionDurableGateway } from "@/application/ports/sessionDurableGateway";
 import type { SettingsGateway } from "@/application/ports/settingsGateway";
@@ -69,7 +68,6 @@ export type Gateways = {
   terminal: TerminalGateway;
   sprint: SprintGateway;
   knowledge: KnowledgeGateway;
-  rag: RagGateway;
   mcp: McpGateway;
   externalLinks: ExternalLinks;
   attachedFiles: AttachedFiles;

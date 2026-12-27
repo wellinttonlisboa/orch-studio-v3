@@ -50,6 +50,16 @@ impl ProjectFileFinder for GitProjectFileFinder {
     }
 }
 
+/// Every file that Git knows of a folder or, without Git, that is in it.
+pub async fn all_files(root: &Path) -> Result<Vec<String>, PortError> {
+    if let Some(files) = known_to_git(root).await {
+        return Ok(files);
+    }
+    let root = root.to_path_buf();
+    let files = tokio::task::spawn_blocking(move || walked(&root)).await;
+    files.map_err(|e| PortError::Io(format!("list files: {e}")))
+}
+
 async fn known_to_git(root: &Path) -> Option<Vec<String>> {
     let mut command = Command::new("git");
     command.args(["ls-files", "-z", "--cached", "--others", "--exclude-standard"]);

@@ -33,7 +33,6 @@ mod project_init;
 mod projects;
 mod provider_models;
 mod quality;
-mod rag;
 mod sdd;
 mod session_durable;
 mod settings;
@@ -85,7 +84,6 @@ pub fn router(state: AppState) -> Router {
         .merge(sprints::routes())
         .merge(stage_agents::routes())
         .merge(knowledge::routes())
-        .merge(rag::routes())
         .merge(mcp::routes())
         .merge(settings::routes())
         .merge(skills::routes())

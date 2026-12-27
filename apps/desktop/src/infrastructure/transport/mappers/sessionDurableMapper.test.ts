@@ -22,7 +22,7 @@ describe("sessionDurableMapper", () => {
   it("maps rewind preview nested messages", () => {
     const preview = mapRewindPreview({
       messages_to_remove: [
-        { role: "assistant", content: "hi", created_at_unix_ms: 1, attachments: [] },
+        { role: "assistant", content: "hi", created_at_unix_ms: 1, attachments: [], recalled: [] },
       ],
       file_changes: [{ path: "x", change_kind: "restore" }],
     });

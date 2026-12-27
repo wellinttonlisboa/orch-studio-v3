@@ -33,7 +33,6 @@ import { createHttpProjectActionGateway } from "@/infrastructure/transport/http/
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
-import { createHttpRagGateway } from "@/infrastructure/transport/http/ragGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
 import { createHttpSessionDurableGateway } from "@/infrastructure/transport/http/sessionDurableGateway";
 import { createHttpSettingsGateway } from "@/infrastructure/transport/http/settingsGateway";
@@ -93,7 +92,6 @@ export function createGateways(
     projectAction: createHttpProjectActionGateway(kind, baseUrl),
     sprint: createHttpSprintGateway(kind, baseUrl),
     knowledge: createHttpKnowledgeGateway(kind, baseUrl),
-    rag: createHttpRagGateway(kind, baseUrl),
     mcp: createHttpMcpGateway(kind, baseUrl),
     externalLinks: createExternalLinks(),
     attachedFiles: createAttachedFiles(),

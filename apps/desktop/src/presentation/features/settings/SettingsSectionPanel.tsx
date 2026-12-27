@@ -5,6 +5,7 @@ import { FoldersSettings } from "@/presentation/features/settings/FoldersSetting
 import { GitSettingsSection } from "@/presentation/features/settings/GitSettingsSection";
 import { IssuesSettings } from "@/presentation/features/settings/IssuesSettings";
 import { LabelsSettings } from "@/presentation/features/settings/LabelsSettings";
+import { MemorySettings } from "@/presentation/features/settings/MemorySettings";
 import { NoticesSettings } from "@/presentation/features/settings/NoticesSettings";
 import { ProjectNotPrepared } from "@/presentation/features/settings/ProjectNotPrepared";
 import { ProjectSettings } from "@/presentation/features/settings/ProjectSettings";
@@ -23,7 +24,7 @@ import type { SettingsLevel } from "@/presentation/features/settings/settingsLev
 import { VerificationsSettings } from "@/presentation/features/settings/VerificationsSettings";
 
 /** These ask for nothing in the folder of the project. */
-const PERSONAL: readonly SettingsSection["id"][] = ["project", "notices", "codeHost"];
+const PERSONAL: readonly SettingsSection["id"][] = ["project", "notices", "memory", "codeHost"];
 
 type SettingsSectionPanelProps = { section: SettingsSection; level: SettingsLevel };
 
@@ -63,6 +64,8 @@ function Panel({ id, level }: { id: SettingsSection["id"]; level: SettingsLevel 
       return <ProjectSettings level={level} />;
     case "agents":
       return <AgentsSettings level={level} />;
+    case "memory":
+      return <MemorySettings level={level} />;
     case "git":
       return <GitSettingsSection level={level} />;
     case "issues":

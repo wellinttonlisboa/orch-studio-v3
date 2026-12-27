@@ -78,6 +78,7 @@ impl Runtime {
             runs: self.agent_run_registry(),
             clock: self.clock(),
             mcp: self.connect_mcp_servers(),
+            recall: self.recall(),
         }
     }
 

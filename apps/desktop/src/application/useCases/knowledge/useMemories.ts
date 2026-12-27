@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
+import { knowledgeQueryKeys } from "@/application/useCases/knowledge/knowledgeQueryKeys";
 
-export function useMemories(projectId: string | null, tag?: string) {
+export function useMemories(projectId: string | null) {
   const { knowledge } = useGateways();
   return useQuery({
-    queryKey: ["memories", projectId, tag ?? "", knowledge.kind],
-    enabled: Boolean(projectId),
-    queryFn: () => knowledge.listMemories(projectId as string, tag),
+    queryKey: [...knowledgeQueryKeys.memories(projectId), knowledge.kind],
+    enabled: projectId !== null,
+    queryFn: () => knowledge.listMemories(projectId as string),
   });
 }

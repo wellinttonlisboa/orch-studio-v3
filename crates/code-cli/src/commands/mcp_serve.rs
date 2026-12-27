@@ -1,15 +1,13 @@
-//! Stdio JSON-RPC MCP server exposing Code Studio RAG/knowledge tools.
+//! Stdio JSON-RPC MCP server with what is known about a project.
 
-use application::knowledge::use_cases::{ListAdrsHandler, ListAdrsQuery};
-use application::mcp::use_cases::{GetMcpRagExposureHandler, GetMcpRagExposureQuery};
-use application::rag::use_cases::{
-    GetRagStatusHandler, GetRagStatusQuery, SearchProjectRagHandler, SearchProjectRagQuery,
+use application::knowledge::use_cases::{
+    ListAdrsHandler, ListAdrsQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
 };
+use application::mcp::use_cases::{GetMcpKnowledgeExposureHandler, GetMcpKnowledgeExposureQuery};
 use bootstrap::Runtime;
 use clap::Args;
-use contracts::knowledge::AdrDto;
-use contracts::rag::{RagSearchHitDto, RagStatusDto};
-use domain::McpRagExposure;
+use contracts::knowledge::{AdrDto, FoundKnowledgeDto};
+use domain::McpKnowledgeExposure;
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -114,9 +112,9 @@ fn serialize_error(id: Option<Value>, code: i32, message: &str) -> String {
     .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\"}".into())
 }
 
-async fn load_exposure(rt: &Runtime, project_id: &str) -> Result<McpRagExposure, String> {
-    GetMcpRagExposureHandler::new(rt.projects(), rt.mcp_rag_exposure())
-        .handle(GetMcpRagExposureQuery { project_id: project_id.to_owned() })
+async fn load_exposure(rt: &Runtime, project_id: &str) -> Result<McpKnowledgeExposure, String> {
+    GetMcpKnowledgeExposureHandler::new(rt.projects(), rt.mcp_knowledge_exposure())
+        .handle(GetMcpKnowledgeExposureQuery { project_id: project_id.to_owned() })
         .await
         .map(|out| out.exposure)
         .map_err(|e| e.to_string())
@@ -126,10 +124,10 @@ async fn list_tools(rt: &Runtime, project_id: &str) -> Result<Vec<Value>, String
     let exposure = load_exposure(rt, project_id).await?;
 
     let mut tools = Vec::new();
-    if exposure.expose_rag_search() {
+    if exposure.search {
         tools.push(json!({
-            "name": "rag_search",
-            "description": "Search project RAG index",
+            "name": "knowledge_search",
+            "description": "Search the memories, the decisions and the documents of the project",
             "inputSchema": {
                 "type": "object",
                 "properties": {
@@ -140,14 +138,7 @@ async fn list_tools(rt: &Runtime, project_id: &str) -> Result<Vec<Value>, String
             }
         }));
     }
-    if exposure.expose_rag_status() {
-        tools.push(json!({
-            "name": "rag_status",
-            "description": "RAG config and index status",
-            "inputSchema": { "type": "object", "properties": {} }
-        }));
-    }
-    if exposure.expose_knowledge_list() {
+    if exposure.list {
         tools.push(json!({
             "name": "knowledge_list",
             "description": "List project ADRs",
@@ -175,9 +166,9 @@ async fn handle_tool_call(
     let exposure = load_exposure(rt, project_id).await.map_err(|e| (INVALID_PARAMS, e))?;
 
     match params.name.as_str() {
-        "rag_search" => {
-            if !exposure.expose_rag_search() {
-                return Err((INVALID_PARAMS, "tool rag_search is not exposed".into()));
+        "knowledge_search" => {
+            if !exposure.search {
+                return Err((INVALID_PARAMS, "tool knowledge_search is not exposed".into()));
             }
             let query = params
                 .arguments
@@ -190,36 +181,22 @@ async fn handle_tool_call(
                 .as_ref()
                 .and_then(|v| v.get("limit"))
                 .and_then(Value::as_u64)
-                .map_or(10, |v| u32::try_from(v).unwrap_or(10));
-            let hits = SearchProjectRagHandler::new(rt.projects(), rt.rag(), rt.rag_index())
-                .handle(SearchProjectRagQuery {
-                    project_id: project_id.to_owned(),
-                    query: query.to_owned(),
-                    limit,
-                })
-                .await
-                .map_err(|e| (INVALID_PARAMS, e.to_string()))?;
-            let dto: Vec<RagSearchHitDto> =
-                hits.hits.into_iter().map(RagSearchHitDto::from).collect();
-            let text =
-                serde_json::to_string_pretty(&dto).map_err(|e| (INVALID_PARAMS, e.to_string()))?;
-            Ok(json!({ "content": [{ "type": "text", "text": text }] }))
-        }
-        "rag_status" => {
-            if !exposure.expose_rag_status() {
-                return Err((INVALID_PARAMS, "tool rag_status is not exposed".into()));
-            }
-            let status = GetRagStatusHandler::new(rt.projects(), rt.rag())
-                .handle(GetRagStatusQuery { project_id: project_id.to_owned() })
-                .await
-                .map_err(|e| (INVALID_PARAMS, e.to_string()))?;
-            let dto = RagStatusDto::from(status);
+                .and_then(|own| usize::try_from(own).ok())
+                .unwrap_or(10);
+            let search = SearchKnowledgeHandler::new(rt.projects(), rt.knowledge_base());
+            let query = SearchKnowledgeQuery {
+                project_id: project_id.to_owned(),
+                text: query.to_owned(),
+                most: limit,
+            };
+            let found = search.handle(query).await.map_err(|e| (INVALID_PARAMS, e.to_string()))?;
+            let dto: Vec<_> = found.into_iter().map(FoundKnowledgeDto::from).collect();
             let text =
                 serde_json::to_string_pretty(&dto).map_err(|e| (INVALID_PARAMS, e.to_string()))?;
             Ok(json!({ "content": [{ "type": "text", "text": text }] }))
         }
         "knowledge_list" => {
-            if !exposure.expose_knowledge_list() {
+            if !exposure.list {
                 return Err((INVALID_PARAMS, "tool knowledge_list is not exposed".into()));
             }
             let adrs = ListAdrsHandler::new(rt.projects(), rt.adrs())
@@ -237,8 +214,9 @@ async fn handle_tool_call(
 
 #[cfg(test)]
 mod tests {
+    use application::knowledge::use_cases::{SaveMemoryHandler, SaveMemoryQuery};
     use bootstrap::Runtime;
-    use domain::{DisplayName, McpRagExposure, Project, ProjectId, ProjectPath, RagConfig};
+    use domain::{DisplayName, McpKnowledgeExposure, Project, ProjectId, ProjectPath};
     use serde_json::json;
 
     use super::{McpServeArgs, serve_request_line};
@@ -258,14 +236,6 @@ mod tests {
         )
         .expect("project");
         rt.projects().save(&project).await.expect("save project");
-        rt.rag()
-            .save_config(&id, &RagConfig::default_disabled().with_enabled(true))
-            .await
-            .expect("rag");
-        rt.mcp_rag_exposure()
-            .set(&id, &McpRagExposure::new(true, true, true))
-            .await
-            .expect("exposure");
         (rt, id, config_dir, project_dir)
     }
 
@@ -312,25 +282,32 @@ mod tests {
         .await
         .expect("list")
         .expect("list body");
-        assert!(list.contains("rag_search"));
-        assert!(list.contains("rag_status"));
+        assert!(list.contains("knowledge_search"));
         assert!(list.contains("knowledge_list"));
 
-        let status = serve_request_line(
-            &rt,
-            &args,
-            &json!({
-                "jsonrpc":"2.0",
-                "id":4,
-                "method":"tools/call",
-                "params":{"name":"rag_status","arguments":{}}
-            })
-            .to_string(),
-        )
-        .await
-        .expect("status")
-        .expect("status body");
-        assert!(!status.contains("\"error\""));
+        let save = SaveMemoryHandler::new(rt.memories(), rt.clock());
+        let memory = SaveMemoryQuery {
+            project_id: id.as_str().to_owned(),
+            id: None,
+            owner: "team".to_owned(),
+            kind: "caution".to_owned(),
+            text: "The refund only works until 90 days.".to_owned(),
+        };
+        save.handle(memory).await.expect("memory");
+        let search = json!({
+            "jsonrpc":"2.0",
+            "id":4,
+            "method":"tools/call",
+            "params":{"name":"knowledge_search","arguments":{"query":"refunds"}}
+        })
+        .to_string();
+        let found = serve_request_line(&rt, &args, &search).await.expect("search").expect("body");
+        assert!(found.contains("90 days"), "{found}");
+
+        let exposure = McpKnowledgeExposure { search: false, list: true };
+        rt.mcp_knowledge_exposure().set(&id, &exposure).await.expect("exposure");
+        let refused = serve_request_line(&rt, &args, &search).await.expect("search").expect("body");
+        assert!(refused.contains("not exposed"), "{refused}");
     }
 
     #[tokio::test]

@@ -212,10 +212,6 @@ async fn main() {
             let rt = commands::runtime().await;
             commands::knowledge_commands::run(&rt, *command).await;
         }
-        Some(Commands::Rag { command }) => {
-            let rt = commands::runtime().await;
-            commands::rag_commands::run(&rt, command).await;
-        }
         Some(Commands::Mcp { command }) => {
             let rt = commands::runtime().await;
             commands::mcp_commands::run(&rt, command).await;

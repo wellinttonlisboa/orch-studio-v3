@@ -28,7 +28,6 @@ pub mod project;
 pub mod project_action;
 pub mod project_files;
 pub mod quality;
-pub mod rag;
 pub mod read_model;
 pub mod sdd;
 pub mod settings;
@@ -124,12 +123,14 @@ pub use journal::{
     UsageWindow, micros_to_usd, usd_to_micros,
 };
 pub use knowledge::{
-    Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
-    RuleSeverity,
+    Adr, AdrId, AdrStatus, DocumentSources, KnowledgeError, KnowledgeHit, KnowledgePiece,
+    KnowledgeSource, Memory, MemoryChoices, MemoryId, MemoryKind, MemoryOwner, MemoryUse,
+    ProjectRule, RecalledPiece, RuleId, RuleScope, RuleSeverity, SearchWords, holds_credential,
+    recalled_text, split_document,
 };
 pub use mcp::{
     ConnectedMcpServer, McpCatalogEntry, McpCatalogInput, McpCatalogSignIn, McpCheck, McpError,
-    McpProbeFailure, McpProbeResult, McpPublisher, McpRagExposure, McpRegistryInput,
+    McpKnowledgeExposure, McpProbeFailure, McpProbeResult, McpPublisher, McpRegistryInput,
     McpRegistryOption, McpRegistryServer, McpRegistrySource, McpServerConfig, McpServerId,
     McpServerScope, McpServerStatus, McpSignInProgress, McpSignInSession, McpSignInState,
     McpToolAccess, McpToolPolicy, McpToolSummary, McpTransport, mcp_server_owns_secret,
@@ -169,7 +170,6 @@ pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
 };
-pub use rag::{RagChunk, RagConfig, RagError, RagIndexStatus, RagSearchHit, RagSourceKind};
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
 pub use sdd::{
     SddError, SpecAnalyzeFinding, SpecAnalyzeReport, SpecAnalyzeSeverity, SpecArtifactEntry,

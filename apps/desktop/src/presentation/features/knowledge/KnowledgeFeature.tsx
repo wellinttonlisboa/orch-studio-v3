@@ -1,48 +1,89 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAdrs } from "@/application/useCases/knowledge/useAdrs";
+import { useDocumentSources } from "@/application/useCases/knowledge/useDocumentSources";
+import { useMemories } from "@/application/useCases/knowledge/useMemories";
+import { useRules } from "@/application/useCases/knowledge/useRules";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { Button } from "@/presentation/components/ui/button";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { AdrsTab } from "@/presentation/features/knowledge/AdrsTab";
-import { MemoriesTab } from "@/presentation/features/knowledge/MemoriesTab";
+import { DocumentsTab } from "@/presentation/features/knowledge/DocumentsTab";
+import { MemoryTab } from "@/presentation/features/knowledge/MemoryTab";
 import { ProjectRequiredState } from "@/presentation/features/knowledge/ProjectRequiredState";
-import { RagTab } from "@/presentation/features/knowledge/RagTab";
 import { RulesTab } from "@/presentation/features/knowledge/RulesTab";
 
+const TABS = ["memories", "documents", "adrs", "rules"] as const;
+type Tab = (typeof TABS)[number];
+
+/** What the agents know about the project before they begin. */
 export function KnowledgeFeature() {
   const { t } = useTranslation();
   const { activeProjectId } = useActiveProject();
-  const [tab, setTab] = useState("adrs");
+  const [tab, setTab] = useState<Tab>("memories");
+  const [writing, setWriting] = useState(false);
+  const documents = useDocumentSources(activeProjectId).data?.sources;
+  const counts: Record<Tab, number | undefined> = {
+    memories: useMemories(activeProjectId).data?.length,
+    documents: documents?.reduce((sum, own) => sum + own.documents, 0),
+    adrs: useAdrs(activeProjectId).data?.length,
+    rules: useRules(activeProjectId).data?.length,
+  };
 
   return (
-    <section className="mx-auto max-w-6xl space-y-6">
+    <section className="mx-auto w-full max-w-[1360px] space-y-4">
       <PanelHeader
         title={t("knowledge.section.title")}
         description={t("knowledge.section.subtitle")}
+        actions={
+          activeProjectId ? (
+            <Button
+              size="sm"
+              onClick={() => {
+                setTab("memories");
+                setWriting(true);
+              }}
+            >
+              {t("knowledge.memory.new")}
+            </Button>
+          ) : null
+        }
       />
-      {!activeProjectId ? <ProjectRequiredState messageKey="knowledge.empty.project" /> : null}
       {activeProjectId ? (
-        <Tabs value={tab} onValueChange={setTab}>
-          <TabsList>
-            <TabsTrigger value="adrs">{t("knowledge.tab.adrs")}</TabsTrigger>
-            <TabsTrigger value="rules">{t("knowledge.tab.rules")}</TabsTrigger>
-            <TabsTrigger value="memories">{t("knowledge.tab.memories")}</TabsTrigger>
-            <TabsTrigger value="rag">{t("knowledge.tab.rag")}</TabsTrigger>
+        <Tabs key={activeProjectId} value={tab} onValueChange={(next) => setTab(next as Tab)}>
+          <TabsList variant="panel">
+            {TABS.map((own) => (
+              <TabsTrigger key={own} value={own} data-testid={`knowledge-tab-${own}`}>
+                {t(`knowledge.tab.${own}`)}
+                {counts[own] ? (
+                  <span className="font-normal text-text-secondary">{counts[own]}</span>
+                ) : null}
+              </TabsTrigger>
+            ))}
           </TabsList>
-          <TabsContent value="adrs" className="mt-4">
+          <TabsContent value="memories" className="mt-3">
+            <MemoryTab
+              projectId={activeProjectId}
+              writing={writing}
+              onWriting={setWriting}
+              onDecisions={() => setTab("adrs")}
+              onDocuments={() => setTab("documents")}
+            />
+          </TabsContent>
+          <TabsContent value="documents" className="mt-3">
+            <DocumentsTab projectId={activeProjectId} />
+          </TabsContent>
+          <TabsContent value="adrs" className="mt-3">
             <AdrsTab projectId={activeProjectId} />
           </TabsContent>
-          <TabsContent value="rules" className="mt-4">
+          <TabsContent value="rules" className="mt-3">
             <RulesTab projectId={activeProjectId} />
           </TabsContent>
-          <TabsContent value="memories" className="mt-4">
-            <MemoriesTab projectId={activeProjectId} />
-          </TabsContent>
-          <TabsContent value="rag" className="mt-4">
-            <RagTab projectId={activeProjectId} />
-          </TabsContent>
         </Tabs>
-      ) : null}
+      ) : (
+        <ProjectRequiredState messageKey="knowledge.empty.project" />
+      )}
     </section>
   );
 }

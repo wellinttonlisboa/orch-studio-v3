@@ -25,11 +25,18 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - A reminder that the plan is back needs the app open, and the time that the CLI told. A limit without a time offers only another CLI.
 - Claude Code and Gemini tell what a command printed only when it ends.
 
-## Memory of a project (RAG)
+## Memory of a project
 
-- **What a conversation learned goes to the memory of the project before the context window is full.** The next conversations look there for what matters to them, instead of beginning from nothing. A person should see and correct what is kept, and nothing that may be a credential goes in.
-- **The database for the vectors is to be decided with a test, in a branch of its own.** The choice is between Turso, written in Rust and with vectors inside, for everything, and SQLite with an extension (`vec1`, made by SQLite itself, or `sqlite-vec`). What the test has to answer about Turso: the app and `cs` open the same file at the same time, which is still experimental there; the search by words uses FTS5, which it does not have; and `incremental_vacuum` does not exist. Only one of them stays in the app.
-- The model that turns text into vectors is still to be chosen. One on this computer keeps the text of the client here; a service does not.
+- **What a conversation learned goes to the memory of the project before the context window is full**, and when a card ends. The agent proposes, and a person keeps, corrects, or discards. One that says the opposite of another asks which is right. This is the next part.
+- **Search by subject, and not only by the same words.** Three choices for who turns text into vectors: a model on this computer, which keeps the text of the client here, OpenAI, or Voyage. This is the part after that.
+- **The vectors go in SQLite, in `knowledge-index.db`, and are compared in Rust.** Tried on 2026-12-27 with Turso 0.8.4 and the schema of the app: 20,000 vectors of 384 numbers take 14 ms here and 19 ms there. Turso opens a file for one process only, unless an experimental mode is on, and `cs` works beside the app; it has no FTS5, and it broke the indexes of a file that has a table of FTS5 without an error. It may be looked at again when many processes are not experimental there. `sqlite-vec` works too, for when one project grows too much for this.
+- How much an agent is reminded of is fixed, at 8,000 characters. It could be a part of its context window, chosen in the settings.
+- PDF and Word documents are not read.
+- A card does not show what its agent was reminded of. The page of the memory tells that it was.
+- An automation is not reminded of anything.
+- A search does not mark the words that it found, and a document in it does not open.
+- Memories from before have a title and a content, and still read. `StoredMemory` may lose these two fields when no project has them. The old names in `rag_exposure.json` and the value `standalone_rag` of a project are there for the same reason.
+- A memory that nobody uses for a long time stays. Nothing offers to forget it.
 
 ## Text still written in the code
 

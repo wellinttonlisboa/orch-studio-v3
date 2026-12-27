@@ -13,6 +13,7 @@ import type {
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type { AgentSession, AgentSessionMessage } from "@/domain/agentSession/agentSession";
 import type { MessageAttachment } from "@/domain/agentSession/attachment";
+import type { KnownPiece } from "@/domain/knowledge/knownPiece";
 import type { ProjectAction } from "@/domain/projectAction/projectAction";
 import type { ConversationChoices } from "@/domain/settings/conversationDefaults";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
@@ -91,6 +92,7 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
       createdAtUnixMs: 1,
       runId: "r1",
       attachments: [],
+      recalled: [],
     },
     {
       role: "assistant",
@@ -98,6 +100,7 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
       createdAtUnixMs: 2,
       runId: "r1",
       attachments: [],
+      recalled: [],
     },
   ],
   run: null,
@@ -241,6 +244,26 @@ beforeEach(() => {
 });
 
 describe("Conversation", () => {
+  it("shows what the agent was reminded of", async () => {
+    const [question, answer] = session().messages as [AgentSessionMessage, AgentSessionMessage];
+    const piece: KnownPiece = {
+      source: "memory",
+      place: "m",
+      heading: "",
+      kind: "caution",
+      text: "The library has no time zones.",
+    };
+    const messages = [{ ...question, recalled: [piece] }, answer];
+    agentSession.getAgentSession.mockResolvedValue(session({ messages }));
+    show(<Conversation projectId="p" sessionId="s" />);
+    const notice = await screen.findByRole("button", {
+      name: "Remembered 1 thing about the project",
+    });
+    expect(screen.getByText(piece.text)).toBeVisible();
+    fireEvent.click(notice);
+    expect(screen.getByText(piece.text)).not.toBeVisible();
+  });
+
   it("folds the work of an answer and opens it", async () => {
     show(<Conversation projectId="p" sessionId="s1" />);
     expect(await screen.findByText("Three screens.")).toBeInTheDocument();
@@ -258,7 +281,14 @@ describe("Conversation", () => {
         run: live,
         messages: [
           ...session().messages,
-          { role: "user", content: "Swap it.", createdAtUnixMs: 3, runId: "r2", attachments: [] },
+          {
+            role: "user",
+            content: "Swap it.",
+            createdAtUnixMs: 3,
+            runId: "r2",
+            attachments: [],
+            recalled: [],
+          },
         ],
       }),
     );
@@ -357,6 +387,7 @@ describe("Going on in another conversation", () => {
     createdAtUnixMs: 3,
     runId: "r2",
     attachments: [],
+    recalled: [],
   };
   const open = async () => {
     fireEvent.keyDown(await screen.findByRole("button", { name: "More actions" }), {

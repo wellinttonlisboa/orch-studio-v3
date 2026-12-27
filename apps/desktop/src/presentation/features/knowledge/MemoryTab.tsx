@@ -1,0 +1,110 @@
+import { Search } from "lucide-react";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useMemories } from "@/application/useCases/knowledge/useMemories";
+import type { KnownPiece } from "@/domain/knowledge/knownPiece";
+import { type Memory, NEW_MEMORY } from "@/domain/knowledge/memory";
+import { Input } from "@/presentation/components/ui/input";
+import { FoundKnowledge } from "@/presentation/features/knowledge/FoundKnowledge";
+import { MemoryDetail } from "@/presentation/features/knowledge/MemoryDetail";
+import { MemoryDialog } from "@/presentation/features/knowledge/MemoryDialog";
+import { MemoryRow } from "@/presentation/features/knowledge/MemoryRow";
+import { NoMemories } from "@/presentation/features/knowledge/NoMemories";
+import { useSettledValue } from "@/presentation/hooks/useSettledValue";
+import { cn } from "@/presentation/lib/cn";
+
+type MemoryTabProps = {
+  projectId: string;
+  /** Whether the form of a new one is open. The button of the page opens it too. */
+  writing: boolean;
+  onWriting: (open: boolean) => void;
+  onDecisions: () => void;
+  onDocuments: () => void;
+};
+
+/** What the agents of the project know, and a search in all of it. */
+export function MemoryTab(props: MemoryTabProps) {
+  const { projectId, writing, onWriting, onDecisions, onDocuments } = props;
+  const { t } = useTranslation();
+  const { data: memories, isError } = useMemories(projectId);
+  const [text, setText] = useState("");
+  const settled = useSettledValue(text).trim();
+  const searched = text.trim() === "" ? "" : settled;
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [editing, setEditing] = useState<Memory | null>(null);
+  const own = memories?.find((one) => one.id === pickedId) ?? null;
+  const picked = searched === "" ? own : null;
+
+  const open = (piece: KnownPiece) => {
+    if (piece.source === "decision") {
+      onDecisions();
+    } else {
+      setPickedId(piece.place);
+      setText("");
+    }
+  };
+
+  return (
+    <div className={cn("grid items-start gap-4", picked && "lg:grid-cols-[minmax(0,1fr)_340px]")}>
+      <div className="min-w-0 space-y-4">
+        <div className="relative max-w-md">
+          <Search
+            className="pointer-events-none absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-text-secondary"
+            aria-hidden
+          />
+          <Input
+            className="pl-8"
+            aria-label={t("knowledge.search.label")}
+            placeholder={t("knowledge.search.label")}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            data-testid="knowledge-search"
+          />
+        </div>
+        {searched !== "" ? (
+          <FoundKnowledge projectId={projectId} text={searched} onOpen={open} />
+        ) : isError || !memories ? (
+          <p className="text-sm text-text-secondary">
+            {t(isError ? "state.error" : "state.loading")}
+          </p>
+        ) : memories.length === 0 ? (
+          <NoMemories onDocuments={onDocuments} onWrite={() => onWriting(true)} />
+        ) : (
+          <ul className="divide-y divide-border-hairline overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated">
+            {memories.map((memory) => (
+              <li key={memory.id}>
+                <MemoryRow
+                  memory={memory}
+                  picked={memory.id === pickedId}
+                  onPick={() => setPickedId(memory.id === pickedId ? null : memory.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+      {picked ? (
+        <MemoryDetail
+          projectId={projectId}
+          memory={picked}
+          onEdit={() => setEditing(picked)}
+          onClose={() => setPickedId(null)}
+        />
+      ) : null}
+      {writing || editing ? (
+        <MemoryDialog
+          projectId={projectId}
+          id={editing?.id ?? null}
+          memory={editing ?? NEW_MEMORY}
+          onClose={(saved) => {
+            setEditing(null);
+            onWriting(false);
+            if (saved !== null) {
+              setPickedId(saved);
+            }
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { McpConnectedTab } from "@/presentation/features/mcp/McpConnectedTab";
-import { McpExposeRagTab } from "@/presentation/features/mcp/McpExposeRagTab";
+import { McpExposeKnowledgeTab } from "@/presentation/features/mcp/McpExposeKnowledgeTab";
 
 export function McpFeature() {
   const { t } = useTranslation();
@@ -21,7 +21,7 @@ export function McpFeature() {
           <McpConnectedTab />
         </TabsContent>
         <TabsContent value="expose" className="mt-4">
-          <McpExposeRagTab />
+          <McpExposeKnowledgeTab />
         </TabsContent>
       </Tabs>
     </section>

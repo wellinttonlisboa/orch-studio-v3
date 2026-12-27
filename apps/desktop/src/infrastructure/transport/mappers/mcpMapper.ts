@@ -1,7 +1,7 @@
 import type {
   McpCatalogEntry,
   McpCheck,
-  McpRagExposure,
+  McpKnowledgeExposure,
   McpServer,
   McpServerInput,
   McpServerOverview,
@@ -14,8 +14,8 @@ import type {
 import type { McpRegistryPage, McpRegistrySource } from "@/domain/mcp/mcpRegistry";
 import type {
   McpCatalogEntryDto,
+  McpKnowledgeExposureDto,
   McpProbeResultDto,
-  McpRagExposureDto,
   McpRegistryPageDto,
   McpServerDto,
   McpServerInputDto,
@@ -129,19 +129,17 @@ export function toMcpSignInRequestDto(request: McpSignInRequest): McpSignInReque
   };
 }
 
-export function mapMcpRagExposure(dto: McpRagExposureDto): McpRagExposure {
+export function mapMcpKnowledgeExposure(dto: McpKnowledgeExposureDto): McpKnowledgeExposure {
   return {
-    exposeRagSearch: dto.expose_rag_search,
-    exposeRagStatus: dto.expose_rag_status,
-    exposeKnowledgeList: dto.expose_knowledge_list,
+    search: dto.search,
+    list: dto.list,
   };
 }
 
-export function toMcpRagExposureDto(exposure: McpRagExposure): McpRagExposureDto {
+export function toMcpKnowledgeExposureDto(exposure: McpKnowledgeExposure): McpKnowledgeExposureDto {
   return {
-    expose_rag_search: exposure.exposeRagSearch,
-    expose_rag_status: exposure.exposeRagStatus,
-    expose_knowledge_list: exposure.exposeKnowledgeList,
+    search: exposure.search,
+    list: exposure.list,
   };
 }
 

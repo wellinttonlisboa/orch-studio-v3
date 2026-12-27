@@ -1,14 +1,19 @@
 use application::knowledge::use_cases::{
-    CreateAdrHandler, CreateAdrQuery, CreateMemoryHandler, CreateMemoryQuery, CreateRuleHandler,
-    CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteMemoryQuery,
-    DeleteRuleHandler, DeleteRuleQuery, ListAdrsHandler, ListAdrsQuery, ListMemoriesHandler,
-    ListMemoriesQuery, ListRulesHandler, ListRulesQuery, UpdateAdrHandler, UpdateAdrQuery,
-    UpdateMemoryHandler, UpdateMemoryQuery, UpdateRuleHandler, UpdateRuleQuery,
+    CreateAdrHandler, CreateAdrQuery, CreateRuleHandler, CreateRuleQuery, DeleteAdrHandler,
+    DeleteAdrQuery, DeleteMemoryHandler, DeleteRuleHandler, DeleteRuleQuery,
+    GetDocumentSourcesHandler, GetMemoryChoicesHandler, ListAdrsHandler, ListAdrsQuery,
+    ListMemoriesHandler, ListRulesHandler, ListRulesQuery, SaveDocumentSourcesHandler,
+    SaveMemoryChoicesHandler, SaveMemoryHandler, SaveMemoryQuery, SearchKnowledgeHandler,
+    SearchKnowledgeQuery, UpdateAdrHandler, UpdateAdrQuery, UpdateRuleHandler, UpdateRuleQuery,
 };
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, put};
 use axum::{Json, Router};
-use contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
+use contracts::knowledge::{
+    AdrDto, DocumentSourcesDto, DocumentSourcesInputDto, FoundKnowledgeDto, MemoryChoicesDto,
+    MemoryDto, MemoryInputDto, MemorySettingsDto, RuleDto,
+};
+use domain::MemoryChoices;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -25,11 +30,9 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/projects/{id}/knowledge/memories/{memory_id}",
             put(update_memory).delete(delete_memory),
         )
-}
-
-#[derive(Deserialize)]
-struct TagFilter {
-    tag: Option<String>,
+        .route("/api/projects/{id}/knowledge/documents", get(get_documents).put(save_documents))
+        .route("/api/projects/{id}/knowledge/search", get(search))
+        .route("/api/memory-choices", get(get_choices).put(save_choices))
 }
 
 #[derive(Deserialize)]
@@ -56,15 +59,6 @@ struct RuleBody {
     severity: String,
     scope: String,
     pattern: String,
-}
-
-#[derive(Deserialize)]
-struct MemoryBody {
-    title: String,
-    content: String,
-    tags: Vec<String>,
-    source: String,
-    kind: String,
 }
 
 async fn list_adrs(
@@ -191,53 +185,41 @@ async fn delete_rule(
 async fn list_memories(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Query(filter): Query<TagFilter>,
 ) -> Result<Json<Vec<MemoryDto>>, ApiError> {
-    let handler = ListMemoriesHandler::new(state.runtime.projects(), state.runtime.memories());
-    let out = handler.handle(ListMemoriesQuery { project_id: id, tag: filter.tag }).await?;
-    Ok(Json(out.items.into_iter().map(MemoryDto::from).collect()))
+    let handler = ListMemoriesHandler::new(
+        state.runtime.memories(),
+        state.runtime.memory_uses(),
+        state.runtime.boards(),
+        state.runtime.agent_sessions(),
+    );
+    Ok(Json(handler.handle(id).await?.into_iter().map(MemoryDto::from).collect()))
+}
+
+async fn save_memory(
+    state: &AppState,
+    project_id: String,
+    id: Option<String>,
+    body: MemoryInputDto,
+) -> Result<domain::Memory, ApiError> {
+    let handler = SaveMemoryHandler::new(state.runtime.memories(), state.runtime.clock());
+    let MemoryInputDto { owner, kind, text } = body;
+    Ok(handler.handle(SaveMemoryQuery { project_id, id, owner, kind, text }).await?)
 }
 
 async fn create_memory(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Json(body): Json<MemoryBody>,
+    Json(body): Json<MemoryInputDto>,
 ) -> Result<Json<MemoryDto>, ApiError> {
-    let handler = CreateMemoryHandler::new(
-        state.runtime.projects(),
-        state.runtime.memories(),
-        state.runtime.clock(),
-    );
-    let out = handler
-        .handle(CreateMemoryQuery {
-            project_id: id,
-            title: body.title,
-            content: body.content,
-            tags: body.tags,
-            source: body.source,
-            kind: body.kind,
-        })
-        .await?;
-    Ok(Json(MemoryDto::from(out.item)))
+    Ok(Json(save_memory(&state, id, None, body).await?.into()))
 }
 
 async fn update_memory(
     State(state): State<AppState>,
     Path((id, memory_id)): Path<(String, String)>,
-    Json(body): Json<MemoryBody>,
+    Json(body): Json<MemoryInputDto>,
 ) -> Result<(), ApiError> {
-    let handler = UpdateMemoryHandler::new(state.runtime.memories(), state.runtime.clock());
-    handler
-        .handle(UpdateMemoryQuery {
-            project_id: id,
-            memory_id,
-            title: body.title,
-            content: body.content,
-            tags: body.tags,
-            source: body.source,
-            kind: body.kind,
-        })
-        .await?;
+    save_memory(&state, id, Some(memory_id), body).await?;
     Ok(())
 }
 
@@ -245,7 +227,72 @@ async fn delete_memory(
     State(state): State<AppState>,
     Path((id, memory_id)): Path<(String, String)>,
 ) -> Result<(), ApiError> {
-    let handler = DeleteMemoryHandler::new(state.runtime.memories());
-    handler.handle(DeleteMemoryQuery { project_id: id, memory_id }).await?;
-    Ok(())
+    let handler = DeleteMemoryHandler::new(state.runtime.memories(), state.runtime.memory_uses());
+    Ok(handler.handle(id, memory_id).await?)
+}
+
+/// More than a person reads.
+const MOST_FOUND: usize = 50;
+
+#[derive(Deserialize)]
+struct SearchQuery {
+    text: String,
+}
+
+async fn search(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Query(SearchQuery { text }): Query<SearchQuery>,
+) -> Result<Json<Vec<FoundKnowledgeDto>>, ApiError> {
+    let handler =
+        SearchKnowledgeHandler::new(state.runtime.projects(), state.runtime.knowledge_base());
+    let query = SearchKnowledgeQuery { project_id, text, most: MOST_FOUND };
+    Ok(Json(handler.handle(query).await?.into_iter().map(Into::into).collect()))
+}
+
+async fn get_documents(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<DocumentSourcesDto>, ApiError> {
+    let handler = GetDocumentSourcesHandler::new(
+        state.runtime.projects(),
+        state.runtime.document_sources(),
+        state.runtime.project_documents(),
+    );
+    Ok(Json(handler.handle(id).await?.into()))
+}
+
+async fn save_documents(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<DocumentSourcesInputDto>,
+) -> Result<Json<DocumentSourcesDto>, ApiError> {
+    let handler = SaveDocumentSourcesHandler::new(state.runtime.document_sources());
+    handler.handle(id.clone(), body.paths).await?;
+    get_documents(State(state), Path(id)).await
+}
+
+/// Without a project, the general level.
+#[derive(Deserialize)]
+struct LevelQuery {
+    project_id: Option<String>,
+}
+
+async fn get_choices(
+    State(state): State<AppState>,
+    Query(level): Query<LevelQuery>,
+) -> Result<Json<MemorySettingsDto>, ApiError> {
+    let handler = GetMemoryChoicesHandler::new(state.runtime.memory_choices());
+    Ok(Json(handler.handle(level.project_id).await?.into()))
+}
+
+async fn save_choices(
+    State(state): State<AppState>,
+    Query(level): Query<LevelQuery>,
+    Json(body): Json<MemoryChoicesDto>,
+) -> Result<Json<MemorySettingsDto>, ApiError> {
+    let choices = MemoryChoices { remember: body.remember };
+    let handler = SaveMemoryChoicesHandler::new(state.runtime.memory_choices());
+    handler.handle(level.project_id.clone(), choices).await?;
+    get_choices(State(state), Query(level)).await
 }

@@ -2,7 +2,7 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
   McpCatalogEntry,
   McpCheck,
-  McpRagExposure,
+  McpKnowledgeExposure,
   McpSecretInput,
   McpServer,
   McpServerInput,
@@ -13,7 +13,7 @@ import type {
 import type { McpRegistryPage } from "@/domain/mcp/mcpRegistry";
 import type { McpServerRef } from "@/domain/mcp/mcpServerRef";
 
-/** Port for MCP servers: definitions, checks, sign-in and RAG exposure. */
+/** Port for MCP servers: definitions, checks, sign-in and what others may ask. */
 export interface McpGateway {
   readonly kind: TransportKind;
   listMcpServers(projectId: string | null): Promise<McpServerOverview[]>;
@@ -37,6 +37,9 @@ export interface McpGateway {
   finishMcpSignIn(ref: McpServerRef, address: string): Promise<void>;
   cancelMcpSignIn(ref: McpServerRef): Promise<void>;
   signOutMcpServer(ref: McpServerRef): Promise<void>;
-  getMcpRagExposure(projectId: string): Promise<McpRagExposure>;
-  setMcpRagExposure(projectId: string, exposure: McpRagExposure): Promise<McpRagExposure>;
+  getMcpKnowledgeExposure(projectId: string): Promise<McpKnowledgeExposure>;
+  setMcpKnowledgeExposure(
+    projectId: string,
+    exposure: McpKnowledgeExposure,
+  ): Promise<McpKnowledgeExposure>;
 }

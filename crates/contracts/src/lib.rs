@@ -40,8 +40,6 @@ pub mod project_files;
 /// Provider spend and quota DTOs.
 /// Quality metrics DTOs.
 pub mod quality;
-/// RAG DTOs.
-pub mod rag;
 /// Workspace SQLite read-model DTOs.
 pub mod read_model;
 /// Spec-driven development DTOs.

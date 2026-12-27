@@ -1,11 +1,19 @@
 import type {
   AdrWriteInput,
   KnowledgeGateway,
-  MemoryWriteInput,
   RuleWriteInput,
 } from "@/application/ports/knowledgeGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AdrDto, MemoryDto, RuleDto } from "@/infrastructure/generated/bindings";
+import type {
+  AdrDto,
+  DocumentSourcesDto,
+  FoundKnowledgeDto,
+  MemoryChoicesDto,
+  MemoryDto,
+  MemoryInputDto,
+  MemorySettingsDto,
+  RuleDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -14,7 +22,13 @@ import {
   putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapAdr, mapMemory, mapRule } from "@/infrastructure/transport/mappers/knowledgeMapper";
+import {
+  mapAdr,
+  mapKnownPiece,
+  mapMemory,
+  mapMemorySettings,
+  mapRule,
+} from "@/infrastructure/transport/mappers/knowledgeMapper";
 
 function collectionPath(projectId: string, baseUrl: string, segment: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}/knowledge/${segment}`, baseUrl);
@@ -47,20 +61,14 @@ function ruleBody(input: RuleWriteInput) {
   };
 }
 
-function memoryBody(input: MemoryWriteInput) {
-  return {
-    title: input.title,
-    content: input.content,
-    tags: input.tags,
-    source: input.source,
-    kind: input.kind,
-  };
-}
-
 export function createHttpKnowledgeGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): KnowledgeGateway {
+  const choices = (projectId: string | null) => {
+    const level = projectId === null ? "" : `?project_id=${encodeURIComponent(projectId)}`;
+    return apiUrl(`/api/memory-choices${level}`, baseUrl);
+  };
   return {
     kind,
     async listAdrs(projectId) {
@@ -97,24 +105,39 @@ export function createHttpKnowledgeGateway(
     async deleteRule(projectId, ruleId) {
       await deleteJson(itemPath(projectId, baseUrl, "rules", ruleId));
     },
-    async listMemories(projectId, tag) {
-      const base = collectionPath(projectId, baseUrl, "memories");
-      const url = tag?.trim() ? `${base}?tag=${encodeURIComponent(tag.trim())}` : base;
-      const dtos = await getJson<MemoryDto[]>(url);
-      return dtos.map(mapMemory);
-    },
-    async createMemory(projectId, input) {
-      const dto = await postJson<MemoryDto>(
-        collectionPath(projectId, baseUrl, "memories"),
-        memoryBody(input),
+    async listMemories(projectId) {
+      return (await getJson<MemoryDto[]>(collectionPath(projectId, baseUrl, "memories"))).map(
+        mapMemory,
       );
-      return mapMemory(dto);
     },
-    async updateMemory(projectId, memoryId, input) {
-      await putJson(itemPath(projectId, baseUrl, "memories", memoryId), memoryBody(input));
+    async createMemory(projectId, { owner, kind: own, text }) {
+      const body: MemoryInputDto = { owner, kind: own, text };
+      return mapMemory(
+        await postJson<MemoryDto>(collectionPath(projectId, baseUrl, "memories"), body),
+      );
+    },
+    async updateMemory(projectId, memoryId, { owner, kind: own, text }) {
+      const body: MemoryInputDto = { owner, kind: own, text };
+      await putJson(itemPath(projectId, baseUrl, "memories", memoryId), body);
     },
     async deleteMemory(projectId, memoryId) {
       await deleteJson(itemPath(projectId, baseUrl, "memories", memoryId));
+    },
+    async search(projectId, text) {
+      const path = collectionPath(projectId, baseUrl, "search");
+      const found = await getJson<FoundKnowledgeDto[]>(`${path}?text=${encodeURIComponent(text)}`);
+      return found.map(mapKnownPiece);
+    },
+    documentSources: (projectId) =>
+      getJson<DocumentSourcesDto>(collectionPath(projectId, baseUrl, "documents")),
+    saveDocumentSources: (projectId, paths) =>
+      putJson<DocumentSourcesDto>(collectionPath(projectId, baseUrl, "documents"), { paths }),
+    async memorySettings(projectId) {
+      return mapMemorySettings(await getJson<MemorySettingsDto>(choices(projectId)));
+    },
+    async saveMemorySettings(projectId, remember) {
+      const body: MemoryChoicesDto = { remember };
+      return mapMemorySettings(await putJson<MemorySettingsDto>(choices(projectId), body));
     },
   };
 }

@@ -8,7 +8,7 @@ import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Kbd } from "@/presentation/components/ui/kbd";
 import { ActionGlyph } from "@/presentation/features/actions/ActionGlyph";
-import { useDeletedCommandToast } from "@/presentation/features/settings/useDeletedCommandToast";
+import { useDeletedToast } from "@/presentation/features/settings/useDeletedToast";
 import { formatChordLabel } from "@/presentation/lib/keyboardChord";
 
 type ProjectActionRowProps = {
@@ -25,7 +25,7 @@ export function ProjectActionRow({ projectId, action, main, onEdit }: ProjectAct
   const save = useSaveProjectAction(projectId);
   const remove = useDeleteProjectAction(projectId);
   const trust = useTrustProjectCommand(projectId);
-  const deleteCommand = useDeletedCommandToast();
+  const deleteCommand = useDeletedToast();
   const busy = save.isPending || remove.isPending || trust.isPending;
   const { name, command, owner, shortcut, trusted } = action;
   const Owner = owner === "team" ? GitBranch : Monitor;
@@ -76,7 +76,7 @@ export function ProjectActionRow({ projectId, action, main, onEdit }: ProjectAct
         disabled={busy}
         onClick={() =>
           void deleteCommand({
-            name,
+            told: t("settings.commands.deleted", { name }),
             remove: () => remove.mutateAsync(action.id),
             restore: trusted ? () => save.mutate(action) : null,
           })

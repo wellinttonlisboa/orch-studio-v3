@@ -8,7 +8,8 @@ use domain::{
 };
 
 use super::stored_agent_session::{
-    StoredAgentSession, StoredAgentSessionMessage, StoredCliSession, StoredSessionCopy,
+    StoredAgentSession, StoredAgentSessionMessage, StoredCliSession, StoredRecalledPiece,
+    StoredSessionCopy,
 };
 use super::stored_attachment::StoredAttachment;
 use crate::shared::database::{Database, Records};
@@ -42,8 +43,10 @@ impl SqliteAgentSessionRepository {
                 let run_id = m.run_id.and_then(|id| AgentRunId::new(id).ok());
                 let attachments = m.attachments.into_iter().filter_map(StoredAttachment::read);
                 let attachments = attachments.collect();
+                let recalled = m.recalled.into_iter().filter_map(StoredRecalledPiece::read);
+                let recalled = recalled.collect();
                 AgentSessionMessage::new(role, m.content, m.created_at_unix_ms)
-                    .map(|message| message.of_run(run_id).with(attachments))
+                    .map(|message| message.of_run(run_id).with(attachments).recalling(recalled))
                     .map_err(|e| PortError::Repository(e.to_string()))
             })
             .collect::<Result<Vec<_>, _>>()?;
@@ -99,6 +102,7 @@ impl SqliteAgentSessionRepository {
                     created_at_unix_ms: m.created_at_unix_ms(),
                     run_id: m.run_id().map(|id| id.as_str().to_owned()),
                     attachments: m.attachments().iter().cloned().map(Into::into).collect(),
+                    recalled: m.recalled().iter().map(Into::into).collect(),
                 })
                 .collect(),
             cli_sessions: session

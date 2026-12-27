@@ -5,7 +5,7 @@ import { useUpsertStageHook } from "@/application/useCases/stageHook/useUpsertSt
 import type { StageHook } from "@/domain/stageHook/stageHook";
 import { Badge } from "@/presentation/components/ui/badge";
 import { CommandRow } from "@/presentation/features/settings/CommandRow";
-import { useDeletedCommandToast } from "@/presentation/features/settings/useDeletedCommandToast";
+import { useDeletedToast } from "@/presentation/features/settings/useDeletedToast";
 
 type StageHookRowProps = {
   hook: StageHook;
@@ -19,7 +19,7 @@ export function StageHookRow({ hook, editable, onEdit }: StageHookRowProps) {
   const save = useUpsertStageHook();
   const remove = useDeleteStageHook();
   const trust = useTrustProjectCommand(hook.projectId ?? "");
-  const deleteCommand = useDeletedCommandToast();
+  const deleteCommand = useDeletedToast();
   return (
     <CommandRow
       name={hook.name}
@@ -38,7 +38,7 @@ export function StageHookRow({ hook, editable, onEdit }: StageHookRowProps) {
               onEdit,
               onDelete: () =>
                 void deleteCommand({
-                  name: hook.name,
+                  told: t("settings.commands.deleted", { name: hook.name }),
                   remove: () => remove.mutateAsync(hook),
                   restore: hook.confirmed ? () => save.mutate(hook) : null,
                 }),

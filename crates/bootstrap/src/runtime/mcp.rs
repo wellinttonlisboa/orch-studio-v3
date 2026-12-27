@@ -6,15 +6,16 @@ use super::project::ProjectPorts;
 use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use application::mcp::ports::{
-    McpCatalog, McpCheckRepository, McpProbePort, McpRagExposureRepository, McpRegistry,
+    McpCatalog, McpCheckRepository, McpKnowledgeExposureRepository, McpProbePort, McpRegistry,
     McpServerRepository, McpSessions, McpSignInFlow,
 };
 use application::mcp::services::{McpCredentialVault, McpServerLocator, McpTransportResolver};
 use application::mcp::use_cases::ConnectMcpServersHandler;
 use application::shared::ports::PortError;
 use infrastructure::mcp::{
-    BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpRagExposureRepository, FileMcpServerRepository,
-    HttpMcpRegistry, JsonRpcMcpClient, OAuthMcpSessions, SqliteMcpCheckRepository,
+    BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpKnowledgeExposureRepository,
+    FileMcpServerRepository, HttpMcpRegistry, JsonRpcMcpClient, OAuthMcpSessions,
+    SqliteMcpCheckRepository,
 };
 use std::sync::Arc;
 
@@ -27,7 +28,7 @@ pub(super) struct McpPorts {
     pub(super) checks: Arc<dyn McpCheckRepository>,
     pub(super) sessions: Arc<dyn McpSessions>,
     pub(super) sign_in: Arc<dyn McpSignInFlow>,
-    pub(super) rag_exposure: Arc<dyn McpRagExposureRepository>,
+    pub(super) knowledge_exposure: Arc<dyn McpKnowledgeExposureRepository>,
 }
 
 impl McpPorts {
@@ -47,8 +48,8 @@ impl McpPorts {
         };
         let checks: Arc<dyn McpCheckRepository> =
             Arc::new(SqliteMcpCheckRepository::new(base.database.clone()));
-        let rag_exposure: Arc<dyn McpRagExposureRepository> =
-            Arc::new(FileMcpRagExposureRepository::new(Arc::clone(&project.projects)));
+        let knowledge_exposure: Arc<dyn McpKnowledgeExposureRepository> =
+            Arc::new(FileMcpKnowledgeExposureRepository::new(Arc::clone(&project.projects)));
         let mcp_oauth = Arc::new(OAuthMcpSessions::new(
             base.database.clone(),
             Arc::clone(&vault.secret_store),
@@ -57,7 +58,16 @@ impl McpPorts {
         let sign_in: Arc<dyn McpSignInFlow> =
             Arc::new(BrowserMcpSignIn::new(Arc::clone(&mcp_oauth)));
         let sessions: Arc<dyn McpSessions> = mcp_oauth;
-        Ok(Self { servers, probe, catalog, registry, checks, sessions, sign_in, rag_exposure })
+        Ok(Self {
+            servers,
+            probe,
+            catalog,
+            registry,
+            checks,
+            sessions,
+            sign_in,
+            knowledge_exposure,
+        })
     }
 }
 
@@ -128,9 +138,9 @@ impl Runtime {
         ConnectMcpServersHandler::new(self.mcp_servers(), self.mcp_checks(), self.mcp_resolver())
     }
 
-    /// MCP RAG exposure policy repository.
+    /// MCP knowledge exposure policy repository.
     #[must_use]
-    pub fn mcp_rag_exposure(&self) -> &dyn McpRagExposureRepository {
-        self.mcp.rag_exposure.as_ref()
+    pub fn mcp_knowledge_exposure(&self) -> &dyn McpKnowledgeExposureRepository {
+        self.mcp.knowledge_exposure.as_ref()
     }
 }

@@ -12,7 +12,41 @@ pub enum KnowledgeCommands {
     },
     Memory {
         #[command(subcommand)]
-        command: KnowledgeEntityCommands,
+        command: MemoryCommands,
+    },
+    Search {
+        project_id: String,
+        #[arg(required = true)]
+        words: Vec<String>,
+    },
+}
+
+#[derive(Subcommand)]
+pub enum MemoryCommands {
+    List {
+        project_id: String,
+    },
+    Create {
+        project_id: String,
+        text: String,
+        #[arg(long, default_value = "fact")]
+        kind: String,
+        #[arg(long, default_value = "team")]
+        owner: String,
+    },
+    Update {
+        project_id: String,
+        id: String,
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        kind: Option<String>,
+        #[arg(long)]
+        owner: Option<String>,
+    },
+    Delete {
+        project_id: String,
+        id: String,
     },
 }
 
@@ -20,8 +54,6 @@ pub enum KnowledgeCommands {
 pub enum KnowledgeEntityCommands {
     List {
         project_id: String,
-        #[arg(long)]
-        tag: Option<String>,
     },
     Create {
         project_id: String,
@@ -29,8 +61,6 @@ pub enum KnowledgeEntityCommands {
         title: Option<String>,
         #[arg(long)]
         name: Option<String>,
-        #[arg(long)]
-        content: Option<String>,
         #[arg(long)]
         context: Option<String>,
         #[arg(long)]
@@ -45,12 +75,6 @@ pub enum KnowledgeEntityCommands {
         scope: Option<String>,
         #[arg(long)]
         pattern: Option<String>,
-        #[arg(long)]
-        source: Option<String>,
-        #[arg(long)]
-        kind: Option<String>,
-        #[arg(long)]
-        tags: Option<String>,
     },
     Show {
         project_id: String,
@@ -64,8 +88,6 @@ pub enum KnowledgeEntityCommands {
         #[arg(long)]
         name: Option<String>,
         #[arg(long)]
-        content: Option<String>,
-        #[arg(long)]
         context: Option<String>,
         #[arg(long)]
         decision: Option<String>,
@@ -79,12 +101,6 @@ pub enum KnowledgeEntityCommands {
         scope: Option<String>,
         #[arg(long)]
         pattern: Option<String>,
-        #[arg(long)]
-        source: Option<String>,
-        #[arg(long)]
-        kind: Option<String>,
-        #[arg(long)]
-        tags: Option<String>,
         #[arg(long)]
         status: Option<String>,
     },

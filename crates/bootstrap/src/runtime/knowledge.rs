@@ -1,27 +1,36 @@
-//! Knowledge, skills, specs, and retrieval.
+//! Knowledge, skills, and specs.
 
 use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
-use application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
-use application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
+use application::knowledge::ports::{
+    AdrRepository, DocumentSourceRepository, KnowledgeIndex, MemoryChoicesRepository,
+    MemoryRepository, MemoryUses, ProjectDocuments, ProjectRuleRepository,
+};
+use application::knowledge::services::{KnowledgeBase, Recall};
 use application::sdd::ports::SpecKitStore;
 use application::skills::SkillReader;
 use application::skills::ports::{GlobalSkillRepository, SkillRepository};
-use infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
-use infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
+use infrastructure::knowledge::{
+    FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
+    FileMemoryRepository, FileRuleRepository, FsProjectDocuments, SqliteKnowledgeIndex,
+    SqliteMemoryUses,
+};
+use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
 use infrastructure::skills::{FileGlobalSkillRepository, FileSkillRepository, global_skills_root};
 use std::sync::Arc;
 
-/// Knowledge, skills, specs, and retrieval.
+/// Knowledge, skills, and specs.
 pub(super) struct KnowledgePorts {
     pub(super) adrs: Arc<dyn AdrRepository>,
     pub(super) rules: Arc<dyn ProjectRuleRepository>,
     pub(super) memories: Arc<dyn MemoryRepository>,
-    pub(super) rag: Arc<dyn RagRepository>,
-    pub(super) rag_index: Arc<dyn RagIndexPort>,
-    pub(super) standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace>,
+    pub(super) memory_uses: Arc<dyn MemoryUses>,
+    pub(super) memory_choices: Arc<dyn MemoryChoicesRepository>,
+    pub(super) document_sources: Arc<dyn DocumentSourceRepository>,
+    pub(super) documents: Arc<dyn ProjectDocuments>,
+    pub(super) index: Arc<dyn KnowledgeIndex>,
     pub(super) skills: Arc<dyn SkillRepository>,
     pub(super) global_skills: Arc<dyn GlobalSkillRepository>,
     pub(super) spec_kit_store: Arc<dyn SpecKitStore>,
@@ -34,13 +43,10 @@ impl KnowledgePorts {
         let rules: Arc<dyn ProjectRuleRepository> =
             Arc::new(FileRuleRepository::new(Arc::clone(&project.projects)));
         let memories: Arc<dyn MemoryRepository> =
-            Arc::new(FileMemoryRepository::new(Arc::clone(&project.projects)));
-        let rag: Arc<dyn RagRepository> =
-            Arc::new(FileRagRepository::new(Arc::clone(&project.projects)));
-        let rag_index: Arc<dyn RagIndexPort> =
-            Arc::new(LocalRagIndex::new(Arc::clone(&project.projects), Arc::clone(&rag)));
-        let standalone_rag_workspace: Arc<dyn StandaloneRagProjectWorkspace> =
-            Arc::new(FsStandaloneRagProjectWorkspace);
+            Arc::new(FileMemoryRepository::new(Arc::clone(&project.projects), &base.config_dir));
+        let document_sources: Arc<dyn DocumentSourceRepository> = Arc::new(
+            FileDocumentSourceRepository::new(ProjectFiles::new(Arc::clone(&project.projects))),
+        );
         let skills: Arc<dyn SkillRepository> =
             Arc::new(FileSkillRepository::new(Arc::clone(&project.projects)));
         let global_skills: Arc<dyn GlobalSkillRepository> =
@@ -51,9 +57,11 @@ impl KnowledgePorts {
             adrs,
             rules,
             memories,
-            rag,
-            rag_index,
-            standalone_rag_workspace,
+            memory_uses: Arc::new(SqliteMemoryUses::new(base.database.clone())),
+            memory_choices: Arc::new(FileMemoryChoicesRepository::new(&base.config_dir)),
+            document_sources,
+            documents: Arc::new(FsProjectDocuments),
+            index: Arc::new(SqliteKnowledgeIndex::new(&base.config_dir)),
             skills,
             global_skills,
             spec_kit_store,
@@ -80,22 +88,51 @@ impl Runtime {
         self.knowledge.memories.as_ref()
     }
 
-    /// RAG configuration repository.
+    /// Where each memory was of use.
     #[must_use]
-    pub fn rag(&self) -> &dyn RagRepository {
-        self.knowledge.rag.as_ref()
+    pub fn memory_uses(&self) -> &dyn MemoryUses {
+        self.knowledge.memory_uses.as_ref()
     }
 
-    /// RAG FTS index port.
+    /// What the person chose about the memory.
     #[must_use]
-    pub fn rag_index(&self) -> &dyn RagIndexPort {
-        self.knowledge.rag_index.as_ref()
+    pub fn memory_choices(&self) -> &dyn MemoryChoicesRepository {
+        self.knowledge.memory_choices.as_ref()
     }
 
-    /// Standalone RAG project directory preparation.
+    /// Documents that were chosen for the memory.
     #[must_use]
-    pub fn standalone_rag_workspace(&self) -> &dyn StandaloneRagProjectWorkspace {
-        self.knowledge.standalone_rag_workspace.as_ref()
+    pub fn document_sources(&self) -> &dyn DocumentSourceRepository {
+        self.knowledge.document_sources.as_ref()
+    }
+
+    /// Documents of the projects.
+    #[must_use]
+    pub fn project_documents(&self) -> &dyn ProjectDocuments {
+        self.knowledge.documents.as_ref()
+    }
+
+    /// Everything that is known about a project, in one search.
+    #[must_use]
+    pub fn knowledge_base(&self) -> KnowledgeBase<'_> {
+        KnowledgeBase {
+            memories: self.memories(),
+            decisions: self.adrs(),
+            sources: self.document_sources(),
+            documents: self.project_documents(),
+            index: self.knowledge.index.as_ref(),
+        }
+    }
+
+    /// Reminds agents of what is known about a project.
+    #[must_use]
+    pub fn recall(&self) -> Recall<'_> {
+        Recall {
+            base: self.knowledge_base(),
+            choices: self.memory_choices(),
+            uses: self.memory_uses(),
+            clock: self.clock(),
+        }
     }
 
     /// Project skills repository.

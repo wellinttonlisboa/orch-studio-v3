@@ -1,49 +1,151 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
+import type { KnownPiece } from "@/domain/knowledge/knownPiece";
+import type { Memory, MemoryDraft } from "@/domain/knowledge/memory";
+import { Toaster } from "@/presentation/components/ui/sonner";
 import { KnowledgeFeature } from "@/presentation/features/knowledge/KnowledgeFeature";
 
-vi.mock("@/application/gateways", () => ({
-  useGateways: () => ({
-    knowledge: {
-      kind: "test",
-      listAdrs: vi.fn(async () => []),
-      createAdr: vi.fn(),
-      updateAdr: vi.fn(),
-      deleteAdr: vi.fn(),
-      listRules: vi.fn(async () => []),
-      createRule: vi.fn(),
-      updateRule: vi.fn(),
-      deleteRule: vi.fn(),
-      listMemories: vi.fn(async () => []),
-      createMemory: vi.fn(),
-      updateMemory: vi.fn(),
-      deleteMemory: vi.fn(),
-    },
+vi.mock("@tanstack/react-router", () => ({
+  Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
+}));
+
+const refund: Memory = {
+  id: "refund",
+  owner: "team",
+  kind: "caution",
+  text: "The refund only works until 90 days.",
+  createdAtUnixMs: 1,
+  updatedAtUnixMs: 1,
+  times: 2,
+  uses: [{ ownerKind: "conversation", ownerId: "s", title: "Partial refund", lastAtUnixMs: 1 }],
+};
+const found: KnownPiece[] = [
+  { source: "document", place: "docs/pay.md", heading: "Refunds", kind: null, text: "90 days" },
+  { source: "memory", place: "refund", heading: "", kind: "caution", text: refund.text },
+];
+let memories: Memory[] = [];
+let paths: string[] = [];
+let activeProjectId: string | null = "p";
+const documents = () => ({
+  sources: paths.map((path) => ({ path, documents: 3 })),
+  suggestions: ["docs", "README.md"].filter((own) => !paths.includes(own)),
+});
+const knowledge = {
+  kind: "test",
+  listAdrs: vi.fn(async () => []),
+  listRules: vi.fn(async () => []),
+  listMemories: vi.fn(async () => memories),
+  createMemory: vi.fn(async (_: string, own: MemoryDraft) => {
+    const memory = { ...refund, ...own, id: "new", times: 0, uses: [] };
+    memories = [memory, ...memories];
+    return memory;
   }),
-}));
-
+  updateMemory: vi.fn(async (_: string, id: string, own: MemoryDraft) => {
+    memories = memories.map((one) => (one.id === id ? { ...one, ...own } : one));
+  }),
+  deleteMemory: vi.fn(async (_: string, id: string) => {
+    memories = memories.filter((own) => own.id !== id);
+  }),
+  search: vi.fn(async () => found),
+  documentSources: vi.fn(async () => documents()),
+  saveDocumentSources: vi.fn(async (_: string, next: string[]) => {
+    paths = next;
+    return documents();
+  }),
+};
+vi.mock("@/application/gateways", () => ({ useGateways: () => ({ knowledge }) }));
 vi.mock("@/application/useCases/useActiveProject", () => ({
-  useActiveProject: () => ({ activeProjectId: null }),
+  useActiveProject: () => ({ activeProjectId }),
 }));
 
-function renderKnowledge() {
+function show() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+  render(
     <QueryClientProvider client={client}>
       <KnowledgeFeature />
+      <Toaster />
     </QueryClientProvider>,
   );
 }
 
+const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  memories = [refund];
+  paths = [];
+  activeProjectId = "p";
+});
+
 describe("KnowledgeFeature", () => {
-  it("renders translated knowledge section and project hint", () => {
-    renderKnowledge();
+  it("asks for a project first", () => {
+    activeProjectId = null;
+    show();
     expect(screen.getByRole("heading", { name: "Knowledge" })).toBeInTheDocument();
-    expect(
-      screen.getByText("Architecture decisions, rules, and durable memories"),
-    ).toBeInTheDocument();
     expect(screen.getByText("Set an active project to manage knowledge.")).toBeInTheDocument();
+  });
+
+  it("keeps what a person writes, and shows it", async () => {
+    memories = [];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Write one" }));
+    expect(screen.getByTestId("memory-save")).toBeDisabled();
+    fireEvent.change(screen.getByTestId("memory-text"), { target: { value: " Use card 4242. " } });
+    click("How to");
+    click("Only me");
+    fireEvent.click(screen.getByTestId("memory-save"));
+    const kept = { owner: "person", kind: "how_to", text: "Use card 4242." };
+    await waitFor(() => expect(knowledge.createMemory).toHaveBeenCalledWith("p", kept));
+    const detail = await screen.findByTestId("memory-detail");
+    expect(detail).toHaveTextContent("No agent has begun with it yet.");
+  });
+
+  it("shows where a memory was of use, and brings back one that was forgotten", async () => {
+    show();
+    fireEvent.click(await screen.findByTestId("memory-refund"));
+    const detail = within(screen.getByTestId("memory-detail"));
+    expect(detail.getByRole("link", { name: "Partial refund" })).toBeInTheDocument();
+    click("Only me");
+    await waitFor(() =>
+      expect(knowledge.updateMemory).toHaveBeenCalledWith("p", "refund", {
+        owner: "person",
+        kind: "caution",
+        text: refund.text,
+      }),
+    );
+    await waitFor(() => expect(detail.getByRole("button", { name: "Forget" })).toBeEnabled());
+    click("Forget");
+    fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(knowledge.createMemory).toHaveBeenCalled());
+  });
+
+  it("finds words in everything, and goes to the memory", async () => {
+    show();
+    const field = screen.getByTestId("knowledge-search");
+    fireEvent.change(field, { target: { value: "refund" } });
+    const list = within(await screen.findByTestId("knowledge-found"));
+    expect(knowledge.search).toHaveBeenCalledWith("p", "refund");
+    expect(list.getByText("docs/pay.md")).toBeInTheDocument();
+    fireEvent.click(list.getByRole("button", { name: /until 90 days/ }));
+    expect(screen.getByTestId("memory-detail")).toBeInTheDocument();
+    expect(field).toHaveValue("");
+  });
+
+  it("chooses the documents of the project", async () => {
+    show();
+    fireEvent.mouseDown(screen.getByTestId("knowledge-tab-documents"), { button: 0 });
+    fireEvent.click(await screen.findByRole("button", { name: "Include docs" }));
+    const list = within(screen.getByTestId("knowledge-documents"));
+    expect(await list.findByText("3 documents")).toBeInTheDocument();
+    fireEvent.change(screen.getByTestId("knowledge-document-path"), {
+      target: { value: "notes" },
+    });
+    fireEvent.click(list.getByRole("button", { name: "Include" }));
+    await waitFor(() => expect(paths).toEqual(["docs", "notes"]));
+    fireEvent.click(await list.findByRole("button", { name: "Take docs out" }));
+    await waitFor(() => expect(paths).toEqual(["notes"]));
   });
 });

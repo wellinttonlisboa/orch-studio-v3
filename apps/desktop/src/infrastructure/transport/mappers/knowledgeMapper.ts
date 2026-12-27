@@ -1,20 +1,20 @@
-import type {
-  AdrWriteInput,
-  MemoryWriteInput,
-  RuleWriteInput,
-} from "@/application/ports/knowledgeGateway";
+import type { AdrWriteInput, RuleWriteInput } from "@/application/ports/knowledgeGateway";
 import type { Adr } from "@/domain/knowledge/adr";
 import { parseAdrStatus } from "@/domain/knowledge/adrStatus";
-import type { ProjectMemory } from "@/domain/knowledge/memory";
+import type { KnownPiece } from "@/domain/knowledge/knownPiece";
+import type { Memory, MemoryKind, MemoryOwner, MemoryUse } from "@/domain/knowledge/memory";
+import type { MemorySettings } from "@/domain/knowledge/memorySettings";
 import type { ProjectRule } from "@/domain/knowledge/rule";
 import { parseRuleScope } from "@/domain/knowledge/ruleScope";
 import { parseRuleSeverity } from "@/domain/knowledge/ruleSeverity";
 import type {
   AdrDto,
+  FoundKnowledgeDto,
   MemoryDto,
+  MemorySettingsDto,
+  RecalledPieceDto,
   RuleDto,
   UpdateAdrInputDto,
-  UpdateMemoryInputDto,
   UpdateRuleInputDto,
 } from "@/infrastructure/generated/bindings";
 
@@ -35,16 +35,6 @@ export function toUpdateRuleInput(input: RuleWriteInput): UpdateRuleInputDto {
     severity: input.severity,
     scope: input.scope,
     pattern: input.pattern,
-  };
-}
-
-export function toUpdateMemoryInput(input: MemoryWriteInput): UpdateMemoryInputDto {
-  return {
-    title: input.title,
-    content: input.content,
-    tags: input.tags,
-    source: input.source,
-    kind: input.kind,
   };
 }
 
@@ -87,15 +77,34 @@ export function mapRule(dto: RuleDto): ProjectRule {
   };
 }
 
-export function mapMemory(dto: MemoryDto): ProjectMemory {
+export function mapMemory(dto: MemoryDto): Memory {
   return {
     id: dto.id,
-    title: dto.title,
-    content: dto.content,
-    tags: dto.tags,
-    source: dto.source,
-    kind: dto.kind,
+    owner: dto.owner as MemoryOwner,
+    kind: dto.kind as MemoryKind,
+    text: dto.text,
     createdAtUnixMs: unixMs(dto.created_at_unix_ms),
     updatedAtUnixMs: unixMs(dto.updated_at_unix_ms),
+    times: dto.times,
+    uses: dto.uses.map((own) => ({
+      ownerKind: own.owner_kind as MemoryUse["ownerKind"],
+      ownerId: own.owner_id,
+      title: own.title ?? null,
+      lastAtUnixMs: unixMs(own.last_at_unix_ms),
+    })),
   };
+}
+
+export function mapKnownPiece(dto: FoundKnowledgeDto | RecalledPieceDto): KnownPiece {
+  return {
+    source: dto.source as KnownPiece["source"],
+    place: dto.place,
+    heading: dto.heading,
+    kind: (dto.kind ?? null) as MemoryKind | null,
+    text: dto.text,
+  };
+}
+
+export function mapMemorySettings(dto: MemorySettingsDto): MemorySettings {
+  return { own: dto.own.remember ?? null, remembers: dto.remembers };
 }
