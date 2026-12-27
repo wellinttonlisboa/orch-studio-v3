@@ -16,6 +16,7 @@ import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
+import { Route as IssuesRouteImport } from './presentation/routes/issues'
 import { Route as JournalRouteImport } from './presentation/routes/journal'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as McpRouteImport } from './presentation/routes/mcp'
@@ -65,6 +66,11 @@ const DoctorRoute = DoctorRouteImport.update({
 const GitRoute = GitRouteImport.update({
   id: '/git',
   path: '/git',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const IssuesRoute = IssuesRouteImport.update({
+  id: '/issues',
+  path: '/issues',
   getParentRoute: () => rootRouteImport,
 } as any)
 const JournalRoute = JournalRouteImport.update({
@@ -151,6 +157,7 @@ export interface FileRoutesByFullPath {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
@@ -174,6 +181,7 @@ export interface FileRoutesByTo {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
@@ -198,6 +206,7 @@ export interface FileRoutesById {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
@@ -224,6 +233,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/issues'
     | '/journal'
     | '/knowledge'
     | '/mcp'
@@ -247,6 +257,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/issues'
     | '/journal'
     | '/knowledge'
     | '/mcp'
@@ -270,6 +281,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/issues'
     | '/journal'
     | '/knowledge'
     | '/mcp'
@@ -295,6 +307,7 @@ export interface RootRouteChildren {
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
+  IssuesRoute: typeof IssuesRoute
   JournalRoute: typeof JournalRoute
   KnowledgeRoute: typeof KnowledgeRoute
   McpRoute: typeof McpRoute
@@ -357,6 +370,13 @@ declare module '@tanstack/react-router' {
       path: '/git'
       fullPath: '/git'
       preLoaderRoute: typeof GitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/issues': {
+      id: '/issues'
+      path: '/issues'
+      fullPath: '/issues'
+      preLoaderRoute: typeof IssuesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/journal': {
@@ -501,6 +521,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
+  IssuesRoute: IssuesRoute,
   JournalRoute: JournalRoute,
   KnowledgeRoute: KnowledgeRoute,
   McpRoute: McpRoute,

@@ -57,6 +57,15 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - Another base branch for some types of card only exists in `project.toml`; the screen has no field for it.
 - The general sections of usage, permissions, CLIs, devices, and updates still have the panels of before, not the rows of the others.
 
+## Issues
+
+- The app does not write in Redmine: state, comments, and hours of an issue do not follow its card.
+- The agent does not see the attachments of an issue. The screen only lists them.
+- Textile and Markdown of Redmine show as plain text.
+- Only Redmine. `IssueTracker` is where another tracker comes in.
+- A list that was read is lost when the app closes, so without the network it begins empty.
+- Tried with a server that answers as Redmine does, not with a real one, nor with the ones derived from it.
+
 ## Usage
 
 - **The prices are refreshed by hand:** `crates/infrastructure/src/usage/prices.json` needs a new copy of the ones of LiteLLM when models change. The screen shows its day.

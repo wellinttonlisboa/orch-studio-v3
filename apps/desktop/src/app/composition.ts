@@ -20,6 +20,7 @@ import { createHttpDevicesGateway } from "@/infrastructure/transport/http/device
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
+import { createHttpIssueGateway } from "@/infrastructure/transport/http/issueGateway";
 import { createHttpJournalGateway } from "@/infrastructure/transport/http/journalGateway";
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpLabelGroupsGateway } from "@/infrastructure/transport/http/labelGroupsGateway";
@@ -80,6 +81,7 @@ export function createGateways(
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
+    issue: createHttpIssueGateway(kind, baseUrl),
     journal: createHttpJournalGateway(kind, baseUrl),
     terminal: createHttpTerminalGateway(kind, baseUrl),
     sprint: createHttpSprintGateway(kind, baseUrl),

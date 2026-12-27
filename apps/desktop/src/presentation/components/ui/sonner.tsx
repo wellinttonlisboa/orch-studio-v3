@@ -36,7 +36,7 @@ export function Toaster({ className, ...props }: ToasterProps) {
             "group toast group-[.toaster]:bg-surface-elevated group-[.toaster]:text-text-primary group-[.toaster]:border-border-hairline group-[.toaster]:shadow-none",
           description: "group-[.toast]:text-text-secondary",
           actionButton: "bg-surface-interactive! text-text-primary!",
-          cancelButton: "group-[.toast]:bg-surface-interactive group-[.toast]:text-text-muted",
+          cancelButton: "bg-transparent! text-text-secondary!",
         },
       }}
       {...props}

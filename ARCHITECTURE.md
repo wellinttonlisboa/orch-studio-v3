@@ -134,6 +134,16 @@ Where a choice is kept says who gets it:
 
 A command that comes in these files is somebody else's until a person reads it. `TrustedCommands` keeps, in the database of the computer, the exact text that was allowed for each project; writing a command in the app allows it too. A verification that was not allowed is refused, a hook that may stop the stage stops it with `command.not_confirmed`, and any other hook is passed over.
 
+## Issues
+
+`IssueTracker` reads a tracker and has no method that writes there. `RedmineTracker` is the only adapter. It follows no redirect, because the key would go along, and leaves out the comments that Redmine marks as private.
+
+- `.code/issues.json` has the address, the project, and the type of card of each type of issue. `.code/card-issues.json` tells which issue each card came from. Both go to the team.
+- The words of the issue that a card took stay in the database of the computer, because comments may have what must not go to a repository. A computer that has none begins from the first text it reads.
+- The key is in the vault, in a place made from the address (`TrackerAddress::key_place`). An address that came by Git has no key, so nothing is sent there until a person confirms it.
+
+`CardIssue` decides what counts as a change: what is different from the text that the card took, or from the last one that the person left out. Only the prompt of the refinement has the comments, quoted and marked as information.
+
 ## Agent executions
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).

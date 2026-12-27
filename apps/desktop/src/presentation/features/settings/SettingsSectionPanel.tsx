@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next";
 import { AgentsSettings } from "@/presentation/features/settings/AgentsSettings";
 import { FoldersSettings } from "@/presentation/features/settings/FoldersSettings";
 import { GitSettingsSection } from "@/presentation/features/settings/GitSettingsSection";
+import { IssuesSettings } from "@/presentation/features/settings/IssuesSettings";
 import { LabelsSettings } from "@/presentation/features/settings/LabelsSettings";
 import { NoticesSettings } from "@/presentation/features/settings/NoticesSettings";
 import { ProjectNotPrepared } from "@/presentation/features/settings/ProjectNotPrepared";
@@ -52,6 +53,10 @@ function Panel({ id, level }: { id: SettingsSection["id"]; level: SettingsLevel 
       return <AgentsSettings level={level} />;
     case "git":
       return <GitSettingsSection level={level} />;
+    case "issues":
+      return level.projectId === null ? null : (
+        <IssuesSettings level={level} projectId={level.projectId} />
+      );
     case "verifications":
       return level.projectId === null ? null : (
         <VerificationsSettings projectId={level.projectId} prepared={level.prepared} />

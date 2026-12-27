@@ -5,6 +5,7 @@ export type SidebarNavGroupId = "delivery" | "engineering" | "workspace";
 export type SidebarNavItemId =
   | "home"
   | "board"
+  | "issues"
   | "changes"
   | "journal"
   | "usage"

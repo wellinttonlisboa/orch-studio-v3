@@ -7,6 +7,7 @@ mod board;
 mod flow;
 mod foundation;
 mod insight;
+mod issue;
 mod knowledge;
 mod mcp;
 mod notifications;
@@ -32,6 +33,7 @@ use board::BoardPorts;
 use flow::FlowPorts;
 use foundation::Foundation;
 use insight::InsightPorts;
+use issue::IssuePorts;
 use knowledge::KnowledgePorts;
 use mcp::McpPorts;
 use notifications::NotificationsPorts;
@@ -55,6 +57,7 @@ pub struct Runtime {
     board: BoardPorts,
     flow: FlowPorts,
     insight: InsightPorts,
+    issue: IssuePorts,
     knowledge: KnowledgePorts,
     mcp: McpPorts,
     notifications: NotificationsPorts,
@@ -96,6 +99,7 @@ impl Runtime {
         let records = RecordsPorts::wire(&base);
         let vault = VaultPorts::wire(&base).await?;
         let project = ProjectPorts::wire(&base).await?;
+        let issue = IssuePorts::wire(&base, &project, &doubles)?;
         let worktree = WorktreePorts::wire(&base);
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
@@ -122,6 +126,7 @@ impl Runtime {
             board,
             flow,
             insight,
+            issue,
             knowledge,
             mcp,
             notifications,

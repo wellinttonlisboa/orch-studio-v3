@@ -46,6 +46,7 @@ import { CardBottomTabs } from "@/presentation/features/card-journey/CardBottomT
 import { CardGatesPane } from "@/presentation/features/card-journey/CardGatesPane";
 import { CardHeader } from "@/presentation/features/card-journey/CardHeader";
 import { CardInspector } from "@/presentation/features/card-journey/CardInspector";
+import { CardIssueChange } from "@/presentation/features/card-journey/CardIssueChange";
 import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
 import { CardJourneyRefineSpecSection } from "@/presentation/features/card-journey/CardJourneyRefineSpecSection";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
@@ -258,6 +259,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           onAdvance: () => goTo(nextStage),
         }}
       />
+      <CardIssueChange projectId={projectId} cardId={cardId} />
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label={t("cardJourney.pane.explorer")}

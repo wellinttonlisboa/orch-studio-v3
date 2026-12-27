@@ -33,6 +33,7 @@ vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     sprint: { kind: "http", listSprints: async () => [] },
     board: { kind: "test" },
+    issue: { kind: "test", getCardIssue: async () => null },
     cardOrchestration: {
       kind: "test",
       reconcileCard: vi.fn(),

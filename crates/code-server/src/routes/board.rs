@@ -18,6 +18,7 @@ use axum::{Json, Router};
 use contracts::board::{
     BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardStageBody,
 };
+use domain::Card;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -123,12 +124,25 @@ async fn create_card(
         .handle(CreateCardQuery {
             project_id: id.clone(),
             title: body.title,
+            description: None,
             card_type: body.card_type,
             card_size: body.card_size,
             sprint_id: body.sprint_id,
             owner_handle: body.owner_handle,
         })
         .await?;
+    let base = (body.base_branch_override, body.base_override_reason);
+    ensure_worktree_spec(&state, id, &out.card, base).await?;
+    Ok(Json(CardDto::from(out.card)))
+}
+
+/// Decides the branch and the folder of a new card. `base` is another base branch, and why.
+pub(super) async fn ensure_worktree_spec(
+    state: &AppState,
+    project_id: String,
+    card: &Card,
+    (base_branch_override, override_reason): (Option<String>, Option<String>),
+) -> Result<(), ApiError> {
     let ensure = EnsureCardWorktreeSpecHandler::new(
         state.runtime.projects(),
         state.runtime.boards(),
@@ -136,15 +150,16 @@ async fn create_card(
         state.runtime.worktree_specs(),
         state.runtime.git_workspace_inspector(),
     );
+    let card_id = card.id().as_str().to_owned();
     ensure
         .handle(EnsureCardWorktreeSpecQuery {
-            project_id: id,
-            card_id: out.card.id().as_str().to_owned(),
-            base_branch_override: body.base_branch_override,
-            override_reason: body.base_override_reason,
+            project_id,
+            card_id,
+            base_branch_override,
+            override_reason,
         })
         .await?;
-    Ok(Json(CardDto::from(out.card)))
+    Ok(())
 }
 
 #[derive(Deserialize)]
@@ -174,7 +189,7 @@ async fn delete_card(
     State(state): State<AppState>,
     Path((id, card_id)): Path<(String, String)>,
 ) -> Result<(), ApiError> {
-    let handler = DeleteCardHandler::new(state.runtime.boards());
+    let handler = DeleteCardHandler::new(state.runtime.boards(), state.runtime.card_issues());
     handler.handle(DeleteCardQuery { project_id: id, card_id }).await?;
     Ok(())
 }

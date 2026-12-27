@@ -4,6 +4,7 @@ import type { SettingsScope } from "@/presentation/features/settings/settingsLev
 export type SettingsSectionId =
   | "agents"
   | "git"
+  | "issues"
   | "verifications"
   | "stageHooks"
   | "labels"
@@ -58,6 +59,16 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       { id: "git.branch_naming", titleKey: "settings.git.branchNaming" },
       { id: "git.branch_prefix", titleKey: "settings.git.branchPrefix" },
       { id: "git.remote", titleKey: "settings.git.remote" },
+    ],
+  },
+  {
+    id: "issues",
+    scopes: ["project"],
+    prefixes: [],
+    entries: [
+      { id: "issues.address", titleKey: "settings.issues.address" },
+      { id: "issues.project", titleKey: "settings.issues.project" },
+      { id: "issues.key", titleKey: "settings.issues.key" },
     ],
   },
   { id: "verifications", scopes: ["project"], prefixes: [], entries: [] },

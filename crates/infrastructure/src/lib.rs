@@ -12,6 +12,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod issue;
 pub mod journal;
 pub mod knowledge;
 pub mod mcp;

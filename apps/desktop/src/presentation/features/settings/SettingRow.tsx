@@ -11,8 +11,9 @@ type SettingRowProps = {
   title: string;
   text?: ReactNode;
   /** Whether the project chose it. */
-  own: boolean;
-  onBack: () => void;
+  own?: boolean;
+  /** Without it, the setting has nothing general to follow. */
+  onBack?: () => void;
   disabled?: boolean;
   children: ReactNode;
 };
@@ -23,7 +24,7 @@ export function SettingRow({
   setting,
   title,
   text,
-  own,
+  own = false,
   onBack,
   disabled,
   children,
@@ -50,14 +51,16 @@ export function SettingRow({
         <p className="text-sm font-medium">{title}</p>
         {text ? <div className="text-[13px] text-text-secondary">{text}</div> : null}
       </div>
-      <SettingOrigin
-        level={level}
-        setting={setting}
-        title={title}
-        own={own}
-        onBack={onBack}
-        disabled={disabled}
-      />
+      {onBack ? (
+        <SettingOrigin
+          level={level}
+          setting={setting}
+          title={title}
+          own={own}
+          onBack={onBack}
+          disabled={disabled}
+        />
+      ) : null}
       {children}
     </div>
   );

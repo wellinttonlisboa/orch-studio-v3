@@ -3,6 +3,7 @@ use application::agent_run::use_cases::{ListAgentRunsHandler, ListAgentRunsQuery
 use application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
+use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHandler;
 use application::board::use_cases::complete_card_release::{
     CompleteCardReleaseHandler, CompleteCardReleaseQuery,
 };
@@ -175,11 +176,16 @@ async fn start_run(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<StartRunBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
-    let handler = StartCardRunHandler::new(
-        state.runtime.projects(),
+    let prompts = BuildCardRunPromptHandler::new(
         state.runtime.boards(),
         state.runtime.card_artifacts(),
         state.runtime.agent_questions(),
+        state.runtime.card_issues(),
+    );
+    let handler = StartCardRunHandler::new(
+        state.runtime.projects(),
+        state.runtime.boards(),
+        prompts,
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
         stage_execution(&state),

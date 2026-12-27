@@ -15,6 +15,7 @@ import type { DoctorGateway } from "@/application/ports/doctorGateway";
 import type { ExternalLinks } from "@/application/ports/externalLinks";
 import type { FlowGateway } from "@/application/ports/flowGateway";
 import type { GitGateway } from "@/application/ports/gitGateway";
+import type { IssueGateway } from "@/application/ports/issueGateway";
 import type { JournalGateway } from "@/application/ports/journalGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { LabelGroupsGateway } from "@/application/ports/labelGroupsGateway";
@@ -56,6 +57,7 @@ export type Gateways = {
   labelGroups: LabelGroupsGateway;
   cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
+  issue: IssueGateway;
   journal: JournalGateway;
   terminal: TerminalGateway;
   sprint: SprintGateway;

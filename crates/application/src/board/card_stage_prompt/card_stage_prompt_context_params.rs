@@ -1,6 +1,6 @@
 //! Parameters for [`super::CardStagePromptContext`].
 
-use domain::{Card, CardStage};
+use domain::{Card, CardStage, IssueComment};
 
 use super::answered_qa_entry::AnsweredQaEntry;
 
@@ -24,4 +24,6 @@ pub struct CardStagePromptContextParams {
     pub review_md: Option<String>,
     /// Answered clarifying questions.
     pub answered_qas: Vec<AnsweredQaEntry>,
+    /// What people wrote in the issue of the card.
+    pub issue_comments: Vec<IssueComment>,
 }

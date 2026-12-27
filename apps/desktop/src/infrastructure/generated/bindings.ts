@@ -598,6 +598,28 @@ export type CardDto = {
 	label_ids: string[],
 };
 
+/**  The issue of a card, also when the tracker cannot be read. */
+export type CardIssueDto = {
+	/**  Number of the issue. */
+	number: number,
+	/**  Page of the issue in the tracker. */
+	page: string,
+	/**  Title of now, or the last one known. */
+	title?: string | null,
+	/**  Description of now, or the last one known. */
+	description?: string | null,
+	/**  Where it stands. None when the tracker was not read. */
+	state?: IssueStateDto | null,
+	/**  Code of why the tracker was not read. */
+	unread?: string | null,
+	/**  Name that the message of that code mentions. */
+	unread_subject?: string | null,
+	/**  What changed since the card took it. */
+	change?: IssueChangeDto | null,
+	/**  Whether a person wrote in the card what the issue would replace. */
+	card_was_edited: boolean,
+};
+
 export type CardJourneyDto = {
 	board_column: string,
 	needs_you_reason?: string | null,
@@ -849,6 +871,12 @@ export type ConversationDefaultsDto = {
 	in_effect: ConversationChoicesDto,
 };
 
+/**  Turns an issue into a card. */
+export type CreateCardFromIssueBody = {
+	/**  Who will have the card. */
+	owner_handle?: string | null,
+};
+
 /**  Checkpoint creation payload. */
 export type CreateSessionCheckpointBody = {
 	/**  Optional label. */
@@ -893,6 +921,12 @@ export type DecideInteractiveApprovalBody = {
 	decided_by: string,
 	/**  Optional rationale. */
 	rationale?: string | null,
+};
+
+/**  Decides what a change of the issue does to its card. */
+export type DecideIssueChangeBody = {
+	/**  Whether the card takes the text of now, or stays as it is. */
+	take: boolean,
 };
 
 /**  Detected agent on the wire. */
@@ -1237,6 +1271,146 @@ export type InteractiveApprovalEventDto = {
 	kind: string,
 	/**  Approval snapshot. */
 	approval: InteractiveApprovalDto,
+};
+
+/**  File of an issue. */
+export type IssueAttachmentDto = {
+	/**  Name of the file. */
+	name: string,
+	/**  Its size. */
+	bytes: number | null,
+};
+
+/**  The card that came from an issue. */
+export type IssueCardDto = {
+	/**  Id of the card. */
+	id: string,
+	/**  Where the card stands. */
+	stage: string,
+};
+
+/**  Type of the card for a type of issue. */
+export type IssueCardTypeDto = {
+	/**  Name of the type in the tracker. */
+	kind: string,
+	/**  Token of the type of the card. */
+	card_type: string,
+};
+
+/**  What changed in an issue since its card took it. */
+export type IssueChangeDto = {
+	/**  Title before, when it is another one now. */
+	title_before?: string | null,
+	/**  Description before, when it is another one now. */
+	description_before?: string | null,
+	/**  Comments that were not there. */
+	new_comments: IssueCommentDto[],
+};
+
+/**  What a person wrote in an issue. */
+export type IssueCommentDto = {
+	/**  Number of the comment. */
+	id: number,
+	/**  Who wrote it. */
+	author: string,
+	/**  The text. */
+	text: string,
+	/**  When. */
+	written_at_unix_ms: number | null,
+};
+
+/**  A whole issue. */
+export type IssueDto = {
+	/**  What the list shows. */
+	summary: IssueSummaryDto,
+	/**  Page of the issue in the tracker. */
+	page: string,
+	/**  Description. */
+	description: string,
+	/**  Name of the priority. */
+	priority?: string | null,
+	/**  Name of the version. */
+	version?: string | null,
+	/**  Day it is due, as `2027-01-09`. */
+	due_date?: string | null,
+	/**  Who opened it. */
+	author: string,
+	/**  When it was opened. */
+	opened_at_unix_ms: number | null,
+	/**  Files. */
+	attachments: IssueAttachmentDto[],
+	/**  What people wrote, first written first. */
+	comments: IssueCommentDto[],
+};
+
+/**  What the issues of a project can be narrowed by. */
+export type IssueFiltersDto = {
+	/**  Types. */
+	kinds: IssueOptionDto[],
+	/**  Where an issue may stand. */
+	states: IssueOptionDto[],
+	/**  Versions still open. */
+	versions: IssueOptionDto[],
+	/**  Members. Empty when the person may not see them. */
+	people: IssueOptionDto[],
+};
+
+/**  Something of the tracker with a name. */
+export type IssueOptionDto = {
+	/**  Its id there. */
+	id: number,
+	/**  Its name there. */
+	name: string,
+};
+
+/**  Part of a list of issues. */
+export type IssuePageDto = {
+	/**  The ones changed last come first. */
+	issues: IssueSummaryDto[],
+	/**  How many there are in all pages. */
+	total: number,
+	/**  How many fit in a page. */
+	page_size: number,
+};
+
+/**  Where the issues of a project come from. */
+export type IssueSourceDto = {
+	/**  Address of the tracker. */
+	address: string,
+	/**  Whether what is sent there is encrypted. */
+	encrypted: boolean,
+	/**  Project of the tracker. */
+	project?: IssueOptionDto | null,
+	/**  Types that somebody chose. */
+	card_types: IssueCardTypeDto[],
+	/**  `kept`, `missing`, or `address_changed`. */
+	key: string,
+	/**  The address that the key was given for, when it is another one now. */
+	previous_address?: string | null,
+};
+
+/**  Where an issue stands, in the words of the tracker. */
+export type IssueStateDto = {
+	/**  Its name there. */
+	name: string,
+	/**  Whether nobody works on it anymore. */
+	closed: boolean,
+};
+
+/**  An issue in a list. */
+export type IssueSummaryDto = {
+	/**  Number that people call it by. */
+	number: number,
+	/**  Title. */
+	title: string,
+	/**  Name of its type. */
+	kind: string,
+	/**  Where it stands. */
+	state: IssueStateDto,
+	/**  Who has it. */
+	assignee?: string | null,
+	/**  Its card, while it is on the board. */
+	card?: IssueCardDto | null,
 };
 
 /**  Journal row on the wire. */
@@ -2294,6 +2468,24 @@ export type SaveAgentProfileBody = {
 	system_instructions?: string | null,
 };
 
+/**  Gives the key of the person. */
+export type SaveIssueKeyBody = {
+	/**  The address that the person saw. */
+	address: string,
+	/**  The key. None to use the one of the address before. */
+	key?: string | null,
+};
+
+/**  Chooses where the issues come from. */
+export type SaveIssueSourceBody = {
+	/**  Address of the tracker. Blank for none. */
+	address: string,
+	/**  Project of the tracker. */
+	project?: IssueOptionDto | null,
+	/**  Types that somebody chose. */
+	card_types: IssueCardTypeDto[],
+};
+
 /**  Replaces the picks of a scope. */
 export type SaveStageAgentsBody = {
 	/**  CLI for the profiles that come with the app. */
@@ -2751,6 +2943,14 @@ export type TraceabilityRowDto = {
 	test_case_id?: string | null,
 	task_id?: string | null,
 	finding_id?: string | null,
+};
+
+/**  Whose key it is, and what it opens. */
+export type TrackerAccountDto = {
+	/**  Name of the person. */
+	person: string,
+	/**  Projects, by name. */
+	projects: IssueOptionDto[],
 };
 
 export type TransitionCardStageBody = {

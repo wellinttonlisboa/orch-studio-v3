@@ -19,6 +19,7 @@ pub mod doctor;
 pub mod flow;
 #[allow(missing_docs)]
 pub mod git;
+pub mod issue;
 pub mod journal;
 pub mod knowledge;
 pub mod mcp;

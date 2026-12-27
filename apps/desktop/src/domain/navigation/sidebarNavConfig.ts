@@ -15,6 +15,7 @@ import {
   ShieldCheck,
   Sparkles,
   Stethoscope,
+  Ticket,
   Zap,
 } from "lucide-react";
 
@@ -38,6 +39,14 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Kanban,
     group: "delivery",
     canHide: false,
+  },
+  {
+    id: "issues",
+    to: "/issues",
+    labelKey: "nav.issues",
+    icon: Ticket,
+    group: "delivery",
+    canHide: true,
   },
   {
     id: "changes",

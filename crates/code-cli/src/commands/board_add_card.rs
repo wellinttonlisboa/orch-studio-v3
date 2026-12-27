@@ -15,6 +15,7 @@ pub async fn run(runtime: &Runtime, project_id: String, title: String) {
         .handle(CreateCardQuery {
             project_id,
             title,
+            description: None,
             card_type: None,
             card_size: None,
             sprint_id: None,

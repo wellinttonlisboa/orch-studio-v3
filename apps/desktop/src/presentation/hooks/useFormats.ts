@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
+const LOG_1024 = Math.log(1024);
 
 /** Numbers, money, and times in the language of the person. */
 export function useFormats() {
@@ -26,7 +27,15 @@ export function useFormats() {
       minute: "2-digit",
     });
     const relative = new Intl.RelativeTimeFormat(language, { numeric: "auto" });
+    const size = (unit: string) =>
+      new Intl.NumberFormat(language, { style: "unit", unit, maximumFractionDigits: 1 });
+    const sizes = [size("byte"), size("kilobyte"), size("megabyte"), size("gigabyte")] as const;
     return {
+      /** Size of a file. */
+      size: (bytes: number) => {
+        const step = Math.min(3, Math.max(0, Math.floor(Math.log(Math.max(1, bytes)) / LOG_1024)));
+        return (sizes[step] ?? sizes[0]).format(bytes / 1024 ** step);
+      },
       number: (value: number) => number.format(value),
       /** With one decimal, and the name of the size: 41.2M. */
       compact: (value: number) => compact.format(value),

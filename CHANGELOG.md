@@ -18,6 +18,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Issues of Redmine become cards.** The new Issues screen lists the ones of the project, with search and filters, and one click turns an issue into a card with its title, description, and type. The card keeps the link, and the agent that refines it also reads the comments. When the issue changes later, the card stays as it is, shows what changed, and you decide. The app only reads Redmine.
+- The address and the project of Redmine go to the team through Git. Your key stays in the vault of this computer and only goes to the address that you confirmed, also when the address changes in the repository.
 - **Settings for each project.** A project follows the general settings and changes only what it needs: the agent, the permission, and the separate copy of new conversations, the agent of each stage, Git, and the notices. What it does not change follows the general ones also when they change later. In general, each setting says which projects use another. Search finds a setting in both places.
 - **What the team shares goes to Git:** the agents of the stages, Git, verifications, hooks, and labels stay in `.code`. What is personal stays only on your computer. The ones that you already had go to the files when the app opens, if the project was prepared.
 - **The names of the branches** follow a shape that you write, with an example of how the branch of a card will be called.
@@ -57,6 +59,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- The app accepts the certificates that your system trusts, as the ones of a company, when it talks to other servers.
 - **The settings have no save button:** each change takes effect at once, and going back to the general setting can be undone. Verifications moved from the Quality screen to the settings of the project; Quality keeps the results.
 - A verification or a hook of a project needs the project to be prepared, because it is kept in `.code`.
 - **The Terminal screen is gone.** The terminal moved to the panel at the bottom, beside the output, runs, and checks of a card. The journal has a screen of its own. Agents begin in conversations only. Opening a terminal is not written in the journal anymore.

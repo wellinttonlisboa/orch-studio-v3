@@ -4,6 +4,7 @@ import type { AgentRunOutput } from "@/domain/agentRun/agentRun";
 import type { CardStage } from "@/domain/board/cardStage";
 import { RunFactsPanes } from "@/presentation/components/agent-run/RunFactsPanes";
 import { Pane } from "@/presentation/components/ui/pane";
+import { CardIssuePane } from "@/presentation/features/card-journey/CardIssuePane";
 import { CardSprintSelect } from "@/presentation/features/card-journey/CardSprintSelect";
 import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
 import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
@@ -35,6 +36,7 @@ export function CardInspector({
   const { t } = useTranslation();
   return (
     <>
+      <CardIssuePane projectId={projectId} cardId={cardId} />
       {output ? <RunFactsPanes output={output} cliName={cliName(output.run.providerSlug)} /> : null}
       {stage === "done" || running ? null : (
         <Pane title={t("cardJourney.pane.nextRun")}>

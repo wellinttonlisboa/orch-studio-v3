@@ -9,6 +9,7 @@ use domain::{Board, Card, CardId, CardSize, CardType, CreateCardParams, ProjectI
 pub struct CreateCardQuery {
     pub project_id: String,
     pub title: String,
+    pub description: Option<String>,
     pub card_type: Option<String>,
     pub card_size: Option<String>,
     pub sprint_id: Option<String>,
@@ -52,7 +53,7 @@ impl<'a> CreateCardHandler<'a> {
         let card = Card::create(CreateCardParams {
             id: card_id,
             title: query.title,
-            description: None,
+            description: query.description,
             card_type,
             card_size,
             sprint_id: query.sprint_id,

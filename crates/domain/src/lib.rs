@@ -16,6 +16,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod issue;
 pub mod journal;
 pub mod knowledge;
 pub mod mcp;
@@ -105,6 +106,11 @@ pub use flow::{
 pub use git::{
     CommitMessage, GitBranchCatalog, GitBranchName, GitChangedFile, GitError, GitFileChangeKind,
     GitStatus, GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
+};
+pub use issue::{
+    CardIssue, Issue, IssueAttachment, IssueChange, IssueComment, IssueError, IssueFilters,
+    IssueOption, IssuePerson, IssueSearch, IssueSource, IssueState, IssueStateChoice, IssueSummary,
+    IssueText, TrackedProject, TrackerAddress,
 };
 pub use journal::{
     ActivityText, JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord,

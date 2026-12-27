@@ -2,12 +2,11 @@
 
 use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
-use crate::board::ports::{BoardRepository, CardArtifactStore};
+use crate::board::ports::BoardRepository;
 use crate::board::use_cases::build_card_run_prompt::{
     BuildCardRunPromptHandler, BuildCardRunPromptQuery,
 };
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
-use crate::flow::ports::AgentQuestionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId};
@@ -41,8 +40,7 @@ const ALREADY_DELIVERED: &str = "card.already_delivered";
 pub struct StartCardRunHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
-    artifacts: &'a dyn CardArtifactStore,
-    questions: &'a dyn AgentQuestionRepository,
+    prompts: BuildCardRunPromptHandler<'a>,
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
     execution: ResolveStageExecutionHandler<'a>,
@@ -53,13 +51,12 @@ impl<'a> StartCardRunHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         boards: &'a dyn BoardRepository,
-        artifacts: &'a dyn CardArtifactStore,
-        questions: &'a dyn AgentQuestionRepository,
+        prompts: BuildCardRunPromptHandler<'a>,
         executor: &'a dyn AgentRunExecutor,
         runs: &'a dyn AgentRunRegistry,
         execution: ResolveStageExecutionHandler<'a>,
     ) -> Self {
-        Self { projects, boards, artifacts, questions, executor, runs, execution }
+        Self { projects, boards, prompts, executor, runs, execution }
     }
 
     pub async fn handle(&self, query: StartCardRunQuery) -> Result<StartCardRunOutput, PortError> {
@@ -89,9 +86,8 @@ impl<'a> StartCardRunHandler<'a> {
         let prompt = if let Some(prompt) = query.prompt {
             prompt
         } else {
-            let prompt_handler =
-                BuildCardRunPromptHandler::new(self.boards, self.artifacts, self.questions);
-            let built = prompt_handler
+            let built = self
+                .prompts
                 .handle(BuildCardRunPromptQuery {
                     project_id: project_id.as_str().to_owned(),
                     card_id: card_id.as_str().to_owned(),

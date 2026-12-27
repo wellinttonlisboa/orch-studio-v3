@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use application::agent_run::ports::AgentRunExecutor;
 use application::board::ports::CardReviewChecksRunner;
+use application::issue::ports::IssueTracker;
 use application::mcp::ports::McpRegistry;
 use application::stage_hook::ports::StageHookRunnerPort;
 use application::usage::ports::PlanLimitsReader;
@@ -27,6 +28,8 @@ pub struct TestDoubles {
     pub agent_commands: Option<Arc<dyn AgentCommands>>,
     /// Answers instead of the public MCP registry.
     pub mcp_registry: Option<Arc<dyn McpRegistry>>,
+    /// Answers instead of the issue tracker.
+    pub issue_tracker: Option<Arc<dyn IssueTracker>>,
     /// Answers instead of the CLIs about the limits of their plans.
     pub plan_limits: Option<Arc<dyn PlanLimitsReader>>,
     /// Folders in place of the ones where the CLIs keep their sessions.

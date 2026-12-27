@@ -1,6 +1,6 @@
 //! Inputs for [`super::build_card_stage_prompt`].
 
-use domain::{Card, CardStage};
+use domain::{Card, CardStage, IssueComment};
 
 use super::answered_qa_entry::AnsweredQaEntry;
 use super::card_stage_prompt_context_params::CardStagePromptContextParams;
@@ -17,6 +17,7 @@ pub struct CardStagePromptContext {
     stage_prompt_md: Option<String>,
     review_md: Option<String>,
     answered_qas: Vec<AnsweredQaEntry>,
+    issue_comments: Vec<IssueComment>,
 }
 
 impl CardStagePromptContext {
@@ -33,6 +34,7 @@ impl CardStagePromptContext {
             stage_prompt_md: params.stage_prompt_md,
             review_md: params.review_md,
             answered_qas: params.answered_qas,
+            issue_comments: params.issue_comments,
         }
     }
 
@@ -82,6 +84,12 @@ impl CardStagePromptContext {
     #[must_use]
     pub fn review_md(&self) -> Option<&str> {
         self.review_md.as_deref()
+    }
+
+    /// What people wrote in the issue of the card.
+    #[must_use]
+    pub fn issue_comments(&self) -> &[IssueComment] {
+        &self.issue_comments
     }
 
     /// Answered clarifying questions for this card.

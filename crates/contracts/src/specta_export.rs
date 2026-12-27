@@ -12,6 +12,7 @@ use crate::devices::*;
 use crate::doctor::*;
 use crate::flow::*;
 use crate::git::*;
+use crate::issue::*;
 use crate::journal::*;
 use crate::knowledge::*;
 use crate::mcp::*;

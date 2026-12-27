@@ -5,6 +5,7 @@ use crate::board::card_stage_prompt::{
 };
 use crate::board::ports::{BoardRepository, CardArtifactStore};
 use crate::flow::ports::AgentQuestionRepository;
+use crate::issue::ports::CardIssueRepository;
 use crate::shared::ports::PortError;
 use domain::{AgentQuestionStatus, CardId, CardStage, ProjectId};
 
@@ -29,6 +30,7 @@ pub struct BuildCardRunPromptHandler<'a> {
     boards: &'a dyn BoardRepository,
     artifacts: &'a dyn CardArtifactStore,
     questions: &'a dyn AgentQuestionRepository,
+    card_issues: &'a dyn CardIssueRepository,
 }
 
 impl<'a> BuildCardRunPromptHandler<'a> {
@@ -37,8 +39,9 @@ impl<'a> BuildCardRunPromptHandler<'a> {
         boards: &'a dyn BoardRepository,
         artifacts: &'a dyn CardArtifactStore,
         questions: &'a dyn AgentQuestionRepository,
+        card_issues: &'a dyn CardIssueRepository,
     ) -> Self {
-        Self { boards, artifacts, questions }
+        Self { boards, artifacts, questions, card_issues }
     }
 
     pub async fn handle(
@@ -64,6 +67,14 @@ impl<'a> BuildCardRunPromptHandler<'a> {
             read_optional(self.artifacts, &project_id, &card, "prompts/phase.md").await;
         let review_md = read_optional(self.artifacts, &project_id, &card, "review.md").await;
         let answered_qas = load_answered_qas(self.questions, &project_id, &card_id).await?;
+        // The spec takes what matters in them; later stages read the spec.
+        let issue = if stage == CardStage::Specify {
+            self.card_issues.find(&project_id, &card_id).await?
+        } else {
+            None
+        };
+        let issue_comments =
+            issue.and_then(|own| own.used).map_or_else(Vec::new, |own| own.comments);
         let context = CardStagePromptContext::from_params(CardStagePromptContextParams {
             card,
             stage,
@@ -74,6 +85,7 @@ impl<'a> BuildCardRunPromptHandler<'a> {
             stage_prompt_md,
             review_md,
             answered_qas,
+            issue_comments,
         });
         let prompt = build_card_stage_prompt(&context);
         Ok(BuildCardRunPromptOutput { prompt })
