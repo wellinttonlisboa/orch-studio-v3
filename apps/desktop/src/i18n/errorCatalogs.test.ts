@@ -29,6 +29,7 @@ function backendCodes(): Set<string> {
   const codes = files.flatMap((text) => [
     ...all(text, new RegExp(`PortError::(?:invalid|missing|unreadable)\\(\\s*"(${code})"`, "g")),
     ...all(text, new RegExp(`#\\[error\\("(${code})(?:: \\{\\w+\\})?"\\)\\]`, "g")),
+    ...all(text, new RegExp(`AgentRunFailure::new\\(\\s*"(${code})"`, "g")),
     ...all(text, new RegExp(`code: "(${code})"`, "g")),
     ...all(text, new RegExp(`const [A-Z_]+: &str =\\s*"(${code})";`, "g")),
     ...all(text, /"((?:internal|api_access|request)\.[a-z_]+)"/g),

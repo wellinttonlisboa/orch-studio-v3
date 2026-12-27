@@ -11,11 +11,11 @@ export function useStartCardRun(projectId: string | null, cardId: string) {
     meta: { announceFailure: true },
     mutationFn: (input: StartCardRunInput) =>
       cardOrchestration.startRun(projectId as string, cardId, input),
-    onSuccess: async () => {
+    onSuccess: async (run) => {
+      const liveRun = ["cardOrchestration", "liveRun", projectId, cardId, cardOrchestration.kind];
+      queryClient.setQueryData(liveRun, run);
       await invalidateCardSituation(queryClient, projectId as string, cardId);
-      await queryClient.invalidateQueries({
-        queryKey: ["cardOrchestration", "liveRun", projectId, cardId, cardOrchestration.kind],
-      });
+      await queryClient.invalidateQueries({ queryKey: liveRun });
       await queryClient.invalidateQueries({
         queryKey: ["flow", "questions", projectId, cardId],
       });

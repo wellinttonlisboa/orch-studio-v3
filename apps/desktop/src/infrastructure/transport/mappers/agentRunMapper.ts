@@ -1,0 +1,136 @@
+import type {
+  AgentItem,
+  AgentItemKind,
+  AgentItemState,
+  AgentRunEvent,
+  AgentRunOutput,
+  AgentRunSnapshot,
+  AgentRunStatus,
+  AgentRunSummary,
+  AgentUsage,
+  DiffLine,
+  FileChange,
+  PlanStep,
+} from "@/domain/board/agentRun";
+import type {
+  AgentItemDto,
+  AgentItemKindDto,
+  AgentRunEventDto,
+  AgentRunOutputDto,
+  AgentRunSnapshotDto,
+  AgentRunSummaryDto,
+  AgentUsageDto,
+  FileChangeDto,
+  UsageLimitDto,
+} from "@/infrastructure/generated/bindings";
+
+export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot {
+  return {
+    id: dto.id,
+    cardId: dto.card_id,
+    stage: dto.stage,
+    providerSlug: dto.provider_slug,
+    status: dto.status as AgentRunStatus,
+    startedAtUnixMs: dto.started_at_unix_ms ?? 0,
+    finishedAtUnixMs: dto.finished_at_unix_ms ?? null,
+  };
+}
+
+function mapUsage(dto: AgentUsageDto): AgentUsage {
+  return {
+    inputTokens: dto.input_tokens ?? null,
+    cachedInputTokens: dto.cached_input_tokens ?? null,
+    outputTokens: dto.output_tokens ?? null,
+    reasoningTokens: dto.reasoning_tokens ?? null,
+    costUsd: dto.cost_usd ?? null,
+    coverage: dto.coverage as AgentUsage["coverage"],
+  };
+}
+
+function mapFileChange(dto: FileChangeDto): FileChange {
+  return {
+    path: dto.path,
+    kind: dto.kind as FileChange["kind"],
+    added: dto.added ?? null,
+    removed: dto.removed ?? null,
+    lines: dto.lines.map((line) => ({
+      kind: line.kind as DiffLine["kind"],
+      number: line.number ?? null,
+      text: line.text,
+    })),
+  };
+}
+
+function mapKind(dto: AgentItemKindDto): AgentItemKind {
+  switch (dto.type) {
+    case "command":
+      return { type: "command", command: dto.command, exitCode: dto.exit_code ?? null };
+    case "file_change":
+      return { type: "file_change", files: dto.files.map(mapFileChange) };
+    case "plan":
+      return {
+        type: "plan",
+        steps: dto.steps.map((step) => ({
+          text: step.text,
+          state: step.state as PlanStep["state"],
+        })),
+      };
+    default:
+      return dto;
+  }
+}
+
+function mapItem(dto: AgentItemDto): AgentItem {
+  return {
+    id: dto.id,
+    parentId: dto.parent_id ?? null,
+    kind: mapKind(dto.kind),
+    state: dto.state as AgentItemState,
+    output: dto.output,
+    startedAtUnixMs: dto.started_at_unix_ms ?? 0,
+    finishedAtUnixMs: dto.finished_at_unix_ms ?? null,
+  };
+}
+
+function mapLimit(dto: UsageLimitDto): { resetsAtUnixMs: number | null } {
+  return { resetsAtUnixMs: dto.resets_at_unix_ms ?? null };
+}
+
+export function mapAgentRunSummary(dto: AgentRunSummaryDto): AgentRunSummary {
+  return {
+    run: mapAgentRunSnapshot(dto.run),
+    usage: mapUsage(dto.usage),
+    model: dto.model ?? null,
+    changedFiles: dto.changed_files,
+    failure: dto.failure ?? null,
+  };
+}
+
+export function mapAgentRunOutput(dto: AgentRunOutputDto): AgentRunOutput {
+  return {
+    run: mapAgentRunSnapshot(dto.run),
+    items: dto.items.map(mapItem),
+    usage: mapUsage(dto.usage),
+    limit: dto.limit ? mapLimit(dto.limit) : null,
+    model: dto.model ?? null,
+    raw: dto.raw,
+    failure: dto.failure ?? null,
+  };
+}
+
+export function mapAgentRunEvent(dto: AgentRunEventDto): AgentRunEvent {
+  switch (dto.kind) {
+    case "output":
+      return { kind: "output", output: mapAgentRunOutput(dto.output) };
+    case "status_changed":
+      return { kind: "status_changed", status: dto.status as AgentRunStatus };
+    case "item":
+      return { kind: "item", item: mapItem(dto.item) };
+    case "usage":
+      return { kind: "usage", usage: mapUsage(dto.usage) };
+    case "limit":
+      return { kind: "limit", limit: mapLimit(dto.limit) };
+    default:
+      return dto;
+  }
+}

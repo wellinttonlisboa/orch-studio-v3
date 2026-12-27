@@ -1,5 +1,10 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AgentRunEvent, AgentRunSnapshot } from "@/domain/board/agentRun";
+import type {
+  AgentRunEvent,
+  AgentRunOutput,
+  AgentRunSnapshot,
+  AgentRunSummary,
+} from "@/domain/board/agentRun";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardReconcile } from "@/domain/board/cardReconcile";
 import type { CardReviewReport, ReviewVerdict } from "@/domain/board/cardReview";
@@ -37,6 +42,11 @@ export interface CardOrchestrationGateway {
   startRun(projectId: string, cardId: string, input: StartCardRunInput): Promise<AgentRunSnapshot>;
   getLiveRun(projectId: string, cardId: string): Promise<AgentRunSnapshot | null>;
   stopRun(projectId: string, cardId: string): Promise<AgentRunSnapshot>;
+  /** Runs that ended, newest first. */
+  listRuns(projectId: string, cardId: string): Promise<AgentRunSummary[]>;
+  /** All that a run that ended did. */
+  getRunOutput(projectId: string, cardId: string, runId: string): Promise<AgentRunOutput>;
+  /** Follows a run that is happening. The first event brings everything until then. */
   subscribeRunEvents(
     projectId: string,
     cardId: string,

@@ -8,6 +8,7 @@ use serde_json::json;
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use crate::agent::output::{AgentOutputReader, GeminiCliReader, ToolNames};
 
 /// Points the CLI at an extra settings layer.
 const SETTINGS_PATH: &str = "GEMINI_CLI_SYSTEM_SETTINGS_PATH";
@@ -26,6 +27,8 @@ impl HeadlessCli for GeminiCliHeadless {
         files: &mut RunFiles,
     ) -> Result<HeadlessInvocation, PortError> {
         let mut args = args(&[
+            "--output-format",
+            "stream-json",
             "--approval-mode",
             match task.settings.permission_ceiling() {
                 PermissionCeiling::ReadOnly => "plan",
@@ -56,5 +59,9 @@ impl HeadlessCli for GeminiCliHeadless {
             invocation.env.push((SETTINGS_PATH.to_owned(), settings.display().to_string()));
         }
         Ok(invocation)
+    }
+
+    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(GeminiCliReader::new(tools))
     }
 }

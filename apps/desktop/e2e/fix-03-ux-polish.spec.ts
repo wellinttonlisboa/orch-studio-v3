@@ -41,8 +41,10 @@ test.describe("Fix-03 UX polish", () => {
     await page.goto(`/board/${cardId}`);
     await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("card-workbench-tabs")).toHaveCount(0);
+    await expect(page.getByTestId("card-refinement-qa")).toBeVisible();
+    await page.getByTestId("card-journey-tab-spec").click();
     await expect(page.getByTestId("card-journey-refine-spec")).toBeVisible();
-    await page.getByRole("tab", { name: "Plan" }).click();
+    await page.getByTestId("card-journey-tab-plan").click();
     await expect(page.getByTestId("card-journey-plan-workbench")).toBeVisible();
 
     const advance = page.getByTestId("card-journey-advance");

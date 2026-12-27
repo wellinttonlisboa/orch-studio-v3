@@ -5,7 +5,7 @@ use super::agent_run_status::AgentRunStatus;
 use crate::board::{CardId, CardStage};
 
 /// Inputs required to build a new [`AgentRunSnapshot`].
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AgentRunSnapshotParams {
     /// Run identifier.
     pub id: AgentRunId,
@@ -17,14 +17,8 @@ pub struct AgentRunSnapshotParams {
     pub provider_slug: String,
     /// Current status.
     pub status: AgentRunStatus,
-    /// Input tokens counted so far.
-    pub input_tokens: u64,
-    /// Output tokens counted so far.
-    pub output_tokens: u64,
-    /// Estimated USD cost.
-    pub estimated_cost_usd: f64,
-    /// Current task label.
-    pub current_task: String,
     /// Start timestamp (unix ms).
     pub started_at_unix_ms: u64,
+    /// End timestamp (unix ms), when it ended.
+    pub finished_at_unix_ms: Option<u64>,
 }

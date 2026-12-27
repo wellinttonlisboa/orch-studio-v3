@@ -14,9 +14,13 @@ use application::board::use_cases::get_card_review_report::{
     GetCardReviewReportHandler, GetCardReviewReportQuery,
 };
 use application::board::use_cases::get_card_rollout::{GetCardRolloutHandler, GetCardRolloutQuery};
+use application::board::use_cases::get_card_run_output::{
+    GetCardRunOutputHandler, GetCardRunOutputQuery,
+};
 use application::board::use_cases::get_card_run_snapshot::{
     GetCardRunSnapshotHandler, GetCardRunSnapshotQuery,
 };
+use application::board::use_cases::list_card_runs::{ListCardRunsHandler, ListCardRunsQuery};
 use application::board::use_cases::promote_card_to_production::{
     PromoteCardToProductionHandler, PromoteCardToProductionQuery,
 };
@@ -54,11 +58,11 @@ use axum::response::sse::{Event, Sse};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::board::{
-    AgentRunEventDto, AgentRunSnapshotDto, ApproveGateBody, CardArtifactDto, CardDto,
-    CardReconcileDto, CardReconcileParts, CardReviewReportDto, CardReviewReportParts,
-    CardRolloutDto, CardRolloutParts, CardRolloutRecordDto, CompleteCardReleaseBody,
-    CompleteCardReleaseDto, PromoteCardToProductionDto, RecordCardDeploymentBody,
-    SubmitCardVerdictBody, UpdateCardRolloutValidationBody,
+    AgentRunEventDto, AgentRunOutputDto, AgentRunSnapshotDto, AgentRunSummaryDto, ApproveGateBody,
+    CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts, CardReviewReportDto,
+    CardReviewReportParts, CardRolloutDto, CardRolloutParts, CardRolloutRecordDto,
+    CompleteCardReleaseBody, CompleteCardReleaseDto, PromoteCardToProductionDto,
+    RecordCardDeploymentBody, SubmitCardVerdictBody, UpdateCardRolloutValidationBody,
 };
 use serde::Deserialize;
 use tokio_stream::StreamExt;
@@ -79,6 +83,8 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}/runs/stop", post(stop_run))
         .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/snapshot", get(run_snapshot))
+        .route("/api/projects/{id}/cards/{card_id}/runs/{run_id}/output", get(run_output))
+        .route("/api/projects/{id}/cards/{card_id}/runs/history", get(list_runs))
         .route("/api/projects/{id}/cards/{card_id}/review", get(review_report))
         .route("/api/projects/{id}/cards/{card_id}/review/checks", post(run_review_checks))
         .route("/api/projects/{id}/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
@@ -233,6 +239,24 @@ async fn run_snapshot(
     Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))
 }
 
+async fn run_output(
+    State(state): State<AppState>,
+    Path((project_id, card_id, run_id)): Path<(String, String, String)>,
+) -> Result<Json<AgentRunOutputDto>, ApiError> {
+    let handler = GetCardRunOutputHandler::new(state.runtime.agent_run_history());
+    let out = handler.handle(GetCardRunOutputQuery { project_id, card_id, run_id }).await?;
+    Ok(Json(AgentRunOutputDto::from(out.record)))
+}
+
+async fn list_runs(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<Vec<AgentRunSummaryDto>>, ApiError> {
+    let handler = ListCardRunsHandler::new(state.runtime.agent_run_history());
+    let out = handler.handle(ListCardRunsQuery { project_id, card_id }).await?;
+    Ok(Json(out.runs.into_iter().map(Into::into).collect()))
+}
+
 async fn stream_run(
     State(state): State<AppState>,
     Path((project_id, card_id, run_id)): Path<(String, String, String)>,
@@ -242,13 +266,14 @@ async fn stream_run(
         state.runtime.agent_run_executor(),
     );
     let out = handler.handle(SubscribeCardRunEventsQuery { project_id, card_id, run_id }).await?;
-    let rx = out.receiver;
-    let stream = BroadcastStream::new(rx).filter_map(|item| {
-        item.ok().map(|ev| {
-            let dto = AgentRunEventDto::from(ev);
-            let data = serde_json::to_string(&dto).unwrap_or_else(|_| "{}".to_owned());
-            Ok(Event::default().event("agent_run").data(data))
-        })
+    let first = AgentRunEventDto::Output { output: Box::new(out.subscription.record.into()) };
+    // Who falls behind loses events: the stream ends, and the browser comes back for everything.
+    let next = BroadcastStream::new(out.subscription.events)
+        .map_while(Result::ok)
+        .map(AgentRunEventDto::from);
+    let stream = tokio_stream::once(first).chain(next).map(|event| {
+        let data = serde_json::to_string(&event).unwrap_or_else(|_| "{}".to_owned());
+        Ok(Event::default().event("agent_run").data(data))
     });
     Ok(Sse::new(stream))
 }

@@ -1,10 +1,11 @@
 import { useRouterState } from "@tanstack/react-router";
+import { Folder } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
 import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { UsageQuotasPopover } from "@/presentation/components/UsageQuotasPopover";
-import { cn } from "@/presentation/lib/cn";
 
 export function TopBar() {
   const { t } = useTranslation();
@@ -29,30 +30,25 @@ export function TopBar() {
     activeProjectId && activeProject && !onProjectsHub ? activeProject.displayName : sectionLabel;
 
   return (
-    <header
-      className={cn(
-        "electron-drag flex h-titlebar shrink-0 items-center justify-between border-b border-border-hairline bg-surface-docked px-4 pl-[max(1rem,env(safe-area-inset-left))]",
-      )}
-    >
+    <header className="electron-drag grid h-titlebar shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border-hairline px-4 pl-[max(1rem,env(safe-area-inset-left))]">
       <h1 className="sr-only">{t("app.title")}</h1>
-      <div className="electron-no-drag flex min-w-0 items-center gap-2 text-sm">
+      <div className="electron-no-drag flex min-w-0 items-center gap-3 text-[13px]">
         <BrandWordmark />
-        <span className="text-text-muted" aria-hidden>
-          /
+        <span className="h-[18px] w-px shrink-0 bg-border-subtle" aria-hidden />
+        <span className="flex min-w-0 items-center gap-1.5 font-semibold text-text-primary">
+          <Folder className="size-[15px] shrink-0 text-text-secondary" aria-hidden />
+          <span className="truncate">{workspaceCrumb}</span>
         </span>
-        <span className="truncate font-medium text-text-secondary">{workspaceCrumb}</span>
         {activeProjectId && activeProject && !onProjectsHub ? (
-          <>
-            <span className="text-text-muted" aria-hidden>
-              /
-            </span>
-            <span className="truncate text-text-muted">{sectionLabel}</span>
-          </>
+          <span className="truncate text-text-muted">{sectionLabel}</span>
         ) : null}
       </div>
-      <div className="electron-no-drag flex items-center gap-2">
-        <UsageQuotasPopover />
+      <div className="electron-no-drag">
         <CommandPaletteTrigger />
+      </div>
+      <div className="electron-no-drag flex items-center justify-end gap-2">
+        <UsageQuotasPopover />
+        {activeProjectId ? <AttentionPopover projectId={activeProjectId} /> : null}
       </div>
     </header>
   );

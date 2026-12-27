@@ -41,7 +41,7 @@ export function CardWorkbenchDriftBanner({ projectId, cardId }: CardWorkbenchDri
   return (
     <Alert
       variant={drift.hasConflicts ? "destructive" : "default"}
-      className="border-border-subtle bg-surface-raised"
+      className="border-border-subtle bg-surface-elevated"
       data-testid="card-workbench-drift-banner"
     >
       <AlertTitle>{t("worktree.drift.title")}</AlertTitle>

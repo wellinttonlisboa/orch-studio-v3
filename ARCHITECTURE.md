@@ -123,6 +123,17 @@ Each provider has one file in `infrastructure/src/agent/headless/` that writes i
 | Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
 | OpenCode | agent `plan` | agent `build` | agent `plan` |
 
+### What the agent does
+
+`domain::agent_output` holds what an agent says and does, in the same words for every CLI: items (message, command, file change, MCP tool, subagent…) with a state, usage that says how much of it is known, and usage limits. Nothing outside the readers knows the name or the format of a CLI.
+
+- **Reading.** Each provider has one reader in `infrastructure/src/agent/output/` that turns a line into `AgentOutputChange`s. `HeadlessCli::reader` pairs it with the command line that asks for its format. A reader never fails: a line it does not know becomes an `Unknown` item.
+- **Keeping.** `AgentRunRecord` is the run, its `AgentOutputLog`, and the end of the raw text. When the run ends, for any reason, what is still open is settled.
+- **Following.** `AgentRunExecutor::subscribe` gives the record until now and the events from now on, with nothing missing in between. The stream of the API sends them in that order; a client that falls behind is disconnected and gets everything again when it comes back.
+- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps the last 30 runs of each card in `code-studio.db`.
+
+To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`.
+
 ### MCP servers in a run
 
 `ConnectMcpServersHandler` picks the servers: the ones chosen in the profile, or every enabled server when none is chosen; a project server replaces the global one of the same id. `vault:global/KEY` and `vault:project:<id>/KEY` inside headers and environment entries are resolved for the profile that runs. A chosen server whose secret is missing stops the run (`409 mcp.secret_unavailable`); an unchosen one is left out. Free sessions have no profile, so servers that need a secret do not reach them.

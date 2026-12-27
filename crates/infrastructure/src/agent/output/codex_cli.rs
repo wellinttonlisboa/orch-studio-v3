@@ -1,0 +1,152 @@
+//! Codex: `codex exec --json`.
+
+use domain::{
+    AgentItemKind, AgentItemState, AgentOutputChange, AgentUsage, FileChange, FileChangeKind,
+    PlanStep, PlanStepState,
+};
+use serde_json::Value;
+
+use super::AgentOutputReader;
+use super::json::{Numbering, content, number, object, text};
+use super::tools::ToolNames;
+use super::usage_limit::usage_limit;
+
+pub struct CodexCliReader {
+    tools: ToolNames,
+    numbers: Numbering,
+}
+
+impl CodexCliReader {
+    pub fn new(tools: ToolNames) -> Self {
+        Self { tools, numbers: Numbering::default() }
+    }
+
+    fn item(&mut self, item: &Value, ended: bool, line: &str) -> Vec<AgentOutputChange> {
+        let id = text(item, "/id").to_owned();
+        let mut output = String::new();
+        let kind = match text(item, "/type") {
+            "agent_message" | "assistant_message" => {
+                let text = text(item, "/text").to_owned();
+                // Each message replaces the one before: the last one is the answer.
+                return vec![
+                    AgentOutputChange::Started {
+                        id,
+                        parent_id: None,
+                        kind: AgentItemKind::Message { text: text.clone() },
+                    },
+                    AgentOutputChange::Answer(text),
+                ];
+            }
+            "reasoning" => AgentItemKind::Reasoning { text: text(item, "/text").to_owned() },
+            "todo_list" => return vec![AgentOutputChange::Plan(steps(&item["items"]))],
+            "error" => return vec![self.failure(text(item, "/message"))],
+            "command_execution" => {
+                text(item, "/aggregated_output").clone_into(&mut output);
+                AgentItemKind::Command {
+                    command: without_shell(text(item, "/command")),
+                    exit_code: item["exit_code"].as_i64().and_then(|code| code.try_into().ok()),
+                }
+            }
+            "file_change" => AgentItemKind::FileChange {
+                files: item["changes"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(|change| {
+                        let kind = match text(change, "/kind") {
+                            "add" => FileChangeKind::Created,
+                            "delete" => FileChangeKind::Deleted,
+                            _ => FileChangeKind::Modified,
+                        };
+                        FileChange::named(self.tools.path(text(change, "/path")), kind)
+                    })
+                    .collect(),
+            },
+            "mcp_tool_call" => {
+                let error = text(item, "/error/message");
+                output = if error.is_empty() {
+                    content(&item["result"]["content"])
+                } else {
+                    error.to_owned()
+                };
+                AgentItemKind::McpTool {
+                    server: text(item, "/server").to_owned(),
+                    tool: text(item, "/tool").to_owned(),
+                }
+            }
+            "collab_tool_call" => {
+                AgentItemKind::Subagent { task: text(item, "/prompt").to_owned() }
+            }
+            "web_search" => AgentItemKind::Web { query: text(item, "/query").to_owned() },
+            _ => return self.numbers.unknown(line),
+        };
+        if !ended {
+            return vec![AgentOutputChange::Started { id, parent_id: None, kind }];
+        }
+        let state = match text(item, "/status") {
+            "failed" => AgentItemState::Failed,
+            "declined" => AgentItemState::Declined,
+            _ => AgentItemState::Completed,
+        };
+        vec![AgentOutputChange::Finished { id, state, kind: Some(kind), output }]
+    }
+
+    fn failure(&mut self, message: &str) -> AgentOutputChange {
+        usage_limit(message).map_or_else(|| self.numbers.error(message), AgentOutputChange::Limit)
+    }
+}
+
+impl AgentOutputReader for CodexCliReader {
+    fn read(&mut self, line: &str) -> Vec<AgentOutputChange> {
+        let Some(event) = object(line) else { return self.numbers.unknown(line) };
+        match text(&event, "/type") {
+            "item.started" | "item.updated" => self.item(&event["item"], false, line),
+            "item.completed" => self.item(&event["item"], true, line),
+            "turn.completed" => usage(&event["usage"]).into_iter().collect(),
+            "turn.failed" => vec![self.failure(text(&event, "/error/message"))],
+            "error" => vec![self.failure(text(&event, "/message"))],
+            "thread.started" | "turn.started" => Vec::new(),
+            _ => self.numbers.unknown(line),
+        }
+    }
+}
+
+/// The CLI counts the cache inside the input, and does not tell a cost.
+fn usage(usage: &Value) -> Option<AgentOutputChange> {
+    let cached = number(usage, "/cached_input_tokens");
+    Some(AgentOutputChange::Usage(AgentUsage {
+        input_tokens: Some(
+            number(usage, "/input_tokens")?.saturating_sub(cached.unwrap_or_default()),
+        ),
+        cached_input_tokens: cached,
+        output_tokens: number(usage, "/output_tokens"),
+        reasoning_tokens: number(usage, "/reasoning_output_tokens"),
+        cost_usd: None,
+        is_final: true,
+    }))
+}
+
+/// The list only tells what is done.
+fn steps(items: &Value) -> Vec<PlanStep> {
+    let items = items.as_array().into_iter().flatten();
+    items
+        .map(|item| PlanStep {
+            text: text(item, "/text").to_owned(),
+            state: if item["completed"].as_bool().unwrap_or(false) {
+                PlanStepState::Completed
+            } else {
+                PlanStepState::Pending
+            },
+        })
+        .collect()
+}
+
+/// `/bin/zsh -lc 'npm test'` is `npm test` for a person.
+fn without_shell(command: &str) -> String {
+    let Some((shell, own)) = command.split_once(" -lc ") else { return command.to_owned() };
+    if shell.contains(' ') {
+        return command.to_owned();
+    }
+    let quoted = |quote: char| own.strip_prefix(quote).and_then(|own| own.strip_suffix(quote));
+    quoted('\'').or_else(|| quoted('"')).unwrap_or(own).to_owned()
+}

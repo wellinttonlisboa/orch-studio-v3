@@ -1,38 +1,35 @@
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
-import { Badge } from "@/presentation/components/ui/badge";
+import { cn } from "@/presentation/lib/cn";
 
 export function StatusBar() {
   const { t } = useTranslation();
   const { system } = useGateways();
-  const healthQuery = useSystemHealth({ refetchInterval: 30_000 });
+  const health = useSystemHealth({ refetchInterval: 30_000 });
 
-  const healthLabel = healthQuery.data
-    ? t(`health.status.${healthQuery.data.status}`)
-    : healthQuery.isError
-      ? t("state.error")
-      : t("state.loading");
-
-  const transportLabel = system.kind === "electron" ? t("transport.electron") : t("transport.http");
-
-  const version = healthQuery.data?.version ?? "—";
-
-  const healthVariant = healthQuery.data?.status === "ok" ? "default" : "secondary";
+  const label = health.data
+    ? t(`health.status.${health.data.status}`)
+    : t(health.isError ? "state.error" : "state.loading");
+  const transport = t(system.kind === "electron" ? "transport.electron" : "transport.http");
 
   return (
-    <footer className="flex h-statusbar shrink-0 items-center gap-3 border-t border-border-hairline bg-surface-docked px-4 text-xs text-text-secondary">
-      <span className="flex items-center gap-2">
-        {t("shell.status.health")}
-        <Badge variant={healthVariant}>{healthLabel}</Badge>
+    <footer className="flex h-statusbar shrink-0 items-center gap-4 border-t border-border-hairline bg-surface-docked/70 px-3.5 text-xs text-text-secondary">
+      <span className="flex items-center gap-1.5">
+        <span
+          aria-hidden
+          className={cn(
+            "size-[7px] rounded-full bg-status-amber",
+            health.data?.status === "ok" && "bg-status-emerald",
+            health.isError && "bg-status-rose",
+          )}
+        />
+        <span className="sr-only">{t("shell.status.health")}</span>
+        {label}
       </span>
-      <span className="hidden sm:inline">
-        {t("shell.status.transport")}:{" "}
-        <strong className="font-medium text-text-primary">{transportLabel}</strong>
-      </span>
+      <span className="hidden sm:inline">{transport}</span>
       <span className="ml-auto">
-        {t("shell.status.version")}:{" "}
-        <strong className="font-medium text-text-primary">{version}</strong>
+        {t("shell.status.version")} {health.data?.version ?? "—"}
       </span>
     </footer>
   );

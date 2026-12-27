@@ -1,0 +1,13 @@
+{"type":"thread.started","thread_id":"t"}
+{"type":"turn.started"}
+{"type":"item.completed","item":{"id":"item_0","type":"reasoning","text":"**Scanning**"}}
+{"type":"item.started","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"","exit_code":null,"status":"in_progress"}}
+{"type":"item.completed","item":{"id":"item_1","type":"command_execution","command":"/bin/zsh -lc 'npm test'","aggregated_output":"1 failed\n","exit_code":1,"status":"failed"}}
+{"type":"item.started","item":{"id":"item_2","type":"todo_list","items":[{"text":"Read","completed":true},{"text":"Edit","completed":false}]}}
+{"type":"item.completed","item":{"id":"item_3","type":"file_change","changes":[{"path":"/work/src/a.ts","kind":"update"},{"path":"/work/src/b.ts","kind":"add"}],"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_4","type":"mcp_tool_call","server":"docs","tool":"get-page","arguments":{},"result":{"content":[{"type":"text","text":"page"}]},"error":null,"status":"completed"}}
+{"type":"item.completed","item":{"id":"item_5","type":"command_execution","command":"git push","aggregated_output":"","exit_code":null,"status":"declined"}}
+{"type":"item.completed","item":{"id":"item_6","type":"web_search","query":"codex"}}
+{"type":"item.completed","item":{"id":"item_7","type":"agent_message","text":"Working."}}
+{"type":"item.completed","item":{"id":"item_8","type":"agent_message","text":"Done."}}
+{"type":"turn.completed","usage":{"input_tokens":1000,"cached_input_tokens":900,"output_tokens":50,"reasoning_output_tokens":10}}

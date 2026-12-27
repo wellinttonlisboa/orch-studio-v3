@@ -126,11 +126,8 @@ mod tests {
             stage: CardStage::Specify,
             provider_slug: "mock".to_owned(),
             status: AgentRunStatus::Running,
-            input_tokens: 0,
-            output_tokens: 0,
-            estimated_cost_usd: 0.0,
-            current_task: "specify".to_owned(),
             started_at_unix_ms: 1,
+            finished_at_unix_ms: None,
         });
         registry.upsert(&project_a, snapshot).await.expect("upsert");
         assert!(registry.get(&project_a, &run_id).await.expect("get").is_some());

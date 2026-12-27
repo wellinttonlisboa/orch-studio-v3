@@ -8,7 +8,7 @@ use serde_json::json;
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
-use crate::board::agent_run_response::parse_claude_json_response;
+use crate::agent::output::{AgentOutputReader, CursorCliReader, ToolNames};
 
 pub(super) struct CursorCliHeadless;
 
@@ -28,7 +28,7 @@ impl HeadlessCli for CursorCliHeadless {
             .and_then(|name| name.to_str())
             .is_some_and(|name| name.eq_ignore_ascii_case("cursor"));
         let mut args = if is_app { args(&["agent"]) } else { Vec::new() };
-        args.extend(self::args(&["-p", "--output-format", "json"]));
+        args.extend(self::args(&["-p", "--output-format", "stream-json"]));
         // Print mode rejects what needs approval; `--force` lifts that, so it only comes with the
         // sandbox on.
         args.extend(self::args(match task.settings.permission_ceiling() {
@@ -62,8 +62,7 @@ impl HeadlessCli for CursorCliHeadless {
         Ok(HeadlessInvocation::with_args(args))
     }
 
-    fn answer(&self, stdout: &str) -> String {
-        parse_claude_json_response(stdout)
-            .map_or_else(|| stdout.trim().to_owned(), |response| response.result_text)
+    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(CursorCliReader::new(tools))
     }
 }

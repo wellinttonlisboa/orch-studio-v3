@@ -23,11 +23,11 @@ export function StageRunAgent({ projectId, stage, choice, onChange }: StageRunAg
   const cli = known.find((own) => own.kind === agent?.providerSlug)?.displayName;
 
   return (
-    <div className="min-w-[18rem] flex-1 space-y-1">
-      <span className="text-xs text-text-secondary">
+    <div className="space-y-2">
+      <p className="text-xs text-text-secondary">
         {t("stageAgents.run.label", { stage: t(`cardStage.${stage}`) })}
-      </span>
-      <div className="grid grid-cols-2 gap-2">
+      </p>
+      <div className="space-y-2">
         <StageAgentSelects
           choice={choice}
           onChange={onChange}

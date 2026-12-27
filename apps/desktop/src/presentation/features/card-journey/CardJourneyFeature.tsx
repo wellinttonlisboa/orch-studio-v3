@@ -1,51 +1,72 @@
 import { Link } from "@tanstack/react-router";
-import { motion } from "motion/react";
-import { useEffect, useMemo, useState } from "react";
+import {
+  Bot,
+  CircleHelp,
+  FileText,
+  Flag,
+  ListChecks,
+  MessageSquareText,
+  Rocket,
+  ScanSearch,
+  X,
+} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
-import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
+import { useCardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
 import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
+import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
+import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStopCardRun";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
-import {
-  type CardWorkStage,
-  nextCardStage,
-  previousCardStage,
-  stageToTab,
-} from "@/domain/board/cardStage";
+import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
+import { changedFiles, planSteps } from "@/domain/board/agentRunTimeline";
+import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
-import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
-import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
-import { StatusPill } from "@/presentation/components/ui/status-pill";
+import { Notice } from "@/presentation/components/ui/notice";
+import { Spinner } from "@/presentation/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/presentation/components/ui/tooltip";
-import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
+import {
+  type BottomTab,
+  CardBottomPanel,
+} from "@/presentation/features/card-journey/CardBottomPanel";
+import { CardGatesPane } from "@/presentation/features/card-journey/CardGatesPane";
+import { CardHeader } from "@/presentation/features/card-journey/CardHeader";
+import { CardInspector } from "@/presentation/features/card-journey/CardInspector";
 import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
 import { CardJourneyRefineSpecSection } from "@/presentation/features/card-journey/CardJourneyRefineSpecSection";
-import { CardJourneyVerificationPanel } from "@/presentation/features/card-journey/CardJourneyVerificationPanel";
-import { CardRefinementQaPanel } from "@/presentation/features/card-journey/CardRefinementQaPanel";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
-import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
-import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
-import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
-import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
-import { StageStepper } from "@/presentation/features/card-journey/StageStepper";
-import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
+import { QuestionsPane } from "@/presentation/features/card-journey/refinement/QuestionsPane";
+import { RefinementPanel } from "@/presentation/features/card-journey/refinement/RefinementPanel";
+import { ChangedFileView } from "@/presentation/features/card-journey/run/ChangedFileView";
+import { RunFilesPane } from "@/presentation/features/card-journey/run/RunFilesPane";
+import { RunPlanPane } from "@/presentation/features/card-journey/run/RunPlanPane";
+import { RunTimeline } from "@/presentation/features/card-journey/run/RunTimeline";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 
-const JOURNEY_TABS = ["refine", "plan", "prompts", "live", "review", "rollout"] as const;
+const TABS = [
+  { id: "refine", icon: CircleHelp },
+  { id: "spec", icon: FileText },
+  { id: "plan", icon: ListChecks },
+  { id: "prompts", icon: MessageSquareText },
+  { id: "live", icon: Bot },
+  { id: "review", icon: ScanSearch },
+  { id: "rollout", icon: Rocket },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"] | "file";
+
+function knownTab(raw: string | undefined): TabId | null {
+  return TABS.find((tab) => tab.id === raw)?.id ?? null;
+}
 
 type CardJourneyFeatureProps = {
   projectId: string;
@@ -53,105 +74,57 @@ type CardJourneyFeatureProps = {
   journeyTab?: string;
 };
 
+/** The place to work on a card: its documents, its agent, and what the agent does. */
 export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourneyFeatureProps) {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   const journeyQuery = useCardJourney(projectId, cardId);
-  const reconcileQuery = useCardReconcile(projectId, cardId);
+  const reconcile = useCardReconcile(projectId, cardId).data;
   const questionsQuery = useCardAgentQuestions(projectId, cardId);
+  const view = useCardRunView(projectId, cardId);
   useRefreshAfterRun(projectId, cardId);
-  const approveGate = useApproveCardGate(projectId, cardId);
+  const startRun = useStartCardRun(projectId, cardId);
+  const stopRun = useStopCardRun(projectId, cardId);
   const transitionStage = useTransitionCardStage(projectId, cardId);
-  const sessionsQuery = useAgentSessions(projectId);
-  const [sideChatOpen, setSideChatOpen] = useState(false);
-  const [transitionErrorMessage, setTransitionErrorMessage] = useState<string | null>(null);
+  const sessions = useAgentSessions(projectId).data;
+  const agents = useDetectedAgents().data?.agents;
 
-  const [activeTab, setActiveTab] = useState<string>(() => {
-    if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
-      return journeyTab;
-    }
-    return "refine";
-  });
+  const [pickedTab, setPickedTab] = useState<TabId | null>(() => knownTab(journeyTab));
+  const [pickedBottom, setPickedBottom] = useState<BottomTab | null>(null);
+  const [pickedBottomOpen, setPickedBottomOpen] = useState<boolean | null>(null);
+  const [openPath, setOpenPath] = useState<string | null>(null);
+  const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
+  // `null` shows every answer; without a choice the first open question comes.
+  const [pickedQuestion, setPickedQuestion] = useState<string | null | undefined>();
+  const [transitionError, setTransitionError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (journeyTab && JOURNEY_TABS.includes(journeyTab as (typeof JOURNEY_TABS)[number])) {
-      setActiveTab(journeyTab);
+    const tab = knownTab(journeyTab);
+    if (tab) {
+      setPickedTab(tab);
     }
   }, [journeyTab]);
 
   const card = journeyQuery.data?.card;
-
-  const sessionId = useMemo(() => {
-    const sessions = sessionsQuery.data ?? [];
-    const matched = findAgentSessionForCard(sessions, cardId, card?.title);
-    return matched?.id ?? null;
-  }, [sessionsQuery.data, cardId, card?.title]);
-
-  const onStageClick = (stage: CardWorkStage) => {
-    setActiveTab(stageToTab(stage));
-  };
-
-  const nextStage = card ? nextCardStage(card.stage, card.activeStages) : null;
-  const previousStage = card ? previousCardStage(card.stage, card.activeStages) : null;
-
-  const pendingGate = reconcileQuery.data?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
-  const nextActivity = reconcileQuery.data?.nextActivity ?? journeyQuery.data?.nextActivity ?? null;
-
-  const openBlockingQuestionCount = useMemo(
-    () =>
-      (questionsQuery.data ?? []).filter(
-        (question) => question.blocking && question.status === "open",
-      ).length,
+  const { output, running } = view;
+  const files = useMemo(() => changedFiles(output?.items ?? []), [output?.items]);
+  const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
+  const openFile = files.find((file) => file.path === openPath) ?? null;
+  const cliName = useCallback(
+    (slug: string) => agents?.find((agent) => agent.kind === slug)?.displayName ?? slug,
+    [agents],
+  );
+  const questions = useMemo(
+    () => (questionsQuery.data ?? []).filter((question) => question.status !== "dismissed"),
     [questionsQuery.data],
   );
 
-  const advanceGuard = useMemo(() => {
-    if (!card) {
-      return {
-        blocked: true as const,
-        reason: { key: "cardJourney.transition.blocked.noNextStep" as const },
-      };
-    }
-    return deriveCardJourneyAdvanceBlock({
-      stage: card.stage,
-      nextStage,
-      pendingGate,
-      nextActivity,
-      openBlockingQuestionCount,
-    });
-  }, [card, nextActivity, nextStage, openBlockingQuestionCount, pendingGate]);
-
-  const advanceBlocked = advanceGuard.blocked;
-  const advanceHint = advanceBlocked
-    ? formatCardJourneyAdvanceBlockHint(t, advanceGuard.reason)
-    : null;
-
-  const errorText = useErrorText();
-
-  const onAdvanceStep = () => {
-    if (!nextStage || advanceBlocked) {
-      return;
-    }
-    setTransitionErrorMessage(null);
-    void transitionStage.mutateAsync(nextStage).catch((error: unknown) => {
-      setTransitionErrorMessage(errorText(error, "cardJourney.transition.error"));
-    });
-  };
-
-  const onReopenPreviousStep = () => {
-    if (!previousStage) {
-      return;
-    }
-    setTransitionErrorMessage(null);
-    void transitionStage.mutateAsync(previousStage);
-  };
-
   if (journeyQuery.isLoading) {
-    return <p className="text-sm">{t("state.loading")}</p>;
+    return <p className="p-4 text-sm">{t("state.loading")}</p>;
   }
-
   if (!card) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2 p-4">
         <p className="text-sm text-destructive">{t("cardJourney.notFound")}</p>
         <Link to="/board" className="text-sm text-primary underline-offset-4 hover:underline">
           {t("cardJourney.backToBoard")}
@@ -160,158 +133,285 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     );
   }
 
-  return (
-    <div className="space-y-6" data-testid="card-journey">
-      <ApprovalsBanner />
+  const open = questions.filter((question) => question.status === "open");
+  const known = questions.some((question) => question.id === pickedQuestion);
+  const currentQuestion =
+    known || (pickedQuestion === null && open.length === 0)
+      ? (pickedQuestion ?? null)
+      : (open[0]?.id ?? null);
 
-      <motion.div layout className="flex flex-wrap items-start justify-between gap-3">
-        <div className="space-y-3 min-w-0 flex-1">
-          <Link
-            to="/board"
-            className="text-xs text-text-secondary underline-offset-4 hover:underline"
-          >
-            {t("cardJourney.backToBoard")}
-          </Link>
-          <h1 className="text-xl font-semibold">{card.title}</h1>
-          <CardWorkbenchGitHeader projectId={projectId} cardId={cardId} />
-          <CardWorkbenchDriftBanner projectId={projectId} cardId={cardId} />
-          <div className="flex flex-wrap items-center gap-2">
-            {card.boardColumn ? (
-              <StatusPill column={card.boardColumn}>
-                {t(`board.column.${card.boardColumn}`)}
-              </StatusPill>
-            ) : null}
-            <span className="font-mono text-xs text-text-muted">{card.id}</span>
-          </div>
-          <StageStepper
-            stages={card.stages}
-            currentStage={card.stage}
-            onStageClick={onStageClick}
-          />
-          <div className="flex flex-col gap-2" data-testid="card-journey-transition">
-            <div className="flex flex-wrap items-center gap-2">
+  const tab: TabId =
+    pickedTab === "file" && !openFile ? "live" : (pickedTab ?? stageToTab(card.stage));
+  const bottomTab = pickedBottom ?? (running ? "output" : "runs");
+  // The questions need the room; what is under them is one click away.
+  const bottomOpen = pickedBottomOpen ?? tab !== "refine";
+  const showBottom = (next: BottomTab) => {
+    setPickedBottom(next);
+    setPickedBottomOpen(true);
+  };
+  const nextStage = nextCardStage(card.stage, card.activeStages);
+  const previousStage = previousCardStage(card.stage, card.activeStages);
+  const pendingGate = reconcile?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
+  const guard = deriveCardJourneyAdvanceBlock({
+    stage: card.stage,
+    nextStage,
+    pendingGate,
+    nextActivity: reconcile?.nextActivity ?? journeyQuery.data?.nextActivity ?? null,
+    openBlockingQuestionCount: open.filter((question) => question.blocking).length,
+  });
+  const advanceHint = guard.blocked ? formatCardJourneyAdvanceBlockHint(t, guard.reason) : null;
+
+  const goTo = (stage: typeof nextStage) => {
+    if (!stage) {
+      return;
+    }
+    setTransitionError(null);
+    transitionStage
+      .mutateAsync(stage)
+      .then(() => setPickedTab(stageToTab(stage)))
+      .catch((error: unknown) => {
+        setTransitionError(errorText(error, "cardJourney.transition.error"));
+      });
+  };
+  const run = () =>
+    startRun.mutate(once, {
+      onSuccess: () => {
+        setPickedTab("live");
+        setPickedBottom(null);
+      },
+    });
+
+  const nextStep =
+    open.length > 0 ? (
+      <Notice
+        icon={CircleHelp}
+        tone="you"
+        className="mt-2"
+        title={t("cardJourney.refinement.openTitle", { count: open.length })}
+        actions={
+          <Button size="sm" onClick={() => setPickedTab("refine")}>
+            {t("cardJourney.refinement.answerNow")}
+          </Button>
+        }
+      >
+        {t("cardJourney.refinement.openText")}
+      </Notice>
+    ) : (
+      <Notice
+        icon={Flag}
+        tone="next"
+        className="mt-2"
+        title={
+          nextStage
+            ? t("cardJourney.next.title", { stage: t(`cardStage.${nextStage}`) })
+            : t("cardJourney.next.last")
+        }
+        actions={
+          <>
+            {files[0] ? (
               <Button
-                type="button"
                 size="sm"
                 variant="outline"
-                data-testid="card-journey-reopen"
-                disabled={!previousStage || transitionStage.isPending}
-                onClick={onReopenPreviousStep}
+                onClick={() => {
+                  setOpenPath(files[0]?.path ?? null);
+                  setPickedTab("file");
+                }}
               >
-                {t("cardJourney.transition.reopen")}
+                {t("cardJourney.next.showChanges")}
               </Button>
-              <TooltipProvider delayDuration={200}>
-                <Tooltip>
-                  <TooltipTrigger asChild>
-                    <span className="inline-flex">
-                      <Button
-                        type="button"
-                        size="sm"
-                        data-testid="card-journey-advance"
-                        disabled={!nextStage || advanceBlocked || transitionStage.isPending}
-                        onClick={onAdvanceStep}
-                      >
-                        {t("cardJourney.transition.advance")}
-                      </Button>
-                    </span>
-                  </TooltipTrigger>
-                  {advanceBlocked && advanceHint ? (
-                    <TooltipContent data-testid="card-journey-advance-block-hint">
-                      {advanceHint}
-                    </TooltipContent>
-                  ) : null}
-                </Tooltip>
-              </TooltipProvider>
-            </div>
-            {advanceBlocked && advanceHint ? (
-              <p
-                className="text-xs text-text-muted"
-                data-testid="card-journey-advance-block-inline"
-              >
-                {advanceHint}
-              </p>
             ) : null}
-            {transitionErrorMessage ? (
-              <Alert variant="destructive" data-testid="card-journey-transition-error">
-                <AlertDescription>{transitionErrorMessage}</AlertDescription>
-              </Alert>
-            ) : null}
-          </div>
-        </div>
-        <motion.div layout className="flex flex-wrap gap-2" data-testid="card-journey-gates">
-          {JOURNEY_HUMAN_GATES.map((gate, index) => {
-            const approved = card.approvedGates.includes(gate);
-            const pending = reconcileQuery.data?.pendingGate === gate;
-            return (
+            {nextStage && !guard.blocked ? (
               <Button
-                key={gate}
-                type="button"
                 size="sm"
-                variant={approved ? "secondary" : pending ? "default" : "outline"}
-                disabled={approved || approveGate.isPending}
-                data-testid={`card-gate-${index + 1}`}
-                onClick={() => approveGate.mutate(gate)}
+                disabled={transitionStage.isPending}
+                onClick={() => goTo(nextStage)}
               >
-                {t("cardJourney.gate.label", { number: index + 1 })}
-                {approved ? ` · ${t("cardJourney.gate.approved")}` : ""}
+                {t("cardJourney.next.go", { stage: t(`cardStage.${nextStage}`) })}
               </Button>
-            );
-          })}
-        </motion.div>
-      </motion.div>
+            ) : null}
+          </>
+        }
+      >
+        {advanceHint}
+      </Notice>
+    );
 
-      <CardWorkbenchAssistedExit projectId={projectId} cardId={cardId} />
-
-      {card.stage === "done" ? null : (
-        <CardJourneyVerificationPanel projectId={projectId} cardId={cardId} stage={card.stage} />
-      )}
-
-      {sessionId ? (
-        <SessionDurableToolbar
-          sessionId={sessionId}
-          sideChatOpen={sideChatOpen}
-          onToggleSideChat={() => setSideChatOpen((open) => !open)}
-        />
-      ) : null}
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} data-testid="card-journey-tabs">
-        <TabsList>
-          <TabsTrigger value="refine">{t("cardJourney.tabs.refine")}</TabsTrigger>
-          <TabsTrigger value="plan">{t("cardJourney.tabs.plan")}</TabsTrigger>
-          <TabsTrigger value="prompts">{t("cardJourney.tabs.prompts")}</TabsTrigger>
-          <TabsTrigger value="live" data-testid="card-journey-tab-live">
-            {t("cardJourney.tabs.live")}
-          </TabsTrigger>
-          <TabsTrigger value="review">{t("cardJourney.tabs.review")}</TabsTrigger>
-          <TabsTrigger value="rollout">{t("cardJourney.tabs.rollout")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="refine">
-          <div className="space-y-6">
-            <CardRefinementQaPanel projectId={projectId} cardId={cardId} />
-            <CardJourneyRefineSpecSection projectId={projectId} cardId={cardId} />
-          </div>
-        </TabsContent>
-        <TabsContent value="plan">
-          <CardJourneyPlanWorkbench projectId={projectId} cardId={cardId} />
-        </TabsContent>
-        <TabsContent value="prompts">
-          <CardArtifactEditor
+  const page = "min-h-0 overflow-y-auto p-3.5";
+  return (
+    <div className="flex h-full min-h-0 flex-col" data-testid="card-journey" data-workbench>
+      <CardHeader
+        projectId={projectId}
+        card={card}
+        output={output}
+        running={running}
+        ranBefore={view.runs.some((own) => own.run.stage === card.stage)}
+        busy={startRun.isPending || stopRun.isPending}
+        onRun={run}
+        onStop={() => stopRun.mutate()}
+        onStageClick={(stage) => setPickedTab(stageToTab(stage))}
+        transition={{
+          pending: transitionStage.isPending,
+          canReopen: previousStage !== null,
+          canAdvance: nextStage !== null && !guard.blocked,
+          hint: advanceHint,
+          error: transitionError,
+          onReopen: () => goTo(previousStage),
+          onAdvance: () => goTo(nextStage),
+        }}
+      />
+      <div className="flex min-h-0 flex-1">
+        <aside
+          aria-label={t("cardJourney.pane.explorer")}
+          className="w-[250px] shrink-0 overflow-y-auto border-r border-border-hairline bg-surface-docked/70"
+        >
+          {tab === "refine" || tab === "spec" ? (
+            <QuestionsPane
+              questions={questions}
+              currentId={tab === "refine" ? currentQuestion : null}
+              onGoTo={(questionId) => {
+                setPickedQuestion(questionId);
+                setPickedTab("refine");
+              }}
+            />
+          ) : null}
+          <RunPlanPane steps={steps} />
+          <RunFilesPane
+            files={files}
+            openPath={tab === "file" ? openPath : null}
+            onOpen={(path) => {
+              setOpenPath(path);
+              setPickedTab("file");
+            }}
+          />
+          <CardGatesPane
             projectId={projectId}
             cardId={cardId}
-            relativePath="prompts/phase.md"
-            testId="card-artifact-prompts"
+            approved={card.approvedGates}
+            pending={pendingGate}
           />
-        </TabsContent>
-        <TabsContent value="live">
-          <LiveExecutionPanel projectId={projectId} cardId={cardId} stage={card.stage} />
-        </TabsContent>
-        <TabsContent value="review">
-          <CardReviewPanel projectId={projectId} cardId={cardId} />
-        </TabsContent>
-        <TabsContent value="rollout">
-          <CardRolloutPanel projectId={projectId} cardId={cardId} />
-        </TabsContent>
-      </Tabs>
+        </aside>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Tabs
+            value={tab}
+            onValueChange={(next) => setPickedTab(next as TabId)}
+            className="min-h-0 flex-1 gap-0"
+            data-testid="card-journey-tabs"
+          >
+            <TabsList variant="editor" aria-label={t("cardJourney.tabs.label")}>
+              {TABS.map(({ id, icon: Icon }) => (
+                <TabsTrigger key={id} value={id} data-testid={`card-journey-tab-${id}`}>
+                  {id === "live" && running ? <Spinner /> : <Icon aria-hidden />}
+                  {t(`cardJourney.tabs.${id}`)}
+                </TabsTrigger>
+              ))}
+              {openFile ? (
+                <span className="flex h-full items-center border-r border-border-hairline">
+                  <TabsTrigger value="file" className="border-r-0!">
+                    <FileText className="text-status-amber" aria-hidden />
+                    {openFile.path.split("/").at(-1)}
+                  </TabsTrigger>
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    className="mr-1"
+                    aria-label={t("cardJourney.tabs.close", { name: openFile.path })}
+                    onClick={() => {
+                      setOpenPath(null);
+                      setPickedTab("live");
+                    }}
+                  >
+                    <X aria-hidden />
+                  </Button>
+                </span>
+              ) : null}
+            </TabsList>
+            <div className="flex min-h-0 flex-1">
+              <div className="flex min-w-0 flex-1 flex-col bg-surface-canvas">
+                <TabsContent value="refine" className={page}>
+                  <RefinementPanel
+                    projectId={projectId}
+                    cardId={cardId}
+                    questions={questions}
+                    currentId={currentQuestion}
+                    onGoTo={setPickedQuestion}
+                    running={running}
+                    once={once}
+                    onWatch={() => setPickedTab("live")}
+                  />
+                </TabsContent>
+                <TabsContent value="spec" className={page}>
+                  <CardJourneyRefineSpecSection projectId={projectId} cardId={cardId} />
+                </TabsContent>
+                <TabsContent value="plan" className={page}>
+                  <CardJourneyPlanWorkbench projectId={projectId} cardId={cardId} />
+                </TabsContent>
+                <TabsContent value="prompts" className={page}>
+                  <CardArtifactEditor
+                    projectId={projectId}
+                    cardId={cardId}
+                    relativePath="prompts/phase.md"
+                    testId="card-artifact-prompts"
+                  />
+                </TabsContent>
+                <TabsContent
+                  value="live"
+                  className={page}
+                  data-run-scroll
+                  data-testid="live-execution-panel"
+                >
+                  <RunTimeline
+                    // Each run is read from its own beginning.
+                    key={view.shownId}
+                    output={output}
+                    loading={view.loading}
+                    cliName={cliName(output?.run.providerSlug ?? "")}
+                    onShowRaw={() => showBottom("raw")}
+                    nextStep={nextStep}
+                  />
+                </TabsContent>
+                <TabsContent value="review" className={page}>
+                  <CardReviewPanel projectId={projectId} cardId={cardId} />
+                </TabsContent>
+                <TabsContent value="rollout" className={page}>
+                  <CardRolloutPanel projectId={projectId} cardId={cardId} />
+                </TabsContent>
+                <TabsContent value="file" className={page}>
+                  {openFile ? <ChangedFileView file={openFile} /> : null}
+                </TabsContent>
+              </div>
+              <aside
+                aria-label={t("cardJourney.pane.inspector")}
+                className="w-[272px] shrink-0 overflow-y-auto border-l border-border-hairline bg-surface-docked/70"
+              >
+                <CardInspector
+                  projectId={projectId}
+                  cardId={cardId}
+                  stage={card.stage}
+                  output={output}
+                  running={running}
+                  cliName={cliName}
+                  sessionId={
+                    findAgentSessionForCard(sessions ?? [], cardId, card.title)?.id ?? null
+                  }
+                  once={once}
+                  onOnceChange={setOnce}
+                />
+              </aside>
+            </div>
+          </Tabs>
+          <CardBottomPanel
+            projectId={projectId}
+            cardId={cardId}
+            stage={card.stage}
+            view={view}
+            cliName={cliName}
+            tab={bottomTab}
+            onTabChange={showBottom}
+            open={bottomOpen}
+            onOpenChange={setPickedBottomOpen}
+          />
+        </div>
+      </div>
     </div>
   );
 }

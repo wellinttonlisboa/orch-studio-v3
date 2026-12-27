@@ -25,7 +25,7 @@ export function CardWorkbenchAssistedExit({ projectId, cardId }: CardWorkbenchAs
 
   return (
     <section
-      className="space-y-3 rounded-lg border border-border-subtle bg-surface-raised p-4"
+      className="space-y-3 rounded-lg border border-border-hairline bg-surface-elevated p-3"
       data-testid="card-workbench-assisted-exit"
     >
       <PanelHeader title={t("worktree.assistedExit.title")} />

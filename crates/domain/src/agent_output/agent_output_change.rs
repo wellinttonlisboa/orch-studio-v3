@@ -1,0 +1,47 @@
+//! [`AgentOutputChange`].
+
+use super::{AgentItemKind, AgentItemState, AgentUsage, PlanStep, UsageLimit};
+
+/// What one line of a CLI means.
+#[derive(Debug, Clone, PartialEq)]
+pub enum AgentOutputChange {
+    /// An item began, or tells more about itself.
+    Started {
+        /// Id of the item.
+        id: String,
+        /// Subagent that did it.
+        parent_id: Option<String>,
+        /// What it is.
+        kind: AgentItemKind,
+    },
+    /// More text of a message or of a thought. It begins the item when it is new.
+    Appended {
+        /// Id of the item.
+        id: String,
+        /// `true` for a thought.
+        reasoning: bool,
+        /// Text to add.
+        text: String,
+    },
+    /// An item ended.
+    Finished {
+        /// Id of the item.
+        id: String,
+        /// How it ended.
+        state: AgentItemState,
+        /// What it is, when the end tells it better than the beginning, or alone.
+        kind: Option<AgentItemKind>,
+        /// What it answered.
+        output: String,
+    },
+    /// The to-do list as it is now.
+    Plan(Vec<PlanStep>),
+    /// The usage as it is now, replacing what was known.
+    Usage(AgentUsage),
+    /// The plan of the person ran out.
+    Limit(UsageLimit),
+    /// Model that answers.
+    Model(String),
+    /// The answer of the run, replacing an earlier one.
+    Answer(String),
+}

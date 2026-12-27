@@ -1,0 +1,274 @@
+//! [`AgentOutputLog`].
+
+use super::{AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentUsage, UsageLimit};
+
+/// Longest output kept for an item, in bytes. The end is what tells how it went.
+const MAX_OUTPUT: usize = 24 * 1024;
+/// Most items kept in a run; what comes later still counts for usage and answer.
+const MAX_ITEMS: usize = 5_000;
+const PLAN: &str = "plan";
+
+/// Everything known about what an agent did in one run.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct AgentOutputLog {
+    /// In the order they began.
+    pub items: Vec<AgentItem>,
+    /// Usage so far.
+    pub usage: AgentUsage,
+    /// Set when the plan of the person ran out.
+    pub limit: Option<UsageLimit>,
+    /// Model, when the CLI tells it.
+    pub model: Option<String>,
+    /// Answer, when the CLI tells which text it is.
+    pub answer: Option<String>,
+}
+
+/// What a change made different, for who is watching.
+#[derive(Debug, Clone, PartialEq)]
+pub enum AgentOutputUpdate {
+    /// An item as it is now.
+    Item(AgentItem),
+    /// The usage as it is now.
+    Usage(AgentUsage),
+    /// The plan of the person ran out.
+    Limit(UsageLimit),
+    /// Model that answers.
+    Model(String),
+}
+
+impl AgentOutputLog {
+    /// Takes a change in, and says what is different.
+    pub fn apply(&mut self, change: AgentOutputChange, now: u64) -> Option<AgentOutputUpdate> {
+        match change {
+            AgentOutputChange::Started { id, parent_id, kind } => {
+                self.put(id, parent_id, kind, now)
+            }
+            AgentOutputChange::Appended { id, reasoning, text } => {
+                self.append(id, reasoning, &text, now)
+            }
+            AgentOutputChange::Finished { id, state, kind, output } => {
+                self.finish(id, state, kind, &output, now)
+            }
+            AgentOutputChange::Plan(steps) => {
+                self.put(PLAN.to_owned(), None, AgentItemKind::Plan { steps }, now)
+            }
+            AgentOutputChange::Usage(usage) => (self.usage != usage).then(|| {
+                self.usage = usage;
+                AgentOutputUpdate::Usage(usage)
+            }),
+            AgentOutputChange::Limit(limit) => {
+                self.limit = Some(limit);
+                Some(AgentOutputUpdate::Limit(limit))
+            }
+            AgentOutputChange::Model(model) => (self.model.as_ref() != Some(&model)).then(|| {
+                self.model = Some(model.clone());
+                AgentOutputUpdate::Model(model)
+            }),
+            AgentOutputChange::Answer(answer) => {
+                self.answer = Some(answer);
+                None
+            }
+        }
+    }
+
+    /// Ends what is still open when the run ends, whatever the reason.
+    pub fn settle(&mut self, state: AgentItemState, now: u64) -> Vec<AgentItem> {
+        let open = self.items.iter_mut().filter(|item| item.state == AgentItemState::InProgress);
+        open.map(|item| {
+            // A text or a list has no end of its own.
+            item.state = match item.kind {
+                AgentItemKind::Message { .. }
+                | AgentItemKind::Reasoning { .. }
+                | AgentItemKind::Plan { .. } => AgentItemState::Completed,
+                _ => state,
+            };
+            item.finished_at_unix_ms = Some(now);
+            item.clone()
+        })
+        .collect()
+    }
+
+    /// The answer of the run: the one the CLI points to, or everything the agent said.
+    #[must_use]
+    pub fn answer_text(&self) -> String {
+        if let Some(answer) = self.answer.as_deref().map(str::trim).filter(|own| !own.is_empty()) {
+            return answer.to_owned();
+        }
+        let texts = |unknown: bool| -> Vec<&str> {
+            let own = self.items.iter().filter(|item| item.parent_id.is_none());
+            own.filter_map(|item| match &item.kind {
+                AgentItemKind::Message { text } if !unknown => Some(text.trim()),
+                AgentItemKind::Unknown { line } if unknown => Some(line),
+                _ => None,
+            })
+            .collect()
+        };
+        let said = texts(false).join("\n\n");
+        // A CLI too old for the format that was asked for answers in plain text.
+        if said.is_empty() { texts(true).join("\n") } else { said }
+    }
+
+    fn put(
+        &mut self,
+        id: String,
+        parent_id: Option<String>,
+        kind: AgentItemKind,
+        now: u64,
+    ) -> Option<AgentOutputUpdate> {
+        if let Some(item) = self.items.iter_mut().rfind(|item| item.id == id) {
+            item.kind = kind;
+            return Some(AgentOutputUpdate::Item(item.clone()));
+        }
+        if self.items.len() >= MAX_ITEMS {
+            return None;
+        }
+        // Texts come whole or grow at the end; nothing goes on after another item begins.
+        let done = matches!(
+            kind,
+            AgentItemKind::Message { .. }
+                | AgentItemKind::Reasoning { .. }
+                | AgentItemKind::ContextCompaction
+                | AgentItemKind::Error { .. }
+                | AgentItemKind::Unknown { .. }
+        );
+        let state = match kind {
+            AgentItemKind::Error { .. } => AgentItemState::Failed,
+            _ if done => AgentItemState::Completed,
+            _ => AgentItemState::InProgress,
+        };
+        let item = AgentItem {
+            id,
+            parent_id,
+            kind,
+            state,
+            output: String::new(),
+            started_at_unix_ms: now,
+            finished_at_unix_ms: done.then_some(now),
+        };
+        self.items.push(item.clone());
+        Some(AgentOutputUpdate::Item(item))
+    }
+
+    fn append(
+        &mut self,
+        id: String,
+        reasoning: bool,
+        more: &str,
+        now: u64,
+    ) -> Option<AgentOutputUpdate> {
+        if let Some(item) = self.items.iter_mut().rfind(|item| item.id == id) {
+            if let AgentItemKind::Message { text } | AgentItemKind::Reasoning { text } =
+                &mut item.kind
+            {
+                text.push_str(more);
+            }
+            item.finished_at_unix_ms = Some(now);
+            return Some(AgentOutputUpdate::Item(item.clone()));
+        }
+        let text = more.to_owned();
+        let kind = if reasoning {
+            AgentItemKind::Reasoning { text }
+        } else {
+            AgentItemKind::Message { text }
+        };
+        self.put(id, None, kind, now)
+    }
+
+    fn finish(
+        &mut self,
+        id: String,
+        state: AgentItemState,
+        kind: Option<AgentItemKind>,
+        output: &str,
+        now: u64,
+    ) -> Option<AgentOutputUpdate> {
+        if !self.items.iter().any(|item| item.id == id) {
+            self.put(id.clone(), None, kind.clone()?, now)?;
+        }
+        let item = self.items.iter_mut().rfind(|item| item.id == id)?;
+        if let Some(kind) = kind {
+            item.kind = kind;
+        }
+        item.state = state;
+        if !output.is_empty() {
+            output_end(output).clone_into(&mut item.output);
+        }
+        item.finished_at_unix_ms = Some(now);
+        Some(AgentOutputUpdate::Item(item.clone()))
+    }
+}
+
+fn output_end(output: &str) -> &str {
+    let mut start = output.len().saturating_sub(MAX_OUTPUT);
+    while !output.is_char_boundary(start) {
+        start += 1;
+    }
+    &output[start..]
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn command(command: &str) -> AgentItemKind {
+        AgentItemKind::Command { command: command.to_owned(), exit_code: None }
+    }
+
+    #[test]
+    fn an_item_keeps_its_place_and_its_start_while_it_changes() {
+        let mut log = AgentOutputLog::default();
+        let started = |id: &str| AgentOutputChange::Started {
+            id: id.to_owned(),
+            parent_id: None,
+            kind: command(id),
+        };
+        log.apply(started("a"), 1);
+        log.apply(started("b"), 2);
+        log.apply(
+            AgentOutputChange::Finished {
+                id: "a".to_owned(),
+                state: AgentItemState::Failed,
+                kind: None,
+                output: "é".repeat(MAX_OUTPUT),
+            },
+            9,
+        );
+        let first = &log.items[0];
+        assert_eq!((first.started_at_unix_ms, first.finished_at_unix_ms), (1, Some(9)));
+        assert_eq!((first.state, first.output.len()), (AgentItemState::Failed, MAX_OUTPUT));
+
+        let settled = log.settle(AgentItemState::Interrupted, 10);
+        assert_eq!(settled.len(), 1);
+        assert_eq!(log.items[1].state, AgentItemState::Interrupted);
+    }
+
+    #[test]
+    fn the_answer_is_what_the_cli_points_to_or_everything_said() {
+        let mut log = AgentOutputLog::default();
+        for (id, text) in [("1", "Hel"), ("1", "lo"), ("2", "Bye")] {
+            let change = AgentOutputChange::Appended {
+                id: id.to_owned(),
+                reasoning: false,
+                text: text.to_owned(),
+            };
+            log.apply(change, 1);
+        }
+        assert_eq!(log.answer_text(), "Hello\n\nBye");
+        log.apply(AgentOutputChange::Answer(" done ".to_owned()), 2);
+        assert_eq!(log.answer_text(), "done");
+    }
+
+    #[test]
+    fn an_end_without_a_beginning_is_kept_only_when_it_says_what_it_is() {
+        let mut log = AgentOutputLog::default();
+        let end = |kind| AgentOutputChange::Finished {
+            id: "x".to_owned(),
+            state: AgentItemState::Completed,
+            kind,
+            output: String::new(),
+        };
+        assert_eq!(log.apply(end(None), 1), None);
+        assert!(log.apply(end(Some(command("ls"))), 1).is_some());
+        assert_eq!(log.items[0].state, AgentItemState::Completed);
+    }
+}

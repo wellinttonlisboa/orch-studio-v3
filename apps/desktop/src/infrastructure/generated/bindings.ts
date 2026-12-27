@@ -74,6 +74,24 @@ export type AgentHookEntryDto = {
 	errors: string[],
 };
 
+/**  One thing an agent said or did. */
+export type AgentItemDto = {
+	/**  Unique inside its run. */
+	id: string,
+	/**  The subagent that did it. */
+	parent_id?: string | null,
+	kind: AgentItemKindDto,
+	/**  `in_progress`, `completed`, `failed`, `declined`, or `interrupted`. */
+	state: string,
+	/**  What a command or a tool answered. */
+	output: string,
+	started_at_unix_ms: number,
+	finished_at_unix_ms?: number | null,
+};
+
+/**  What an item is. */
+export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "context_compaction" } | { type: "error"; message: string } | { type: "unknown"; line: string };
+
 /**  Per-agent economics roll-up on the wire. */
 export type AgentKindBreakdownDto = {
 	/**  Agent kind slug. */
@@ -160,35 +178,50 @@ export type AgentRuleSyncEntryDto = {
 	errors: string[],
 };
 
-export type AgentRunEventDto = { kind: "status_changed"; status: string } | { kind: "tool_use"; tool_name: string } | { kind: "output_chunk"; stream: string; text: string } | { kind: "metrics_updated"; input_tokens: number; output_tokens: number; estimated_cost_usd: number | null; current_task: string } | { kind: "completed" } | { kind: "failed"; 
-/**  Stable, translatable code. */
-code: string; 
-/**  Name or number that the message mentions, or empty. */
-subject: string } | { kind: "stopped" };
+export type AgentRunEventDto = 
+/**  Everything until now. It comes first, and replaces what was known. */
+{ kind: "output"; output: AgentRunOutputDto } | { kind: "status_changed"; status: string } | { kind: "output_chunk"; stream: string; text: string } | 
+/**  An item as it is now. It replaces the one with the same id. */
+{ kind: "item"; item: AgentItemDto } | { kind: "usage"; usage: AgentUsageDto } | { kind: "limit"; limit: UsageLimitDto } | { kind: "model"; model: string } | { kind: "completed" } | { kind: "failed"; failure: AgentRunFailureDto } | { kind: "stopped" };
 
+/**  Why a run failed. */
+export type AgentRunFailureDto = {
+	/**  Stable, translatable code. */
+	code: string,
+	/**  Name or number that the message mentions, or empty. */
+	subject: string,
+};
+
+/**  A run and all that it did until now. */
+export type AgentRunOutputDto = {
+	run: AgentRunSnapshotDto,
+	items: AgentItemDto[],
+	usage: AgentUsageDto,
+	limit?: UsageLimitDto | null,
+	model?: string | null,
+	/**  The end of what the program wrote. */
+	raw: string,
+	failure?: AgentRunFailureDto | null,
+};
+
+/**  A run and where it stands. */
 export type AgentRunSnapshotDto = {
 	id: string,
 	card_id: string,
 	stage: string,
 	provider_slug: string,
 	status: string,
-	input_tokens: number,
-	output_tokens: number,
-	estimated_cost_usd: number | null,
-	current_task: string,
 	started_at_unix_ms: number,
+	finished_at_unix_ms?: number | null,
 };
 
-/**  Payload for agent run events forwarded to desktop clients. */
-export type AgentRunStreamEventDto = {
-	/**  Project scope. */
-	project_id: string,
-	/**  Card scope. */
-	card_id: string,
-	/**  Run identifier. */
-	run_id: string,
-	/**  Event body. */
-	event: AgentRunEventDto,
+/**  A run in the list of a card. */
+export type AgentRunSummaryDto = {
+	run: AgentRunSnapshotDto,
+	usage: AgentUsageDto,
+	model?: string | null,
+	changed_files: number,
+	failure?: AgentRunFailureDto | null,
 };
 
 /**  Agent session document exposed over HTTP / IPC. */
@@ -221,48 +254,16 @@ export type AgentSessionMessageDto = {
 	created_at_unix_ms: number,
 };
 
-/**  Telemetry event variant over IPC/HTTP. */
-export type AgentTelemetryEventDto = 
-/**  Assistant text chunk. */
-({ kind: "text_delta"; 
-/**  UTF-8 text. */
-text: string }) & { id?: never; input_json?: never; is_error?: never; line?: never; message?: never; name?: never; output?: never; session_id?: never; usage?: never } | 
-/**  Tool invocation. */
-({ kind: "tool_call"; 
-/**  Call id. */
-id: string; 
-/**  Tool name. */
-name: string; 
-/**  JSON arguments when present. */
-input_json?: string | null }) & { is_error?: never; line?: never; message?: never; output?: never; session_id?: never; text?: never; usage?: never } | 
-/**  Tool output. */
-({ kind: "tool_result"; 
-/**  Call id. */
-id: string; 
-/**  Serialized output. */
-output: string; 
-/**  Failure flag. */
-is_error: boolean }) & { input_json?: never; line?: never; message?: never; name?: never; session_id?: never; text?: never; usage?: never } | 
-/**  Standalone usage snapshot. */
-{
-	kind: "token_usage",
-} & TokenUsageDto | 
-/**  Session started. */
-({ kind: "session_started"; 
-/**  Provider session id. */
-session_id: string }) & { id?: never; input_json?: never; is_error?: never; line?: never; message?: never; name?: never; output?: never; text?: never; usage?: never } | 
-/**  Turn finished. */
-({ kind: "turn_completed"; 
-/**  Usage for the turn. */
-usage?: TokenUsageDto | null }) & { id?: never; input_json?: never; is_error?: never; line?: never; message?: never; name?: never; output?: never; session_id?: never; text?: never } | 
-/**  Error message. */
-({ kind: "error"; 
-/**  Human-readable message. */
-message: string }) & { id?: never; input_json?: never; is_error?: never; line?: never; name?: never; output?: never; session_id?: never; text?: never; usage?: never } | 
-/**  Plain text fallback line. */
-({ kind: "plain_line"; 
-/**  Raw line. */
-line: string }) & { id?: never; input_json?: never; is_error?: never; message?: never; name?: never; output?: never; session_id?: never; text?: never; usage?: never };
+/**  Tokens and cost. What the CLI does not tell is null, never zero. */
+export type AgentUsageDto = {
+	input_tokens?: number | null,
+	cached_input_tokens?: number | null,
+	output_tokens?: number | null,
+	reasoning_tokens?: number | null,
+	cost_usd?: number | null,
+	/**  `complete`, `partial`, or `unavailable`. */
+	coverage: string,
+};
 
 /**  Server-sent / broadcast payload for agent rescan notifications. */
 export type AgentsChangedEvent = {
@@ -835,6 +836,14 @@ export type DeviceRecordDto = {
 	revoked_at_unix_ms?: number | null,
 };
 
+/**  One line of a change. */
+export type DiffLineDto = {
+	/**  `context`, `added`, or `removed`. */
+	kind: string,
+	number?: number | null,
+	text: string,
+};
+
 /**  Single doctor check on the wire. */
 export type DoctorCheckDto = {
 	/**  Check slug. */
@@ -936,6 +945,16 @@ export type EventTriggerDto = {
 	created_at_unix_ms: number | null,
 	/**  Epoch millis when the trigger was last updated. */
 	updated_at_unix_ms: number | null,
+};
+
+/**  What happened to one file. */
+export type FileChangeDto = {
+	path: string,
+	/**  `created`, `modified`, or `deleted`. */
+	kind: string,
+	added?: number | null,
+	removed?: number | null,
+	lines: DiffLineDto[],
 };
 
 export type FileLayerDiffDto = {
@@ -1484,6 +1503,13 @@ export type PairingChallengeDto = {
 	code: string,
 	/**  Expiry instant (Unix ms). */
 	expires_at_unix_ms: number,
+};
+
+/**  One step of the agent's own list. */
+export type PlanStepDto = {
+	text: string,
+	/**  `pending`, `in_progress`, or `completed`. */
+	state: string,
 };
 
 /**  Preview of changing a card integration base branch. */
@@ -2504,20 +2530,6 @@ export type ToggleSpecTaskResponseDto = {
 	summary: TasksMdSummaryDto,
 };
 
-/**  Token statistics on the wire. */
-export type TokenUsageDto = {
-	/**  Input / prompt tokens. */
-	input_tokens: number,
-	/**  Output / completion tokens. */
-	output_tokens: number,
-	/**  Cache read tokens when known. */
-	cache_read_tokens?: number | null,
-	/**  Cache write tokens when known. */
-	cache_write_tokens?: number | null,
-	/**  Optional USD cost. */
-	cost_usd?: number | null,
-};
-
 export type TraceabilityRowDto = {
 	criterion_id: string,
 	test_case_id?: string | null,
@@ -2763,6 +2775,11 @@ export type UpsertVerificationGateBody = {
 	blocking: boolean,
 	/**  Rubric criteria strings. */
 	rubric_criteria: string[],
+};
+
+/**  The plan of the person ran out. */
+export type UsageLimitDto = {
+	resets_at_unix_ms?: number | null,
 };
 
 /**  Wire DTO for `UsagePrivacySettingsDto`. */

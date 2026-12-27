@@ -237,7 +237,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                     kind: AttentionKind::FailedRun,
                     severity: AttentionSeverity::Critical,
                     target: card_target(run.card_id(), Some("live"))?,
-                    title: run.current_task().to_owned(),
+                    title: run.stage().as_str().to_owned(),
                     created_at_unix_ms: i64::try_from(run.started_at_unix_ms()).unwrap_or(i64::MAX),
                     acknowledged_at_unix_ms: None,
                 },

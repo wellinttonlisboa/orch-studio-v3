@@ -4,14 +4,14 @@ mod support;
 
 use std::sync::{Arc, Mutex};
 
-use application::board::ports::AgentRunExecutor;
+use application::board::ports::{AgentRunExecutor, AgentRunSubscription};
 use application::shared::ports::PortError;
 use async_trait::async_trait;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
 use domain::{
-    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
-    Card, CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
+    AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, Card,
+    CardStage, DisplayName, PermissionCeiling, Project, ProjectId, ProjectPath,
 };
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
@@ -44,24 +44,14 @@ impl AgentRunExecutor for RecordingExecutor {
             stage,
             provider_slug: task.provider_slug.clone(),
             status: AgentRunStatus::Completed,
-            input_tokens: 0,
-            output_tokens: 0,
-            estimated_cost_usd: 0.0,
-            current_task: stage.as_str().to_owned(),
             started_at_unix_ms: 1,
+            finished_at_unix_ms: Some(1),
         });
         self.tasks.lock().expect("tasks").push(task);
         Ok(snapshot)
     }
 
-    async fn subscribe(
-        &self,
-        _: &AgentRunId,
-    ) -> Result<tokio::sync::broadcast::Receiver<AgentRunEvent>, PortError> {
-        Err(PortError::missing("agent.run_not_found", ""))
-    }
-
-    async fn get_snapshot(&self, _: &AgentRunId) -> Result<Option<AgentRunSnapshot>, PortError> {
+    async fn subscribe(&self, _: &AgentRunId) -> Result<Option<AgentRunSubscription>, PortError> {
         Ok(None)
     }
 

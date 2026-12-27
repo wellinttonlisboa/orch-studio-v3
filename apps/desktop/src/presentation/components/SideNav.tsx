@@ -9,14 +9,12 @@ import {
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useActiveProject } from "@/application/useCases/useActiveProject";
 import {
   defaultSidebarGroupCollapsed,
   SIDEBAR_NAV_GROUPS,
   SIDEBAR_NAV_ITEMS,
 } from "@/domain/navigation/sidebarNavConfig";
 import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
-import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
 import { SidebarCustomizeDialog } from "@/presentation/components/SidebarCustomizeDialog";
 import { SideNavActiveProjectChip } from "@/presentation/components/SideNavActiveProjectChip";
@@ -44,9 +42,9 @@ function SideNavLink({
     <Link
       to={item.to}
       className={cn(
-        "group relative flex min-h-7 items-center gap-2 rounded-md px-2.5 py-1 text-sm text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
-        active && "text-text-primary",
-        collapsed && "justify-center px-2",
+        "group relative flex min-h-8 items-center gap-2.5 rounded-[10px] px-2.5 py-1 text-[13px] text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
+        active && "font-semibold text-primary-foreground hover:text-primary-foreground",
+        collapsed && "mx-auto size-[38px] justify-center rounded-[11px] p-0",
       )}
       activeProps={{ className: "active" }}
       aria-current={active ? "page" : undefined}
@@ -56,11 +54,11 @@ function SideNavLink({
       {active ? (
         <motion.span
           layoutId="side-nav-active"
-          className="absolute inset-0 rounded-md bg-accent-muted"
+          className="absolute inset-0 rounded-[inherit] bg-primary bg-(image:--cta-gradient) shadow-(--cta-shadow)"
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
-      <SideNavIcon icon={item.icon} />
+      <SideNavIcon icon={item.icon} size={collapsed ? 19 : 16} />
       {collapsed ? (
         <span className="sr-only">{label}</span>
       ) : (
@@ -145,7 +143,6 @@ export function SideNav() {
   const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
   const collapsed = sidebarMode === "rail";
   const [customizeOpen, setCustomizeOpen] = useState(false);
-  const { activeProjectId } = useActiveProject();
 
   const { visibleByGroup, hiddenItems } = useMemo(() => {
     const hidden = new Set(hiddenIds);
@@ -165,7 +162,7 @@ export function SideNav() {
     <motion.nav
       layout
       className={cn(
-        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-docked",
+        "flex shrink-0 flex-col border-r border-border-hairline bg-surface-docked/70",
         collapsed ? "w-14" : "w-[var(--spacing-sidebar)]",
       )}
       aria-label={t("app.title")}
@@ -173,14 +170,9 @@ export function SideNav() {
     >
       <SideNavActiveProjectChip collapsed={collapsed} />
       <NeedsYouNavSection collapsed={collapsed} />
-      {activeProjectId ? (
-        <div className="px-2 pb-1">
-          <AttentionPopover projectId={activeProjectId} collapsed={collapsed} />
-        </div>
-      ) : null}
-      <div className="relative min-h-0 flex-1 p-2 pb-3">
+      <div className={cn("relative min-h-0 flex-1 p-2 pb-3", collapsed && "px-1")}>
         <ScrollArea className="h-full min-h-0" data-testid="sidebar-nav-scroll">
-          <div className="flex flex-col gap-0.5 pr-1">
+          <div className={cn("flex flex-col gap-0.5", collapsed ? "gap-1" : "pr-1")}>
             {SIDEBAR_NAV_GROUPS.map((group) => (
               <SideNavGroup
                 key={group}

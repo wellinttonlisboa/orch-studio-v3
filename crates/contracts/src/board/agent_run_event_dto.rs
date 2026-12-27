@@ -1,34 +1,42 @@
-//! SSE / IPC events for agent runs.
+//! Events of an agent run that is happening.
 
 use domain::AgentRunEvent;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::agent_item_dto::{AgentItemDto, AgentUsageDto, UsageLimitDto};
+use super::agent_run_dto::{AgentRunFailureDto, AgentRunOutputDto};
+
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum AgentRunEventDto {
+    /// Everything until now. It comes first, and replaces what was known.
+    Output {
+        output: Box<AgentRunOutputDto>,
+    },
     StatusChanged {
         status: String,
-    },
-    ToolUse {
-        tool_name: String,
     },
     OutputChunk {
         stream: String,
         text: String,
     },
-    MetricsUpdated {
-        input_tokens: u64,
-        output_tokens: u64,
-        estimated_cost_usd: f64,
-        current_task: String,
+    /// An item as it is now. It replaces the one with the same id.
+    Item {
+        item: AgentItemDto,
+    },
+    Usage {
+        usage: AgentUsageDto,
+    },
+    Limit {
+        limit: UsageLimitDto,
+    },
+    Model {
+        model: String,
     },
     Completed,
     Failed {
-        /// Stable, translatable code.
-        code: String,
-        /// Name or number that the message mentions, or empty.
-        subject: String,
+        failure: AgentRunFailureDto,
     },
     Stopped,
 }
@@ -39,21 +47,13 @@ impl From<AgentRunEvent> for AgentRunEventDto {
             AgentRunEvent::StatusChanged { status } => {
                 Self::StatusChanged { status: status.as_str().to_owned() }
             }
-            AgentRunEvent::ToolUse { tool_name } => Self::ToolUse { tool_name },
             AgentRunEvent::OutputChunk { stream, text } => Self::OutputChunk { stream, text },
-            AgentRunEvent::MetricsUpdated {
-                input_tokens,
-                output_tokens,
-                estimated_cost_usd,
-                current_task,
-            } => Self::MetricsUpdated {
-                input_tokens,
-                output_tokens,
-                estimated_cost_usd,
-                current_task,
-            },
+            AgentRunEvent::Item(item) => Self::Item { item: item.into() },
+            AgentRunEvent::Usage(usage) => Self::Usage { usage: usage.into() },
+            AgentRunEvent::Limit(limit) => Self::Limit { limit: limit.into() },
+            AgentRunEvent::Model(model) => Self::Model { model },
             AgentRunEvent::Completed => Self::Completed,
-            AgentRunEvent::Failed { code, subject } => Self::Failed { code, subject },
+            AgentRunEvent::Failed(failure) => Self::Failed { failure: failure.into() },
             AgentRunEvent::Stopped => Self::Stopped,
         }
     }

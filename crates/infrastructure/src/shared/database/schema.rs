@@ -2,15 +2,18 @@
 
 /// Tables of each context, by the version that created them. Never change an entry that was
 /// released: add one.
-pub(super) const VERSIONS: [&[&str]; 1] = [&[
-    include_str!("records.sql"),
-    include_str!("../../agent_profile/schema.sql"),
-    include_str!("../../agent_session/schema.sql"),
-    include_str!("../../automations/schema.sql"),
-    include_str!("../../board/schema.sql"),
-    include_str!("../../journal/schema.sql"),
-    include_str!("../../permissions/schema.sql"),
-    include_str!("../../stage_hook/schema.sql"),
-    include_str!("../../vault/schema.sql"),
-    include_str!("../../verification/schema.sql"),
-]];
+pub(super) const VERSIONS: [&[&str]; 2] = [
+    &[
+        include_str!("records.sql"),
+        include_str!("../../agent_profile/schema.sql"),
+        include_str!("../../agent_session/schema.sql"),
+        include_str!("../../automations/schema.sql"),
+        include_str!("../../board/schema.sql"),
+        include_str!("../../journal/schema.sql"),
+        include_str!("../../permissions/schema.sql"),
+        include_str!("../../stage_hook/schema.sql"),
+        include_str!("../../vault/schema.sql"),
+        include_str!("../../verification/schema.sql"),
+    ],
+    &[include_str!("../../board/agent_runs.sql")],
+];

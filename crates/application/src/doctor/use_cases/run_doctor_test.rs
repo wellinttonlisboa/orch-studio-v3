@@ -10,7 +10,6 @@ mod tests {
 
     use crate::agent::ports::{
         AgentHookInstaller, AgentProvider, AgentRegistry, AgentRuleSynchronizer,
-        AgentTelemetryParser,
     };
     use crate::doctor::ports::{EnvironmentProbe, GitProbeResult};
     use crate::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDoctorQuery};
@@ -87,10 +86,6 @@ mod tests {
     impl AgentRegistry for StubRegistry {
         fn providers(&self) -> &[Box<dyn AgentProvider>] {
             &self.providers
-        }
-
-        fn telemetry_parsers(&self) -> &[Box<dyn AgentTelemetryParser>] {
-            &[]
         }
 
         fn rule_synchronizers(&self) -> &[Box<dyn AgentRuleSynchronizer>] {

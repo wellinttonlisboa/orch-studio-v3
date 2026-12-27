@@ -8,6 +8,7 @@ use serde_json::{Map, json};
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use crate::agent::output::{AgentOutputReader, OpenCodeReader, ToolNames};
 
 /// Configuration layered over the user's own.
 const INLINE_CONFIG: &str = "OPENCODE_CONFIG_CONTENT";
@@ -27,6 +28,8 @@ impl HeadlessCli for OpenCodeHeadless {
     ) -> Result<HeadlessInvocation, PortError> {
         let mut args = args(&[
             "run",
+            "--format",
+            "json",
             "--agent",
             match task.settings.permission_ceiling() {
                 PermissionCeiling::WorkspaceWrite => "build",
@@ -69,5 +72,9 @@ impl HeadlessCli for OpenCodeHeadless {
             invocation.env.push((INLINE_CONFIG.to_owned(), config));
         }
         Ok(invocation)
+    }
+
+    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(OpenCodeReader::new(tools))
     }
 }

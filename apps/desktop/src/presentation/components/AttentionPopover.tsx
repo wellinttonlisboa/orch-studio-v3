@@ -20,7 +20,6 @@ import {
 
 type AttentionPopoverProps = {
   projectId: string;
-  collapsed?: boolean;
 };
 
 const ALL_SEVERITIES = "all";
@@ -33,7 +32,7 @@ function attentionItemLabel(
   return t(key, { title: item.title });
 }
 
-export function AttentionPopover({ projectId, collapsed = false }: AttentionPopoverProps) {
+export function AttentionPopover({ projectId }: AttentionPopoverProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const attentionQuery = useProjectAttentionItems(projectId);
@@ -72,21 +71,16 @@ export function AttentionPopover({ projectId, collapsed = false }: AttentionPopo
       <PopoverTrigger asChild>
         <Button
           variant="ghost"
-          size={collapsed ? "icon-sm" : "sm"}
-          className="w-full justify-start gap-2"
+          size="icon-sm"
+          className="relative"
           data-testid="attention-popover-trigger"
           aria-label={label}
         >
-          <Bell className="size-4" aria-hidden />
-          {collapsed ? (
-            <span className="sr-only">{label}</span>
-          ) : (
-            <span className="truncate">{label}</span>
-          )}
+          <Bell aria-hidden />
           {count > 0 ? (
-            <Badge variant="secondary" className="ml-auto">
+            <span className="absolute top-0 right-0 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-status-blue px-1 text-[10px] font-bold text-surface-docked">
               {count}
-            </Badge>
+            </span>
           ) : null}
         </Button>
       </PopoverTrigger>

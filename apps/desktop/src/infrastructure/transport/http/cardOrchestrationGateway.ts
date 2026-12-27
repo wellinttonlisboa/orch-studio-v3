@@ -5,7 +5,9 @@ import type {
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
   AgentRunEventDto,
+  AgentRunOutputDto,
   AgentRunSnapshotDto,
+  AgentRunSummaryDto,
   CardArtifactDto,
   CardDto,
   CardReconcileDto,
@@ -23,7 +25,11 @@ import {
 } from "@/infrastructure/transport/http/client";
 import {
   mapAgentRunEvent,
+  mapAgentRunOutput,
   mapAgentRunSnapshot,
+  mapAgentRunSummary,
+} from "@/infrastructure/transport/mappers/agentRunMapper";
+import {
   mapApprovedCard,
   mapCardReconcile,
 } from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
@@ -98,6 +104,14 @@ export function createHttpCardOrchestrationGateway(
         {},
       );
       return mapAgentRunSnapshot(dto);
+    },
+    async listRuns(projectId, cardId) {
+      const url = `${cardBase(projectId, cardId, baseUrl)}/runs/history`;
+      return (await getJson<AgentRunSummaryDto[]>(url)).map(mapAgentRunSummary);
+    },
+    async getRunOutput(projectId, cardId, runId) {
+      const url = `${cardBase(projectId, cardId, baseUrl)}/runs/${encodeURIComponent(runId)}/output`;
+      return mapAgentRunOutput(await getJson<AgentRunOutputDto>(url));
     },
     subscribeRunEvents(projectId, cardId, runId, onEvent) {
       const url = apiUrl(

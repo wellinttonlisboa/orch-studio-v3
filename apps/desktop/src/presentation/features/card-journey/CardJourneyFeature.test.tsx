@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
@@ -36,6 +36,7 @@ vi.mock("@/application/gateways", () => ({
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
       getLiveRun: vi.fn().mockResolvedValue(null),
+      listRuns: vi.fn().mockResolvedValue([]),
     },
     flow: { kind: "test", listQuestions: vi.fn().mockResolvedValue([]) },
     sessionDurable: {
@@ -137,8 +138,18 @@ vi.mock("@/presentation/features/card-journey/CardJourneyVerificationPanel", () 
   CardJourneyVerificationPanel: () => <div data-testid="card-journey-verification-stub" />,
 }));
 
-vi.mock("@/presentation/features/card-journey/LiveExecutionPanel", () => ({
-  LiveExecutionPanel: () => <div data-testid="live-execution-panel-stub" />,
+vi.mock("@/application/useCases/useDetectedAgents", () => ({
+  useDetectedAgents: () => ({ data: { detectedAt: "now", agents: [] } }),
+}));
+
+vi.mock("@/presentation/features/card-journey/StageRunAgent", () => ({
+  StageRunAgent: () => <div data-testid="stage-run-agent-stub" />,
+}));
+
+const startRun = vi.fn();
+
+vi.mock("@/application/useCases/cardOrchestration/useStartCardRun", () => ({
+  useStartCardRun: () => ({ mutate: startRun, isPending: false }),
 }));
 
 vi.mock("@/presentation/features/card-journey/CardJourneyRefineSpecSection", () => ({
@@ -147,10 +158,6 @@ vi.mock("@/presentation/features/card-journey/CardJourneyRefineSpecSection", () 
 
 vi.mock("@/presentation/features/card-journey/CardJourneyPlanWorkbench", () => ({
   CardJourneyPlanWorkbench: () => <div data-testid="card-journey-plan-workbench-stub" />,
-}));
-
-vi.mock("@/presentation/features/card-journey/CardRefinementQaPanel", () => ({
-  CardRefinementQaPanel: () => <div data-testid="card-refinement-qa-stub" />,
 }));
 
 vi.mock("@/application/useCases/worktree/useCardWorktreeSpec", () => ({
@@ -234,7 +241,9 @@ describe("CardJourneyFeature", () => {
     expect(screen.getByTestId("card-journey-stepper")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Journey card" })).toBeInTheDocument();
     expect(screen.getByTestId("card-gate-1")).toBeInTheDocument();
-    expect(screen.getByRole("tab", { name: "Live" })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: "Run" })).toBeInTheDocument();
+    // A card begins in the place of its stage.
+    expect(screen.getByTestId("card-refinement-qa")).toBeInTheDocument();
     expect(screen.getByTestId("session-durable-toolbar")).toBeInTheDocument();
   });
 
@@ -245,5 +254,13 @@ describe("CardJourneyFeature", () => {
     expect(transition).toBeDefined();
     fireEvent.click(within(transition as HTMLElement).getByTestId("card-journey-advance"));
     expect(mutateTransition).toHaveBeenCalledWith("tasks");
+  });
+
+  it("runs the agent of the stage and shows its work", () => {
+    renderJourney();
+    fireEvent.click(screen.getByTestId("live-run-start"));
+    expect(startRun.mock.lastCall?.[0]).toEqual({ profileSlug: null, providerSlug: null });
+    act(() => startRun.mock.lastCall?.[1].onSuccess());
+    expect(screen.getByTestId("run-empty")).toBeInTheDocument();
   });
 });

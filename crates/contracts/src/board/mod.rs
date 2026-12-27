@@ -1,6 +1,6 @@
+mod agent_item_dto;
 mod agent_run_dto;
 mod agent_run_event_dto;
-mod agent_run_stream_event_dto;
 mod approve_gate_body;
 mod board_dto;
 mod board_projection_card_dto;
@@ -17,9 +17,14 @@ mod label_group_dto;
 mod next_card_activity_dto;
 mod submit_card_verdict_body;
 
-pub use agent_run_dto::AgentRunSnapshotDto;
+pub use agent_item_dto::{
+    AgentItemDto, AgentItemKindDto, AgentUsageDto, DiffLineDto, FileChangeDto, PlanStepDto,
+    UsageLimitDto,
+};
+pub use agent_run_dto::{
+    AgentRunFailureDto, AgentRunOutputDto, AgentRunSnapshotDto, AgentRunSummaryDto,
+};
 pub use agent_run_event_dto::AgentRunEventDto;
-pub use agent_run_stream_event_dto::AgentRunStreamEventDto;
 pub use approve_gate_body::ApproveGateBody;
 pub use board_dto::BoardDto;
 pub use board_projection_dto::BoardProjectionDto;

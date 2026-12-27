@@ -6,6 +6,7 @@ use application::shared::ports::PortError;
 use domain::AgentTask;
 
 use super::{HeadlessInvocation, RunFiles};
+use crate::agent::output::{AgentOutputReader, PlainTextReader, ToolNames};
 
 /// How one provider CLI runs a task without a terminal.
 ///
@@ -26,8 +27,8 @@ pub trait HeadlessCli: Send + Sync {
         files: &mut RunFiles,
     ) -> Result<HeadlessInvocation, PortError>;
 
-    /// The agent's answer inside the captured standard output.
-    fn answer(&self, stdout: &str) -> String {
-        stdout.trim().to_owned()
+    /// Understands the output that [`Self::invocation`] asks for. Plain text by default.
+    fn reader(&self, _tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(PlainTextReader::default())
     }
 }

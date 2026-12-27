@@ -2,27 +2,17 @@
 
 What was left for later, so that nothing is lost between refactors. An entry leaves this file in the change that solves it.
 
-## Live agent output, the way t3code does it
+## Live agent output
 
-**Today:** a run or a conversation shows raw lines. Tokens and cost are read only for Claude Code and Cursor, at the end. Parsers for the stream of seven CLIs exist in `infrastructure/src/agent/telemetry`, with tests, and nothing uses them.
+The card follows its agent and keeps its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
 
-**Goal:** the screen shows what the agent is doing, not what the CLI prints. [t3code](https://github.com/pingdotgg/t3code) (MIT) is the reference:
-
-- One adapter per provider turns its native stream into the same typed items: message, reasoning, plan and to-do list, command, file change, MCP tool, web search, subagent, approval request, question, context compaction, error.
-- Every item has a life: in progress, completed, failed, or declined. When a run ends, for any reason, its open items are settled.
-- Screens read items and declared capabilities, never the name of a provider. What a provider cannot do is not offered.
-- Usage tells input, cached, output, and reasoning tokens, and says whether the numbers are complete, partial, or unavailable instead of showing zero.
-- Reaching a usage limit is its own state, with the time it resets, not a generic failure.
-- Adapters are tested by replaying streams recorded from the real CLIs.
-
-**Steps:**
-
-1. Domain: `AgentOutputItem`, its states, and `AgentUsage`, replacing `AgentTelemetryEvent`.
-2. Connect the existing parsers to card runs and conversations; keep the raw text as a fallback for unknown lines.
-3. Record real streams of each CLI as fixtures and correct the parsers with them.
-4. Store the items of a run in `code-studio.db`, so that a finished run can be read again.
-5. Screen: grouped items with collapsed commands and diffs, running usage, and limits. Mockup first.
-6. Answer approvals and questions while the agent works, for the CLIs that allow it. This needs a two-way process instead of one call per turn.
+- **Answer while the agent works:** approvals and questions in the middle of a run, for the CLIs that allow it. This needs a two-way process instead of one call per run. The mockup is ready.
+- **Streams recorded from the real CLIs.** The fixtures in `infrastructure/src/agent/output/fixtures` follow the documentation of each maker; replace them with recorded ones and correct the readers with them.
+- Kiro has a JSON output in some versions. Read it when the installed version offers it.
+- Free conversations still show only the final answer, not the actions, though the readers are the same.
+- A run is saved when it ends. If the app closes in the middle, that run is lost from the history and its agent stops.
+- A usage limit could offer to go on with another CLI, or to tell when the plan is back.
+- Running commands show their output only when they end: the readers do not ask the CLIs for partial output.
 
 ## Text still written in the code
 
@@ -36,6 +26,7 @@ Failures are codes already. These are contents that the backend writes in Englis
 - Default titles of checkpoints and of the assisted exit, and the follow-up text of a hotfix.
 - Names of the built-in agent roles.
 - `request.missing_field` mentions the technical name of the field.
+- About 50 texts are still in English in the Portuguese and Spanish catalogs: developer profile, appearance, agent profiles, skills, and quality numbers.
 - Help of the command line (`--help`) and the messages of its argument parser, which come from clap in English.
 - Texts of the desktop shell when the sidecar does not start.
 

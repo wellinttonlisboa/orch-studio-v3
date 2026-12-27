@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Hand } from "lucide-react";
 import { motion } from "motion/react";
 import { useTranslation } from "react-i18next";
 import { usePendingApprovalsCount } from "@/application/useCases/approvals/usePendingApprovalsCount";
@@ -8,6 +9,7 @@ import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
 import { useProjectAttentionItems } from "@/application/useCases/notifications/useProjectAttentionItems";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Badge } from "@/presentation/components/ui/badge";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 
 const ALL_CARDS = {};
@@ -41,14 +43,40 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
   const total =
     cardsToClarify + doctorIssues + flowItems + attentionOnlyCount + permissionApprovals;
 
+  if (collapsed) {
+    const label =
+      total === 0 ? t("nav.needsYou.healthy") : t("nav.needsYou.count", { count: total });
+    return (
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Link
+            to="/board"
+            aria-label={label}
+            className={cn(
+              "relative mx-auto mt-2 grid size-[38px] place-items-center rounded-[11px] text-text-muted hover:text-text-primary",
+              total > 0 && "bg-status-amber/12 text-status-amber hover:text-status-amber",
+            )}
+          >
+            <Hand className="size-[19px]" aria-hidden />
+            {total > 0 ? (
+              <span className="absolute -right-0.5 -bottom-0.5 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-status-amber px-1 text-[10px] font-bold text-surface-docked">
+                {total}
+              </span>
+            ) : null}
+          </Link>
+        </TooltipTrigger>
+        <TooltipContent side="right">{label}</TooltipContent>
+      </Tooltip>
+    );
+  }
+
   const body = (
     <div
       className={cn(
-        "mx-2 mb-2 rounded-md border p-2",
+        "mx-2 my-2 rounded-md border p-2",
         total === 0
           ? "border-border-hairline bg-surface-1/80"
           : "border-amber-500/30 bg-amber-500/10",
-        collapsed && "px-1.5 py-2 text-center",
       )}
     >
       <div className="flex items-center justify-between gap-2">
@@ -67,12 +95,8 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
         ) : null}
       </div>
       {total === 0 ? (
-        !collapsed ? (
-          <p className="mt-1 text-[11px] text-text-secondary">{t("nav.needsYou.healthy")}</p>
-        ) : (
-          <span className="sr-only">{t("nav.needsYou.healthy")}</span>
-        )
-      ) : !collapsed ? (
+        <p className="mt-1 text-[11px] text-text-secondary">{t("nav.needsYou.healthy")}</p>
+      ) : (
         <ul className="mt-2 space-y-1 text-[11px] text-text-secondary">
           {cardsToClarify > 0 ? (
             <li>
@@ -117,8 +141,6 @@ export function NeedsYouNavSection({ collapsed }: { collapsed: boolean }) {
             </li>
           ) : null}
         </ul>
-      ) : (
-        <span className="sr-only">{t("nav.needsYou.count", { count: total })}</span>
       )}
     </div>
   );

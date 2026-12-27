@@ -1,6 +1,7 @@
 //! Board outbound ports.
 
 mod agent_run_executor;
+mod agent_run_history;
 mod agent_run_outcome;
 mod agent_run_registry;
 mod board_edit;
@@ -13,7 +14,8 @@ mod card_rollout_store;
 mod card_spec_scaffolder;
 mod label_group_repository;
 
-pub use agent_run_executor::AgentRunExecutor;
+pub use agent_run_executor::{AgentRunExecutor, AgentRunSubscription};
+pub use agent_run_history::AgentRunHistory;
 pub use agent_run_outcome::{AgentRunOutcome, AgentRunOutcomeApplier};
 pub use agent_run_registry::AgentRunRegistry;
 pub use board_edit::BoardEdit;

@@ -12,7 +12,7 @@ use bootstrap::{Runtime, TestDoubles};
 use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
-use infrastructure::agent::{AgentCommand, AgentCommands, HeadlessInvocation};
+use infrastructure::agent::{AgentCommand, AgentCommands, HeadlessInvocation, PlainTextReader};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -32,9 +32,14 @@ struct Shim(PathBuf);
 
 #[async_trait::async_trait]
 impl AgentCommands for Shim {
-    async fn command_for(&self, task: &AgentTask) -> Result<AgentCommand, PortError> {
+    async fn command_for(
+        &self,
+        task: &AgentTask,
+        _: &std::path::Path,
+    ) -> Result<AgentCommand, PortError> {
         let invocation = HeadlessInvocation::with_args(vec![task.prompt.clone()]);
-        Ok(AgentCommand { program: self.0.clone(), invocation })
+        let reader = Box::new(PlainTextReader::default());
+        Ok(AgentCommand { program: self.0.clone(), invocation, reader })
     }
 }
 
@@ -419,4 +424,75 @@ async fn cards_created_at_the_same_time_all_stay() {
     }
     let board = runtime.boards().load(&ProjectId::new("demo").expect("id")).await.expect("board");
     assert_eq!(board.cards().len(), 12);
+}
+
+async fn get(app: &axum::Router, uri: &str) -> (StatusCode, String) {
+    let request = Request::builder().uri(uri).body(Body::empty()).expect("request");
+    let response = app.clone().oneshot(request).await.expect("response");
+    let status = response.status();
+    let bytes = response.into_body().collect().await.expect("collect").to_bytes();
+    (status, String::from_utf8_lossy(&bytes).into_owned())
+}
+
+#[tokio::test]
+async fn a_run_is_followed_while_it_works_and_read_after_it_ends() {
+    let dir = TempDir::new().expect("tempdir");
+    let workspace = dir.path().join("ws");
+    std::fs::create_dir_all(&workspace).expect("workspace");
+    let shim = dir.path().join("studio-shim-slow");
+    std::fs::write(&shim, "#!/bin/sh\necho first\nsleep 0.5\necho\necho last\n").expect("shim");
+    std::fs::set_permissions(&shim, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+    let doubles =
+        TestDoubles { agent_commands: Some(Arc::new(Shim(shim))), ..TestDoubles::default() };
+    let runtime = Runtime::bootstrap_with_test_doubles(dir.path().join("cfg"), doubles).await;
+    let runtime = Arc::new(runtime.expect("bootstrap"));
+    seed_project(runtime.as_ref(), "demo", &workspace).await;
+    let app = support::local_client_router(runtime);
+    let card = create_card(&app, "Watch me").await;
+    let runs = format!("/api/projects/demo/cards/{card}/runs");
+
+    let request = Request::builder()
+        .method("POST")
+        .uri(&runs)
+        .header("content-type", "application/json")
+        .body(Body::from(json!({ "provider_slug": "mock", "stage": "specify" }).to_string()))
+        .expect("request");
+    let started = app.clone().oneshot(request).await.expect("response");
+    let started = started.into_body().collect().await.expect("collect").to_bytes();
+    let run: Value = serde_json::from_slice(&started).expect("json");
+    let run = run["id"].as_str().expect("id").to_owned();
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+
+    // The stream ends by itself with the run.
+    let (status, stream) = get(&app, &format!("{runs}/{run}/stream")).await;
+    assert_eq!(status, StatusCode::OK);
+    let events: Vec<Value> = stream
+        .lines()
+        .filter_map(|line| line.strip_prefix("data: "))
+        .map(|data| serde_json::from_str(data).expect("event"))
+        .collect();
+    assert_eq!(events[0]["kind"], "output");
+    assert_eq!(
+        events[0]["output"]["items"][0]["kind"],
+        json!({ "type": "message", "text": "first" })
+    );
+    assert!(events.iter().any(|event| event["item"]["kind"]["text"] == "last"), "{stream}");
+    assert_eq!(events.last().expect("last")["kind"], "completed");
+
+    let (_, listed) = get(&app, &format!("{runs}/history")).await;
+    let listed: Value = serde_json::from_str(&listed).expect("json");
+    assert_eq!(listed[0]["run"]["id"], run.as_str());
+    assert_eq!(listed[0]["usage"]["coverage"], "unavailable");
+    assert!(listed[0]["usage"]["cost_usd"].is_null());
+    let (_, output) = get(&app, &format!("{runs}/{run}/output")).await;
+    let output: Value = serde_json::from_str(&output).expect("json");
+    assert_eq!(
+        (output["items"].as_array().expect("items").len(), &output["raw"]),
+        (2, &json!("first\n\nlast\n"))
+    );
+
+    let other = create_card(&app, "Other").await;
+    let (status, _) =
+        get(&app, &format!("/api/projects/demo/cards/{other}/runs/{run}/output")).await;
+    assert_eq!(status, StatusCode::NOT_FOUND);
 }

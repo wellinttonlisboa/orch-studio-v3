@@ -5,6 +5,7 @@
 //! Pure domain model for Code Studio (zero I/O).
 
 pub mod agent;
+pub mod agent_output;
 pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
@@ -37,9 +38,14 @@ pub mod worktree;
 
 pub use agent::{
     AgentCapabilities, AgentCapabilityProfile, AgentHookEntry, AgentKind, AgentKindSlug,
-    AgentRuleSyncEntry, AgentTelemetryEvent, CanonicalProjectRules, CapabilitySource,
-    DetectedAgent, HookInstallReport, InstalledAgentsSnapshot, InstalledHookAction,
-    InstalledHookFile, RuleSyncReport, SyncedRuleAction, SyncedRuleFile, TokenUsage,
+    AgentRuleSyncEntry, CanonicalProjectRules, CapabilitySource, DetectedAgent, HookInstallReport,
+    InstalledAgentsSnapshot, InstalledHookAction, InstalledHookFile, RuleSyncReport,
+    SyncedRuleAction, SyncedRuleFile,
+};
+pub use agent_output::{
+    AgentItem, AgentItemKind, AgentItemState, AgentOutputChange, AgentOutputLog, AgentOutputUpdate,
+    AgentUsage, DiffLine, DiffLineKind, FileChange, FileChangeKind, PlanStep, PlanStepState,
+    UsageCoverage, UsageLimit,
 };
 pub use agent_profile::{
     AgentExecutionSettings, AgentProfile, AgentProfileError, AgentProfileId, AgentProfileParams,
@@ -49,8 +55,8 @@ pub use agent_profile::{
     resolve_effective_agent_profile, resolve_stage_agent,
 };
 pub use agent_run::{
-    AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask,
-    InvalidAgentRunId,
+    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot,
+    AgentRunSnapshotParams, AgentRunStatus, AgentTask, InvalidAgentRunId,
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,

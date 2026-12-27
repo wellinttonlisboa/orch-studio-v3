@@ -2,7 +2,7 @@
 
 use crate::board::ports::{AgentRunExecutor, AgentRunRegistry};
 use crate::shared::ports::PortError;
-use domain::{AgentRunSnapshot, AgentRunStatus, CardId, ProjectId};
+use domain::{AgentRunSnapshot, CardId, ProjectId};
 
 pub struct StopCardLiveRunQuery {
     pub project_id: String,
@@ -36,13 +36,7 @@ impl<'a> StopCardLiveRunHandler<'a> {
             .await?
             .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
         self.executor.stop(active.id()).await?;
-        let mut snapshot = self
-            .executor
-            .get_snapshot(active.id())
-            .await?
-            .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
-        snapshot.set_status(AgentRunStatus::Stopped);
-        self.runs.upsert(&project_id, snapshot.clone()).await?;
+        let snapshot = self.runs.get(&project_id, active.id()).await?.unwrap_or(active);
         Ok(StopCardLiveRunOutput { snapshot })
     }
 }

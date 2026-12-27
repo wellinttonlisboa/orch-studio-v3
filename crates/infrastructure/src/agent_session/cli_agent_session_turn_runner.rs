@@ -11,6 +11,7 @@ use domain::{AgentSessionId, AgentTask, ProjectPath};
 use tokio::sync::{Mutex, oneshot};
 
 use crate::agent::headless::{HeadlessClis, HeadlessInvocation};
+use crate::agent::output::{AgentOutputReader, PlainTextReader, read_all};
 
 type StopSenderMap = Arc<Mutex<HashMap<String, oneshot::Sender<()>>>>;
 
@@ -76,13 +77,15 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
         project_path: &ProjectPath,
         task: AgentTask,
     ) -> Result<AgentSessionTurnOutcome, PortError> {
-        let (program, invocation, cli) = if let Some(program) = &self.test_program {
-            (program.clone(), HeadlessInvocation::with_args(vec![task.prompt.clone()]), None)
+        let (program, invocation, reader) = if let Some(program) = &self.test_program {
+            let invocation = HeadlessInvocation::with_args(vec![task.prompt.clone()]);
+            let reader: Box<dyn AgentOutputReader> = Box::new(PlainTextReader::default());
+            (program.clone(), invocation, reader)
         } else {
-            let cli = self.clis.find(&task.provider_slug)?;
             let program = resolve_executable(self.agents.as_ref(), &task.provider_slug).await?;
             let invocation = self.clis.invocation(Path::new(&program), &task).await?;
-            (program, invocation, Some(cli))
+            let reader = self.clis.reader(&task, Path::new(project_path.as_str()))?;
+            (program, invocation, reader)
         };
 
         let mut child = invocation
@@ -103,8 +106,7 @@ impl AgentSessionTurnRunner for CliAgentSessionTurnRunner {
                 match output {
                     Ok(out) if out.status.success() => {
                         let stdout = String::from_utf8_lossy(&out.stdout);
-                        let answer = cli
-                            .map_or_else(|| stdout.trim().to_owned(), |cli| cli.answer(&stdout));
+                        let answer = read_all(reader, &stdout).answer_text();
                         if answer.is_empty() {
                             Err(PortError::Agent("empty agent response".to_owned()))
                         } else {
@@ -146,10 +148,6 @@ mod tests {
 
     impl AgentRegistry for EmptyAgents {
         fn providers(&self) -> &[Box<dyn application::agent::ports::AgentProvider>] {
-            &[]
-        }
-
-        fn telemetry_parsers(&self) -> &[Box<dyn application::agent::ports::AgentTelemetryParser>] {
             &[]
         }
 

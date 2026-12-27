@@ -1,6 +1,6 @@
 //! [`InstalledAgentCommands`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use application::agent::ports::AgentRegistry;
@@ -41,9 +41,14 @@ impl InstalledAgentCommands {
 
 #[async_trait::async_trait]
 impl AgentCommands for InstalledAgentCommands {
-    async fn command_for(&self, task: &AgentTask) -> Result<AgentCommand, PortError> {
+    async fn command_for(
+        &self,
+        task: &AgentTask,
+        working_directory: &Path,
+    ) -> Result<AgentCommand, PortError> {
         let program = self.executable(&task.provider_slug).await?;
         let invocation = self.clis.invocation(&program, task).await?;
-        Ok(AgentCommand { program, invocation })
+        let reader = self.clis.reader(task, working_directory)?;
+        Ok(AgentCommand { program, invocation, reader })
     }
 }

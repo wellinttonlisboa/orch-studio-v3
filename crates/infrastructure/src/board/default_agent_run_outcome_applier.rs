@@ -16,13 +16,11 @@ use application::shared::unique_entity_id::unique_entity_id;
 use application::vault::ports::VaultSecretRedactionSourcePort;
 use async_trait::async_trait;
 use domain::{
-    AgentQuestion, AgentQuestionId, AgentRunStatus, JournalActorKind, JournalEntryId,
-    JournalEntryRecord, JournalEntryStatus, JournalSource,
+    AgentItemKind, AgentQuestion, AgentQuestionId, AgentRunRecord, AgentRunStatus,
+    JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus, JournalSource,
 };
 
-use super::agent_run_response::{
-    parse_artifact_blocks, parse_claude_json_response, parse_questions_blocks,
-};
+use super::agent_run_response::{parse_artifact_blocks, parse_questions_blocks};
 
 /// Persists agent run side effects through application ports.
 pub struct DefaultAgentRunOutcomeApplier {
@@ -49,22 +47,6 @@ impl DefaultAgentRunOutcomeApplier {
     ) -> Self {
         Self { boards, artifacts, questions, journal, usage_privacy, vault_redaction, clock }
     }
-
-    fn resolve_agent_text(
-        provider_slug: &str,
-        stdout: &str,
-        metrics: &mut (u64, u64, f64),
-    ) -> String {
-        if (provider_slug == "claude_code" || provider_slug == "cursor_cli")
-            && let Some(parsed) = parse_claude_json_response(stdout)
-        {
-            metrics.0 = parsed.input_tokens;
-            metrics.1 = parsed.output_tokens;
-            metrics.2 = parsed.total_cost_usd;
-            return parsed.result_text;
-        }
-        stdout.to_owned()
-    }
 }
 
 fn truncate_summary_chars(text: &str, max_chars: usize) -> String {
@@ -76,12 +58,25 @@ fn truncate_summary_chars(text: &str, max_chars: usize) -> String {
     format!("{prefix}…")
 }
 
+/// What the program said about its failure.
+fn failure_text(record: &AgentRunRecord) -> Option<&str> {
+    record.failure.as_ref()?;
+    record.log.items.iter().rev().find_map(|item| match &item.kind {
+        AgentItemKind::Error { message } => Some(message.as_str()),
+        _ => None,
+    })
+}
+
+fn signed(number: u64) -> i64 {
+    i64::try_from(number).unwrap_or(i64::MAX)
+}
+
 #[async_trait]
 impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
-    async fn apply(&self, outcome: AgentRunOutcome) -> Result<(), PortError> {
-        let mut metrics = (outcome.input_tokens, outcome.output_tokens, outcome.estimated_cost_usd);
-        let agent_text =
-            Self::resolve_agent_text(&outcome.provider_slug, &outcome.stdout, &mut metrics);
+    async fn apply(&self, outcome: &AgentRunOutcome) -> Result<(), PortError> {
+        let AgentRunOutcome { project_id, card, record } = outcome;
+        let (run, usage) = (&record.snapshot, record.log.usage);
+        let agent_text = record.log.answer_text();
         let parsed_questions = parse_questions_blocks(&agent_text).unwrap_or_default();
         let artifacts = parse_artifact_blocks(&agent_text);
 
@@ -91,73 +86,64 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
                 .map_err(PortError::rejected)?;
             let question = AgentQuestion::new_open(
                 id,
-                outcome.card.id().clone(),
+                card.id().clone(),
                 parsed.prompt.clone(),
                 parsed.choices.clone(),
                 true,
                 now,
             )
             .map_err(PortError::rejected)?;
-            self.questions.save(&outcome.project_id, &question).await?;
+            self.questions.save(project_id, &question).await?;
         }
 
-        let board = self.boards.load(&outcome.project_id).await?;
-        let card = board
-            .card(outcome.card.id())
-            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        let board = self.boards.load(project_id).await?;
+        let card = board.card(card.id()).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         for artifact in artifacts {
             self.artifacts
-                .write(&outcome.project_id, card, &artifact.relative_path, &artifact.content)
+                .write(project_id, card, &artifact.relative_path, &artifact.content)
                 .await?;
         }
 
-        let failed = outcome.terminal_status == AgentRunStatus::Failed;
+        let failed = run.status() == AgentRunStatus::Failed;
 
-        let duration_ms =
-            i64::try_from(outcome.finished_at_unix_ms.saturating_sub(outcome.started_at_unix_ms))
-                .unwrap_or(i64::MAX);
+        let finished_at = run.finished_at_unix_ms().unwrap_or_else(|| run.started_at_unix_ms());
+        let duration_ms = finished_at.saturating_sub(run.started_at_unix_ms());
         let journal_status =
             if failed { JournalEntryStatus::Error } else { JournalEntryStatus::Success };
-        let summary = outcome.failure_message.clone().or_else(|| {
-            if agent_text.is_empty() {
-                None
-            } else {
-                Some(truncate_summary_chars(&agent_text, 280))
-            }
-        });
-        let record = JournalEntryRecord {
-            id: JournalEntryId::new(format!("journal-stage-{}", outcome.run_id.as_str()))
+        let summary = failure_text(record).unwrap_or(&agent_text);
+        let entry = JournalEntryRecord {
+            id: JournalEntryId::new(format!("journal-stage-{}", run.id().as_str()))
                 .map_err(PortError::rejected)?,
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
-            actor_name: outcome.provider_slug.clone(),
-            command_or_title: format!("card stage {}", outcome.stage.as_str()),
+            actor_name: run.provider_slug().to_owned(),
+            command_or_title: format!("card stage {}", run.stage().as_str()),
             working_directory: String::new(),
             git_branch: None,
             cli_provider: None,
             scope: None,
-            project_id: Some(outcome.project_id.clone()),
-            card_id: Some(outcome.card.id().clone()),
+            project_id: Some(project_id.clone()),
+            card_id: Some(card.id().clone()),
             terminal_id: None,
             agent_profile_id: None,
-            stage: Some(outcome.stage),
+            stage: Some(run.stage()),
             status: journal_status,
             exit_code: if failed { Some(1) } else { Some(0) },
-            duration_ms: Some(duration_ms),
-            cost_usd: Some(metrics.2),
+            duration_ms: Some(signed(duration_ms)),
+            cost_usd: usage.cost_usd,
             cost_usd_micros: None,
-            input_tokens: Some(i64::try_from(metrics.0).unwrap_or(i64::MAX)),
-            output_tokens: Some(i64::try_from(metrics.1).unwrap_or(i64::MAX)),
-            cache_read_tokens: None,
-            output_summary: summary,
-            created_at_unix_ms: i64::try_from(outcome.finished_at_unix_ms).unwrap_or(i64::MAX),
+            input_tokens: usage.input_tokens.map(signed),
+            output_tokens: usage.output_tokens.map(signed),
+            cache_read_tokens: usage.cached_input_tokens.map(signed),
+            output_summary: (!summary.is_empty()).then(|| truncate_summary_chars(summary, 280)),
+            created_at_unix_ms: signed(finished_at),
         };
         let deps = JournalWriteDeps::new(
             self.journal.as_ref(),
             self.usage_privacy.as_ref(),
             self.vault_redaction.as_ref(),
         );
-        let _ = record_with_redaction(&deps, record).await?;
+        let _ = record_with_redaction(&deps, entry).await?;
         Ok(())
     }
 }

@@ -9,7 +9,7 @@ use serde_json::json;
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
-use crate::board::agent_run_response::parse_claude_json_response;
+use crate::agent::output::{AgentOutputReader, ClaudeCodeReader, ToolNames};
 
 /// Shell commands run without asking, but only inside the operating system sandbox: they write to
 /// the project alone and have no direct network. Where the sandbox is missing they stay refused.
@@ -28,7 +28,7 @@ impl HeadlessCli for ClaudeCodeHeadless {
         task: &AgentTask,
         files: &mut RunFiles,
     ) -> Result<HeadlessInvocation, PortError> {
-        let mut args = args(&["-p", "--output-format", "json"]);
+        let mut args = args(&["-p", "--output-format", "stream-json", "--verbose"]);
         // `dontAsk` refuses whatever the user's own rules do not already allow; read-only also
         // overrides those rules.
         let mut refused: Vec<String> = Vec::new();
@@ -79,8 +79,7 @@ impl HeadlessCli for ClaudeCodeHeadless {
         Ok(HeadlessInvocation::with_stdin(args, task.prompt.clone()))
     }
 
-    fn answer(&self, stdout: &str) -> String {
-        parse_claude_json_response(stdout)
-            .map_or_else(|| stdout.trim().to_owned(), |response| response.result_text)
+    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(ClaudeCodeReader::new(tools))
     }
 }

@@ -1,0 +1,12 @@
+{"type":"init","timestamp":"t","session_id":"s","model":"gemini-3-pro"}
+{"type":"message","role":"user","content":"do"}
+{"type":"message","role":"assistant","content":"I will","delta":true}
+{"type":"message","role":"assistant","content":" look.","delta":true}
+{"type":"tool_use","tool_name":"run_shell_command","tool_id":"g1","parameters":{"command":"npm test"}}
+{"type":"tool_result","tool_id":"g1","status":"success","output":"ok"}
+{"type":"tool_use","tool_name":"replace","tool_id":"g2","parameters":{"file_path":"/work/a.ts","old_string":"x","new_string":"y"}}
+{"type":"tool_result","tool_id":"g2","status":"success","output":""}
+{"type":"tool_use","tool_name":"mcp_docs_get-page","tool_id":"g3","parameters":{}}
+{"type":"tool_result","tool_id":"g3","status":"error","error":{"type":"POLICY","message":"Tool execution denied by policy."}}
+{"type":"message","role":"assistant","content":"Done.","delta":true}
+{"type":"result","status":"success","stats":{"total_tokens":1050,"input_tokens":1000,"output_tokens":50,"cached":900,"input":100,"duration_ms":1,"tool_calls":3}}

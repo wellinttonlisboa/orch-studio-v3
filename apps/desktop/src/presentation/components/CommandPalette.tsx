@@ -1,5 +1,6 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
@@ -75,13 +76,14 @@ export function CommandPaletteTrigger() {
   return (
     <button
       type="button"
-      className="hidden items-center gap-2 rounded-md border border-border-hairline bg-surface-1 px-2 py-1 text-xs text-text-secondary hover:text-text-primary sm:flex"
+      className="hidden h-[30px] w-[min(24rem,32vw)] items-center gap-2.5 rounded-[9px] border border-border-hairline bg-surface-docked px-2.5 text-[13px] text-text-muted hover:border-border-subtle hover:text-text-secondary sm:flex"
       aria-label={t("commandPalette.trigger", { shortcut: shortcutLabel })}
       data-testid="command-palette-trigger"
       onClick={() => togglePalette("default")}
     >
-      <span>{t("commandPalette.placeholder")}</span>
-      <kbd className="rounded border border-border-hairline bg-surface-2 px-1.5 py-0.5 font-mono text-[10px]">
+      <Search className="size-3.5 shrink-0" aria-hidden />
+      <span className="flex-1 truncate text-left">{t("commandPalette.placeholder")}</span>
+      <kbd className="rounded-[5px] border border-border-subtle px-1.5 font-sans text-[11px]">
         {shortcutLabel}
       </kbd>
     </button>

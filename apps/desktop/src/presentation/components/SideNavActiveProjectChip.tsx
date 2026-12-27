@@ -41,7 +41,7 @@ export function SideNavActiveProjectChip({ collapsed }: { collapsed: boolean }) 
 
   if (collapsed) {
     return (
-      <div className="border-b border-border-hairline p-2">
+      <div className="flex justify-center border-b border-border-hairline p-2">
         <Tooltip>
           <TooltipTrigger asChild>
             <Link

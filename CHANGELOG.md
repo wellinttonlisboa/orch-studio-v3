@@ -16,6 +16,11 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Follow the agent while it works:** the card shows what the agent says, reads, runs, and changes, each with its state, instead of raw lines. Files open as a diff, commands show their output, and the agent's own plan, usage, and model stay beside them. It works for Claude Code, Codex, Cursor, Gemini, and OpenCode; Kiro and other CLIs only write text, so their paragraphs are shown. A line in an unknown format is kept as it came.
+- **Runs can be read again:** the last 30 runs of each card stay in the database with everything they did, also the ones that failed or were stopped.
+- **Usage that says what it knows:** input, cache, output, and reasoning tokens and the cost, marked as complete, partial, or unavailable. A number the CLI does not report is never shown as zero, in the journal either.
+- Reaching the usage limit of a plan is told apart from a failure, with the time it is available again. An action refused by the permissions shows as refused.
+- **Refinement by questions:** one question at a time, with numbered answers, the one the agent suggests first, or an answer in your own words. It works with the keyboard alone (1 to 9, 0, and Enter). Every answer can be checked and changed before the agent writes the spec.
 - **Agents by stage:** Settings picks the agent of each of the nine stages, for one project or for every project, and optionally another CLI for it. Card runs, refinement, and auto-fix use that agent; a run can use another one just once. Without a pick, a profile made for the stage works on it. Picks live in `stage-agents.json`, in the configuration folder or in the project's `.orch-v3`.
 - **MCP servers screen:** 26 recommended servers, a manual form with arguments, variables, and headers, and a JSON block pasted from a README. Each server shows its status, keys, sign-in, and tools, and can be tested, edited, turned off, or removed.
 - **Sign-in to remote MCP servers:** Orch signs in through the browser (OAuth 2.1 with PKCE), renews the access by itself, and keeps tokens in the vault. Services that only accept registered apps ask for the client id and secret. The browser comes back to `127.0.0.1:47318`; `ORCH_OAUTH_PORT` changes the port.
@@ -23,6 +28,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
 
 ### Fixed
+
+- Output that is not UTF-8 no longer hides everything the agent writes after it.
+- When an agent ends with an error, the screen shows its last words instead of the exit code alone.
 
 - **A run ends only after its results are saved:** the spec, questions, and journal entry are in place before the screen hears that the run finished. Before this it could read the card too early and show the old spec.
 - The app, the command line, and agents can record at the same moment: writes wait for each other, and ids no longer repeat between processes, which made one record replace another.
@@ -36,6 +44,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **New look:** navy and violet, dark and light, with the card as a workbench: stages at the top, contents of the run at the left, documents, run, and files as tabs, details at the right, and output, runs, and checks in a panel below. The side menu starts narrow, and notifications moved to the top bar.
+- An agent may work for one hour instead of ten minutes before it is stopped.
+- API: `GET …/runs/history` and `GET …/runs/{run_id}/output` are new. The stream of a run starts with everything until then (`output`) and sends each action as an `item`; `tool_use` and `metrics_updated` are gone, and a run no longer carries token counts of zero.
 - **Orch Studio is now Code Studio.** The command is `cs` instead of `orch`, the folder of a project is `.code` instead of `.orch-v3`, environment variables start with `CODE_STUDIO_`, and the app id is `studio.code.desktop`. Entries below keep the names of their time.
 - The first start carries everything over. The configuration folder is copied and the previous one stays as it was. In each registered project `.orch-v3` becomes `.code`, together with what points to it: board, specs, `.gitignore`, `AGENTS.md`, installed hooks, rule files, and Git worktrees. The rename shows up as a change to commit. Secrets of the system keychain move when they are read, and the RAG index has to be built again.
 - Agents answer in `code-artifact` and `code-questions` blocks, and new card branches start with `code/`.

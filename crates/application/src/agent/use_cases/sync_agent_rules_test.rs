@@ -10,8 +10,8 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use crate::agent::ports::{
-        AgentProvider, AgentRegistry, AgentRuleSynchronizer, AgentTelemetryParser,
-        CanonicalRulesLoader, InstalledAgentsStore,
+        AgentProvider, AgentRegistry, AgentRuleSynchronizer, CanonicalRulesLoader,
+        InstalledAgentsStore,
     };
     use crate::agent::use_cases::sync_agent_rules::{SyncAgentRulesHandler, SyncAgentRulesQuery};
     use crate::project::ports::ProjectRepository;
@@ -67,10 +67,6 @@ mod tests {
 
     impl AgentRegistry for EmptyRegistry {
         fn providers(&self) -> &[Box<dyn AgentProvider>] {
-            &[]
-        }
-
-        fn telemetry_parsers(&self) -> &[Box<dyn AgentTelemetryParser>] {
             &[]
         }
 

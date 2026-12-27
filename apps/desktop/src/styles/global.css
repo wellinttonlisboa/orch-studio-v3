@@ -8,10 +8,9 @@
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
-  --font-script: "Code Studio Script", cursive;
 
-  --spacing-titlebar: 2.375rem;
-  --spacing-statusbar: 1.5rem;
+  --spacing-titlebar: 2.875rem;
+  --spacing-statusbar: 1.625rem;
   --spacing-sidebar: 13.5rem;
 
   --duration-motion-fast: 140ms;
@@ -21,51 +20,112 @@
   --ease-motion-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
 }
 
-/* Calm Monochrome Light */
+/* Light */
 :root {
-  --surface-canvas: #f4f4f5;
-  --surface-docked: #ececee;
+  --surface-canvas: #f7f8fc;
+  --surface-docked: #eceff8;
   --surface-elevated: #ffffff;
-  --surface-interactive: #e4e4e7;
+  --surface-interactive: #e1e6f4;
 
   --surface-0: var(--surface-canvas);
   --surface-1: var(--surface-docked);
   --surface-2: var(--surface-elevated);
 
-  --border-hairline: #dcdcdf;
-  --border-subtle: #c8c8ce;
+  --border-hairline: #d8dde9;
+  --border-subtle: #bcc4db;
 
-  --text-primary: #0a0a0a;
-  --text-secondary: #5e5e64;
-  --text-muted: #8a8a90;
+  --text-primary: #0f172a;
+  --text-secondary: #334155;
+  --text-muted: #57637a;
 
-  --accent-brand: #0a0a0a;
-  --accent-brand-bright: #171717;
-  --accent-muted: rgba(10, 10, 10, 0.06);
-  --accent-brand-foreground: #f5f5f5;
-  --cta-primary-bg: #0a0a0a;
-  --cta-primary-fg: #f5f5f5;
-  --ghost-button-bg: #e8e8ec;
-  --ghost-button-bg-hover: #dedee4;
+  --accent-brand: #6c57ff;
+  --accent-brand-bright: #5b46f0;
+  --accent-muted: rgba(108, 87, 255, 0.12);
+  --accent-brand-foreground: #ffffff;
+  --cta-primary-bg: #5b46f0;
+  --cta-primary-fg: #ffffff;
+  --cta-gradient: linear-gradient(135deg, #6c57ff, #4e61ff);
+  --cta-shadow: 0 6px 18px -8px rgba(108, 87, 255, 0.6);
+  --ghost-button-bg: #e1e6f4;
+  --ghost-button-bg-hover: #d3daee;
+  --shell-gradient: none;
 
-  --status-emerald: #10b981;
-  --status-amber: #f59e0b;
-  --status-rose: #ef4444;
+  --status-emerald: #15803d;
+  --status-amber: #b45309;
+  --status-rose: #dc2626;
+  --status-blue: #2563eb;
 
-  --state-active-from: rgba(10, 10, 10, 0.08);
-  --state-working-from: rgba(10, 10, 10, 0.06);
-  --state-waiting-from: rgba(10, 10, 10, 0.04);
-  --state-error-from: rgba(239, 68, 68, 0.12);
-  --state-success-from: rgba(16, 185, 129, 0.12);
-  --board-staging-accent: #8a8a90;
-  --project-ready-accent: #10b981;
-  --project-needs-setup-accent: #f59e0b;
+  --state-active-from: rgba(108, 87, 255, 0.12);
+  --state-working-from: rgba(37, 99, 235, 0.1);
+  --state-waiting-from: rgba(15, 23, 42, 0.05);
+  --state-error-from: rgba(220, 38, 38, 0.1);
+  --state-success-from: rgba(21, 128, 61, 0.1);
+  --board-staging-accent: #64748b;
+  --project-ready-accent: #15803d;
+  --project-needs-setup-accent: #b45309;
 
-  --destructive: #ef4444;
-  --destructive-muted: rgba(239, 68, 68, 0.12);
-  --destructive-foreground: #fafafa;
-  --focus-ring: rgba(10, 10, 10, 0.35);
+  --destructive: #dc2626;
+  --destructive-muted: rgba(220, 38, 38, 0.1);
+  --destructive-foreground: #ffffff;
+  --focus-ring: rgba(108, 87, 255, 0.55);
+}
 
+/* Dark (default) */
+.dark {
+  --surface-canvas: #0d1224;
+  --surface-docked: #0a0e1d;
+  --surface-elevated: #111832;
+  --surface-interactive: #1a2240;
+
+  --surface-0: var(--surface-canvas);
+  --surface-1: var(--surface-docked);
+  --surface-2: var(--surface-elevated);
+
+  --border-hairline: #1f2849;
+  --border-subtle: #33406d;
+
+  --text-primary: #f7f8fc;
+  --text-secondary: #c5cbe0;
+  --text-muted: #949dc0;
+
+  --accent-brand: #8b7bff;
+  --accent-brand-bright: #a99dff;
+  --accent-muted: rgba(139, 123, 255, 0.14);
+  --accent-brand-foreground: #ffffff;
+  --cta-primary-bg: #6c57ff;
+  --cta-primary-fg: #ffffff;
+  --cta-gradient: linear-gradient(135deg, #6c57ff, #4e61ff);
+  --cta-shadow: 0 6px 18px -8px #6c57ff;
+  --ghost-button-bg: #1a2240;
+  --ghost-button-bg-hover: #26305a;
+  --shell-gradient:
+    radial-gradient(34% 40% at 6% 0%, #4c2fb045, transparent 70%),
+    radial-gradient(34% 40% at 94% 4%, #6d28d933, transparent 70%),
+    radial-gradient(38% 42% at 4% 100%, #1d4ed830, transparent 72%);
+
+  --status-emerald: #4ade80;
+  --status-amber: #f5a524;
+  --status-rose: #f87171;
+  --status-blue: #60a5fa;
+
+  --state-active-from: rgba(139, 123, 255, 0.18);
+  --state-working-from: rgba(96, 165, 250, 0.12);
+  --state-waiting-from: rgba(148, 157, 192, 0.08);
+  --state-error-from: rgba(248, 113, 113, 0.14);
+  --state-success-from: rgba(74, 222, 128, 0.12);
+  --board-staging-accent: #949dc0;
+  --project-ready-accent: #4ade80;
+  --project-needs-setup-accent: #f5a524;
+
+  --destructive: #f87171;
+  --destructive-muted: rgba(248, 113, 113, 0.14);
+  --destructive-foreground: #ffffff;
+  --focus-ring: rgba(139, 123, 255, 0.6);
+}
+
+/* Names of shadcn/ui, resolved in each theme: a dark part may live in a light page. */
+:root,
+.dark {
   --background: var(--surface-canvas);
   --foreground: var(--text-primary);
   --card: var(--surface-elevated);
@@ -84,55 +144,6 @@
   --input: var(--border-subtle);
   --ring: var(--focus-ring);
   --radius: 0.5rem;
-
-  --xterm-bg: var(--surface-canvas);
-  --xterm-fg: var(--text-primary);
-}
-
-/* Calm Monochrome Dark (IDE default) */
-.dark {
-  --surface-canvas: #131313;
-  --surface-docked: #0a0a0a;
-  --surface-elevated: #181818;
-  --surface-interactive: #1e1e22;
-
-  --surface-0: var(--surface-canvas);
-  --surface-1: var(--surface-docked);
-  --surface-2: var(--surface-elevated);
-
-  --border-hairline: #242424;
-  --border-subtle: #2e2e32;
-
-  --text-primary: #f5f5f5;
-  --text-secondary: #b4b4ba;
-  --text-muted: #5e5e64;
-
-  --accent-brand: #f5f5f5;
-  --accent-brand-bright: #e4e4e7;
-  --accent-muted: rgba(255, 255, 255, 0.08);
-  --accent-brand-foreground: #0a0a0a;
-  --cta-primary-bg: #f5f5f5;
-  --cta-primary-fg: #0a0a0a;
-  --ghost-button-bg: #1e1e22;
-  --ghost-button-bg-hover: #2a2a2e;
-
-  --status-emerald: #10b981;
-  --status-amber: #f59e0b;
-  --status-rose: #ef4444;
-
-  --state-active-from: rgba(255, 255, 255, 0.1);
-  --state-working-from: rgba(255, 255, 255, 0.06);
-  --state-waiting-from: rgba(255, 255, 255, 0.04);
-  --state-error-from: rgba(239, 68, 68, 0.18);
-  --state-success-from: rgba(16, 185, 129, 0.18);
-  --board-staging-accent: #8a8a90;
-  --project-ready-accent: #10b981;
-  --project-needs-setup-accent: #f59e0b;
-
-  --destructive: #ef4444;
-  --destructive-muted: rgba(239, 68, 68, 0.16);
-  --destructive-foreground: #f5f5f5;
-  --focus-ring: rgba(245, 245, 245, 0.28);
 
   --xterm-bg: var(--surface-canvas);
   --xterm-fg: var(--text-primary);
@@ -179,6 +190,7 @@
   --color-status-emerald: var(--status-emerald);
   --color-status-amber: var(--status-amber);
   --color-status-rose: var(--status-rose);
+  --color-status-blue: var(--status-blue);
   --color-state-active-from: var(--state-active-from);
   --color-state-working-from: var(--state-working-from);
   --color-state-waiting-from: var(--state-waiting-from);
@@ -230,12 +242,4 @@
   .electron-no-drag {
     -webkit-app-region: no-drag;
   }
-}
-
-@font-face {
-  font-family: "Code Studio Script";
-  font-style: normal;
-  font-weight: 600;
-  font-display: swap;
-  src: local("Segoe Script"), local("Snell Roundhand"), local("Brush Script MT");
 }

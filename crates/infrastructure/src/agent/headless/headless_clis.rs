@@ -13,6 +13,7 @@ use super::generic::GenericHeadless;
 use super::kiro::KiroHeadless;
 use super::open_code::OpenCodeHeadless;
 use super::{HeadlessCli, HeadlessInvocation, RunFiles};
+use crate::agent::output::{AgentOutputReader, ToolNames};
 use crate::agent::search_path::SearchPathResolver;
 
 /// Code of a run refused because the provider has no headless mode here.
@@ -57,6 +58,16 @@ impl HeadlessClis {
             invocation.env.push(("PATH".to_owned(), path.to_string_lossy().into_owned()));
         }
         Ok(invocation)
+    }
+
+    /// Understands what the CLI of `task` writes when it works in `folder`.
+    pub fn reader(
+        &self,
+        task: &AgentTask,
+        folder: &Path,
+    ) -> Result<Box<dyn AgentOutputReader>, PortError> {
+        let servers = task.mcp_servers.iter().map(|server| server.id.as_str().to_owned()).collect();
+        Ok(self.find(&task.provider_slug)?.reader(ToolNames::new(folder, servers)))
     }
 
     /// Fails for an unknown provider rather than guess a command line.
@@ -289,6 +300,20 @@ mod tests {
                     assert!(line.contains(part), "{provider}: {line}");
                 }
             }
+        }
+    }
+
+    #[test]
+    fn every_cli_with_a_format_for_programs_is_asked_for_it() {
+        for (provider, format) in [
+            ("claude_code", "--output-format stream-json --verbose"),
+            ("codex_cli", "exec --json"),
+            ("cursor_cli", "--output-format stream-json"),
+            ("gemini_cli", "--output-format stream-json"),
+            ("opencode", "run --format json"),
+        ] {
+            let line = line(provider, "cli", PermissionCeiling::ReadOnly);
+            assert!(line.contains(format), "{provider}: {line}");
         }
     }
 

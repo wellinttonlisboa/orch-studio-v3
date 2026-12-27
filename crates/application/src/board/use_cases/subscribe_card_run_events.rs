@@ -1,9 +1,8 @@
 //! Subscribe to validated card run events.
 
-use crate::board::ports::{AgentRunExecutor, AgentRunRegistry};
+use crate::board::ports::{AgentRunExecutor, AgentRunRegistry, AgentRunSubscription};
 use crate::shared::ports::PortError;
-use domain::{AgentRunEvent, AgentRunId, CardId, ProjectId};
-use tokio::sync::broadcast;
+use domain::{AgentRunId, CardId, ProjectId};
 
 /// Opens a live event stream for a run on a card.
 pub struct SubscribeCardRunEventsQuery {
@@ -12,9 +11,9 @@ pub struct SubscribeCardRunEventsQuery {
     pub run_id: String,
 }
 
-/// Bounded receiver for agent run events.
+/// The run so far and its events.
 pub struct SubscribeCardRunEventsOutput {
-    pub receiver: broadcast::Receiver<AgentRunEvent>,
+    pub subscription: AgentRunSubscription,
 }
 
 /// Validates run scope and subscribes to executor events.
@@ -44,7 +43,11 @@ impl<'a> SubscribeCardRunEventsHandler<'a> {
         if snapshot.card_id() != &card_id {
             return Err(PortError::missing("agent.run_not_found", ""));
         }
-        let receiver = self.executor.subscribe(&run_id).await?;
-        Ok(SubscribeCardRunEventsOutput { receiver })
+        let subscription = self
+            .executor
+            .subscribe(&run_id)
+            .await?
+            .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
+        Ok(SubscribeCardRunEventsOutput { subscription })
     }
 }

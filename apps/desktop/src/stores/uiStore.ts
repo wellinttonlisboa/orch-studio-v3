@@ -42,8 +42,8 @@ export const useUiStore = create<UiState>()(
     (set, get) => ({
       themePreference: "dark",
       locale: "en",
-      navCollapsed: false,
-      sidebarMode: "expanded",
+      navCollapsed: true,
+      sidebarMode: "rail",
       sidebarGroupsCollapsed: defaultSidebarGroupCollapsed(),
       hiddenSidebarNavItemIds: [],
       activeProjectId: null,
@@ -99,7 +99,7 @@ export const useUiStore = create<UiState>()(
     }),
     {
       name: "code-studio-ui",
-      version: 4,
+      version: 5,
       migrate: (persisted, fromVersion) => {
         const state = persisted as Record<string, unknown>;
         if (fromVersion < 2 && state.theme && !state.themePreference) {
@@ -119,6 +119,11 @@ export const useUiStore = create<UiState>()(
           state.sidebarMode = legacyCollapsed ? "rail" : "expanded";
           state.sidebarGroupsCollapsed = defaultSidebarGroupCollapsed();
           state.hiddenSidebarNavItemIds = [];
+        }
+        if (fromVersion < 5) {
+          // The card has panels at both sides now: the menu begins narrow, and opens again by hand.
+          state.navCollapsed = true;
+          state.sidebarMode = "rail";
         }
         return state as unknown as UiState;
       },

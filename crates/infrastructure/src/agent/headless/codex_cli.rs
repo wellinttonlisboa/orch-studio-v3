@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{HeadlessCli, HeadlessInvocation, RunFiles, mcp_entry};
+use crate::agent::output::{AgentOutputReader, CodexCliReader, ToolNames};
 
 pub(super) struct CodexCliHeadless;
 
@@ -24,6 +25,7 @@ impl HeadlessCli for CodexCliHeadless {
     ) -> Result<HeadlessInvocation, PortError> {
         let mut args = args(&[
             "exec",
+            "--json",
             "--sandbox",
             match task.settings.permission_ceiling() {
                 PermissionCeiling::WorkspaceWrite => "workspace-write",
@@ -43,6 +45,10 @@ impl HeadlessCli for CodexCliHeadless {
         let mut invocation = HeadlessInvocation::with_stdin(args, prompt_with_instructions(task));
         invocation.env = env;
         Ok(invocation)
+    }
+
+    fn reader(&self, tools: ToolNames) -> Box<dyn AgentOutputReader> {
+        Box::new(CodexCliReader::new(tools))
     }
 }
 

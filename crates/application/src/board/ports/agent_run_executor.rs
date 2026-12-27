@@ -1,16 +1,28 @@
 //! Outbound port to spawn agent CLI processes for card stages.
 
 use async_trait::async_trait;
-use domain::{AgentRunEvent, AgentRunId, AgentRunSnapshot, AgentTask, Card, CardStage, ProjectId};
+use domain::{
+    AgentRunEvent, AgentRunId, AgentRunRecord, AgentRunSnapshot, AgentTask, Card, CardStage,
+    ProjectId,
+};
+use tokio::sync::broadcast;
 
 use crate::shared::ports::PortError;
+
+/// A run that is happening: what it did until now, and what it does from now on.
+pub struct AgentRunSubscription {
+    /// Until now.
+    pub record: AgentRunRecord,
+    /// From now on, with nothing missing in between.
+    pub events: broadcast::Receiver<AgentRunEvent>,
+}
 
 /// Launches and controls per-card agent CLI runs.
 #[async_trait]
 pub trait AgentRunExecutor: Send + Sync {
     /// Runs `task` in `working_directory` for the given stage, within the ceiling it carries.
-    /// The run is in the [`super::AgentRunRegistry`] before this returns, and its outcome is
-    /// recorded there when it ends.
+    /// The run is in the [`super::AgentRunRegistry`] before this returns. When it ends, its
+    /// outcome is recorded there and in the [`super::AgentRunHistory`].
     async fn start(
         &self,
         project_id: &ProjectId,
@@ -20,17 +32,11 @@ pub trait AgentRunExecutor: Send + Sync {
         task: AgentTask,
     ) -> Result<AgentRunSnapshot, PortError>;
 
-    /// Bounded broadcast receiver for live events.
+    /// Follows a run, or nothing when it already ended.
     async fn subscribe(
         &self,
         run_id: &AgentRunId,
-    ) -> Result<tokio::sync::broadcast::Receiver<AgentRunEvent>, PortError>;
-
-    /// Returns the latest snapshot for a run.
-    async fn get_snapshot(
-        &self,
-        run_id: &AgentRunId,
-    ) -> Result<Option<AgentRunSnapshot>, PortError>;
+    ) -> Result<Option<AgentRunSubscription>, PortError>;
 
     /// Requests cancellation of a running process.
     async fn stop(&self, run_id: &AgentRunId) -> Result<(), PortError>;

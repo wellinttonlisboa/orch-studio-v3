@@ -11,7 +11,7 @@ import { StageBar } from "@/presentation/components/ui/stage-bar";
 import { cn } from "@/presentation/lib/cn";
 
 const kanbanCardAccent = cva(
-  "gap-2 border-l-[2.5px] py-3 shadow-sm transition-shadow hover:shadow-md",
+  "gap-2 border-l-[2.5px] px-3 py-3 shadow-sm transition-shadow hover:shadow-md",
   {
     variants: {
       accent: {

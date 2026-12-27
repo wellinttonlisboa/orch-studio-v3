@@ -53,12 +53,12 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <CommandPaletteProvider>
-      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-surface-docked">
+      <div className="flex h-full min-h-0 flex-col overflow-hidden bg-(image:--shell-gradient) bg-surface-docked">
         <TopBar />
         <CommandPalette />
-        <div className="flex min-h-0 flex-1 border-t border-border-hairline">
+        <div className="flex min-h-0 flex-1">
           <SideNav />
-          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-surface-canvas p-4 md:p-6">
+          <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 has-[[data-workbench]]:overflow-hidden has-[[data-workbench]]:p-0 md:p-6 md:has-[[data-workbench]]:p-0">
             <ApprovalsBanner />
             {children}
           </main>

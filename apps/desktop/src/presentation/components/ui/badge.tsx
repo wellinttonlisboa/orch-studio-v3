@@ -16,6 +16,9 @@ const badgeVariants = cva(
           "border-border text-foreground [a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         ghost: "[a&]:hover:bg-accent [a&]:hover:text-accent-foreground",
         link: "text-primary underline-offset-4 [a&]:hover:underline",
+        info: "rounded-md border-status-blue/35 bg-status-blue/10 text-status-blue",
+        success: "rounded-md border-status-emerald/35 bg-status-emerald/10 text-status-emerald",
+        warning: "rounded-md border-status-amber/35 bg-status-amber/10 text-status-amber",
       },
     },
     defaultVariants: {

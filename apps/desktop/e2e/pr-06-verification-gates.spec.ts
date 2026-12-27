@@ -61,6 +61,7 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     await expect(page.getByText(runGateName)).toBeVisible({ timeout: 10_000 });
 
     await page.goto(`/board/${cardId}`);
+    await page.getByTestId("card-bottom-tab-checks").click();
     await expect(page.getByTestId("card-journey-verification")).toBeVisible({ timeout: 20_000 });
     const runButton = page.locator("[data-testid^='card-verification-gate-run-']").first();
     await expect(runButton).toBeVisible({ timeout: 10_000 });

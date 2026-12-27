@@ -10,7 +10,7 @@ use super::settings::SettingsPorts;
 use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use application::board::ports::{
-    AgentRunExecutor, AgentRunOutcomeApplier, BoardRepository, CardArtifactStore,
+    AgentRunExecutor, AgentRunHistory, AgentRunOutcomeApplier, BoardRepository, CardArtifactStore,
     CardReviewChecksRunner, CardReviewGitDiff, CardReviewReportStore, CardRolloutStore,
     CardSpecScaffolder, LabelGroupRepository,
 };
@@ -19,9 +19,10 @@ use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use application::sprints::ports::SprintRepository;
 use infrastructure::agent::InstalledAgentCommands;
 use infrastructure::board::{
-    CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff,
+    AgentRunResults, CliAgentRunExecutor, CliCardReviewChecksRunner, CliCardReviewGitDiff,
     DefaultAgentRunOutcomeApplier, FileBoardRepository, FileCardSpecScaffolder,
-    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SqliteLabelGroupRepository,
+    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SqliteAgentRunHistory,
+    SqliteLabelGroupRepository,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -37,6 +38,7 @@ pub(super) struct BoardPorts {
     pub(super) card_review_git_diff: Arc<dyn CardReviewGitDiff>,
     pub(super) card_rollouts: Arc<dyn CardRolloutStore>,
     pub(super) agent_run_executor: Arc<dyn AgentRunExecutor>,
+    pub(super) agent_run_history: Arc<dyn AgentRunHistory>,
     pub(super) sprints: Arc<dyn SprintRepository>,
 }
 
@@ -88,12 +90,17 @@ impl BoardPorts {
             let run_files = base.config_dir.join("runs");
             Arc::new(InstalledAgentCommands::new(Arc::clone(&agents.agents), run_files))
         });
+        let agent_run_history: Arc<dyn AgentRunHistory> =
+            Arc::new(SqliteAgentRunHistory::new(base.database.clone()));
         let agent_run_executor = doubles.agent_run_executor.clone().unwrap_or_else(|| {
             Arc::new(CliAgentRunExecutor::new(
                 Arc::clone(&base.clock),
                 agent_commands,
-                Arc::clone(&agents.agent_run_registry),
-                Arc::clone(&agent_run_outcome_applier),
+                AgentRunResults {
+                    registry: Arc::clone(&agents.agent_run_registry),
+                    history: Arc::clone(&agent_run_history),
+                    outcome_applier: agent_run_outcome_applier,
+                },
                 Arc::clone(&settings.usage_privacy),
                 Arc::clone(&vault.vault_secret_redaction),
             ))
@@ -108,6 +115,7 @@ impl BoardPorts {
             card_review_git_diff,
             card_rollouts,
             agent_run_executor,
+            agent_run_history,
             sprints,
         }
     }
@@ -172,6 +180,12 @@ impl Runtime {
     #[must_use]
     pub fn agent_run_executor(&self) -> &dyn AgentRunExecutor {
         self.board.agent_run_executor.as_ref()
+    }
+
+    /// Agent runs that ended.
+    #[must_use]
+    pub fn agent_run_history(&self) -> &dyn AgentRunHistory {
+        self.board.agent_run_history.as_ref()
     }
 
     /// Sprint repository port.

@@ -78,10 +78,7 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
     : t("worktree.base.override", { branch: `${spec.baseRemote}/${spec.baseBranch}` });
 
   return (
-    <div
-      className="flex flex-wrap items-center gap-2 border-b border-border-subtle pb-3"
-      data-testid="card-workbench-git-header"
-    >
+    <div className="flex flex-wrap items-center gap-2" data-testid="card-workbench-git-header">
       <span className="text-sm text-text-secondary">{t("worktree.base.label")}</span>
       <GitBranchPicker
         branchNames={branches}

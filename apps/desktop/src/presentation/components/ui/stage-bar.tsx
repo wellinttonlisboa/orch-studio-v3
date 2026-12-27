@@ -30,7 +30,7 @@ function StageBar({ stages, currentStage, stageLabel, className }: StageBarProps
                 progress === "completed" && "border-primary/50 bg-primary/30",
                 progress === "active" && "border-primary bg-primary",
                 progress === "blocked" && "border-destructive bg-destructive/60",
-                progress === "pending" && "border-border bg-muted/40 opacity-40",
+                progress === "pending" && "border-text-muted/60 bg-transparent",
               )}
             />
           </li>

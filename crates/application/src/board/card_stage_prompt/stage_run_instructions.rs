@@ -13,7 +13,8 @@ pub fn stage_run_instructions(stage: CardStage, has_unanswered_context: bool) ->
             } else {
                 "Analyze the card, repository context, and existing artifacts. Emit clarifying \
                  questions for the user inside a fenced ```code-questions``` block as JSON array: \
-                 [{\"question\":\"...\",\"options\":[\"...\"],\"allow_custom\":true}]. When no \
+                 [{\"question\":\"...\",\"options\":[\"...\"],\"allow_custom\":true}]. Put the \
+                 option you recommend first. When no \
                  clarifications are needed, emit an updated spec.md in ```code-artifact:spec.md```."
             }
         }

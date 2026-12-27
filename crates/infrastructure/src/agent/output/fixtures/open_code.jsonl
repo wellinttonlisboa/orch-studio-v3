@@ -1,0 +1,9 @@
+{"type":"step_start","timestamp":1,"sessionID":"s","part":{"id":"p0","type":"step-start"}}
+{"type":"reasoning","timestamp":1,"sessionID":"s","part":{"id":"p1","type":"reasoning","text":"Look first"}}
+{"type":"text","timestamp":1,"sessionID":"s","part":{"id":"p2","type":"text","text":"I will look."}}
+{"type":"tool_use","timestamp":1,"sessionID":"s","part":{"id":"p3","type":"tool","callID":"o1","tool":"bash","state":{"status":"completed","input":{"command":"ls"},"output":"a","metadata":{"exit":0}}}}
+{"type":"tool_use","timestamp":1,"sessionID":"s","part":{"id":"p4","type":"tool","callID":"o2","tool":"edit","state":{"status":"completed","input":{"filePath":"/work/a.ts","oldString":"x","newString":"y"},"output":"","metadata":{"diff":"Index: a\n--- a\n+++ a\n@@ -4,1 +4,1 @@\n-x\n+y\n"}}}}
+{"type":"tool_use","timestamp":1,"sessionID":"s","part":{"id":"p5","type":"tool","callID":"o3","tool":"docs_get-page","state":{"status":"error","input":{},"error":"The user has specified a rule which prevents you from using this specific tool call."}}}
+{"type":"step_finish","timestamp":1,"sessionID":"s","part":{"id":"p6","type":"step-finish","reason":"tool-calls","cost":0.01,"tokens":{"input":40,"output":20,"reasoning":5,"cache":{"read":400,"write":0}}}}
+{"type":"text","timestamp":1,"sessionID":"s","part":{"id":"p7","type":"text","text":"Done."}}
+{"type":"step_finish","timestamp":1,"sessionID":"s","part":{"id":"p8","type":"step-finish","reason":"stop","cost":0.02,"tokens":{"input":60,"output":30,"reasoning":5,"cache":{"read":500,"write":0}}}}

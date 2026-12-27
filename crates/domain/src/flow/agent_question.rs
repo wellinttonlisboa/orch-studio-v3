@@ -120,13 +120,13 @@ impl AgentQuestion {
         self.updated_at_unix_ms
     }
 
-    /// Records an answer and marks the question answered.
+    /// Records an answer, or changes it, and marks the question answered.
     pub fn answer_with(
         &mut self,
         answer: impl Into<String>,
         now_unix_ms: i64,
     ) -> Result<(), FlowError> {
-        if self.status != AgentQuestionStatus::Open {
+        if self.status == AgentQuestionStatus::Dismissed {
             return Err(FlowError::InvalidAgentQuestionTransition {
                 from: self.status.as_str(),
                 to: AgentQuestionStatus::Answered.as_str(),
