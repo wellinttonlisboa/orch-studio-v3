@@ -8,7 +8,7 @@
   --font-mono:
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
-  --font-script: "Orch Studio Script", cursive;
+  --font-script: "Code Studio Script", cursive;
 
   --spacing-titlebar: 2.375rem;
   --spacing-statusbar: 1.5rem;
@@ -233,7 +233,7 @@
 }
 
 @font-face {
-  font-family: "Orch Studio Script";
+  font-family: "Code Studio Script";
   font-style: normal;
   font-weight: 600;
   font-display: swap;

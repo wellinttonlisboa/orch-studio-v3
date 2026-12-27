@@ -1,0 +1,23 @@
+[package]
+name = "application"
+description = "Code Studio application layer — use cases and ports (pure)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+authors.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+domain.workspace = true
+thiserror.workspace = true
+async-trait.workspace = true
+rand.workspace = true
+tokio = { workspace = true, features = ["sync", "rt", "macros"] }
+
+[dev-dependencies]
+tokio = { workspace = true, features = ["rt", "macros"] }

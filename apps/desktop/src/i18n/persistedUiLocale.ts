@@ -1,6 +1,6 @@
 import { type SupportedLocale, supportedLocales } from "@/i18n/supportedLocales";
 
-const UI_STORAGE_KEY = "orch-studio-ui";
+const UI_STORAGE_KEY = "code-studio-ui";
 
 /** Reads the language last persisted in the UI store, if any. */
 export function readPersistedUiLocale(): SupportedLocale | undefined {

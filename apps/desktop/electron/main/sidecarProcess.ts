@@ -40,24 +40,24 @@ async function fileIsExecutable(filePath: string): Promise<boolean> {
   }
 }
 
-async function resolveOrchBinaryPath(): Promise<string> {
+async function resolveCliBinaryPath(): Promise<string> {
   if (app.isPackaged) {
     const sidecarDir = path.join(process.resourcesPath, "sidecar");
     const fileName =
       process.platform === "win32"
-        ? "orch-win.exe"
+        ? "cs-win.exe"
         : process.platform === "darwin"
-          ? "orch-darwin"
-          : "orch-linux";
+          ? "cs-darwin"
+          : "cs-linux";
     const binaryPath = path.join(sidecarDir, fileName);
     if (!(await fileIsExecutable(binaryPath))) {
-      throw new Error(`Packaged orch sidecar not found or not executable: ${binaryPath}`);
+      throw new Error(`Packaged cs sidecar not found or not executable: ${binaryPath}`);
     }
     return binaryPath;
   }
 
   const repoRoot = path.resolve(moduleDir, "../../../..");
-  const debugName = process.platform === "win32" ? "orch.exe" : "orch";
+  const debugName = process.platform === "win32" ? "cs.exe" : "cs";
   const candidates = [
     path.join(repoRoot, "target", "debug", debugName),
     path.join(repoRoot, "target", "release", debugName),
@@ -70,7 +70,7 @@ async function resolveOrchBinaryPath(): Promise<string> {
   }
 
   throw new Error(
-    `Orch binary not found under ${repoRoot}/target/{{debug,release}}/${debugName}. Run: cargo build -p orch-cli`,
+    `Code Studio binary not found under ${repoRoot}/target/{{debug,release}}/${debugName}. Run: cargo build -p code-cli`,
   );
 }
 
@@ -156,7 +156,7 @@ export async function startSidecar(rendererOrigin: string): Promise<SidecarHandl
   const port = await reserveEphemeralPort();
   const bind = `127.0.0.1:${port}`;
   const baseUrl = `http://${bind}`;
-  const binaryPath = await resolveOrchBinaryPath();
+  const binaryPath = await resolveCliBinaryPath();
   const sessionToken = createApiSessionToken();
 
   const child = spawn(binaryPath, ["serve", "--bind", bind, "--allow-origin", rendererOrigin, "--token-stdin"], {
@@ -172,29 +172,29 @@ export async function startSidecar(rendererOrigin: string): Promise<SidecarHandl
   child.stderr?.on("data", (chunk: Buffer) => {
     const line = chunk.toString("utf8").trim();
     if (line.length > 0) {
-      console.error(`[orch sidecar] ${line}`);
+      console.error(`[cs sidecar] ${line}`);
     }
   });
 
   child.stdout?.on("data", (chunk: Buffer) => {
     const line = chunk.toString("utf8").trim();
     if (line.length > 0) {
-      console.log(`[orch sidecar] ${line}`);
+      console.log(`[cs sidecar] ${line}`);
     }
   });
 
   child.on("error", (error) => {
-    console.error("[orch sidecar] process error:", error);
+    console.error("[cs sidecar] process error:", error);
   });
 
   child.stdin.on("error", (error) => {
-    console.error("[orch sidecar] stdin error:", error);
+    console.error("[cs sidecar] stdin error:", error);
   });
   child.stdin.end(`${sessionToken}\n`);
 
   child.on("exit", (code, sig) => {
     if (!stopped) {
-      console.error(`[orch sidecar] exited unexpectedly (code=${code ?? "null"}, signal=${sig ?? "null"})`);
+      console.error(`[cs sidecar] exited unexpectedly (code=${code ?? "null"}, signal=${sig ?? "null"})`);
     }
   });
 

@@ -39,7 +39,7 @@ describe("SplashScreen", () => {
     );
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
     expect(screen.getByText(/Loading projects/i)).toBeInTheDocument();
-    expect(screen.getByText(/orch 3\.0\.0/i)).toBeInTheDocument();
+    expect(screen.getByText(/cs 3\.0\.0/i)).toBeInTheDocument();
     const dots = screen.getAllByTestId("splash-dot");
     expect(dots).toHaveLength(4);
     expect(dots[2]?.getAttribute("data-state")).toBe("active");
@@ -108,7 +108,7 @@ describe("SplashScreen", () => {
     expect(fill).toHaveAttribute("data-failed", "true");
     expect(fill).toHaveAttribute("data-pct", "25");
     expect(screen.queryByRole("progressbar")).toBeNull();
-    expect(screen.getByRole("alert")).toHaveTextContent(/Could not start Orch Studio/i);
+    expect(screen.getByRole("alert")).toHaveTextContent(/Could not start Code Studio/i);
     fireEvent.click(screen.getByRole("button", { name: /Try again/i }));
     expect(onRetry).toHaveBeenCalledOnce();
     fireEvent.click(screen.getByRole("button", { name: /Show details/i }));

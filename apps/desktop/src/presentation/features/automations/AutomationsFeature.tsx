@@ -14,10 +14,7 @@ import { AUTOMATION_ACTION_KINDS } from "@/domain/automations/automationActionKi
 import type { AutomationEventKind } from "@/domain/automations/automationEventKind";
 import { AUTOMATION_EVENT_KINDS } from "@/domain/automations/automationEventKind";
 import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
@@ -110,7 +107,7 @@ function EventTriggersPanel({
     enabled: true,
   });
 
-  const eventItems: OrchEntityPickerItem[] = useMemo(
+  const eventItems: EntityPickerItem[] = useMemo(
     () =>
       AUTOMATION_EVENT_KINDS.map((kind) => ({
         id: kind,
@@ -118,7 +115,7 @@ function EventTriggersPanel({
       })),
     [t],
   );
-  const actionItems: OrchEntityPickerItem[] = useMemo(
+  const actionItems: EntityPickerItem[] = useMemo(
     () =>
       AUTOMATION_ACTION_KINDS.map((kind) => ({
         id: kind,
@@ -126,7 +123,7 @@ function EventTriggersPanel({
       })),
     [t],
   );
-  const stepItems: OrchEntityPickerItem[] = useMemo(
+  const stepItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_WORK_STAGES.map((step) => ({
         id: step,
@@ -244,7 +241,7 @@ function EventTriggersPanel({
           </h3>
           <div className="grid gap-3 md:grid-cols-2">
             <FormField label={t("automations.triggers.eventKind")}>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={eventItems}
                 value={draft.eventKind}
@@ -260,7 +257,7 @@ function EventTriggersPanel({
               />
             </FormField>
             <FormField label={t("automations.triggers.actionKind")}>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={actionItems}
                 value={draft.actionKind}
@@ -276,7 +273,7 @@ function EventTriggersPanel({
               />
             </FormField>
             <FormField label={t("automations.triggers.stageFilter")}>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={stepItems}
                 value={draft.stageFilter}
@@ -362,7 +359,7 @@ function ScheduledRoutinesPanel({
     enabled: true,
   });
 
-  const actionItems: OrchEntityPickerItem[] = useMemo(
+  const actionItems: EntityPickerItem[] = useMemo(
     () =>
       AUTOMATION_ACTION_KINDS.map((kind) => ({
         id: kind,
@@ -501,7 +498,7 @@ function ScheduledRoutinesPanel({
               />
             </FormField>
             <FormField label={t("automations.routines.actionKind")}>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={actionItems}
                 value={draft.actionKind}

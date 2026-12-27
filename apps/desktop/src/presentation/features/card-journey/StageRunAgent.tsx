@@ -4,7 +4,7 @@ import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgen
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { StageAgentChoice } from "@/domain/agentProfile/stageAgents";
 import type { CardWorkStage } from "@/domain/board/cardStage";
-import { StageAgentSelects } from "@/presentation/components/orch/StageAgentSelects";
+import { StageAgentSelects } from "@/presentation/components/common/StageAgentSelects";
 
 type StageRunAgentProps = {
   projectId: string;

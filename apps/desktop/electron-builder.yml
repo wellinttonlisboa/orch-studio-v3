@@ -1,6 +1,6 @@
-appId: studio.orch.desktop
-productName: Orch Studio
-copyright: Copyright © Orch Studio
+appId: studio.code.desktop
+productName: Code Studio
+copyright: Copyright © Code Studio
 directories:
   output: release
   buildResources: resources

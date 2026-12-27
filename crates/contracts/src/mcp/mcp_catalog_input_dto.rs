@@ -1,0 +1,22 @@
+//! MCP catalog input DTO.
+
+use domain::McpCatalogInput;
+use serde::{Deserialize, Serialize};
+use specta::Type;
+
+/// A value a recommended server asks for.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct McpCatalogInputDto {
+    /// Stable id.
+    pub id: String,
+    /// Whether it goes to the vault.
+    pub secret: bool,
+    /// Whether the server cannot work without it.
+    pub required: bool,
+}
+
+impl From<&McpCatalogInput> for McpCatalogInputDto {
+    fn from(value: &McpCatalogInput) -> Self {
+        Self { id: value.id.clone(), secret: value.secret, required: value.required }
+    }
+}

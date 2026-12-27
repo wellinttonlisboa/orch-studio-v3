@@ -17,7 +17,7 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar).toBeVisible();
     await page.getByTestId("sidebar-mode-toggle").click();
-    expect(await page.evaluate(() => localStorage.getItem("orch-studio-ui"))).toContain("rail");
+    expect(await page.evaluate(() => localStorage.getItem("code-studio-ui"))).toContain("rail");
     await page.getByTestId("sidebar-mode-toggle").click();
     await page.getByTestId("sidebar-group-toggle-engineering").click();
     await expect(page.getByTestId("sidebar-nav-skills")).not.toBeVisible();

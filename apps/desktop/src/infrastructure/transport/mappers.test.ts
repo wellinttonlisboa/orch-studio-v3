@@ -11,14 +11,14 @@ describe("mapRuleSyncReport", () => {
       entries: [
         {
           kind: "cursor_cli",
-          written: [{ relative_path: ".cursor/rules/orch-studio.mdc", action: "written" }],
+          written: [{ relative_path: ".cursor/rules/code-studio.mdc", action: "written" }],
           unchanged: [],
           errors: [],
         },
       ],
     });
     expect(report.projectId).toBe("p1");
-    expect(report.entries[0]?.written[0]?.relativePath).toContain("orch-studio");
+    expect(report.entries[0]?.written[0]?.relativePath).toContain("code-studio");
   });
 });
 
@@ -33,7 +33,7 @@ describe("mapBoardCard", () => {
       stage: "specify",
       active_stages: ["specify", "analysis", "tasks"],
       sprint_id: null,
-      spec_dir: ".orch-v3/specs/c1",
+      spec_dir: ".code/specs/c1",
       approved_gates: ["spec"],
       owner_handle: "dev",
       label_ids: ["lbl1"],

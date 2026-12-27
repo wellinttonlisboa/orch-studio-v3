@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const UI_STORAGE_KEY = "orch-studio-ui";
+const UI_STORAGE_KEY = "code-studio-ui";
 
 describe("i18n module init", () => {
   beforeEach(() => {

@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Orch Studio v3 are documented here in English.
+All notable changes to Code Studio (Orch Studio until the rename below) are documented here in English.
 
 ## [Unreleased]
 
@@ -36,6 +36,10 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- **Orch Studio is now Code Studio.** The command is `cs` instead of `orch`, the folder of a project is `.code` instead of `.orch-v3`, environment variables start with `CODE_STUDIO_`, and the app id is `studio.code.desktop`. Entries below keep the names of their time.
+- The first start carries everything over. The configuration folder is copied and the previous one stays as it was. In each registered project `.orch-v3` becomes `.code`, together with what points to it: board, specs, `.gitignore`, `AGENTS.md`, installed hooks, rule files, and Git worktrees. The rename shows up as a change to commit. Secrets of the system keychain move when they are read, and the RAG index has to be built again.
+- Agents answer in `code-artifact` and `code-questions` blocks, and new card branches start with `code/`.
+- Crates lost their prefix: `domain`, `application`, `infrastructure`, `contracts`, and `bootstrap`. Only the two that run keep one, `code-cli` and `code-server`. None of them can be published by accident.
 - **No fixed text in failures.** Every refusal of the backend is a code with a message in English, Portuguese, and Spanish; the server answers `{ "code", "subject" }` and never a sentence. Ten screens that showed raw server messages now speak the language of the app. Technical details go to the log.
 - The command line speaks the language chosen in the app, with the same messages. JSON and `key=value` output did not change.
 - Asking for something that does not exist answers 404 instead of 400.

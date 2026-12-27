@@ -4,7 +4,7 @@ import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardStage } from "@/domain/board/cardStage";
-import { TypeChip } from "@/presentation/components/orch/TypeChip";
+import { TypeChip } from "@/presentation/components/common/TypeChip";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Card } from "@/presentation/components/ui/card";
 import { StageBar } from "@/presentation/components/ui/stage-bar";

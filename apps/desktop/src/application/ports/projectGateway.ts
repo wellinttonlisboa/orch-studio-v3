@@ -33,6 +33,6 @@ export interface ProjectGateway {
     repo: string;
     destinationDir: string;
     displayName?: string;
-    initializeOrch?: boolean;
+    initialize?: boolean;
   }): Promise<ProjectCloneResult>;
 }

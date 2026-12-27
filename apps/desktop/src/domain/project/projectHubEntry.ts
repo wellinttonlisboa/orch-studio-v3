@@ -1,5 +1,5 @@
 /** Hub pill label tokens from the API. */
-export type ProjectHubLabel = "no_orch" | "orch_v3" | "orch_v3_spec_kit";
+export type ProjectHubLabel = "not_initialized" | "initialized" | "initialized_spec_kit";
 
 /** Doctor rollup level on a hub card. */
 export type ProjectHubDoctorLevel = "ok" | "warning" | "error";
@@ -31,11 +31,11 @@ export interface ProjectHubCounts {
 }
 
 export interface ProjectHubLayout {
-  orchInitialized: boolean;
+  initialized: boolean;
   specKitDetected: boolean;
   hubLabel: ProjectHubLabel;
   hasConstitution: boolean;
-  constitutionSource?: "orch_v3" | "spec_kit";
+  constitutionSource?: "project" | "spec_kit";
 }
 
 /** Enriched project row for the Projects Hub. */

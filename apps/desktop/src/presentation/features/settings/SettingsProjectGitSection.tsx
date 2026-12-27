@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUpdateProjectGitPolicy } from "@/application/useCases/projects/useUpdateProjectGitPolicy";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
-import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
+import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
@@ -55,14 +55,14 @@ export function SettingsProjectGitSection({ activeProjectId }: SettingsProjectGi
     );
   }
 
-  if (!entry?.layout.orchInitialized) {
+  if (!entry?.layout.initialized) {
     return (
       <section className="space-y-4">
         <PanelHeader
           title={t("settings.projectGit.title")}
           description={t("settings.projectGit.subtitle")}
         />
-        <p className="text-sm text-text-secondary">{t("settings.projectGit.orchRequired")}</p>
+        <p className="text-sm text-text-secondary">{t("settings.projectGit.initializeFirst")}</p>
         <SettingsAdditionalRootsSection activeProjectId={activeProjectId} />
       </section>
     );

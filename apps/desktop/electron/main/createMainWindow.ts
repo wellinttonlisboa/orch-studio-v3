@@ -27,8 +27,8 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
       nodeIntegration: false,
       sandbox: true,
       additionalArguments: [
-        `--orch-api-base-url=${options.apiBaseUrl}`,
-        `--orch-app-version=${app.getVersion()}`,
+        `--code-studio-api-base-url=${options.apiBaseUrl}`,
+        `--code-studio-app-version=${app.getVersion()}`,
       ],
     },
   });
@@ -38,16 +38,16 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
   });
 
   window.on("enter-full-screen", () => {
-    window.webContents.send("orch:fullscreen-changed", true);
+    window.webContents.send("code-studio:fullscreen-changed", true);
   });
   window.on("leave-full-screen", () => {
-    window.webContents.send("orch:fullscreen-changed", false);
+    window.webContents.send("code-studio:fullscreen-changed", false);
   });
   window.on("maximize", () => {
-    window.webContents.send("orch:maximized-changed", true);
+    window.webContents.send("code-studio:maximized-changed", true);
   });
   window.on("unmaximize", () => {
-    window.webContents.send("orch:maximized-changed", false);
+    window.webContents.send("code-studio:maximized-changed", false);
   });
 
   window.webContents.setWindowOpenHandler(({ url }) => {

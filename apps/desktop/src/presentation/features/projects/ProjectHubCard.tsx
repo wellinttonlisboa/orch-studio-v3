@@ -29,7 +29,7 @@ type ProjectHubCardProps = {
   onOpen: () => void;
   onOpenTerminal: () => void;
   onDoctor: () => void;
-  onInitializeOrch: () => void;
+  onInitialize: () => void;
   onRemove: () => void;
   initializePending: boolean;
   openPending: boolean;
@@ -41,7 +41,7 @@ export function ProjectHubCard({
   onOpen,
   onOpenTerminal,
   onDoctor,
-  onInitializeOrch,
+  onInitialize,
   onRemove,
   initializePending,
   openPending,
@@ -130,9 +130,9 @@ export function ProjectHubCard({
             vault: entry.counts.vaultSecretCount,
             cards: entry.counts.activeCards,
             agents: entry.counts.activeAgentSessions,
-            orch: entry.layout.orchInitialized
-              ? t("projects.hub.meta.orchOk")
-              : t("projects.hub.meta.orchMissing"),
+            cs: entry.layout.initialized
+              ? t("projects.hub.meta.initialized")
+              : t("projects.hub.meta.notInitialized"),
           })}
         />
       </div>
@@ -149,11 +149,11 @@ export function ProjectHubCard({
             icon={<Shield className="size-4" />}
             onClick={onDoctor}
           />
-          {!entry.layout.orchInitialized ? (
+          {!entry.layout.initialized ? (
             <HubIconAction
-              label={t("projects.hub.action.initializeOrch")}
+              label={t("projects.hub.action.initialize")}
               icon={<WandSparkles className="size-4" />}
-              onClick={onInitializeOrch}
+              onClick={onInitialize}
               disabled={initializePending}
             />
           ) : null}

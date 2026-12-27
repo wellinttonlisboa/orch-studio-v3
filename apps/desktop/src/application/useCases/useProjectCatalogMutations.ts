@@ -32,7 +32,7 @@ export function useProjectCatalogMutations() {
       repo: string;
       destinationDir: string;
       displayName?: string;
-      initializeOrch?: boolean;
+      initialize?: boolean;
     }) => project.cloneGitHubProject(input),
     onSuccess: async (result: ProjectCloneResult) => {
       setActiveProjectId(result.project.id);

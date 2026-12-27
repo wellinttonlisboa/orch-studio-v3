@@ -5,13 +5,13 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import packageJson from "./package.json" with { type: "json" };
 
-const packagedElectronBuild = process.env.ORCH_VITE_RELATIVE_BASE === "1";
+const packagedElectronBuild = process.env.CODE_STUDIO_VITE_RELATIVE_BASE === "1";
 
-/** Browser mode: the dev server adds the token printed by `orch serve`, so the page never holds it. */
-const apiToken = process.env.ORCH_API_TOKEN;
+/** Browser mode: the dev server adds the token printed by `cs serve`, so the page never holds it. */
+const apiToken = process.env.CODE_STUDIO_API_TOKEN;
 const apiProxy = {
   "/api": {
-    target: process.env.ORCH_API_BASE_URL ?? "http://127.0.0.1:9470",
+    target: process.env.CODE_STUDIO_API_BASE_URL ?? "http://127.0.0.1:9470",
     changeOrigin: true,
     headers: apiToken ? { Authorization: `Bearer ${apiToken}` } : undefined,
   },

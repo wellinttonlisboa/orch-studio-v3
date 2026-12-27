@@ -1,4 +1,4 @@
-/** API wire value for terminal session scope (`orch_domain::TerminalScope`). */
+/** API wire value for terminal session scope (`domain::TerminalScope`). */
 export type TerminalApiScope = "project" | "card" | "generic";
 
 /** Maps UI feature scope to terminal API scope. */

@@ -2,7 +2,7 @@ import { useRouterState } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
-import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
+import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { UsageQuotasPopover } from "@/presentation/components/UsageQuotasPopover";
 import { cn } from "@/presentation/lib/cn";
 
@@ -36,7 +36,7 @@ export function TopBar() {
     >
       <h1 className="sr-only">{t("app.title")}</h1>
       <div className="electron-no-drag flex min-w-0 items-center gap-2 text-sm">
-        <OrchBrandWordmark />
+        <BrandWordmark />
         <span className="text-text-muted" aria-hidden>
           /
         </span>

@@ -6,7 +6,7 @@ export interface ProjectAnalysis {
   directoryExists: boolean;
   isGitRepo: boolean;
   gitBranch?: string;
-  hasOrchV3: boolean;
+  hasProjectFolder: boolean;
   hasAgentsMd: boolean;
   detectedStacks: DetectedStack[];
   detectedAgentsCount: number;

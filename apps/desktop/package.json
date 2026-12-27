@@ -1,5 +1,5 @@
 {
-  "name": "orch-studio-desktop",
+  "name": "code-studio-desktop",
   "private": true,
   "packageManager": "pnpm@10.33.4",
   "version": "3.0.0",
@@ -8,9 +8,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "build:renderer:electron": "ORCH_VITE_RELATIVE_BASE=1 vite build",
+    "build:renderer:electron": "CODE_STUDIO_VITE_RELATIVE_BASE=1 vite build",
     "build:desktop": "pnpm run build && pnpm run build:electron",
-    "bindings": "cargo run -p orch-contracts --bin export_bindings --features export-bindings > src/infrastructure/generated/bindings.ts",
+    "bindings": "cargo run -p contracts --bin export_bindings --features export-bindings > src/infrastructure/generated/bindings.ts",
     "preview": "vite preview",
     "check": "biome check .",
     "check:write": "biome check --write .",

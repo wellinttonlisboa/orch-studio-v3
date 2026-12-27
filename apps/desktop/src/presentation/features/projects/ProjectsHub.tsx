@@ -21,11 +21,11 @@ import { ProjectHubDoctorDialog } from "@/presentation/features/projects/Project
 import { ProjectHubListRow } from "@/presentation/features/projects/ProjectHubListRow";
 import { useUiStore } from "@/stores/uiStore";
 
-const FILTER_IDS: ProjectHubFilterId[] = ["all", "with_orch", "needs_attention"];
+const FILTER_IDS: ProjectHubFilterId[] = ["all", "initialized", "needs_attention"];
 
 const FILTER_I18N: Record<ProjectHubFilterId, string> = {
   all: "projects.hub.filter.all",
-  with_orch: "projects.hub.filter.withOrch",
+  initialized: "projects.hub.filter.initialized",
   needs_attention: "projects.hub.filter.needsAttention",
 };
 
@@ -98,7 +98,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
     await navigate({ to: "/terminal" });
   };
 
-  const runInitializeOrch = async (entry: ProjectHubEntry) => {
+  const runInitialize = async (entry: ProjectHubEntry) => {
     await initializeProject.mutateAsync({ path: entry.path, initGit: !entry.git.hasGit });
     await hubQuery.refetch();
   };
@@ -227,7 +227,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
                             setDoctorProjectId(entry.id);
                             setDoctorOpen(true);
                           }}
-                          onInitializeOrch={() => void runInitializeOrch(entry)}
+                          onInitialize={() => void runInitialize(entry)}
                           onRemove={() => void removeProject.mutateAsync(entry.id)}
                           initializePending={initializeProject.isPending}
                           openPending={activateProject.isPending}

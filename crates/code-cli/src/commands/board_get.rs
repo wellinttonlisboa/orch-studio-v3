@@ -1,0 +1,18 @@
+use application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
+use bootstrap::Runtime;
+use contracts::board::BoardDto;
+
+use crate::texts::fail;
+
+pub async fn run(runtime: &Runtime, project_id: String) {
+    let handler = GetBoardHandler::new(runtime.projects(), runtime.boards());
+    match handler.handle(GetBoardQuery { project_id }).await {
+        Ok(out) => {
+            let dto = BoardDto::from(out.board);
+            println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
+        }
+        Err(err) => {
+            fail(err);
+        }
+    }
+}

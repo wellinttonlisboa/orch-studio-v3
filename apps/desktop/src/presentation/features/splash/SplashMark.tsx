@@ -7,7 +7,7 @@ export type SplashMarkProps = Omit<SVGProps<SVGSVGElement>, "width" | "height"> 
   animated?: boolean;
 };
 
-/** Orch Studio app icon — agent flow mark (A · amber / blue / green lanes). */
+/** Code Studio app icon — agent flow mark (A · amber / blue / green lanes). */
 export function SplashMark({ size = 84, animated = true, className, ...props }: SplashMarkProps) {
   const uid = useId().replace(/:/g, "");
   const bg = `spm-bg-${uid}`;

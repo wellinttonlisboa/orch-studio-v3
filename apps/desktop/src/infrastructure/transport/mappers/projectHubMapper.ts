@@ -24,7 +24,7 @@ export interface ProjectHubEntryDtoWire {
     remote_branches: string[];
   };
   layout: {
-    orch_initialized: boolean;
+    initialized: boolean;
     spec_kit_detected: boolean;
     hub_label: string;
     has_constitution: boolean;
@@ -68,13 +68,13 @@ export function mapProjectHubEntry(dto: ProjectHubEntryDtoWire): ProjectHubEntry
       remoteBranches: dto.git.remote_branches,
     },
     layout: {
-      orchInitialized: dto.layout.orch_initialized,
+      initialized: dto.layout.initialized,
       specKitDetected: dto.layout.spec_kit_detected,
       hubLabel: dto.layout.hub_label as ProjectHubEntry["layout"]["hubLabel"],
       hasConstitution: dto.layout.has_constitution,
       constitutionSource:
-        dto.layout.constitution_source === "orch_v3"
-          ? "orch_v3"
+        dto.layout.constitution_source === "project"
+          ? "project"
           : dto.layout.constitution_source === "spec_kit"
             ? "spec_kit"
             : undefined,

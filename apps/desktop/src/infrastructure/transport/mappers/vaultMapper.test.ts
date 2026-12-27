@@ -20,11 +20,11 @@ describe("vaultMapper", () => {
       label: "OpenAI",
       description: null,
       allowed_agent_profile_slugs: ["implementer"],
-      reference: "orch://vault/global/OPENAI_API_KEY",
+      reference: "vault:global/OPENAI_API_KEY",
       created_at_unix_ms: 1,
       updated_at_unix_ms: 2,
     });
-    expect(result.reference).toBe("orch://vault/global/OPENAI_API_KEY");
+    expect(result.reference).toBe("vault:global/OPENAI_API_KEY");
     expect(result.metadata.key).toBe("OPENAI_API_KEY");
   });
 
@@ -35,7 +35,7 @@ describe("vaultMapper", () => {
       label: "Label",
       description: "desc",
       allowed_agent_profile_slugs: ["implementer"],
-      reference: "orch://vault/project/demo/KEY",
+      reference: "vault:project:demo/KEY",
       created_at_unix_ms: 10,
       updated_at_unix_ms: 20,
     });

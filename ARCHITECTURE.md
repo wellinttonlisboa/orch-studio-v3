@@ -1,4 +1,4 @@
-# Orch Studio v3 — Architecture
+# Code Studio — Architecture
 
 Clean-slate **DDD + Hexagonal (Ports & Adapters)** workspace. See [AGENTS.md](./AGENTS.md) for standing rules.
 
@@ -8,29 +8,29 @@ Clean-slate **DDD + Hexagonal (Ports & Adapters)** workspace. See [AGENTS.md](./
 flowchart TB
   subgraph edge [Driving adapters]
     UI[presentation/ React]
-    CLI[orch-cli]
-    HTTP[orch-server]
-    ELECTRON[Electron shell + orch sidecar HTTP]
+    CLI[code-cli]
+    HTTP[code-server]
+    ELECTRON[Electron shell + cs sidecar HTTP]
   end
 
-  subgraph contracts [orch-contracts]
+  subgraph contracts [contracts]
     DTO[serde / specta DTOs]
   end
 
-  subgraph app [orch-application]
+  subgraph app [application]
     UC[Use case handlers per slice]
     Out[Outbound ports]
   end
 
-  subgraph domain [orch-domain]
+  subgraph domain [domain]
     BC[project / board / agent contexts]
   end
 
-  subgraph infra [orch-infrastructure]
+  subgraph infra [infrastructure]
     Adapters[Per-adapter files]
   end
 
-  subgraph root [orch-bootstrap]
+  subgraph root [bootstrap]
     DI[Composition root]
   end
 
@@ -51,22 +51,22 @@ flowchart TB
 ## Crate layout (vertical slices)
 
 ```
-orch-domain/<context>/            value objects, aggregates, rules, errors
-orch-application/<context>/
+domain/<context>/            value objects, aggregates, rules, errors
+application/<context>/
   ports/<port>.rs                 what the context needs from outside
   use_cases/<use_case>.rs         query, handler, and output of one use case
   use_cases/<use_case>_test.rs    its tests, when they do not fit inline
-orch-infrastructure/<context>/    adapters; `schema.sql` when the context has tables
+infrastructure/<context>/    adapters; `schema.sql` when the context has tables
   shared/database/                the one database of the machine
-orch-contracts/<context>/         transport DTOs and their mappers
-orch-bootstrap/runtime/
-  mod.rs                          OrchRuntime and the order of the wiring
+contracts/<context>/         transport DTOs and their mappers
+bootstrap/runtime/
+  mod.rs                          Runtime and the order of the wiring
   foundation.rs                   configuration folder, database, clock
   <context>.rs                    ports of a context, their adapters, and access to them
   test_doubles.rs                 stand-ins for the adapters that start programs
-orch-server/routes/<context>.rs   HTTP
-orch-cli/commands/<context>*.rs   command line
-apps/desktop/electron/            main process starts `orch serve`; preload exposes native bridges
+code-server/routes/<context>.rs   HTTP
+code-cli/commands/<context>*.rs   command line
+apps/desktop/electron/            main process starts `cs serve`; preload exposes native bridges
 ```
 
 ## HTTP API
@@ -96,9 +96,9 @@ Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on 
 | Origin | Browser pages must be in `--allow-origin`; a cross-origin request without `Origin` is refused | `403 api_access.untrusted_origin` |
 | Credential | Session token or a paired device token; only `GET /api/health` and `POST /api/devices/pair/complete` go without | `401 api_access.missing_credential` / `api_access.invalid_credential` |
 
-`orch-domain::api_access` holds the rules, `orch-application::api_access` the use case, and `orch-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in the catalogs of `locales/errors`, as it does for every other failure.
+`domain::api_access` holds the rules, `application::api_access` the use case, and `code-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in the catalogs of `locales/errors`, as it does for every other failure.
 
-The session token lives for one run. Electron creates it and pipes it to `orch serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
+The session token lives for one run. Electron creates it and pipes it to `cs serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
 
 ## Board writes
 
@@ -112,7 +112,7 @@ A board held for more than 30 seconds answers `409 board.busy`. A stored card th
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Free sessions have no profile and run as `approval_required`, with the earlier messages in each prompt (`session_turn_prompt`).
 
-Each provider has one file in `orch-infrastructure/src/agent/headless/` that writes its command line. Nobody can answer a prompt during these runs, so what the ceiling does not grant is refused:
+Each provider has one file in `infrastructure/src/agent/headless/` that writes its command line. Nobody can answer a prompt during these runs, so what the ceiling does not grant is refused:
 
 | Provider | `read_only` | `workspace_write` | `approval_required` |
 | --- | --- | --- | --- |
@@ -144,7 +144,7 @@ The generic provider receives only the prompt, without MCP servers: its ceiling 
 
 ## Agent extensibility (OCP)
 
-Each CLI adapter file declares its own [`AgentKind`](crates/orch-domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.
+Each CLI adapter file declares its own [`AgentKind`](crates/domain/src/agent/agent_kind.rs) metadata (`slug`, `label`, `ordinal`). Detection results sort by `ordinal` — **no** central `match` on string kinds in application code.
 
 ## Frontend
 
@@ -159,7 +159,7 @@ app/composition.ts selects transport + provides gateways
 | Concern | Rule |
 | --- | --- |
 | Reusable primitives | `presentation/components/ui/*.tsx` — official [shadcn/ui](https://ui.shadcn.com/docs/components) via `apps/desktop/components.json` (including `Empty`, `Card`, `Tabs`, `Button`, …) |
-| Derived Orch components | Exactly five in the catalog: `StatusPill`, `PanelHeader`, `BoardColumn`, and `BoardCard` from shadcn primitives; `AnimatedIcon` wraps `@animateicons/react/lucide` (no shadcn icon primitive) |
+| Derived Code Studio components | Exactly five in the catalog: `StatusPill`, `PanelHeader`, `BoardColumn`, and `BoardCard` from shadcn primitives; `AnimatedIcon` wraps `@animateicons/react/lucide` (no shadcn icon primitive) |
 | Feature screens | Import official primitives and the five derived components from `presentation/components/ui/` — no ad-hoc duplicated controls |
 | `cn` helper | Single implementation: `presentation/lib/cn.ts` |
 | Motion | `motion/react` + `PresentationMotionProvider` (`MotionConfig reducedMotion="user"`) |

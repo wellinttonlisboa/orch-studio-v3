@@ -1,8 +1,8 @@
 import { createElement, type ReactNode, useMemo } from "react";
 import { type Gateways, GatewaysContext } from "@/application/gateways";
 import type { TransportKind } from "@/application/ports/systemGateway";
+import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import { createExternalLinks } from "@/infrastructure/desktop/externalLinks";
-import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
 import { createHttpAgentSessionGateway } from "@/infrastructure/transport/http/agentSessionGateway";
@@ -43,7 +43,7 @@ import { createHttpWorktreeGateway } from "@/infrastructure/transport/http/workt
 
 /** True when running inside the Electron desktop shell (preload bridge present). */
 export function isElectronRuntime(): boolean {
-  return readOrchDesktopApi() !== undefined;
+  return readDesktopApi() !== undefined;
 }
 
 /** Picks the transport label for the active runtime. */

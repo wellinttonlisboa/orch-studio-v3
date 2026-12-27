@@ -10,43 +10,43 @@ function readFlagValue(flag: string): string | undefined {
 }
 
 function readApiBaseUrl(): string {
-  const fromEnv = process.env.ORCH_API_BASE_URL;
+  const fromEnv = process.env.CODE_STUDIO_API_BASE_URL;
   if (fromEnv !== undefined && fromEnv.length > 0) {
     return fromEnv;
   }
-  const fromArgv = readFlagValue("--orch-api-base-url");
+  const fromArgv = readFlagValue("--code-studio-api-base-url");
   if (fromArgv !== undefined && fromArgv.length > 0) {
     return fromArgv;
   }
-  throw new Error("Orch desktop API base URL was not injected by the main process");
+  throw new Error("Code Studio desktop API base URL was not injected by the main process");
 }
 
-const orchDesktopApi = {
+const desktopApi = {
   apiBaseUrl: readApiBaseUrl(),
   platform: process.platform,
-  appVersion: readFlagValue("--orch-app-version") ?? "0.0.0",
-  pickDirectory: (): Promise<string | null> => ipcRenderer.invoke("orch:pick-directory"),
-  openExternal: (url: string): Promise<void> => ipcRenderer.invoke("orch:open-external", url),
-  isFullscreen: (): Promise<boolean> => ipcRenderer.invoke("orch:is-fullscreen"),
-  isMaximized: (): Promise<boolean> => ipcRenderer.invoke("orch:is-maximized"),
+  appVersion: readFlagValue("--code-studio-app-version") ?? "0.0.0",
+  pickDirectory: (): Promise<string | null> => ipcRenderer.invoke("code-studio:pick-directory"),
+  openExternal: (url: string): Promise<void> => ipcRenderer.invoke("code-studio:open-external", url),
+  isFullscreen: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-fullscreen"),
+  isMaximized: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-maximized"),
   onFullscreenChanged: (callback: (fullscreen: boolean) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, fullscreen: boolean) => {
       callback(fullscreen);
     };
-    ipcRenderer.on("orch:fullscreen-changed", listener);
+    ipcRenderer.on("code-studio:fullscreen-changed", listener);
     return () => {
-      ipcRenderer.removeListener("orch:fullscreen-changed", listener);
+      ipcRenderer.removeListener("code-studio:fullscreen-changed", listener);
     };
   },
   onMaximizedChanged: (callback: (maximized: boolean) => void): (() => void) => {
     const listener = (_event: Electron.IpcRendererEvent, maximized: boolean) => {
       callback(maximized);
     };
-    ipcRenderer.on("orch:maximized-changed", listener);
+    ipcRenderer.on("code-studio:maximized-changed", listener);
     return () => {
-      ipcRenderer.removeListener("orch:maximized-changed", listener);
+      ipcRenderer.removeListener("code-studio:maximized-changed", listener);
     };
   },
 } as const;
 
-contextBridge.exposeInMainWorld("orchDesktop", orchDesktopApi);
+contextBridge.exposeInMainWorld("codeStudio", desktopApi);

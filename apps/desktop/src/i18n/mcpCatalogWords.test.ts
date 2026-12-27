@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import en from "@/i18n/locales/en.json";
 
-const folder = resolve(process.cwd(), "../../crates/orch-infrastructure/src/mcp/catalog/entries");
+const folder = resolve(process.cwd(), "../../crates/infrastructure/src/mcp/catalog/entries");
 
 /** The backend ships ids; the words of every one of them live here. */
 describe("words of the recommended MCP servers", () => {

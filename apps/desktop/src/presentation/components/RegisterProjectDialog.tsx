@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAnalyzeProject } from "@/application/useCases/projects/useAnalyzeProject";
 import { usePickProjectDirectory } from "@/application/useCases/usePickProjectDirectory";
 import { useRegisterProject } from "@/application/useCases/useRegisterProject";
-import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
+import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { Button } from "@/presentation/components/ui/button";
 import {
   Dialog,

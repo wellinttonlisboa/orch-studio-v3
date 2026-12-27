@@ -15,8 +15,8 @@ function buildClientConfig(projectId: string): string {
   return JSON.stringify(
     {
       mcpServers: {
-        "orch-v3-rag": {
-          command: "orch",
+        "code-studio-rag": {
+          command: "cs",
           args: ["mcp", "serve", "--project", projectId],
         },
       },

@@ -7,7 +7,7 @@ function downloadSupportBundleJson(bundle: SupportBundle) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement("a");
   anchor.href = url;
-  anchor.download = `orch-support-bundle-${bundle.generatedAtUnixMs}.json`;
+  anchor.download = `code-studio-support-bundle-${bundle.generatedAtUnixMs}.json`;
   anchor.click();
   URL.revokeObjectURL(url);
 }

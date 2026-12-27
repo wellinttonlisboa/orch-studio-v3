@@ -4,10 +4,7 @@ import { useDeleteVerificationGate } from "@/application/useCases/verification/u
 import { useUpsertVerificationGate } from "@/application/useCases/verification/useUpsertVerificationGate";
 import { useVerificationGates } from "@/application/useCases/verification/useVerificationGates";
 import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
@@ -46,7 +43,7 @@ export function QualityVerificationGatesSection({
   const upsert = useUpsertVerificationGate(projectId);
   const remove = useDeleteVerificationGate(projectId);
 
-  const stepItems: OrchEntityPickerItem[] = useMemo(
+  const stepItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_WORK_STAGES.map((step) => ({
         id: step,
@@ -116,7 +113,7 @@ export function QualityVerificationGatesSection({
       />
       <div className="max-w-md space-y-2">
         <Label>{t("quality.verification.stage")}</Label>
-        <OrchEntityPicker
+        <EntityPicker
           mode="single"
           items={stepItems}
           value={stage}

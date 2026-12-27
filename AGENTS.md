@@ -1,6 +1,6 @@
-# Orch Studio v3 — Agent Design Rules
+# Code Studio — Agent Design Rules
 
-Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compatibility shims, catch-all HTTP proxies, or migration layers.
+Permanent standing rules for `code-studio`. **Zero legacy from v2.** No compatibility shims, catch-all HTTP proxies, or migration layers.
 
 ## Vertical slices (required)
 
@@ -13,22 +13,22 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 
 | Crate | May depend on | Must not |
 | --- | --- | --- |
-| `orch-domain` | std, `thiserror`, `bitflags` | I/O, async, `serde`, `specta`, `chrono`, HTTP/Tauri/SQL |
-| `orch-application` | `orch-domain`, `thiserror`, `async-trait` | `serde`, `specta`, `chrono`, infrastructure, frameworks |
-| `orch-infrastructure` | `orch-application`, `orch-domain`, I/O crates | Composition root (use `orch-bootstrap`) |
-| `orch-contracts` | `orch-domain`, `orch-application`, `serde`, `specta` | Domain logic; only transport DTOs + mappers |
-| `orch-bootstrap` | Wires adapters to ports, one file per context in `runtime/` | Business rules |
-| Edge (`orch-server`, `orch-cli`, Electron shell) | `orch-application`, `orch-contracts`, `orch-bootstrap` | Skip application layer |
+| `domain` | std, `thiserror`, `bitflags` | I/O, async, `serde`, `specta`, `chrono`, HTTP/Tauri/SQL |
+| `application` | `domain`, `thiserror`, `async-trait` | `serde`, `specta`, `chrono`, infrastructure, frameworks |
+| `infrastructure` | `application`, `domain`, I/O crates | Composition root (use `bootstrap`) |
+| `contracts` | `domain`, `application`, `serde`, `specta` | Domain logic; only transport DTOs + mappers |
+| `bootstrap` | Wires adapters to ports, one file per context in `runtime/` | Business rules |
+| Edge (`code-server`, `code-cli`, Electron shell) | `application`, `contracts`, `bootstrap` | Skip application layer |
 
 - **Outbound ports** return **domain types** (`Project`, `DetectedAgent`, …).
-- **DTO mapping** happens only at driving adapters (`orch-server`, `orch-cli`, `apps/desktop` renderer).
-- Inject **time** via `Clock` port — never call `chrono` from `orch-application`.
+- **DTO mapping** happens only at driving adapters (`code-server`, `code-cli`, `apps/desktop` renderer).
+- Inject **time** via `Clock` port — never call `chrono` from `application`.
 
 ## Storage rule
 
-- **Shared with the team** → files in the project's `.orch-v3/`, one file per item where possible.
+- **Shared with the team** → files in the project's `.code/`, one file per item where possible.
 - **Edited by a person on this machine** → JSON in the configuration folder, written with `atomic_write`.
-- **Recorded by the app** → `orch.db`, through `shared/database`. Use `Records<T>` for documents that are only read whole, and a table in the context's `schema.sql` for what is searched or added up. A released schema never changes: add a version.
+- **Recorded by the app** → `code-studio.db`, through `shared/database`. Use `Records<T>` for documents that are only read whole, and a table in the context's `schema.sql` for what is searched or added up. A released schema never changes: add a version.
 - **Derived** → a cache that can be deleted at any time.
 - Adapters receive the configuration folder or the `Database`; they never look for the home folder themselves.
 
@@ -44,7 +44,7 @@ Permanent standing rules for `orch-studio-v3`. **Zero legacy from v2.** No compa
 ## Frontend component catalog & motion (mandatory)
 
 - **Official shadcn/ui:** Base primitives in `apps/desktop/src/presentation/components/ui/` **must** match the official [shadcn/ui](https://ui.shadcn.com/docs/components) registry (via `apps/desktop/components.json` and `shadcn` CLI or equivalent source), including `data-slot` attributes and standard variants/exports (`Empty`, `Card`, `Tabs`, …). Feature views import these primitives directly — never duplicate raw control markup in feature folders.
-- **Derived Orch catalog (exactly five):** `StatusPill`, `PanelHeader`, `BoardColumn`, and `BoardCard` compose official shadcn/ui primitives (`Badge`, `Separator`, `Card`, …) inside `presentation/components/ui/` only; `AnimatedIcon` wraps `@animateicons/react/lucide` (shadcn/ui has no icon primitive).
+- **Derived Code Studio catalog (exactly five):** `StatusPill`, `PanelHeader`, `BoardColumn`, and `BoardCard` compose official shadcn/ui primitives (`Badge`, `Separator`, `Card`, …) inside `presentation/components/ui/` only; `AnimatedIcon` wraps `@animateicons/react/lucide` (shadcn/ui has no icon primitive).
 - **Catalog location:** every reusable UI primitive lives under `apps/desktop/src/presentation/components/ui/` — **one component per file**, built with **shadcn/ui** (`class-variance-authority`, `cn` in `presentation/lib/cn.ts`, Tailwind CSS v4 `@theme` tokens + `tw-animate-css`, Radix primitives).
 - **Feature views** (shell, board, git, terminal, projects, agents, …) must **consume catalog primitives only** — no duplicated styled buttons, cards, badges, inputs, selects, tabs, or modals in feature folders. Add new reusable UI to `presentation/components/ui/` first, then import it from features.
 - **Animation & icons:** use **`tw-animate-css`** (enter/exit utilities), **`motion/react`** with `<MotionConfig reducedMotion="user">` on the presentation root, and **`@animateicons/react`** / **`lucide-react`** for interactive icon motion (`useIconHover` on controls). **Forbidden:** hand-written CSS `@keyframes` for UI motion.

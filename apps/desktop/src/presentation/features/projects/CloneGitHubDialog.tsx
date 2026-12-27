@@ -30,7 +30,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
   const [repo, setRepo] = useState("");
   const [destinationDir, setDestinationDir] = useState("");
   const [displayName, setDisplayName] = useState("");
-  const [initializeOrch, setInitializeOrch] = useState(true);
+  const [initialize, setInitialize] = useState(true);
   const [repoError, setRepoError] = useState(false);
   const [cloneError, setCloneError] = useState<string | null>(null);
   const [clonedProject, setClonedProject] = useState<Project | null>(null);
@@ -40,7 +40,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
       setRepo("");
       setDestinationDir("");
       setDisplayName("");
-      setInitializeOrch(true);
+      setInitialize(true);
       setRepoError(false);
       setCloneError(null);
       setClonedProject(null);
@@ -67,7 +67,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
         repo: trimmedRepo,
         destinationDir: trimmedDest,
         displayName: displayName.trim() || undefined,
-        initializeOrch,
+        initialize,
       });
       setClonedProject(result.project);
       onSuccess(result.project);
@@ -152,12 +152,12 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
           </div>
           <div className="flex items-center gap-2">
             <Checkbox
-              id="clone-init-orch"
-              checked={initializeOrch}
-              onCheckedChange={(checked) => setInitializeOrch(checked === true)}
+              id="clone-init"
+              checked={initialize}
+              onCheckedChange={(checked) => setInitialize(checked === true)}
             />
-            <Label htmlFor="clone-init-orch" className="font-normal">
-              {t("projects.clone.initializeOrch")}
+            <Label htmlFor="clone-init" className="font-normal">
+              {t("projects.clone.initialize")}
             </Label>
           </div>
           {cloneError ? (

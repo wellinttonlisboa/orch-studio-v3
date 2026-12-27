@@ -1,21 +1,22 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/orch-domain",
-    "crates/orch-application",
-    "crates/orch-infrastructure",
-    "crates/orch-contracts",
-    "crates/orch-bootstrap",
-    "crates/orch-server",
-    "crates/orch-cli",
+    "crates/domain",
+    "crates/application",
+    "crates/infrastructure",
+    "crates/contracts",
+    "crates/bootstrap",
+    "crates/code-server",
+    "crates/code-cli",
 ]
 
 [workspace.package]
 edition = "2024"
 rust-version = "1.100.1"
 version = "3.0.0"
-authors = ["Orch Studio Contributors"]
+authors = ["Code Studio Contributors"]
 license = "MIT OR Apache-2.0"
+publish = false
 repository = "https://github.com/wellinttonlisboa/orch-studio-v3"
 
 [workspace.lints.rust]
@@ -47,11 +48,11 @@ struct_excessive_bools = "allow"
 multiple_crate_versions = "allow"
 
 [workspace.dependencies]
-orch-domain = { path = "crates/orch-domain", version = "3.0.0" }
-orch-application = { path = "crates/orch-application", version = "3.0.0" }
-orch-infrastructure = { path = "crates/orch-infrastructure", version = "3.0.0" }
-orch-contracts = { path = "crates/orch-contracts", version = "3.0.0" }
-orch-bootstrap = { path = "crates/orch-bootstrap", version = "3.0.0" }
+domain = { path = "crates/domain", version = "3.0.0" }
+application = { path = "crates/application", version = "3.0.0" }
+infrastructure = { path = "crates/infrastructure", version = "3.0.0" }
+contracts = { path = "crates/contracts", version = "3.0.0" }
+bootstrap = { path = "crates/bootstrap", version = "3.0.0" }
 
 thiserror = "2.0.21"
 serde = { version = "1.0.228", features = ["derive"] }

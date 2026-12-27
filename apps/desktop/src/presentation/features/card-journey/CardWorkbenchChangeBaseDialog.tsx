@@ -4,7 +4,7 @@ import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { useChangeCardBaseBranch } from "@/application/useCases/worktree/useChangeCardBaseBranch";
 import { usePreviewChangeCardBaseBranch } from "@/application/useCases/worktree/usePreviewChangeCardBaseBranch";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
-import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
+import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { Button } from "@/presentation/components/ui/button";
 import {
   Dialog,

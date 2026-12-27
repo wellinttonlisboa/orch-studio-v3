@@ -1,0 +1,73 @@
+//! `cs settings` handlers.
+
+use application::settings::use_cases::{
+    GetSettingsHandler, GetSettingsQuery, UpdateSettingsHandler, UpdateSettingsQuery,
+};
+use bootstrap::Runtime;
+use contracts::settings::AppSettingsDto;
+
+use crate::texts::{fail, text};
+
+/// Optional fields for `cs settings set`.
+pub struct SettingsSetArgs {
+    /// Theme token override.
+    pub theme: Option<String>,
+    /// Language token override.
+    pub language: Option<String>,
+    /// Developer name override.
+    pub developer_name: Option<String>,
+    /// Developer email override.
+    pub developer_email: Option<String>,
+    /// Developer handle override.
+    pub developer_handle: Option<String>,
+    /// Emit JSON output.
+    pub json: bool,
+}
+
+pub async fn run_show(rt: &Runtime, json: bool) {
+    let handler = GetSettingsHandler::new(rt.app_settings());
+    match handler.handle(GetSettingsQuery).await {
+        Ok(out) => {
+            let dto = AppSettingsDto::from(out.settings);
+            if json {
+                println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
+            } else {
+                println!("theme={} language={}", dto.theme, dto.language);
+            }
+        }
+        Err(err) => {
+            fail(err);
+        }
+    }
+}
+
+pub async fn run_set(rt: &Runtime, args: SettingsSetArgs) {
+    let current = match GetSettingsHandler::new(rt.app_settings()).handle(GetSettingsQuery).await {
+        Ok(out) => AppSettingsDto::from(out.settings),
+        Err(err) => {
+            fail(err);
+        }
+    };
+    let handler = UpdateSettingsHandler::new(rt.app_settings());
+    let out = match handler
+        .handle(UpdateSettingsQuery {
+            theme: args.theme.unwrap_or(current.theme),
+            language: args.language.unwrap_or(current.language),
+            developer_name: args.developer_name.or(current.developer_name),
+            developer_email: args.developer_email.or(current.developer_email),
+            developer_handle: args.developer_handle.or(current.developer_handle),
+        })
+        .await
+    {
+        Ok(out) => out,
+        Err(err) => {
+            fail(err);
+        }
+    };
+    let dto = AppSettingsDto::from(out.settings);
+    if args.json {
+        println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
+    } else {
+        println!("{}", text("settings.updated", ""));
+    }
+}

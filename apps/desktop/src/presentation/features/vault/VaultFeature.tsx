@@ -8,10 +8,7 @@ import { useListVaultSecrets } from "@/application/useCases/vault/useListVaultSe
 import { useUpsertVaultSecret } from "@/application/useCases/vault/useUpsertVaultSecret";
 import { useVaultStatus } from "@/application/useCases/vault/useVaultStatus";
 import type { VaultSecretMetadata } from "@/domain/vault/vaultSecret";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -61,7 +58,7 @@ export function VaultFeature() {
   const [editor, setEditor] = useState<EditorState>(emptyEditor());
   const [deleteTarget, setDeleteTarget] = useState<VaultSecretMetadata | null>(null);
 
-  const profileItems: OrchEntityPickerItem[] = useMemo(
+  const profileItems: EntityPickerItem[] = useMemo(
     () =>
       (profilesQuery.data ?? []).map((profile) => ({
         id: profile.slug,
@@ -251,7 +248,7 @@ export function VaultFeature() {
             </div>
             <div className="space-y-1.5">
               <Label>{t("vault.field.allowedProfiles")}</Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="multiple"
                 items={profileItems}
                 value={editor.allowedAgentProfileSlugs}

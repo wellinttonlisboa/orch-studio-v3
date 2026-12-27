@@ -182,12 +182,12 @@ export function StartProjectDialog({ open, onClose }: Props) {
                   </Badge>
                 </li>
                 <li>
-                  {t("projects.start.flag.orch")}:{" "}
+                  {t("projects.start.flag.projectFolder")}:{" "}
                   <Badge
-                    variant={analysis.hasOrchV3 ? "default" : "secondary"}
+                    variant={analysis.hasProjectFolder ? "default" : "secondary"}
                     className="normal-case"
                   >
-                    {analysis.hasOrchV3 ? t("state.yes") : t("state.no")}
+                    {analysis.hasProjectFolder ? t("state.yes") : t("state.no")}
                   </Badge>
                 </li>
                 <li>

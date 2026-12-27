@@ -1,7 +1,7 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { ProjectGitPolicy } from "@/domain/project/projectGitPolicy";
-import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
+import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import type {
   CloneGitHubProjectResultDto,
   ProjectAnalysisDto,
@@ -54,7 +54,7 @@ export function createHttpProjectGateway(
       await deleteJson(apiUrl(`/api/projects/${encodeURIComponent(id)}`, baseUrl));
     },
     async pickProjectDirectory() {
-      const desktop = readOrchDesktopApi();
+      const desktop = readDesktopApi();
       if (!desktop) {
         return null;
       }
@@ -115,7 +115,7 @@ export function createHttpProjectGateway(
           repo: input.repo,
           destination_dir: input.destinationDir,
           display_name: input.displayName ?? null,
-          initialize_orch: input.initializeOrch ?? false,
+          initialize: input.initialize ?? false,
         },
       );
       return mapCloneGitHubProjectResult(dto);

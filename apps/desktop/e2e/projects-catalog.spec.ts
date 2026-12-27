@@ -4,7 +4,7 @@ import { seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
-async function isOrchServerReady(
+async function isServerReady(
   request: import("@playwright/test").APIRequestContext,
   apiUrl: string,
   projectId: string,
@@ -25,14 +25,14 @@ async function isOrchServerReady(
 test.beforeAll(async ({ request }) => {
   env = loadE2EEnv();
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    if (await isOrchServerReady(request, env.apiUrl, env.projectId)) {
+    if (await isServerReady(request, env.apiUrl, env.projectId)) {
       return;
     }
     await new Promise((resolve) => {
       setTimeout(resolve, 250);
     });
   }
-  throw new Error("orch-server E2E seed did not become ready in time");
+  throw new Error("code-server E2E seed did not become ready in time");
 });
 
 test.describe("Projects hub", () => {

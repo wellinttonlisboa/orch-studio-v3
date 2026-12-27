@@ -98,7 +98,7 @@ export const useUiStore = create<UiState>()(
       setProjectsPageSize: (projectsPageSize) => set({ projectsPageSize }),
     }),
     {
-      name: "orch-studio-ui",
+      name: "code-studio-ui",
       version: 4,
       migrate: (persisted, fromVersion) => {
         const state = persisted as Record<string, unknown>;

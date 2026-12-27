@@ -15,7 +15,7 @@ const sampleCard: BoardCard = {
   stage: "specify",
   activeStages: ["specify", "analysis"],
   sprintId: null,
-  specDir: ".orch-v3/specs/card-1",
+  specDir: ".code/specs/card-1",
   approvedGates: [],
   estimatedCostUsd: 0,
   ownerHandle: null,

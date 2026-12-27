@@ -37,7 +37,7 @@ function windowFromEvent(event: IpcMainInvokeEvent): BrowserWindow | null {
 }
 
 function registerIpcHandlers(): void {
-  ipcMain.handle("orch:pick-directory", async (event) => {
+  ipcMain.handle("code-studio:pick-directory", async (event) => {
     const parent = windowFromEvent(event) ?? mainWindow;
     const result = parent
       ? await dialog.showOpenDialog(parent, {
@@ -52,18 +52,18 @@ function registerIpcHandlers(): void {
     return result.filePaths[0] ?? null;
   });
 
-  ipcMain.handle("orch:open-external", async (_event, url: unknown) => {
+  ipcMain.handle("code-studio:open-external", async (_event, url: unknown) => {
     if (typeof url !== "string" || url.length === 0) {
       throw new TypeError("openExternal requires a non-empty URL string");
     }
     await openHttpOrHttpsExternal(url);
   });
 
-  ipcMain.handle("orch:is-fullscreen", (event) => {
+  ipcMain.handle("code-studio:is-fullscreen", (event) => {
     return windowFromEvent(event)?.isFullScreen() ?? false;
   });
 
-  ipcMain.handle("orch:is-maximized", (event) => {
+  ipcMain.handle("code-studio:is-maximized", (event) => {
     return windowFromEvent(event)?.isMaximized() ?? false;
   });
 }
@@ -76,7 +76,7 @@ async function startApplication(): Promise<void> {
     sessionToken: sidecar.sessionToken,
     rendererUrl,
   });
-  process.env.ORCH_API_BASE_URL = sidecar.baseUrl;
+  process.env.CODE_STUDIO_API_BASE_URL = sidecar.baseUrl;
 
   mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
   mainWindow.on("closed", () => {
@@ -96,7 +96,7 @@ if (gotSingleInstanceLock) {
     .whenReady()
     .then(startApplication)
     .catch((error: unknown) => {
-      console.error("Failed to start Orch Studio desktop shell:", error);
+      console.error("Failed to start Code Studio desktop shell:", error);
       app.quit();
     });
 
@@ -122,7 +122,7 @@ if (gotSingleInstanceLock) {
     sidecar = null;
     void stop()
       .catch((error: unknown) => {
-        console.error("Failed to stop orch sidecar cleanly:", error);
+        console.error("Failed to stop cs sidecar cleanly:", error);
       })
       .finally(() => {
         app.quit();

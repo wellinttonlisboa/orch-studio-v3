@@ -85,9 +85,9 @@ function makeHubEntry(index: number): ProjectHubEntry {
       remoteBranches: [],
     },
     layout: {
-      orchInitialized: index % 2 === 0,
+      initialized: index % 2 === 0,
       specKitDetected: false,
-      hubLabel: index % 2 === 0 ? "orch_v3" : "no_orch",
+      hubLabel: index % 2 === 0 ? "initialized" : "not_initialized",
       hasConstitution: false,
     },
     doctor: {
@@ -105,14 +105,14 @@ describe("filterProjectHub", () => {
   it("filters 1200 synthetic hub entries quickly", () => {
     const entries = Array.from({ length: 1200 }, (_, i) => makeHubEntry(i));
     const start = performance.now();
-    const withOrch = filterProjectHub(entries, { search: "", filterId: "with_orch" });
+    const initialized = filterProjectHub(entries, { search: "", filterId: "initialized" });
     const needsAttention = filterProjectHub(entries, {
       search: "",
       filterId: "needs_attention",
     });
     const elapsed = performance.now() - start;
     expect(elapsed).toBeLessThan(500);
-    expect(withOrch.length).toBe(entries.filter((e) => e.layout.orchInitialized).length);
+    expect(initialized.length).toBe(entries.filter((e) => e.layout.initialized).length);
     expect(needsAttention.length).toBe(entries.filter((e) => e.needsAttention).length);
   });
 });

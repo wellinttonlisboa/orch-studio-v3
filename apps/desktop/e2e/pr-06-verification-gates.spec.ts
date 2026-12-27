@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, pickOrchEntityPickerOption, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, pickEntityPickerOption, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -53,7 +53,7 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     await page.goto("/quality");
     await page.getByTestId("quality-scope-switcher").getByRole("button", { name: /project/i }).click();
     await expect(page.getByTestId("quality-verification-gates")).toBeVisible({ timeout: 10_000 });
-    await pickOrchEntityPickerOption(page, "quality-verification-stage-picker", "Refine");
+    await pickEntityPickerOption(page, "quality-verification-stage-picker", "Refine");
     const runGateName = `Run Gate ${Date.now()}`;
     await page.getByTestId("quality-verification-gate-name").fill(runGateName);
     await page.getByTestId("quality-verification-gate-command").fill("echo run");

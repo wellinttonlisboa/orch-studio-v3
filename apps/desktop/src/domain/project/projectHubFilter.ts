@@ -1,6 +1,6 @@
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 
-export type ProjectHubFilterId = "all" | "with_orch" | "needs_attention";
+export type ProjectHubFilterId = "all" | "initialized" | "needs_attention";
 
 export type ProjectHubViewMode = "cards" | "list";
 
@@ -21,8 +21,8 @@ function matchesFilter(entry: ProjectHubEntry, filterId: ProjectHubFilterId): bo
   switch (filterId) {
     case "all":
       return true;
-    case "with_orch":
-      return entry.layout.orchInitialized;
+    case "initialized":
+      return entry.layout.initialized;
     case "needs_attention":
       return entry.needsAttention;
     default:

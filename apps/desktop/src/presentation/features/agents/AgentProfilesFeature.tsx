@@ -15,10 +15,7 @@ import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
 import { pickModelForProvider } from "@/domain/agentProfile/pickModelForProvider";
 import type { ProviderModelCatalog } from "@/domain/agentProfile/providerModelCatalog";
 import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -119,7 +116,7 @@ export function AgentProfilesFeature() {
     );
   }, [filter, listRows]);
 
-  const providerItems: OrchEntityPickerItem[] = useMemo(
+  const providerItems: EntityPickerItem[] = useMemo(
     () =>
       (catalogQuery.data ?? []).map((entry) => ({
         id: entry.providerId,
@@ -129,7 +126,7 @@ export function AgentProfilesFeature() {
     [catalogQuery.data],
   );
 
-  const modelItems: OrchEntityPickerItem[] = useMemo(() => {
+  const modelItems: EntityPickerItem[] = useMemo(() => {
     const provider = catalogQuery.data?.find((c) => c.providerId === editor.providerId);
     return (provider?.models ?? []).map((model) => ({
       id: model.modelId,
@@ -138,7 +135,7 @@ export function AgentProfilesFeature() {
     }));
   }, [catalogQuery.data, editor.providerId, t]);
 
-  const effortItems: OrchEntityPickerItem[] = useMemo(() => {
+  const effortItems: EntityPickerItem[] = useMemo(() => {
     const provider = catalogQuery.data?.find((c) => c.providerId === editor.providerId);
     const model = provider?.models.find((m) => m.modelId === editor.modelId);
     const efforts = model?.supportedReasoningEfforts ?? ["low", "medium", "high", "max"];
@@ -148,7 +145,7 @@ export function AgentProfilesFeature() {
     }));
   }, [catalogQuery.data, editor.modelId, editor.providerId, t]);
 
-  const permissionItems: OrchEntityPickerItem[] = useMemo(
+  const permissionItems: EntityPickerItem[] = useMemo(
     () =>
       PERMISSION_CEILINGS.map((ceiling) => ({
         id: ceiling,
@@ -157,12 +154,12 @@ export function AgentProfilesFeature() {
     [t],
   );
 
-  const stageItems: OrchEntityPickerItem[] = STAGES.map((stage) => ({
+  const stageItems: EntityPickerItem[] = STAGES.map((stage) => ({
     id: stage,
     label: t(`cardStage.${stage}`),
   }));
 
-  const skillItems: OrchEntityPickerItem[] = useMemo(
+  const skillItems: EntityPickerItem[] = useMemo(
     () =>
       (skillsQuery.data ?? []).map((skill) => ({
         id: skill.slug,
@@ -172,7 +169,7 @@ export function AgentProfilesFeature() {
     [skillsQuery.data],
   );
 
-  const mcpItems: OrchEntityPickerItem[] = useMemo(
+  const mcpItems: EntityPickerItem[] = useMemo(
     () =>
       (mcpQuery.data ?? []).map((server) => ({
         id: server.id,
@@ -405,13 +402,13 @@ function AgentProfileEditorPickers({
   editor: AgentProfile;
   setEditor: React.Dispatch<React.SetStateAction<AgentProfile>>;
   catalog: ProviderModelCatalog[];
-  providerItems: OrchEntityPickerItem[];
-  modelItems: OrchEntityPickerItem[];
-  effortItems: OrchEntityPickerItem[];
-  permissionItems: OrchEntityPickerItem[];
-  stageItems: OrchEntityPickerItem[];
-  skillItems: OrchEntityPickerItem[];
-  mcpItems: OrchEntityPickerItem[];
+  providerItems: EntityPickerItem[];
+  modelItems: EntityPickerItem[];
+  effortItems: EntityPickerItem[];
+  permissionItems: EntityPickerItem[];
+  stageItems: EntityPickerItem[];
+  skillItems: EntityPickerItem[];
+  mcpItems: EntityPickerItem[];
   stageSelection: string[];
   onStagesChange: (stages: string[]) => void;
   readOnly: boolean;
@@ -420,7 +417,7 @@ function AgentProfileEditorPickers({
   return (
     <>
       <AgentProfilePickerRow label={t("agentProfiles.field.provider")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="single"
           items={providerItems}
           value={editor.providerId}
@@ -446,7 +443,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.model")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="single"
           items={modelItems}
           value={editor.modelId}
@@ -458,7 +455,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.reasoning")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="single"
           items={effortItems}
           value={editor.reasoningEffort}
@@ -470,7 +467,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.permission")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="single"
           items={permissionItems}
           value={editor.permissionCeiling}
@@ -482,7 +479,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.stages")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="multiple"
           items={stageItems}
           value={stageSelection}
@@ -494,7 +491,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.skills")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="multiple"
           items={skillItems}
           value={editor.skillIds}
@@ -506,7 +503,7 @@ function AgentProfileEditorPickers({
         />
       </AgentProfilePickerRow>
       <AgentProfilePickerRow label={t("agentProfiles.field.mcp")}>
-        <OrchEntityPicker
+        <EntityPicker
           mode="multiple"
           items={mcpItems}
           value={editor.allowedMcpServers}

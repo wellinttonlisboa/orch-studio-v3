@@ -17,7 +17,7 @@ type TerminalXtermPaneProps = {
 };
 
 function loadOptionalWebglAddon(term: Terminal): void {
-  if (import.meta.env.VITE_ORCH_TERMINAL_DISABLE_WEBGL === "1") {
+  if (import.meta.env.VITE_CODE_STUDIO_TERMINAL_DISABLE_WEBGL === "1") {
     return;
   }
   try {

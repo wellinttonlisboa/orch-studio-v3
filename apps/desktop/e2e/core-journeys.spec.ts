@@ -4,13 +4,13 @@ import {
   activateSampleProjectFromHub,
   ensureEnglishUi,
   ensureServerEnglishSettings,
-  pickOrchEntityPickerOption,
+  pickEntityPickerOption,
   seedEnglishUi,
 } from "./helpers";
 
 let env: E2EEnv;
 
-async function isOrchServerReady(
+async function isServerReady(
   request: import("@playwright/test").APIRequestContext,
   apiUrl: string,
   projectId: string,
@@ -31,7 +31,7 @@ async function isOrchServerReady(
 test.beforeAll(async ({ request }) => {
   env = loadE2EEnv();
   for (let attempt = 0; attempt < 120; attempt += 1) {
-    if (await isOrchServerReady(request, env.apiUrl, env.projectId)) {
+    if (await isServerReady(request, env.apiUrl, env.projectId)) {
       await ensureServerEnglishSettings(request, env.apiUrl);
       return;
     }
@@ -39,10 +39,10 @@ test.beforeAll(async ({ request }) => {
       setTimeout(resolve, 250);
     });
   }
-  throw new Error("orch-server E2E seed did not become ready in time");
+  throw new Error("code-server E2E seed did not become ready in time");
 });
 
-test.describe("Orch Studio core journeys", () => {
+test.describe("Code Studio core journeys", () => {
   test.beforeEach(async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await page.goto("/");
@@ -149,7 +149,7 @@ test.describe("Orch Studio core journeys", () => {
 
     await page.reload();
     await expect(page.getByTestId("board-column-homolog").getByText(uniqueTitle)).toBeVisible();
-    await expect(page.getByText("Unable to reach the Orch backend")).toHaveCount(0);
+    await expect(page.getByText("Unable to reach the Code Studio backend")).toHaveCount(0);
   });
 
   test("typed board card renders orchestration metadata", async ({ page, request }) => {
@@ -158,8 +158,8 @@ test.describe("Orch Studio core journeys", () => {
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     const uniqueTitle = `E2E typed ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
-    await pickOrchEntityPickerOption(page, "board-new-card-type", "Hotfix");
-    await pickOrchEntityPickerOption(page, "board-new-card-size", "Small");
+    await pickEntityPickerOption(page, "board-new-card-type", "Hotfix");
+    await pickEntityPickerOption(page, "board-new-card-size", "Small");
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
     await expect(card).toBeVisible();

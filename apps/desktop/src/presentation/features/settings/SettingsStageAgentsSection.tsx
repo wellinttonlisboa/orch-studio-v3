@@ -8,7 +8,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import type { StageAgentRow, StageAgents } from "@/domain/agentProfile/stageAgents";
 import type { FeatureScope } from "@/domain/scope/featureScope";
-import { StageAgentSelects } from "@/presentation/components/orch/StageAgentSelects";
+import { StageAgentSelects } from "@/presentation/components/common/StageAgentSelects";
 import { Button } from "@/presentation/components/ui/button";
 import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";

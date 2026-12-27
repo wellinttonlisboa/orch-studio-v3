@@ -1,4 +1,4 @@
-/** Git policy fields for `.orch-v3/project.toml`. */
+/** Git policy fields for `.code/project.toml`. */
 export interface ProjectGitPolicy {
   defaultRemote: string;
   defaultBaseBranch: string;

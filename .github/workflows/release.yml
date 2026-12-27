@@ -17,16 +17,16 @@ jobs:
         include:
           - platform: macos-latest
             target: aarch64-apple-darwin
-            sidecar_name: orch-darwin
+            sidecar_name: cs-darwin
           - platform: macos-latest
             target: x86_64-apple-darwin
-            sidecar_name: orch-darwin
+            sidecar_name: cs-darwin
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
-            sidecar_name: orch-linux
+            sidecar_name: cs-linux
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
-            sidecar_name: orch-win.exe
+            sidecar_name: cs-win.exe
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
@@ -42,17 +42,17 @@ jobs:
           node-version: "22"
           cache: pnpm
           cache-dependency-path: apps/desktop/pnpm-lock.yaml
-      - name: Build orch sidecar (release)
-        run: cargo build --release -p orch-cli --target ${{ matrix.target }}
+      - name: Build cs sidecar (release)
+        run: cargo build --release -p code-cli --target ${{ matrix.target }}
       - name: Stage sidecar for electron-builder
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p apps/desktop/sidecar-staging
           if [ "${{ matrix.platform }}" = "windows-latest" ]; then
-            cp "target/${{ matrix.target }}/release/orch.exe" "apps/desktop/sidecar-staging/${{ matrix.sidecar_name }}"
+            cp "target/${{ matrix.target }}/release/cs.exe" "apps/desktop/sidecar-staging/${{ matrix.sidecar_name }}"
           else
-            cp "target/${{ matrix.target }}/release/orch" "apps/desktop/sidecar-staging/${{ matrix.sidecar_name }}"
+            cp "target/${{ matrix.target }}/release/cs" "apps/desktop/sidecar-staging/${{ matrix.sidecar_name }}"
             chmod +x "apps/desktop/sidecar-staging/${{ matrix.sidecar_name }}"
           fi
       - name: Frontend install & desktop build
@@ -66,23 +66,23 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm exec electron-builder --config electron-builder.yml --publish onTag
-      - name: SHA-256 checksums (orch CLI)
+      - name: SHA-256 checksums (Code Studio CLI)
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p dist
           if [ "${{ matrix.platform }}" = "windows-latest" ]; then
-            cp "target/${{ matrix.target }}/release/orch.exe" "dist/orch-${{ matrix.target }}.exe"
-            sha256sum "dist/orch-${{ matrix.target }}.exe" > "dist/orch-${{ matrix.target }}.exe.sha256"
+            cp "target/${{ matrix.target }}/release/cs.exe" "dist/cs-${{ matrix.target }}.exe"
+            sha256sum "dist/cs-${{ matrix.target }}.exe" > "dist/cs-${{ matrix.target }}.exe.sha256"
           else
-            cp "target/${{ matrix.target }}/release/orch" "dist/orch-${{ matrix.target }}"
-            chmod +x "dist/orch-${{ matrix.target }}"
-            sha256sum "dist/orch-${{ matrix.target }}" > "dist/orch-${{ matrix.target }}.sha256"
+            cp "target/${{ matrix.target }}/release/cs" "dist/cs-${{ matrix.target }}"
+            chmod +x "dist/cs-${{ matrix.target }}"
+            sha256sum "dist/cs-${{ matrix.target }}" > "dist/cs-${{ matrix.target }}.sha256"
           fi
       - name: Upload CLI artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: orch-cli-${{ matrix.target }}
+          name: code-cli-${{ matrix.target }}
           path: dist/*
       - name: Attach CLI to GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')

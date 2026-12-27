@@ -13,9 +13,9 @@ import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
 import { terminalScopeFromFeatureScope } from "@/domain/terminal/terminalApiScope";
 import type { TerminalSession } from "@/domain/terminal/terminalSession";
-import { OrchActiveCliSelector } from "@/presentation/components/orch/OrchActiveCliSelector";
-import { OrchAgentProfileSelector } from "@/presentation/components/orch/OrchAgentProfileSelector";
-import { OrchBrandWordmark } from "@/presentation/components/orch/OrchBrandWordmark";
+import { ActiveCliSelector } from "@/presentation/components/common/ActiveCliSelector";
+import { AgentProfileSelector } from "@/presentation/components/common/AgentProfileSelector";
+import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { Button } from "@/presentation/components/ui/button";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
@@ -28,9 +28,9 @@ import {
 import { JournalInspectorDrawer } from "@/presentation/features/terminal/JournalInspectorDrawer";
 import { JournalView } from "@/presentation/features/terminal/JournalView";
 import {
+  NewTerminalPalette,
   type NewTerminalPaletteAction,
-  OrchNewTerminalPalette,
-} from "@/presentation/features/terminal/OrchNewTerminalPalette";
+} from "@/presentation/features/terminal/NewTerminalPalette";
 import { TerminalXtermPane } from "@/presentation/features/terminal/TerminalXtermPane";
 
 const JOURNAL_TAB = "__journal__";
@@ -206,7 +206,7 @@ export function TerminalView() {
   return (
     <div className="flex min-h-0 flex-1 flex-col bg-surface-0" data-testid="terminal-workspace">
       <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border px-3 py-2">
-        <OrchBrandWordmark className="mr-2" />
+        <BrandWordmark className="mr-2" />
         <span className="text-sm font-medium text-muted-foreground">
           {t("terminal.workspace.title")}
         </span>
@@ -218,13 +218,13 @@ export function TerminalView() {
               projectLabel={projectLabel}
               data-testid="terminal-scope-switcher"
             />
-            <OrchAgentProfileSelector
+            <AgentProfileSelector
               profiles={profilesQuery.profiles}
               value={activeProfileSlug}
               onValueChange={setActiveProfileSlug}
               data-testid="terminal-agent-profile-selector"
             />
-            <OrchActiveCliSelector
+            <ActiveCliSelector
               agents={agentsQuery.data?.agents ?? []}
               value={toolbarCliKind}
               onValueChange={setToolbarCliKind}
@@ -373,7 +373,7 @@ export function TerminalView() {
         </TabsContent>
       </Tabs>
 
-      <OrchNewTerminalPalette
+      <NewTerminalPalette
         open={paletteOpen}
         onOpenChange={setPaletteOpen}
         agents={agentsQuery.data?.agents ?? []}

@@ -165,7 +165,7 @@ export function SplashScreen({
                 <SplashMark size={ringSize.mark} animated={!reduced} key={replayKey} />
               </SplashRing>
               <p className="flex items-baseline gap-1 text-[1.65rem] font-semibold tracking-tight">
-                <span className="text-primary">{t("splash.wordmark.orch")}</span>
+                <span className="text-primary">{t("splash.wordmark.code")}</span>
                 <span className="text-muted-foreground">{t("splash.wordmark.studio")}</span>
               </p>
             </div>
@@ -261,7 +261,7 @@ export function SplashScreen({
               className="absolute inset-x-0 bottom-3.5 text-center font-mono text-xs text-transparent"
               aria-hidden
             >
-              orch
+              cs
             </footer>
           )}
         </>

@@ -1,9 +1,9 @@
-import { readOrchDesktopApi } from "@/infrastructure/desktop/orchDesktopApi";
+import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import { HttpRequestError, readHttpErrorBody } from "@/infrastructure/transport/http/httpError";
 
 /** The desktop shell injects the sidecar address; in a browser the dev server proxies `/api`. */
 export function resolveApiBaseUrl(): string {
-  return readOrchDesktopApi()?.apiBaseUrl ?? "";
+  return readDesktopApi()?.apiBaseUrl ?? "";
 }
 
 export function apiUrl(path: string, baseUrl: string): string {

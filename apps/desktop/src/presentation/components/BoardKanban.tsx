@@ -15,12 +15,9 @@ import type { BoardCard } from "@/domain/board/card";
 import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
 import { CARD_TYPE_ORDER, type CardType } from "@/domain/board/cardType";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
+import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { KanbanCard } from "@/presentation/components/kanban-card";
-import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
 import { BoardColumn } from "@/presentation/components/ui/board-column";
 import { Button } from "@/presentation/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
@@ -80,7 +77,7 @@ export function BoardKanban() {
   const labelGroupsQuery = useLabelGroups(activeProjectId);
   const createCard = useCreateCard(activeProjectId);
 
-  const typePickerItems: OrchEntityPickerItem[] = useMemo(
+  const typePickerItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_TYPE_ORDER.map((cardType) => ({
         id: cardType,
@@ -89,7 +86,7 @@ export function BoardKanban() {
     [t],
   );
 
-  const sizePickerItems: OrchEntityPickerItem[] = useMemo(
+  const sizePickerItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_SIZE_ORDER.map((cardSize) => ({
         id: cardSize,
@@ -98,9 +95,9 @@ export function BoardKanban() {
     [t],
   );
 
-  const labelPickerItems: OrchEntityPickerItem[] = useMemo(() => {
+  const labelPickerItems: EntityPickerItem[] = useMemo(() => {
     const groups = labelGroupsQuery.data ?? [];
-    const items: OrchEntityPickerItem[] = [];
+    const items: EntityPickerItem[] = [];
     for (const group of groups) {
       for (const label of group.labels) {
         items.push({
@@ -233,7 +230,7 @@ export function BoardKanban() {
           aria-label={t("board.toolbar.searchPlaceholder")}
         />
         <div className="min-w-[10rem] flex-1">
-          <OrchEntityPicker
+          <EntityPicker
             mode="single"
             allowClear
             value={labelFilter}
@@ -262,7 +259,7 @@ export function BoardKanban() {
           }}
         />
         <div className="min-w-[7rem]">
-          <OrchEntityPicker
+          <EntityPicker
             mode="single"
             value={newCardType}
             onValueChange={(value) => setNewCardType((value ?? "feature") as CardType)}
@@ -274,7 +271,7 @@ export function BoardKanban() {
           />
         </div>
         <div className="min-w-[7rem]">
-          <OrchEntityPicker
+          <EntityPicker
             mode="single"
             value={newCardSize}
             onValueChange={(value) => setNewCardSize((value ?? "medium") as CardSize)}

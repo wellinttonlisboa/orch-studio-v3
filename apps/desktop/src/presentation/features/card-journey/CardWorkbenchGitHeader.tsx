@@ -8,7 +8,7 @@ import {
   branchNameFromPickerValue,
   branchPickerDisplayValue,
 } from "@/domain/git/branchPickerValue";
-import { GitBranchPicker } from "@/presentation/components/orch/GitBranchPicker";
+import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { CardWorkbenchChangeBaseDialog } from "@/presentation/features/card-journey/CardWorkbenchChangeBaseDialog";
 

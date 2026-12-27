@@ -18,7 +18,7 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
       },
       version: 4,
     };
-    window.localStorage.setItem("orch-studio-ui", JSON.stringify(payload));
+    window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";
   }, activeProjectId);
 }
@@ -26,7 +26,7 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
 /** Re-applies English after settings hydration on the current document. */
 export async function ensureEnglishUi(page: Page, activeProjectId: string | null = null) {
   await page.evaluate((activeId: string | null) => {
-    const raw = window.localStorage.getItem("orch-studio-ui");
+    const raw = window.localStorage.getItem("code-studio-ui");
     const prev = raw ? (JSON.parse(raw) as { state?: Record<string, unknown> }) : { state: {} };
     const payload = {
       state: {
@@ -36,7 +36,7 @@ export async function ensureEnglishUi(page: Page, activeProjectId: string | null
       },
       version: 4,
     };
-    window.localStorage.setItem("orch-studio-ui", JSON.stringify(payload));
+    window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";
   }, activeProjectId);
   await page.reload();
@@ -57,8 +57,8 @@ export async function activateSampleProjectFromHub(
   await page.waitForURL(/\/board/, { timeout: 15_000 });
 }
 
-/** Chooses a row in an `OrchEntityPicker` popover (rendered as a dialog + cmdk list). */
-export async function pickOrchEntityPickerOption(page: Page, triggerTestId: string, label: string) {
+/** Chooses a row in an `EntityPicker` popover (rendered as a dialog + cmdk list). */
+export async function pickEntityPickerOption(page: Page, triggerTestId: string, label: string) {
   await page.getByTestId(triggerTestId).click();
   const dialog = page.locator('[data-slot="popover-content"][data-state="open"]');
   await expect(dialog).toBeVisible();

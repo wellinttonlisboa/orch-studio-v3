@@ -21,11 +21,8 @@ import { useProjects } from "@/application/useCases/useProjects";
 import { CARD_WORK_STAGES } from "@/domain/board/cardStage";
 import type { JournalEntry } from "@/domain/journal/journalEntry";
 import type { JournalTelemetryBucket } from "@/domain/providerUsage/journalTelemetryBucket";
-import { OrchActiveCliSelector } from "@/presentation/components/orch/OrchActiveCliSelector";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { ActiveCliSelector } from "@/presentation/components/common/ActiveCliSelector";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
@@ -140,7 +137,7 @@ export function JournalView({
     stage: stageFilter,
   });
 
-  const projectItems: OrchEntityPickerItem[] = useMemo(
+  const projectItems: EntityPickerItem[] = useMemo(
     () =>
       (projectsQuery.data ?? []).map((project) => ({
         id: project.id,
@@ -150,7 +147,7 @@ export function JournalView({
     [projectsQuery.data],
   );
 
-  const cardItems: OrchEntityPickerItem[] = useMemo(() => {
+  const cardItems: EntityPickerItem[] = useMemo(() => {
     if (boardQuery.data?.cards?.length) {
       return boardQuery.data.cards.map((card) => ({
         id: card.id,
@@ -158,7 +155,7 @@ export function JournalView({
         subtitle: t(`cardStage.${card.stage}`),
       }));
     }
-    const fromRows = new Map<string, OrchEntityPickerItem>();
+    const fromRows = new Map<string, EntityPickerItem>();
     for (const row of listQuery.data ?? []) {
       if (row.cardId) {
         fromRows.set(row.cardId, { id: row.cardId, label: row.cardId });
@@ -214,7 +211,7 @@ export function JournalView({
     setStageFilter(null);
   };
 
-  const profileItems: OrchEntityPickerItem[] = useMemo(
+  const profileItems: EntityPickerItem[] = useMemo(
     () =>
       (profilesQuery.data ?? []).map((profile) => ({
         id: profile.id,
@@ -224,7 +221,7 @@ export function JournalView({
     [profilesQuery.data],
   );
 
-  const stageItems: OrchEntityPickerItem[] = useMemo(
+  const stageItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_WORK_STAGES.map((step) => ({
         id: step,
@@ -364,7 +361,7 @@ export function JournalView({
               <Label className="text-xs text-muted-foreground">
                 {t("terminal.workspace.entityProject")}
               </Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="multiple"
                 items={projectItems}
                 value={projectIds}
@@ -380,7 +377,7 @@ export function JournalView({
               <Label className="text-xs text-muted-foreground">
                 {t("terminal.workspace.entityCard")}
               </Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="multiple"
                 items={cardItems}
                 value={cardIds}
@@ -393,7 +390,7 @@ export function JournalView({
               />
             </div>
 
-            <OrchActiveCliSelector
+            <ActiveCliSelector
               value={cliProvider}
               onValueChange={setCliProvider}
               agents={agentsQuery.data?.agents ?? []}
@@ -404,7 +401,7 @@ export function JournalView({
               <Label className="text-xs text-muted-foreground">
                 {t("journal.telemetry.filterAgentProfile")}
               </Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={profileItems}
                 value={agentProfileId}
@@ -420,7 +417,7 @@ export function JournalView({
               <Label className="text-xs text-muted-foreground">
                 {t("journal.telemetry.filterStage")}
               </Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={stageItems}
                 value={stageFilter}

@@ -6,10 +6,7 @@ import { useUpsertStageHook } from "@/application/useCases/stageHook/useUpsertSt
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { CARD_WORK_STAGES, type CardWorkStage } from "@/domain/board/cardStage";
 import type { HookTiming } from "@/domain/stageHook/hookTiming";
-import {
-  OrchEntityPicker,
-  type OrchEntityPickerItem,
-} from "@/presentation/components/orch/OrchEntityPicker";
+import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Checkbox } from "@/presentation/components/ui/checkbox";
@@ -53,7 +50,7 @@ export function SettingsStageHooksSection() {
   const upsert = useUpsertStageHook();
   const remove = useDeleteStageHook();
 
-  const stepItems: OrchEntityPickerItem[] = useMemo(
+  const stepItems: EntityPickerItem[] = useMemo(
     () =>
       CARD_WORK_STAGES.map((step) => ({
         id: step,
@@ -213,7 +210,7 @@ export function SettingsStageHooksSection() {
           <div className="grid gap-3 md:grid-cols-2">
             <div className="space-y-2">
               <Label>{t("settings.stageHooks.stage")}</Label>
-              <OrchEntityPicker
+              <EntityPicker
                 mode="single"
                 items={stepItems}
                 value={draft.stage}

@@ -44,7 +44,7 @@ export function mapProjectAnalysis(dto: ProjectAnalysisDto): ProjectAnalysis {
     directoryExists: dto.directory_exists,
     isGitRepo: dto.is_git_repo,
     gitBranch: dto.git_branch ?? undefined,
-    hasOrchV3: dto.has_orch_v3,
+    hasProjectFolder: dto.has_project_folder,
     hasAgentsMd: dto.has_agents_md,
     detectedStacks: dto.detected_stacks.map((stack) => ({
       id: stack.id,

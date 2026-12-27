@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, pickOrchEntityPickerOption, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, pickEntityPickerOption, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -50,7 +50,7 @@ test.describe("PR-08 automations, settings refactor, command palette", () => {
 
     const triggerName = `E2E Trigger ${Date.now()}`;
     await page.getByTestId("automations-event-trigger-name").fill(triggerName);
-    await pickOrchEntityPickerOption(page, "automations-event-kind-picker", "Card moved");
+    await pickEntityPickerOption(page, "automations-event-kind-picker", "Card moved");
     await page.getByTestId("automations-event-trigger-save").click();
     await expect(page.getByText(triggerName)).toBeVisible({ timeout: 10_000 });
 
@@ -77,7 +77,7 @@ test.describe("PR-08 automations, settings refactor, command palette", () => {
     const downloadPromise = page.waitForEvent("download", { timeout: 20_000 }).catch(() => null);
     await page.getByTestId("settings-observability-export").click();
     const download = await downloadPromise;
-    expect(download?.suggestedFilename() ?? "").toMatch(/orch-support-bundle/);
+    expect(download?.suggestedFilename() ?? "").toMatch(/code-studio-support-bundle/);
   });
 
   test("command palette Ctrl+K and Ctrl+P", async ({ page }) => {

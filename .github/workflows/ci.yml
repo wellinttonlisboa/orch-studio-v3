@@ -31,10 +31,10 @@ jobs:
         run: cargo test --workspace
       - name: TypeScript contracts match the Rust ones
         run: |
-          cargo run -p orch-contracts --bin export_bindings --features export-bindings > /tmp/bindings.ts
+          cargo run -p contracts --bin export_bindings --features export-bindings > /tmp/bindings.ts
           diff -u apps/desktop/src/infrastructure/generated/bindings.ts /tmp/bindings.ts
-      - name: cargo build orch CLI (sidecar)
-        run: cargo build -p orch-cli
+      - name: cargo build Code Studio CLI (sidecar)
+        run: cargo build -p code-cli
 
   frontend:
     runs-on: ubuntu-latest
@@ -74,8 +74,8 @@ jobs:
         with:
           toolchain: 1.100.1
       - uses: Swatinem/rust-cache@v2
-      - name: Ensure orch CLI binary
-        run: test -x target/debug/orch || cargo build -p orch-cli
+      - name: Ensure Code Studio CLI binary
+        run: test -x target/debug/cs || cargo build -p code-cli
         working-directory: ${{ github.workspace }}
       - uses: pnpm/action-setup@v4
         with:

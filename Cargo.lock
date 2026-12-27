@@ -87,6 +87,17 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2cb931c189b85683d69a5cfad41d4d418671e1ac413dd209f3f2fc31e3cfd902"
 
 [[package]]
+name = "application"
+version = "3.0.0"
+dependencies = [
+ "async-trait",
+ "domain",
+ "rand 0.9.5",
+ "thiserror 2.0.21",
+ "tokio",
+]
+
+[[package]]
 name = "async-trait"
 version = "0.1.92"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -204,6 +215,14 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
 dependencies = [
  "generic-array",
+]
+
+[[package]]
+name = "bootstrap"
+version = "3.0.0"
+dependencies = [
+ "application",
+ "infrastructure",
 ]
 
 [[package]]
@@ -357,10 +376,65 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e0921b3876b3a1df8a1c9f912e7f94342458022c2e84288015893d83c4d62a79"
 
 [[package]]
+name = "code-cli"
+version = "3.0.0"
+dependencies = [
+ "application",
+ "bootstrap",
+ "clap",
+ "code-server",
+ "contracts",
+ "domain",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "code-server"
+version = "3.0.0"
+dependencies = [
+ "application",
+ "async-trait",
+ "axum",
+ "bootstrap",
+ "contracts",
+ "domain",
+ "form_urlencoded",
+ "http",
+ "http-body-util",
+ "infrastructure",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "tokio",
+ "tokio-stream",
+ "tower",
+ "tower-http",
+ "tracing",
+]
+
+[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
+
+[[package]]
+name = "contracts"
+version = "3.0.0"
+dependencies = [
+ "application",
+ "domain",
+ "serde",
+ "specta",
+ "specta-serde",
+ "specta-typescript",
+ "specta-util",
+]
 
 [[package]]
 name = "core-foundation-sys"
@@ -437,6 +511,14 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "domain"
+version = "3.0.0"
+dependencies = [
+ "bitflags 2.13.2",
+ "thiserror 2.0.21",
 ]
 
 [[package]]
@@ -936,6 +1018,37 @@ dependencies = [
 ]
 
 [[package]]
+name = "infrastructure"
+version = "3.0.0"
+dependencies = [
+ "application",
+ "async-trait",
+ "base64 0.22.1",
+ "bytes",
+ "chacha20poly1305",
+ "chrono",
+ "dirs",
+ "domain",
+ "futures",
+ "getrandom 0.2.17",
+ "globset",
+ "keyring",
+ "portable-pty",
+ "rand 0.9.5",
+ "reqwest",
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "tempfile",
+ "tokio",
+ "toml",
+ "tracing",
+ "winreg 0.55.0",
+]
+
+[[package]]
 name = "inout"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1130,119 +1243,6 @@ name = "option-ext"
 version = "0.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
-
-[[package]]
-name = "orch-application"
-version = "3.0.0"
-dependencies = [
- "async-trait",
- "orch-domain",
- "rand 0.9.5",
- "thiserror 2.0.21",
- "tokio",
-]
-
-[[package]]
-name = "orch-bootstrap"
-version = "3.0.0"
-dependencies = [
- "orch-application",
- "orch-infrastructure",
-]
-
-[[package]]
-name = "orch-cli"
-version = "3.0.0"
-dependencies = [
- "clap",
- "orch-application",
- "orch-bootstrap",
- "orch-contracts",
- "orch-domain",
- "orch-server",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "orch-contracts"
-version = "3.0.0"
-dependencies = [
- "orch-application",
- "orch-domain",
- "serde",
- "specta",
- "specta-serde",
- "specta-typescript",
- "specta-util",
-]
-
-[[package]]
-name = "orch-domain"
-version = "3.0.0"
-dependencies = [
- "bitflags 2.13.2",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "orch-infrastructure"
-version = "3.0.0"
-dependencies = [
- "async-trait",
- "base64 0.22.1",
- "bytes",
- "chacha20poly1305",
- "chrono",
- "dirs",
- "futures",
- "getrandom 0.2.17",
- "globset",
- "keyring",
- "orch-application",
- "orch-domain",
- "portable-pty",
- "rand 0.9.5",
- "reqwest",
- "rusqlite",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "tempfile",
- "tokio",
- "toml",
- "tracing",
- "winreg 0.55.0",
-]
-
-[[package]]
-name = "orch-server"
-version = "3.0.0"
-dependencies = [
- "async-trait",
- "axum",
- "form_urlencoded",
- "http",
- "http-body-util",
- "orch-application",
- "orch-bootstrap",
- "orch-contracts",
- "orch-domain",
- "orch-infrastructure",
- "serde",
- "serde_json",
- "tempfile",
- "tokio",
- "tokio-stream",
- "tower",
- "tower-http",
- "tracing",
-]
 
 [[package]]
 name = "percent-encoding"
