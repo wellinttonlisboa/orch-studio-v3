@@ -7,6 +7,7 @@ export type SidebarNavItemId =
   | "board"
   | "issues"
   | "changes"
+  | "mergeRequests"
   | "journal"
   | "usage"
   | "knowledge"

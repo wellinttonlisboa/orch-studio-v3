@@ -33,7 +33,7 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 - Terminals end when the app closes, with what works in them. The app asks only about agents.
 - On Windows nothing tells which program works in a terminal, so it closes without asking.
-- "Linked to the card", with its conversations and its merge request, is a tab that the panel at the right still misses. It comes with GitLab.
+- The tab "Linked to the card" has the issue and the merge request, and not yet the conversations about the card.
 - The changes of a card in the panel at the right are the ones of the run on screen, and not of its whole branch.
 - A terminal cannot be searched, renamed, or moved.
 
@@ -65,6 +65,15 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - Only Redmine. `IssueTracker` is where another tracker comes in.
 - A list that was read is lost when the app closes, so without the network it begins empty.
 - Tried with a server that answers as Redmine does, not with a real one, nor with the ones derived from it.
+
+## Merge requests
+
+- **Agents of the stages work in the folder of the project, and not in the one of the card.** The app makes that folder, with the branch of the card, when the card goes to Build, but only verifications, hooks, and what is asked from a merge request use it. What a common run changes stays in the branch that the project has open, so the branch of the card may have nothing to bring.
+- Answering, approving, resolving, and merging are done in GitLab.
+- The key or `glab` need an address like the one of the remote. A server under a folder (`https://example.com/gitlab`), or whose SSH has another name, is not found.
+- Only GitLab. `MergeRequestHost` is where GitHub comes in; until then a project from there keeps the assisted exit, with `gh`.
+- A change that GitLab leaves out for its size, and a merge request with more than a thousand files or conversations, are not shown whole.
+- Tried with a server and a `glab` that answer as the documentation says, not with real ones.
 
 ## Usage
 

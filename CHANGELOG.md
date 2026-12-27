@@ -18,6 +18,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Merge requests of GitLab.** The new screen lists the ones of the project, yours, the ones that wait for your review, and the ones that went in, each with its pipeline, approvals, open conversations, and card. The code opens here, with each conversation of the review under its line.
+- **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
+- **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, gets what people wrote or the end of the log, and commits. It neither pushes nor answers in GitLab.
+- The app enters through `glab`, whose key it never sees, or with a key of yours that stays in the vault and only goes to the server it was given for.
 - **Issues of Redmine become cards.** The new Issues screen lists the ones of the project, with search and filters, and one click turns an issue into a card with its title, description, and type. The card keeps the link, and the agent that refines it also reads the comments. When the issue changes later, the card stays as it is, shows what changed, and you decide. The app only reads Redmine.
 - The address and the project of Redmine go to the team through Git. Your key stays in the vault of this computer and only goes to the address that you confirmed, also when the address changes in the repository.
 - **Settings for each project.** A project follows the general settings and changes only what it needs: the agent, the permission, and the separate copy of new conversations, the agent of each stage, Git, and the notices. What it does not change follows the general ones also when they change later. In general, each setting says which projects use another. Search finds a setting in both places.

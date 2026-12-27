@@ -7,4 +7,5 @@ mod system_clock;
 
 pub use linked_terminal_command::LinkedTerminalCommand;
 pub use search_path_programs::SearchPathPrograms;
+pub(crate) use search_path_programs::find_program;
 pub use system_clock::SystemClock;

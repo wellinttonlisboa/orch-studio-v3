@@ -22,6 +22,7 @@ mod journal;
 mod knowledge;
 mod labels;
 mod mcp;
+mod merge_requests;
 mod notifications;
 mod permissions;
 mod project_files;
@@ -73,6 +74,7 @@ pub fn router(state: AppState) -> Router {
         .merge(board::routes())
         .merge(labels::routes())
         .merge(issues::routes())
+        .merge(merge_requests::routes())
         .merge(card_orchestration::routes())
         .merge(sdd::routes())
         .merge(session_durable::routes())

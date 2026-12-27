@@ -16,6 +16,7 @@ pub mod issue;
 pub mod journal;
 pub mod knowledge;
 pub mod mcp;
+pub mod merge_request;
 pub mod notifications;
 pub mod permissions;
 pub mod project;

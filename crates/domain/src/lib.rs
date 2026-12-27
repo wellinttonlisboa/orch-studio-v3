@@ -20,6 +20,8 @@ pub mod issue;
 pub mod journal;
 pub mod knowledge;
 pub mod mcp;
+/// Merge requests of the project.
+pub mod merge_request;
 pub mod notifications;
 pub mod permissions;
 pub mod project;
@@ -129,6 +131,13 @@ pub use mcp::{
     McpServerScope, McpServerStatus, McpSignInProgress, McpSignInSession, McpSignInState,
     McpToolAccess, McpToolPolicy, McpToolSummary, McpTransport, mcp_server_owns_secret,
     mcp_server_secret, names_a_secret, plain_secret_entry, select_mcp_servers,
+};
+pub use merge_request::{
+    Approvals, CodeHost, DiffHunkLine, FailedJob, FileDiff, HostPerson, HostedProject,
+    MergeRequest, MergeRequestActivity, MergeRequestCode, MergeRequestCommit, MergeRequestError,
+    MergeRequestReviewer, MergeRequestSearch, MergeRequestState, MergeRequestSummary,
+    MergeRequestView, NewMergeRequest, Pipeline, PipelineState, ReviewNote, ReviewThread,
+    ThreadPlace,
 };
 pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,

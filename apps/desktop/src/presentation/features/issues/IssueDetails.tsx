@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useIssue } from "@/application/useCases/issue/useIssue";
 import { IssueStateMark } from "@/presentation/components/common/IssueStateMark";
-import { OpenIssueButton } from "@/presentation/components/common/OpenIssueButton";
+import { OpenPageButton } from "@/presentation/components/common/OpenPageButton";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { IssueCardAction } from "@/presentation/features/issues/IssueCardAction";
@@ -48,7 +48,7 @@ export function IssueDetails({ projectId, number }: IssueDetailsProps) {
         <h2 className="text-base leading-snug font-semibold break-words">{issue.title}</h2>
         <div className="flex flex-wrap items-center gap-2">
           <IssueCardAction projectId={projectId} issue={issue} main />
-          <OpenIssueButton page={issue.page} />
+          <OpenPageButton page={issue.page} label={t("issues.openThere")} />
         </div>
       </header>
       <div className="space-y-4 px-4 py-3.5 text-[13px]">

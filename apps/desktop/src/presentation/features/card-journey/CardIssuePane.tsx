@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useCardIssue } from "@/application/useCases/issue/useCardIssue";
 import { IssueStateMark } from "@/presentation/components/common/IssueStateMark";
-import { OpenIssueButton } from "@/presentation/components/common/OpenIssueButton";
+import { OpenPageButton } from "@/presentation/components/common/OpenPageButton";
 import { Pane } from "@/presentation/components/ui/pane";
 
 type CardIssuePaneProps = { projectId: string; cardId: string };
@@ -25,7 +25,7 @@ export function CardIssuePane({ projectId, cardId }: CardIssuePaneProps) {
         ) : null}
         <div className="flex flex-wrap items-center justify-between gap-2">
           {issue.state ? <IssueStateMark state={issue.state} /> : null}
-          <OpenIssueButton page={issue.page} />
+          <OpenPageButton page={issue.page} label={t("issues.openThere")} />
         </div>
       </div>
     </Pane>

@@ -22,6 +22,7 @@ export function TopBar() {
           }
           const navKeyBySegment: Record<string, string> = {
             changes: "nav.changes",
+            "merge-requests": "nav.mergeRequests",
           };
           const key = navKeyBySegment[segment] ?? `nav.${segment}`;
           return t(key, { defaultValue: segment });

@@ -11,7 +11,7 @@ const ALREADY_RUNNING: &str = "agent.already_running";
 
 /// Refuses a second run of the same card. Call it while holding the board edit, or two requests
 /// may both find the card free.
-pub(super) async fn ensure_no_active_run(
+pub async fn ensure_no_active_run(
     runs: &dyn AgentRunRegistry,
     project_id: &ProjectId,
     card_id: &CardId,
@@ -25,7 +25,7 @@ pub(super) async fn ensure_no_active_run(
 
 /// Starts the run and only then stores the board, so a run that does not start changes nothing.
 /// The outcome of a run that ends at once waits for this edit.
-pub(super) async fn start_run_in_edit(
+pub async fn start_run_in_edit(
     edit: Box<dyn BoardEdit>,
     executor: &dyn AgentRunExecutor,
     run: NewAgentRun,

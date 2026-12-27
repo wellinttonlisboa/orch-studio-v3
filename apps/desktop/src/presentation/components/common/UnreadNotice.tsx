@@ -7,18 +7,17 @@ import { Notice } from "@/presentation/components/ui/notice";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
-/** Refusals that only the settings solve. */
-const OF_SETTINGS = ["issue.key_refused", "issue.missing_key", "issue.moved"];
-
-type IssuesUnreadProps = {
+type UnreadNoticeProps = {
   error: unknown;
+  /** Section of the settings of the project that solves some refusals, and their codes. */
+  settings: { section: string; solves: readonly string[] };
   /** When the list on the screen was read. Null without a list. */
   readAt: number | null;
   onRetry: () => void;
 };
 
-/** Why the tracker was not read, and what can be done about it. */
-export function IssuesUnread({ error, readAt, onRetry }: IssuesUnreadProps) {
+/** Why a server was not read, and what can be done about it. */
+export function UnreadNotice({ error, settings, readAt, onRetry }: UnreadNoticeProps) {
   const { t } = useTranslation();
   const errorText = useErrorText();
   const formats = useFormats();
@@ -30,20 +29,20 @@ export function IssuesUnread({ error, readAt, onRetry }: IssuesUnreadProps) {
       role="alert"
       title={errorText(error)}
       actions={
-        code && OF_SETTINGS.includes(code) ? (
+        code && settings.solves.includes(code) ? (
           <Button asChild size="sm" variant="outline">
-            <Link to="/settings" search={{ scope: "project", section: "issues" }}>
-              {t("issues.openSettings")}
+            <Link to="/settings" search={{ scope: "project", section: settings.section }}>
+              {t("unread.openSettings")}
             </Link>
           </Button>
         ) : (
           <Button type="button" size="sm" variant="outline" onClick={onRetry}>
-            {t("issues.retry")}
+            {t("unread.retry")}
           </Button>
         )
       }
     >
-      {readAt === null ? null : t("issues.lastList", { time: formats.time(readAt) })}
+      {readAt === null ? null : t("unread.lastList", { time: formats.time(readAt) })}
     </Notice>
   );
 }

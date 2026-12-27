@@ -21,7 +21,7 @@ pub mod record_card_deployment_params;
 pub mod run_card_review_checks;
 pub mod save_card_artifact;
 pub mod start_card_run;
-mod start_run_in_edit;
+pub(crate) mod start_run_in_edit;
 pub mod stop_card_live_run;
 pub mod submit_card_verdict;
 pub mod transition_card_stage;

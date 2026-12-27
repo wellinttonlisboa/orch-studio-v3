@@ -20,6 +20,7 @@ import type { JournalGateway } from "@/application/ports/journalGateway";
 import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { LabelGroupsGateway } from "@/application/ports/labelGroupsGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
+import type { MergeRequestGateway } from "@/application/ports/mergeRequestGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
 import type { PersonNotices } from "@/application/ports/personNotices";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
@@ -58,6 +59,7 @@ export type Gateways = {
   cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
   issue: IssueGateway;
+  mergeRequest: MergeRequestGateway;
   journal: JournalGateway;
   terminal: TerminalGateway;
   sprint: SprintGateway;

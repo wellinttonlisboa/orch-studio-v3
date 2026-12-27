@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { AgentsSettings } from "@/presentation/features/settings/AgentsSettings";
+import { CodeHostSettings } from "@/presentation/features/settings/CodeHostSettings";
 import { FoldersSettings } from "@/presentation/features/settings/FoldersSettings";
 import { GitSettingsSection } from "@/presentation/features/settings/GitSettingsSection";
 import { IssuesSettings } from "@/presentation/features/settings/IssuesSettings";
@@ -19,6 +20,9 @@ import { StageHooksSettings } from "@/presentation/features/settings/StageHooksS
 import type { SettingsSection } from "@/presentation/features/settings/settingsCatalog";
 import type { SettingsLevel } from "@/presentation/features/settings/settingsLevel";
 import { VerificationsSettings } from "@/presentation/features/settings/VerificationsSettings";
+
+/** These ask for nothing in the folder of the project. */
+const PERSONAL: readonly SettingsSection["id"][] = ["notices", "codeHost"];
 
 type SettingsSectionPanelProps = { section: SettingsSection; level: SettingsLevel };
 
@@ -41,7 +45,7 @@ export function SettingsSectionPanel({ section, level }: SettingsSectionPanelPro
           <p className="text-sm text-text-secondary">{text}</p>
         </header>
       )}
-      {level.prepared || section.id === "notices" ? null : <ProjectNotPrepared />}
+      {level.prepared || PERSONAL.includes(section.id) ? null : <ProjectNotPrepared />}
       <Panel id={section.id} level={level} />
     </div>
   );
@@ -56,6 +60,10 @@ function Panel({ id, level }: { id: SettingsSection["id"]; level: SettingsLevel 
     case "issues":
       return level.projectId === null ? null : (
         <IssuesSettings level={level} projectId={level.projectId} />
+      );
+    case "codeHost":
+      return level.projectId === null ? null : (
+        <CodeHostSettings level={level} projectId={level.projectId} />
       );
     case "verifications":
       return level.projectId === null ? null : (

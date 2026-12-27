@@ -144,6 +144,15 @@ A command that comes in these files is somebody else's until a person reads it. 
 
 `CardIssue` decides what counts as a change: what is different from the text that the card took, or from the last one that the person left out. Only the prompt of the refinement has the comments, quoted and marked as information.
 
+## Merge requests
+
+`ProjectHost` finds the server of a project from its remote of Git, and how to enter there: `glab` first, then a key of the vault. `MergeRequestHost` is the port of the server and `GitLab` its adapter. It reads, and opens merge requests; nothing else is written there.
+
+- Both ways of entering send the same calls: `KeyCalls` over HTTP, with no redirect followed, and `Glab` through `glab api`. `glab` runs without the tokens of the environment, because it would send them to any server that a remote names.
+- Lists and summaries come from GraphQL, in one query. The free edition does not know which approvals are left, so the query runs again without them. Code, conversations, and logs come from REST.
+- A merge request belongs to the card whose branch it brings. One from a copy of the project that belongs to somebody else never does, whatever the name of its branch.
+- `AskAgentAboutMergeRequestHandler` starts the agent of the implementation in the folder that has the branch, or refuses. What other people and programs wrote is quoted in the prompt and marked as such.
+
 ## Agent executions
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).

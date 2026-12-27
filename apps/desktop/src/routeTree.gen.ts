@@ -30,6 +30,8 @@ import { Route as UsageRouteImport } from './presentation/routes/usage'
 import { Route as VaultRouteImport } from './presentation/routes/vault'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
+import { Route as MergeRequestsIndexRouteImport } from './presentation/routes/merge-requests.index'
+import { Route as MergeRequestsNumberRouteImport } from './presentation/routes/merge-requests.$number'
 import { Route as SessionsIndexRouteImport } from './presentation/routes/sessions.index'
 import { Route as SessionsSessionIdRouteImport } from './presentation/routes/sessions.$sessionId'
 
@@ -138,6 +140,16 @@ const BoardCardIdRoute = BoardCardIdRouteImport.update({
   path: '/$cardId',
   getParentRoute: () => BoardRoute,
 } as any)
+const MergeRequestsIndexRoute = MergeRequestsIndexRouteImport.update({
+  id: '/merge-requests/',
+  path: '/merge-requests/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MergeRequestsNumberRoute = MergeRequestsNumberRouteImport.update({
+  id: '/merge-requests/$number',
+  path: '/merge-requests/$number',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SessionsIndexRoute = SessionsIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -170,8 +182,10 @@ export interface FileRoutesByFullPath {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
+  '/merge-requests/': typeof MergeRequestsIndexRoute
   '/sessions/': typeof SessionsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -193,8 +207,10 @@ export interface FileRoutesByTo {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board': typeof BoardIndexRoute
+  '/merge-requests': typeof MergeRequestsIndexRoute
   '/sessions': typeof SessionsIndexRoute
 }
 export interface FileRoutesById {
@@ -219,8 +235,10 @@ export interface FileRoutesById {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
+  '/merge-requests/': typeof MergeRequestsIndexRoute
   '/sessions/': typeof SessionsIndexRoute
 }
 export interface FileRouteTypes {
@@ -246,8 +264,10 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board/'
+    | '/merge-requests/'
     | '/sessions/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -269,8 +289,10 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board'
+    | '/merge-requests'
     | '/sessions'
   id:
     | '__root__'
@@ -294,8 +316,10 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board/'
+    | '/merge-requests/'
     | '/sessions/'
   fileRoutesById: FileRoutesById
 }
@@ -319,6 +343,8 @@ export interface RootRouteChildren {
   SprintsRoute: typeof SprintsRoute
   UsageRoute: typeof UsageRoute
   VaultRoute: typeof VaultRoute
+  MergeRequestsNumberRoute: typeof MergeRequestsNumberRoute
+  MergeRequestsIndexRoute: typeof MergeRequestsIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -470,6 +496,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoardCardIdRouteImport
       parentRoute: typeof BoardRoute
     }
+    '/merge-requests/': {
+      id: '/merge-requests/'
+      path: '/merge-requests'
+      fullPath: '/merge-requests/'
+      preLoaderRoute: typeof MergeRequestsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/merge-requests/$number': {
+      id: '/merge-requests/$number'
+      path: '/merge-requests/$number'
+      fullPath: '/merge-requests/$number'
+      preLoaderRoute: typeof MergeRequestsNumberRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/sessions/': {
       id: '/sessions/'
       path: '/'
@@ -533,6 +573,8 @@ const rootRouteChildren: RootRouteChildren = {
   SprintsRoute: SprintsRoute,
   UsageRoute: UsageRoute,
   VaultRoute: VaultRoute,
+  MergeRequestsNumberRoute: MergeRequestsNumberRoute,
+  MergeRequestsIndexRoute: MergeRequestsIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

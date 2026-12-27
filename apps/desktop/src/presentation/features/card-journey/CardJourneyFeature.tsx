@@ -8,6 +8,7 @@ import {
   Flag,
   FolderTree,
   Info,
+  Link2,
   ListChecks,
   MessageSquareText,
   Rocket,
@@ -49,11 +50,13 @@ import { CardInspector } from "@/presentation/features/card-journey/CardInspecto
 import { CardIssueChange } from "@/presentation/features/card-journey/CardIssueChange";
 import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
 import { CardJourneyRefineSpecSection } from "@/presentation/features/card-journey/CardJourneyRefineSpecSection";
+import { CardLinks } from "@/presentation/features/card-journey/CardLinks";
 import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
 import { QuestionsPane } from "@/presentation/features/card-journey/refinement/QuestionsPane";
 import { RefinementPanel } from "@/presentation/features/card-journey/refinement/RefinementPanel";
+import { useCardLinkCount } from "@/presentation/features/card-journey/useCardLinkCount";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 import { useWorkbenchStore } from "@/stores/workbenchStore";
@@ -118,6 +121,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
   const worktree = useCardWorktreeSpec(projectId, cardId).data;
   const cliName = useCliName();
+  const links = useCardLinkCount(projectId, cardId);
   const questions = useMemo(
     () => (questionsQuery.data ?? []).filter((question) => question.status !== "dismissed"),
     [questionsQuery.data],
@@ -396,6 +400,13 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                     content: () => (
                       <ChangesTab files={files} openPath={openPath} onOpen={setOpenPath} />
                     ),
+                  },
+                  {
+                    id: "links",
+                    icon: Link2,
+                    label: t("sidePanel.links"),
+                    count: links,
+                    content: () => <CardLinks projectId={projectId} cardId={cardId} />,
                   },
                   {
                     id: "files",

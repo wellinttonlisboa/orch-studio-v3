@@ -34,6 +34,12 @@ vi.mock("@/application/gateways", () => ({
     sprint: { kind: "http", listSprints: async () => [] },
     board: { kind: "test" },
     issue: { kind: "test", getCardIssue: async () => null },
+    mergeRequest: {
+      kind: "test",
+      getHost: async () => {
+        throw new Error("no remote");
+      },
+    },
     cardOrchestration: {
       kind: "test",
       reconcileCard: vi.fn(),

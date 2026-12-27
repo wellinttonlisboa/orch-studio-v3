@@ -25,6 +25,7 @@ import { createHttpJournalGateway } from "@/infrastructure/transport/http/journa
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
 import { createHttpLabelGroupsGateway } from "@/infrastructure/transport/http/labelGroupsGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
+import { createHttpMergeRequestGateway } from "@/infrastructure/transport/http/mergeRequestGateway";
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
@@ -82,6 +83,7 @@ export function createGateways(
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
     issue: createHttpIssueGateway(kind, baseUrl),
+    mergeRequest: createHttpMergeRequestGateway(kind, baseUrl),
     journal: createHttpJournalGateway(kind, baseUrl),
     terminal: createHttpTerminalGateway(kind, baseUrl),
     sprint: createHttpSprintGateway(kind, baseUrl),

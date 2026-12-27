@@ -3,15 +3,21 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useIssues } from "@/application/useCases/issue/useIssues";
 import { FIRST_SEARCH, type IssueSearch } from "@/domain/issue/issueSearch";
+import { UnreadNotice } from "@/presentation/components/common/UnreadNotice";
 import { Button } from "@/presentation/components/ui/button";
 import { IssueDetails } from "@/presentation/features/issues/IssueDetails";
 import { IssueFilterBar } from "@/presentation/features/issues/IssueFilterBar";
 import { IssuePages } from "@/presentation/features/issues/IssuePages";
-import { IssuesUnread } from "@/presentation/features/issues/IssuesUnread";
 import { IssueTable } from "@/presentation/features/issues/IssueTable";
 import { NoIssues } from "@/presentation/features/issues/NoIssues";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useSettledValue } from "@/presentation/hooks/useSettledValue";
+
+/** Refusals that only the settings solve. */
+const SETTINGS = {
+  section: "issues",
+  solves: ["issue.key_refused", "issue.missing_key", "issue.moved"],
+};
 
 type IssueBrowserProps = {
   projectId: string;
@@ -63,7 +69,12 @@ export function IssueBrowser({ projectId, trackerProject }: IssueBrowserProps) {
         onChange={(own) => setSearch({ ...search, page: 0, ...own })}
       />
       {error ? (
-        <IssuesUnread error={error} readAt={readAt} onRetry={() => void issues.refetch()} />
+        <UnreadNotice
+          error={error}
+          settings={SETTINGS}
+          readAt={readAt}
+          onRetry={() => void issues.refetch()}
+        />
       ) : null}
       {found && found.issues.length === 0 ? (
         <NoIssues search={search} onClear={() => setSearch(FIRST_SEARCH)} />

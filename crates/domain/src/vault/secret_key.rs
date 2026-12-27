@@ -1,5 +1,7 @@
 //! [`SecretKey`] validated identifier for vault entries.
 
+use std::fmt::Write as _;
+
 use super::error::SecretVaultError;
 
 /// Uppercase identifier such as `OPENAI_API_KEY`.
@@ -19,6 +21,20 @@ impl SecretKey {
             return Err(SecretVaultError::InvalidKey(value));
         }
         Ok(Self(value))
+    }
+
+    /// Names the key given for an address, and only for it: two addresses never share a name.
+    pub fn for_address(prefix: &str, address: &str) -> Result<Self, SecretVaultError> {
+        let mut key = prefix.to_owned();
+        for byte in address.bytes() {
+            if byte.is_ascii_lowercase() || byte.is_ascii_digit() {
+                key.push(char::from(byte.to_ascii_uppercase()));
+            } else {
+                // Writing to a text cannot fail.
+                let _ = write!(key, "_{byte:02X}");
+            }
+        }
+        Self::new(key)
     }
 
     /// Stable key string.

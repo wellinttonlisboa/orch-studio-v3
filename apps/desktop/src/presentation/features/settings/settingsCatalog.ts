@@ -5,6 +5,7 @@ export type SettingsSectionId =
   | "agents"
   | "git"
   | "issues"
+  | "codeHost"
   | "verifications"
   | "stageHooks"
   | "labels"
@@ -69,6 +70,15 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       { id: "issues.address", titleKey: "settings.issues.address" },
       { id: "issues.project", titleKey: "settings.issues.project" },
       { id: "issues.key", titleKey: "settings.issues.key" },
+    ],
+  },
+  {
+    id: "codeHost",
+    scopes: ["project"],
+    prefixes: [],
+    entries: [
+      { id: "codeHost.cli", titleKey: "settings.codeHost.cli" },
+      { id: "codeHost.key", titleKey: "settings.codeHost.key" },
     ],
   },
   { id: "verifications", scopes: ["project"], prefixes: [], entries: [] },

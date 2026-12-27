@@ -10,6 +10,7 @@ mod insight;
 mod issue;
 mod knowledge;
 mod mcp;
+mod merge_request;
 mod notifications;
 mod project;
 mod records;
@@ -36,6 +37,7 @@ use insight::InsightPorts;
 use issue::IssuePorts;
 use knowledge::KnowledgePorts;
 use mcp::McpPorts;
+use merge_request::MergeRequestPorts;
 use notifications::NotificationsPorts;
 use project::ProjectPorts;
 use records::RecordsPorts;
@@ -60,6 +62,7 @@ pub struct Runtime {
     issue: IssuePorts,
     knowledge: KnowledgePorts,
     mcp: McpPorts,
+    merge_request: MergeRequestPorts,
     notifications: NotificationsPorts,
     project: ProjectPorts,
     records: RecordsPorts,
@@ -105,6 +108,7 @@ impl Runtime {
         let agents = AgentPorts::wire(&base, &project).await;
         let knowledge = KnowledgePorts::wire(&base, &project);
         let mcp = McpPorts::wire(&base, &project, &vault, &doubles)?;
+        let merge_request = MergeRequestPorts::wire(&doubles)?;
         let system = SystemPorts::wire(&base)?;
         let session = SessionPorts::wire(&base);
         let notifications = NotificationsPorts::wire(&base);
@@ -129,6 +133,7 @@ impl Runtime {
             issue,
             knowledge,
             mcp,
+            merge_request,
             notifications,
             project,
             records,

@@ -16,6 +16,7 @@ use crate::issue::*;
 use crate::journal::*;
 use crate::knowledge::*;
 use crate::mcp::*;
+use crate::merge_request::*;
 use crate::notifications::*;
 use crate::permissions::*;
 use crate::project::*;

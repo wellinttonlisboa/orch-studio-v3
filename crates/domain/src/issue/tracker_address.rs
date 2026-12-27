@@ -1,7 +1,6 @@
 //! [`TrackerAddress`].
 
 use std::fmt;
-use std::fmt::Write as _;
 
 use super::error::IssueError;
 use crate::vault::{SecretKey, SecretRef, SecretScope};
@@ -37,7 +36,7 @@ impl TrackerAddress {
         }
         let slash = if path.is_empty() { "" } else { "/" };
         let text = format!("{scheme}://{host}{slash}{path}");
-        let key = name_of_key(&text).ok_or_else(invalid)?;
+        let key = SecretKey::for_address("ISSUE_TRACKER_", &text).map_err(|_| invalid())?;
         Ok(Self { text, key })
     }
 
@@ -72,19 +71,6 @@ impl TrackerAddress {
     pub fn key_place(&self) -> SecretRef {
         SecretRef::new(SecretScope::Global, self.key.clone())
     }
-}
-
-/// None for an address too long to be the name of a key.
-fn name_of_key(address: &str) -> Option<SecretKey> {
-    let mut key = "ISSUE_TRACKER_".to_owned();
-    for byte in address.bytes() {
-        if byte.is_ascii_lowercase() || byte.is_ascii_digit() {
-            key.push(char::from(byte.to_ascii_uppercase()));
-        } else {
-            write!(key, "_{byte:02X}").ok()?;
-        }
-    }
-    SecretKey::new(key).ok()
 }
 
 impl fmt::Display for TrackerAddress {

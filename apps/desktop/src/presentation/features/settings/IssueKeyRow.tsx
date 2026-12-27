@@ -1,10 +1,10 @@
 import { Check, KeyRound } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSaveIssueKey } from "@/application/useCases/issue/useSaveIssueKey";
 import { addressHost, type IssueSource } from "@/domain/issue/issueSource";
 import { Button } from "@/presentation/components/ui/button";
-import { Input } from "@/presentation/components/ui/input";
+import { KeyForm } from "@/presentation/features/settings/KeyForm";
 import { SettingRow } from "@/presentation/features/settings/SettingRow";
 import type { SettingsLevel } from "@/presentation/features/settings/settingsLevel";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
@@ -25,23 +25,9 @@ export function IssueKeyRow({ level, projectId, source, person, problem }: Issue
   const errorText = useErrorText();
   const save = useSaveIssueKey(projectId);
   const [asked, setAsked] = useState(false);
-  const [key, setKey] = useState("");
   const { address, previousAddress } = source;
   const changed = source.key === "address_changed" && previousAddress !== null;
   const typing = asked || source.key === "missing";
-
-  const send = (event: FormEvent) => {
-    event.preventDefault();
-    save.mutate(
-      { address, key: key.trim() },
-      {
-        onSuccess: () => {
-          setKey("");
-          setAsked(false);
-        },
-      },
-    );
-  };
 
   const text = changed ? (
     <span className="text-status-amber">
@@ -59,21 +45,24 @@ export function IssueKeyRow({ level, projectId, source, person, problem }: Issue
   return (
     <SettingRow level={level} setting="issues.key" title={t("settings.issues.key")} text={text}>
       {typing ? (
-        <form className="flex items-center gap-2" onSubmit={send}>
-          <Input
-            type="password"
-            autoComplete="off"
-            className="h-8 w-[240px]"
-            aria-label={t("settings.issues.key")}
-            placeholder={t("settings.issues.pasteKey")}
-            value={key}
-            onChange={(event) => setKey(event.target.value)}
-            data-testid="settings-issue-key"
-          />
-          <Button type="submit" size="sm" disabled={key.trim() === "" || save.isPending}>
-            {t("settings.issues.connect")}
-          </Button>
-        </form>
+        <KeyForm
+          label={t("settings.issues.key")}
+          placeholder={t("settings.issues.pasteKey")}
+          action={t("settings.issues.connect")}
+          busy={save.isPending}
+          onSend={(key, onKept) =>
+            save.mutate(
+              { address, key },
+              {
+                onSuccess: () => {
+                  onKept();
+                  setAsked(false);
+                },
+              },
+            )
+          }
+          data-testid="settings-issue-key"
+        />
       ) : (
         <>
           {person && !problem ? (

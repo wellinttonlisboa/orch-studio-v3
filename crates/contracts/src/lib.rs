@@ -25,6 +25,8 @@ pub mod journal;
 pub mod knowledge;
 /// MCP server DTOs.
 pub mod mcp;
+/// Merge requests of a project.
+pub mod merge_request;
 /// Attention feed DTOs.
 pub mod notifications;
 /// Interactive permission approval DTOs.

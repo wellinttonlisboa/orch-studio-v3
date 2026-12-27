@@ -86,7 +86,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}/rollout/complete", post(complete_rollout))
 }
 
-fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
+pub(super) fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
     ResolveStageExecutionHandler::new(
         state.runtime.stage_agent_reader(),
         state.runtime.provider_model_catalog(),

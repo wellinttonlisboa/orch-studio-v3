@@ -382,6 +382,15 @@ export type ApproveGateBody = {
 	gate: string,
 };
 
+/**  Asks the agent of the card to solve something. */
+export type AskAgentAboutMergeRequestBody = 
+/**  Conversations of the review. */
+{ about: "threads"; 
+/**  Ids of them. Empty for all that wait. */
+ids: string[] } | 
+/**  The pipeline that failed. */
+{ about: "pipeline" };
+
 /**  JSON-serializable DTO. */
 export type AskAgentQuestionBody = {
 	/**  `card_id` field. */
@@ -1092,6 +1101,22 @@ export type FileChangeDto = {
 	lines: DiffLineDto[],
 };
 
+/**  What changed in a file. */
+export type FileDiffDto = {
+	/**  Its path. */
+	path: string,
+	/**  Its path before, when it was another one. */
+	previous_path?: string | null,
+	/**  Lines added. */
+	added: number,
+	/**  Lines removed. */
+	removed: number,
+	/**  Parts of the file that changed, in order. */
+	hunks: HunkLineDto[][],
+	/**  Whether the server left the lines out, because they are too many. */
+	left_out: boolean,
+};
+
 export type FileLayerDiffDto = {
 	path: string,
 	layer: string,
@@ -1203,6 +1228,18 @@ export type HookInstallReportDto = {
 	project_id: string,
 	/**  One entry per supported agent kind. */
 	entries: AgentHookEntryDto[],
+};
+
+/**  A line of a change. */
+export type HunkLineDto = {
+	/**  `context`, `added`, or `removed`. */
+	kind: string,
+	/**  Its number before. */
+	old_number?: number | null,
+	/**  Its number now. */
+	new_number?: number | null,
+	/**  The text. */
+	text: string,
 };
 
 /**  Initialize project request body. */
@@ -1842,6 +1879,130 @@ export type MemoryDto = {
 	updated_at_unix_ms: number | null,
 };
 
+/**  Something that happened, in the words of the server. */
+export type MergeRequestActivityDto = {
+	/**  Who. */
+	author: string,
+	/**  What. */
+	text: string,
+	/**  When. */
+	at_unix_ms: number | null,
+};
+
+/**  The card whose branch a merge request brings. */
+export type MergeRequestCardDto = {
+	/**  Id of the card. */
+	id: string,
+	/**  Its title. */
+	title: string,
+	/**  Where it stands. */
+	stage: string,
+};
+
+/**  What a merge request changes, and what was said about it. */
+export type MergeRequestCodeDto = {
+	/**  Files. */
+	files: FileDiffDto[],
+	/**  Commits, last first. */
+	commits: MergeRequestCommitDto[],
+	/**  Conversations, first written first. */
+	threads: ReviewThreadDto[],
+	/**  What happened, first things first. */
+	activity: MergeRequestActivityDto[],
+	/**  Whether there is more than what was read. */
+	cut: boolean,
+};
+
+/**  A commit that a merge request brings. */
+export type MergeRequestCommitDto = {
+	/**  Beginning of its hash. */
+	short_id: string,
+	/**  First line of its message. */
+	title: string,
+	/**  Who made it. */
+	author: string,
+};
+
+/**  A whole merge request, but for its code. */
+export type MergeRequestDto = {
+	/**  What the list shows. */
+	summary: MergeRequestSummaryDto,
+	/**  Description, as it was written. */
+	description: string,
+	/**  When the last pipeline ended. */
+	pipeline_finished_at_unix_ms?: number | null,
+	/**  Names of the jobs that stopped it. */
+	failed_jobs: string[],
+	/**  Who was asked to look. */
+	reviewers: ReviewerDto[],
+	/**  Lines that it adds. */
+	added: number,
+	/**  Lines that it removes. */
+	removed: number,
+};
+
+/**  Part of a list of merge requests. */
+export type MergeRequestPageDto = {
+	/**  The ones changed last come first. */
+	merge_requests: MergeRequestSummaryDto[],
+	/**  Where the next page begins. None on the last one. */
+	next?: string | null,
+	/**  How many wait. */
+	open: number,
+	/**  Of these, the ones of the person. */
+	mine: number,
+	/**  Of these, the ones where a review was asked from the person. */
+	to_review: number,
+};
+
+/**  What would go in the merge request of a card. */
+export type MergeRequestPlanDto = {
+	/**  Branch of the card. */
+	source_branch: string,
+	/**  Branch it goes to. */
+	target_branch: string,
+	/**  Commits that the other branch does not have. None when the branch does not exist yet. */
+	commits?: number | null,
+	/**  Of these, the ones that were never sent. */
+	commits_to_send: number,
+	/**  Files with changes that are in no commit, and stay behind. */
+	uncommitted_files: number,
+};
+
+/**  A merge request in a list. */
+export type MergeRequestSummaryDto = {
+	/**  Number that people call it by. */
+	number: number,
+	/**  Title. */
+	title: string,
+	/**  Whether it is not ready yet. */
+	draft: boolean,
+	/**  `open`, `merged`, or `closed`. */
+	state: string,
+	/**  Branch it brings. */
+	source_branch: string,
+	/**  Branch it goes to. */
+	target_branch: string,
+	/**  Who opened it. */
+	author?: string | null,
+	/**  `passed`, `failed`, `running`, or `stopped`. None without a pipeline. */
+	pipeline?: string | null,
+	/**  How many people agreed. */
+	approvals_given: number,
+	/**  How many still have to. None on a server that does not ask for them. */
+	approvals_left?: number | null,
+	/**  Conversations that wait for an end. */
+	open_threads: number,
+	/**  Whether it fights with the other branch. */
+	conflicts: boolean,
+	/**  When it changed last. */
+	updated_at_unix_ms: number | null,
+	/**  Its page on the site. */
+	page: string,
+	/**  Its card, while it is on the board. */
+	card?: MergeRequestCardDto | null,
+};
+
 /**  One model row in a provider catalog. */
 export type ModelEntryDto = {
 	/**  `model_id` on the wire. */
@@ -1898,6 +2059,24 @@ export type NextCardActivityDto =
 { kind: "complete" } | 
 /**  Wait for agent capacity or external action. */
 { kind: "wait_for_agent_slot" };
+
+/**  Opens the merge request of a card. */
+export type OpenMergeRequestBody = {
+	/**  Title. */
+	title: string,
+	/**  Description. */
+	description: string,
+	/**  Branch it goes to. */
+	target_branch: string,
+	/**  Whether it is not ready yet. */
+	draft: boolean,
+};
+
+/**  One that was just opened. */
+export type OpenedMergeRequestDto = {
+	/**  Its number. */
+	number: number,
+};
 
 /**  Short-lived code shown on the host for remote pairing. */
 export type PairingChallengeDto = {
@@ -2061,6 +2240,30 @@ export type ProjectGitPolicyDto = {
 	branch_prefix?: string | null,
 	/**  Branch naming template. */
 	branch_naming?: string | null,
+};
+
+/**  The server of a project, and how this computer enters there. */
+export type ProjectHostDto = {
+	/**  Address of the server. */
+	address: string,
+	/**  Its name. */
+	host: string,
+	/**  Whether what is sent there is encrypted. */
+	encrypted: boolean,
+	/**  Groups and name of the project there. */
+	path: string,
+	/**  Name of the remote of Git. */
+	remote: string,
+	/**  `cli`, `key`, or `missing`. */
+	sign_in: string,
+	/**  Who entered. */
+	person?: string | null,
+	/**  Code of why the server did not take the key. */
+	problem?: string | null,
+	/**  Name that the message of that code mentions. */
+	problem_subject?: string | null,
+	/**  Whether the command line of the server is on this computer. */
+	has_cli: boolean,
 };
 
 /**  Operational counters on a hub card. */
@@ -2353,6 +2556,42 @@ export type ReviewFindingDto = {
 	resolved: boolean,
 };
 
+/**  Something that a person wrote in a review. */
+export type ReviewNoteDto = {
+	/**  Who. */
+	author: string,
+	/**  The text. */
+	text: string,
+	/**  When. */
+	written_at_unix_ms: number | null,
+};
+
+/**  A conversation of a review. */
+export type ReviewThreadDto = {
+	/**  Its id there. */
+	id: string,
+	/**  None for one about the whole merge request. */
+	place?: ThreadPlaceDto | null,
+	/**  Whether it still waits for something. */
+	waits: boolean,
+	/**  Whether it was marked as solved. */
+	resolved: boolean,
+	/**  What was written, first written first. */
+	notes: ReviewNoteDto[],
+};
+
+/**  Somebody who was asked to look at a merge request. */
+export type ReviewerDto = {
+	/**  Name. */
+	name: string,
+	/**  Handle. */
+	username: string,
+	/**  Whether the person agreed. */
+	approved: boolean,
+	/**  Whether the person said something about it. */
+	reviewed: boolean,
+};
+
 /**  One file change row. */
 export type RewindFileChangeDto = {
 	/**  Path. */
@@ -2466,6 +2705,14 @@ export type SaveAgentProfileBody = {
 	allowed_mcp_servers: string[],
 	/**  `system_instructions` on the wire. */
 	system_instructions?: string | null,
+};
+
+/**  Gives the key of the person. */
+export type SaveHostKeyBody = {
+	/**  Address of the server that the person saw. */
+	address: string,
+	/**  The key. */
+	key: string,
 };
 
 /**  Gives the key of the person. */
@@ -2916,6 +3163,16 @@ export type TestLevelResultDto = {
 	failed: number,
 	skipped: number,
 	output_excerpt: string,
+};
+
+/**  Line of the code that a conversation is about. */
+export type ThreadPlaceDto = {
+	/**  File. */
+	path: string,
+	/**  The number of the line before the change. */
+	old_line?: number | null,
+	/**  The number of the line now. */
+	new_line?: number | null,
 };
 
 /**  Optional explicit favorite assignment. */

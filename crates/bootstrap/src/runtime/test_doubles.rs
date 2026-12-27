@@ -6,6 +6,7 @@ use application::agent_run::ports::AgentRunExecutor;
 use application::board::ports::CardReviewChecksRunner;
 use application::issue::ports::IssueTracker;
 use application::mcp::ports::McpRegistry;
+use application::merge_request::ports::{HostCli, MergeRequestHost};
 use application::stage_hook::ports::StageHookRunnerPort;
 use application::usage::ports::PlanLimitsReader;
 use application::verification::ports::VerificationRunnerPort;
@@ -30,6 +31,10 @@ pub struct TestDoubles {
     pub mcp_registry: Option<Arc<dyn McpRegistry>>,
     /// Answers instead of the issue tracker.
     pub issue_tracker: Option<Arc<dyn IssueTracker>>,
+    /// Answers instead of the server with the merge requests.
+    pub merge_request_host: Option<Arc<dyn MergeRequestHost>>,
+    /// Answers instead of the command line of that server.
+    pub host_cli: Option<Arc<dyn HostCli>>,
     /// Answers instead of the CLIs about the limits of their plans.
     pub plan_limits: Option<Arc<dyn PlanLimitsReader>>,
     /// Folders in place of the ones where the CLIs keep their sessions.
