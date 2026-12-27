@@ -2,15 +2,16 @@ use application::automations::use_cases::{
     DeleteEventTriggerHandler, DeleteEventTriggerQuery, DeleteScheduledRoutineHandler,
     DeleteScheduledRoutineQuery, ListAutomationRunsHandler, ListAutomationRunsQuery,
     ListEventTriggersHandler, ListEventTriggersQuery, ListScheduledRoutinesHandler,
-    ListScheduledRoutinesQuery, RunScheduledRoutineNowQuery, UpsertEventTriggerHandler,
-    UpsertEventTriggerQuery, UpsertScheduledRoutineHandler, UpsertScheduledRoutineQuery,
+    ListScheduledRoutinesQuery, PreviewScheduleHandler, RunScheduledRoutineNowQuery,
+    UpsertEventTriggerHandler, UpsertEventTriggerQuery, UpsertScheduledRoutineHandler,
+    UpsertScheduledRoutineQuery,
 };
 use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
 use contracts::automations::{
-    AutomationRunDto, EventTriggerDto, ScheduledRoutineDto, UpsertEventTriggerBody,
-    UpsertScheduledRoutineBody,
+    AutomationRunDto, EventTriggerDto, SchedulePreviewDto, ScheduledRoutineDto,
+    UpsertEventTriggerBody, UpsertScheduledRoutineBody,
 };
 use serde::Deserialize;
 
@@ -30,6 +31,7 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/api/automations/scheduled-routines/{routine_id}", delete(delete_scheduled_routine))
         .route("/api/automations/scheduled-routines/{routine_id}/run", post(run_scheduled_routine))
+        .route("/api/automations/schedule-preview", get(preview_schedule))
         .route("/api/automations/runs", get(list_automation_runs))
 }
 
@@ -141,6 +143,20 @@ async fn upsert_scheduled_routine(
             ))
         })?;
     Ok(Json(ScheduledRoutineDto::from(&routine)))
+}
+
+#[derive(Deserialize)]
+struct PreviewScheduleParams {
+    schedule: String,
+}
+
+async fn preview_schedule(
+    State(state): State<AppState>,
+    Query(params): Query<PreviewScheduleParams>,
+) -> Result<Json<SchedulePreviewDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = PreviewScheduleHandler::new(runtime.routine_calendar(), runtime.clock());
+    Ok(Json(SchedulePreviewDto { next_runs_unix_ms: handler.handle(&params.schedule)? }))
 }
 
 async fn delete_scheduled_routine(

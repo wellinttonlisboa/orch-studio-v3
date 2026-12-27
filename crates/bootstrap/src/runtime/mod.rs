@@ -103,7 +103,7 @@ impl Runtime {
         let notifications = NotificationsPorts::wire(&base);
         let board = BoardPorts::wire(&base, &project, &doubles);
         let agent_runs = AgentRunPorts::wire(
-            &base, &agents, &board, &session, &flow, &vault, &records, &settings, &doubles,
+            &base, &agents, &board, &session, &flow, &vault, &records, &settings, &system, &doubles,
         );
         let insight = InsightPorts::wire(&base, &agents, &board, &project, &knowledge, &records);
         let automation = AutomationPorts::wire(

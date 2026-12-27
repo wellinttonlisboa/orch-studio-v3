@@ -3,6 +3,7 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use application::shared::ports::PortError;
+use application::system::Closing;
 use application::system::ports::{LocalPrograms, TerminalCommand};
 use infrastructure::system::{LinkedTerminalCommand, SearchPathPrograms};
 use std::sync::Arc;
@@ -11,6 +12,7 @@ use std::sync::Arc;
 pub(super) struct SystemPorts {
     pub(super) programs: Arc<dyn LocalPrograms>,
     pub(super) command: Arc<dyn TerminalCommand>,
+    pub(super) closing: Arc<Closing>,
 }
 
 impl SystemPorts {
@@ -20,11 +22,21 @@ impl SystemPorts {
         } else {
             LinkedTerminalCommand::of_the_person()?
         };
-        Ok(Self { programs: Arc::new(SearchPathPrograms), command: Arc::new(command) })
+        Ok(Self {
+            programs: Arc::new(SearchPathPrograms),
+            command: Arc::new(command),
+            closing: Arc::default(),
+        })
     }
 }
 
 impl Runtime {
+    /// Whether the app only waits for its agents to end.
+    #[must_use]
+    pub fn closing(&self) -> &Closing {
+        &self.system.closing
+    }
+
     /// Programs of this computer.
     #[must_use]
     pub fn local_programs(&self) -> &dyn LocalPrograms {

@@ -7,6 +7,7 @@ mod execute_automation_action;
 mod list_automation_runs;
 mod list_event_triggers;
 mod list_scheduled_routines;
+mod preview_schedule;
 mod run_scheduled_routine_now;
 mod take_due_routines;
 mod upsert_event_trigger;
@@ -29,6 +30,7 @@ pub use list_event_triggers::{
 pub use list_scheduled_routines::{
     ListScheduledRoutinesHandler, ListScheduledRoutinesOutput, ListScheduledRoutinesQuery,
 };
+pub use preview_schedule::PreviewScheduleHandler;
 pub use run_scheduled_routine_now::{
     RunScheduledRoutineNowHandler, RunScheduledRoutineNowOutput, RunScheduledRoutineNowQuery,
 };

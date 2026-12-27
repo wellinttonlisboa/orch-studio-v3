@@ -16,6 +16,8 @@ export type AgentSession = {
   title: string;
   providerSlug: string;
   permission: PermissionMode;
+  /** Branch of its own copy of the project. Null when it works in the project itself. */
+  copyBranch: string | null;
   status: string;
   messages: AgentSessionMessage[];
   /** The agent that is answering now. */

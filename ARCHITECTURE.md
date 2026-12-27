@@ -82,7 +82,7 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
 | `/api/projects/{id}/agent-sessions/…` | Conversations and their runs |
-| `/api/agent-sessions/{id}/…` | Checkpoints and notes of a conversation |
+| `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
 | `/api/terminals/…` | Terminals |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
 
@@ -172,6 +172,18 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 - **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, and only the items and the output that are new (`run_pieces.rs`), signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
+
+### The copy of a conversation
+
+`SessionCopies` gives a conversation a worktree of its own in `.code/worktrees`, which `.git/info/exclude` hides on this computer only. `AgentSession::working_folder` says where it works, and runs and checkpoints ask it instead of the project. Bringing the copy applies its whole diff since the commit where it began, committed or not, all or nothing and without a commit; then the copy and its branch are removed. Deleting the conversation discards them too. The screen offers a copy only when `GET /api/working-agents` has an agent that may write `in_project_folder`.
+
+### When a plan runs out
+
+A run that reached a limit is told apart from a failure (`UsageLimit`). `PlanReminder` keeps, for each owner, the run that stopped and when the plan is back. The attention list shows it (`plan_is_back`) only while that run is the last one of its owner.
+
+### Leaving with agents at work
+
+Electron holds the quit (`quitGuard.ts`) and asks the page, which reads `GET /api/working-agents`. While the person waits for them, `PUT /api/system/closing` makes `HeldAgentRunExecutor` refuse new runs with `app.closing` and stops the clock of the routines. A signal of the system is never held.
 
 ### Skills in a run
 

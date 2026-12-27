@@ -38,6 +38,17 @@ const desktopApi = {
       ipcRenderer.removeListener("code-studio:notice-opened", listener);
     };
   },
+  quitAsked: (): Promise<boolean> => ipcRenderer.invoke("code-studio:quit-asked"),
+  onQuitAsked: (callback: () => void): (() => void) => {
+    const listener = () => {
+      callback();
+    };
+    ipcRenderer.on("code-studio:quit-asked", listener);
+    return () => {
+      ipcRenderer.removeListener("code-studio:quit-asked", listener);
+    };
+  },
+  answerQuit: (quit: boolean): Promise<void> => ipcRenderer.invoke("code-studio:answer-quit", quit),
   isFullscreen: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-fullscreen"),
   isMaximized: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-maximized"),
   onFullscreenChanged: (callback: (fullscreen: boolean) => void): (() => void) => {

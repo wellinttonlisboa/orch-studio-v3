@@ -8,9 +8,11 @@ mod run_keeper;
 mod run_pieces;
 mod run_voice;
 mod sqlite_agent_run_history;
+mod sqlite_plan_reminder_repository;
 mod stored_agent_run;
 
 pub use cli_agent_run_executor::{AgentRunResults, CliAgentRunExecutor};
 pub use in_memory_agent_run_registry::InMemoryAgentRunRegistry;
 pub use owner_outcome_applier::OwnerOutcomeApplier;
 pub use sqlite_agent_run_history::SqliteAgentRunHistory;
+pub use sqlite_plan_reminder_repository::SqlitePlanReminderRepository;

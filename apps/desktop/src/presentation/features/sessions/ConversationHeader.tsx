@@ -77,7 +77,9 @@ export function ConversationHeader({ projectId, session, output }: ConversationH
         <DialogContent>
           <DialogHeader>
             <DialogTitle>{t("sessions.deleteTitle", { title: session.title })}</DialogTitle>
-            <DialogDescription>{t("sessions.deleteText")}</DialogDescription>
+            <DialogDescription>
+              {t(session.copyBranch ? "sessions.deleteWithCopyText" : "sessions.deleteText")}
+            </DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button variant="outline" onClick={() => setAsksToDelete(false)}>

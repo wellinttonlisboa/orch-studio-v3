@@ -1,8 +1,10 @@
+mod close_session_copy;
 mod create_agent_session;
 mod create_session_checkpoint;
 mod delete_agent_session;
 mod execute_session_rewind;
 mod get_agent_session;
+mod get_session_copy_changes;
 mod list_agent_sessions;
 mod list_session_checkpoints;
 mod list_side_chat;
@@ -11,6 +13,7 @@ mod send_agent_session_message;
 mod send_side_chat_message;
 mod stop_agent_session;
 
+pub use close_session_copy::{CloseSessionCopyHandler, CloseSessionCopyQuery};
 pub use create_agent_session::{
     CreateAgentSessionHandler, CreateAgentSessionOutput, CreateAgentSessionQuery,
 };
@@ -22,6 +25,7 @@ pub use execute_session_rewind::{
     ExecuteSessionRewindHandler, ExecuteSessionRewindOutput, ExecuteSessionRewindQuery,
 };
 pub use get_agent_session::{GetAgentSessionHandler, GetAgentSessionOutput, GetAgentSessionQuery};
+pub use get_session_copy_changes::GetSessionCopyChangesHandler;
 pub use list_agent_sessions::{
     ListAgentSessionsHandler, ListAgentSessionsOutput, ListAgentSessionsQuery,
 };

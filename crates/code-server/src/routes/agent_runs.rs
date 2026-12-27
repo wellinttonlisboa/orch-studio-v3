@@ -3,14 +3,17 @@
 use std::convert::Infallible;
 
 use application::agent_run::use_cases::{
-    AnswerAgentRunHandler, AnswerAgentRunQuery, GetAgentRunOutputHandler, GetAgentRunOutputQuery,
+    AnswerAgentRunHandler, AnswerAgentRunQuery, ChangePlanReminderHandler, ChangePlanReminderQuery,
+    GetAgentRunOutputHandler, GetAgentRunOutputQuery, ListPlanRemindersHandler,
     SubscribeAgentRunHandler, SubscribeAgentRunQuery,
 };
 use axum::extract::{Path, State};
 use axum::response::sse::{Event, Sse};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
-use contracts::agent_run::{AgentRequestAnswerDto, AgentRunEventDto, AgentRunOutputDto};
+use contracts::agent_run::{
+    AgentRequestAnswerDto, AgentRunEventDto, AgentRunOutputDto, PlanReminderDto,
+};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 
@@ -22,6 +25,11 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/runs/{run_id}/output", get(run_output))
         .route("/api/projects/{id}/runs/{run_id}/items/{item_id}/answer", post(answer_run))
+        .route("/api/projects/{id}/plan-reminders", get(list_plan_reminders))
+        .route(
+            "/api/projects/{id}/runs/{run_id}/plan-reminder",
+            put(keep_plan_reminder).delete(forget_plan_reminder),
+        )
 }
 
 async fn run_output(
@@ -31,6 +39,39 @@ async fn run_output(
     let handler = GetAgentRunOutputHandler::new(state.runtime.agent_run_history());
     let out = handler.handle(GetAgentRunOutputQuery { project_id, run_id }).await?;
     Ok(Json(AgentRunOutputDto::from(out.record)))
+}
+
+async fn list_plan_reminders(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+) -> Result<Json<Vec<PlanReminderDto>>, ApiError> {
+    let handler = ListPlanRemindersHandler::new(state.runtime.plan_reminders());
+    Ok(Json(handler.handle(project_id).await?.into_iter().map(Into::into).collect()))
+}
+
+async fn keep_plan_reminder(
+    State(state): State<AppState>,
+    Path((project_id, run_id)): Path<(String, String)>,
+) -> Result<(), ApiError> {
+    change_plan_reminder(&state, ChangePlanReminderQuery { project_id, run_id, wanted: true }).await
+}
+
+async fn forget_plan_reminder(
+    State(state): State<AppState>,
+    Path((project_id, run_id)): Path<(String, String)>,
+) -> Result<(), ApiError> {
+    change_plan_reminder(&state, ChangePlanReminderQuery { project_id, run_id, wanted: false })
+        .await
+}
+
+async fn change_plan_reminder(
+    state: &AppState,
+    query: ChangePlanReminderQuery,
+) -> Result<(), ApiError> {
+    let runtime = &state.runtime;
+    let handler =
+        ChangePlanReminderHandler::new(runtime.agent_run_history(), runtime.plan_reminders());
+    Ok(handler.handle(query).await?)
 }
 
 async fn answer_run(

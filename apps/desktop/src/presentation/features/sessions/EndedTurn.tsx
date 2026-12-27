@@ -5,6 +5,7 @@ import type { AgentRunSummary } from "@/domain/agentRun/agentRun";
 import { foldWork, runTimeline } from "@/domain/agentRun/agentRunTimeline";
 import type { SessionTurn } from "@/domain/agentSession/agentSession";
 import { AgentAnswer } from "@/presentation/components/agent-run/AgentAnswer";
+import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import { TimelineEntries } from "@/presentation/components/agent-run/TimelineEntries";
 import { TimelineRow } from "@/presentation/components/agent-run/TimelineRow";
@@ -18,15 +19,16 @@ type EndedTurnProps = {
   run: AgentRunSummary | null;
   loading: boolean;
   onShowRaw: () => void;
+  goOn?: GoOn;
 };
 
 /** An answer from before: its work is one line that opens. */
-export function EndedTurn({ projectId, turn, run, loading, onShowRaw }: EndedTurnProps) {
+export function EndedTurn({ projectId, turn, run, loading, onShowRaw, goOn }: EndedTurnProps) {
   const { t } = useTranslation();
   const formats = useFormats();
   if (turn.answer === null) {
     return run ? (
-      <UnansweredTurn projectId={projectId} runId={run.run.id} onShowRaw={onShowRaw} />
+      <UnansweredTurn projectId={projectId} runId={run.run.id} onShowRaw={onShowRaw} goOn={goOn} />
     ) : (
       <p className="px-2.5 text-[13px] text-text-secondary">
         {t(loading ? "state.loading" : "sessions.unanswered")}
@@ -75,7 +77,8 @@ function UnansweredTurn({
   projectId,
   runId,
   onShowRaw,
-}: Pick<EndedTurnProps, "projectId" | "onShowRaw"> & { runId: string }) {
+  goOn,
+}: Pick<EndedTurnProps, "projectId" | "onShowRaw" | "goOn"> & { runId: string }) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const { data, isLoading } = useRunOutput(projectId, runId);
@@ -89,6 +92,7 @@ function UnansweredTurn({
       place="conversation"
       cliName={cliName(data?.run.providerSlug ?? "")}
       onShowRaw={onShowRaw}
+      goOn={goOn}
     />
   );
 }

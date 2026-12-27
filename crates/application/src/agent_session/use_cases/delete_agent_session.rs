@@ -1,10 +1,10 @@
 //! [`DeleteAgentSessionHandler`].
 
 use crate::agent_run::ports::{AgentRunHistory, AgentRunRegistry};
-use crate::agent_session::ports::AgentSessionRepository;
+use crate::agent_session::ports::{AgentSessionRepository, SessionCopies};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
-use domain::{AgentRunOwner, AgentSessionId, ProjectId};
+use domain::{AgentRunOwner, AgentSession, AgentSessionId, ProjectId};
 
 /// Deletes one agent session for a project.
 pub struct DeleteAgentSessionQuery {
@@ -20,6 +20,7 @@ pub struct DeleteAgentSessionHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     runs: &'a dyn AgentRunRegistry,
     history: &'a dyn AgentRunHistory,
+    copies: &'a dyn SessionCopies,
 }
 
 impl<'a> DeleteAgentSessionHandler<'a> {
@@ -30,14 +31,16 @@ impl<'a> DeleteAgentSessionHandler<'a> {
         sessions: &'a dyn AgentSessionRepository,
         runs: &'a dyn AgentRunRegistry,
         history: &'a dyn AgentRunHistory,
+        copies: &'a dyn SessionCopies,
     ) -> Self {
-        Self { projects, sessions, runs, history }
+        Self { projects, sessions, runs, history, copies }
     }
 
-    /// Deletes the session and its runs, unless its agent is working.
+    /// Deletes the session with its runs and its copy of the project, unless its agent is working.
     pub async fn handle(&self, query: DeleteAgentSessionQuery) -> Result<(), PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
-        self.projects
+        let project = self
+            .projects
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
@@ -45,6 +48,10 @@ impl<'a> DeleteAgentSessionHandler<'a> {
         let owner = AgentRunOwner::Conversation(session_id.clone());
         if self.runs.active(&project_id, &owner).await?.is_some() {
             return Err(PortError::Refused { code: "session.busy", subject: String::new() });
+        }
+        let session = self.sessions.get(&project_id, &session_id).await?;
+        if let Some(copy) = session.as_ref().and_then(AgentSession::copy) {
+            self.copies.discard(project.path(), copy).await?;
         }
         self.sessions.delete(&project_id, &session_id).await?;
         self.history.forget(&project_id, &owner).await

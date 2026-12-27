@@ -11,9 +11,10 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - **Gemini ignores MCP servers in a folder that it was not told to trust**, and says it only in its log. Trusting the folder for the person would also turn on the hooks of the repository, so the app does not. The screen should say it.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
 - Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
-- A conversation has no worktree: two agents may change the same project folder at the same time.
-- When the app closes, its agents stop. What they did is kept, but a person has to start them again.
-- A usage limit could offer to go on with another CLI, or to tell when the plan is back.
+- A separate copy is offered only when a conversation begins. One that already works in the folder of the project is told about the other agent and stays there.
+- When a separate copy does not fit in the project, nothing is brought and the screen names the file. There is no screen to solve the conflict: the person does it with git, in the branch of the copy.
+- Agents work only while the app is open. It asks before it closes, but none goes on in the background.
+- A reminder that the plan is back needs the app open, and the time that the CLI told. A limit without a time offers only another CLI.
 - Claude Code and Gemini tell what a command printed only when it ends.
 
 ## Text still written in the code
@@ -36,7 +37,6 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## API and storage
 
-- Routines of earlier versions wait for a person before they run by themselves. Until the screen asks about each one, opening it, turning it on, and saving is what confirms it.
 - The time of a routine that passed while the app was closed or the computer slept is lost on purpose. Nothing tells which ones were missed.
 - `shared/database/previous_storage.rs` imports what earlier builds stored, and `shared/previous_name` and the previous keychain service carry over the previous name. Remove them once every machine has opened the new version.
 - Verification runs stay forever: the state of a card may depend on an old one.
@@ -48,11 +48,11 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - The app installs `cs` only on macOS and Linux. On Linux an AppImage runs from another folder each time, so the link has to be installed again.
 - Hooks live in files of the project, which a team may share. When one person installs the command by another name, the hooks of the project change for everybody.
 - MCP clients outside the app that were set up with `orch mcp serve` need the new command.
-- The app still has its earlier icon.
 
 ## Needs a person
 
 - Opening the app with real data after the storage change and the rename: projects, MCP sign-ins, vault keys (they move inside the macOS keychain), and conversations.
 - The search in the MCP registry and the command of the terminal on a real computer: they were tried with recorded answers and a folder made for the test.
+- Closing the app with agents at work, on a real Mac: the dialog was tried in a browser with a stand-in for the desktop.
 - Each stage with each installed CLI, and MCP sign-ins with real services.
 - The browser tests (`pnpm run test:e2e`), updated and not run since the API was closed.

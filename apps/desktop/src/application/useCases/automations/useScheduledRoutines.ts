@@ -8,5 +8,7 @@ export function useScheduledRoutines(projectId?: string | null, enabled = true) 
     queryKey: ["automations", "scheduledRoutines", projectId, automations.kind],
     enabled,
     queryFn: () => automations.listScheduledRoutines(projectId),
+    // They run by themselves, and the next time changes.
+    refetchInterval: 30_000,
   });
 }

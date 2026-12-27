@@ -6,8 +6,9 @@ use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_record::AgentSessionRecord;
 use super::agent_session_status::AgentSessionStatus;
 use super::error::AgentSessionError;
+use super::session_copy::SessionCopy;
 use crate::agent_profile::PermissionCeiling;
-use crate::project::ProjectId;
+use crate::project::{ProjectId, ProjectPath};
 
 /// Persisted free-form agent conversation bound to one project.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,6 +18,7 @@ pub struct AgentSession {
     title: String,
     provider_slug: String,
     permission_ceiling: PermissionCeiling,
+    copy: Option<SessionCopy>,
     status: AgentSessionStatus,
     messages: Vec<AgentSessionMessage>,
     created_at_unix_ms: i64,
@@ -39,6 +41,7 @@ impl AgentSession {
             title: params.title,
             provider_slug,
             permission_ceiling: params.permission_ceiling,
+            copy: None,
             status: AgentSessionStatus::Idle,
             messages: Vec::new(),
             created_at_unix_ms: params.created_at_unix_ms,
@@ -57,6 +60,7 @@ impl AgentSession {
             title: record.title,
             provider_slug: record.provider_slug,
             permission_ceiling: record.permission_ceiling,
+            copy: record.copy,
             status: record.status,
             messages: record.messages,
             created_at_unix_ms: record.created_at_unix_ms,
@@ -101,6 +105,25 @@ impl AgentSession {
         }
         self.provider_slug = provider_slug;
         Ok(())
+    }
+
+    /// Its own copy of the project, when it has one.
+    #[must_use]
+    pub const fn copy(&self) -> Option<&SessionCopy> {
+        self.copy.as_ref()
+    }
+
+    /// Works in a copy of the project from now on, or in the project itself.
+    pub fn work_in(&mut self, copy: Option<SessionCopy>) {
+        self.copy = copy;
+    }
+
+    /// Folder where its agent works.
+    #[must_use]
+    pub fn working_folder(&self, project: &ProjectPath) -> String {
+        let project = std::path::Path::new(project.as_str());
+        let folder = self.copy.as_ref().map(|copy| project.join(&copy.folder));
+        folder.as_deref().unwrap_or(project).to_string_lossy().into_owned()
     }
 
     /// Changes what the agent may do, from the next message on.

@@ -9,6 +9,7 @@ mod agents;
 mod automations;
 mod board;
 mod card_orchestration;
+mod closing;
 mod devices;
 mod doctor;
 mod flow;
@@ -82,6 +83,7 @@ pub fn router(state: AppState) -> Router {
         .merge(skills::routes())
         .merge(global_skills::routes())
         .merge(quality::routes())
+        .merge(closing::routes())
         .merge(terminal_command::routes())
         .merge(terminals::routes())
         .merge(journal::routes())

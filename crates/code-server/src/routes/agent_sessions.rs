@@ -48,6 +48,8 @@ struct CreateSessionBody {
     title: String,
     provider_slug: String,
     permission_ceiling: Option<String>,
+    #[serde(default)]
+    separate_copy: bool,
 }
 
 async fn create_session(
@@ -58,6 +60,7 @@ async fn create_session(
     let handler = CreateAgentSessionHandler::new(
         state.runtime.projects(),
         state.runtime.agent_sessions(),
+        state.runtime.session_copies(),
         state.runtime.clock(),
     );
     let out = handler
@@ -66,6 +69,7 @@ async fn create_session(
             title: body.title,
             provider_slug: body.provider_slug,
             permission_ceiling: body.permission_ceiling,
+            separate_copy: body.separate_copy,
         })
         .await?;
     Ok(Json(AgentSessionDto::from(AgentSessionStanding { session: out.session, run: None })))
@@ -93,6 +97,7 @@ async fn delete_session(
         state.runtime.agent_sessions(),
         state.runtime.agent_run_registry(),
         state.runtime.agent_run_history(),
+        state.runtime.session_copies(),
     );
     handler.handle(DeleteAgentSessionQuery { project_id: id, session_id }).await?;
     Ok(())

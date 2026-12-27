@@ -11,7 +11,11 @@ use application::verification::ports::VerificationCommandResult;
 use async_trait::async_trait;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
-use domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
+use domain::{
+    AgentRunId, AgentRunOwner, AgentRunRecord, AgentRunSnapshot, AgentRunSnapshotParams,
+    AgentRunStatus, AgentSessionId, DisplayName, Project, ProjectCatalogFields, ProjectId,
+    ProjectPath, UsageLimit,
+};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
@@ -173,4 +177,67 @@ async fn a_failed_automation_asks_for_the_person_until_it_works_again() {
     tokio::time::sleep(std::time::Duration::from_millis(2)).await;
     call("POST", run, Value::Null).await;
     assert_eq!(call("GET", "/api/notifications/attention", Value::Null).await, json!([]));
+}
+
+#[tokio::test]
+async fn a_person_is_told_that_the_plan_is_back_only_when_they_asked() {
+    let dir = TempDir::new().expect("tempdir");
+    let config = dir.path().join("config");
+    let runtime = Arc::new(Runtime::bootstrap_with_config_dir(config).await.expect("runtime"));
+    seed_project(runtime.as_ref(), "demo", &dir).await;
+    let app = support::local_client_router(Arc::clone(&runtime));
+    let call = async |method: &str, uri: &str, body: Value| {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        let response = app.clone().oneshot(request).await.expect("response");
+        let status = response.status();
+        let bytes = response.into_body().collect().await.expect("body").to_bytes();
+        (status, serde_json::from_slice::<Value>(&bytes).unwrap_or_default())
+    };
+    let conversation = json!({ "title": "Dark theme", "provider_slug": "codex" });
+    let (_, session) = call("POST", "/api/projects/demo/agent-sessions", conversation).await;
+    let session_id = session["id"].as_str().expect("id");
+    let project = ProjectId::new("demo").expect("id");
+    let save = async |id: &str, started_at_unix_ms, resets_at_unix_ms| {
+        let mut run = AgentRunRecord::new(AgentRunSnapshot::from_params(AgentRunSnapshotParams {
+            id: AgentRunId::new(id).expect("run"),
+            owner: AgentRunOwner::Conversation(AgentSessionId::new(session_id).expect("own")),
+            stage: None,
+            provider_slug: "codex".to_owned(),
+            status: AgentRunStatus::Failed,
+            takes_answers: false,
+            started_at_unix_ms,
+            finished_at_unix_ms: Some(started_at_unix_ms + 1),
+        }));
+        run.log.limit = Some(UsageLimit { resets_at_unix_ms });
+        runtime.agent_run_history().save(&project, &run).await.expect("save run");
+    };
+    save("silent", 1, None).await;
+    save("timed", 3, Some(5)).await;
+    let feed = "/api/notifications/attention";
+    let reminder = |id: &str| format!("/api/projects/demo/runs/{id}/plan-reminder");
+    assert_eq!(call("GET", feed, Value::Null).await.1, json!([]));
+
+    let (status, refused) = call("PUT", &reminder("silent"), Value::Null).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST);
+    assert_eq!(refused["code"], "agent_run.limit_without_time");
+    assert_eq!(call("PUT", &reminder("timed"), Value::Null).await.0, StatusCode::OK);
+    let kept = call("GET", "/api/projects/demo/plan-reminders", Value::Null).await.1;
+    assert_eq!(kept, json!([{ "run_id": "timed" }]));
+    let told = call("GET", feed, Value::Null).await.1;
+    assert_eq!(
+        (&told[0]["kind"], &told[0]["title"]),
+        (&json!("plan_is_back"), &json!("Dark theme"))
+    );
+
+    // The conversation went on: there is nothing to come back to.
+    save("later", 7, None).await;
+    assert_eq!(call("GET", feed, Value::Null).await.1, json!([]));
+    assert_eq!(call("DELETE", &reminder("timed"), Value::Null).await.0, StatusCode::OK);
+    let kept = call("GET", "/api/projects/demo/plan-reminders", Value::Null).await.1;
+    assert_eq!(kept, json!([]));
 }

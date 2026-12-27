@@ -19,6 +19,8 @@ pub enum AttentionKind {
     FailedRun,
     /// An automation failed the last time it ran.
     FailedAutomation,
+    /// The plan that stopped a run is back, and the person asked to know.
+    PlanIsBack,
     /// Card is ready to promote from staging.
     ReadyToRelease,
 }
@@ -35,6 +37,7 @@ impl AttentionKind {
             Self::RolloutValidation => "rollout_validation",
             Self::FailedRun => "failed_run",
             Self::FailedAutomation => "failed_automation",
+            Self::PlanIsBack => "plan_is_back",
             Self::ReadyToRelease => "ready_to_release",
         }
     }
@@ -49,6 +52,7 @@ impl AttentionKind {
             "rollout_validation" => Ok(Self::RolloutValidation),
             "failed_run" => Ok(Self::FailedRun),
             "failed_automation" => Ok(Self::FailedAutomation),
+            "plan_is_back" => Ok(Self::PlanIsBack),
             "ready_to_release" => Ok(Self::ReadyToRelease),
             other => Err(NotificationError::InvalidAttentionKind(other.to_owned())),
         }

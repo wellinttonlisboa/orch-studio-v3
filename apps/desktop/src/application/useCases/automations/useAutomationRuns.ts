@@ -10,5 +10,6 @@ export function useAutomationRuns(params: ListAutomationRunsParams & { enabled?:
     queryKey: ["automations", "runs", listParams, automations.kind],
     enabled,
     queryFn: () => automations.listAutomationRuns(listParams),
+    refetchInterval: 30_000,
   });
 }

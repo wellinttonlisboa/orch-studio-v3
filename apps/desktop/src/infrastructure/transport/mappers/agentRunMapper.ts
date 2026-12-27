@@ -15,6 +15,7 @@ import type {
   FileChange,
   PlanStep,
 } from "@/domain/agentRun/agentRun";
+import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type {
   AgentAskDto,
   AgentItemDto,
@@ -28,7 +29,19 @@ import type {
   AgentUsageDto,
   FileChangeDto,
   UsageLimitDto,
+  WorkingAgentDto,
 } from "@/infrastructure/generated/bindings";
+
+export function mapWorkingAgent(dto: WorkingAgentDto): WorkingAgent {
+  return {
+    run: mapAgentRunSnapshot(dto.run),
+    conversationId: dto.run.conversation_id ?? null,
+    projectId: dto.project_id,
+    projectName: dto.project_name,
+    title: dto.title,
+    inProjectFolder: dto.in_project_folder,
+  };
+}
 
 export function mapAgentRunSnapshot(dto: AgentRunSnapshotDto): AgentRunSnapshot {
   return {
@@ -55,7 +68,7 @@ function mapUsage(dto: AgentUsageDto): AgentUsage {
   };
 }
 
-function mapFileChange(dto: FileChangeDto): FileChange {
+export function mapFileChange(dto: FileChangeDto): FileChange {
   return {
     path: dto.path,
     kind: dto.kind as FileChange["kind"],

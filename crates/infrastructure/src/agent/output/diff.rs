@@ -47,7 +47,7 @@ pub(super) fn replaced(old: &str, new: &str) -> Vec<DiffLine> {
 }
 
 /// The hunks of a unified diff. Lines before the first hunk are headers.
-pub(super) fn unified(diff: &str) -> Vec<DiffLine> {
+pub fn unified(diff: &str) -> Vec<DiffLine> {
     let mut lines = Vec::new();
     let mut place = None;
     for own in diff.lines() {

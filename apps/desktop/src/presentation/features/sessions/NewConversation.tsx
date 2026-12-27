@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgents";
+import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useStartAgentSession } from "@/application/useCases/agentSession/useStartAgentSession";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
@@ -11,6 +12,7 @@ import { groupSessionsByDay } from "@/domain/agentSession/agentSession";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
+import { SharedFolderChoice } from "@/presentation/features/sessions/SharedFolderChoice";
 
 const SUGGESTIONS = [
   { id: "understand", icon: Search },
@@ -44,9 +46,13 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
       .find((agent) => agent !== undefined) ?? installed[0];
   const agent = picked ?? { providerSlug: known?.kind ?? "", permission: "approval_required" };
 
+  // One that only reads cannot undo the work of another.
+  const other = useAgentInProject(projectId, null, agent.permission !== "read_only");
+  const [wantsCopy, setWantsCopy] = useState(true);
+
   const send = () =>
     start.mutate(
-      { message: message.trim(), agent },
+      { message: message.trim(), agent, separateCopy: other !== null && wantsCopy },
       {
         onSuccess: ({ id }) => navigate({ to: "/sessions/$sessionId", params: { sessionId: id } }),
       },
@@ -105,6 +111,9 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
               </button>
             ))}
           </div>
+          {other ? (
+            <SharedFolderChoice agent={other} separateCopy={wantsCopy} onChange={setWantsCopy} />
+          ) : null}
           <ConversationComposer
             message={message}
             onMessageChange={setMessage}

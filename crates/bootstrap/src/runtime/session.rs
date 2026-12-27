@@ -4,13 +4,15 @@ use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use application::agent_session::ports::{
-    AgentSessionRepository, SessionCheckpointRepository, SessionGitSnapshot, SideChatRepository,
+    AgentSessionRepository, SessionCheckpointRepository, SessionCopies, SessionGitSnapshot,
+    SideChatRepository,
 };
 use application::terminal::ports::{
     PtyRunner, ShellWorkingDirectoryResolver, TerminalSessionStore,
 };
 use infrastructure::agent_session::{
-    CliSessionGitSnapshot, SqliteAgentSessionRepository, SqliteSessionDurableRepository,
+    CliSessionCopies, CliSessionGitSnapshot, SqliteAgentSessionRepository,
+    SqliteSessionDurableRepository,
 };
 use infrastructure::terminal::{
     FsShellWorkingDirectoryResolver, InMemoryTerminalSessionStore, PortablePtyRunner,
@@ -23,6 +25,7 @@ pub(super) struct SessionPorts {
     pub(super) session_checkpoints: Arc<dyn SessionCheckpointRepository>,
     pub(super) side_chat: Arc<dyn SideChatRepository>,
     pub(super) session_git_snapshot: Arc<dyn SessionGitSnapshot>,
+    pub(super) session_copies: Arc<dyn SessionCopies>,
     pub(super) pty: Arc<dyn PtyRunner>,
     pub(super) terminal_sessions: Arc<dyn TerminalSessionStore>,
     pub(super) cwd_resolver: Arc<dyn ShellWorkingDirectoryResolver>,
@@ -38,8 +41,7 @@ impl SessionPorts {
             Arc::new(SqliteSessionDurableRepository::new(base.database.clone()));
         let session_checkpoints: Arc<dyn SessionCheckpointRepository> = session_durable.clone();
         let side_chat: Arc<dyn SideChatRepository> = session_durable;
-        let session_git_snapshot: Arc<dyn SessionGitSnapshot> =
-            Arc::new(CliSessionGitSnapshot::new(Arc::clone(&project.projects)));
+        let session_git_snapshot: Arc<dyn SessionGitSnapshot> = Arc::new(CliSessionGitSnapshot);
         let pty: Arc<dyn PtyRunner> = Arc::new(PortablePtyRunner::new()) as Arc<dyn PtyRunner>;
         let terminal_sessions: Arc<dyn TerminalSessionStore> =
             Arc::new(InMemoryTerminalSessionStore::new()) as Arc<dyn TerminalSessionStore>;
@@ -48,6 +50,7 @@ impl SessionPorts {
             session_checkpoints,
             side_chat,
             session_git_snapshot,
+            session_copies: Arc::new(CliSessionCopies),
             pty,
             terminal_sessions,
             cwd_resolver,
@@ -96,6 +99,12 @@ impl Runtime {
     #[must_use]
     pub fn side_chat(&self) -> &dyn SideChatRepository {
         self.session.side_chat.as_ref()
+    }
+
+    /// Copies of a project for conversations to work in.
+    #[must_use]
+    pub fn session_copies(&self) -> &dyn SessionCopies {
+        self.session.session_copies.as_ref()
     }
 
     /// Git snapshot adapter for session rewind.

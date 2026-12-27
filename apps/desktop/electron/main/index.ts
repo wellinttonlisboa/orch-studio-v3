@@ -1,3 +1,4 @@
+import path from "node:path";
 import {
   app,
   BrowserWindow,
@@ -8,6 +9,7 @@ import {
 } from "electron";
 import { authorizeApiRequests } from "./authorizeApiRequests.js";
 import { createMainWindow } from "./createMainWindow.js";
+import { createQuitGuard, type QuitGuard } from "./quitGuard.js";
 import { rendererOrigin, resolveRendererUrl } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 import { shellTexts } from "./shellTexts.js";
@@ -16,6 +18,7 @@ import { tellPerson } from "./tellPerson.js";
 
 let mainWindow: BrowserWindow | null = null;
 let sidecar: SidecarHandle | null = null;
+let quitGuard: QuitGuard | null = null;
 let isQuitting = false;
 const rendererUrl = resolveRendererUrl();
 
@@ -87,13 +90,31 @@ async function startApplication(): Promise<void> {
   });
   process.env.CODE_STUDIO_API_BASE_URL = sidecar.baseUrl;
 
-  mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
-  mainWindow.on("closed", () => {
+  quitGuard = createQuitGuard({ sidecar: () => sidecar, window: openMainWindow });
+  openMainWindow();
+}
+
+/** The window of the app, opened when there is none. */
+function openMainWindow(): BrowserWindow | null {
+  if (mainWindow !== null || sidecar === null) {
+    return mainWindow;
+  }
+  const window = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
+  window.on("close", (event) => {
+    // Where closing the window quits the app, the question needs the window.
+    if (process.platform !== "darwin" && quitGuard?.mayQuit() === false) {
+      event.preventDefault();
+    }
+  });
+  window.on("closed", () => {
     mainWindow = null;
   });
+  mainWindow = window;
+  return window;
 }
 
 function requestGracefulQuit(): void {
+  quitGuard?.allow();
   app.quit();
 }
 
@@ -103,6 +124,12 @@ if (gotSingleInstanceLock) {
 
   void app
     .whenReady()
+    .then(() => {
+      // The packaged app has its own icon.
+      if (!app.isPackaged) {
+        app.dock?.setIcon(path.join(app.getAppPath(), "resources", "icon.png"));
+      }
+    })
     .then(startApplication)
     .catch((error: unknown) => {
       console.error("Failed to start Code Studio desktop shell:", error);
@@ -113,9 +140,7 @@ if (gotSingleInstanceLock) {
     });
 
   app.on("activate", () => {
-    if (BrowserWindow.getAllWindows().length === 0 && sidecar !== null) {
-      mainWindow = createMainWindow({ apiBaseUrl: sidecar.baseUrl, rendererUrl });
-    }
+    openMainWindow();
   });
 
   app.on("window-all-closed", () => {
@@ -129,6 +154,9 @@ if (gotSingleInstanceLock) {
       return;
     }
     event.preventDefault();
+    if (quitGuard?.mayQuit() === false) {
+      return;
+    }
     isQuitting = true;
     const stop = sidecar.stop;
     sidecar = null;

@@ -277,6 +277,8 @@ export type AgentSessionDto = {
 	provider_slug: string,
 	/**  `read_only`, `workspace_write`, or `approval_required`. */
 	permission_ceiling: string,
+	/**  Branch of its own copy of the project, when it has one. */
+	copy_branch?: string | null,
 	/**  Lifecycle status token. */
 	status: string,
 	/**  Conversation transcript. */
@@ -755,6 +757,18 @@ export type CloneGitHubProjectResultDto = {
 	project: ProjectDto,
 	/**  Initialization summary when bootstrap ran. */
 	init_result?: ProjectInitResultDto | null,
+};
+
+/**  How to end a copy. */
+export type CloseSessionCopyBody = {
+	/**  Whether the changes go to the project; they are lost otherwise. */
+	bring: boolean,
+};
+
+/**  Whether the app waits for its agents to end before it closes. */
+export type ClosingDto = {
+	/**  Nothing new begins while it is near. */
+	near: boolean,
 };
 
 /**  Request body for completing a release. */
@@ -1620,6 +1634,12 @@ export type PairingChallengeDto = {
 	expires_at_unix_ms: number,
 };
 
+/**  A run whose plan a person waits for. */
+export type PlanReminderDto = {
+	/**  The run that the limit stopped. */
+	run_id: string,
+};
+
 /**  One step of the agent's own list. */
 export type PlanStepDto = {
 	text: string,
@@ -2174,6 +2194,12 @@ export type SaveStageAgentsBody = {
 	stages: StageAgentPickBody[],
 };
 
+/**  When a schedule would run. */
+export type SchedulePreviewDto = {
+	/**  Its next times, in epoch millis. Empty when it never comes. */
+	next_runs_unix_ms: (number | null)[],
+};
+
 /**  Scheduled routine returned by list/upsert APIs. */
 export type ScheduledRoutineDto = {
 	/**  Stable routine identifier. */
@@ -2244,6 +2270,14 @@ export type SessionCheckpointDto = {
 	changed_files: string[],
 	/**  Created at Unix ms. */
 	created_at_unix_ms: number,
+};
+
+/**  What a conversation did in its copy. */
+export type SessionCopyChangesDto = {
+	/**  Each file that is not as it was in the beginning. */
+	files: FileChangeDto[],
+	/**  Commits that the agent made. */
+	commits: number,
 };
 
 /**  Session economics row on the wire. */
@@ -2945,6 +2979,20 @@ export type VerificationRunDto = {
 	started_at_unix_ms: number,
 	/**  Run end timestamp (unix ms). */
 	finished_at_unix_ms: number,
+};
+
+/**  An agent at work, in any project. */
+export type WorkingAgentDto = {
+	/**  Its run. */
+	run: AgentRunSnapshotDto,
+	/**  Id of the project. */
+	project_id: string,
+	/**  Name of the project. */
+	project_name: string,
+	/**  Name of the card or of the conversation. */
+	title: string,
+	/**  Whether it may change the files in the folder of the project itself. */
+	in_project_folder: boolean,
 };
 
 /**  One row from workspace FTS search. */

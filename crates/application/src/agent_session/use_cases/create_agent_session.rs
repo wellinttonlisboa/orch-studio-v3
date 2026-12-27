@@ -1,6 +1,6 @@
 //! [`CreateAgentSessionHandler`].
 
-use crate::agent_session::ports::AgentSessionRepository;
+use crate::agent_session::ports::{AgentSessionRepository, SessionCopies};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::shared::unique_entity_id::unique_entity_id;
@@ -18,6 +18,8 @@ pub struct CreateAgentSessionQuery {
     pub provider_slug: String,
     /// What the agent may do without asking; it asks for everything when none is given.
     pub permission_ceiling: Option<String>,
+    /// Whether it works in a copy of the project instead of in its folder.
+    pub separate_copy: bool,
 }
 
 /// Created session aggregate.
@@ -30,6 +32,7 @@ pub struct CreateAgentSessionOutput {
 pub struct CreateAgentSessionHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
+    copies: &'a dyn SessionCopies,
     clock: &'a dyn Clock,
 }
 
@@ -39,9 +42,10 @@ impl<'a> CreateAgentSessionHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
+        copies: &'a dyn SessionCopies,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { projects, sessions, clock }
+        Self { projects, sessions, copies, clock }
     }
 
     /// Persists a new session document for the project.
@@ -50,7 +54,8 @@ impl<'a> CreateAgentSessionHandler<'a> {
         query: CreateAgentSessionQuery,
     ) -> Result<CreateAgentSessionOutput, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
-        self.projects
+        let project = self
+            .projects
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
@@ -62,7 +67,7 @@ impl<'a> CreateAgentSessionHandler<'a> {
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         let id =
             AgentSessionId::new(unique_entity_id("session", now)).map_err(PortError::rejected)?;
-        let session = AgentSession::create(AgentSessionCreateParams {
+        let mut session = AgentSession::create(AgentSessionCreateParams {
             id,
             project_id,
             title: query.title,
@@ -71,6 +76,10 @@ impl<'a> CreateAgentSessionHandler<'a> {
             created_at_unix_ms: now,
         })
         .map_err(PortError::rejected)?;
+        if query.separate_copy {
+            let copy = self.copies.create(project.path(), session.id(), session.title()).await?;
+            session.work_in(Some(copy));
+        }
         self.sessions.save(&session).await?;
         Ok(CreateAgentSessionOutput { session })
     }

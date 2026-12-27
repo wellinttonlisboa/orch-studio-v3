@@ -3,6 +3,7 @@ import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { AgentProfileGateway } from "@/application/ports/agentProfileGateway";
 import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { AgentSessionGateway } from "@/application/ports/agentSessionGateway";
+import type { AppQuit } from "@/application/ports/appQuit";
 import type { ApprovalsGateway } from "@/application/ports/approvalsGateway";
 import type { AppUpdateGateway } from "@/application/ports/appUpdateGateway";
 import type { AttentionSettingsGateway } from "@/application/ports/attentionSettingsGateway";
@@ -63,6 +64,7 @@ export type Gateways = {
   mcp: McpGateway;
   externalLinks: ExternalLinks;
   personNotices: PersonNotices;
+  appQuit: AppQuit;
   flow: FlowGateway;
   settings: SettingsGateway;
   skills: SkillsGateway;

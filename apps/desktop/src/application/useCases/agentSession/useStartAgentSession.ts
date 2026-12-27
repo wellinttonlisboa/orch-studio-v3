@@ -3,7 +3,7 @@ import { useGateways } from "@/application/gateways";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { titleOfMessage } from "@/domain/agentSession/agentSession";
 
-type Started = { message: string; agent: SessionAgent };
+type Started = { message: string; agent: SessionAgent; separateCopy: boolean };
 
 /** Begins a conversation with its first message, which also names it. */
 export function useStartAgentSession(projectId: string) {
@@ -12,11 +12,12 @@ export function useStartAgentSession(projectId: string) {
 
   return useMutation({
     meta: { announceFailure: true },
-    mutationFn: async ({ message, agent }: Started) => {
+    mutationFn: async ({ message, agent, separateCopy }: Started) => {
       const { id } = await agentSession.createAgentSession(
         projectId,
         titleOfMessage(message),
         agent,
+        separateCopy,
       );
       try {
         return await agentSession.sendAgentSessionMessage(projectId, id, message, agent);

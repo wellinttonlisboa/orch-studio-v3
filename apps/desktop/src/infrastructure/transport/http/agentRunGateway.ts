@@ -1,15 +1,23 @@
 import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AgentRunEventDto, AgentRunOutputDto } from "@/infrastructure/generated/bindings";
+import type {
+  AgentRunEventDto,
+  AgentRunOutputDto,
+  PlanReminderDto,
+  WorkingAgentDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
+  deleteJson,
   getJson,
   postJson,
+  putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
   mapAgentRunEvent,
   mapAgentRunOutput,
+  mapWorkingAgent,
   toAnswerDto,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
 
@@ -29,6 +37,19 @@ export function createHttpAgentRunGateway(
     async getRunOutput(projectId, runId) {
       const url = `${runBase(projectId, runId, baseUrl)}/output`;
       return mapAgentRunOutput(await getJson<AgentRunOutputDto>(url));
+    },
+    async listWorkingAgents() {
+      const url = apiUrl("/api/working-agents", baseUrl);
+      return (await getJson<WorkingAgentDto[]>(url)).map(mapWorkingAgent);
+    },
+    async listPlanReminders(projectId) {
+      const path = `/api/projects/${encodeURIComponent(projectId)}/plan-reminders`;
+      const reminders = await getJson<PlanReminderDto[]>(apiUrl(path, baseUrl));
+      return reminders.map((reminder) => reminder.run_id);
+    },
+    async changePlanReminder(projectId, runId, wanted) {
+      const url = `${runBase(projectId, runId, baseUrl)}/plan-reminder`;
+      await (wanted ? putJson(url, {}) : deleteJson(url));
     },
     subscribeRunEvents(projectId, runId, onEvent) {
       const source = new EventSource(`${runBase(projectId, runId, baseUrl)}/stream`);

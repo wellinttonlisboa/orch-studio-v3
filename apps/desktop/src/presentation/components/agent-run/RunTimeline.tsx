@@ -1,8 +1,9 @@
-import { Bot, CircleX, Clock3, FoldVertical, Square } from "lucide-react";
+import { Bot, CircleX, FoldVertical, Square } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentRunOutput } from "@/domain/agentRun/agentRun";
 import { countActions, foldWork, runTimeline } from "@/domain/agentRun/agentRunTimeline";
+import { type GoOn, RunLimit } from "@/presentation/components/agent-run/RunLimit";
 import {
   type AnswerItem,
   TimelineEntries,
@@ -29,6 +30,8 @@ type RunTimelineProps = {
   answer?: AnswerItem;
   /** What to do after a run that went well. */
   nextStep?: ReactNode;
+  /** How to go on when the plan ran out. Only for the last run. */
+  goOn?: GoOn;
 };
 
 /** Work shorter than this is easier to read than to open. */
@@ -45,6 +48,7 @@ export function RunTimeline({
   onShowRaw,
   answer,
   nextStep,
+  goOn,
 }: RunTimelineProps) {
   const { t } = useTranslation();
   const formats = useFormats();
@@ -110,7 +114,7 @@ export function RunTimeline({
           {t("cardJourney.run.noAnswers", { cli: cliName })}
         </p>
       ) : null}
-      <RunEnd output={output} cliName={cliName} place={place} onShowRaw={onShowRaw} />
+      <RunEnd output={output} cliName={cliName} place={place} onShowRaw={onShowRaw} goOn={goOn} />
       {status === "completed" ? nextStep : null}
       <div ref={end} />
     </div>
@@ -122,24 +126,21 @@ function RunEnd({
   cliName,
   place,
   onShowRaw,
-}: Pick<RunTimelineProps, "cliName" | "place" | "onShowRaw"> & { output: AgentRunOutput }) {
+  goOn,
+}: Pick<RunTimelineProps, "cliName" | "place" | "onShowRaw" | "goOn"> & {
+  output: AgentRunOutput;
+}) {
   const { t } = useTranslation();
-  const formats = useFormats();
   const { limit, failure, run } = output;
   if (limit && run.status !== "completed") {
-    const resets = limit.resetsAtUnixMs;
     return (
-      <Notice
-        icon={Clock3}
-        tone="you"
-        className="mt-2"
-        role="status"
-        data-testid="run-limit"
-        title={t("cardJourney.run.limitTitle", { cli: cliName })}
-      >
-        {resets ? t("cardJourney.run.limitResets", { time: formats.dateTime(resets) }) : null}{" "}
-        {t(place === "card" ? "cardJourney.run.limitText" : "sessions.run.limitText")}
-      </Notice>
+      <RunLimit
+        run={run}
+        resetsAtUnixMs={limit.resetsAtUnixMs}
+        cliName={cliName}
+        text={t(place === "card" ? "cardJourney.run.limitText" : "sessions.run.limitText")}
+        goOn={run.status === "running" ? null : (goOn ?? null)}
+      />
     );
   }
   if (run.status === "failed") {

@@ -6,6 +6,10 @@ export type DesktopApi = {
   openExternal(url: string): Promise<void>;
   tellPerson(notice: { id: string; title: string; text: string }): Promise<void>;
   onNoticeOpened(callback: (id: string) => void): () => void;
+  /** Whether the person asked to quit and waits for the page. */
+  quitAsked(): Promise<boolean>;
+  onQuitAsked(callback: () => void): () => void;
+  answerQuit(quit: boolean): Promise<void>;
   isFullscreen(): Promise<boolean>;
   isMaximized(): Promise<boolean>;
   onFullscreenChanged?(callback: (fullscreen: boolean) => void): () => void;

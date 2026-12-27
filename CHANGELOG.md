@@ -17,7 +17,11 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
-- **Routines run by themselves** while the app is open, at their time. Schedules follow the five fields of cron in the time of your computer; before, any of them meant every minute. A routine that you created before this waits until you save it again, and one that is still working does not start twice.
+- **Routines run by themselves** while the app is open, at their time. Schedules follow the five fields of cron in the time of your computer; before, any of them meant every minute. The screen says each schedule in words and shows the next times. A routine that you created before this waits until you let it run, and one that is still working does not start twice.
+- **Leaving with agents at work:** the app asks before it closes, with the list of who works. Wait for them, and it closes by itself when they end, or stop them and leave.
+- **A separate copy for a conversation:** when another agent already works in the folder of the project, a new conversation can have a branch and a folder of its own, from the last commit. In the end its changes go to the project without a commit, or are discarded.
+- **When a plan runs out** you go on with another CLI, or ask to be told when the plan is back. The app never switches by itself.
+- **A new icon.**
 - **Notices from every project**, not only from the open one, with the name of the project. A click goes there.
 - **A failed automation asks for you**, in the attention list and in the notices, until it works again. The switch in the settings works now.
 - **Search in the public MCP registry**, in a new tab when a server is added. Before anything runs, the app shows the exact command and version, who published it, its code, and what it asks for. The keys go to the vault. It also says when this computer lacks the program that runs it.

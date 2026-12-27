@@ -5,6 +5,7 @@ import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { useAnswerAgentRequest } from "@/application/useCases/agentRun/useAnswerAgentRequest";
 import { useFollowedRun } from "@/application/useCases/agentRun/useFollowedRun";
 import { useRunOutput } from "@/application/useCases/agentRun/useRunOutput";
+import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
 import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
@@ -12,6 +13,7 @@ import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { changedFiles } from "@/domain/agentRun/agentRunTimeline";
 import { sessionTurns } from "@/domain/agentSession/agentSession";
 import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
+import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import {
   Dialog,
@@ -20,9 +22,11 @@ import {
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
+import { ConversationCopy } from "@/presentation/features/sessions/ConversationCopy";
 import { ConversationHeader } from "@/presentation/features/sessions/ConversationHeader";
 import { ConversationInspector } from "@/presentation/features/sessions/ConversationInspector";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
+import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
 type ConversationProps = {
@@ -46,6 +50,13 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const [picked, setPicked] = useState<SessionAgent | null>(null);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [rawOf, setRawOf] = useState<string | null>(null);
+
+  const permission = picked?.permission ?? session?.permission;
+  const other = useAgentInProject(
+    projectId,
+    sessionId,
+    session?.copyBranch === null && permission !== "read_only",
+  );
 
   const turns = useMemo(() => sessionTurns(session?.messages ?? []), [session?.messages]);
   // It stays on screen as it was when it ends.
@@ -93,6 +104,12 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     providerSlug: session.providerSlug,
     permission: session.permission,
   };
+  const goOn: GoOn = {
+    projectId,
+    busy: working || send.isPending,
+    with: (providerSlug) =>
+      send.mutate({ message: t("sessions.goOnMessage"), agent: { ...agent, providerSlug } }),
+  };
   const raw = rawOf === followedId ? live?.raw : rawEnded.data?.raw;
 
   return (
@@ -102,6 +119,9 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
         data-testid="sessions-conversation"
       >
         <ConversationHeader projectId={projectId} session={session} output={live} />
+        {session.copyBranch ? (
+          <ConversationCopy session={session} branch={session.copyBranch} />
+        ) : null}
         <div
           ref={scroller}
           className="min-h-0 flex-1 overflow-y-auto px-[22px] py-5"
@@ -127,6 +147,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                       send: (itemId, answer) =>
                         answerRequest.mutate({ runId: turn.runId as string, itemId, answer }),
                     }}
+                    goOn={turn.runId === lastId ? goOn : undefined}
                   />
                 ) : (
                   <EndedTurn
@@ -135,6 +156,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                     run={runs.data?.find((own) => own.run.id === turn.runId) ?? null}
                     loading={runs.isLoading}
                     onShowRaw={() => setRawOf(turn.runId)}
+                    goOn={turn.runId === lastId ? goOn : undefined}
                   />
                 )}
               </div>
@@ -142,7 +164,8 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
           </div>
         </div>
         <div className="px-[22px] pb-4">
-          <div className="mx-auto max-w-[860px]">
+          <div className="mx-auto max-w-[860px] space-y-2">
+            {other && !working ? <SharedFolderNotice agent={other} /> : null}
             <ConversationComposer
               message={message}
               onMessageChange={setMessage}

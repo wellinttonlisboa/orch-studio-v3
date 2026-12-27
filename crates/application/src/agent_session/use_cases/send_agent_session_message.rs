@@ -119,7 +119,7 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             project_id: project_id.clone(),
             owner,
             stage: None,
-            working_directory: project.path().as_str().to_owned(),
+            working_directory: session.working_folder(project.path()),
             task,
         };
         match self.executor.start(run).await {

@@ -171,8 +171,8 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         setTransitionError(errorText(error, "cardJourney.transition.error"));
       });
   };
-  const run = () =>
-    startRun.mutate(once, {
+  const run = (choice = once) =>
+    startRun.mutate(choice, {
       onSuccess: () => {
         setPickedTab("live");
         setPickedBottom(null);
@@ -250,7 +250,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         running={running}
         ranBefore={view.runs.some((own) => own.run.stage === card.stage)}
         busy={startRun.isPending || stopRun.isPending}
-        onRun={run}
+        onRun={() => run()}
         onStop={() => stopRun.mutate()}
         onAnswer={waits && tab !== "live" ? () => setPickedTab("live") : undefined}
         onStageClick={(stage) => setPickedTab(stageToTab(stage))}
@@ -379,6 +379,18 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                     onShowRaw={() => showBottom("raw")}
                     answer={{ busy: answerRequest.isPending, send: sendAnswer }}
                     nextStep={nextStep}
+                    goOn={
+                      // An older run, or one of another stage, has nothing to go on with.
+                      !running &&
+                      output?.run.stage === card.stage &&
+                      output.run.id === view.runs[0]?.run.id
+                        ? {
+                            projectId,
+                            busy: startRun.isPending,
+                            with: (providerSlug) => run({ ...once, providerSlug }),
+                          }
+                        : undefined
+                    }
                   />
                 </TabsContent>
                 <TabsContent value="review" className={page}>

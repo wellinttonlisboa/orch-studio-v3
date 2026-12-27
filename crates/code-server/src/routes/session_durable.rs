@@ -1,8 +1,9 @@
-//! Durable session checkpoints, rewind, and note routes.
+//! Durable session checkpoints, rewind, copies, and note routes.
 
 use application::agent_session::use_cases::{
-    CreateSessionCheckpointHandler, CreateSessionCheckpointQuery, ExecuteSessionRewindHandler,
-    ExecuteSessionRewindQuery, ListSessionCheckpointsHandler, ListSessionCheckpointsQuery,
+    CloseSessionCopyHandler, CloseSessionCopyQuery, CreateSessionCheckpointHandler,
+    CreateSessionCheckpointQuery, ExecuteSessionRewindHandler, ExecuteSessionRewindQuery,
+    GetSessionCopyChangesHandler, ListSessionCheckpointsHandler, ListSessionCheckpointsQuery,
     ListSideChatHandler, ListSideChatQuery, PreviewSessionRewindHandler, PreviewSessionRewindQuery,
     SendSideChatMessageHandler, SendSideChatMessageQuery,
 };
@@ -10,8 +11,8 @@ use axum::extract::{Path, State};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use contracts::agent_session::{
-    CreateSessionCheckpointBody, RewindPreviewDto, RewindSessionBody, SendSideChatBody,
-    SessionCheckpointDto, SideChatMessageDto,
+    CloseSessionCopyBody, CreateSessionCheckpointBody, RewindPreviewDto, RewindSessionBody,
+    SendSideChatBody, SessionCheckpointDto, SessionCopyChangesDto, SideChatMessageDto,
 };
 
 use crate::routes::api_error::ApiError;
@@ -35,6 +36,8 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/agent-sessions/{session_id}/side-chats/messages",
             get(list_side).post(send_side),
         )
+        .route("/api/agent-sessions/{session_id}/copy", get(copy_changes))
+        .route("/api/agent-sessions/{session_id}/copy/close", post(close_copy))
 }
 
 async fn list_checkpoints(
@@ -55,6 +58,7 @@ async fn create_checkpoint(
     Json(body): Json<CreateSessionCheckpointBody>,
 ) -> Result<Json<SessionCheckpointDto>, ApiError> {
     let handler = CreateSessionCheckpointHandler::new(
+        state.runtime.projects(),
         state.runtime.agent_sessions(),
         state.runtime.session_checkpoints(),
         state.runtime.session_git_snapshot(),
@@ -70,6 +74,7 @@ async fn preview_rewind(
     Path((session_id, checkpoint_id)): Path<(String, String)>,
 ) -> Result<Json<RewindPreviewDto>, ApiError> {
     let handler = PreviewSessionRewindHandler::new(
+        state.runtime.projects(),
         state.runtime.agent_sessions(),
         state.runtime.session_checkpoints(),
         state.runtime.session_git_snapshot(),
@@ -84,6 +89,7 @@ async fn execute_rewind(
     Json(body): Json<RewindSessionBody>,
 ) -> Result<(), ApiError> {
     let handler = ExecuteSessionRewindHandler::new(
+        state.runtime.projects(),
         state.runtime.agent_sessions(),
         state.runtime.session_checkpoints(),
         state.runtime.session_git_snapshot(),
@@ -119,4 +125,34 @@ async fn send_side(
     let out =
         handler.handle(SendSideChatMessageQuery { session_id, content: body.content }).await?;
     Ok(Json(out.messages.into_iter().map(Into::into).collect()))
+}
+
+async fn copy_changes(
+    State(state): State<AppState>,
+    Path(session_id): Path<String>,
+) -> Result<Json<SessionCopyChangesDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = GetSessionCopyChangesHandler::new(
+        runtime.projects(),
+        runtime.agent_sessions(),
+        runtime.session_copies(),
+    );
+    Ok(Json(handler.handle(session_id).await?.into()))
+}
+
+async fn close_copy(
+    State(state): State<AppState>,
+    Path(session_id): Path<String>,
+    Json(body): Json<CloseSessionCopyBody>,
+) -> Result<(), ApiError> {
+    let runtime = &state.runtime;
+    let handler = CloseSessionCopyHandler::new(
+        runtime.projects(),
+        runtime.agent_sessions(),
+        runtime.session_checkpoints(),
+        runtime.session_copies(),
+        runtime.agent_run_registry(),
+    );
+    handler.handle(CloseSessionCopyQuery { session_id, bring: body.bring }).await?;
+    Ok(())
 }

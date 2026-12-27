@@ -3,6 +3,7 @@
 use super::agent_session_id::AgentSessionId;
 use super::agent_session_message::AgentSessionMessage;
 use super::agent_session_status::AgentSessionStatus;
+use super::session_copy::SessionCopy;
 use crate::agent_profile::PermissionCeiling;
 use crate::project::ProjectId;
 
@@ -19,6 +20,8 @@ pub struct AgentSessionRecord {
     pub provider_slug: String,
     /// What the agent may do without asking.
     pub permission_ceiling: PermissionCeiling,
+    /// Its own copy of the project, when it has one.
+    pub copy: Option<SessionCopy>,
     /// Lifecycle status.
     pub status: AgentSessionStatus,
     /// Transcript rows.

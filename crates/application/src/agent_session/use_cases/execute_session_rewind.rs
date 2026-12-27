@@ -4,6 +4,8 @@ use crate::agent_run::ports::AgentRunRegistry;
 use crate::agent_session::ports::{
     AgentSessionRepository, SessionCheckpointRepository, SessionGitSnapshot,
 };
+use crate::agent_session::project_of_session::project_path_of;
+use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use domain::{AgentRunOwner, AgentSession, AgentSessionId, RewindMode, SessionCheckpointId};
 
@@ -25,6 +27,7 @@ pub struct ExecuteSessionRewindOutput {
 
 /// Handler.
 pub struct ExecuteSessionRewindHandler<'a> {
+    projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
     checkpoints: &'a dyn SessionCheckpointRepository,
     git_snapshot: &'a dyn SessionGitSnapshot,
@@ -36,13 +39,14 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
     /// Constructs dependencies.
     #[must_use]
     pub const fn new(
+        projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
         checkpoints: &'a dyn SessionCheckpointRepository,
         git_snapshot: &'a dyn SessionGitSnapshot,
         runs: &'a dyn AgentRunRegistry,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { sessions, checkpoints, git_snapshot, runs, clock }
+        Self { projects, sessions, checkpoints, git_snapshot, runs, clock }
     }
 
     /// Applies rewind. It is refused while the agent works.
@@ -60,6 +64,8 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
             .find_by_id(&session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
+        let project = project_path_of(self.projects, &session).await?;
+        let folder = session.working_folder(&project);
         // The agent would go on in a project that changed under it.
         let owner = AgentRunOwner::Conversation(session_id.clone());
         if self.runs.active(session.project_id(), &owner).await?.is_some() {
@@ -76,7 +82,7 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
         if matches!(mode, RewindMode::ConversationAndFiles)
             && let Some(ref sha) = checkpoint.git_tree_sha
         {
-            self.git_snapshot.restore_tree(session.project_id(), sha).await?;
+            self.git_snapshot.restore_tree(&folder, sha).await?;
         }
         self.sessions.save(&session).await?;
         Ok(ExecuteSessionRewindOutput { session })

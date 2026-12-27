@@ -26,6 +26,8 @@ export type AutomationsGateway = {
   deleteEventTrigger(triggerId: string): Promise<void>;
   listScheduledRoutines(projectId?: string | null): Promise<ScheduledRoutine[]>;
   upsertScheduledRoutine(input: UpsertScheduledRoutineInput): Promise<ScheduledRoutine>;
+  /** Its next times. Refused when the schedule is not valid. */
+  previewSchedule(schedule: string): Promise<number[]>;
   deleteScheduledRoutine(routineId: string): Promise<void>;
   runScheduledRoutine(routineId: string): Promise<AutomationRun>;
   listAutomationRuns(params: ListAutomationRunsParams): Promise<AutomationRun[]>;

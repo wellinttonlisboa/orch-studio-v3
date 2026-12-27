@@ -8,7 +8,7 @@ mod acp;
 mod claude_code;
 mod codex;
 mod cursor_cli;
-mod diff;
+pub mod diff;
 mod gemini_cli;
 mod json;
 mod open_code;

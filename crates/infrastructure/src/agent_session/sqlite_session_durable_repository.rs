@@ -47,6 +47,17 @@ impl SessionCheckpointRepository for SqliteSessionDurableRepository {
             .map_err(|e| PortError::Repository(format!("join save checkpoint: {e}")))?
     }
 
+    async fn forget(&self, session_id: &AgentSessionId) -> Result<(), PortError> {
+        let id = session_id.as_str().to_owned();
+        self.database
+            .run(move |conn| {
+                conn.execute("DELETE FROM session_checkpoints WHERE session_id = ?1", [id])
+                    .map(drop)
+                    .map_err(|e| PortError::Repository(e.to_string()))
+            })
+            .await
+    }
+
     async fn get(
         &self,
         session_id: &AgentSessionId,

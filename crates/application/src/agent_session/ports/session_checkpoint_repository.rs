@@ -14,6 +14,9 @@ pub trait SessionCheckpointRepository: Send + Sync {
     /// Persists a checkpoint.
     async fn save(&self, checkpoint: &SessionCheckpoint) -> Result<(), PortError>;
 
+    /// Removes the checkpoints of a session, when the folder that they are of is gone.
+    async fn forget(&self, session_id: &AgentSessionId) -> Result<(), PortError>;
+
     /// Loads one checkpoint.
     async fn get(
         &self,

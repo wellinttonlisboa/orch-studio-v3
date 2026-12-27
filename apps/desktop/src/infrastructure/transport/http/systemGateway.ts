@@ -1,5 +1,6 @@
 import type { SystemGateway, TransportKind } from "@/application/ports/systemGateway";
 import type {
+  ClosingDto,
   SystemHealthDto,
   TerminalCommandDto,
   TerminalCommandNameDto,
@@ -9,6 +10,7 @@ import {
   deleteJsonBody,
   getJson,
   postJson,
+  putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
@@ -26,6 +28,10 @@ export function createHttpSystemGateway(
     async getSystemHealth() {
       const dto = await getJson<SystemHealthDto>(apiUrl("/api/health", baseUrl));
       return mapSystemHealth(dto);
+    },
+    async setClosing(near) {
+      const body: ClosingDto = { near };
+      await putJson(apiUrl("/api/system/closing", baseUrl), body);
     },
     async getTerminalCommand() {
       return mapTerminalCommand(await getJson<TerminalCommandDto>(command));

@@ -4,10 +4,12 @@ use application::agent_session::ports::AgentSessionRepository;
 use application::shared::ports::PortError;
 use domain::{
     AgentRunId, AgentSession, AgentSessionId, AgentSessionMessage, AgentSessionMessageRole,
-    AgentSessionRecord, AgentSessionStatus, PermissionCeiling, ProjectId,
+    AgentSessionRecord, AgentSessionStatus, PermissionCeiling, ProjectId, SessionCopy,
 };
 
-use super::stored_agent_session::{StoredAgentSession, StoredAgentSessionMessage};
+use super::stored_agent_session::{
+    StoredAgentSession, StoredAgentSessionMessage, StoredSessionCopy,
+};
 use crate::shared::database::{Database, Records};
 
 /// Conversations with agents, by project.
@@ -48,6 +50,11 @@ impl SqliteAgentSessionRepository {
             title: row.title,
             provider_slug: row.provider_slug,
             permission_ceiling,
+            copy: row.copy.map(|copy| SessionCopy {
+                folder: copy.folder,
+                branch: copy.branch,
+                base_sha: copy.base_sha,
+            }),
             status,
             messages,
             created_at_unix_ms: row.created_at_unix_ms,
@@ -63,6 +70,11 @@ impl SqliteAgentSessionRepository {
             title: session.title().to_owned(),
             provider_slug: session.provider_slug().to_owned(),
             permission_ceiling: session.permission_ceiling().as_str().to_owned(),
+            copy: session.copy().map(|copy| StoredSessionCopy {
+                folder: copy.folder.clone(),
+                branch: copy.branch.clone(),
+                base_sha: copy.base_sha.clone(),
+            }),
             status: session.status().as_str().to_owned(),
             messages: session
                 .messages()

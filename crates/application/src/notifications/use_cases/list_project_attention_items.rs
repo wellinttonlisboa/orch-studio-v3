@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_run::ports::{AgentRunHistory, AgentRunRegistry, PlanReminderRepository};
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::automations::ports::{AutomationRunListCriteria, AutomationRunRepository};
 use crate::board::ports::{BoardRepository, CardRolloutStore};
@@ -14,8 +14,8 @@ use crate::shared::ports::{Clock, PortError};
 use domain::{
     AgentQuestionStatus, AgentRunOwner, AgentRunSnapshot, AgentRunStatus, ApprovalStatus,
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
-    AttentionTarget, AutomationRun, AutomationRunStatus, Card, CardId, CardStage, HumanGate,
-    ProjectId, ValidationCheckStatus,
+    AttentionTarget, AutomationRun, AutomationRunStatus, Board, Card, CardId, CardStage, HumanGate,
+    PlanReminder, ProjectId, ValidationCheckStatus,
 };
 
 const RECENT_AUTOMATION_RUNS: u32 = 100;
@@ -44,6 +44,10 @@ pub struct ListProjectAttentionItemsDependencies<'a> {
     pub rollouts: &'a dyn CardRolloutStore,
     /// Agent run registry.
     pub runs: &'a dyn AgentRunRegistry,
+    /// Runs that ended.
+    pub history: &'a dyn AgentRunHistory,
+    /// Plans that a person waits for.
+    pub reminders: &'a dyn PlanReminderRepository,
     /// Conversations with agents.
     pub sessions: &'a dyn AgentSessionRepository,
     /// Approvals.
@@ -65,6 +69,8 @@ pub struct ListProjectAttentionItemsHandler<'a> {
     situations: CardSituationReader<'a>,
     rollouts: &'a dyn CardRolloutStore,
     runs: &'a dyn AgentRunRegistry,
+    history: &'a dyn AgentRunHistory,
+    reminders: &'a dyn PlanReminderRepository,
     sessions: &'a dyn AgentSessionRepository,
     approvals: &'a dyn ApprovalRepository,
     questions: &'a dyn AgentQuestionRepository,
@@ -83,6 +89,8 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             situations: deps.situations,
             rollouts: deps.rollouts,
             runs: deps.runs,
+            history: deps.history,
+            reminders: deps.reminders,
             sessions: deps.sessions,
             approvals: deps.approvals,
             questions: deps.questions,
@@ -249,19 +257,9 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             .map(|run| (run, AttentionKind::AgentRequest));
         for (run, kind) in waiting.chain(failed) {
             let id = if kind == AttentionKind::FailedRun { "failed-run" } else { "waiting-run" };
-            let (target, title) = match run.owner() {
-                AgentRunOwner::Card(card_id) => {
-                    let title = board.card(card_id).map_or("", Card::title);
-                    (card_target(card_id, Some("live"))?, title.to_owned())
-                }
-                AgentRunOwner::Conversation(session_id) => {
-                    let Some(session) = self.sessions.get(&project_id, session_id).await? else {
-                        continue;
-                    };
-                    let route = format!("/sessions/{}", session_id.as_str());
-                    let target = AttentionTarget::new(route, None).map_err(PortError::rejected)?;
-                    (target, session.title().to_owned())
-                }
+            let Some((target, title)) = self.work_of(&project_id, &board, run.owner()).await?
+            else {
+                continue;
             };
             self.push_unless_acknowledged(
                 &mut items,
@@ -279,6 +277,33 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                     target,
                     title,
                     created_at_unix_ms: i64::try_from(run.started_at_unix_ms()).unwrap_or(i64::MAX),
+                    acknowledged_at_unix_ms: None,
+                },
+            )
+            .await?;
+        }
+
+        for reminder in self.plans_that_are_back(&project_id).await? {
+            let Some((target, title)) = self.work_of(&project_id, &board, &reminder.owner).await?
+            else {
+                continue;
+            };
+            let card_id = match &reminder.owner {
+                AgentRunOwner::Card(card_id) => Some(card_id.clone()),
+                AgentRunOwner::Conversation(_) => None,
+            };
+            self.push_unless_acknowledged(
+                &mut items,
+                AttentionItemParams {
+                    id: AttentionItemId::new(format!("plan-back-{}", reminder.run_id.as_str()))
+                        .map_err(PortError::rejected)?,
+                    project_id: project_id.clone(),
+                    card_id,
+                    kind: AttentionKind::PlanIsBack,
+                    severity: AttentionSeverity::Info,
+                    target,
+                    title,
+                    created_at_unix_ms: i64::try_from(reminder.back_at_unix_ms).unwrap_or(i64::MAX),
                     acknowledged_at_unix_ms: None,
                 },
             )
@@ -307,6 +332,50 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
 
         items.sort_by_key(AttentionItem::created_at_unix_ms);
         Ok(ListProjectAttentionItemsOutput { items })
+    }
+
+    /// Where the work of a run is, and its name. Nothing when it is gone.
+    async fn work_of(
+        &self,
+        project_id: &ProjectId,
+        board: &Board,
+        owner: &AgentRunOwner,
+    ) -> Result<Option<(AttentionTarget, String)>, PortError> {
+        match owner {
+            AgentRunOwner::Card(card_id) => {
+                let title = board.card(card_id).map_or("", Card::title);
+                Ok(Some((card_target(card_id, Some("live"))?, title.to_owned())))
+            }
+            AgentRunOwner::Conversation(session_id) => {
+                let Some(session) = self.sessions.get(project_id, session_id).await? else {
+                    return Ok(None);
+                };
+                let route = format!("/sessions/{}", session_id.as_str());
+                let target = AttentionTarget::new(route, None).map_err(PortError::rejected)?;
+                Ok(Some((target, session.title().to_owned())))
+            }
+        }
+    }
+
+    /// Plans that a person waits for and that are back, unless the work went on already.
+    async fn plans_that_are_back(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<PlanReminder>, PortError> {
+        let now = self.clock.unix_millis();
+        let mut back = Vec::new();
+        for reminder in self.reminders.list(project_id).await? {
+            if !reminder.is_due(now)
+                || self.runs.active(project_id, &reminder.owner).await?.is_some()
+            {
+                continue;
+            }
+            let last = self.history.list(project_id, &reminder.owner).await?;
+            if last.first().is_some_and(|last| last.snapshot.id() == &reminder.run_id) {
+                back.push(reminder);
+            }
+        }
+        Ok(back)
     }
 
     /// The automations of the project, and the ones of every project, that failed the last time.

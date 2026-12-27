@@ -13,6 +13,13 @@ pub struct StoredAgentSessionMessage {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct StoredSessionCopy {
+    pub folder: String,
+    pub branch: String,
+    pub base_sha: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct StoredAgentSession {
     pub id: String,
     pub project_id: String,
@@ -20,6 +27,8 @@ pub struct StoredAgentSession {
     pub provider_slug: String,
     #[serde(default = "asks_first")]
     pub permission_ceiling: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy: Option<StoredSessionCopy>,
     pub status: String,
     pub messages: Vec<StoredAgentSessionMessage>,
     pub created_at_unix_ms: i64,

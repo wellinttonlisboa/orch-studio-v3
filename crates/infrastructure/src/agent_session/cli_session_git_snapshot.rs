@@ -1,35 +1,18 @@
 //! Git tree capture and restore for session rewind.
 
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use application::agent_session::ports::SessionGitSnapshot;
-use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
-use domain::{ProjectId, RewindFileChange};
+use domain::RewindFileChange;
 use tokio::process::Command;
 
 /// CLI git adapter for checkpoint snapshots.
-pub struct CliSessionGitSnapshot {
-    projects: Arc<dyn ProjectRepository>,
-}
+#[derive(Debug, Default, Clone, Copy)]
+pub struct CliSessionGitSnapshot;
 
 impl CliSessionGitSnapshot {
-    /// Constructs the adapter.
-    #[must_use]
-    pub fn new(projects: Arc<dyn ProjectRepository>) -> Self {
-        Self { projects }
-    }
-
-    async fn repo_root(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
-        let project = self
-            .projects
-            .find_by_id(project_id)
-            .await?
-            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        Ok(PathBuf::from(project.path().as_str()))
-    }
-
     async fn git_ok(root: &PathBuf) -> bool {
         Command::new("git")
             .args(["rev-parse", "--is-inside-work-tree"])
@@ -50,8 +33,11 @@ impl CliSessionGitSnapshot {
         Ok(())
     }
 
-    fn temp_index_path(root: &Path) -> PathBuf {
-        root.join(".git").join(format!("code-studio-index-{}", std::process::id()))
+    /// Outside of the repository: in a worktree `.git` is a file.
+    fn temp_index_path() -> PathBuf {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let next = NEXT.fetch_add(1, Ordering::Relaxed);
+        std::env::temp_dir().join(format!("code-studio-index-{}-{next}", std::process::id()))
     }
 
     async fn git_with_index(
@@ -73,8 +59,9 @@ impl CliSessionGitSnapshot {
         Ok(())
     }
 
-    async fn capture_working_tree_sha(root: &Path) -> Result<Option<String>, PortError> {
-        let index_path = Self::temp_index_path(root);
+    /// Everything in a folder as it is now, except what git ignores.
+    pub(super) async fn capture_working_tree_sha(root: &Path) -> Result<Option<String>, PortError> {
+        let index_path = Self::temp_index_path();
         if index_path.exists() {
             let _ = tokio::fs::remove_file(&index_path).await;
         }
@@ -102,8 +89,8 @@ impl CliSessionGitSnapshot {
 
 #[async_trait::async_trait]
 impl SessionGitSnapshot for CliSessionGitSnapshot {
-    async fn capture_tree(&self, project_id: &ProjectId) -> Result<Option<String>, PortError> {
-        let root = self.repo_root(project_id).await?;
+    async fn capture_tree(&self, folder: &str) -> Result<Option<String>, PortError> {
+        let root = PathBuf::from(folder);
         if !Self::git_ok(&root).await {
             return Ok(None);
         }
@@ -112,11 +99,11 @@ impl SessionGitSnapshot for CliSessionGitSnapshot {
 
     async fn preview_restore(
         &self,
-        project_id: &ProjectId,
+        folder: &str,
         tree_sha: &str,
     ) -> Result<Vec<RewindFileChange>, PortError> {
         Self::validate_tree_sha(tree_sha)?;
-        let root = self.repo_root(project_id).await?;
+        let root = PathBuf::from(folder);
         if !Self::git_ok(&root).await {
             return Ok(Vec::new());
         }
@@ -146,9 +133,9 @@ impl SessionGitSnapshot for CliSessionGitSnapshot {
         Ok(changes)
     }
 
-    async fn restore_tree(&self, project_id: &ProjectId, tree_sha: &str) -> Result<(), PortError> {
+    async fn restore_tree(&self, folder: &str, tree_sha: &str) -> Result<(), PortError> {
         Self::validate_tree_sha(tree_sha)?;
-        let root = self.repo_root(project_id).await?;
+        let root = PathBuf::from(folder);
         if !Self::git_ok(&root).await {
             return Err(PortError::invalid("worktree.not_found", ""));
         }

@@ -25,6 +25,9 @@ pub async fn keep(runtime: Arc<Runtime>) {
                 continue;
             }
         }
+        if runtime.closing().is_near() {
+            continue;
+        }
         let due = match runtime.take_due_routines().await {
             Ok(due) => due,
             Err(error) => {

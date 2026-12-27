@@ -1,16 +1,28 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AgentRunSummary } from "@/domain/agentRun/agentRun";
+import type { AgentRunSummary, FileChange } from "@/domain/agentRun/agentRun";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
 /** Who answers, and what it may do without asking. */
 export type SessionAgent = { providerSlug: string; permission: PermissionMode };
 
+export type SessionCopyChanges = {
+  files: FileChange[];
+  /** Commits that the agent made. */
+  commits: number;
+};
+
 /** Port for conversations with an agent about a project. */
 export interface AgentSessionGateway {
   readonly kind: TransportKind;
   listAgentSessions(projectId: string): Promise<AgentSession[]>;
-  createAgentSession(projectId: string, title: string, agent: SessionAgent): Promise<AgentSession>;
+  /** With a copy it works in a branch and a folder of its own. */
+  createAgentSession(
+    projectId: string,
+    title: string,
+    agent: SessionAgent,
+    separateCopy: boolean,
+  ): Promise<AgentSession>;
   getAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
   deleteAgentSession(projectId: string, sessionId: string): Promise<void>;
   /** Returns when the agent begins. Its choice stays for the next messages. */
@@ -21,6 +33,10 @@ export interface AgentSessionGateway {
     agent: SessionAgent,
   ): Promise<AgentSession>;
   stopAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
+  /** What a conversation did in its copy of the project. */
+  getCopyChanges(sessionId: string): Promise<SessionCopyChanges>;
+  /** Ends the copy. Its changes go to the project without a commit, or are lost. */
+  closeCopy(sessionId: string, bring: boolean): Promise<void>;
   /** Runs that ended, newest first. */
   listRuns(projectId: string, sessionId: string): Promise<AgentRunSummary[]>;
 }

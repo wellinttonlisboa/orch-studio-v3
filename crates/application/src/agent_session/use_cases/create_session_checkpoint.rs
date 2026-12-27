@@ -3,6 +3,8 @@
 use crate::agent_session::ports::{
     AgentSessionRepository, SessionCheckpointRepository, SessionGitSnapshot,
 };
+use crate::agent_session::project_of_session::project_path_of;
+use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use domain::{AgentSessionId, SessionCheckpoint, SessionCheckpointId};
 
@@ -22,6 +24,7 @@ pub struct CreateSessionCheckpointOutput {
 
 /// Handler.
 pub struct CreateSessionCheckpointHandler<'a> {
+    projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
     checkpoints: &'a dyn SessionCheckpointRepository,
     git_snapshot: &'a dyn SessionGitSnapshot,
@@ -32,12 +35,13 @@ impl<'a> CreateSessionCheckpointHandler<'a> {
     /// Constructs dependencies.
     #[must_use]
     pub const fn new(
+        projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
         checkpoints: &'a dyn SessionCheckpointRepository,
         git_snapshot: &'a dyn SessionGitSnapshot,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { sessions, checkpoints, git_snapshot, clock }
+        Self { projects, sessions, checkpoints, git_snapshot, clock }
     }
 
     /// Creates checkpoint.
@@ -51,10 +55,12 @@ impl<'a> CreateSessionCheckpointHandler<'a> {
             .find_by_id(&session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
+        let project = project_path_of(self.projects, &session).await?;
+        let folder = session.working_folder(&project);
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Repository("clock millis out of range".into()))?;
         let turn_index = session.messages().len() as u32;
-        let git_tree_sha = self.git_snapshot.capture_tree(session.project_id()).await?;
+        let git_tree_sha = self.git_snapshot.capture_tree(&folder).await?;
         let label = query.label.unwrap_or_default().trim().to_owned();
         let id = SessionCheckpointId::new(format!("chk-{now}-{turn_index}"))
             .map_err(PortError::rejected)?;

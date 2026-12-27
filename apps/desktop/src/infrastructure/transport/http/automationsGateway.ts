@@ -10,6 +10,7 @@ import type {
   AutomationRunDto,
   EventTriggerDto,
   ScheduledRoutineDto,
+  SchedulePreviewDto,
 } from "@/infrastructure/generated/bindings";
 import {
   mapAutomationRun,
@@ -88,6 +89,12 @@ export function createHttpAutomationsGateway(
         toUpsertScheduledRoutineBody(input),
       );
       return mapScheduledRoutine(dto);
+    },
+    async previewSchedule(schedule) {
+      const query = new URLSearchParams({ schedule });
+      const url = apiUrl(`/api/automations/schedule-preview?${query}`, baseUrl);
+      const { next_runs_unix_ms: times } = await getJson<SchedulePreviewDto>(url);
+      return times.filter((time) => time !== null);
     },
     async deleteScheduledRoutine(routineId) {
       await deleteJson(

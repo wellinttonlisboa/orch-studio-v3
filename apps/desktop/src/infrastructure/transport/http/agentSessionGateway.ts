@@ -1,6 +1,11 @@
 import type { AgentSessionGateway, SessionAgent } from "@/application/ports/agentSessionGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { AgentRunSummaryDto, AgentSessionDto } from "@/infrastructure/generated/bindings";
+import type {
+  AgentRunSummaryDto,
+  AgentSessionDto,
+  CloseSessionCopyBody,
+  SessionCopyChangesDto,
+} from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -8,11 +13,18 @@ import {
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapAgentRunSummary } from "@/infrastructure/transport/mappers/agentRunMapper";
+import {
+  mapAgentRunSummary,
+  mapFileChange,
+} from "@/infrastructure/transport/mappers/agentRunMapper";
 import { mapAgentSession } from "@/infrastructure/transport/mappers/agentSessionMapper";
 
 function sessionsBase(projectId: string, baseUrl: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}/agent-sessions`, baseUrl);
+}
+
+function copyUrl(sessionId: string, baseUrl: string): string {
+  return apiUrl(`/api/agent-sessions/${encodeURIComponent(sessionId)}/copy`, baseUrl);
 }
 
 function toAgentBody({ providerSlug, permission }: SessionAgent) {
@@ -29,10 +41,11 @@ export function createHttpAgentSessionGateway(
       const dto = await getJson<AgentSessionDto[]>(sessionsBase(projectId, baseUrl));
       return dto.map(mapAgentSession);
     },
-    async createAgentSession(projectId, title, agent) {
+    async createAgentSession(projectId, title, agent, separateCopy) {
       const dto = await postJson<AgentSessionDto>(sessionsBase(projectId, baseUrl), {
         title,
         ...toAgentBody(agent),
+        separate_copy: separateCopy,
       });
       return mapAgentSession(dto);
     },
@@ -58,6 +71,14 @@ export function createHttpAgentSessionGateway(
         {},
       );
       return mapAgentSession(dto);
+    },
+    async getCopyChanges(sessionId) {
+      const dto = await getJson<SessionCopyChangesDto>(copyUrl(sessionId, baseUrl));
+      return { files: dto.files.map(mapFileChange), commits: dto.commits };
+    },
+    async closeCopy(sessionId, bring) {
+      const body: CloseSessionCopyBody = { bring };
+      await postJson(`${copyUrl(sessionId, baseUrl)}/close`, body);
     },
     async listRuns(projectId, sessionId) {
       const url = `${sessionsBase(projectId, baseUrl)}/${encodeURIComponent(sessionId)}/runs`;

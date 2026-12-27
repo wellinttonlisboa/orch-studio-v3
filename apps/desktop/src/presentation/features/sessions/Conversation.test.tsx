@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
@@ -10,6 +10,7 @@ import type {
   AgentRunSnapshot,
   AgentUsage,
 } from "@/domain/agentRun/agentRun";
+import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
 import { NewConversation } from "@/presentation/features/sessions/NewConversation";
@@ -74,6 +75,7 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
   title: "Swap the date library",
   providerSlug: "codex",
   permission: "approval_required",
+  copyBranch: null,
   status: "idle",
   messages: [
     { role: "user", content: "Which screens use it?", createdAtUnixMs: 1, runId: "r1" },
@@ -85,6 +87,15 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
   ...own,
 });
 
+const other: WorkingAgent = {
+  run: run({ id: "r9", status: "running", startedAtUnixMs: Date.now() - 60_000 }),
+  conversationId: "s9",
+  projectId: "p",
+  projectName: "demo",
+  title: "Fix the login",
+  inProjectFolder: true,
+};
+
 let tell: ((event: AgentRunEvent) => void) | undefined;
 const agentSession = {
   kind: "test",
@@ -95,11 +106,14 @@ const agentSession = {
   deleteAgentSession: vi.fn(),
   stopAgentSession: vi.fn(),
   listRuns: vi.fn(),
+  getCopyChanges: vi.fn(),
+  closeCopy: vi.fn(),
 };
 const agentRun = {
   kind: "test",
   getRunOutput: vi.fn(),
   answerRequest: vi.fn(),
+  listWorkingAgents: vi.fn(),
   subscribeRunEvents: vi.fn((_project, _run, onEvent) => {
     tell = onEvent;
     return () => undefined;
@@ -138,6 +152,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   agentSession.getAgentSession.mockResolvedValue(session());
   agentSession.listAgentSessions.mockResolvedValue([]);
+  agentRun.listWorkingAgents.mockResolvedValue([]);
   agentSession.listRuns.mockResolvedValue([
     { run: run(), usage, model: "gpt-codex", actions: 6, changedFiles: 0, failure: null },
   ]);
@@ -211,6 +226,34 @@ describe("Conversation", () => {
   });
 });
 
+describe("Conversation in a copy", () => {
+  it("brings the changes to the project after a confirmation", async () => {
+    agentSession.getAgentSession.mockResolvedValue(session({ copyBranch: "chat/dates-1a2b3c" }));
+    agentSession.getCopyChanges.mockResolvedValue({
+      files: [{ path: "a.ts", kind: "changed", added: 1, removed: 0, lines: "+a" }],
+      commits: 2,
+    });
+    agentSession.closeCopy.mockResolvedValue(undefined);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    expect(
+      await screen.findByText("Separate copy · 1 file changed · 2 commits"),
+    ).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Bring to the project" }));
+    expect(agentSession.closeCopy).not.toHaveBeenCalled();
+    const dialog = within(await screen.findByRole("dialog"));
+    fireEvent.click(dialog.getByRole("button", { name: "Bring to the project" }));
+    await waitFor(() => expect(agentSession.closeCopy).toHaveBeenCalledWith("s1", true));
+  });
+
+  it("only warns when a conversation shares the folder", async () => {
+    agentRun.listWorkingAgents.mockResolvedValue([other, { ...other, conversationId: "s1" }]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    expect(await screen.findByText("Codex already works in this folder")).toBeInTheDocument();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("sessions-copy")).not.toBeInTheDocument();
+  });
+});
+
 describe("NewConversation", () => {
   it("names the conversation after its first message", async () => {
     agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
@@ -227,8 +270,38 @@ describe("NewConversation", () => {
       "p",
       "Swap the date library",
       agent,
+      false,
     );
     expect(navigate.mock.calls[0]?.[0]).toMatchObject({ params: { sessionId: "new" } });
+  });
+
+  it("offers a copy only when another agent works in the folder of the project", async () => {
+    agentRun.listWorkingAgents.mockResolvedValue([
+      { ...other, projectId: "elsewhere" },
+      { ...other, inProjectFolder: false },
+      other,
+    ]);
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session({ id: "new" }));
+    show(<NewConversation projectId="p" projectName="demo" />);
+    expect(await screen.findByText("Codex already works in this folder")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: /separate copy/ })).toBeChecked();
+    fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(agentSession.createAgentSession.mock.calls[0]?.[3]).toBe(true);
+  });
+
+  it("works in the project when the person wants it", async () => {
+    agentRun.listWorkingAgents.mockResolvedValue([other]);
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session({ id: "new" }));
+    show(<NewConversation projectId="p" projectName="demo" />);
+    fireEvent.click(await screen.findByRole("radio", { name: /folder of the project/ }));
+    fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(agentSession.createAgentSession.mock.calls[0]?.[3]).toBe(false);
   });
 
   it("begins with the CLI chosen in the settings", async () => {

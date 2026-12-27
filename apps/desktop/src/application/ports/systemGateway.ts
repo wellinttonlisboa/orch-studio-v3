@@ -7,6 +7,8 @@ export type TransportKind = "electron" | "http";
 export interface SystemGateway {
   readonly kind: TransportKind;
   getSystemHealth(): Promise<SystemHealth>;
+  /** Holds new work back while the app waits for its agents to end, or not anymore. */
+  setClosing(near: boolean): Promise<void>;
   getTerminalCommand(): Promise<TerminalCommand>;
   installTerminalCommand(name: string): Promise<TerminalCommand>;
   removeTerminalCommand(): Promise<TerminalCommand>;

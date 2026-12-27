@@ -8,12 +8,15 @@ use super::foundation::Foundation;
 use super::records::RecordsPorts;
 use super::session::SessionPorts;
 use super::settings::SettingsPorts;
+use super::system::SystemPorts;
 use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
-use application::agent_run::ports::{AgentRunExecutor, AgentRunHistory};
+use application::agent_run::HeldAgentRunExecutor;
+use application::agent_run::ports::{AgentRunExecutor, AgentRunHistory, PlanReminderRepository};
 use infrastructure::agent::InstalledAgentCommands;
 use infrastructure::agent_run::{
     AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier, SqliteAgentRunHistory,
+    SqlitePlanReminderRepository,
 };
 use infrastructure::agent_session::ConversationRunOutcomeApplier;
 use infrastructure::board::CardRunOutcomeApplier;
@@ -23,6 +26,7 @@ use std::sync::Arc;
 pub(super) struct AgentRunPorts {
     pub(super) executor: Arc<dyn AgentRunExecutor>,
     pub(super) history: Arc<dyn AgentRunHistory>,
+    pub(super) reminders: Arc<dyn PlanReminderRepository>,
 }
 
 impl AgentRunPorts {
@@ -37,6 +41,7 @@ impl AgentRunPorts {
         vault: &VaultPorts,
         records: &RecordsPorts,
         settings: &SettingsPorts,
+        system: &SystemPorts,
         doubles: &TestDoubles,
     ) -> Self {
         let history: Arc<dyn AgentRunHistory> =
@@ -73,7 +78,9 @@ impl AgentRunPorts {
                 Arc::clone(&vault.vault_secret_redaction),
             ))
         });
-        Self { executor, history }
+        let executor = Arc::new(HeldAgentRunExecutor::new(executor, Arc::clone(&system.closing)));
+        let reminders = Arc::new(SqlitePlanReminderRepository::new(base.database.clone()));
+        Self { executor, history, reminders }
     }
 }
 
@@ -82,6 +89,12 @@ impl Runtime {
     #[must_use]
     pub fn agent_run_executor(&self) -> &dyn AgentRunExecutor {
         self.agent_runs.executor.as_ref()
+    }
+
+    /// Plans that a person waits for.
+    #[must_use]
+    pub fn plan_reminders(&self) -> &dyn PlanReminderRepository {
+        self.agent_runs.reminders.as_ref()
     }
 
     /// Runs that ended.
