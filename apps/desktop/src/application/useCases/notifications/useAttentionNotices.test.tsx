@@ -27,7 +27,7 @@ function bench(first: AttentionItem[], watching = false, muted: string[] = []) {
   const tell = vi.fn(async () => {});
   const open = vi.fn();
   const gateways = {
-    notifications: { kind: "fake", listProjectAttentionItems: async () => items },
+    notifications: { kind: "fake", listAttentionFeed: async () => items },
     attentionSettings: {
       kind: "fake",
       getAttentionSettings: async () => ({
@@ -54,7 +54,7 @@ function bench(first: AttentionItem[], watching = false, muted: string[] = []) {
     </QueryClientProvider>
   );
   const say = (own: AttentionItem) => ({ title: own.kind, text: own.title });
-  renderHook(() => useAttentionNotices({ projectId: "p1", say, open }), { wrapper });
+  renderHook(() => useAttentionNotices({ say, open }), { wrapper });
   return {
     tell,
     open,
@@ -62,13 +62,13 @@ function bench(first: AttentionItem[], watching = false, muted: string[] = []) {
     async changesTo(next: AttentionItem[]) {
       await waitFor(() => expect(client.isFetching()).toBe(0));
       items = next;
-      await act(() => client.invalidateQueries({ queryKey: ["project-attention"] }));
+      await act(() => client.invalidateQueries({ queryKey: ["attention"] }));
     },
   };
 }
 
 describe("useAttentionNotices", () => {
-  it("tells only what began to wait after the project opened, and once", async () => {
+  it("tells only what began to wait after the app opened, and once", async () => {
     const { tell, changesTo, open, click } = bench([item("old")]);
     await changesTo([item("old"), item("new")]);
     await waitFor(() => expect(tell).toHaveBeenCalledTimes(1));
@@ -87,5 +87,8 @@ describe("useAttentionNotices", () => {
     const gate = bench([]);
     await gate.changesTo([item("gate", "blocked_gate")]);
     expect(gate.tell).not.toHaveBeenCalled();
+    const automation = bench([]);
+    await automation.changesTo([item("nightly", "failed_automation")]);
+    expect(automation.tell).not.toHaveBeenCalled();
   });
 });

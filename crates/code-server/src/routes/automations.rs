@@ -2,9 +2,8 @@ use application::automations::use_cases::{
     DeleteEventTriggerHandler, DeleteEventTriggerQuery, DeleteScheduledRoutineHandler,
     DeleteScheduledRoutineQuery, ListAutomationRunsHandler, ListAutomationRunsQuery,
     ListEventTriggersHandler, ListEventTriggersQuery, ListScheduledRoutinesHandler,
-    ListScheduledRoutinesQuery, RunScheduledRoutineNowHandler, RunScheduledRoutineNowQuery,
-    UpsertEventTriggerHandler, UpsertEventTriggerQuery, UpsertScheduledRoutineHandler,
-    UpsertScheduledRoutineQuery,
+    ListScheduledRoutinesQuery, RunScheduledRoutineNowQuery, UpsertEventTriggerHandler,
+    UpsertEventTriggerQuery, UpsertScheduledRoutineHandler, UpsertScheduledRoutineQuery,
 };
 use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, post};
@@ -117,6 +116,7 @@ async fn upsert_scheduled_routine(
 ) -> Result<Json<ScheduledRoutineDto>, ApiError> {
     let handler = UpsertScheduledRoutineHandler::new(
         state.runtime.scheduled_routines(),
+        state.runtime.routine_calendar(),
         state.runtime.clock(),
     );
     let routine_id = body.id.clone();
@@ -156,12 +156,7 @@ async fn run_scheduled_routine(
     State(state): State<AppState>,
     Path(routine_id): Path<String>,
 ) -> Result<Json<AutomationRunDto>, ApiError> {
-    let executor = state.runtime.execute_automation_action_handler();
-    let handler = RunScheduledRoutineNowHandler::new(
-        state.runtime.scheduled_routines(),
-        executor,
-        state.runtime.clock(),
-    );
+    let handler = state.runtime.run_scheduled_routine_handler();
     let out = handler.handle(RunScheduledRoutineNowQuery { routine_id }).await?;
     Ok(Json(AutomationRunDto::from(&out.run)))
 }

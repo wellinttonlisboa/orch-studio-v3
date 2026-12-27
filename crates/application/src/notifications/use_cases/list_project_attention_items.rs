@@ -1,7 +1,10 @@
 //! Project-scoped attention queue aggregation.
 
+use std::collections::HashSet;
+
 use crate::agent_run::ports::AgentRunRegistry;
 use crate::agent_session::ports::AgentSessionRepository;
+use crate::automations::ports::{AutomationRunListCriteria, AutomationRunRepository};
 use crate::board::ports::{BoardRepository, CardRolloutStore};
 use crate::board::situation::CardSituationReader;
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
@@ -11,8 +14,11 @@ use crate::shared::ports::{Clock, PortError};
 use domain::{
     AgentQuestionStatus, AgentRunOwner, AgentRunSnapshot, AgentRunStatus, ApprovalStatus,
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
-    AttentionTarget, Card, CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
+    AttentionTarget, AutomationRun, AutomationRunStatus, Card, CardId, CardStage, HumanGate,
+    ProjectId, ValidationCheckStatus,
 };
+
+const RECENT_AUTOMATION_RUNS: u32 = 100;
 
 /// Lists attention items for one active project.
 pub struct ListProjectAttentionItemsQuery {
@@ -44,6 +50,8 @@ pub struct ListProjectAttentionItemsDependencies<'a> {
     pub approvals: &'a dyn ApprovalRepository,
     /// Blocking questions.
     pub questions: &'a dyn AgentQuestionRepository,
+    /// What the automations did.
+    pub automation_runs: &'a dyn AutomationRunRepository,
     /// Acknowledgement store.
     pub acknowledgements: &'a dyn AttentionAcknowledgementRepository,
     /// Clock.
@@ -60,6 +68,7 @@ pub struct ListProjectAttentionItemsHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     approvals: &'a dyn ApprovalRepository,
     questions: &'a dyn AgentQuestionRepository,
+    automation_runs: &'a dyn AutomationRunRepository,
     acknowledgements: &'a dyn AttentionAcknowledgementRepository,
     clock: &'a dyn Clock,
 }
@@ -77,6 +86,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             sessions: deps.sessions,
             approvals: deps.approvals,
             questions: deps.questions,
+            automation_runs: deps.automation_runs,
             acknowledgements: deps.acknowledgements,
             clock: deps.clock,
         }
@@ -275,8 +285,51 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             .await?;
         }
 
+        for run in self.failed_automations(&project_id).await? {
+            self.push_unless_acknowledged(
+                &mut items,
+                AttentionItemParams {
+                    id: AttentionItemId::new(format!("failed-{}", run.id().as_str()))
+                        .map_err(PortError::rejected)?,
+                    project_id: project_id.clone(),
+                    card_id: None,
+                    kind: AttentionKind::FailedAutomation,
+                    severity: AttentionSeverity::Warning,
+                    target: AttentionTarget::new("/automations".to_owned(), None)
+                        .map_err(PortError::rejected)?,
+                    title: run.source_name().to_owned(),
+                    created_at_unix_ms: run.finished_at_unix_ms(),
+                    acknowledged_at_unix_ms: None,
+                },
+            )
+            .await?;
+        }
+
         items.sort_by_key(AttentionItem::created_at_unix_ms);
         Ok(ListProjectAttentionItemsOutput { items })
+    }
+
+    /// The automations of the project, and the ones of every project, that failed the last time.
+    async fn failed_automations(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<AutomationRun>, PortError> {
+        let recent = |project_id| AutomationRunListCriteria {
+            project_id,
+            source_kind: None,
+            limit: RECENT_AUTOMATION_RUNS,
+        };
+        let own = recent(Some(project_id.as_str().to_owned()));
+        let mut runs = self.automation_runs.list(&own).await?;
+        let all = self.automation_runs.list(&recent(None)).await?;
+        runs.extend(all.into_iter().filter(|run| run.project_id().is_none()));
+        // The newest of each one comes first.
+        let mut seen = HashSet::new();
+        runs.retain(|run| {
+            run.status() != AutomationRunStatus::Skipped && seen.insert(run.source_id().to_owned())
+        });
+        runs.retain(|run| run.status() == AutomationRunStatus::Failed);
+        Ok(runs)
     }
 
     async fn push_unless_acknowledged(

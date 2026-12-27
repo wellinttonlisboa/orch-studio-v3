@@ -1,6 +1,6 @@
 //! [`RunScheduledRoutineNowHandler`].
 
-use crate::automations::ports::ScheduledRoutineRepository;
+use crate::automations::ports::{RoutineCalendar, ScheduledRoutineRepository};
 use crate::automations::use_cases::execute_automation_action::{
     ExecuteAutomationActionHandler, ExecuteAutomationActionInput,
 };
@@ -25,6 +25,7 @@ pub struct RunScheduledRoutineNowOutput {
 pub struct RunScheduledRoutineNowHandler<'a> {
     routines: &'a dyn ScheduledRoutineRepository,
     executor: ExecuteAutomationActionHandler<'a>,
+    calendar: &'a dyn RoutineCalendar,
     clock: &'a dyn Clock,
 }
 
@@ -34,9 +35,10 @@ impl<'a> RunScheduledRoutineNowHandler<'a> {
     pub const fn new(
         routines: &'a dyn ScheduledRoutineRepository,
         executor: ExecuteAutomationActionHandler<'a>,
+        calendar: &'a dyn RoutineCalendar,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { routines, executor, clock }
+        Self { routines, executor, calendar, clock }
     }
 
     /// Runs the routine action and persists the resulting history row.
@@ -67,9 +69,13 @@ impl<'a> RunScheduledRoutineNowHandler<'a> {
             .await?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
-        let next = routine.cron_expression().next_run_after_ms(now);
-        let updated = routine.with_run_times(now, next, now);
-        self.routines.upsert(&updated).await?;
+        // It may have been changed or deleted meanwhile.
+        if let Some(routine) = self.routines.find_by_id(&id).await? {
+            let next = self.calendar.next_after(routine.cron_expression(), now);
+            let next = next.filter(|_| routine.is_active());
+            let updated_at = routine.updated_at_unix_ms();
+            self.routines.upsert(&routine.with_run_times(now, next, updated_at)).await?;
+        }
         Ok(RunScheduledRoutineNowOutput { run: run_out.run })
     }
 }

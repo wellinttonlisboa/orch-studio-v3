@@ -8,6 +8,8 @@ export type ScheduledRoutine = {
   actionKind: AutomationActionKind;
   actionPayload: string | null;
   enabled: boolean;
+  /** Whether a person said that it may run by itself: routines of earlier versions wait for it. */
+  confirmed: boolean;
   lastRunAtUnixMs: number | null;
   nextRunAtUnixMs: number | null;
   createdAtUnixMs: number;

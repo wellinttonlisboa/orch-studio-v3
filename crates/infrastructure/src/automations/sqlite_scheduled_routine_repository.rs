@@ -33,10 +33,10 @@ fn row_to_routine(row: &Row<'_>) -> rusqlite::Result<ScheduledRoutine> {
     let next_run_at_unix_ms: Option<i64> = row.get(8)?;
     let created_at_unix_ms: i64 = row.get(9)?;
     let updated_at_unix_ms: i64 = row.get(10)?;
+    let confirmed: bool = row.get(11)?;
     let id = ScheduledRoutineId::new(id_raw)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
-    let cron_expression = CronExpression::parse(cron_raw)
-        .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
+    let cron_expression = CronExpression::stored(cron_raw);
     let action_kind = AutomationActionKind::from_str_token(&action_kind_raw)
         .map_err(|e| rusqlite::Error::ToSqlConversionFailure(Box::new(e)))?;
     ScheduledRoutine::new(ScheduledRoutineCreateParams {
@@ -47,6 +47,7 @@ fn row_to_routine(row: &Row<'_>) -> rusqlite::Result<ScheduledRoutine> {
         action_kind,
         action_payload,
         enabled: enabled != 0,
+        confirmed,
         last_run_at_unix_ms,
         next_run_at_unix_ms,
         created_at_unix_ms,
@@ -62,7 +63,7 @@ fn list_blocking(
     let conn = database.open()?;
     let mut sql = String::from(
         "SELECT id, project_id, name, cron_expression, action_kind, action_payload, enabled, \
-         last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms \
+         last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms, confirmed \
          FROM scheduled_routines WHERE 1=1",
     );
     let mut binds: Vec<String> = Vec::new();
@@ -93,7 +94,7 @@ fn find_blocking(
     let mut stmt = conn
         .prepare(
             "SELECT id, project_id, name, cron_expression, action_kind, action_payload, enabled, \
-             last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms \
+             last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms, confirmed \
              FROM scheduled_routines WHERE id = ?1",
         )
         .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -108,8 +109,9 @@ fn upsert_blocking(database: &Database, routine: &ScheduledRoutine) -> Result<()
     conn.execute(
         "INSERT INTO scheduled_routines (
             id, project_id, name, cron_expression, action_kind, action_payload, enabled,
-            last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms
-        ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11)
+            last_run_at_unix_ms, next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms,
+            confirmed
+        ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12)
         ON CONFLICT(id) DO UPDATE SET
             project_id = excluded.project_id,
             name = excluded.name,
@@ -119,7 +121,8 @@ fn upsert_blocking(database: &Database, routine: &ScheduledRoutine) -> Result<()
             enabled = excluded.enabled,
             last_run_at_unix_ms = excluded.last_run_at_unix_ms,
             next_run_at_unix_ms = excluded.next_run_at_unix_ms,
-            updated_at_unix_ms = excluded.updated_at_unix_ms",
+            updated_at_unix_ms = excluded.updated_at_unix_ms,
+            confirmed = excluded.confirmed",
         params![
             routine.id().as_str(),
             routine.project_id(),
@@ -132,6 +135,7 @@ fn upsert_blocking(database: &Database, routine: &ScheduledRoutine) -> Result<()
             routine.next_run_at_unix_ms(),
             routine.created_at_unix_ms(),
             routine.updated_at_unix_ms(),
+            routine.confirmed(),
         ],
     )
     .map_err(|e| PortError::Repository(e.to_string()))?;
@@ -178,11 +182,57 @@ impl ScheduledRoutineRepository for SqliteScheduledRoutineRepository {
             .map_err(|e| PortError::Repository(format!("join upsert routine: {e}")))?
     }
 
+    async fn move_next_run(
+        &self,
+        routine: &ScheduledRoutine,
+        next_run_at_unix_ms: Option<i64>,
+    ) -> Result<bool, PortError> {
+        let routine = routine.clone();
+        let sql = "UPDATE scheduled_routines SET next_run_at_unix_ms = ?1
+            WHERE id = ?2 AND updated_at_unix_ms = ?3 AND next_run_at_unix_ms IS ?4";
+        self.database
+            .run(move |conn| {
+                let (saved, before) = (routine.updated_at_unix_ms(), routine.next_run_at_unix_ms());
+                conn.execute(
+                    sql,
+                    params![next_run_at_unix_ms, routine.id().as_str(), saved, before],
+                )
+                .map(|changed| changed == 1)
+                .map_err(|e| PortError::Repository(e.to_string()))
+            })
+            .await
+    }
+
     async fn delete(&self, id: &ScheduledRoutineId) -> Result<(), PortError> {
         let database = self.database.clone();
         let id = id.clone();
         tokio::task::spawn_blocking(move || delete_blocking(&database, &id))
             .await
             .map_err(|e| PortError::Repository(format!("join delete routine: {e}")))?
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use application::automations::ports::ScheduledRoutineRepository;
+
+    use super::{Database, SqliteScheduledRoutineRepository};
+
+    #[tokio::test]
+    async fn a_routine_of_before_waits_for_a_person_and_moves_only_from_what_was_read() {
+        let dir = tempfile::tempdir().expect("temp");
+        let database = Database::in_dir(dir.path());
+        let row = "INSERT INTO scheduled_routines (id, name, cron_expression, action_kind, enabled,
+            next_run_at_unix_ms, created_at_unix_ms, updated_at_unix_ms)
+            VALUES ('old', 'Old', '99 * * * *', 'run_doctor', 1, 5, 1, 1)";
+        database.open().expect("open").execute(row, []).expect("row");
+        let routines = SqliteScheduledRoutineRepository::new(database);
+        let old = routines.list(None).await.expect("list").remove(0);
+        assert!(old.enabled() && !old.confirmed() && !old.is_due(10));
+        assert_eq!(old.cron_expression().as_str(), "99 * * * *");
+
+        assert!(routines.move_next_run(&old, Some(9)).await.expect("move"));
+        // Another process read the same row.
+        assert!(!routines.move_next_run(&old, Some(9)).await.expect("late"));
     }
 }

@@ -1,6 +1,6 @@
 //! [`UpsertScheduledRoutineHandler`].
 
-use crate::automations::ports::ScheduledRoutineRepository;
+use crate::automations::ports::{RoutineCalendar, ScheduledRoutineRepository};
 use crate::shared::ports::{Clock, PortError};
 use domain::{
     AutomationActionKind, CronExpression, ScheduledRoutine, ScheduledRoutineCreateParams,
@@ -29,14 +29,19 @@ pub struct UpsertScheduledRoutineQuery {
 /// Creates or updates a scheduled automation routine.
 pub struct UpsertScheduledRoutineHandler<'a> {
     routines: &'a dyn ScheduledRoutineRepository,
+    calendar: &'a dyn RoutineCalendar,
     clock: &'a dyn Clock,
 }
 
 impl<'a> UpsertScheduledRoutineHandler<'a> {
     /// Creates the handler.
     #[must_use]
-    pub const fn new(routines: &'a dyn ScheduledRoutineRepository, clock: &'a dyn Clock) -> Self {
-        Self { routines, clock }
+    pub const fn new(
+        routines: &'a dyn ScheduledRoutineRepository,
+        calendar: &'a dyn RoutineCalendar,
+        clock: &'a dyn Clock,
+    ) -> Self {
+        Self { routines, calendar, clock }
     }
 
     /// Validates schedule fields and upserts the routine.
@@ -47,8 +52,8 @@ impl<'a> UpsertScheduledRoutineHandler<'a> {
         let existing = self.routines.find_by_id(&id).await?;
         let created_at = existing.as_ref().map_or(now, ScheduledRoutine::created_at_unix_ms);
         let last_run = existing.as_ref().and_then(ScheduledRoutine::last_run_at_unix_ms);
-        let cron = CronExpression::parse(query.cron_expression).map_err(PortError::rejected)?;
-        let next_run = cron.next_run_after_ms(now);
+        let cron = CronExpression::parse(&query.cron_expression).map_err(PortError::rejected)?;
+        let next_run = self.calendar.next_after(&cron, now).filter(|_| query.enabled);
         let action_kind = AutomationActionKind::from_str_token(&query.action_kind)
             .map_err(PortError::rejected)?;
         let routine = ScheduledRoutine::new(ScheduledRoutineCreateParams {
@@ -59,6 +64,8 @@ impl<'a> UpsertScheduledRoutineHandler<'a> {
             action_kind,
             action_payload: query.action_payload,
             enabled: query.enabled,
+            // Whoever saves it sees when it runs.
+            confirmed: true,
             last_run_at_unix_ms: last_run,
             next_run_at_unix_ms: next_run,
             created_at_unix_ms: created_at,

@@ -8,6 +8,7 @@ mod list_automation_runs;
 mod list_event_triggers;
 mod list_scheduled_routines;
 mod run_scheduled_routine_now;
+mod take_due_routines;
 mod upsert_event_trigger;
 mod upsert_scheduled_routine;
 
@@ -31,5 +32,6 @@ pub use list_scheduled_routines::{
 pub use run_scheduled_routine_now::{
     RunScheduledRoutineNowHandler, RunScheduledRoutineNowOutput, RunScheduledRoutineNowQuery,
 };
+pub use take_due_routines::TakeDueRoutinesHandler;
 pub use upsert_event_trigger::{UpsertEventTriggerHandler, UpsertEventTriggerQuery};
 pub use upsert_scheduled_routine::{UpsertScheduledRoutineHandler, UpsertScheduledRoutineQuery};

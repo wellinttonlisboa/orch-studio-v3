@@ -6,5 +6,12 @@ export function deservesNotice(item: AttentionItem, settings: AttentionSettings)
   if (item.acknowledgedAtUnixMs !== null || settings.mutedProjectIds.includes(item.projectId)) {
     return false;
   }
-  return item.kind === "blocked_gate" ? settings.notifyOnGateFailure : settings.notifyOnNeedsYou;
+  switch (item.kind) {
+    case "blocked_gate":
+      return settings.notifyOnGateFailure;
+    case "failed_automation":
+      return settings.notifyOnAutomationFailure;
+    default:
+      return settings.notifyOnNeedsYou;
+  }
 }

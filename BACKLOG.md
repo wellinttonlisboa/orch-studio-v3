@@ -10,8 +10,6 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - **OpenCode tells the tokens of its last step only** when it waits for a person, with the whole cost. The usage shows as partial. A run that only reads still tells everything.
 - **Gemini ignores MCP servers in a folder that it was not told to trust**, and says it only in its log. Trusting the folder for the person would also turn on the hooks of the repository, so the app does not. The screen should say it.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
-- Notices of the system cover the project that is open. An agent that waits in another project is only seen there.
-- "Notify when automations fail" is in the settings and nothing uses it: a failed automation is not an attention item.
 - Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
 - A conversation has no worktree: two agents may change the same project folder at the same time.
 - When the app closes, its agents stop. What they did is kept, but a person has to start them again.
@@ -38,8 +36,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## API and storage
 
+- Routines of earlier versions wait for a person before they run by themselves. Until the screen asks about each one, opening it, turning it on, and saving is what confirms it.
+- The time of a routine that passed while the app was closed or the computer slept is lost on purpose. Nothing tells which ones were missed.
 - `shared/database/previous_storage.rs` imports what earlier builds stored, and `shared/previous_name` and the previous keychain service carry over the previous name. Remove them once every machine has opened the new version.
-- **Scheduled routines never run by themselves.** They only run with "Run now": nothing looks at their time, and a cron of five fields is taken as "every minute". Turning them on starts commands that a person left there long ago, so it needs a decision first, such as asking about each one.
 - Verification runs stay forever: the state of a card may depend on an old one.
 - Going back to a copy of the database (`backups/` in the configuration folder) is done by hand, with the app closed.
 

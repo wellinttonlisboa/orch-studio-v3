@@ -21,6 +21,8 @@ pub struct ScheduledRoutineCreateParams {
     pub action_payload: Option<String>,
     /// Whether the scheduler should invoke this routine.
     pub enabled: bool,
+    /// Whether a person said that it may run by itself.
+    pub confirmed: bool,
     /// Last successful or attempted run time.
     pub last_run_at_unix_ms: Option<i64>,
     /// Next scheduled invocation time.

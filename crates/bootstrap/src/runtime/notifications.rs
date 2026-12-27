@@ -60,15 +60,8 @@ impl Runtime {
     /// Attention feed aggregator across projects.
     #[must_use]
     pub fn list_attention_feed_handler(&self) -> ListAttentionFeedHandler<'_> {
-        ListAttentionFeedHandler::new(
-            self.projects(),
-            self.boards(),
-            self.approvals(),
-            self.agent_questions(),
-            self.evaluate_card_gates_handler(),
-            self.attention_acks(),
-            self.clock(),
-        )
+        let of_project = self.list_project_attention_items_handler();
+        ListAttentionFeedHandler::new(self.projects(), of_project)
     }
 
     /// Project-scoped attention queue for the active workspace.
@@ -83,6 +76,7 @@ impl Runtime {
             sessions: self.agent_sessions(),
             approvals: self.approvals(),
             questions: self.agent_questions(),
+            automation_runs: self.automation_runs(),
             acknowledgements: self.attention_acks(),
             clock: self.clock(),
         })

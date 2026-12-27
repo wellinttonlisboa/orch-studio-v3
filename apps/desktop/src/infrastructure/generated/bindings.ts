@@ -2190,6 +2190,8 @@ export type ScheduledRoutineDto = {
 	action_payload?: string | null,
 	/**  Whether the scheduler invokes this routine. */
 	enabled: boolean,
+	/**  Whether a person said that it may run by itself. */
+	confirmed: boolean,
 	/**  Epoch millis of the last run attempt. */
 	last_run_at_unix_ms?: number | null,
 	/**  Epoch millis of the next scheduled run. */

@@ -2,6 +2,7 @@
 
 mod api_access;
 mod routes;
+mod routine_clock;
 mod state;
 
 pub use routes::router;
@@ -29,10 +30,12 @@ pub async fn serve(
     let listener = tokio::net::TcpListener::bind(addr).await?;
     let policy = ApiAccessPolicy::new(ApiExposure::from_listen_ip(addr.ip()), trusted_origins);
     let housekeeping = tokio::spawn(tidy_now_and_then(Arc::clone(&runtime)));
+    let routines = tokio::spawn(routine_clock::keep(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));
     info!(%addr, "code-server listening");
     let served = axum::serve(listener, app).await;
     housekeeping.abort();
+    routines.abort();
     Ok(served?)
 }
 

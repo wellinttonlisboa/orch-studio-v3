@@ -2,7 +2,7 @@
 
 /// Tables of each context, by the version that created them. Never change an entry that was
 /// released: add one.
-pub(super) const VERSIONS: [&[&str]; 7] = [
+pub(super) const VERSIONS: [&[&str]; 8] = [
     &[
         include_str!("records.sql"),
         include_str!("../../agent_profile/schema.sql"),
@@ -26,4 +26,5 @@ pub(super) const VERSIONS: [&[&str]; 7] = [
     &["DELETE FROM records WHERE kind = 'push_subscription';"],
     &[include_str!("../../agent_profile/described_by_the_app.sql")],
     &[include_str!("../../agent_run/pieces.sql"), include_str!("../../journal/ages.sql")],
+    &[include_str!("../../automations/confirmed_routines.sql")],
 ];

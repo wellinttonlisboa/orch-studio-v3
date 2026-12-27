@@ -23,6 +23,8 @@ pub struct ScheduledRoutineDto {
     pub action_payload: Option<String>,
     /// Whether the scheduler invokes this routine.
     pub enabled: bool,
+    /// Whether a person said that it may run by itself.
+    pub confirmed: bool,
     /// Epoch millis of the last run attempt.
     #[serde(skip_serializing_if = "Option::is_none")]
     #[specta(type = Option<f64>)]
@@ -49,6 +51,7 @@ impl From<&ScheduledRoutine> for ScheduledRoutineDto {
             action_kind: value.action_kind().as_str().to_owned(),
             action_payload: value.action_payload().map(str::to_owned),
             enabled: value.enabled(),
+            confirmed: value.confirmed(),
             last_run_at_unix_ms: value.last_run_at_unix_ms(),
             next_run_at_unix_ms: value.next_run_at_unix_ms(),
             created_at_unix_ms: value.created_at_unix_ms(),

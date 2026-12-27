@@ -57,6 +57,7 @@ export function mapScheduledRoutine(dto: ScheduledRoutineDto): ScheduledRoutine 
     actionKind: requireActionKind(dto.action_kind),
     actionPayload: dto.action_payload ?? null,
     enabled: dto.enabled,
+    confirmed: dto.confirmed,
     lastRunAtUnixMs: dto.last_run_at_unix_ms ?? null,
     nextRunAtUnixMs: dto.next_run_at_unix_ms ?? null,
     createdAtUnixMs: dto.created_at_unix_ms ?? 0,

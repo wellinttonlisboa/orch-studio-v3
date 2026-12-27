@@ -12,11 +12,15 @@ use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use super::worktree::WorktreePorts;
 use application::automations::ports::{
-    AutomationRunRepository, EventTriggerRepository, ScheduledRoutineRepository,
+    AutomationRunRepository, EventTriggerRepository, RoutineCalendar, ScheduledRoutineRepository,
 };
-use application::automations::use_cases::ExecuteAutomationActionHandler;
+use application::automations::use_cases::{
+    ExecuteAutomationActionHandler, RunScheduledRoutineNowHandler, RunScheduledRoutineNowQuery,
+    TakeDueRoutinesHandler,
+};
 use application::automations::{AutomationActionDeps, AutomationActionRunner};
 use application::journal::use_cases::record_journal_entry::JournalWriteDeps;
+use application::shared::ports::PortError;
 use application::stage_hook::ports::{
     StageHookExecutionRepository, StageHookRepository, StageHookRunnerPort,
 };
@@ -25,7 +29,8 @@ use application::verification::ports::{
 };
 use application::verification::use_cases::RunVerificationGateHandler;
 use infrastructure::automations::{
-    SqliteAutomationRunRepository, SqliteEventTriggerRepository, SqliteScheduledRoutineRepository,
+    LocalRoutineCalendar, SqliteAutomationRunRepository, SqliteEventTriggerRepository,
+    SqliteScheduledRoutineRepository,
 };
 use infrastructure::stage_hook::{
     SqliteStageHookExecutionRepository, SqliteStageHookRepository, TokioStageHookRunner,
@@ -45,6 +50,7 @@ pub(super) struct AutomationPorts {
     pub(super) stage_hook_runner: Arc<dyn StageHookRunnerPort>,
     pub(super) event_triggers: Arc<dyn EventTriggerRepository>,
     pub(super) scheduled_routines: Arc<dyn ScheduledRoutineRepository>,
+    pub(super) routine_calendar: Arc<dyn RoutineCalendar>,
     pub(super) automation_runs: Arc<dyn AutomationRunRepository>,
     pub(super) automation_action_runner: Arc<AutomationActionRunner>,
 }
@@ -111,6 +117,7 @@ impl AutomationPorts {
             stage_hook_runner,
             event_triggers,
             scheduled_routines,
+            routine_calendar: Arc::new(LocalRoutineCalendar),
             automation_runs,
             automation_action_runner,
         }
@@ -164,6 +171,37 @@ impl Runtime {
     #[must_use]
     pub fn scheduled_routines(&self) -> &dyn ScheduledRoutineRepository {
         self.automation.scheduled_routines.as_ref()
+    }
+
+    /// Calendar that schedules follow.
+    #[must_use]
+    pub fn routine_calendar(&self) -> &dyn RoutineCalendar {
+        self.automation.routine_calendar.as_ref()
+    }
+
+    /// Runs one routine, now.
+    #[must_use]
+    pub fn run_scheduled_routine_handler(&self) -> RunScheduledRoutineNowHandler<'_> {
+        RunScheduledRoutineNowHandler::new(
+            self.scheduled_routines(),
+            self.execute_automation_action_handler(),
+            self.routine_calendar(),
+            self.clock(),
+        )
+    }
+
+    /// Ids of the routines whose time came. Each one is told once.
+    pub async fn take_due_routines(&self) -> Result<Vec<String>, PortError> {
+        let calendar = self.routine_calendar();
+        TakeDueRoutinesHandler::new(self.scheduled_routines(), calendar, self.clock())
+            .handle()
+            .await
+    }
+
+    /// Runs one routine whose time came. How it went is in its history.
+    pub async fn run_due_routine(&self, routine_id: String) -> Result<(), PortError> {
+        let query = RunScheduledRoutineNowQuery { routine_id };
+        self.run_scheduled_routine_handler().handle(query).await.map(|_| ())
     }
 
     /// Automation run history repository.

@@ -181,6 +181,10 @@ To add a CLI: its command line, its reader, a fixture, and the expected items in
 
 `McpRegistry` searches `registry.modelcontextprotocol.io` through its API v0.1. Anybody can publish there, so `published_server.rs` takes only what it understands whole: npm, PyPI, and container packages pinned to a version, and remote servers over HTTPS. Names that would be read as options, plain HTTP, and secrets in arguments or addresses are left out. The search itself never starts a server: a person reviews it, and adding goes through the same use case as a server typed by hand, which keeps secrets in the vault.
 
+### Routines
+
+`routine_clock` in `code-server` looks at the schedules every ten seconds. `TakeDueRoutinesHandler` sets the next time of a routine before it runs, and only when nothing changed since it was read, so two processes never run the same one. What is more than two minutes late was missed and does not run. `CronFields` holds the rules of cron in the domain; `LocalRoutineCalendar` puts them in the time zone of the computer.
+
 ### The command of the terminal
 
 `TerminalCommand` keeps a link to the running program in `~/.local/bin`. The link is the only record of what is installed and by which name. The `PATH` is read from an interactive login shell, in a terminal of its own, because that is what the person sees in a new terminal. `flow_check_command` writes hooks with the installed name.

@@ -1,7 +1,9 @@
+mod local_routine_calendar;
 mod sqlite_automation_run_repository;
 mod sqlite_event_trigger_repository;
 mod sqlite_scheduled_routine_repository;
 
+pub use local_routine_calendar::LocalRoutineCalendar;
 pub use sqlite_automation_run_repository::SqliteAutomationRunRepository;
 pub use sqlite_event_trigger_repository::SqliteEventTriggerRepository;
 pub use sqlite_scheduled_routine_repository::SqliteScheduledRoutineRepository;

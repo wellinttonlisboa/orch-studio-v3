@@ -17,6 +17,8 @@ pub enum AttentionKind {
     RolloutValidation,
     /// Card agent run failed or is blocked.
     FailedRun,
+    /// An automation failed the last time it ran.
+    FailedAutomation,
     /// Card is ready to promote from staging.
     ReadyToRelease,
 }
@@ -32,6 +34,7 @@ impl AttentionKind {
             Self::BlockedGate => "blocked_gate",
             Self::RolloutValidation => "rollout_validation",
             Self::FailedRun => "failed_run",
+            Self::FailedAutomation => "failed_automation",
             Self::ReadyToRelease => "ready_to_release",
         }
     }
@@ -45,6 +48,7 @@ impl AttentionKind {
             "blocked_gate" => Ok(Self::BlockedGate),
             "rollout_validation" => Ok(Self::RolloutValidation),
             "failed_run" => Ok(Self::FailedRun),
+            "failed_automation" => Ok(Self::FailedAutomation),
             "ready_to_release" => Ok(Self::ReadyToRelease),
             other => Err(NotificationError::InvalidAttentionKind(other.to_owned())),
         }

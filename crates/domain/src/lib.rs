@@ -109,8 +109,8 @@ pub mod provider_usage;
 pub use automations::{
     AutomationActionKind, AutomationError, AutomationEventKind, AutomationRun,
     AutomationRunCreateParams, AutomationRunId, AutomationRunStatus, AutomationSourceKind,
-    CronExpression, EventTrigger, EventTriggerCreateParams, EventTriggerId, ScheduledRoutine,
-    ScheduledRoutineCreateParams, ScheduledRoutineId,
+    CronExpression, CronFields, EventTrigger, EventTriggerCreateParams, EventTriggerId,
+    ScheduledRoutine, ScheduledRoutineCreateParams, ScheduledRoutineId,
 };
 pub use knowledge::{
     Adr, AdrId, AdrStatus, KnowledgeError, MemoryId, ProjectMemory, ProjectRule, RuleId, RuleScope,
