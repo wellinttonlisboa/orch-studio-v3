@@ -1,4 +1,10 @@
 {
+  "action.invalid_command": "El comando está vacío, es demasiado largo o tiene caracteres que no se ven en la pantalla.",
+  "action.invalid_name": "Pon a la acción un nombre de hasta 60 caracteres.",
+  "action.invalid_shortcut": "El atajo es un número del 1 al 9.",
+  "action.not_found": "La acción ya no está en el proyecto.",
+  "action.not_trusted": "“{{subject}}” vino con el repositorio. Lee su comando en Configuración › Proyecto y permite que se ejecute en este equipo.",
+  "action.shortcut_taken": "“{{subject}}” ya usa este atajo.",
   "agent.already_running": "“{{subject}}” ya tiene un agente en ejecución.",
   "agent.file_not_ours": "Este archivo de la CLI del agente tiene contenido que no viene de la app, así que no se modificó.",
   "agent.no_headless_mode": "{{subject}} no funciona sin una terminal.",
@@ -23,6 +29,7 @@
   "agent_run.exited": "El agente terminó con error (código de salida {{subject}}).",
   "agent_run.interrupted": "La app se cerró mientras el agente trabajaba. Lo que hizo hasta ahí está arriba.",
   "agent_run.limit_without_time": "El CLI no dijo cuándo vuelve el plan.",
+  "agent_run.not_prepared": "Un comando que prepara la copia falló, así que el agente no empezó. Lo que escribió está arriba.",
   "agent_run.timed_out": "El agente se detuvo tras {{subject}} minutos de trabajo.",
   "agent_run.told_failure": "El agente no pudo terminar el trabajo.",
   "agent_run.usage_limit": "Se alcanzó el límite de uso del plan.",

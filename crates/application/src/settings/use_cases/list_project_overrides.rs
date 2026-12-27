@@ -4,6 +4,7 @@ use domain::{AttentionChoices, ConversationDefaults, GitChoices, Project, StageA
 
 use crate::agent_profile::ports::StageAgentsRepository;
 use crate::project::ports::{GitChoicesRepository, ProjectRepository};
+use crate::project_action::ports::ProjectActionRepository;
 use crate::settings::ports::{AttentionShortcutSettingsRepository, ConversationDefaultsRepository};
 use crate::shared::ports::PortError;
 use crate::stage_hook::ports::StageHookRepository;
@@ -39,6 +40,8 @@ pub struct ProjectOverridesPorts<'a> {
     pub hooks: &'a dyn StageHookRepository,
     /// Checks of the stages.
     pub gates: &'a dyn VerificationGateRepository,
+    /// Commands that run with one click.
+    pub actions: &'a dyn ProjectActionRepository,
 }
 
 /// Lists what each project does in its own way.
@@ -100,8 +103,10 @@ impl<'a> ListProjectOverridesHandler<'a> {
         add("notice.automation_failure", notices.automation_failure.is_some());
         let hooks = ports.hooks.list(Some(id), None, None).await?;
         let gates = ports.gates.list(id, None).await?;
+        let actions = ports.actions.list(id).await?;
         let waiting = hooks.iter().filter(|own| !own.confirmed()).count()
-            + gates.iter().filter(|own| !own.confirmed()).count();
+            + gates.iter().filter(|own| !own.confirmed()).count()
+            + actions.iter().filter(|own| !own.trusted()).count();
         Ok(ProjectOverrides {
             project_id: id.as_str().to_owned(),
             name: project.display_name().as_str().to_owned(),

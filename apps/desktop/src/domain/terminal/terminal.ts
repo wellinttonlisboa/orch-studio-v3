@@ -11,6 +11,8 @@ export interface Terminal {
   place: TerminalPlace;
   folder: string;
   shell: string;
+  /** The action of the project that it was opened for. */
+  action: { id: string; name: string } | null;
   /** The program that works in it. */
   program: string | null;
   ended: boolean;
@@ -22,8 +24,8 @@ export function terminalsOf(terminals: Terminal[], projectId: string | null): Te
   return terminals.filter(({ place }) => place.type === "home" || place.projectId === projectId);
 }
 
-export function terminalTitle({ program, shell }: Terminal): string {
-  return program ?? shell;
+export function terminalTitle({ action, program, shell }: Terminal): string {
+  return action?.name ?? program ?? shell;
 }
 
 /** Last part of the folder. */

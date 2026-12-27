@@ -19,7 +19,9 @@ pub mod search_path;
 pub use capability_probe_cache::CapabilityProbeCache;
 pub use detection_services::DetectionServices;
 pub use dialogue::{AgentDialogue, ClaudeCodeDialogue, Heard, Monologue, WorkEnd};
-pub use headless::{AgentCommand, AgentCommands, HeadlessInvocation, InstalledAgentCommands};
+pub use headless::{
+    AgentCommand, AgentCommands, HeadlessInvocation, InstalledAgentCommands, RunFiles,
+};
 pub use installed_agents_snapshot_store::CachedInstalledAgentsStore;
 pub use output::{AgentOutputReader, ClaudeCodeReader, PlainTextReader, ToolNames};
 pub use registry::BuiltinAgentRegistry;

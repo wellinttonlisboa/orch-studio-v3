@@ -1,6 +1,6 @@
 //! [`TerminalSession`].
 
-use super::{TerminalPlace, TerminalSessionId};
+use super::{TerminalAction, TerminalPlace, TerminalSessionId};
 
 /// A terminal that a person opened.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -13,4 +13,6 @@ pub struct TerminalSession {
     pub folder: String,
     /// Name of the shell, such as `zsh`.
     pub shell: String,
+    /// What it was opened for, when it was for an action of the project.
+    pub action: Option<TerminalAction>,
 }

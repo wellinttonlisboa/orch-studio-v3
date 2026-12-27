@@ -25,6 +25,7 @@ import type { MergeRequestGateway } from "@/application/ports/mergeRequestGatewa
 import type { MessageQueueGateway } from "@/application/ports/messageQueueGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
 import type { PersonNotices } from "@/application/ports/personNotices";
+import type { ProjectActionGateway } from "@/application/ports/projectActionGateway";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
@@ -55,6 +56,7 @@ export type Gateways = {
   agentSession: AgentSessionGateway;
   messageQueue: MessageQueueGateway;
   project: ProjectGateway;
+  projectAction: ProjectActionGateway;
   usage: UsageGateway;
   projectFiles: ProjectFilesGateway;
   board: BoardGateway;

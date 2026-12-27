@@ -20,6 +20,7 @@ pub mod merge_request;
 pub mod notifications;
 pub mod permissions;
 pub mod project;
+pub mod project_action;
 pub mod project_files;
 pub mod quality;
 pub mod rag;

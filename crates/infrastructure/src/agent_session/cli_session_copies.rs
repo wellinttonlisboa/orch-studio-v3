@@ -12,7 +12,7 @@ use tracing::warn;
 
 use super::cli_session_git_snapshot::CliSessionGitSnapshot;
 use crate::agent::output::diff::unified;
-use crate::worktree::{WORKTREES, hide_worktrees};
+use crate::worktree::{WORKTREES, hide_worktrees, mark_new_copy};
 
 /// Options that a person may have changed, and that change what a diff looks like.
 const PLAIN_DIFF: [&str; 7] = [
@@ -74,6 +74,7 @@ impl SessionCopies for CliSessionCopies {
         let place = format!("{WORKTREES}/conversation-{}", id.as_str());
         let branch = SessionCopy::branch_name(title, id);
         git(root, &["worktree", "add", "-b", &branch, &place, &base_sha]).await?;
+        mark_new_copy(&root.join(&place)).await?;
         let folder = Path::new(&place).join(&inside).to_string_lossy().into_owned();
         // The folder of the project may be new, and then its last commit does not have it.
         let made = tokio::fs::create_dir_all(root.join(&folder)).await;

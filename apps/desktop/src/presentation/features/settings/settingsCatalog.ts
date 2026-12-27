@@ -45,6 +45,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       { id: "project.icon", titleKey: "settings.project.icon" },
       { id: "project.name", titleKey: "settings.project.name" },
       { id: "project.pin", titleKey: "settings.project.pin" },
+      { id: "project.actions", titleKey: "actions.title" },
       { id: "project.archive", titleKey: "projects.archive" },
       { id: "project.remove", titleKey: "projects.remove" },
     ],

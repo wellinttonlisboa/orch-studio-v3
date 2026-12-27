@@ -95,3 +95,45 @@ export const DEFAULT_SHORTCUT_CHORDS: Record<string, string> = {
   new_card: "mod+n",
   new_terminal: "mod+t",
 };
+
+/** Keys of a chord as the keyboard of the person names them. */
+export function formatChordLabel(chord: string): string {
+  if (!chord) {
+    return "";
+  }
+  const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
+  return chord
+    .split("+")
+    .map((part) => {
+      if (part === "mod") {
+        return isMac ? "⌘" : "Ctrl";
+      }
+      if (part === "meta") {
+        return "⌘";
+      }
+      if (part === "alt") {
+        return isMac ? "⌥" : "Alt";
+      }
+      if (part === "ctrl" || part === "control") {
+        return "Ctrl";
+      }
+      return part.length === 1 ? part.toUpperCase() : part;
+    })
+    .join(isMac ? "" : "+");
+}
+
+/**
+ * The digit of `Alt+1` to `Alt+9`, by its place on the keyboard: with this modifier a Mac types
+ * other characters. A field where the person writes keeps its keys, but a terminal does not.
+ */
+export function actionDigit(event: KeyboardEvent): number | null {
+  if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || event.repeat) {
+    return null;
+  }
+  const inTerminal = event.target instanceof Element && event.target.closest(".xterm") !== null;
+  if (isEditableTarget(event.target) && !inTerminal) {
+    return null;
+  }
+  const digit = /^Digit([1-9])$/.exec(event.code)?.[1];
+  return digit ? Number(digit) : null;
+}

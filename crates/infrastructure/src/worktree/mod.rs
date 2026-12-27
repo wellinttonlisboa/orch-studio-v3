@@ -2,6 +2,7 @@
 
 mod cli_card_worktree_git;
 mod cli_card_worktree_git_sync;
+mod git_new_copies;
 mod git_ref_validation;
 mod hide_worktrees;
 mod sqlite_card_worktree_spec_repository;
@@ -12,6 +13,8 @@ mod worktree_paths;
 
 pub use cli_card_worktree_git::CliCardWorktreeGit;
 pub use cli_card_worktree_git_sync::CliCardWorktreeGitSync;
+pub use git_new_copies::GitNewCopies;
+pub(crate) use git_new_copies::mark_new_copy;
 pub(crate) use git_ref_validation::validate_remote_name;
 pub(crate) use hide_worktrees::{WORKTREES, hide_worktrees};
 pub use sqlite_card_worktree_spec_repository::SqliteCardWorktreeSpecRepository;

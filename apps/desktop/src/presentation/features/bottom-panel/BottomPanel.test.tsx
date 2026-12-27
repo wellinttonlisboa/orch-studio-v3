@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { Terminal, TerminalPlace } from "@/domain/terminal/terminal";
@@ -29,7 +29,8 @@ const terminal = {
   }),
   write: vi.fn(async () => {}),
 };
-const gateways = { terminal, agentSession: { getAgentSession: vi.fn() } };
+const projectAction = { run: vi.fn(async () => open[0] as Terminal) };
+const gateways = { terminal, projectAction, agentSession: { getAgentSession: vi.fn() } };
 vi.mock("@/application/gateways", () => ({ useGateways: () => gateways }));
 
 function make(own: Partial<Terminal>): Terminal {
@@ -38,6 +39,7 @@ function make(own: Partial<Terminal>): Terminal {
     place: { type: "project", projectId: "p" },
     folder: "/work/portal",
     shell: "zsh",
+    action: null,
     program: null,
     ended: false,
     exitCode: null,
@@ -148,5 +150,22 @@ describe("BottomPanel", () => {
     fireEvent.click(await screen.findByRole("tab", { name: /zsh/ }));
     expect(screen.getByTestId("screen")).toBeInTheDocument();
     expect(screen.queryByText(/View of/)).not.toBeInTheDocument();
+  });
+
+  it("calls the terminal of an action by its name, stops it, and runs it again", async () => {
+    const action = { id: "dev", name: "Server" };
+    open = [make({ action, program: "pnpm dev" })];
+    show();
+    expect(await screen.findByRole("tab", { name: /Server/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Stop Server" }));
+    await waitFor(() => expect(terminal.write).toHaveBeenCalledWith("terminal-1", "\u0003"));
+    cleanup();
+
+    open = [make({ action, ended: true, exitCode: 1 })];
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Open again" }));
+    const place = { type: "project", projectId: "p" };
+    await waitFor(() => expect(projectAction.run).toHaveBeenCalledWith("p", "dev", place));
+    expect(screen.queryByTestId("stop-action")).toBeNull();
   });
 });

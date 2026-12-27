@@ -7,6 +7,7 @@ use application::project::ports::{
     AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, ProjectConfigReader,
     ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands, WorkspaceInspector,
 };
+use application::project_action::ports::ProjectActionRepository;
 use application::project_files::ports::{ProjectFileFinder, ProjectFileLister, ProjectFileReader};
 use application::shared::ports::PortError;
 use infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
@@ -16,6 +17,7 @@ use infrastructure::project::{
     FsProjectConfigReader, FsProjectInitializer, FsWorkspaceInspector, LocalProjectWorkspace,
     ProjectFiles, SqliteTrustedCommands, move_team_settings,
 };
+use infrastructure::project_action::FileProjectActionRepository;
 use infrastructure::project_files::{
     FsProjectFileLister, FsProjectFileReader, GitProjectFileFinder,
 };
@@ -33,6 +35,7 @@ pub(super) struct ProjectPorts {
     pub(super) git_choices: Arc<dyn GitChoicesRepository>,
     pub(super) files: ProjectFiles,
     pub(super) trusted_commands: Arc<dyn TrustedCommands>,
+    pub(super) actions: Arc<dyn ProjectActionRepository>,
     pub(super) git: Arc<dyn GitRepository>,
     pub(super) additional_roots: Arc<dyn AdditionalRootRepository>,
     pub(super) project_file_lister: Arc<dyn ProjectFileLister>,
@@ -64,7 +67,13 @@ impl ProjectPorts {
         let project_initializer: Arc<dyn ProjectInitializer> = Arc::new(FsProjectInitializer);
         let git_repository_cloner: Arc<dyn GitRepositoryCloner> = Arc::new(CliGitRepositoryCloner);
         let git: Arc<dyn GitRepository> = Arc::new(CliGitRepository);
+        let actions: Arc<dyn ProjectActionRepository> = Arc::new(FileProjectActionRepository::new(
+            files.clone(),
+            Arc::clone(&trusted_commands),
+            &base.config_dir,
+        ));
         Ok(Self {
+            actions,
             projects,
             workspace,
             workspace_inspector,
@@ -167,6 +176,12 @@ impl Runtime {
     #[must_use]
     pub fn trusted_commands(&self) -> &dyn TrustedCommands {
         self.project.trusted_commands.as_ref()
+    }
+
+    /// Commands of the projects that a person runs with one click.
+    #[must_use]
+    pub fn project_actions(&self) -> &dyn ProjectActionRepository {
+        self.project.actions.as_ref()
     }
 
     /// Additional workspace roots repository.

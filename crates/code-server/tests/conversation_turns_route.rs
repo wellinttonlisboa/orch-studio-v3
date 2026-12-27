@@ -414,3 +414,38 @@ async fn the_work_goes_on_in_another_conversation() {
     let (_, all) = call(&bench.app, "GET", sessions, Value::Null).await;
     assert_eq!(all.as_array().expect("sessions").len(), 3);
 }
+
+#[tokio::test]
+async fn a_separate_copy_is_prepared_once_before_its_agent() {
+    let mut bench = Bench::new().await;
+    let git = |args: &[&str]| {
+        let own = ["-c", "user.name=Test", "-c", "user.email=test@example.com"];
+        let mut git = std::process::Command::new("git");
+        let done = git.args(own).args(args).current_dir(bench.dir.path()).status();
+        assert!(done.expect("git").success(), "{args:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["commit", "-q", "--allow-empty", "-m", "init"]);
+    let install = json!({
+        "owner": "person", "name": "Install", "command": "echo x >> made && cat made",
+        "icon": "package", "shortcut": null, "main": false, "on_new_copy": true,
+    });
+    let put = call(&bench.app, "PUT", "/api/projects/demo/actions/install", install).await;
+    assert_eq!(put.0, StatusCode::OK, "{}", put.1);
+
+    // The folder of the project is not a copy.
+    bench.say("hello").await;
+    assert!(!bench.dir.path().join("made").exists());
+
+    let own = json!({ "title": "Test", "provider_slug": "claude_code", "separate_copy": true });
+    let (_, session) = call(&bench.app, "POST", "/api/projects/demo/agent-sessions", own).await;
+    bench.url =
+        format!("/api/projects/demo/agent-sessions/{}", session["id"].as_str().expect("id"));
+    let session = bench.say("hello").await;
+    assert_eq!(session["status"], "idle", "{session}");
+    bench.say("more").await;
+    let mut copies = std::fs::read_dir(bench.dir.path().join(".code/worktrees")).expect("copies");
+    let copy = copies.next().expect("copy").expect("entry").path();
+    assert_eq!(std::fs::read_to_string(copy.join("made")).expect("made"), "x\n");
+    bench.queues.abort();
+}

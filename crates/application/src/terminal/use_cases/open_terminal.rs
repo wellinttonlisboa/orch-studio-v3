@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use domain::{Project, ProjectId, TerminalPlace, TerminalSession};
+use domain::{Project, ProjectId, TerminalAction, TerminalPlace, TerminalSession};
 
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
@@ -13,6 +13,8 @@ use crate::worktree::ports::WorktreeMetadataRepository;
 /// Whose folder it opens in.
 pub struct OpenTerminalQuery {
     pub place: TerminalPlace,
+    /// The action of the project that will run there.
+    pub action: Option<TerminalAction>,
 }
 
 /// Opens the shell of the person in the folder of a project, of a card, or of a conversation.
@@ -36,7 +38,7 @@ impl<'a> OpenTerminalHandler<'a> {
 
     pub async fn handle(&self, query: OpenTerminalQuery) -> Result<TerminalSession, PortError> {
         let folder = self.folder_of(&query.place).await?;
-        self.terminals.open(query.place, folder.as_deref()).await
+        self.terminals.open(query.place, folder.as_deref(), query.action).await
     }
 
     async fn folder_of(&self, place: &TerminalPlace) -> Result<Option<String>, PortError> {

@@ -19,7 +19,7 @@ export function StageHookRow({ hook, editable, onEdit }: StageHookRowProps) {
   const save = useUpsertStageHook();
   const remove = useDeleteStageHook();
   const trust = useTrustProjectCommand(hook.projectId ?? "");
-  const tellDeleted = useDeletedCommandToast();
+  const deleteCommand = useDeletedCommandToast();
   return (
     <CommandRow
       name={hook.name}
@@ -37,10 +37,10 @@ export function StageHookRow({ hook, editable, onEdit }: StageHookRowProps) {
               onConfirm: () => trust.mutate(hook.command),
               onEdit,
               onDelete: () =>
-                remove.mutate(hook, {
-                  // Bringing back one that nobody read here would let it run.
-                  onSuccess: () =>
-                    hook.confirmed && tellDeleted(hook.name, () => save.mutate(hook)),
+                void deleteCommand({
+                  name: hook.name,
+                  remove: () => remove.mutateAsync(hook),
+                  restore: hook.confirmed ? () => save.mutate(hook) : null,
                 }),
               disabled: save.isPending || remove.isPending || trust.isPending,
             }

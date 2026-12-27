@@ -1,4 +1,10 @@
 {
+  "action.invalid_command": "O comando está vazio, é longo demais ou tem caracteres que não aparecem na tela.",
+  "action.invalid_name": "Dê à ação um nome de até 60 caracteres.",
+  "action.invalid_shortcut": "O atalho é um número de 1 a 9.",
+  "action.not_found": "A ação não está mais no projeto.",
+  "action.not_trusted": "“{{subject}}” veio com o repositório. Leia o comando em Configurações › Projeto e deixe rodar neste computador.",
+  "action.shortcut_taken": "“{{subject}}” já usa este atalho.",
   "agent.already_running": "“{{subject}}” já tem um agente em execução.",
   "agent.file_not_ours": "Este arquivo da CLI do agente tem conteúdo que não veio do app, por isso não foi alterado.",
   "agent.no_headless_mode": "{{subject}} não roda sem um terminal.",
@@ -23,6 +29,7 @@
   "agent_run.exited": "O agente terminou com erro (código de saída {{subject}}).",
   "agent_run.interrupted": "O app fechou enquanto o agente trabalhava. O que ele fez até ali está acima.",
   "agent_run.limit_without_time": "O CLI não disse quando o plano volta.",
+  "agent_run.not_prepared": "Um comando que prepara a cópia falhou, então o agente não começou. O que ele escreveu está acima.",
   "agent_run.timed_out": "O agente foi interrompido depois de {{subject}} minutos de trabalho.",
   "agent_run.told_failure": "O agente não conseguiu terminar o trabalho.",
   "agent_run.usage_limit": "O limite de uso do plano acabou.",

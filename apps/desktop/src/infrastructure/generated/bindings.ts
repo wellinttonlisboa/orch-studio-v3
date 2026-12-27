@@ -2289,6 +2289,28 @@ export type PreviewBaseBranchChangeDto = {
 	potential_conflict_warning: boolean,
 };
 
+/**  A command with a name, that runs in a terminal of the project. */
+export type ProjectActionDto = {
+	/**  Its id. */
+	id: string,
+	/**  `team` or `person`. */
+	owner: string,
+	/**  How people call it. */
+	name: string,
+	/**  What runs. */
+	command: string,
+	/**  `play`, `globe`, `flask`, `package`, `terminal`, or `bolt`. */
+	icon: string,
+	/**  Digit that runs it, with a modifier. */
+	shortcut?: number | null,
+	/**  Whether its owner has it as the main one. */
+	main: boolean,
+	/**  Whether it prepares each new copy of the project. */
+	on_new_copy: boolean,
+	/**  False while it waits for a person of this computer to let it run. */
+	trusted: boolean,
+};
+
 /**  Partial override payload. */
 export type ProjectAgentOverrideBody = {
 	/**  `provider_id` on the wire. */
@@ -2921,6 +2943,17 @@ export type SaveIssueSourceBody = {
 	card_types: IssueCardTypeDto[],
 };
 
+/**  An action to create or to change. */
+export type SaveProjectActionBody = {
+	owner: string,
+	name: string,
+	command: string,
+	icon: string,
+	shortcut?: number | null,
+	main: boolean,
+	on_new_copy: boolean,
+};
+
 /**  Replaces the picks of a scope. */
 export type SaveStageAgentsBody = {
 	/**  CLI for the profiles that come with the app. */
@@ -3310,6 +3343,14 @@ export type TasksMdSummaryDto = {
 	completed: number,
 };
 
+/**  An action of the project, as it was when the terminal opened. */
+export type TerminalActionDto = {
+	/**  Its id. */
+	id: string,
+	/**  Its name. */
+	name: string,
+};
+
 /**  How the command of Code Studio stands in the terminal. */
 export type TerminalCommandDto = {
 	/**  Name that it has, or would have. */
@@ -3342,6 +3383,8 @@ export type TerminalDto = {
 	folder: string,
 	/**  Name of the shell. */
 	shell: string,
+	/**  The action of the project that it was opened for. */
+	action?: TerminalActionDto | null,
 	/**  The program that works in it. */
 	program?: string | null,
 	/**  Whether its shell ended. */

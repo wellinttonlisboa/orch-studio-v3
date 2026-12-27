@@ -1,7 +1,7 @@
 //! [`Terminals`].
 
 use async_trait::async_trait;
-use domain::{OpenTerminal, TerminalPlace, TerminalSession, TerminalSessionId};
+use domain::{OpenTerminal, TerminalAction, TerminalPlace, TerminalSession, TerminalSessionId};
 
 use super::TerminalFeed;
 use crate::shared::ports::PortError;
@@ -14,6 +14,7 @@ pub trait Terminals: Send + Sync {
         &self,
         place: TerminalPlace,
         folder: Option<&str>,
+        action: Option<TerminalAction>,
     ) -> Result<TerminalSession, PortError>;
 
     /// The ones that nobody closed, oldest first, also when their shell ended.

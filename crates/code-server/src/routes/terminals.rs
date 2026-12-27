@@ -51,7 +51,7 @@ async fn open(
         runtime.terminals(),
     );
     let place = place.try_into().map_err(PortError::rejected)?;
-    let session = handler.handle(OpenTerminalQuery { place }).await?;
+    let session = handler.handle(OpenTerminalQuery { place, action: None }).await?;
     Ok(Json(OpenTerminal { session, state: TerminalState::Idle }.into()))
 }
 

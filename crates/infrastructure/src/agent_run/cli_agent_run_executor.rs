@@ -1,39 +1,43 @@
 //! [`CliAgentRunExecutor`].
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::pin::pin;
-use std::process::ExitStatus;
+use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
 use application::agent_run::ports::{
     AgentRunEnds, AgentRunExecutor, AgentRunHistory, AgentRunOutcome, AgentRunOutcomeApplier,
-    AgentRunRegistry, AgentRunSubscription, NewAgentRun,
+    AgentRunRegistry, AgentRunSubscription, CopyPreparation, NewAgentRun,
 };
 use application::settings::ports::UsagePrivacySettingsRepository;
 use application::shared::ports::{Clock, PortError, domain_unix_ms};
 use application::shared::unique_entity_id::unique_entity_id;
 use application::vault::ports::VaultSecretRedactionSourcePort;
 use domain::{
-    AgentItemKind, AgentOutputChange, AgentRequestAnswer, AgentRequestError, AgentRunEvent,
-    AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot, AgentRunSnapshotParams,
-    AgentRunStatus, ProjectId, QuestionAnswer, SecretRedactor,
+    AgentItemKind, AgentItemState, AgentOutputChange, AgentRequestAnswer, AgentRequestError,
+    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot,
+    AgentRunSnapshotParams, AgentRunStatus, ProjectId, QuestionAnswer, SecretRedactor,
 };
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
-use tokio::process::Child;
+use tokio::process::{Child, Command};
 use tokio::sync::{Mutex, oneshot};
 use tokio::task::JoinHandle;
 use tracing::warn;
 
 use super::live_agent_runs::LiveAgentRuns;
-use super::run_voice::RunVoice;
-use crate::agent::{AgentCommand, AgentCommands, WorkEnd};
+use super::run_voice::{RunVoice, SpokenLines};
+use crate::agent::{AgentCommand, AgentCommands, HeadlessInvocation, RunFiles, WorkEnd};
 
 /// An agent that implements a card works for long; this only ends one that hangs. The time it
 /// waits for a person does not count.
 const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_hours(1);
 /// A program that told the end of its work, and heard that nothing else comes, ends by itself.
 const GOODBYE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Installing what a big project needs may take long.
+const PREPARATION_TIMEOUT: Duration = Duration::from_mins(20);
+/// End of what a command that prepares a folder wrote.
+const MAX_PREPARATION_OUTPUT: usize = 16_000;
 /// Most of the work that is lost when the app closes in the middle.
 const SAVE_EVERY: Duration = Duration::from_secs(3);
 /// Something that the program started may keep the output open after it ends.
@@ -60,6 +64,7 @@ pub struct CliAgentRunExecutor {
     clock: Arc<dyn Clock>,
     commands: Arc<dyn AgentCommands>,
     results: Arc<AgentRunResults>,
+    preparation: Arc<dyn CopyPreparation>,
     execution_timeout: Duration,
     usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
     vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
@@ -72,6 +77,7 @@ impl CliAgentRunExecutor {
         clock: Arc<dyn Clock>,
         commands: Arc<dyn AgentCommands>,
         results: AgentRunResults,
+        preparation: Arc<dyn CopyPreparation>,
         usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
         vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
     ) -> Self {
@@ -87,6 +93,7 @@ impl CliAgentRunExecutor {
             clock,
             commands,
             results,
+            preparation,
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
@@ -157,13 +164,7 @@ impl Follower {
         while let Some(line) = lines.next().await {
             let line = self.redactor.redact(&line);
             self.show("stderr", &line);
-            last.push_str(&line);
-            last.push('\n');
-            while last.len() > MAX_LAST_WORDS
-                && let Some(end) = last[..last.len() - 1].find('\n')
-            {
-                last.drain(..=end);
-            }
+            keep_end(&mut last, &format!("{line}\n"), MAX_LAST_WORDS);
         }
         last
     }
@@ -186,6 +187,126 @@ impl Follower {
         }
     }
 
+    /// Runs what the folder needs, and then starts the program.
+    async fn make_ready(
+        &self,
+        ready: Ready,
+        stop: &mut oneshot::Receiver<()>,
+    ) -> Result<StartedProgram, End> {
+        let (commands, launch, preparation) = match ready {
+            Ready::Now(program) => return Ok(program),
+            Ready::After(commands, launch, preparation) => (commands, launch, preparation),
+        };
+        for (place, command) in commands.into_iter().enumerate() {
+            self.prepare(&format!("preparation-{place}"), command, &launch, stop).await?;
+        }
+        preparation.done(&launch.folder).await;
+        launch.start().map_err(|error| {
+            warn!(%error, "the agent does not start");
+            End::NotStarted
+        })
+    }
+
+    /// Runs one command, in sight as the ones of the agent are.
+    async fn prepare(
+        &self,
+        id: &str,
+        command: String,
+        launch: &Launch,
+        stop: &mut oneshot::Receiver<()>,
+    ) -> Result<(), End> {
+        let kind = |exit_code| AgentItemKind::Command {
+            command: self.redactor.redact(&command),
+            exit_code,
+        };
+        let started =
+            AgentOutputChange::Started { id: id.to_owned(), parent_id: None, kind: kind(None) };
+        self.apply(vec![started]).await;
+        let printed = Mutex::new(String::new());
+        let status = match launch.before(&command).spawn() {
+            Ok(mut child) => {
+                let (output, errors) = (child.stdout.take(), child.stderr.take());
+                let work = async {
+                    tokio::join!(
+                        self.print(id, output, &printed),
+                        self.print(id, errors, &printed)
+                    );
+                    child.wait().await
+                };
+                // Leaving the command here stops it.
+                tokio::select! {
+                    biased;
+                    Ok(()) = &mut *stop => return Err(End::Stopped),
+                    status = work => status.ok().and_then(|own| own.code()),
+                    () = tokio::time::sleep(PREPARATION_TIMEOUT) => {
+                        return Err(End::TimedOut(PREPARATION_TIMEOUT));
+                    }
+                }
+            }
+            Err(_) => None,
+        };
+        let well = status == Some(0);
+        let finished = AgentOutputChange::Finished {
+            id: id.to_owned(),
+            state: if well { AgentItemState::Completed } else { AgentItemState::Failed },
+            kind: Some(kind(status)),
+            output: printed.into_inner(),
+        };
+        self.apply(vec![finished]).await;
+        if well { Ok(()) } else { Err(End::NotPrepared) }
+    }
+
+    /// Shows what a command writes while it runs, and keeps its end.
+    async fn print(
+        &self,
+        id: &str,
+        output: Option<impl AsyncRead + Unpin>,
+        printed: &Mutex<String>,
+    ) {
+        let Some(output) = output else { return };
+        let mut lines = Lines::new(output);
+        while let Some(line) = lines.next().await {
+            let text = format!("{}\n", self.redactor.redact(&line));
+            keep_end(&mut *printed.lock().await, &text, MAX_PREPARATION_OUTPUT);
+            let more = AgentOutputChange::Printed { id: id.to_owned(), text, whole: false };
+            self.apply(vec![more]).await;
+            self.runs.tell_printed(&self.run_id, |own| self.redactor.redact(own));
+        }
+    }
+
+    /// Follows the program to its end. Gives how it ended, and its last words.
+    async fn work(
+        self: &Arc<Self>,
+        program: StartedProgram,
+        spoken: SpokenLines,
+        stop: &mut oneshot::Receiver<()>,
+        timeout: Duration,
+    ) -> (End, String) {
+        let StartedProgram { mut child, files } = program;
+        // What is left open belongs to the conversation.
+        if let Some(input) = child.stdin.take() {
+            spoken.go_to(input);
+        }
+        let answers = child.stdout.take().map(|output| {
+            let follower = Arc::clone(self);
+            tokio::spawn(async move { follower.stdout(output).await })
+        });
+        let complaints = child.stderr.take().map(|output| {
+            let follower = Arc::clone(self);
+            tokio::spawn(async move { follower.stderr(output).await })
+        });
+        let end = self.wait_for(child, stop, timeout).await;
+        drop(files);
+        if let Some(answers) = answers {
+            drain(answers).await;
+        }
+        let last_words = match complaints {
+            Some(complaints) => drain(complaints).await,
+            None => String::new(),
+        };
+        (end, last_words)
+    }
+
     fn waits_for_person(&self) -> bool {
         self.runs.find(&self.run_id).is_some_and(|(_, run, _)| run.waits_for_person())
     }
@@ -194,7 +315,7 @@ impl Follower {
     async fn wait_for(
         &self,
         mut child: Child,
-        mut stop: oneshot::Receiver<()>,
+        stop: &mut oneshot::Receiver<()>,
         timeout: Duration,
     ) -> End {
         let look = (timeout / 20).clamp(Duration::from_millis(10), Duration::from_secs(1));
@@ -202,7 +323,7 @@ impl Follower {
         let end = loop {
             tokio::select! {
                 biased;
-                Ok(()) = &mut stop => break None,
+                Ok(()) = &mut *stop => break None,
                 status = child.wait() => return End::Exited(status),
                 () = tokio::time::sleep(look) => {}
             }
@@ -237,6 +358,64 @@ impl Follower {
     }
 }
 
+/// Adds text, and lets go of the first lines when it gets too long.
+fn keep_end(kept: &mut String, text: &str, most: usize) {
+    kept.push_str(text);
+    while kept.len() > most
+        && let Some(end) = kept[..kept.len() - 1].find('\n')
+    {
+        kept.drain(..=end);
+    }
+}
+
+/// How to start the program of an agent.
+struct Launch {
+    program: PathBuf,
+    invocation: HeadlessInvocation,
+    folder: String,
+}
+
+/// The program of an agent, and the files that it reads while it works.
+struct StartedProgram {
+    child: Child,
+    files: Option<RunFiles>,
+}
+
+/// What comes before the work of an agent.
+enum Ready {
+    /// The program already works.
+    Now(StartedProgram),
+    /// Its folder is new, and needs these commands.
+    After(Vec<String>, Launch, Arc<dyn CopyPreparation>),
+}
+
+impl Launch {
+    fn start(self) -> Result<StartedProgram, PortError> {
+        let Self { program, invocation, folder } = self;
+        let mut child = invocation
+            .command(&program, &folder)
+            .spawn()
+            .map_err(|e| PortError::Agent(format!("failed to spawn {}: {e}", program.display())))?;
+        let files = invocation.feed(&mut child);
+        Ok(StartedProgram { child, files })
+    }
+
+    /// A command of the project in the same folder. It finds the programs that the agent does, but
+    /// what else is in the environment of the agent is not for it.
+    fn before(&self, command: &str) -> Command {
+        let mut shell = Command::new("sh");
+        shell
+            .args(["-c", command])
+            .envs(self.invocation.env.iter().filter(|(name, _)| name == "PATH").cloned())
+            .current_dir(&self.folder)
+            .kill_on_drop(true)
+            .stdin(Stdio::null())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped());
+        shell
+    }
+}
+
 /// Lines of a program. Text that is not UTF-8 does not end them.
 struct Lines<R>(BufReader<R>, Vec<u8>);
 
@@ -260,6 +439,12 @@ enum End {
     /// It told the end of the work and stayed.
     Told,
     TimedOut(Duration),
+    /// The person stopped the run before the program began.
+    Stopped,
+    /// A command that prepares the folder failed. It is in the run, with what it wrote.
+    NotPrepared,
+    /// The folder is ready and the program does not start.
+    NotStarted,
 }
 
 /// Waits for the rest of an output, but not forever.
@@ -278,6 +463,8 @@ fn failure(end: End, told: Option<WorkEnd>, record: &AgentRunRecord) -> Option<A
             return Some(AgentRunFailure::new("agent_run.timed_out", minutes));
         }
         End::Told if told == Some(WorkEnd::Done) => return None,
+        End::Stopped => return None,
+        End::NotPrepared => return Some(AgentRunFailure::new("agent_run.not_prepared", "")),
         End::Exited(Ok(status)) if status.success() && told != Some(WorkEnd::Failed) => {
             // Some CLIs end well after telling that the plan ran out.
             if !limited || !record.log.answer_text().is_empty() {
@@ -290,7 +477,7 @@ fn failure(end: End, told: Option<WorkEnd>, record: &AgentRunRecord) -> Option<A
             AgentRunFailure::new("agent_run.exited", code)
         }
         End::Exited(Ok(_)) | End::Told => AgentRunFailure::new("agent_run.told_failure", ""),
-        End::Exited(Err(_)) => AgentRunFailure::new("internal.agent", ""),
+        End::Exited(Err(_)) | End::NotStarted => AgentRunFailure::new("internal.agent", ""),
     };
     Some(if limited { AgentRunFailure::new("agent_run.usage_limit", "") } else { ended })
 }
@@ -376,14 +563,10 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 
     async fn start(&self, run: NewAgentRun) -> Result<AgentRunSnapshot, PortError> {
         let NewAgentRun { id: run_id, project_id, owner, stage, working_directory, task } = run;
+        let preparation = self.preparation.commands(&project_id, &working_directory).await?;
         let AgentCommand { program, invocation, dialogue } =
             self.commands.command_for(&task, Path::new(&working_directory)).await?;
         let redactor = self.redactor().await;
-        let mut child = invocation
-            .command(&program, &working_directory)
-            .spawn()
-            .map_err(|e| PortError::Agent(format!("failed to spawn {}: {e}", program.display())))?;
-
         let snapshot = AgentRunSnapshot::from_params(AgentRunSnapshotParams {
             id: run_id.clone(),
             owner,
@@ -394,11 +577,18 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             started_at_unix_ms: self.clock.unix_millis(),
             finished_at_unix_ms: None,
         });
-        let run_files = invocation.feed(&mut child);
-        // What is left open belongs to the conversation.
-        let voice = Arc::new(RunVoice::begin(dialogue, child.stdin.take()));
+        let launch = Launch { program, invocation, folder: working_directory };
+        // Without anything to do before, who asked hears at once that the program does not start.
+        let ready = if preparation.is_empty() {
+            Ready::Now(launch.start()?)
+        } else {
+            Ready::After(preparation, launch, Arc::clone(&self.preparation))
+        };
+
+        let (voice, spoken) = RunVoice::begin(dialogue);
+        let voice = Arc::new(voice);
         let record = AgentRunRecord::new(snapshot.clone());
-        let stop = self.runs.begin(project_id.clone(), record, Arc::clone(&voice));
+        let mut stop = self.runs.begin(project_id.clone(), record, Arc::clone(&voice));
         self.register.tell(&run_id).await;
 
         let follower = Arc::new(Follower {
@@ -409,37 +599,27 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             clock: Arc::clone(&self.clock),
             redactor,
         });
-        let answers = child.stdout.take().map(|output| {
-            let follower = Arc::clone(&follower);
-            tokio::spawn(async move { follower.stdout(output).await })
-        });
-        let complaints = child.stderr.take().map(|output| {
-            let follower = Arc::clone(&follower);
-            tokio::spawn(async move { follower.stderr(output).await })
-        });
         let results = Arc::clone(&self.results);
         let timeout = self.execution_timeout;
         tokio::spawn(async move {
-            let mut ended = pin!(follower.wait_for(child, stop, timeout));
+            let working = async {
+                match follower.make_ready(ready, &mut stop).await {
+                    Ok(program) => follower.work(program, spoken, &mut stop, timeout).await,
+                    Err(end) => (end, String::new()),
+                }
+            };
+            let mut working = pin!(working);
             // One save at a time, and none after the end: the last one is the whole run.
-            let end = loop {
+            let (end, last_words) = loop {
                 if let Some(record) = follower.runs.take_unsaved(&follower.run_id)
                     && let Err(error) = results.history.save(&project_id, &record).await
                 {
                     warn!(%error, "a run that is happening is not in the history");
                 }
                 tokio::select! {
-                    end = &mut ended => break end,
+                    end = &mut working => break end,
                     () = tokio::time::sleep(SAVE_EVERY) => {}
                 }
-            };
-            drop(run_files);
-            if let Some(answers) = answers {
-                drain(answers).await;
-            }
-            let last_words = match complaints {
-                Some(complaints) => drain(complaints).await,
-                None => String::new(),
             };
             conclude(&follower, &results, project_id, end, &last_words).await;
         });
@@ -496,8 +676,8 @@ mod tests {
     use application::vault::ports::VaultSecretRedactionLiteral;
     use async_trait::async_trait;
     use domain::{
-        AgentExecutionSettings, AgentItemState, AgentMemory, AgentRunOwner, AgentTask, CardId,
-        PermissionCeiling, UsagePrivacySettings,
+        AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentTask, CardId, PermissionCeiling,
+        UsagePrivacySettings,
     };
     use tempfile::TempDir;
 
@@ -569,6 +749,19 @@ mod tests {
         }
     }
 
+    /// The commands are in a file of the folder.
+    #[async_trait]
+    impl CopyPreparation for Doubles {
+        async fn commands(&self, _: &ProjectId, folder: &str) -> Result<Vec<String>, PortError> {
+            let commands = std::fs::read_to_string(Path::new(folder).join("commands"));
+            Ok(commands.unwrap_or_default().lines().map(ToOwned::to_owned).collect())
+        }
+
+        async fn done(&self, folder: &str) {
+            std::fs::remove_file(Path::new(folder).join("commands")).expect("prepared");
+        }
+    }
+
     struct Bench {
         executor: CliAgentRunExecutor,
         registry: Arc<dyn AgentRunRegistry>,
@@ -600,6 +793,7 @@ mod tests {
                 results,
                 Arc::new(Doubles),
                 Arc::new(Doubles),
+                Arc::new(Doubles),
             )
             .with_execution_timeout(timeout);
             let owner = AgentRunOwner::Card(CardId::new("card").expect("id"));
@@ -621,7 +815,7 @@ mod tests {
                 project_id: self.project.clone(),
                 owner: self.owner.clone(),
                 stage: None,
-                working_directory: ".".to_owned(),
+                working_directory: self.dir.path().to_string_lossy().into_owned(),
                 task,
             };
             self.executor.start(run).await
@@ -796,6 +990,44 @@ read end; exit 0"#;
         let run = bench.start().await.expect("start");
         let (_, record) = bench.follow(&run).await;
         assert_eq!(record.failure.expect("failure").code, "agent_run.told_failure");
+    }
+
+    #[tokio::test]
+    async fn a_new_copy_is_prepared_before_the_agent_begins() {
+        let bench = Bench::new("cat made; echo not json");
+        let commands = "echo installing s3cret-value; echo two > made\necho late >&2; false";
+        let wanted = bench.dir.path().join("commands");
+        std::fs::write(&wanted, commands).expect("write");
+        let run = bench.start().await.expect("start");
+        let (events, record) = bench.follow(&run).await;
+        let failure = AgentRunFailure::new("agent_run.not_prepared", "");
+        assert_eq!(events.last(), Some(&AgentRunEvent::Failed(failure)), "{events:?}");
+        let told: Vec<_> = record.log.items.iter().map(|own| (own.state, &*own.output)).collect();
+        assert_eq!(told[1], (AgentItemState::Failed, "late\n"));
+        assert!(told[0].1.starts_with("installing ") && !told[0].1.contains("s3cret"), "{told:?}");
+        assert!(told.len() == 2 && !record.raw.contains("two"), "the agent did not begin");
+
+        // The next one prepares it again.
+        std::fs::write(&wanted, "echo again > made").expect("write");
+        let run = bench.start().await.expect("start");
+        let (events, record) = bench.follow(&run).await;
+        assert_eq!(events.last(), Some(&AgentRunEvent::Completed), "{events:?}");
+        assert_eq!(record.log.items[0].state, AgentItemState::Completed);
+        assert!(record.raw.contains("again") && !wanted.exists());
+    }
+
+    #[tokio::test]
+    async fn a_preparation_that_takes_long_can_be_stopped() {
+        let bench = Bench::new("echo begun > begun");
+        std::fs::write(bench.dir.path().join("commands"), "sleep 20").expect("write");
+        let run = bench.start().await.expect("start");
+        let begun = Instant::now();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        bench.executor.stop(run.id()).await.expect("stop");
+        let (_, record) = bench.follow(&run).await;
+        assert_eq!(record.snapshot.status(), AgentRunStatus::Stopped);
+        assert!(begun.elapsed() < Duration::from_secs(5));
+        assert!(!bench.dir.path().join("begun").exists());
     }
 
     #[tokio::test]

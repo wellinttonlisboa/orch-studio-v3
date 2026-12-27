@@ -221,6 +221,14 @@ The name, the icon, the pin, and the archive are of this computer: they live in 
 
 An archived project stays registered. `ListProjectsHub`, the attention feed, and the clock of the routines leave it out, and the page only lists it under the archived ones. It cannot be archived while an agent works in it. Adding its folder again brings it back.
 
+### Actions of a project
+
+`ProjectAction` is a command with a name. The ones of the team are in `.code/actions.json`, the ones of the person in `project-actions.json` of the configuration folder, and `ProjectActionRepository` gives both. A command of the team runs here only when `TrustedCommands` knows its exact text. A command has no character that a screen does not show, so what the person reads is what runs.
+
+`RunProjectAction` types the command in a terminal that belongs to the action (`TerminalAction`) and to a place: the folder of the card, the copy of the conversation, or the project. There is one for each action and place.
+
+Who makes a worktree marks it as new, in the folder that git keeps for it (`GitNewCopies`). When an agent is about to begin in a folder with the mark, `CliAgentRunExecutor` asks `CopyPreparation` for the commands, runs them as items of the run, and takes the mark away when all went well. A failure ends the run before the agent starts, and the next run prepares the copy again. These commands get the search path of the agent and nothing else of its environment.
+
 ### Going on in another conversation
 
 Two steps, with the person in between. `WriteHandOffHandler` begins a turn with the role `hand_off` that only reads, whatever the conversation allows; its answer is the summary, and it stays in the conversation. `ContinueElsewhereHandler` creates the new conversation with the text that the person approved as its first message, and begins its agent.

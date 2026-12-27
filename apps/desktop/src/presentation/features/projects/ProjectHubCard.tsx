@@ -5,6 +5,7 @@ import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 import { iconOf } from "@/domain/project/projectIcon";
 import { Button } from "@/presentation/components/ui/button";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
+import { CardMainAction } from "@/presentation/features/projects/CardMainAction";
 import { ProjectFacts } from "@/presentation/features/projects/ProjectFacts";
 import { ProjectMenu } from "@/presentation/features/projects/ProjectMenu";
 import { ProjectStateLine } from "@/presentation/features/projects/ProjectStateLine";
@@ -61,6 +62,7 @@ export function ProjectHubCard({ entry, project, state, active, actions }: Proje
             {t("projects.prepare")}
           </Button>
         )}
+        <CardMainAction projectId={project.id} actions={actions} />
         <Button
           size="sm"
           variant="outline"

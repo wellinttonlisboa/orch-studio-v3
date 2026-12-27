@@ -11,6 +11,7 @@ import {
   type SettingsPlace,
 } from "@/presentation/features/settings/SettingsFeature";
 import "@/i18n";
+import type { ProjectAction, ProjectActionDraft } from "@/domain/projectAction/projectAction";
 
 type LinkProps = { children: ReactNode; search: SettingsPlace; onClick?: () => void };
 vi.mock("@tanstack/react-router", () => ({
@@ -58,7 +59,18 @@ const project = {
 };
 const clean = (all: GitChoices) =>
   Object.fromEntries(Object.entries(all).filter(([, value]) => value !== null));
+let actions: ProjectAction[] = [];
+const projectAction = {
+  list: async () => actions,
+  save: vi.fn(async (_: string, action: ProjectActionDraft) => {
+    actions = [...actions, { ...action, trusted: true }];
+  }),
+  remove: vi.fn(async (_: string, id: string) => {
+    actions = actions.filter((action) => action.id !== id);
+  }),
+};
 const gateways = {
+  projectAction,
   project,
   attachedFiles,
   settings: {
@@ -98,6 +110,7 @@ beforeEach(() => {
   own = none;
   prepared = true;
   hooks = [];
+  actions = [];
   attention = {
     notifyOnNeedsYou: true,
     notifyOnGateFailure: false,
@@ -220,5 +233,31 @@ describe("SettingsFeature", () => {
     await waitFor(() =>
       expect(project.trustCommand).toHaveBeenCalledWith("p", "pnpm install --frozen-lockfile"),
     );
+  });
+
+  it("removes an action and brings it back", async () => {
+    actions = [
+      {
+        id: "dev",
+        owner: "person",
+        name: "Server",
+        command: "pnpm dev",
+        icon: "globe",
+        shortcut: 1,
+        main: false,
+        onNewCopy: true,
+        trusted: true,
+      },
+    ];
+    show({ section: "project" });
+    const row = await screen.findByTestId("project-action-dev");
+    for (const text of ["pnpm dev", "main", "when a copy is created", "only mine", "Alt+1"]) {
+      expect(within(row).getByText(text)).toBeInTheDocument();
+    }
+    fireEvent.click(within(row).getByRole("button", { name: "Delete Server" }));
+    const told = (await screen.findByText("Server was deleted.")).closest("li") as HTMLElement;
+    fireEvent.click(within(told).getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(projectAction.save).toHaveBeenCalled());
+    expect(await screen.findByTestId("project-action-dev")).toBeInTheDocument();
   });
 });

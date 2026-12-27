@@ -4,6 +4,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { Project } from "@/domain/project/project";
 import { RemoveProjectDialog } from "@/presentation/components/RemoveProjectDialog";
 import { Button } from "@/presentation/components/ui/button";
+import { ProjectActionsGroup } from "@/presentation/features/settings/ProjectActionsGroup";
 import { ProjectIdentityGroup } from "@/presentation/features/settings/ProjectIdentityGroup";
 import { SettingGroup } from "@/presentation/features/settings/SettingGroup";
 import { SettingRow } from "@/presentation/features/settings/SettingRow";
@@ -22,6 +23,7 @@ export function ProjectSettings({ level }: { level: SettingsLevel }) {
   return (
     <>
       <ProjectIdentityGroup key={activeProject.id} level={level} project={activeProject} />
+      <ProjectActionsGroup projectId={activeProject.id} />
       <SettingGroup title={t("settings.project.keep")} place="computer">
         <SettingRow
           level={level}

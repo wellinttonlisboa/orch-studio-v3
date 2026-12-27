@@ -5,6 +5,7 @@ import {
   Pencil,
   Pin,
   PinOff,
+  Play,
   ShieldCheck,
   SquareTerminal,
   X,
@@ -27,9 +28,9 @@ type ProjectMenuProps = { project: Project; actions: ProjectActions };
 export function ProjectMenu({ project, actions }: ProjectMenuProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const customize = async () => {
+  const customize = async (setting?: string) => {
     await actions.activate(project.id);
-    await navigate({ to: "/settings", search: { scope: "project", section: "project" } });
+    await navigate({ to: "/settings", search: { scope: "project", section: "project", setting } });
   };
   return (
     <DropdownMenu>
@@ -53,6 +54,10 @@ export function ProjectMenu({ project, actions }: ProjectMenuProps) {
         >
           {project.favorite ? <PinOff aria-hidden /> : <Pin aria-hidden />}
           {t(project.favorite ? "projects.unpin" : "projects.pin")}
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => void customize("project.actions")}>
+          <Play aria-hidden />
+          {t("actions.title")}
         </DropdownMenuItem>
         <DropdownMenuItem onSelect={() => actions.openTerminal(project.id)}>
           <SquareTerminal aria-hidden />

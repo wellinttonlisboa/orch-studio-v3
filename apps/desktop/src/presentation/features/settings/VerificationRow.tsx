@@ -14,7 +14,7 @@ export function VerificationRow({ gate, onEdit }: VerificationRowProps) {
   const save = useUpsertVerificationGate(gate.projectId);
   const remove = useDeleteVerificationGate(gate.projectId);
   const trust = useTrustProjectCommand(gate.projectId);
-  const tellDeleted = useDeletedCommandToast();
+  const deleteCommand = useDeletedCommandToast();
   return (
     <CommandRow
       name={gate.name}
@@ -30,13 +30,11 @@ export function VerificationRow({ gate, onEdit }: VerificationRowProps) {
         onConfirm: () => trust.mutate(gate.command),
         onEdit,
         onDelete: () =>
-          remove.mutate(
-            { gateId: gate.id, stage: gate.stage },
-            {
-              // Bringing back one that nobody read here would let it run.
-              onSuccess: () => gate.confirmed && tellDeleted(gate.name, () => save.mutate(gate)),
-            },
-          ),
+          void deleteCommand({
+            name: gate.name,
+            remove: () => remove.mutateAsync({ gateId: gate.id, stage: gate.stage }),
+            restore: gate.confirmed ? () => save.mutate(gate) : null,
+          }),
         disabled: save.isPending || remove.isPending || trust.isPending,
       }}
       testId={`settings-verification-${gate.id}`}

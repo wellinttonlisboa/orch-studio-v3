@@ -25,6 +25,7 @@ pub mod merge_request;
 pub mod notifications;
 pub mod permissions;
 pub mod project;
+pub mod project_action;
 pub mod project_files;
 pub mod quality;
 pub mod rag;
@@ -159,6 +160,10 @@ pub use project::{
     ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay, WorkspacePath,
     resolve_git_policy,
 };
+pub use project_action::{
+    ActionIcon, ActionOwner, ProjectAction, ProjectActionError, ProjectActionId,
+    ProjectActionParams,
+};
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview, may_have_secret};
 pub use quality::{
     AgentKindBreakdown, CardQualitySummary, MetricGateVerdict, ProjectQualitySummary, QualityError,
@@ -187,8 +192,8 @@ pub use stage_hook::{
 };
 pub use system::{CommandName, CommandState, SystemError};
 pub use terminal::{
-    CliProviderId, OpenTerminal, TerminalError, TerminalPlace, TerminalScope, TerminalSession,
-    TerminalSessionId, TerminalState,
+    CliProviderId, OpenTerminal, TerminalAction, TerminalError, TerminalPlace, TerminalScope,
+    TerminalSession, TerminalSessionId, TerminalState,
 };
 pub use usage::{
     LimitWindow, LimitWindowKind, ModelPrice, ModelUsage, PlanLimits, PlanLimitsState,

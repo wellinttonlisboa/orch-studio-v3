@@ -6,12 +6,15 @@ import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useStartAgentSession } from "@/application/useCases/agentSession/useStartAgentSession";
+import { useActionsOfProject } from "@/application/useCases/projectAction/useActionsOfProject";
 import { useConversationDefaults } from "@/application/useCases/settings/useConversationDefaults";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { groupSessionsByDay } from "@/domain/agentSession/agentSession";
+import { waitingForCopies } from "@/domain/projectAction/projectAction";
 import { FIRST_PERMISSION, FIRST_SEPARATE_COPY } from "@/domain/settings/conversationDefaults";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
+import { TrustActionDialog } from "@/presentation/features/actions/TrustActionDialog";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
 import { SharedFolderChoice } from "@/presentation/features/sessions/SharedFolderChoice";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
@@ -59,7 +62,12 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
   const [wantsCopy, setWantsCopy] = useState(true);
   const separateCopy = other !== null && (copies === "ask" ? wantsCopy : copies === "always");
 
-  const send = () =>
+  // The copy is prepared before the agent begins, and what nobody let run would stop it there.
+  const unread = waitingForCopies(useActionsOfProject(projectId));
+  const [reading, setReading] = useState(false);
+  const send = () => (separateCopy && unread.length > 0 ? setReading(true) : begin());
+
+  const begin = () =>
     start.mutate(
       { message: draft.message(), agent, separateCopy },
       {
@@ -124,6 +132,18 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
             <SharedFolderChoice agent={other} separateCopy={wantsCopy} onChange={setWantsCopy} />
           ) : null}
           {other && copies === "never" ? <SharedFolderNotice agent={other} /> : null}
+          <TrustActionDialog
+            projectId={projectId}
+            action={reading ? (unread[0] ?? null) : null}
+            onTrusted={() => {
+              // The others come one after the other, as the list is read again.
+              if (unread.length <= 1) {
+                setReading(false);
+                begin();
+              }
+            }}
+            onCancel={() => setReading(false)}
+          />
           <ConversationComposer
             projectId={projectId}
             draft={draft}

@@ -13,6 +13,7 @@ import type {
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type { AgentSession, AgentSessionMessage } from "@/domain/agentSession/agentSession";
 import type { MessageAttachment } from "@/domain/agentSession/attachment";
+import type { ProjectAction } from "@/domain/projectAction/projectAction";
 import type { ConversationChoices } from "@/domain/settings/conversationDefaults";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
 import { NewConversation } from "@/presentation/features/sessions/NewConversation";
@@ -156,7 +157,22 @@ const projectFiles = {
 };
 const attachedFiles = { read: vi.fn() };
 const messageQueue = { kind: "test", change: vi.fn() };
+const install: ProjectAction = {
+  id: "install",
+  owner: "team",
+  name: "Install",
+  command: "pnpm install",
+  icon: "package",
+  shortcut: null,
+  main: false,
+  onNewCopy: true,
+  trusted: false,
+};
+const projectAction = { list: vi.fn(async (): Promise<ProjectAction[]> => []) };
+const project = { trustCommand: vi.fn(async () => undefined) };
 const gateways = {
+  projectAction,
+  project,
   agentSession,
   messageQueue,
   projectFiles,
@@ -579,6 +595,22 @@ describe("NewConversation", () => {
     fireEvent.click(screen.getByRole("button", { name: "Start" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(agentSession.createAgentSession.mock.calls[0]?.[3]).toBe(true);
+  });
+
+  it("asks for the command that prepares the copy before the conversation begins", async () => {
+    projectAction.list.mockResolvedValueOnce([install]);
+    agentRun.listWorkingAgents.mockResolvedValue([other]);
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session({ id: "new" }));
+    show(<NewConversation projectId="p" projectName="demo" />);
+    await screen.findByText("Codex already works in this folder");
+    fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    expect(await screen.findByText("pnpm install")).toBeInTheDocument();
+    expect(agentSession.createAgentSession).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Trust and run" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(project.trustCommand).toHaveBeenCalledWith("p", "pnpm install");
   });
 
   it("works in the project when the person wants it", async () => {

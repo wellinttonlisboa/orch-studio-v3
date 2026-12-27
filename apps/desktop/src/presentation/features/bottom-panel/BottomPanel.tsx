@@ -1,7 +1,9 @@
-import { Columns2, Maximize2, Minimize2, Minus } from "lucide-react";
+import { Columns2, Maximize2, Minimize2, Minus, Square } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useRunProjectAction } from "@/application/useCases/projectAction/useRunProjectAction";
 import { useCloseTerminal } from "@/application/useCases/terminal/useCloseTerminal";
+import { useStopProgram } from "@/application/useCases/terminal/useStopProgram";
 import { type Terminal, terminalFolder, terminalTitle } from "@/domain/terminal/terminal";
 import { Button } from "@/presentation/components/ui/button";
 import { PanelTab } from "@/presentation/components/ui/panel-tab";
@@ -27,6 +29,8 @@ export function BottomPanel() {
   const { page, setBody } = useBottomPanel();
   const { terminals, places, opening, open } = useBottomTerminals();
   const close = useCloseTerminal();
+  const stop = useStopProgram();
+  const rerun = useRunProjectAction();
   const [closing, setClosing] = useState<Terminal | null>(null);
   const layout = useWorkbenchStore();
   const { bottomOpen, bottomFull, bottomHeight, split, showBottom, setSplit } = layout;
@@ -57,6 +61,20 @@ export function BottomPanel() {
 
   const ask = (terminal: Terminal) =>
     terminal.program ? setClosing(terminal) : close.mutate(terminal.id);
+  // The place stays, but the shell that ended does not come back.
+  const again = (own: Terminal) => {
+    if (own.action && own.place.type !== "home") {
+      const { projectId } = own.place;
+      rerun.mutate(
+        { projectId, actionId: own.action.id, place: own.place },
+        { onSuccess: ({ id }) => showBottom({ type: "terminal", id }) },
+      );
+    } else {
+      close.mutate(own.id);
+      open(own.place);
+    }
+  };
+  const working = terminals.find((own) => own.id === shown && own.action && own.program);
   const divide = () => {
     const other = terminals.findLast((own) => own.id !== shown);
     if (pair) {
@@ -134,6 +152,20 @@ export function BottomPanel() {
           </div>
         </div>
         <span className="flex-1" />
+        {working ? (
+          <Button
+            size="xs"
+            variant="outline"
+            className="mr-1.5 h-6"
+            disabled={stop.isPending}
+            aria-label={t("actions.stopOf", { name: terminalTitle(working) })}
+            data-testid="stop-action"
+            onClick={() => stop.mutate(working.id)}
+          >
+            <Square aria-hidden />
+            {t("actions.stop")}
+          </Button>
+        ) : null}
         <NewTerminalMenu places={places} busy={opening} onOpen={open} />
         <Button
           size="icon-xs"
@@ -182,11 +214,8 @@ export function BottomPanel() {
             {own.ended && own.exitCode !== 0 ? (
               <EndedTerminal
                 terminal={own}
-                busy={opening || close.isPending}
-                onAgain={() => {
-                  close.mutate(own.id);
-                  open(own.place);
-                }}
+                busy={opening || close.isPending || rerun.isPending}
+                onAgain={() => again(own)}
                 onClose={() => close.mutate(own.id)}
               />
             ) : null}

@@ -30,6 +30,7 @@ import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
 import {
   DEFAULT_SHORTCUT_CHORDS,
+  formatChordLabel,
   keyboardEventMatchesChord,
   shouldIgnoreGlobalShortcut,
 } from "@/presentation/lib/keyboardChord";
@@ -52,28 +53,6 @@ type PaletteRow =
 
 function chordForAction(actionId: string, bindings: Record<string, string> | undefined): string {
   return bindings?.[actionId]?.trim() || DEFAULT_SHORTCUT_CHORDS[actionId] || "";
-}
-
-function formatChordLabel(chord: string): string {
-  if (!chord) {
-    return "";
-  }
-  const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform);
-  return chord
-    .split("+")
-    .map((part) => {
-      if (part === "mod") {
-        return isMac ? "⌘" : "Ctrl";
-      }
-      if (part === "meta") {
-        return "⌘";
-      }
-      if (part === "ctrl" || part === "control") {
-        return "Ctrl";
-      }
-      return part.length === 1 ? part.toUpperCase() : part;
-    })
-    .join(isMac ? "" : "+");
 }
 
 export function CommandPaletteTrigger() {

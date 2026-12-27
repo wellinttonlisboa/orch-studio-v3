@@ -53,6 +53,7 @@ impl Runtime {
             attention: self.attention_shortcut_settings(),
             hooks: self.stage_hooks(),
             gates: self.verification_gates(),
+            actions: self.project_actions(),
         }
     }
 

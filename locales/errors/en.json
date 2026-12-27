@@ -1,4 +1,10 @@
 {
+  "action.invalid_command": "The command is empty, too long, or has characters that do not show on the screen.",
+  "action.invalid_name": "Give the action a name with up to 60 characters.",
+  "action.invalid_shortcut": "The shortcut is a digit from 1 to 9.",
+  "action.not_found": "The action is not in the project anymore.",
+  "action.not_trusted": "“{{subject}}” came with the repository. Read its command in Settings › Project and let it run on this computer.",
+  "action.shortcut_taken": "“{{subject}}” already has this shortcut.",
   "agent.already_running": "“{{subject}}” already has an agent running.",
   "agent.file_not_ours": "This file of the agent CLI has content that does not come from the app, so it was left as it is.",
   "agent.no_headless_mode": "{{subject}} cannot run without a terminal.",
@@ -23,6 +29,7 @@
   "agent_run.exited": "The agent ended with an error (exit code {{subject}}).",
   "agent_run.interrupted": "The app closed while the agent worked. What it did until then is above.",
   "agent_run.limit_without_time": "The CLI did not say when the plan is back.",
+  "agent_run.not_prepared": "A command that prepares the copy failed, so the agent did not start. What it wrote is above.",
   "agent_run.timed_out": "The agent was stopped after working for {{subject}} minutes.",
   "agent_run.told_failure": "The agent could not finish the work.",
   "agent_run.usage_limit": "The usage limit of the plan was reached.",

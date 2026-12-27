@@ -5,6 +5,7 @@ import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
 import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { ProjectPicker } from "@/presentation/components/ProjectPicker";
+import { RunActionButton } from "@/presentation/features/actions/RunActionButton";
 import { UsagePopover } from "@/presentation/features/usage/UsagePopover";
 
 export function TopBar() {
@@ -50,6 +51,7 @@ export function TopBar() {
         <CommandPaletteTrigger />
       </div>
       <div className="electron-no-drag flex items-center justify-end gap-2">
+        {activeProjectId ? <RunActionButton projectId={activeProjectId} /> : null}
         <UsagePopover />
         {activeProjectId ? <AttentionPopover projectId={activeProjectId} /> : null}
       </div>

@@ -33,6 +33,8 @@ pub mod notifications;
 pub mod permissions;
 /// Project DTOs.
 pub mod project;
+/// Actions of the projects.
+pub mod project_action;
 /// Project file browser DTOs.
 pub mod project_files;
 /// Provider spend and quota DTOs.

@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useActionsOfProject } from "@/application/useCases/projectAction/useActionsOfProject";
 import { useProjectOverrides } from "@/application/useCases/settings/useProjectOverrides";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
@@ -19,6 +20,7 @@ export function StatusBar() {
 
   const project = useProjectOverrides().data?.find((own) => own.projectId === projectId);
   const toConfirm = project?.commandsToConfirm ?? 0;
+  const inActions = useActionsOfProject(projectId).some((own) => !own.trusted);
 
   const label = health.data
     ? t(`health.status.${health.data.status}`)
@@ -46,7 +48,11 @@ export function StatusBar() {
       {toConfirm > 0 ? (
         <Link
           to="/settings"
-          search={{ scope: "project", section: "stageHooks" }}
+          search={
+            inActions
+              ? { scope: "project", section: "project", setting: "project.actions" }
+              : { scope: "project", section: "stageHooks" }
+          }
           className="text-status-amber hover:underline"
           data-testid="status-commands-to-confirm"
         >

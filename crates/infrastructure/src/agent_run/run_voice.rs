@@ -13,6 +13,24 @@ use crate::agent::{AgentDialogue, WorkEnd};
 /// What this side of a run says to its program, and how the program said that it ended.
 pub(super) struct RunVoice(Mutex<Speaking>);
 
+/// What this side already said, on its way to the program.
+pub(super) struct SpokenLines(mpsc::UnboundedReceiver<String>);
+
+impl SpokenLines {
+    /// Sends the lines in the background: a program that is busy writing does not read, and nobody
+    /// waits for it.
+    pub(super) fn go_to(mut self, mut input: ChildStdin) {
+        tokio::spawn(async move {
+            while let Some(line) = self.0.recv().await {
+                let sent = input.write_all(format!("{line}\n").as_bytes()).await;
+                if sent.is_err() || input.flush().await.is_err() {
+                    break;
+                }
+            }
+        });
+    }
+}
+
 struct Speaking {
     dialogue: Box<dyn AgentDialogue>,
     /// Lines on their way to the program. Its input closes when this goes away.
@@ -21,25 +39,13 @@ struct Speaking {
 }
 
 impl RunVoice {
-    /// Begins the conversation. Lines go out in the background: a program that is busy writing
-    /// does not read, and nobody waits for it.
-    pub(super) fn begin(mut dialogue: Box<dyn AgentDialogue>, input: Option<ChildStdin>) -> Self {
+    /// Begins the conversation. What it says waits until the program is there.
+    pub(super) fn begin(mut dialogue: Box<dyn AgentDialogue>) -> (Self, SpokenLines) {
         let opening = dialogue.open();
-        let lines = input.map(|mut input| {
-            let (lines, mut waiting) = mpsc::unbounded_channel::<String>();
-            tokio::spawn(async move {
-                while let Some(line) = waiting.recv().await {
-                    let sent = input.write_all(format!("{line}\n").as_bytes()).await;
-                    if sent.is_err() || input.flush().await.is_err() {
-                        break;
-                    }
-                }
-            });
-            lines
-        });
-        let own = Speaking { dialogue, lines, over: None };
+        let (lines, waiting) = mpsc::unbounded_channel();
+        let own = Speaking { dialogue, lines: Some(lines), over: None };
         own.say(opening);
-        Self(Mutex::new(own))
+        (Self(Mutex::new(own)), SpokenLines(waiting))
     }
 
     /// Takes a line of the program in, and answers what needs no person.

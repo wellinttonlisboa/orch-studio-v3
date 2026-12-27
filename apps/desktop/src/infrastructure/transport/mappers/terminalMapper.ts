@@ -33,6 +33,7 @@ export function mapTerminal(dto: TerminalDto): Terminal {
     place: mapPlace(dto.place),
     folder: dto.folder,
     shell: dto.shell,
+    action: dto.action ?? null,
     program: dto.program ?? null,
     ended: dto.ended,
     exitCode: dto.exit_code ?? null,

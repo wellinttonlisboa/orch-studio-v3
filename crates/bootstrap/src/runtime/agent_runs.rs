@@ -5,6 +5,7 @@ use super::agents::AgentPorts;
 use super::board::BoardPorts;
 use super::flow::FlowPorts;
 use super::foundation::Foundation;
+use super::project::ProjectPorts;
 use super::records::RecordsPorts;
 use super::session::SessionPorts;
 use super::settings::SettingsPorts;
@@ -13,8 +14,9 @@ use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use application::agent_run::HeldAgentRunExecutor;
 use application::agent_run::ports::{
-    AgentRunEnds, AgentRunExecutor, AgentRunHistory, PlanReminderRepository,
+    AgentRunEnds, AgentRunExecutor, AgentRunHistory, CopyPreparation, PlanReminderRepository,
 };
+use application::project_action::services::ActionCopyPreparation;
 use infrastructure::agent::InstalledAgentCommands;
 use infrastructure::agent_run::{
     AgentRunEndsChannel, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
@@ -22,6 +24,7 @@ use infrastructure::agent_run::{
 };
 use infrastructure::agent_session::ConversationRunOutcomeApplier;
 use infrastructure::board::CardRunOutcomeApplier;
+use infrastructure::worktree::GitNewCopies;
 use std::sync::Arc;
 
 /// Work of agent CLIs, for cards and for conversations.
@@ -38,6 +41,7 @@ impl AgentRunPorts {
     pub(super) fn wire(
         base: &Foundation,
         agents: &AgentPorts,
+        project: &ProjectPorts,
         board: &BoardPorts,
         session: &SessionPorts,
         flow: &FlowPorts,
@@ -70,6 +74,10 @@ impl AgentRunPorts {
                     Arc::clone(&base.clock),
                 )),
             };
+            let preparation: Arc<dyn CopyPreparation> = Arc::new(ActionCopyPreparation::new(
+                Arc::clone(&project.actions),
+                Arc::new(GitNewCopies),
+            ));
             Arc::new(CliAgentRunExecutor::new(
                 Arc::clone(&base.clock),
                 commands,
@@ -79,6 +87,7 @@ impl AgentRunPorts {
                     outcome_applier: Arc::new(outcomes),
                     ends: Arc::clone(&ends),
                 },
+                preparation,
                 Arc::clone(&settings.usage_privacy),
                 Arc::clone(&vault.vault_secret_redaction),
             ))

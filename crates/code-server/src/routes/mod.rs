@@ -27,6 +27,7 @@ mod merge_requests;
 mod message_queue;
 mod notifications;
 mod permissions;
+mod project_actions;
 mod project_files;
 mod project_init;
 mod projects;
@@ -102,6 +103,7 @@ pub fn router(state: AppState) -> Router {
         .merge(worktree_policy::routes())
         .merge(verification::routes())
         .merge(stage_hooks::routes())
+        .merge(project_actions::routes())
         .merge(attachments::routes())
         .merge(automations::routes())
         .merge(support_bundle::routes())

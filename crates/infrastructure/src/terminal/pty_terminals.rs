@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use application::shared::ports::PortError;
 use application::terminal::ports::{TerminalFeed, Terminals};
 use async_trait::async_trait;
-use domain::{OpenTerminal, TerminalPlace, TerminalSession, TerminalSessionId, TerminalState};
+use domain::{
+    OpenTerminal, TerminalAction, TerminalPlace, TerminalSession, TerminalSessionId, TerminalState,
+};
 use portable_pty::{ChildKiller, CommandBuilder, MasterPty, PtySize, native_pty_system};
 
 use super::program_label::program_label;
@@ -71,6 +73,7 @@ impl Terminals for PtyTerminals {
         &self,
         place: TerminalPlace,
         folder: Option<&str>,
+        action: Option<TerminalAction>,
     ) -> Result<TerminalSession, PortError> {
         let home = || dirs::home_dir().unwrap_or_default().to_string_lossy().into_owned();
         let folder = folder.map_or_else(home, ToOwned::to_owned);
@@ -80,7 +83,7 @@ impl Terminals for PtyTerminals {
         let number = self.opened.fetch_add(1, Ordering::Relaxed) + 1;
         let id =
             TerminalSessionId::new(format!("terminal-{number}")).map_err(PortError::rejected)?;
-        let terminal = blocking(move || start(id, place, folder)).await?;
+        let terminal = blocking(move || start(id, place, folder, action)).await?;
         let session = terminal.session.clone();
         locked(&self.open).push(Arc::new(terminal));
         Ok(session)
@@ -142,6 +145,7 @@ fn start(
     id: TerminalSessionId,
     place: TerminalPlace,
     folder: String,
+    action: Option<TerminalAction>,
 ) -> Result<Terminal, PortError> {
     let pair = native_pty_system().openpty(FIRST_SIZE).map_err(|e| failed("openpty", &e))?;
     // The login shell of the person: an app opened by the system does not have their PATH.
@@ -174,7 +178,7 @@ fn start(
     });
 
     Ok(Terminal {
-        session: TerminalSession { id, place, folder, shell },
+        session: TerminalSession { id, place, folder, shell, action },
         shell_pid,
         writer: Mutex::new(writer),
         master: Mutex::new(pair.master),

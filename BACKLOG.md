@@ -98,7 +98,10 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 - Removing a project from the list leaves its cards, conversations, and usage in the database. Nothing shows them and nothing cleans them.
 - The name, icon, and pin of a project do not follow the person to another computer.
-- The actions of a project (a command with a name, an icon, and a shortcut) are drawn and not made yet.
+- The actions of the person for a project that left the list stay in `project-actions.json`, and come back when the folder is added again.
+- A preparation has 20 minutes and no choice for it. The copies made before this feature are not prepared.
+- When a preparation that nobody trusted yet stops a card, the message sends the person to the settings. Only a new conversation asks on the spot.
+- On Windows the app does not know whether an action still works, so running it again types it again.
 
 ## Usage
 

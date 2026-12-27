@@ -10,6 +10,7 @@ const terminal = (own: Partial<Terminal>): Terminal => ({
   id: "terminal-1",
   place: { type: "project", projectId: "p" },
   folder: "/work/portal",
+  action: null,
   shell: "zsh",
   program: null,
   ended: false,

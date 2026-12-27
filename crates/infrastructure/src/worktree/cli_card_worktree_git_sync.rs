@@ -13,6 +13,7 @@ use tokio::time::timeout;
 use super::git_ref_validation::{validate_branch, validate_remote_name, validate_start_point};
 use crate::shared::safe_project_path::resolve_safe_relative_path;
 use crate::worktree::cli_card_worktree_git::CliCardWorktreeGit;
+use crate::worktree::git_new_copies::mark_new_copy;
 use crate::worktree::hide_worktrees::hide_worktrees;
 
 /// Without the network, what is already here is enough.
@@ -100,6 +101,7 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
             vec!["worktree", "add", "--no-track", "-b", branch, &target_str, start_point]
         };
         Self::run_git(root, &args).await?;
+        mark_new_copy(&target).await?;
         Self::run_git(&target, &["rev-parse", "HEAD"]).await
     }
 

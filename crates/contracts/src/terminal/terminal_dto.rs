@@ -4,7 +4,7 @@ use domain::{OpenTerminal, TerminalState};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::TerminalPlaceDto;
+use super::{TerminalActionDto, TerminalPlaceDto};
 
 /// A terminal, and what happens in it.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -17,6 +17,8 @@ pub struct TerminalDto {
     pub folder: String,
     /// Name of the shell.
     pub shell: String,
+    /// The action of the project that it was opened for.
+    pub action: Option<TerminalActionDto>,
     /// The program that works in it.
     pub program: Option<String>,
     /// Whether its shell ended.
@@ -37,6 +39,7 @@ impl From<OpenTerminal> for TerminalDto {
             place: session.place.into(),
             folder: session.folder,
             shell: session.shell,
+            action: session.action.map(Into::into),
             program,
             ended,
             exit_code,

@@ -20,6 +20,7 @@ use crate::merge_request::*;
 use crate::notifications::*;
 use crate::permissions::*;
 use crate::project::*;
+use crate::project_action::*;
 use crate::project_files::*;
 use crate::quality::*;
 use crate::rag::*;
