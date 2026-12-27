@@ -14,7 +14,7 @@ import {
   SquareTerminal,
   Wrench,
 } from "lucide-react";
-import { memo, type ReactNode } from "react";
+import { memo, type ReactNode, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import {
   type AgentItem,
@@ -118,9 +118,19 @@ function UnknownRow({ items, state }: GroupProps) {
   );
 }
 
-function Output({ text }: { text: string }) {
+function Output({ text, grows = false }: { text: string; grows?: boolean }) {
+  const box = useRef<HTMLPreElement>(null);
+  // The last lines tell where a command is.
+  useEffect(() => {
+    if (grows && box.current && text) {
+      box.current.scrollTop = box.current.scrollHeight;
+    }
+  }, [grows, text]);
   return (
-    <pre className="max-h-72 overflow-auto rounded-md border border-border-hairline bg-surface-docked px-2.5 py-2 font-mono text-xs leading-[18px] whitespace-pre-wrap text-text-secondary">
+    <pre
+      ref={box}
+      className="max-h-72 overflow-auto rounded-md border border-border-hairline bg-surface-docked px-2.5 py-2 font-mono text-xs leading-[18px] whitespace-pre-wrap text-text-secondary"
+    >
       {text}
     </pre>
   );
@@ -134,7 +144,7 @@ function Said({ item }: { item: AgentItem }) {
   return (
     <>
       {decision ? <p className="text-[13px] text-text-secondary">{t(decision)}</p> : null}
-      {output ? <Output text={output} /> : null}
+      {output ? <Output text={output} grows={item.state === "in_progress"} /> : null}
     </>
   );
 }
@@ -237,7 +247,7 @@ function rowOf(item: AgentItem, subitems: AgentItem[], duration: string | null, 
           kind.exitCode ? t("cardJourney.run.exitCode", { code: kind.exitCode }) : null,
         ),
         body: said,
-        startsOpen: state === "declined",
+        startsOpen: state === "declined" || state === "in_progress",
       };
     case "file_change": {
       const [one] = kind.files.length === 1 ? kind.files : [];

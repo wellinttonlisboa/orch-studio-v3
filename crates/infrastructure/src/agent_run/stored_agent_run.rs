@@ -184,6 +184,7 @@ impl StoredWork {
                 limit: self.limited.then_some(limit),
                 model: summary.model,
                 answer: self.answer,
+                printed: Vec::new(),
             },
             raw: self.raw,
             failure: summary.failure,

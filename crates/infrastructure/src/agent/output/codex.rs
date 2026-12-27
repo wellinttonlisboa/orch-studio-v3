@@ -139,6 +139,11 @@ impl AgentOutputReader for CodexReader {
         match text(&message, "/method") {
             "item/started" => self.item(&params["item"], false, line),
             "item/completed" => self.item(&params["item"], true, line),
+            "item/commandExecution/outputDelta" => vec![AgentOutputChange::Printed {
+                id: text(params, "/itemId").to_owned(),
+                text: text(params, "/delta").to_owned(),
+                whole: false,
+            }],
             "turn/plan/updated" => vec![AgentOutputChange::Plan(steps(&params["plan"]))],
             "turn/completed" => self.turn_completed(&params["turn"]),
             "thread/tokenUsage/updated" => match usage(&params["tokenUsage"]["total"]) {

@@ -172,7 +172,8 @@ mod tests {
 
     fn line(provider: &str, program: &str, ceiling: PermissionCeiling) -> String {
         let (invocation, said, _root) = prepared(provider, program, &task(provider, ceiling));
-        format!("{} < {said}", invocation.args.join(" "))
+        let env: Vec<_> = invocation.env.iter().map(|(_, value)| value.as_str()).collect();
+        format!("{} {} < {said}", invocation.args.join(" "), env.join(" "))
     }
 
     fn with_mcp(provider: &str) -> AgentTask {
@@ -341,12 +342,37 @@ mod tests {
             ("cursor_cli", "cursor-agent", "--force"),
             ("gemini_cli", "gemini", "--approval-mode auto_edit"),
             ("kiro", "kiro-cli", "write"),
-            ("opencode", "opencode", "--agent build"),
         ] {
             for ceiling in CEILINGS {
                 let line = line(provider, program, ceiling);
                 let granted = ceiling == PermissionCeiling::WorkspaceWrite;
                 assert_eq!(line.contains(grant), granted, "{provider} {ceiling:?}: {line}");
+            }
+        }
+    }
+
+    #[test]
+    fn open_code_never_runs_a_command_by_itself() {
+        for (ceiling, rules) in [
+            (PermissionCeiling::ReadOnly, r#""permission":{"bash":"deny"}"#),
+            (PermissionCeiling::WorkspaceWrite, r#""permission":{"bash":"ask"}"#),
+            (
+                PermissionCeiling::ApprovalRequired,
+                r#""permission":{"bash":"ask","edit":"ask","webfetch":"ask"}"#,
+            ),
+        ] {
+            let line = line("opencode", "opencode", ceiling);
+            assert!(line.contains(rules), "{line}");
+            assert_eq!(line.contains("--agent plan"), ceiling == PermissionCeiling::ReadOnly);
+        }
+    }
+
+    #[test]
+    fn a_cli_that_cannot_ask_is_only_used_to_read() {
+        for provider in ["gemini_cli", "opencode"] {
+            for ceiling in CEILINGS {
+                let line = line(provider, "cli", ceiling);
+                assert_eq!(line.contains("session/prompt"), ceiling != PermissionCeiling::ReadOnly);
             }
         }
     }

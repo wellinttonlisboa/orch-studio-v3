@@ -19,6 +19,7 @@ import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { LabelGroupsGateway } from "@/application/ports/labelGroupsGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
+import type { PersonNotices } from "@/application/ports/personNotices";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { ProviderUsageGateway } from "@/application/ports/providerUsageGateway";
@@ -61,6 +62,7 @@ export type Gateways = {
   rag: RagGateway;
   mcp: McpGateway;
   externalLinks: ExternalLinks;
+  personNotices: PersonNotices;
   flow: FlowGateway;
   settings: SettingsGateway;
   skills: SkillsGateway;

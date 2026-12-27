@@ -4,6 +4,7 @@
 //! change without notice, so a reader never fails: a line it does not know becomes an
 //! [`domain::AgentItemKind::Unknown`] item and the run goes on.
 
+mod acp;
 mod claude_code;
 mod codex;
 mod cursor_cli;
@@ -15,6 +16,7 @@ mod plain_text;
 mod tools;
 mod usage_limit;
 
+pub use acp::AcpReader;
 pub use claude_code::ClaudeCodeReader;
 pub use codex::{CodexReader, without_shell};
 pub use cursor_cli::CursorCliReader;

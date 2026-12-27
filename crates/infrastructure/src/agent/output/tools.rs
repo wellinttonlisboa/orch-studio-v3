@@ -71,7 +71,7 @@ impl ToolNames {
             "websearch" | "googlewebsearch" | "webfetch" => {
                 AgentItemKind::Web { query: argument(&["query", "url", "prompt"]) }
             }
-            "task" | "agent" | "delegatetoagent" => {
+            "task" | "agent" | "delegatetoagent" | "invokeagent" => {
                 AgentItemKind::Subagent { task: argument(&["description", "prompt", "objective"]) }
             }
             "askuserquestion" | "askuser" | "question" => AgentItemKind::Question {

@@ -24,6 +24,8 @@ pub struct AgentOutputLog {
     pub model: Option<String>,
     /// Answer, when the CLI tells which text it is.
     pub answer: Option<String>,
+    /// Items that printed something that nobody was told about yet.
+    pub printed: Vec<String>,
 }
 
 /// What a change made different, for who is watching.
@@ -48,6 +50,10 @@ impl AgentOutputLog {
             }
             AgentOutputChange::Appended { id, reasoning, text } => {
                 self.append(id, reasoning, &text, now)
+            }
+            AgentOutputChange::Printed { id, text, whole } => {
+                self.print(id, &text, whole);
+                None
             }
             AgentOutputChange::Finished { id, state, kind, output } => {
                 self.finish(id, state, kind, &output, now)
@@ -78,6 +84,23 @@ impl AgentOutputLog {
                 None
             }
         }
+    }
+
+    /// Items as they are after what they printed. A command may print a thousand lines in a second,
+    /// so whoever shows them asks from time to time.
+    ///
+    /// `clean` hides what nobody may see. It comes in pieces, so only the whole can be cleaned.
+    pub fn take_printed(&mut self, clean: impl Fn(&str) -> String) -> Vec<AgentItem> {
+        let printed = std::mem::take(&mut self.printed);
+        let own = self
+            .items
+            .iter_mut()
+            .filter(|item| item.state == AgentItemState::InProgress && printed.contains(&item.id));
+        own.map(|item| {
+            item.output = clean(&item.output);
+            item.clone()
+        })
+        .collect()
     }
 
     /// Gives the answer of a person to the item that waits for it.
@@ -222,6 +245,19 @@ impl AgentOutputLog {
         self.put(id, None, kind, now)
     }
 
+    fn print(&mut self, id: String, text: &str, whole: bool) {
+        let Some(item) = self.items.iter_mut().rfind(|item| item.id == id) else { return };
+        if whole {
+            item.output.clear();
+        }
+        item.output.push_str(text);
+        let excess = item.output.len() - output_end(&item.output).len();
+        item.output.drain(..excess);
+        if !self.printed.contains(&id) {
+            self.printed.push(id);
+        }
+    }
+
     fn finish(
         &mut self,
         id: String,
@@ -345,5 +381,34 @@ mod tests {
         assert_eq!(log.apply(end(None), 1), None);
         assert!(log.apply(end(Some(command("ls"))), 1).is_some());
         assert_eq!(log.items[0].state, AgentItemState::Completed);
+    }
+
+    #[test]
+    fn what_a_command_prints_is_told_once_and_only_while_it_runs() {
+        let mut log = AgentOutputLog::default();
+        let kind = AgentItemKind::Command { command: "make".to_owned(), exit_code: None };
+        log.apply(AgentOutputChange::Started { id: "c".to_owned(), parent_id: None, kind }, 1);
+        let print = |text: &str, whole| {
+            let (id, text) = ("c".to_owned(), text.to_owned());
+            AgentOutputChange::Printed { id, text, whole }
+        };
+        for part in ["a", "b"] {
+            assert_eq!(log.apply(print(part, false), 2), None);
+        }
+        let told: Vec<_> = log
+            .take_printed(|own| own.replace('a', "A"))
+            .into_iter()
+            .map(|item| item.output)
+            .collect();
+        assert_eq!(told, ["Ab"]);
+        assert_eq!(log.take_printed(str::to_owned), []);
+        log.apply(print("all", true), 3);
+        assert_eq!(log.items[0].output, "all");
+        log.apply(print(&"é".repeat(MAX_OUTPUT), false), 3);
+        assert!(log.items[0].output.len() <= MAX_OUTPUT);
+        let (id, output) = ("c".to_owned(), String::new());
+        let state = AgentItemState::Completed;
+        log.apply(AgentOutputChange::Finished { id, state, kind: None, output }, 4);
+        assert_eq!(log.take_printed(str::to_owned), []);
     }
 }

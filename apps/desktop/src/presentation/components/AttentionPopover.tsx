@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -17,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/presentation/components/ui/select";
+import { useOpenAttentionItem } from "@/presentation/features/notifications/useOpenAttentionItem";
 
 type AttentionPopoverProps = {
   projectId: string;
@@ -34,7 +34,7 @@ function attentionItemLabel(
 
 export function AttentionPopover({ projectId }: AttentionPopoverProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
+  const goTo = useOpenAttentionItem();
   const attentionQuery = useProjectAttentionItems(projectId);
   const ackMutation = useAcknowledgeAttentionItem(projectId);
   const [open, setOpen] = useState(false);
@@ -52,15 +52,7 @@ export function AttentionPopover({ projectId }: AttentionPopoverProps) {
   const count = openItems.length;
 
   const openItem = (item: AttentionItem) => {
-    if (item.cardId) {
-      void navigate({
-        to: "/board/$cardId",
-        params: { cardId: item.cardId },
-        search: item.targetTab ? { tab: item.targetTab } : {},
-      });
-    } else {
-      void navigate({ to: item.targetRoute });
-    }
+    goTo(item);
     setOpen(false);
   };
 

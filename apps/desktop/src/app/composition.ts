@@ -3,6 +3,7 @@ import { type Gateways, GatewaysContext } from "@/application/gateways";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import { createExternalLinks } from "@/infrastructure/desktop/externalLinks";
+import { createPersonNotices } from "@/infrastructure/desktop/personNotices";
 import { createHttpAgentGateway } from "@/infrastructure/transport/http/agentGateway";
 import { createHttpAgentProfileGateway } from "@/infrastructure/transport/http/agentProfileGateway";
 import { createHttpAgentRunGateway } from "@/infrastructure/transport/http/agentRunGateway";
@@ -85,6 +86,7 @@ export function createGateways(
     rag: createHttpRagGateway(kind, baseUrl),
     mcp: createHttpMcpGateway(kind, baseUrl),
     externalLinks: createExternalLinks(),
+    personNotices: createPersonNotices(),
     flow: createHttpFlowGateway(kind, baseUrl),
     settings: createHttpSettingsGateway(kind, baseUrl),
     skills: createHttpSkillsGateway(kind, baseUrl),

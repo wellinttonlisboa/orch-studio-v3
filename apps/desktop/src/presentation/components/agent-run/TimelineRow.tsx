@@ -14,6 +14,7 @@ type TimelineRowProps = {
   state: AgentItemState;
   /** More about it. Without this the row does not open. */
   children?: ReactNode;
+  /** Whether it shows more until the person opens or closes it. */
   startsOpen?: boolean;
 };
 
@@ -28,7 +29,8 @@ export function TimelineRow({
   children,
   startsOpen = false,
 }: TimelineRowProps) {
-  const [open, setOpen] = useState(startsOpen);
+  const [picked, setPicked] = useState<boolean | null>(null);
+  const open = picked ?? startsOpen;
   const opens = Boolean(children);
   const Chevron = open ? ChevronDown : ChevronRight;
   const line = (
@@ -68,7 +70,7 @@ export function TimelineRow({
           type="button"
           className={cn(look, "rounded-lg hover:bg-surface-interactive/60")}
           aria-expanded={open}
-          onClick={() => setOpen((own) => !own)}
+          onClick={() => setPicked(!open)}
         >
           {line}
         </button>

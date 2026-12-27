@@ -204,6 +204,7 @@ impl Follower {
                 status = child.wait() => return End::Exited(status),
                 () = tokio::time::sleep(look) => {}
             }
+            self.runs.tell_printed(&self.run_id, |own| self.redactor.redact(own));
             if self.voice.over().is_some_and(|(_, since)| since.elapsed() > GOODBYE_TIMEOUT) {
                 break Some(End::Told);
             }

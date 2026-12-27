@@ -23,6 +23,15 @@ pub enum AgentOutputChange {
         /// Text to add.
         text: String,
     },
+    /// A command wrote something while it runs.
+    Printed {
+        /// Id of the item.
+        id: String,
+        /// What it wrote.
+        text: String,
+        /// Whether `text` is everything until now, and not only what is new.
+        whole: bool,
+    },
     /// An item ended.
     Finished {
         /// Id of the item.

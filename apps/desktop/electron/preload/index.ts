@@ -27,6 +27,17 @@ const desktopApi = {
   appVersion: readFlagValue("--code-studio-app-version") ?? "0.0.0",
   pickDirectory: (): Promise<string | null> => ipcRenderer.invoke("code-studio:pick-directory"),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke("code-studio:open-external", url),
+  tellPerson: (notice: { id: string; title: string; text: string }): Promise<void> =>
+    ipcRenderer.invoke("code-studio:tell-person", notice),
+  onNoticeOpened: (callback: (id: string) => void): (() => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, id: string) => {
+      callback(id);
+    };
+    ipcRenderer.on("code-studio:notice-opened", listener);
+    return () => {
+      ipcRenderer.removeListener("code-studio:notice-opened", listener);
+    };
+  },
   isFullscreen: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-fullscreen"),
   isMaximized: (): Promise<boolean> => ipcRenderer.invoke("code-studio:is-maximized"),
   onFullscreenChanged: (callback: (fullscreen: boolean) => void): (() => void) => {

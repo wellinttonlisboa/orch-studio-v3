@@ -34,13 +34,7 @@ impl OpenCodeReader {
         };
         let error = text(state, "/error");
         let ended = match text(state, "/status") {
-            // The tool did its part even when the command went wrong.
-            "completed" => match kind {
-                AgentItemKind::Command { exit_code: Some(code), .. } if code != 0 => {
-                    AgentItemState::Failed
-                }
-                _ => AgentItemState::Completed,
-            },
+            "completed" => ended_well(&kind),
             "error" if REFUSALS.iter().any(|words| error.contains(words)) => {
                 AgentItemState::Declined
             }
@@ -91,8 +85,18 @@ impl AgentOutputReader for OpenCodeReader {
     }
 }
 
+/// The tool did its part even when its command went wrong.
+pub(super) const fn ended_well(kind: &AgentItemKind) -> AgentItemState {
+    match kind {
+        AgentItemKind::Command { exit_code: Some(code), .. } if *code != 0 => {
+            AgentItemState::Failed
+        }
+        _ => AgentItemState::Completed,
+    }
+}
+
 /// The end of a call tells more than its arguments.
-fn with_result(kind: AgentItemKind, told: &Value) -> AgentItemKind {
+pub(super) fn with_result(kind: AgentItemKind, told: &Value) -> AgentItemKind {
     match kind {
         AgentItemKind::Command { command, .. } => AgentItemKind::Command {
             command,

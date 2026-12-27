@@ -8,6 +8,7 @@ import { SideNav } from "@/presentation/components/SideNav";
 import { StatusBar } from "@/presentation/components/StatusBar";
 import { TopBar } from "@/presentation/components/TopBar";
 import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBanner";
+import { AttentionNotices } from "@/presentation/features/notifications/AttentionNotices";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 export function AppShell({ children }: { children: ReactNode }) {
@@ -56,6 +57,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="flex h-full min-h-0 flex-col overflow-hidden bg-(image:--shell-gradient) bg-surface-docked">
         <TopBar />
         <CommandPalette />
+        <AttentionNotices />
         <div className="flex min-h-0 flex-1">
           <SideNav />
           <main className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto p-4 has-[[data-workbench]]:overflow-hidden has-[[data-workbench]]:p-0 md:p-6 md:has-[[data-workbench]]:p-0">

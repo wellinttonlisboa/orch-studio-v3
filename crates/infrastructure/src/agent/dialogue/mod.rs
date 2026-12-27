@@ -3,6 +3,7 @@
 //! A CLI that only writes is a [`Monologue`]. One that also listens has a protocol of its own, and
 //! its dialogue knows that protocol and nothing else: the reader still says what the work means.
 
+mod acp;
 mod claude_code;
 mod codex_app_server;
 mod monologue;
@@ -10,6 +11,7 @@ mod monologue;
 #[cfg(test)]
 mod tests;
 
+pub use acp::{AcpDialogue, AcpSession};
 pub use claude_code::ClaudeCodeDialogue;
 pub use codex_app_server::{CodexAppServerDialogue, CodexThread};
 pub use monologue::Monologue;

@@ -65,6 +65,17 @@ impl LiveAgentRuns {
         waited != waits
     }
 
+    /// Tells who follows a run what its commands printed since the last time.
+    pub(super) fn tell_printed(&self, run_id: &AgentRunId, clean: impl Fn(&str) -> String) {
+        let mut runs = self.runs();
+        let Some(run) = runs.get_mut(run_id.as_str()) else { return };
+        for item in run.record.log.take_printed(clean) {
+            run.unsaved = true;
+            let _ = run.events.send(AgentRunEvent::Item(item));
+        }
+        drop(runs);
+    }
+
     /// A run that still happens, when it changed since the last time that this was asked.
     pub(super) fn take_unsaved(&self, run_id: &AgentRunId) -> Option<AgentRunRecord> {
         let mut runs = self.runs();

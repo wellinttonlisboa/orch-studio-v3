@@ -12,6 +12,7 @@ import { rendererOrigin, resolveRendererUrl } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
 import { shellTexts } from "./shellTexts.js";
 import { startSidecar, type SidecarHandle } from "./sidecarProcess.js";
+import { tellPerson } from "./tellPerson.js";
 
 let mainWindow: BrowserWindow | null = null;
 let sidecar: SidecarHandle | null = null;
@@ -58,6 +59,13 @@ function registerIpcHandlers(): void {
       throw new TypeError("openExternal requires a non-empty URL string");
     }
     await openHttpOrHttpsExternal(url);
+  });
+
+  ipcMain.handle("code-studio:tell-person", (event, notice: unknown) => {
+    const window = windowFromEvent(event);
+    if (window !== null) {
+      tellPerson(window, notice);
+    }
   });
 
   ipcMain.handle("code-studio:is-fullscreen", (event) => {

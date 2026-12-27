@@ -1,4 +1,4 @@
-//! OpenCode: `opencode run`.
+//! OpenCode: `opencode acp`, or `opencode run` when it only reads.
 
 use application::shared::ports::PortError;
 use domain::{AgentTask, McpTransport, PermissionCeiling};
@@ -7,6 +7,7 @@ use serde_json::{Map, json};
 use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
 use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use crate::agent::dialogue::{AcpDialogue, AcpSession};
 use crate::agent::output::OpenCodeReader;
 
 /// Configuration layered over the user's own.
@@ -20,20 +21,36 @@ impl HeadlessCli for OpenCodeHeadless {
     }
 
     fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
-        let Workplace { tools, .. } = at;
-        let mut args = args(&[
-            "run",
-            "--format",
-            "json",
-            "--agent",
-            match task.settings.permission_ceiling() {
-                PermissionCeiling::WorkspaceWrite => "build",
-                PermissionCeiling::ReadOnly | PermissionCeiling::ApprovalRequired => "plan",
-            },
-        ]);
-        push_model(&mut args, task);
-        args.push(prompt_with_instructions(task));
-        let mut invocation = HeadlessInvocation::with_args(args);
+        let Workplace { folder, tools, .. } = at;
+        let ceiling = task.settings.permission_ceiling();
+        let prompt = prompt_with_instructions(task);
+        // The last rule that matches wins. A command has no sandbox here, so even an agent that
+        // may change the project asks before it runs one.
+        let mut rules = Map::new();
+        let mut config = Map::new();
+        let (mut invocation, dialogue): Conversation = if ceiling == PermissionCeiling::ReadOnly {
+            // The agent that only plans may still run commands.
+            rules.insert("bash".to_owned(), json!("deny"));
+            let mut args = args(&["run", "--format", "json", "--agent", "plan"]);
+            push_model(&mut args, task);
+            args.push(prompt);
+            monologue(HeadlessInvocation::with_args(args), OpenCodeReader::new(tools))
+        } else {
+            rules.insert("bash".to_owned(), json!("ask"));
+            if ceiling == PermissionCeiling::ApprovalRequired {
+                rules.insert("edit".to_owned(), json!("ask"));
+                rules.insert("webfetch".to_owned(), json!("ask"));
+            }
+            config.insert("default_agent".to_owned(), json!("build"));
+            // Otherwise a refusal ends the work instead of only the action.
+            config.insert("experimental".to_owned(), json!({ "continue_loop_on_deny": true }));
+            if let Some(model) = task.settings.model() {
+                config.insert("model".to_owned(), json!(model.as_str()));
+            }
+            let session = AcpSession { folder: folder.display().to_string(), prompt, ceiling };
+            let dialogue = AcpDialogue::new(tools, session);
+            (HeadlessInvocation::talking(self::args(&["acp"])), Box::new(dialogue))
+        };
         if !task.mcp_servers.is_empty() {
             let servers = mcp_entry::entries(&task.mcp_servers, |transport| match transport {
                 McpTransport::Stdio { command, args, env } => {
@@ -52,8 +69,7 @@ impl HeadlessCli for OpenCodeHeadless {
                     "enabled": true,
                 }),
             });
-            // The last rule that matches wins: everything off first, then what is allowed.
-            let mut rules = Map::new();
+            // Everything off first, then what is allowed.
             for server in &task.mcp_servers {
                 rules.insert(format!("{}_*", server.id.as_str()), json!("deny"));
             }
@@ -63,9 +79,10 @@ impl HeadlessCli for OpenCodeHeadless {
                     rules.insert(name, json!("allow"));
                 }
             }
-            let config = json!({ "mcp": servers, "permission": rules }).to_string();
-            invocation.env.push((INLINE_CONFIG.to_owned(), config));
+            config.insert("mcp".to_owned(), json!(servers));
         }
-        Ok(monologue(invocation, OpenCodeReader::new(tools)))
+        config.insert("permission".to_owned(), json!(rules));
+        invocation.env.push((INLINE_CONFIG.to_owned(), json!(config).to_string()));
+        Ok((invocation, dialogue))
     }
 }

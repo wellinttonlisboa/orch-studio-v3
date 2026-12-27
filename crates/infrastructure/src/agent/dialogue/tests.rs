@@ -6,8 +6,11 @@ use domain::{
 };
 use serde_json::{Value, json};
 
+use AgentItemState::{Completed, Declined, Failed};
+
 use super::{
-    AgentDialogue, ClaudeCodeDialogue, CodexAppServerDialogue, CodexThread, Heard, WorkEnd,
+    AcpDialogue, AcpSession, AgentDialogue, ClaudeCodeDialogue, CodexAppServerDialogue,
+    CodexThread, Heard, WorkEnd,
 };
 use crate::agent::output::ToolNames;
 
@@ -174,6 +177,20 @@ fn codex_starts_its_turn_and_hears_a_refusal() {
 }
 
 #[test]
+fn a_command_of_codex_shows_what_it_prints_while_it_runs() {
+    let stream = [
+        r#"{"method":"item/started","params":{"item":{"id":"c","type":"commandExecution","command":"make","status":"inProgress"}}}"#,
+        r#"{"method":"item/commandExecution/outputDelta","params":{"threadId":"t","turnId":"u","itemId":"c","delta":"one\n"}}"#,
+        r#"{"method":"item/commandExecution/outputDelta","params":{"threadId":"t","turnId":"u","itemId":"c","delta":"two"}}"#,
+    ]
+    .join("\n");
+    let mut dialogue = codex(PermissionCeiling::WorkspaceWrite);
+    let (mut log, _, _) = play(&mut dialogue, &stream, |_| AgentRequestAnswer::Deny);
+    let printed = log.take_printed(str::to_owned);
+    assert_eq!((printed[0].id.as_str(), printed[0].output.as_str()), ("c", "one\ntwo"));
+}
+
+#[test]
 fn codex_questions_end_when_the_server_heard_the_answer() {
     let stream = [
         r#"{"method":"item/tool/requestUserInput","id":7,"params":{"itemId":"q","questions":[{"id":"color","header":"Color","question":"Which color?","isOther":true,"isSecret":false,"options":[{"label":"Red","description":"Warm"}]}]}}"#,
@@ -238,4 +255,143 @@ fn a_turn_that_codex_could_not_do_is_a_failure() {
         let resets = log.limit.and_then(|limit| limit.resets_at_unix_ms);
         assert_eq!(resets, message.is_none().then_some(1_767_225_600_000));
     }
+}
+
+fn acp(ceiling: PermissionCeiling) -> AcpDialogue {
+    let session = AcpSession { folder: "/work".to_owned(), prompt: "do it".to_owned(), ceiling };
+    AcpDialogue::new(ToolNames::new(Path::new("/work"), vec!["docs".to_owned()]), session)
+}
+
+fn kinds(log: &AgentOutputLog) -> Vec<(String, AgentItemState)> {
+    let own = |kind: &AgentItemKind| match kind {
+        AgentItemKind::Command { command, exit_code } => format!("command {command} {exit_code:?}"),
+        AgentItemKind::FileChange { files } => {
+            let own = files.iter().map(|own| {
+                format!("{} +{} -{}", own.path, own.added.unwrap_or(0), own.removed.unwrap_or(0))
+            });
+            format!("change {}", own.collect::<Vec<_>>().join(" "))
+        }
+        AgentItemKind::FileRead { path } => format!("read {path}"),
+        AgentItemKind::Search { query } => format!("search {query}"),
+        AgentItemKind::Web { query } => format!("web {query}"),
+        AgentItemKind::McpTool { server, tool } => format!("mcp {server} {tool}"),
+        AgentItemKind::Subagent { task } => format!("agent {task}"),
+        AgentItemKind::Plan { steps } => format!("plan {}", steps.len()),
+        other => format!("{other:?}"),
+    };
+    let actions = log
+        .items
+        .iter()
+        .filter(|item| item.kind.is_action() || matches!(item.kind, AgentItemKind::Plan { .. }));
+    actions.map(|item| (own(&item.kind), item.state)).collect()
+}
+
+#[test]
+fn open_code_asks_before_it_changes_and_runs() {
+    let stream = include_str!("../output/fixtures/recorded/open_code_acp.jsonl");
+    let mut dialogue = acp(PermissionCeiling::ApprovalRequired);
+    let (log, said, end) = play(&mut dialogue, stream, |kind| match kind {
+        AgentItemKind::FileChange { .. } => AgentRequestAnswer::AllowForRun,
+        _ => AgentRequestAnswer::AllowOnce,
+    });
+    assert_eq!(end, Some(WorkEnd::Done));
+    let methods: Vec<_> = said.iter().filter_map(|own| own["method"].as_str()).collect();
+    assert_eq!(methods, ["initialize", "session/new", "session/prompt"]);
+    assert_eq!(said[1]["params"]["cwd"], "/work");
+    assert!(said[2]["params"]["sessionId"].is_string());
+    let chosen = |place: usize| &said[place]["result"]["outcome"]["optionId"];
+    assert_eq!((chosen(3), chosen(5)), (&json!("always"), &json!("once")));
+    // It wants to write through this side, which leaves the files to it.
+    assert_eq!(said[4]["error"]["code"], -32_601);
+
+    let own = [
+        ("read a.txt", Completed),
+        ("change a.txt +1 -1", Completed),
+        ("command echo hi; exit 3 Some(3)", Failed),
+        ("plan 2", AgentItemState::InProgress),
+    ];
+    assert_eq!(kinds(&log), own.map(|(kind, state)| (kind.to_owned(), state)));
+    let asks: Vec<_> = log.items.iter().filter_map(|item| item.request.as_ref()).collect();
+    let allowance = |place: usize| match &asks[place].ask {
+        AgentAsk::Permission { for_run, .. } => for_run.clone(),
+        AgentAsk::Questions(_) => panic!("a permission"),
+    };
+    assert_eq!((allowance(0), allowance(1)), (RunAllowance::EveryFileChange, RunAllowance::None));
+    assert_eq!(log.items.iter().find(|item| item.output == "hi\n").map(|_| ()), Some(()));
+    assert_eq!(log.model.as_deref(), Some("fake/m"));
+    assert_eq!((log.usage.input_tokens, log.usage.output_tokens), (Some(100), Some(7)));
+    assert!(log.answer_text().ends_with("All done."), "{}", log.answer_text());
+}
+
+#[test]
+fn gemini_tells_the_same_by_the_names_in_its_ids() {
+    let stream = include_str!("../output/fixtures/recorded/gemini_cli_acp.jsonl");
+    // The folder is not trusted there, so the CLI asks for a change that the ceiling allows.
+    let mut dialogue = acp(PermissionCeiling::WorkspaceWrite);
+    let (log, said, end) = play(&mut dialogue, stream, |_| AgentRequestAnswer::Deny);
+    assert_eq!(end, Some(WorkEnd::Done));
+    let answers: Vec<_> =
+        said[3..].iter().map(|own| own["result"]["outcome"]["optionId"].clone()).collect();
+    assert_eq!(answers, ["proceed_once", "cancel"]);
+    let own = [
+        ("mcp docs get_docs", Completed),
+        ("change new.txt +2 -0", Completed),
+        ("read nothing", Failed),
+        ("web Searching the web for: \"rust\"", Completed),
+        ("web Processing URLs and instructions from prompt: \"see https://example.com\"", Declined),
+        ("search 'hello' within ./", Completed),
+        ("agent Delegating to agent 'codebase_investigator'", Completed),
+    ];
+    assert_eq!(kinds(&log), own.map(|(kind, state)| (kind.to_owned(), state)));
+    let usage = log.usage;
+    assert!(usage.cached_input_tokens > Some(0) && usage.input_tokens > Some(0), "{usage:?}");
+}
+
+fn asks(call: &Value) -> String {
+    let options = json!([
+        { "optionId": "yes", "kind": "allow_once" },
+        { "optionId": "no", "kind": "reject_once" },
+    ]);
+    let params = json!({ "sessionId": "s", "toolCall": call, "options": options });
+    json!({ "id": 9, "method": "session/request_permission", "params": params }).to_string()
+}
+
+#[test]
+fn a_ceiling_answers_only_what_it_already_says() {
+    let edit = |path: &str| {
+        asks(&json!({ "toolCallId": "e", "kind": "edit", "locations": [{ "path": path }] }))
+    };
+    let run = asks(&json!({ "toolCallId": "r", "kind": "execute", "title": "ls" }));
+    let todo = asks(&json!({ "toolCallId": "write_todos__1", "kind": "other" }));
+    let answer = |ceiling, line: &str| {
+        let heard = acp(ceiling).hear(line, line);
+        let said = heard.say.first().map(|own| own.contains("yes"));
+        assert_eq!(said.is_none(), !heard.changes.is_empty());
+        said
+    };
+    let (project, all) = (PermissionCeiling::WorkspaceWrite, PermissionCeiling::ApprovalRequired);
+    assert_eq!(answer(project, &edit("/work/a")), Some(true));
+    assert_eq!(answer(project, &edit("/work/../etc/a")), None);
+    assert_eq!(answer(project, &edit("/other/a")), None);
+    assert_eq!(answer(project, &edit("a")), None);
+    assert_eq!(answer(project, &run), None);
+    assert_eq!(answer(all, &edit("/work/a")), None);
+    assert_eq!(answer(all, &todo), Some(true));
+    assert_eq!(answer(PermissionCeiling::ReadOnly, &edit("/work/a")), Some(false));
+}
+
+#[test]
+fn an_acp_agent_says_why_it_could_not_work() {
+    for (message, told) in [
+        ("Internal error: bad key", "Internal error: bad key"),
+        (r#"{"error":{"code":401,"message":"bad key"}}"#, "bad key"),
+    ] {
+        let line = json!({ "id": 3, "error": { "code": 401, "message": message } }).to_string();
+        let heard = acp(PermissionCeiling::WorkspaceWrite).hear(&line, &line);
+        assert_eq!(heard.over, Some(WorkEnd::Failed));
+        assert!(format!("{:?}", heard.changes).contains(&format!("message: {told:?}")));
+    }
+    let line = json!({ "id": 3, "result": { "stopReason": "max_tokens" } }).to_string();
+    let heard = acp(PermissionCeiling::WorkspaceWrite).hear(&line, &line);
+    assert_eq!(heard.over, Some(WorkEnd::Failed));
 }

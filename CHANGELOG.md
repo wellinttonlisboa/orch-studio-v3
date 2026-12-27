@@ -6,6 +6,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Security
 
+- **OpenCode asks before it runs a command.** Its commands have no sandbox, so an agent that may change the project now asks you first, and one that only reads cannot run any. Before this both ran whatever they wanted, also an agent limited to reading.
 - **Agent runs respect the permission ceiling:** card runs and auto-fix now pass the ceiling of the stage's agent profile to the provider CLI (sandbox, permission mode, or trusted tools). Before this the ceiling was stored and never applied.
 
 - **Local API closed by default:** every call now needs a session token or a paired device token, on loopback too. Requests from untrusted web origins or with a `Host` that is not this machine are refused, and CORS answers only the origins given with `--allow-origin`. Before this, any site open in a browser could read projects and start a terminal through the API.
@@ -16,12 +17,15 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Gemini and OpenCode wait for you too:** a permission in the middle of their work shows in the card or in the conversation, as in Claude Code and Codex. In OpenCode a refusal stops the action and not the whole work.
+- **Commands show what they print while they run**, once a second, in Codex and OpenCode.
+- **Notices of the system:** when an agent or a card begins to need you and the app is not in front of you, the computer tells you, and a click opens it. Settings already had the switches; now they work, except the one of automations.
 - **Skills reach the agent:** the skills picked in an agent profile go with its instructions, the ones of the project before the ones of the computer. A run with a skill that was deleted, or with too much text, does not start and says why.
 - **Guided review for any stack:** it runs the tests and linters of Rust, Node, Python, Go, Java, and .NET projects, found from the files of the project, and the verification gates of the review stage. A level without a known command says so.
 - **Sprint of a card:** pick it in the details of the card.
 - **Conversations show the work:** a free conversation now follows the agent as a card does, with its actions, diffs, plan, usage, and model, and Claude Code and Codex wait there for your permissions and answers. Earlier answers keep their work in one line that opens. Each message picks the CLI and what the agent may do: only read, ask first, or change the project.
 - A conversation begins with its first message, which also names it, on the CLI chosen in the settings. The list shows them by day, and which ones wait for you, work, or failed. One that waits is in the attention list too.
-- **Answer the agent while it works:** when Claude Code or Codex needs a permission or a decision in the middle of a card run, it waits for you. The card shows the whole command or the lines it wants to change, and you allow it once, allow it for this run, or refuse. Questions take a choice, many, or your own words, or you let the agent decide. The board, the header, and the attention list say which card is waiting, and that time does not count toward the limit of the run. Other CLIs do not wait, and the card says so.
+- **Answer the agent while it works:** when Claude Code or Codex needs a permission or a decision in the middle of a card run, it waits for you. The card shows the whole command or the lines it wants to change, and you allow it once, allow it for this run, or refuse. Questions take a choice, many, or your own words, or you let the agent decide. The board, the header, and the attention list say which card is waiting, and that time does not count toward the limit of the run. Cursor and Kiro do not wait, and the card says so.
 - **Follow the agent while it works:** the card shows what the agent says, reads, runs, and changes, each with its state, instead of raw lines. Files open as a diff, commands show their output, and the agent's own plan, usage, and model stay beside them. It works for Claude Code, Codex, Cursor, Gemini, and OpenCode; Kiro and other CLIs only write text, so their paragraphs are shown. A line in an unknown format is kept as it came.
 - **Runs can be read again:** the last 30 runs of each card stay in the database with everything they did, also the ones that failed or were stopped.
 - **Usage that says what it knows:** input, cache, output, and reasoning tokens and the cost, marked as complete, partial, or unavailable. A number the CLI does not report is never shown as zero, in the journal either.

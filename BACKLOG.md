@@ -6,16 +6,17 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 Cards and conversations follow their agent and keep its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
 
-- **Answers for more CLIs.** Claude Code and Codex wait for a person. OpenCode has a server (`opencode serve`) and Gemini has `--acp`, which could carry requests too; Cursor and Kiro were not checked.
+- **Cursor and Kiro do not wait for a person yet.** Both speak the Agent Client Protocol, as Gemini and OpenCode do here (`dialogue/acp.rs`), so what is missing is mostly how each one starts: `cursor-agent acp`, and `kiro-cli acp` with the flags of its version. It has to be tried with the real CLIs, also how they refuse single MCP tools. Until then Kiro only writes text, and the fixtures of Cursor follow the documentation.
+- **OpenCode tells the tokens of its last step only** when it waits for a person, with the whole cost. The usage shows as partial. A run that only reads still tells everything.
+- **Gemini ignores MCP servers in a folder that it was not told to trust**, and says it only in its log. Trusting the folder for the person would also turn on the hooks of the repository, so the app does not. The screen should say it.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
-- **Cursor and Kiro streams are not recorded.** Their fixtures follow the documentation; the other four were checked with the real CLI.
-- An agent that waits tells it inside the app only. A notification of the system would reach a person who is away.
-- Kiro has a JSON output in some versions. Read it when the installed version offers it.
+- Notices of the system cover the project that is open. An agent that waits in another project is only seen there.
+- "Notify when automations fail" is in the settings and nothing uses it: a failed automation is not an attention item.
 - Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
 - A conversation has no worktree: two agents may change the same project folder at the same time.
 - When the app closes, its agents stop. What they did is kept, but a person has to start them again.
 - A usage limit could offer to go on with another CLI, or to tell when the plan is back.
-- Running commands show their output only when they end: the readers do not ask the CLIs for partial output.
+- Claude Code and Gemini tell what a command printed only when it ends.
 
 ## Text still written in the code
 

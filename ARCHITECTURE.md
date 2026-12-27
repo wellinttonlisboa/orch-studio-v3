@@ -146,11 +146,14 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 | --- | --- |
 | `ClaudeCodeDialogue` | `--input-format stream-json --permission-prompt-tool stdio`: `can_use_tool` requests, `AskUserQuestion` included |
 | `CodexAppServerDialogue` | `codex app-server`: JSON-RPC with approval and question requests |
-| `Monologue` | every other CLI: it got everything when it started, and refuses by itself |
+| `AcpDialogue` | the Agent Client Protocol: `gemini --acp` and `opencode acp`, when the ceiling leaves something to ask |
+| `Monologue` | every other CLI, and those two when they only read: it got everything when it started, and refuses by itself |
 
 - **Capability, not name.** `HeadlessCli::conversation` gives a dialogue or nothing. The snapshot carries `takes_answers`, and the screen says when a CLI does not wait.
 - **The request lives in its item.** `AgentItem::request` holds what is asked (`AgentAsk`) and the answer. An item waits while it is in progress and nobody answered, so the stream, the history, and the board need nothing else. `AgentRequest::take` checks the answer.
 - **For this run only.** A permission for the whole run never outlives it: rules of Claude Code go to the session, and Codex keeps them in its thread. The screen shows how far it goes.
+- **What the protocol leaves open.** In ACP "always" means other things in each CLI, so a permission for the whole run is only offered for changes of files. A change inside the project needs no answer of a person when the ceiling already allows it.
+- **Commands that print.** `AgentOutputChange::Printed` only marks its item; the run tells its followers once a second, with the secrets hidden in the whole text and not in its pieces.
 - **Secrets.** A dialogue hears the raw line, because it has to give the input back as it came; whatever is kept or shown comes from the redacted one. A question marked as secret is not asked.
 - **Time.** The time spent waiting for a person does not count toward the limit of one hour.
 - **The end is told.** The CLI says that the work is over and its input closes. If it leaves without saying so, the run failed.

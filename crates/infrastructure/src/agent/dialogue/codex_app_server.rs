@@ -19,12 +19,11 @@ const UNKNOWN_METHOD: i32 = -32_601;
 /// What the agent hears when the person has no preference.
 const LEFT_TO_AGENT: &str = "Decide for me: go on with what you recommend.";
 /// Pieces of what comes whole a moment later.
-const PIECES: [&str; 6] = [
+const PIECES: [&str; 5] = [
     "item/agentMessage/delta",
     "item/plan/delta",
     "item/reasoning/summaryTextDelta",
     "item/reasoning/textDelta",
-    "item/commandExecution/outputDelta",
     "item/fileChange/outputDelta",
 ];
 

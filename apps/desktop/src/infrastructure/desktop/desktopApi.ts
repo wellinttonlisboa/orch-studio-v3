@@ -4,6 +4,8 @@ export type DesktopApi = {
   readonly appVersion: string;
   pickDirectory(): Promise<string | null>;
   openExternal(url: string): Promise<void>;
+  tellPerson(notice: { id: string; title: string; text: string }): Promise<void>;
+  onNoticeOpened(callback: (id: string) => void): () => void;
   isFullscreen(): Promise<boolean>;
   isMaximized(): Promise<boolean>;
   onFullscreenChanged?(callback: (fullscreen: boolean) => void): () => void;
