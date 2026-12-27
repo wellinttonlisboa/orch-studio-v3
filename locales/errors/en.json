@@ -167,6 +167,7 @@
   "stage_hook.invalid_project_id": "Pick a valid project.",
   "stage_hook.invalid_timeout_secs": "The time limit is out of range.",
   "stage_hook.not_found": "This command does not exist anymore.",
+  "storage.backup_failed": "The app needs a copy of its database before it updates it, and could not make one in {{subject}}. Free some space and open the app again. Nothing was changed.",
   "storage.newer_version": "The app's database was written by a newer version. Update the app to open it. Nothing was changed.",
   "terminal.not_found": "This terminal is not open anymore.",
   "unexpected": "The app got an answer it did not expect.",

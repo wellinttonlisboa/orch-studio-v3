@@ -110,6 +110,8 @@ The session token lives for one run. Electron creates it and pipes it to `cs ser
 
 Do not begin a second edit while holding one, and keep long work outside it. Starting an agent happens inside the edit on purpose: a run that does not start leaves the card as it was, and two requests cannot start two agents.
 
+**The database.** `Database` lends connections that stay open and checks the version at each loan, because another process may have upgraded the file. `VERSIONS` in `schema.rs` is the only place that changes tables; a file with data is copied to `backups/` before (`backup.rs`). `Database::tidy` forgets old history and gives space back; `code-server` calls it two minutes after it starts and then each day.
+
 A board held for more than 30 seconds answers `409 board.busy`. A stored card that cannot be read answers `409 board.unreadable_card`, because saving would drop it.
 
 ### Changing the stage of a card
@@ -167,7 +169,7 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 - **Reading.** Each provider has one reader in `infrastructure/src/agent/output/` that turns a line into `AgentOutputChange`s. `HeadlessCli::reader` pairs it with the command line that asks for its format. A reader never fails: a line it does not know becomes an `Unknown` item.
 - **Keeping.** `AgentRunRecord` is the run, its `AgentOutputLog`, and the end of the raw text. When the run ends, for any reason, what is still open is settled.
 - **Following.** `AgentRunExecutor::subscribe` gives the record until now and the events from now on, with nothing missing in between. The stream of the API sends them in that order; a client that falls behind is disconnected and gets everything again when it comes back.
-- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
+- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, and only the items and the output that are new (`run_pieces.rs`), signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
 

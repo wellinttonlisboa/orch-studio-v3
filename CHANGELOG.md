@@ -39,6 +39,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **The database works less and stays small:** connections stay open, a run that happens only writes what changed instead of all of it every three seconds, and free space goes back to the disk. The journal keeps a year, and the history of automations and stage hooks 90 days.
+- **A copy before each upgrade of the database** stays in `backups/`, in the configuration folder, the last two of them. Without room for it the upgrade does not begin, and the app says so.
 - **Everything in the language of the person:** journal entries, automation results, the findings of the spec analysis, rollout checks, blockers of the pull request, the profiles that come with the app, and `cs --help` with its refusals. The backend wrote these in English. Portuguese and Spanish also got the 60 texts of the settings, skills, quality, and agent profiles that were still in English.
 - The pull request of a card is named after the card, not "Code Studio assisted exit", and the screen says each thing that blocks it.
 - An automation without its project, card, gate, command, or sprint says which one is missing.

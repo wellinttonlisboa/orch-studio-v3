@@ -167,6 +167,7 @@
   "stage_hook.invalid_project_id": "Elige un proyecto válido.",
   "stage_hook.invalid_timeout_secs": "El tiempo límite está fuera de lo permitido.",
   "stage_hook.not_found": "Este comando ya no existe.",
+  "storage.backup_failed": "La app necesita una copia de su base de datos antes de actualizarla y no pudo crearla en {{subject}}. Libera espacio y abre la app otra vez. No se cambió nada.",
   "storage.newer_version": "La base de datos de la app fue escrita por una versión más reciente. Actualiza la app para abrirla. No se modificó nada.",
   "terminal.not_found": "Este terminal ya no está abierto.",
   "unexpected": "La app recibió una respuesta que no esperaba.",

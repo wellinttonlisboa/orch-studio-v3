@@ -18,6 +18,8 @@ pub struct AgentRunRecord {
     pub log: AgentOutputLog,
     /// The end of what the program wrote, as it came.
     pub raw: String,
+    /// Bytes that the program wrote before what is in `raw`.
+    pub raw_start: u64,
     /// Why it failed.
     pub failure: Option<AgentRunFailure>,
 }
@@ -26,7 +28,13 @@ impl AgentRunRecord {
     /// A run that did nothing yet.
     #[must_use]
     pub fn new(snapshot: AgentRunSnapshot) -> Self {
-        Self { snapshot, log: AgentOutputLog::default(), raw: String::new(), failure: None }
+        Self {
+            snapshot,
+            log: AgentOutputLog::default(),
+            raw: String::new(),
+            raw_start: 0,
+            failure: None,
+        }
     }
 
     /// Keeps a piece of raw output.
@@ -96,6 +104,7 @@ impl AgentRunRecord {
         }
         let start = self.raw[start..].find('\n').map_or(start, |end| start + end + 1);
         self.raw.drain(..start);
+        self.raw_start += u64::try_from(start).unwrap_or(u64::MAX);
     }
 }
 

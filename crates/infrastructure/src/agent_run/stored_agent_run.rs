@@ -39,7 +39,6 @@ macro_rules! list_of {
     };
 }
 
-list_of!(items, AgentItem, "StoredItem");
 list_of!(files, FileChange, "StoredFileChange");
 list_of!(lines, DiffLine, "StoredDiffLine");
 list_of!(steps, PlanStep, "StoredPlanStep");
@@ -111,12 +110,20 @@ pub(super) struct StoredSummary {
 /// The rest of a run.
 #[derive(Serialize, Deserialize)]
 pub(super) struct StoredWork {
-    #[serde(with = "items")]
-    items: Vec<AgentItem>,
     limited: bool,
     limit_resets_at: Option<u64>,
     answer: Option<String>,
-    raw: String,
+}
+
+/// One item of a run.
+#[derive(Serialize, Deserialize)]
+#[serde(transparent)]
+pub(super) struct StoredItemRow(#[serde(with = "StoredItem")] AgentItem);
+
+/// The parts of a run that are kept beside it.
+pub(super) struct StoredPieces {
+    pub(super) items: Vec<StoredItemRow>,
+    pub(super) raw: String,
 }
 
 impl StoredSummary {
@@ -163,30 +170,35 @@ impl StoredSummary {
     }
 }
 
+impl StoredItemRow {
+    pub(super) const fn new(item: AgentItem) -> Self {
+        Self(item)
+    }
+}
+
 impl StoredWork {
     pub(super) fn new(record: &AgentRunRecord) -> Self {
         Self {
-            items: record.log.items.clone(),
             limited: record.log.limit.is_some(),
             limit_resets_at: record.log.limit.and_then(|limit| limit.resets_at_unix_ms),
             answer: record.log.answer.clone(),
-            raw: record.raw.clone(),
         }
     }
 
-    pub(super) fn restore(self, summary: AgentRunSummary) -> AgentRunRecord {
+    pub(super) fn restore(self, summary: AgentRunSummary, pieces: StoredPieces) -> AgentRunRecord {
         let limit = UsageLimit { resets_at_unix_ms: self.limit_resets_at };
         AgentRunRecord {
             snapshot: summary.snapshot,
             log: AgentOutputLog {
-                items: self.items,
+                items: pieces.items.into_iter().map(|row| row.0).collect(),
                 usage: summary.usage,
                 limit: self.limited.then_some(limit),
                 model: summary.model,
                 answer: self.answer,
                 printed: Vec::new(),
             },
-            raw: self.raw,
+            raw: pieces.raw,
+            raw_start: 0,
             failure: summary.failure,
         }
     }

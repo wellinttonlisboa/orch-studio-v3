@@ -126,6 +126,11 @@ impl Runtime {
         })
     }
 
+    /// Keeps the database small. Meant for a quiet moment.
+    pub async fn tidy_storage(&self) -> Result<(), PortError> {
+        self.base.database.tidy(self.base.clock.unix_millis()).await
+    }
+
     /// Clock port.
     #[must_use]
     pub fn clock(&self) -> &dyn Clock {

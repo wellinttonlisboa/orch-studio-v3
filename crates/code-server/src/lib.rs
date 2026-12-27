@@ -9,10 +9,15 @@ pub use state::AppState;
 
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::Duration;
 
 use bootstrap::Runtime;
 use domain::{ApiAccessPolicy, ApiExposure, ApiSessionToken, TrustedOrigin};
-use tracing::info;
+use tracing::{info, warn};
+
+/// The app is opening before this.
+const FIRST_TIDY: Duration = Duration::from_mins(2);
+const TIDY_EVERY: Duration = Duration::from_hours(24);
 
 /// Serves the API to holders of `session_token` and to paired devices.
 pub async fn serve(
@@ -21,10 +26,23 @@ pub async fn serve(
     trusted_origins: Vec<TrustedOrigin>,
     session_token: &ApiSessionToken,
 ) -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+    let listener = tokio::net::TcpListener::bind(addr).await?;
     let policy = ApiAccessPolicy::new(ApiExposure::from_listen_ip(addr.ip()), trusted_origins);
+    let housekeeping = tokio::spawn(tidy_now_and_then(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));
     info!(%addr, "code-server listening");
-    let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, app).await?;
-    Ok(())
+    let served = axum::serve(listener, app).await;
+    housekeeping.abort();
+    Ok(served?)
+}
+
+async fn tidy_now_and_then(runtime: Arc<Runtime>) {
+    let mut wait = FIRST_TIDY;
+    loop {
+        tokio::time::sleep(wait).await;
+        if let Err(error) = runtime.tidy_storage().await {
+            warn!(%error, "the database was not tidied");
+        }
+        wait = TIDY_EVERY;
+    }
 }

@@ -1,28 +1,36 @@
 //! [`Database`].
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::Duration;
 
 use application::shared::ports::PortError;
 use rusqlite::{Connection, TransactionBehavior};
 
+use super::backup::keep_backup;
+use super::idle_connections::{IdleConnections, Lease};
 use super::schema::VERSIONS;
 use crate::shared::safe_project_path::{create_parent_dirs, guard_persistence_file_path};
 
 const FILE: &str = "code-studio.db";
+/// Who writes waits this long for another writer. The housekeeping may take many seconds.
+const PATIENCE: Duration = Duration::from_secs(30);
 /// Code of a database written by a newer app, which this one could damage.
 const NEWER_VERSION: &str = "storage.newer_version";
 
-/// Opens the one database of this machine, shared by the app and the command line.
+/// Opens the one database of this machine, shared by the app and the command line. Clones share
+/// their connections.
 #[derive(Debug, Clone)]
 pub struct Database {
     path: PathBuf,
+    idle: Arc<IdleConnections>,
 }
 
 impl Database {
     /// The database of a configuration folder.
     #[must_use]
     pub fn in_dir(config_dir: &Path) -> Self {
-        Self { path: config_dir.join(FILE) }
+        Self { path: config_dir.join(FILE), idle: Arc::default() }
     }
 
     /// Where the database is.
@@ -31,15 +39,29 @@ impl Database {
         &self.path
     }
 
-    /// A connection with every table in place. It blocks, so call it from [`Self::run`] or from
-    /// a blocking task.
-    pub fn open(&self) -> Result<Connection, PortError> {
+    /// A connection with every table in place, which stays open for whoever comes next. It blocks,
+    /// so call it from [`Self::run`] or from a blocking task.
+    pub fn open(&self) -> Result<Lease, PortError> {
+        // Whoever deletes the file wants a new one.
+        if !self.path.exists() {
+            self.idle.clear();
+        }
+        let mut conn = match self.idle.take() {
+            Some(conn) => conn,
+            None => self.connect()?,
+        };
+        // Another process may have upgraded it in the meantime.
+        self.upgrade(&mut conn)?;
+        Ok(Lease::new(conn, Arc::clone(&self.idle)))
+    }
+
+    fn connect(&self) -> Result<Connection, PortError> {
         guard_persistence_file_path(&self.path, "database")?;
         create_parent_dirs(&self.path)?;
-        let mut conn = Connection::open(&self.path).map_err(|e| self.failed(&e))?;
+        let conn = Connection::open(&self.path).map_err(|e| self.failed(&e))?;
+        conn.busy_timeout(PATIENCE).map_err(|e| self.failed(&e))?;
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;")
             .map_err(|e| self.failed(&e))?;
-        self.upgrade(&mut conn)?;
         Ok(conn)
     }
 
@@ -49,14 +71,21 @@ impl Database {
         work: impl FnOnce(&Connection) -> Result<T, PortError> + Send + 'static,
     ) -> Result<T, PortError> {
         let database = self.clone();
-        tokio::task::spawn_blocking(move || work(&database.open()?))
+        tokio::task::spawn_blocking(move || work(&*database.open()?))
             .await
             .map_err(|e| PortError::Repository(format!("database task: {e}")))?
     }
 
     fn upgrade(&self, conn: &mut Connection) -> Result<(), PortError> {
-        if self.version(conn)? == VERSIONS.len() {
+        let version = self.version(conn)?;
+        if version == VERSIONS.len() {
             return Ok(());
+        }
+        if version == 0 {
+            // Only a file without tables takes it. The housekeeping does it for the others.
+            conn.execute_batch("PRAGMA auto_vacuum = INCREMENTAL").map_err(|e| self.failed(&e))?;
+        } else {
+            keep_backup(conn, &self.path, version)?;
         }
         // Readers and the one writer do not wait for each other.
         conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(())).map_err(|e| self.failed(&e))?;
@@ -101,7 +130,7 @@ impl Database {
         Ok(())
     }
 
-    fn failed(&self, error: &rusqlite::Error) -> PortError {
+    pub(super) fn failed(&self, error: &rusqlite::Error) -> PortError {
         PortError::Repository(format!("database {}: {error}", self.path.display()))
     }
 }
@@ -165,6 +194,52 @@ mod tests {
             now.query_row(sql, [id], |row| row.get(0)).expect("role")
         };
         assert_eq!(["qa", "architect"].map(role), ["", "My words"]);
+    }
+
+    #[test]
+    fn a_run_kept_whole_is_divided_and_a_copy_stays() {
+        let dir = tempfile::tempdir().expect("temp");
+        let before = rusqlite::Connection::open(dir.path().join("code-studio.db")).expect("open");
+        for sql in VERSIONS.iter().take(6).flat_map(|tables| *tables) {
+            before.execute_batch(sql).expect("tables");
+        }
+        before.pragma_update(None, "user_version", 6).expect("version");
+        let body = r#"{"items":[{"id":"a"},{"id":"b"}],"limited":false,"raw":"words"}"#;
+        for (id, body) in [("run", body), ("broken", "not json")] {
+            let row = "INSERT INTO agent_runs VALUES (?1, 'p', 'card:c', 1, '{}', ?2, NULL)";
+            before.execute(row, rusqlite::params![id, body]).expect("run");
+        }
+        drop(before);
+        let now = Database::in_dir(dir.path()).open().expect("upgrade");
+        let text = |sql: &str| -> String { now.query_row(sql, [], |row| row.get(0)).expect(sql) };
+        let items = "SELECT group_concat(run_id || place || body) FROM agent_run_items";
+        assert_eq!(text(items), r#"run0{"id":"a"},run1{"id":"b"}"#);
+        assert_eq!(text("SELECT text FROM agent_run_raw"), "words");
+        assert_eq!(text("SELECT body FROM agent_runs WHERE id = 'run'"), r#"{"limited":false}"#);
+        assert_eq!(text("SELECT body FROM agent_runs WHERE id = 'broken'"), "not json");
+
+        let copy = dir.path().join("backups/code-studio-v6.db");
+        let copy = rusqlite::Connection::open(copy).expect("copy");
+        let runs: u32 =
+            copy.query_row("SELECT count(*) FROM agent_runs", [], |row| row.get(0)).expect("runs");
+        assert_eq!(runs, 2);
+    }
+
+    #[test]
+    fn a_new_database_needs_no_copy_and_connections_are_used_again() {
+        let dir = tempfile::tempdir().expect("temp");
+        let database = Database::in_dir(dir.path());
+        let mark = "CREATE TEMP TABLE mark (x)";
+        database.open().expect("open").execute_batch(mark).expect("mark");
+        // A temporary table lives in its connection.
+        let clones = [database.clone(), database.clone()];
+        for own in &clones {
+            assert!(own.open().expect("open").execute_batch(mark).is_err());
+        }
+        assert!(!dir.path().join("backups").exists());
+
+        std::fs::remove_file(database.path()).expect("remove");
+        database.open().expect("open").execute_batch(mark).expect("a new file");
     }
 
     #[test]

@@ -37,8 +37,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## API and storage
 
 - `shared/database/previous_storage.rs` imports what earlier builds stored, and `shared/previous_name` and the previous keychain service carry over the previous name. Remove them once every machine has opened the new version.
-- The database opens a connection for each operation, writes a whole run again every three seconds, never gives free space back, and has no copy to return to when an upgrade fails. SQLite stays; how it is used changes.
-- The journal grows without a limit.
+- **Scheduled routines never run by themselves.** They only run with "Run now": nothing looks at their time, and a cron of five fields is taken as "every minute". Turning them on starts commands that a person left there long ago, so it needs a decision first, such as asking about each one.
+- Verification runs stay forever: the state of a card may depend on an old one.
+- Going back to a copy of the database (`backups/` in the configuration folder) is done by hand, with the app closed.
 
 ## Rename to Code Studio
 
