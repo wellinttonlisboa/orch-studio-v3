@@ -1,6 +1,7 @@
 //! [`CliAgentRunExecutor`].
 
 use std::path::Path;
+use std::pin::pin;
 use std::process::ExitStatus;
 use std::sync::Arc;
 use std::time::Duration;
@@ -33,6 +34,8 @@ use crate::agent::{AgentCommand, AgentCommands, WorkEnd};
 const DEFAULT_EXECUTION_TIMEOUT: Duration = Duration::from_hours(1);
 /// A program that told the end of its work, and heard that nothing else comes, ends by itself.
 const GOODBYE_TIMEOUT: Duration = Duration::from_secs(30);
+/// Most of the work that is lost when the app closes in the middle.
+const SAVE_EVERY: Duration = Duration::from_secs(3);
 /// Something that the program started may keep the output open after it ends.
 const STREAM_DRAIN_TIMEOUT: Duration = Duration::from_secs(5);
 /// Last words of the program kept to explain a failure.
@@ -413,7 +416,19 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let results = Arc::clone(&self.results);
         let timeout = self.execution_timeout;
         tokio::spawn(async move {
-            let end = follower.wait_for(child, stop, timeout).await;
+            let mut ended = pin!(follower.wait_for(child, stop, timeout));
+            // One save at a time, and none after the end: the last one is the whole run.
+            let end = loop {
+                if let Some(record) = follower.runs.take_unsaved(&follower.run_id)
+                    && let Err(error) = results.history.save(&project_id, &record).await
+                {
+                    warn!(%error, "a run that is happening is not in the history");
+                }
+                tokio::select! {
+                    end = &mut ended => break end,
+                    () = tokio::time::sleep(SAVE_EVERY) => {}
+                }
+            };
             drop(run_files);
             if let Some(answers) = answers {
                 drain(answers).await;
@@ -555,7 +570,7 @@ mod tests {
         history: Arc<dyn AgentRunHistory>,
         project: ProjectId,
         owner: AgentRunOwner,
-        _dir: TempDir,
+        dir: TempDir,
     }
 
     impl Bench {
@@ -583,7 +598,7 @@ mod tests {
             .with_execution_timeout(timeout);
             let owner = AgentRunOwner::Card(CardId::new("card").expect("id"));
             let project = ProjectId::new("p1").expect("id");
-            Self { executor, registry, history, project, owner, _dir: dir }
+            Self { executor, registry, history, project, owner, dir }
         }
 
         async fn start(&self) -> Result<AgentRunSnapshot, PortError> {
@@ -782,5 +797,29 @@ read end; exit 0"#;
         assert!(matches!(error, PortError::Agent(_)));
         let active = bench.registry.active(&bench.project, &bench.owner).await;
         assert!(active.expect("active").is_none());
+    }
+
+    #[tokio::test]
+    async fn a_run_is_in_the_database_while_it_happens() {
+        let bench = Bench::new("sleep 20");
+        let run = bench.start().await.expect("start");
+        let database = Database::in_dir(bench.dir.path());
+        let kept = || {
+            let conn = database.open().expect("open");
+            let sql = "SELECT count(*) FROM agent_runs WHERE keeper IS NOT NULL";
+            conn.query_row(sql, [], |row| row.get::<_, u32>(0)).expect("count")
+        };
+        let since = Instant::now();
+        while kept() == 0 {
+            assert!(since.elapsed() < Duration::from_secs(10), "nothing was saved");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert!(bench.history.list(&bench.project, &bench.owner).await.expect("list").is_empty());
+        bench.executor.stop(run.id()).await.expect("stop");
+        while bench.history.list(&bench.project, &bench.owner).await.expect("list").is_empty() {
+            assert!(since.elapsed() < Duration::from_secs(20), "it did not end");
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        assert_eq!(kept(), 0);
     }
 }

@@ -153,7 +153,7 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 - **Reading.** Each provider has one reader in `infrastructure/src/agent/output/` that turns a line into `AgentOutputChange`s. `HeadlessCli::reader` pairs it with the command line that asks for its format. A reader never fails: a line it does not know becomes an `Unknown` item.
 - **Keeping.** `AgentRunRecord` is the run, its `AgentOutputLog`, and the end of the raw text. When the run ends, for any reason, what is still open is settled.
 - **Following.** `AgentRunExecutor::subscribe` gives the record until now and the events from now on, with nothing missing in between. The stream of the API sends them in that order; a client that falls behind is disconnected and gets everything again when it comes back.
-- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`.
+- **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
 

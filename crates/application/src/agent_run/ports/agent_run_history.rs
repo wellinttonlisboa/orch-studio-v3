@@ -1,4 +1,4 @@
-//! Runs that ended.
+//! Runs, to read again.
 
 use async_trait::async_trait;
 use domain::{AgentRunId, AgentRunOwner, AgentRunRecord, ProjectId};
@@ -9,17 +9,18 @@ use crate::shared::ports::PortError;
 /// Keeps the last runs of each card and of each conversation.
 #[async_trait]
 pub trait AgentRunHistory: Send + Sync {
-    /// Adds a run, and forgets the oldest ones of its owner.
+    /// Writes a run as it is now, and forgets the oldest ones of its owner. One that did not end is
+    /// only given back when it ends, or when the app that ran it is gone: then it failed.
     async fn save(&self, project_id: &ProjectId, record: &AgentRunRecord) -> Result<(), PortError>;
 
-    /// One run with all that it did.
+    /// One run that ended, with all that it did.
     async fn find(
         &self,
         project_id: &ProjectId,
         run_id: &AgentRunId,
     ) -> Result<Option<AgentRunRecord>, PortError>;
 
-    /// Runs of a card or of a conversation, newest first.
+    /// Runs of a card or of a conversation that ended, newest first.
     async fn list(
         &self,
         project_id: &ProjectId,

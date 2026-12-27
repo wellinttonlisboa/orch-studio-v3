@@ -4,10 +4,13 @@ use application::agent_run::AgentRunSummary;
 use application::agent_run::ports::AgentRunHistory;
 use application::shared::ports::PortError;
 use async_trait::async_trait;
-use domain::{AgentRunId, AgentRunOwner, AgentRunRecord, ProjectId};
-use rusqlite::{OptionalExtension, params};
+use domain::{AgentRunId, AgentRunOwner, AgentRunRecord, AgentRunStatus, ProjectId};
+use rusqlite::{Connection, OptionalExtension, params};
 use tracing::warn;
 
+use std::sync::Arc;
+
+use super::run_keeper::RunKeeper;
 use super::stored_agent_run::{StoredSummary, StoredWork};
 use crate::shared::database::Database;
 
@@ -23,17 +26,86 @@ const fn kept(owner: &AgentRunOwner) -> u32 {
 /// The last runs of each card and of each conversation, on this machine.
 pub struct SqliteAgentRunHistory {
     database: Database,
+    keeper: Arc<RunKeeper>,
 }
 
 impl SqliteAgentRunHistory {
     #[must_use]
-    pub const fn new(database: Database) -> Self {
-        Self { database }
+    pub fn new(database: Database) -> Self {
+        let dir = database.path().parent().map(|dir| dir.join("locks")).unwrap_or_default();
+        Self { database, keeper: Arc::new(RunKeeper::new(dir)) }
+    }
+
+    /// Ends the runs whose app closed in the middle, so that what they did can be read.
+    async fn end_interrupted(&self) -> Result<(), PortError> {
+        let keeper = Arc::clone(&self.keeper);
+        self.database.run(move |conn| end_interrupted(conn, &keeper)).await
     }
 }
 
 fn failed(error: &impl std::fmt::Display) -> PortError {
     PortError::Repository(format!("agent runs: {error}"))
+}
+
+fn end_interrupted(conn: &Connection, keeper: &RunKeeper) -> Result<(), PortError> {
+    let names: Vec<String> = conn
+        .prepare("SELECT DISTINCT keeper FROM agent_runs WHERE keeper IS NOT NULL")
+        .and_then(|mut found| found.query_map([], |row| row.get(0))?.collect())
+        .map_err(|e| failed(&e))?;
+    for name in names.iter().filter(|name| keeper.is_gone(name)) {
+        let rows: Vec<(String, String, String, String)> = conn
+            .prepare("SELECT id, owner, summary, body FROM agent_runs WHERE keeper = ?1")
+            .and_then(|mut found| {
+                found
+                    .query_map([name], |row| {
+                        Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+                    })?
+                    .collect()
+            })
+            .map_err(|e| failed(&e))?;
+        for (id, owner, summary, body) in rows {
+            let ended = restore(&owner, &summary, &body).and_then(|record| {
+                record
+                    .map(|mut record| {
+                        record.interrupt();
+                        written(&record)
+                    })
+                    .transpose()
+            });
+            // One that cannot be read must not be tried again forever.
+            let (summary, body) = ended
+                .unwrap_or_else(|error| {
+                    warn!(%error, %id, "an interrupted run cannot be read");
+                    None
+                })
+                .unwrap_or((summary, body));
+            conn.execute(
+                "UPDATE agent_runs SET summary = ?1, body = ?2, keeper = NULL
+                 WHERE id = ?3 AND keeper = ?4",
+                params![summary, body, id, name],
+            )
+            .map_err(|e| failed(&e))?;
+        }
+        keeper.clear(name);
+    }
+    Ok(())
+}
+
+/// The summary and the rest of a run, as the database has them.
+fn written(record: &AgentRunRecord) -> Result<(String, String), PortError> {
+    let summary = StoredSummary::new(AgentRunSummary::from(record));
+    Ok((
+        serde_json::to_string(&summary).map_err(|e| failed(&e))?,
+        serde_json::to_string(&StoredWork::new(record)).map_err(|e| failed(&e))?,
+    ))
+}
+
+/// Nothing when a value is not valid anymore.
+fn restore(owner: &str, summary: &str, body: &str) -> Result<Option<AgentRunRecord>, PortError> {
+    let summary: StoredSummary = serde_json::from_str(summary).map_err(|e| failed(&e))?;
+    let work: StoredWork = serde_json::from_str(body).map_err(|e| failed(&e))?;
+    let summary = AgentRunOwner::from_key(owner).and_then(|owner| summary.restore(owner));
+    Ok(summary.map(|summary| work.restore(summary)))
 }
 
 #[async_trait]
@@ -44,16 +116,16 @@ impl AgentRunHistory for SqliteAgentRunHistory {
         let kept = kept(run.owner());
         let project = project_id.as_str().to_owned();
         let started = i64::try_from(run.started_at_unix_ms()).unwrap_or(i64::MAX);
-        let summary = StoredSummary::new(AgentRunSummary::from(record));
-        let summary = serde_json::to_string(&summary).map_err(|e| failed(&e))?;
-        let body = serde_json::to_string(&StoredWork::new(record)).map_err(|e| failed(&e))?;
+        let happening = run.status() == AgentRunStatus::Running;
+        let keeper = happening.then(|| self.keeper.sign()).transpose()?;
+        let (summary, body) = written(record)?;
         self.database
             .run(move |conn| {
                 conn.execute(
                     "INSERT OR REPLACE INTO agent_runs
-                     (id, project_id, owner, started_at_unix_ms, summary, body)
-                     VALUES (?1, ?2, ?3, ?4, ?5, ?6)",
-                    params![id, project, owner, started, summary, body],
+                     (id, project_id, owner, started_at_unix_ms, summary, body, keeper)
+                     VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+                    params![id, project, owner, started, summary, body, keeper],
                 )
                 .map_err(|e| failed(&e))?;
                 conn.execute(
@@ -73,12 +145,14 @@ impl AgentRunHistory for SqliteAgentRunHistory {
         project_id: &ProjectId,
         run_id: &AgentRunId,
     ) -> Result<Option<AgentRunRecord>, PortError> {
+        self.end_interrupted().await?;
         let (project, id) = (project_id.as_str().to_owned(), run_id.as_str().to_owned());
         let row: Option<(String, String, String)> = self
             .database
             .run(move |conn| {
                 conn.query_row(
-                    "SELECT owner, summary, body FROM agent_runs WHERE project_id = ?1 AND id = ?2",
+                    "SELECT owner, summary, body FROM agent_runs
+                     WHERE project_id = ?1 AND id = ?2 AND keeper IS NULL",
                     params![project, id],
                     |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)),
                 )
@@ -87,10 +161,7 @@ impl AgentRunHistory for SqliteAgentRunHistory {
             })
             .await?;
         let Some((owner, summary, body)) = row else { return Ok(None) };
-        let summary: StoredSummary = serde_json::from_str(&summary).map_err(|e| failed(&e))?;
-        let work: StoredWork = serde_json::from_str(&body).map_err(|e| failed(&e))?;
-        let summary = AgentRunOwner::from_key(&owner).and_then(|owner| summary.restore(owner));
-        Ok(summary.map(|summary| work.restore(summary)))
+        restore(&owner, &summary, &body)
     }
 
     async fn list(
@@ -98,13 +169,15 @@ impl AgentRunHistory for SqliteAgentRunHistory {
         project_id: &ProjectId,
         owner: &AgentRunOwner,
     ) -> Result<Vec<AgentRunSummary>, PortError> {
+        self.end_interrupted().await?;
         let (project, key) = (project_id.as_str().to_owned(), owner.key());
         let rows = self
             .database
             .run(move |conn| {
                 let mut found = conn
                     .prepare(
-                        "SELECT summary FROM agent_runs WHERE project_id = ?1 AND owner = ?2
+                        "SELECT summary FROM agent_runs
+                         WHERE project_id = ?1 AND owner = ?2 AND keeper IS NULL
                          ORDER BY started_at_unix_ms DESC",
                     )
                     .map_err(|e| failed(&e))?;
@@ -239,14 +312,44 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp");
         let history = SqliteAgentRunHistory::new(Database::in_dir(dir.path()));
         let project = ProjectId::new("p").expect("id");
-        history.save(&project, &record(0, "other")).await.expect("save");
+        let ended = |id, card| {
+            let mut run = record(id, card);
+            run.end(AgentRunStatus::Completed, None, id);
+            run
+        };
+        history.save(&project, &ended(0, "other")).await.expect("save");
         for id in 0..30 + 2 {
-            history.save(&project, &record(id, "a")).await.expect("save");
+            history.save(&project, &ended(id, "a")).await.expect("save");
         }
         let count = async |card: &str| history.list(&project, &owner(card)).await.expect("list");
         let runs = count("a").await;
         assert_eq!(runs.len(), 30);
         assert_eq!(runs[0].snapshot.started_at_unix_ms(), 30 + 1);
         assert_eq!(count("other").await.len(), 1);
+    }
+
+    #[tokio::test]
+    async fn a_run_whose_app_closed_in_the_middle_comes_back() {
+        let dir = tempfile::tempdir().expect("temp");
+        let open = || SqliteAgentRunHistory::new(Database::in_dir(dir.path()));
+        let project = ProjectId::new("p").expect("id");
+        let (closed, other) = (open(), open());
+        let mut run = record(1, "a");
+        let kind = AgentItemKind::Command { command: "ls".to_owned(), exit_code: None };
+        run.apply(AgentOutputChange::Started { id: "1".to_owned(), parent_id: None, kind }, 5);
+        closed.save(&project, &run).await.expect("save");
+
+        // While it happens it did not end, whoever asks.
+        for history in [&closed, &other] {
+            assert!(history.list(&project, &owner("a")).await.expect("list").is_empty());
+            assert_eq!(history.find(&project, run.snapshot.id()).await.expect("find"), None);
+        }
+        drop(closed);
+        let listed = other.list(&project, &owner("a")).await.expect("list");
+        assert_eq!(listed[0].failure.as_ref().expect("failure").code, "agent_run.interrupted");
+        let found = other.find(&project, run.snapshot.id()).await.expect("find").expect("run");
+        assert_eq!(found.snapshot.status(), AgentRunStatus::Failed);
+        assert_eq!(found.snapshot.finished_at_unix_ms(), Some(5));
+        assert_eq!(found.log.items[0].state, AgentItemState::Interrupted);
     }
 }

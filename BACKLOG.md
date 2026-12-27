@@ -13,7 +13,8 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - Kiro has a JSON output in some versions. Read it when the installed version offers it.
 - Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
 - A conversation has no worktree: two agents may change the same project folder at the same time.
-- A run is saved when it ends. If the app closes in the middle, that run is lost from the history and its agent stops.
+- When the app closes, its agents stop. What they did is kept, but a person has to start them again.
+- A card whose run failed stops asking for the person after the app starts again: only the runs of now are looked at.
 - A usage limit could offer to go on with another CLI, or to tell when the plan is back.
 - Running commands show their output only when they end: the readers do not ask the CLIs for partial output.
 

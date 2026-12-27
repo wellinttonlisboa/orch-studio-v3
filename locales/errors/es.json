@@ -19,6 +19,7 @@
   "agent_profile.invalid_stage_bindings": "Elige al menos una etapa para el agente.",
   "agent_profile.not_found": "Este agente ya no existe.",
   "agent_run.exited": "El agente terminó con error (código de salida {{subject}}).",
+  "agent_run.interrupted": "La app se cerró mientras el agente trabajaba. Lo que hizo hasta ahí está arriba.",
   "agent_run.timed_out": "El agente se detuvo tras {{subject}} minutos de trabajo.",
   "agent_run.told_failure": "El agente no pudo terminar el trabajo.",
   "agent_run.usage_limit": "Se alcanzó el límite de uso del plan.",

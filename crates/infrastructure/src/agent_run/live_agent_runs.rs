@@ -20,6 +20,8 @@ struct LiveRun {
     voice: Arc<RunVoice>,
     events: broadcast::Sender<AgentRunEvent>,
     stop: Option<oneshot::Sender<()>>,
+    /// Whether something is not in the history yet.
+    unsaved: bool,
 }
 
 /// The runs that are happening. A change and its events go out together, so who begins to follow a
@@ -38,7 +40,10 @@ impl LiveAgentRuns {
         let (stop, stopped) = oneshot::channel();
         let id = record.snapshot.id().as_str().to_owned();
         let (events, _) = broadcast::channel(WAITING_EVENTS);
-        self.runs().insert(id, LiveRun { project_id, record, voice, events, stop: Some(stop) });
+        self.runs().insert(
+            id,
+            LiveRun { project_id, record, voice, events, stop: Some(stop), unsaved: true },
+        );
         stopped
     }
 
@@ -51,12 +56,24 @@ impl LiveAgentRuns {
         let mut runs = self.runs();
         let Some(run) = runs.get_mut(run_id.as_str()) else { return false };
         let waited = run.record.snapshot.waits_for_person();
+        run.unsaved = true;
         for event in change(&mut run.record) {
             let _ = run.events.send(event);
         }
         let waits = run.record.snapshot.waits_for_person();
         drop(runs);
         waited != waits
+    }
+
+    /// A run that still happens, when it changed since the last time that this was asked.
+    pub(super) fn take_unsaved(&self, run_id: &AgentRunId) -> Option<AgentRunRecord> {
+        let mut runs = self.runs();
+        let run = runs.get_mut(run_id.as_str())?;
+        let happens = run.record.snapshot.status() == AgentRunStatus::Running;
+        let unsaved = happens && std::mem::take(&mut run.unsaved);
+        let record = unsaved.then(|| run.record.clone());
+        drop(runs);
+        record
     }
 
     pub(super) fn record(&self, run_id: &AgentRunId) -> Option<AgentRunRecord> {

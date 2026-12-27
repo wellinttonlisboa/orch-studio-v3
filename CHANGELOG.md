@@ -32,6 +32,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- **Closing the app no longer loses a run:** what the agent did until then stays in the card or in the conversation, marked as interrupted. Before this the whole run disappeared.
 - Codex changes show their lines, a warning of Codex is no longer shown as an error, and its other tools appear by name.
 - An action refused by Claude Code or Gemini shows as refused instead of failed, and a plan the CLI did not accept is not shown. In OpenCode, a command that ends with an error shows as failed.
 - Output that is not UTF-8 no longer hides everything the agent writes after it.

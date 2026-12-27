@@ -78,6 +78,16 @@ impl AgentRunRecord {
         items.into_iter().map(AgentRunEvent::Item).collect()
     }
 
+    /// Ends a run whose app closed in the middle, at the last time that something happened in it.
+    pub fn interrupt(&mut self) {
+        let items = self.log.items.iter();
+        let times =
+            items.flat_map(|item| [Some(item.started_at_unix_ms), item.finished_at_unix_ms]);
+        let last = times.flatten().fold(self.snapshot.started_at_unix_ms(), u64::max);
+        let failure = AgentRunFailure::new("agent_run.interrupted", "");
+        self.end(AgentRunStatus::Failed, Some(failure), last);
+    }
+
     /// Leaves whole lines at the end.
     fn trim_raw(&mut self) {
         let Some(mut start) = self.raw.len().checked_sub(MAX_RAW) else { return };

@@ -4,6 +4,7 @@ mod cli_agent_run_executor;
 mod in_memory_agent_run_registry;
 mod live_agent_runs;
 mod owner_outcome_applier;
+mod run_keeper;
 mod run_voice;
 mod sqlite_agent_run_history;
 mod stored_agent_run;

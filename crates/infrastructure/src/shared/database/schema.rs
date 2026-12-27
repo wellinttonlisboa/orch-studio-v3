@@ -2,7 +2,7 @@
 
 /// Tables of each context, by the version that created them. Never change an entry that was
 /// released: add one.
-pub(super) const VERSIONS: [&[&str]; 3] = [
+pub(super) const VERSIONS: [&[&str]; 4] = [
     &[
         include_str!("records.sql"),
         include_str!("../../agent_profile/schema.sql"),
@@ -21,4 +21,5 @@ pub(super) const VERSIONS: [&[&str]; 3] = [
         // Settings of a conversation that nothing read.
         "DROP TABLE session_behavior;",
     ],
+    &[include_str!("../../agent_run/keeper.sql")],
 ];
