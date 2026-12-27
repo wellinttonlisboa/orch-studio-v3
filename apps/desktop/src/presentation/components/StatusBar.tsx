@@ -1,6 +1,8 @@
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useProjectOverrides } from "@/application/useCases/settings/useProjectOverrides";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
 import { cn } from "@/presentation/lib/cn";
@@ -14,6 +16,9 @@ export function StatusBar() {
   const projectId = useUiStore((s) => s.activeProjectId);
   const agents = useWorkingAgents(true).data ?? [];
   const working = agents.filter((own) => own.projectId === projectId).length;
+
+  const project = useProjectOverrides().data?.find((own) => own.projectId === projectId);
+  const toConfirm = project?.commandsToConfirm ?? 0;
 
   const label = health.data
     ? t(`health.status.${health.data.status}`)
@@ -37,6 +42,16 @@ export function StatusBar() {
       <span className="hidden sm:inline">{transport}</span>
       {working > 0 ? (
         <span className="text-status-blue">{t("shell.status.working", { count: working })}</span>
+      ) : null}
+      {toConfirm > 0 ? (
+        <Link
+          to="/settings"
+          search={{ scope: "project", section: "stageHooks" }}
+          className="text-status-amber hover:underline"
+          data-testid="status-commands-to-confirm"
+        >
+          {t("shell.status.commandsToConfirm", { count: toConfirm })}
+        </Link>
       ) : null}
       <span className="ml-auto">
         {t("shell.status.version")} {health.data?.version ?? "—"}

@@ -23,6 +23,8 @@ pub struct VerificationGateDto {
     pub timeout_secs: u64,
     /// When false, the gate is skipped by runners.
     pub enabled: bool,
+    /// False while it waits for a person of this computer to let it run.
+    pub confirmed: bool,
     /// When true, a failed final outcome blocks journey semantics.
     pub blocking: bool,
     /// Optional human rubric lines for review stages.
@@ -42,6 +44,7 @@ impl From<&VerificationGate> for VerificationGateDto {
             no_progress_window: limits.no_progress_window(),
             timeout_secs: limits.timeout_secs(),
             enabled: value.enabled(),
+            confirmed: value.confirmed(),
             blocking: value.blocking(),
             rubric_criteria: value.rubric_criteria().to_vec(),
         }

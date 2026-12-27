@@ -55,6 +55,8 @@ impl<'a> UpsertStageHookHandler<'a> {
             timeout_secs: query.timeout_secs,
             fail_closed: query.fail_closed,
             enabled: query.enabled,
+            // Who writes a command here lets it run here.
+            confirmed: true,
         })
         .map_err(PortError::rejected)?;
         self.hooks.upsert(&hook).await

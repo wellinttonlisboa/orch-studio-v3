@@ -206,10 +206,8 @@ pub async fn collect_project_doctor_checks(
     });
 
     if git_snapshot.has_git() {
-        let base = config_snapshot
-            .git_policy()
-            .map(|policy| policy.default_base_branch().to_owned())
-            .or_else(|| git_snapshot.suggested_default_base_branch().map(str::to_owned));
+        let base =
+            Some(config_snapshot.git_policy(&git_snapshot)?.default_base_branch().to_owned());
         let resolvable = base.as_ref().is_some_and(|branch| {
             git_snapshot.local_branches().iter().any(|b| b == branch)
                 || git_snapshot.remote_branches().iter().any(|b| b == branch)

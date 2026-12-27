@@ -14,7 +14,7 @@ pub mod persistence;
 mod review_commands;
 mod review_report_file_schema;
 mod rollout_file_schema;
-mod sqlite_label_group_repository;
+mod shared_label_group_repository;
 pub mod utf8_truncate_limit;
 
 pub use card_run_outcome_applier::CardRunOutcomeApplier;
@@ -25,4 +25,4 @@ pub use fs_card_artifact_store::FsCardArtifactStore;
 pub use fs_card_review_report_store::FsCardReviewReportStore;
 pub use fs_card_rollout_store::FsCardRolloutStore;
 pub use persistence::FileBoardRepository;
-pub use sqlite_label_group_repository::SqliteLabelGroupRepository;
+pub use shared_label_group_repository::{LABELS_FILE, SharedLabelGroupRepository};

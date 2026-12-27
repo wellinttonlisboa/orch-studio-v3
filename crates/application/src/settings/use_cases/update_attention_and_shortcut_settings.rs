@@ -3,7 +3,7 @@
 use crate::settings::attention_shortcut_settings::AttentionAndShortcutSettings;
 use crate::settings::ports::AttentionShortcutSettingsRepository;
 use crate::shared::ports::PortError;
-use domain::{AttentionPreferences, ShortcutOverrides};
+use domain::{AttentionChoices, AttentionPreferences, ShortcutOverrides};
 use std::collections::BTreeMap;
 
 /// Incoming settings update from the driving adapter.
@@ -15,8 +15,8 @@ pub struct UpdateAttentionAndShortcutSettingsQuery {
     pub notify_on_gate_failure: bool,
     /// Whether to surface automation failures.
     pub notify_on_automation_failure: bool,
-    /// Projects excluded from attention notifications.
-    pub muted_project_ids: Vec<String>,
+    /// What each project chose, by its id.
+    pub projects: BTreeMap<String, AttentionChoices>,
     /// Chord overrides keyed by shortcut id.
     pub shortcut_bindings: BTreeMap<String, String>,
 }
@@ -49,7 +49,7 @@ impl<'a> UpdateAttentionAndShortcutSettingsHandler<'a> {
             query.notify_on_needs_you,
             query.notify_on_gate_failure,
             query.notify_on_automation_failure,
-            query.muted_project_ids,
+            query.projects,
         )
         .map_err(PortError::rejected)?;
         let shortcuts =

@@ -7,6 +7,7 @@ export function useAddAdditionalRoot(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: Omit<AdditionalRoot, "id"> & { id: string }) =>
       worktree.addAdditionalRoot(projectId as string, input),
     onSuccess: async () => {

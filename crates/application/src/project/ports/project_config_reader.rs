@@ -1,7 +1,10 @@
 //! [`ProjectConfigReader`] reads `.code/project.toml`.
 
 use async_trait::async_trait;
-use domain::{ProjectGitPolicy, ProjectPath, WorkspaceLayout};
+use domain::{
+    GitChoices, GitWorkspaceInspection, ProjectGitPolicy, ProjectPath, WorkspaceLayout,
+    resolve_git_policy,
+};
 
 use crate::shared::ports::PortError;
 
@@ -9,14 +12,15 @@ use crate::shared::ports::PortError;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectConfigSnapshot {
     layout: WorkspaceLayout,
-    git_policy: Option<ProjectGitPolicy>,
+    git: GitChoices,
+    general_git: GitChoices,
 }
 
 impl ProjectConfigSnapshot {
     /// Snapshot parts.
     #[must_use]
-    pub const fn new(layout: WorkspaceLayout, git_policy: Option<ProjectGitPolicy>) -> Self {
-        Self { layout, git_policy }
+    pub const fn new(layout: WorkspaceLayout, git: GitChoices, general_git: GitChoices) -> Self {
+        Self { layout, git, general_git }
     }
 
     /// Layout markers and constitution resolution.
@@ -25,10 +29,18 @@ impl ProjectConfigSnapshot {
         &self.layout
     }
 
-    /// Git policy when `project.toml` includes a valid `[git]` section.
+    /// What was chosen for the project itself.
     #[must_use]
-    pub fn git_policy(&self) -> Option<&ProjectGitPolicy> {
-        self.git_policy.as_ref()
+    pub const fn git(&self) -> &GitChoices {
+        &self.git
+    }
+
+    /// What rules in the project, with the general choices and what the repository shows.
+    pub fn git_policy(
+        &self,
+        repository: &GitWorkspaceInspection,
+    ) -> Result<ProjectGitPolicy, PortError> {
+        resolve_git_policy(&self.git, &self.general_git, repository).map_err(PortError::rejected)
     }
 }
 

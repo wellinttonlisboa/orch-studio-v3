@@ -3,16 +3,18 @@ import { Bot, Code, Flag, Search } from "lucide-react";
 import { useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
-import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgents";
 import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useStartAgentSession } from "@/application/useCases/agentSession/useStartAgentSession";
+import { useConversationDefaults } from "@/application/useCases/settings/useConversationDefaults";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { groupSessionsByDay } from "@/domain/agentSession/agentSession";
+import { FIRST_PERMISSION, FIRST_SEPARATE_COPY } from "@/domain/settings/conversationDefaults";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
 import { SharedFolderChoice } from "@/presentation/features/sessions/SharedFolderChoice";
+import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 
 const SUGGESTIONS = [
   { id: "understand", icon: Search },
@@ -33,7 +35,8 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
   const start = useStartAgentSession(projectId);
   const agents = useDetectedAgents();
   const sessions = useAgentSessions(projectId).data;
-  const chosen = useStageAgents(projectId).data?.defaultProvider;
+  const defaults = useConversationDefaults(projectId);
+  const chosen = defaults.data?.inEffect;
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState<SessionAgent | null>(null);
 
@@ -41,18 +44,23 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
   const lastUsed = groupSessionsByDay(sessions ?? [], Date.now())[0]?.sessions[0]?.providerSlug;
   // The CLI of the settings, the one of the last conversation, or any that is here.
   const known =
-    [chosen, lastUsed]
+    [chosen?.provider, lastUsed]
       .map((slug) => installed.find((agent) => agent.kind === slug))
       .find((agent) => agent !== undefined) ?? installed[0];
-  const agent = picked ?? { providerSlug: known?.kind ?? "", permission: "approval_required" };
+  const agent = picked ?? {
+    providerSlug: known?.kind ?? "",
+    permission: chosen?.permission ?? FIRST_PERMISSION,
+  };
 
   // One that only reads cannot undo the work of another.
   const other = useAgentInProject(projectId, null, agent.permission !== "read_only");
+  const copies = chosen?.separateCopy ?? FIRST_SEPARATE_COPY;
   const [wantsCopy, setWantsCopy] = useState(true);
+  const separateCopy = other !== null && (copies === "ask" ? wantsCopy : copies === "always");
 
   const send = () =>
     start.mutate(
-      { message: message.trim(), agent, separateCopy: other !== null && wantsCopy },
+      { message: message.trim(), agent, separateCopy },
       {
         onSuccess: ({ id }) => navigate({ to: "/sessions/$sessionId", params: { sessionId: id } }),
       },
@@ -111,9 +119,10 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
               </button>
             ))}
           </div>
-          {other ? (
+          {other && copies === "ask" ? (
             <SharedFolderChoice agent={other} separateCopy={wantsCopy} onChange={setWantsCopy} />
           ) : null}
+          {other && copies === "never" ? <SharedFolderNotice agent={other} /> : null}
           <ConversationComposer
             message={message}
             onMessageChange={setMessage}
@@ -121,7 +130,7 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
             onAgentChange={setPicked}
             placeholder={t("sessions.firstMessage")}
             sendLabel={t("sessions.start")}
-            ready={!start.isPending}
+            ready={!start.isPending && !defaults.isPending}
             onSend={send}
             inputRef={input}
           />

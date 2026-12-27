@@ -14,7 +14,8 @@ export type StageHooksGateway = {
   readonly kind: TransportKind;
   listStageHooks(params: ListStageHooksParams): Promise<StageHook[]>;
   upsertStageHook(input: UpsertStageHookInput): Promise<StageHook>;
-  deleteStageHook(hookId: string): Promise<void>;
+  /** The project tells where it is; with null, it is a general one. */
+  deleteStageHook(hookId: string, projectId: string | null): Promise<void>;
   listCardStageHookExecutions(
     projectId: string,
     cardId: string,

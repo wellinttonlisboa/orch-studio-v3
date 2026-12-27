@@ -1,51 +1,48 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { Input } from "@/presentation/components/ui/input";
-import { PanelHeader } from "@/presentation/components/ui/panel-header";
-import { SettingsAppearanceSection } from "@/presentation/features/settings/SettingsAppearanceSection";
-import { SettingsAttentionSection } from "@/presentation/features/settings/SettingsAttentionSection";
-import { SettingsDeliveryLabelsSection } from "@/presentation/features/settings/SettingsDeliveryLabelsSection";
-import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
-import { SettingsObservabilitySection } from "@/presentation/features/settings/SettingsObservabilitySection";
-import { SettingsPermissionsVaultSection } from "@/presentation/features/settings/SettingsPermissionsVaultSection";
-import { SettingsProjectGitSection } from "@/presentation/features/settings/SettingsProjectGitSection";
-import { SettingsProvidersModelsSection } from "@/presentation/features/settings/SettingsProvidersModelsSection";
-import { SettingsShortcutsSection } from "@/presentation/features/settings/SettingsShortcutsSection";
-import { SettingsStageAgentsSection } from "@/presentation/features/settings/SettingsStageAgentsSection";
-import { SettingsStageHooksSection } from "@/presentation/features/settings/SettingsStageHooksSection";
-import { SettingsTerminalCommandSection } from "@/presentation/features/settings/SettingsTerminalCommandSection";
-import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
-import { SettingsUsageQuotasSection } from "@/presentation/features/settings/SettingsUsageQuotasSection";
-import {
-  SETTINGS_GROUPS,
-  SETTINGS_SECTIONS,
-  type SettingsSectionId,
-  settingsSectionsForGroup,
-} from "@/presentation/features/settings/settingsCatalog";
-import { cn } from "@/presentation/lib/cn";
+import { Kbd } from "@/presentation/components/ui/kbd";
+import { Segmented } from "@/presentation/components/ui/segmented";
+import { HighlightedSetting } from "@/presentation/features/settings/highlightedSetting";
+import { SettingsNav } from "@/presentation/features/settings/SettingsNav";
+import { SettingsSearchResults } from "@/presentation/features/settings/SettingsSearchResults";
+import { SettingsSectionPanel } from "@/presentation/features/settings/SettingsSectionPanel";
+import { sectionsOf } from "@/presentation/features/settings/settingsCatalog";
+import type { SettingsLevel, SettingsScope } from "@/presentation/features/settings/settingsLevel";
 import { shouldIgnoreSlashQuickSearch } from "@/presentation/lib/keyboardChord";
 
-export function SettingsFeature() {
-  const { t } = useTranslation();
-  const { activeProjectId } = useActiveProject();
-  const [activeSection, setActiveSection] = useState<SettingsSectionId>("appearance");
-  const [search, setSearch] = useState("");
-  const searchRef = useRef<HTMLInputElement>(null);
+export type SettingsPlace = {
+  scope?: SettingsScope;
+  section?: string;
+  /** Setting to show, as the search found it. */
+  setting?: string;
+};
 
-  const filteredSections = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    if (!q) {
-      return SETTINGS_SECTIONS;
-    }
-    return SETTINGS_SECTIONS.filter((section) => {
-      const title = t(section.titleKey).toLowerCase();
-      if (title.includes(q)) {
-        return true;
-      }
-      return section.keywords.some((keyword) => keyword.toLowerCase().includes(q));
-    });
-  }, [search, t]);
+/** Settings of the project in use, and the general ones that it follows. */
+export function SettingsFeature({ place }: { place: SettingsPlace }) {
+  const { t } = useTranslation();
+  const navigate = useNavigate();
+  const { activeProject, projectsQuery } = useActiveProject();
+  const hub = useProjectsHub().data?.find((own) => own.id === activeProject?.id);
+  const [query, setQuery] = useState("");
+  const search = useRef<HTMLInputElement>(null);
+
+  const scope: SettingsScope = activeProject ? (place.scope ?? "project") : "general";
+  const level: SettingsLevel =
+    scope === "project" && activeProject
+      ? {
+          projectId: activeProject.id,
+          projectName: activeProject.displayName,
+          // While the answer is on its way, nothing says otherwise.
+          prepared: hub?.layout.initialized ?? true,
+        }
+      : { projectId: null, projectName: "", prepared: true };
+  const sections = sectionsOf(scope);
+  const section = sections.find((own) => own.id === place.section) ?? sections[0];
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -53,90 +50,78 @@ export function SettingsFeature() {
         return;
       }
       event.preventDefault();
-      searchRef.current?.focus();
+      search.current?.focus();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
-    if (!filteredSections.some((section) => section.id === activeSection)) {
-      setActiveSection(filteredSections[0]?.id ?? "appearance");
-    }
-  }, [activeSection, filteredSections]);
+  // The general settings must not show up, even for a moment, for who has a project open.
+  if (projectsQuery.isPending) {
+    return <p className="text-sm text-text-secondary">{t("settings.loading")}</p>;
+  }
 
   return (
-    <section
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 lg:flex-row"
-      data-testid="settings-feature"
-    >
-      <aside className="w-full shrink-0 space-y-4 lg:w-64">
-        <PanelHeader
-          title={t("settings.section.title")}
-          description={t("settings.section.subtitle")}
-        />
-        <Input
-          ref={searchRef}
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder={t("settings.search.placeholder")}
-          aria-label={t("settings.search.label")}
-          data-testid="settings-search"
-        />
-        <nav className="space-y-4" aria-label={t("settings.groups.nav")}>
-          {SETTINGS_GROUPS.map((group) => {
-            const sections = settingsSectionsForGroup(group).filter((section) =>
-              filteredSections.includes(section),
-            );
-            if (sections.length === 0) {
-              return null;
+    <section className="w-full max-w-[1134px] space-y-4" data-testid="settings-feature">
+      <header className="flex flex-wrap items-center gap-3">
+        <h1 className="text-lg font-semibold">{t("settings.section.title")}</h1>
+        {activeProject ? (
+          <Segmented<SettingsScope>
+            label={t("settings.scope.label")}
+            options={[
+              { value: "project", label: activeProject.displayName },
+              { value: "general", label: t("settings.scope.general") },
+            ]}
+            value={scope}
+            onChange={(next) =>
+              void navigate({ to: "/settings", search: { scope: next, section: section?.id } })
             }
-            return (
-              <div key={group}>
-                <p className="mb-1 px-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">
-                  {t(`settings.groups.${group}`)}
-                </p>
-                <ul className="space-y-0.5">
-                  {sections.map((section) => (
-                    <li key={section.id}>
-                      <button
-                        type="button"
-                        className={cn(
-                          "w-full rounded-md px-2 py-1.5 text-left text-sm",
-                          activeSection === section.id
-                            ? "bg-accent-muted font-medium text-text-primary"
-                            : "text-text-secondary hover:bg-surface-2 hover:text-text-primary",
-                        )}
-                        data-testid={`settings-nav-${section.id}`}
-                        onClick={() => setActiveSection(section.id)}
-                      >
-                        {t(section.titleKey)}
-                      </button>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            );
-          })}
-        </nav>
-      </aside>
-      <div className="min-w-0 flex-1 space-y-6">
-        {activeSection === "appearance" ? <SettingsAppearanceSection /> : null}
-        {activeSection === "stageAgents" ? <SettingsStageAgentsSection /> : null}
-        {activeSection === "deliveryLabels" ? <SettingsDeliveryLabelsSection /> : null}
-        {activeSection === "attention" ? <SettingsAttentionSection /> : null}
-        {activeSection === "devicesNotifications" ? <SettingsDevicesNotificationsSection /> : null}
-        {activeSection === "providersModels" ? <SettingsProvidersModelsSection /> : null}
-        {activeSection === "stageHooks" ? <SettingsStageHooksSection /> : null}
-        {activeSection === "projectGit" ? (
-          <SettingsProjectGitSection activeProjectId={activeProjectId} />
+            data-testid="settings-scope"
+          />
         ) : null}
-        {activeSection === "permissionsVault" ? <SettingsPermissionsVaultSection /> : null}
-        {activeSection === "usageQuotas" ? <SettingsUsageQuotasSection /> : null}
-        {activeSection === "updates" ? <SettingsUpdatesSection /> : null}
-        {activeSection === "terminalCommand" ? <SettingsTerminalCommandSection /> : null}
-        {activeSection === "shortcuts" ? <SettingsShortcutsSection /> : null}
-        {activeSection === "observability" ? <SettingsObservabilitySection /> : null}
+      </header>
+      <div className="flex flex-col gap-x-7 gap-y-5 lg:flex-row">
+        <aside className="w-full shrink-0 space-y-3 lg:w-[226px]">
+          <div className="relative">
+            <Search
+              className="absolute top-1/2 left-3 size-3.5 -translate-y-1/2 text-text-muted"
+              aria-hidden
+            />
+            <Input
+              ref={search}
+              className="pr-9 pl-8"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              onKeyDown={(event) => event.key === "Escape" && setQuery("")}
+              placeholder={t("settings.search.placeholder")}
+              aria-label={t("settings.search.label")}
+              data-testid="settings-search"
+            />
+            <Kbd className="absolute top-1/2 right-2.5 -translate-y-1/2" aria-hidden>
+              /
+            </Kbd>
+          </div>
+          {query.trim() ? (
+            <SettingsSearchResults
+              query={query}
+              projectName={activeProject?.displayName ?? null}
+              onOpen={() => setQuery("")}
+            />
+          ) : section ? (
+            <SettingsNav scope={scope} level={level} section={section.id} />
+          ) : null}
+        </aside>
+        <div className="min-w-0 max-w-[880px] flex-1">
+          {section ? (
+            <HighlightedSetting.Provider value={place.setting ?? null}>
+              <SettingsSectionPanel
+                key={`${level.projectId}-${section.id}`}
+                section={section}
+                level={level}
+              />
+            </HighlightedSetting.Provider>
+          ) : null}
+        </div>
       </div>
     </section>
   );

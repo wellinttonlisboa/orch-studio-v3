@@ -5,9 +5,11 @@ use std::path::{Path, PathBuf};
 use application::settings::attention_shortcut_settings::AttentionAndShortcutSettings;
 use application::settings::ports::AttentionShortcutSettingsRepository;
 use application::shared::ports::PortError;
-use domain::{AttentionPreferences, ShortcutOverrides};
+use domain::{AttentionChoices, AttentionPreferences, ShortcutOverrides};
 
-use super::attention_shortcut_settings_schema::StoredAttentionShortcutSettings;
+use super::attention_shortcut_settings_schema::{
+    StoredAttentionChoices, StoredAttentionShortcutSettings,
+};
 use crate::project::persistence::ensure_config_dir;
 use crate::shared::safe_project_path::atomic_write;
 
@@ -34,7 +36,17 @@ impl FileAttentionShortcutSettingsRepository {
             raw.notify_on_needs_you,
             raw.notify_on_gate_failure,
             raw.notify_on_automation_failure,
-            raw.muted_project_ids,
+            raw.projects
+                .into_iter()
+                .map(|(id, own)| {
+                    let own = AttentionChoices {
+                        needs_you: own.needs_you,
+                        gate_failure: own.gate_failure,
+                        automation_failure: own.automation_failure,
+                    };
+                    (id, own)
+                })
+                .collect(),
         )
         .map_err(PortError::rejected)?;
         let shortcuts =
@@ -47,7 +59,19 @@ impl FileAttentionShortcutSettingsRepository {
             notify_on_needs_you: settings.attention().notify_on_needs_you(),
             notify_on_gate_failure: settings.attention().notify_on_gate_failure(),
             notify_on_automation_failure: settings.attention().notify_on_automation_failure(),
-            muted_project_ids: settings.attention().muted_project_ids().to_vec(),
+            projects: settings
+                .attention()
+                .projects()
+                .iter()
+                .map(|(id, own)| {
+                    let own = StoredAttentionChoices {
+                        needs_you: own.needs_you,
+                        gate_failure: own.gate_failure,
+                        automation_failure: own.automation_failure,
+                    };
+                    (id.clone(), own)
+                })
+                .collect(),
             shortcut_bindings: settings.shortcuts().bindings().clone(),
         }
     }

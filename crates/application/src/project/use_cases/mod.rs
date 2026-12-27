@@ -2,6 +2,7 @@
 pub mod add_additional_root;
 pub mod analyze_project;
 pub mod clone_github_project;
+pub mod git_choices;
 pub mod initialize_project;
 pub mod list_additional_roots;
 pub mod list_projects;
@@ -11,4 +12,4 @@ pub mod remove_additional_root;
 pub mod remove_project;
 pub mod set_active_project;
 pub mod toggle_project_favorite;
-pub mod update_project_git_policy;
+pub mod trust_project_command;

@@ -18,7 +18,7 @@ use application::stage_hook::use_cases::ExecuteStageHooksHandler;
 use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FileCardSpecScaffolder,
-    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SqliteLabelGroupRepository,
+    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SharedLabelGroupRepository,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -58,7 +58,7 @@ impl BoardPorts {
             base.config_dir.clone(),
         ));
         let label_groups: Arc<dyn LabelGroupRepository> =
-            Arc::new(SqliteLabelGroupRepository::new(base.database.clone()));
+            Arc::new(SharedLabelGroupRepository::new(base.database.clone(), project.files.clone()));
         Self {
             boards,
             label_groups,

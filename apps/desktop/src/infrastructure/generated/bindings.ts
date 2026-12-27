@@ -428,6 +428,16 @@ export type AssistedExitPlanDto = {
 	drift_behind: number,
 };
 
+/**  Notices of a project. A missing one follows the general choice. */
+export type AttentionChoicesDto = {
+	/**  Cards that need the person. */
+	needs_you?: boolean | null,
+	/**  Checks that fail. */
+	gate_failure?: boolean | null,
+	/**  Automations that fail. */
+	automation_failure?: boolean | null,
+};
+
 /**  Cross-project “needs you” item. */
 export type AttentionItemDto = {
 	/**  Stable feed row id. */
@@ -460,8 +470,8 @@ export type AttentionShortcutSettingsDto = {
 	notify_on_gate_failure: boolean,
 	/**  Notify when an automation run fails. */
 	notify_on_automation_failure: boolean,
-	/**  Project ids excluded from attention notifications. */
-	muted_project_ids: string[],
+	/**  What each project chose, by its id. */
+	projects: { [key in string]: AttentionChoicesDto },
 	/**  Global shortcut chord overrides. */
 	shortcut_bindings: { [key in string]: string },
 };
@@ -554,7 +564,7 @@ export type CardArtifactDto = {
 
 /**  One card-type base branch mapping. */
 export type CardBaseBranchRuleDto = {
-	/**  Card type key (`feat`, `fix`, …). */
+	/**  Card type key. */
 	card_type: string,
 	/**  Branch name for that card type. */
 	base_branch: string,
@@ -821,6 +831,24 @@ export type CompleteDevicePairingResultDto = {
 	bearer_token: string,
 };
 
+/**  How a conversation begins. A missing choice follows the next level. */
+export type ConversationChoicesDto = {
+	/**  Slug of the CLI. Without any, the last one that was used. */
+	provider?: string | null,
+	/**  `read_only`, `approval_required`, or `workspace_write`. */
+	permission?: string | null,
+	/**  `ask`, `always`, or `never`. */
+	separate_copy?: string | null,
+};
+
+/**  Choices of a level, and what comes out of them. */
+export type ConversationDefaultsDto = {
+	/**  What was chosen there. */
+	own: ConversationChoicesDto,
+	/**  With the general choices below. */
+	in_effect: ConversationChoicesDto,
+};
+
 /**  Checkpoint creation payload. */
 export type CreateSessionCheckpointBody = {
 	/**  Optional label. */
@@ -1076,6 +1104,28 @@ export type GitChangedFileDto = {
 	path: string,
 	/**  Normalized change kind token. */
 	kind: string,
+};
+
+/**  What was chosen about Git. A missing choice follows the next level. */
+export type GitChoicesDto = {
+	/**  Remote of the branches. */
+	remote?: string | null,
+	/**  Branch where the work begins and ends. */
+	base_branch?: string | null,
+	/**  Goes before the name of each branch. */
+	branch_prefix?: string | null,
+	/**  Shape of the name of a branch, with `{type}`, `{card_id}`, and `{slug}`. */
+	branch_naming?: string | null,
+};
+
+/**  Choices of a level, and what rules in a project. */
+export type GitSettingsDto = {
+	/**  What was chosen there. */
+	own: GitChoicesDto,
+	/**  Only for a project. */
+	in_effect?: ProjectGitPolicyDto | null,
+	/**  Name of a branch with these choices. Only for a project. */
+	example_branch?: string | null,
 };
 
 /**  Git status snapshot DTO. */
@@ -1943,6 +1993,18 @@ export type ProjectInitResultDto = {
 	git_initialized: boolean,
 };
 
+/**  What a project does in its own way. */
+export type ProjectOverridesDto = {
+	/**  Id of the project. */
+	project_id: string,
+	/**  Its name. */
+	name: string,
+	/**  Settings that do not follow the general ones, as `git.remote` or `stage.implement`. */
+	settings: string[],
+	/**  Commands of the repository that wait for a person of this computer. */
+	commands_to_confirm: number,
+};
+
 /**  Project economics summary on the wire. */
 export type ProjectQualitySummaryDto = {
 	/**  Total runs. */
@@ -2504,6 +2566,8 @@ export type StageHookDto = {
 	fail_closed: boolean,
 	/**  When false, the hook is skipped. */
 	enabled: boolean,
+	/**  False while it waits for a person of this computer to let it run. */
+	confirmed: boolean,
 };
 
 /**  Audited result of executing one stage hook for a card. */
@@ -2693,6 +2757,12 @@ export type TransitionCardStageBody = {
 	stage: string,
 };
 
+/**  Lets a command of the repository run on this computer. */
+export type TrustProjectCommandBody = {
+	/**  The whole text that the person saw. */
+	command: string,
+};
+
 /**  Fields accepted when updating an existing ADR. */
 export type UpdateAdrInputDto = {
 	/**  ADR title. */
@@ -2715,8 +2785,8 @@ export type UpdateAttentionShortcutSettingsBody = {
 	notify_on_gate_failure: boolean,
 	/**  Notify when an automation run fails. */
 	notify_on_automation_failure: boolean,
-	/**  Project ids excluded from attention notifications. */
-	muted_project_ids: string[],
+	/**  What each project chose, by its id. */
+	projects: { [key in string]: AttentionChoicesDto },
 	/**  Global shortcut chord overrides. */
 	shortcut_bindings: { [key in string]: string },
 };
@@ -2749,20 +2819,6 @@ export type UpdateMemoryInputDto = {
 	source: string,
 	/**  Kind token (for example `note`). */
 	kind: string,
-};
-
-/**  Git policy update body for `.code/project.toml`. */
-export type UpdateProjectGitPolicyRequestDto = {
-	/**  Default remote name. */
-	default_remote: string,
-	/**  Integration base branch. */
-	default_base_branch: string,
-	/**  Per card-type base branch overrides. */
-	card_base_branches: CardBaseBranchRuleDto[],
-	/**  Optional branch prefix (e.g. `feat/`). */
-	branch_prefix?: string | null,
-	/**  Optional branch naming template. */
-	branch_naming?: string | null,
 };
 
 /**  Request body for updating RAG settings. */
@@ -3031,6 +3087,8 @@ export type VerificationGateDto = {
 	timeout_secs: number,
 	/**  When false, the gate is skipped by runners. */
 	enabled: boolean,
+	/**  False while it waits for a person of this computer to let it run. */
+	confirmed: boolean,
 	/**  When true, a failed final outcome blocks journey semantics. */
 	blocking: boolean,
 	/**  Optional human rubric lines for review stages. */

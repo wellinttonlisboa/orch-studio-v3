@@ -1,5 +1,8 @@
 //! [`AttentionPreferences`] notification toggles.
 
+use std::collections::BTreeMap;
+
+use super::attention_choices::AttentionChoices;
 use super::error::SettingsError;
 
 /// User preferences for attention notifications.
@@ -8,7 +11,7 @@ pub struct AttentionPreferences {
     notify_on_needs_you: bool,
     notify_on_gate_failure: bool,
     notify_on_automation_failure: bool,
-    muted_project_ids: Vec<String>,
+    projects: BTreeMap<String, AttentionChoices>,
 }
 
 impl AttentionPreferences {
@@ -19,7 +22,7 @@ impl AttentionPreferences {
             notify_on_needs_you: true,
             notify_on_gate_failure: true,
             notify_on_automation_failure: true,
-            muted_project_ids: Vec::new(),
+            projects: BTreeMap::new(),
         }
     }
 
@@ -28,18 +31,20 @@ impl AttentionPreferences {
         notify_on_needs_you: bool,
         notify_on_gate_failure: bool,
         notify_on_automation_failure: bool,
-        muted_project_ids: Vec<String>,
+        projects: BTreeMap<String, AttentionChoices>,
     ) -> Result<Self, SettingsError> {
-        for id in &muted_project_ids {
+        for id in projects.keys() {
             if id.trim().is_empty() || id.len() > 64 {
-                return Err(SettingsError::InvalidPreference("muted_project_id".into()));
+                return Err(SettingsError::InvalidPreference("project_id".into()));
             }
         }
+        let projects =
+            projects.into_iter().filter(|(_, own)| *own != AttentionChoices::default()).collect();
         Ok(Self {
             notify_on_needs_you,
             notify_on_gate_failure,
             notify_on_automation_failure,
-            muted_project_ids,
+            projects,
         })
     }
 
@@ -61,9 +66,9 @@ impl AttentionPreferences {
         self.notify_on_automation_failure
     }
 
-    /// Project ids excluded from attention notifications.
+    /// What each project chose, by its id.
     #[must_use]
-    pub fn muted_project_ids(&self) -> &[String] {
-        &self.muted_project_ids
+    pub const fn projects(&self) -> &BTreeMap<String, AttentionChoices> {
+        &self.projects
     }
 }

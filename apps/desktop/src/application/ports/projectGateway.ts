@@ -1,8 +1,8 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
+import type { GitChoices, GitSettings } from "@/domain/project/gitSettings";
 import type { Project } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
-import type { ProjectGitPolicy, ProjectGitPolicyInput } from "@/domain/project/projectGitPolicy";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 
@@ -25,10 +25,11 @@ export interface ProjectGateway {
   ): Promise<ProjectInitResult>;
   activateProject(id: string): Promise<Project>;
   toggleProjectFavorite(id: string, favorite?: boolean): Promise<Project>;
-  updateProjectGitPolicy(
-    projectId: string,
-    policy: ProjectGitPolicyInput,
-  ): Promise<ProjectGitPolicy>;
+  /** Git of a project or, with null, of every project. */
+  getGitSettings(projectId: string | null): Promise<GitSettings>;
+  saveGitSettings(projectId: string | null, choices: GitChoices): Promise<GitSettings>;
+  /** Lets a command that came with the repository run on this computer. */
+  trustCommand(projectId: string, command: string): Promise<void>;
   cloneGitHubProject(input: {
     repo: string;
     destinationDir: string;

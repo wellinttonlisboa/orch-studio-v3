@@ -44,6 +44,7 @@ mod tests {
             timeout_secs: 10,
             fail_closed,
             enabled: true,
+            confirmed: true,
         })
         .expect("hook")
     }

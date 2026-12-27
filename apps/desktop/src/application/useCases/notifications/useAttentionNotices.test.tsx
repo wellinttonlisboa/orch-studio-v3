@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { type Gateways, GatewaysContext } from "@/application/gateways";
 import { useAttentionNotices } from "@/application/useCases/notifications/useAttentionNotices";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
+import { type AttentionSettings, NO_ATTENTION_CHOICE } from "@/domain/settings/attentionSettings";
 
 function item(id: string, kind = "agent_request"): AttentionItem {
   return {
@@ -21,7 +22,11 @@ function item(id: string, kind = "agent_request"): AttentionItem {
   };
 }
 
-function bench(first: AttentionItem[], watching = false, muted: string[] = []) {
+function bench(
+  first: AttentionItem[],
+  watching = false,
+  projects: AttentionSettings["projects"] = {},
+) {
   let items = first;
   let opened: (id: string) => void = () => {};
   const tell = vi.fn(async () => {});
@@ -34,7 +39,7 @@ function bench(first: AttentionItem[], watching = false, muted: string[] = []) {
         notifyOnNeedsYou: true,
         notifyOnGateFailure: false,
         notifyOnAutomationFailure: false,
-        mutedProjectIds: muted,
+        projects,
         shortcutBindings: {},
       }),
     },
@@ -79,8 +84,9 @@ describe("useAttentionNotices", () => {
     expect(open).toHaveBeenCalledWith(item("new"));
   });
 
-  it("stays quiet for who is watching, for a muted project, and for what was turned off", async () => {
-    for (const { tell, changesTo } of [bench([], true), bench([], false, ["p1"])]) {
+  it("stays quiet for who is watching, and for what was turned off in general or in the project", async () => {
+    const quiet = { p1: { ...NO_ATTENTION_CHOICE, needsYou: false } };
+    for (const { tell, changesTo } of [bench([], true), bench([], false, quiet)]) {
       await changesTo([item("new")]);
       expect(tell).not.toHaveBeenCalled();
     }
@@ -90,5 +96,11 @@ describe("useAttentionNotices", () => {
     const automation = bench([]);
     await automation.changesTo([item("nightly", "failed_automation")]);
     expect(automation.tell).not.toHaveBeenCalled();
+  });
+
+  it("tells what the project wants to hear even if the general settings do not", async () => {
+    const loud = bench([], false, { p1: { ...NO_ATTENTION_CHOICE, gateFailure: true } });
+    await loud.changesTo([item("gate", "blocked_gate")]);
+    await waitFor(() => expect(loud.tell).toHaveBeenCalledTimes(1));
   });
 });

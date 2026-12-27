@@ -12,6 +12,7 @@ import type {
 } from "@/domain/agentRun/agentRun";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
+import type { ConversationChoices } from "@/domain/settings/conversationDefaults";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
 import { NewConversation } from "@/presentation/features/sessions/NewConversation";
 
@@ -119,7 +120,13 @@ const agentRun = {
     return () => undefined;
   }),
 };
-const stageAgents = { defaultProvider: null as string | null, stages: [] };
+const nothing: ConversationChoices = { provider: null, permission: null, separateCopy: null };
+const settings = { kind: "test", getConversationDefaults: vi.fn() };
+const defaults = (own: Partial<ConversationChoices>) =>
+  settings.getConversationDefaults.mockResolvedValue({
+    own: nothing,
+    inEffect: { ...nothing, ...own },
+  });
 const gateways = {
   agentSession,
   agentRun,
@@ -134,7 +141,7 @@ const gateways = {
         ],
       }),
   },
-  agentProfile: { kind: "test", getStageAgents: () => Promise.resolve(stageAgents) },
+  settings,
   sessionDurable: {
     kind: "test",
     listCheckpoints: vi.fn().mockResolvedValue([]),
@@ -150,6 +157,7 @@ function show(page: ReactNode) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  defaults({});
   agentSession.getAgentSession.mockResolvedValue(session());
   agentSession.listAgentSessions.mockResolvedValue([]);
   agentRun.listWorkingAgents.mockResolvedValue([]);
@@ -304,11 +312,30 @@ describe("NewConversation", () => {
     expect(agentSession.createAgentSession.mock.calls[0]?.[3]).toBe(false);
   });
 
-  it("begins with the CLI chosen in the settings", async () => {
-    stageAgents.defaultProvider = "codex";
+  it("begins as the settings say", async () => {
+    defaults({ provider: "codex", permission: "read_only" });
     show(<NewConversation projectId="p" projectName="demo" />);
     expect(await screen.findByRole("button", { name: /Codex/ })).toBeInTheDocument();
-    stageAgents.defaultProvider = null;
+    expect(screen.getByRole("button", { name: /Read only/ })).toBeInTheDocument();
+  });
+
+  it.each([
+    ["always", true],
+    ["never", false],
+  ] as const)("does not ask about the copy when the settings say %s", async (choice, copies) => {
+    defaults({ separateCopy: choice });
+    agentRun.listWorkingAgents.mockResolvedValue([other]);
+    agentSession.createAgentSession.mockResolvedValue(session({ id: "new" }));
+    agentSession.sendAgentSessionMessage.mockResolvedValue(session({ id: "new" }));
+    show(<NewConversation projectId="p" projectName="demo" />);
+    await screen.findByRole("button", { name: /Claude Code/ });
+    await waitFor(() => expect(agentRun.listWorkingAgents).toHaveBeenCalled());
+    fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "Hello" } });
+    await waitFor(() => expect(screen.getByRole("button", { name: "Start" })).toBeEnabled());
+    fireEvent.click(screen.getByRole("button", { name: "Start" }));
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(screen.queryByTestId("sessions-shared-folder")).toBeNull();
+    expect(agentSession.createAgentSession.mock.calls[0]?.[3]).toBe(copies);
   });
 
   it("keeps the message and no empty conversation when the agent does not begin", async () => {

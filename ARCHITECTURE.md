@@ -123,6 +123,17 @@ A card goes on in four ways: the advance button, an approved gate, a verdict, an
 
 A new way to move a card must use it too.
 
+## Settings
+
+A setting has two levels, general and of a project. What a project does not choose is absent there, not a copy, so it follows the general one also when that changes later. The rule of each group is in the domain: `ConversationDefaults::over`, `resolve_git_policy`, `StageAgents`, `AttentionPreferences`. `ListProjectOverridesHandler` tells which settings each project chose, by name, as `git.remote`; the screen uses the same names.
+
+Where a choice is kept says who gets it:
+
+- **Of the team**, in `.code`, through `ProjectFiles`: agents of the stages, Git, verifications, hooks, and labels. A project without that folder refuses with `project.not_prepared`.
+- **Of the person**, in the configuration folder: every general setting, and how conversations begin and the notices of each project.
+
+A command that comes in these files is somebody else's until a person reads it. `TrustedCommands` keeps, in the database of the computer, the exact text that was allowed for each project; writing a command in the app allows it too. A verification that was not allowed is refused, a hook that may stop the stage stops it with `command.not_confirmed`, and any other hook is passed over.
+
 ## Agent executions
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).

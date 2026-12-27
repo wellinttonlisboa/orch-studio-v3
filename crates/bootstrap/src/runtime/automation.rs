@@ -33,10 +33,10 @@ use infrastructure::automations::{
     SqliteScheduledRoutineRepository,
 };
 use infrastructure::stage_hook::{
-    SqliteStageHookExecutionRepository, SqliteStageHookRepository, TokioStageHookRunner,
+    SharedStageHookRepository, SqliteStageHookExecutionRepository, TokioStageHookRunner,
 };
 use infrastructure::verification::{
-    SqliteVerificationGateRepository, SqliteVerificationRunRepository, TokioVerificationRunner,
+    FileVerificationGateRepository, SqliteVerificationRunRepository, TokioVerificationRunner,
 };
 use std::sync::Arc;
 
@@ -71,13 +71,19 @@ impl AutomationPorts {
         doubles: TestDoubles,
     ) -> Self {
         let verification_gates: Arc<dyn VerificationGateRepository> =
-            Arc::new(SqliteVerificationGateRepository::new(base.database.clone()));
+            Arc::new(FileVerificationGateRepository::new(
+                project.files.clone(),
+                Arc::clone(&project.trusted_commands),
+            ));
         let verification_runs: Arc<dyn VerificationRunRepository> =
             Arc::new(SqliteVerificationRunRepository::new(base.database.clone()));
         let verification_runner: Arc<dyn VerificationRunnerPort> =
             doubles.verification_runner.unwrap_or_else(|| Arc::new(TokioVerificationRunner));
-        let stage_hooks: Arc<dyn StageHookRepository> =
-            Arc::new(SqliteStageHookRepository::new(base.database.clone()));
+        let stage_hooks: Arc<dyn StageHookRepository> = Arc::new(SharedStageHookRepository::new(
+            base.database.clone(),
+            project.files.clone(),
+            Arc::clone(&project.trusted_commands),
+        ));
         let stage_hook_executions: Arc<dyn StageHookExecutionRepository> =
             Arc::new(SqliteStageHookExecutionRepository::new(base.database.clone()));
         let stage_hook_runner: Arc<dyn StageHookRunnerPort> =

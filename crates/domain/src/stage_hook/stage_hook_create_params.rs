@@ -26,4 +26,6 @@ pub struct StageHookCreateParams {
     pub fail_closed: bool,
     /// Enabled flag.
     pub enabled: bool,
+    /// Whether a person of this computer let the command run.
+    pub confirmed: bool,
 }

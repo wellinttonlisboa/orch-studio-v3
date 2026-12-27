@@ -19,6 +19,7 @@ pub struct StageHook {
     timeout_secs: u64,
     fail_closed: bool,
     enabled: bool,
+    confirmed: bool,
 }
 
 impl StageHook {
@@ -48,6 +49,7 @@ impl StageHook {
             timeout_secs: params.timeout_secs,
             fail_closed: params.fail_closed,
             enabled: params.enabled,
+            confirmed: params.confirmed,
         })
     }
 
@@ -103,5 +105,12 @@ impl StageHook {
     #[must_use]
     pub const fn enabled(&self) -> bool {
         self.enabled
+    }
+
+    /// Whether a person of this computer let the command run. One that arrives with the repository
+    /// waits for that.
+    #[must_use]
+    pub const fn confirmed(&self) -> bool {
+        self.confirmed
     }
 }

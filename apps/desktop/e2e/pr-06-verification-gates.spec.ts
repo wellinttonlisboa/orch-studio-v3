@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, pickEntityPickerOption, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 
@@ -9,32 +9,31 @@ test.beforeAll(async () => {
 });
 
 test.describe("PR-06 verification gates & stage hooks UI", () => {
-  test("quality verification gate CRUD", async ({ page }) => {
+  test("settings verification CRUD", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
-    await page.goto("/quality");
-    await expect(page.getByTestId("quality-scope-switcher")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("quality-scope-switcher").getByRole("button", { name: /project/i }).click();
-    await expect(page.getByTestId("quality-verification-gates")).toBeVisible({ timeout: 10_000 });
+    await page.goto("/settings?section=verifications");
+    await expect(page.getByTestId("settings-verifications")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("settings-verification-add").click();
 
     const gateName = `E2E Gate ${Date.now()}`;
-    await page.getByTestId("quality-verification-gate-name").fill(gateName);
-    await page.getByTestId("quality-verification-gate-command").fill("echo e2e-verification");
-    await page.getByTestId("quality-verification-gate-save").click();
-    await expect(page.getByTestId("quality-verification-gates").getByText(gateName)).toBeVisible({
+    await page.getByTestId("settings-verification-name").fill(gateName);
+    await page.getByTestId("settings-verification-command").fill("echo e2e-verification");
+    await page.getByTestId("settings-verification-form-save").click();
+    await expect(page.getByTestId("settings-verifications").getByText(gateName)).toBeVisible({
       timeout: 10_000,
     });
 
-    const gateRow = page.locator("[data-testid^='quality-verification-gate-gate-']").filter({
+    const gateRow = page.locator("[data-testid^='settings-verification-gate-']:not(button)").filter({
       hasText: gateName,
     });
     await expect(gateRow).toBeVisible();
     const testId = await gateRow.getAttribute("data-testid");
-    const gateId = testId?.replace("quality-verification-gate-", "") ?? "";
+    const gateId = testId?.replace("settings-verification-", "") ?? "";
     expect(gateId).toBeTruthy();
 
-    await page.getByTestId(`quality-verification-gate-delete-${gateId}`).click();
-    await expect(page.getByText(gateName)).toHaveCount(0, { timeout: 10_000 });
+    await page.getByTestId(`settings-verification-${gateId}-delete`).click();
+    await expect(gateRow).toHaveCount(0, { timeout: 10_000 });
   });
 
   test("run verification gate from card workbench", async ({ page }) => {
@@ -50,14 +49,14 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
 
-    await page.goto("/quality");
-    await page.getByTestId("quality-scope-switcher").getByRole("button", { name: /project/i }).click();
-    await expect(page.getByTestId("quality-verification-gates")).toBeVisible({ timeout: 10_000 });
-    await pickEntityPickerOption(page, "quality-verification-stage-picker", "Refine");
+    await page.goto("/settings?section=verifications");
+    await page.getByTestId("settings-verification-add").click();
+    await page.getByTestId("settings-verification-stage").click();
+    await page.getByRole("option", { name: "Refine", exact: true }).click();
     const runGateName = `Run Gate ${Date.now()}`;
-    await page.getByTestId("quality-verification-gate-name").fill(runGateName);
-    await page.getByTestId("quality-verification-gate-command").fill("echo run");
-    await page.getByTestId("quality-verification-gate-save").click();
+    await page.getByTestId("settings-verification-name").fill(runGateName);
+    await page.getByTestId("settings-verification-command").fill("echo run");
+    await page.getByTestId("settings-verification-form-save").click();
     await expect(page.getByText(runGateName)).toBeVisible({ timeout: 10_000 });
 
     await page.goto(`/board/${cardId}`);
@@ -79,20 +78,21 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     await page.getByTestId("settings-nav-stageHooks").click();
     await expect(page.getByTestId("settings-stage-hooks")).toBeVisible({ timeout: 15_000 });
 
+    await page.getByTestId("settings-stage-hook-add").click();
     const hookName = `E2E Hook ${Date.now()}`;
     await page.getByTestId("settings-stage-hook-name").fill(hookName);
     await page.getByTestId("settings-stage-hook-command").fill("echo hook");
-    await page.getByTestId("settings-stage-hook-save").click();
+    await page.getByTestId("settings-stage-hook-form-save").click();
     await expect(page.getByText(hookName)).toBeVisible({ timeout: 10_000 });
 
-    const hookRow = page.locator("[data-testid^='settings-stage-hook-hook-']").filter({
+    const hookRow = page.locator("[data-testid^='settings-stage-hook-hook-']:not(button)").filter({
       hasText: hookName,
     });
     const testId = await hookRow.getAttribute("data-testid");
     const hookId = testId?.replace("settings-stage-hook-", "") ?? "";
     expect(hookId).toBeTruthy();
 
-    await page.getByTestId(`settings-stage-hook-delete-${hookId}`).click();
-    await expect(page.getByText(hookName)).toHaveCount(0, { timeout: 10_000 });
+    await page.getByTestId(`settings-stage-hook-${hookId}-delete`).click();
+    await expect(hookRow).toHaveCount(0, { timeout: 10_000 });
   });
 });

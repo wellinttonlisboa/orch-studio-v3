@@ -1,10 +1,12 @@
+import type { GitChoices, GitSettings } from "@/domain/project/gitSettings";
 import type { Project, ProjectHealthStatus, ProjectKind } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
-import type { ProjectGitPolicyInput } from "@/domain/project/projectGitPolicy";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 import type {
   CloneGitHubProjectResultDto,
+  GitChoicesDto,
+  GitSettingsDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
@@ -58,15 +60,33 @@ export function mapProjectAnalysis(dto: ProjectAnalysisDto): ProjectAnalysis {
   };
 }
 
-export function mapProjectGitPolicyToWire(policy: ProjectGitPolicyInput) {
+export function mapGitSettings(dto: GitSettingsDto): GitSettings {
+  const { own, in_effect: policy } = dto;
   return {
-    default_remote: policy.defaultRemote,
-    default_base_branch: policy.defaultBaseBranch,
-    card_base_branches: policy.cardBaseBranches.map((rule) => ({
-      card_type: rule.cardType,
-      base_branch: rule.baseBranch,
-    })),
-    branch_prefix: policy.branchPrefix ?? null,
+    own: {
+      remote: own.remote ?? null,
+      baseBranch: own.base_branch ?? null,
+      branchPrefix: own.branch_prefix ?? null,
+      branchNaming: own.branch_naming ?? null,
+    },
+    inEffect: policy
+      ? {
+          remote: policy.default_remote,
+          baseBranch: policy.default_base_branch,
+          branchPrefix: policy.branch_prefix ?? null,
+          branchNaming: policy.branch_naming ?? null,
+        }
+      : null,
+    exampleBranch: dto.example_branch ?? null,
+  };
+}
+
+export function toGitChoicesDto(own: GitChoices): GitChoicesDto {
+  return {
+    remote: own.remote,
+    base_branch: own.baseBranch,
+    branch_prefix: own.branchPrefix,
+    branch_naming: own.branchNaming,
   };
 }
 

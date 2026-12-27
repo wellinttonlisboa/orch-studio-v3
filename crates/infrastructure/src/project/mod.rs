@@ -1,18 +1,26 @@
 //! Project outbound adapters.
 
 pub mod cli_git_repository_cloner;
+pub mod file_git_choices_repository;
 pub mod fs_additional_root_repository;
 pub mod fs_project_config_reader;
-pub mod fs_project_git_policy_writer;
 pub mod fs_project_initializer;
 pub mod fs_workspace_inspector;
 pub mod local_project_workspace;
+mod move_team_settings;
+#[cfg(test)]
+mod move_team_settings_test;
 pub mod persistence;
+mod project_files;
+mod sqlite_trusted_commands;
 
 pub use cli_git_repository_cloner::CliGitRepositoryCloner;
+pub use file_git_choices_repository::FileGitChoicesRepository;
 pub use fs_additional_root_repository::FsAdditionalRootRepository;
 pub use fs_project_config_reader::FsProjectConfigReader;
-pub use fs_project_git_policy_writer::FsProjectGitPolicyWriter;
 pub use fs_project_initializer::FsProjectInitializer;
 pub use fs_workspace_inspector::FsWorkspaceInspector;
 pub use local_project_workspace::LocalProjectWorkspace;
+pub use move_team_settings::move_team_settings;
+pub use project_files::ProjectFiles;
+pub use sqlite_trusted_commands::SqliteTrustedCommands;

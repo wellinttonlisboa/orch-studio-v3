@@ -1,6 +1,9 @@
 use application::project::use_cases::clone_github_project::{
     CloneGitHubProjectHandler, CloneGitHubProjectQuery,
 };
+use application::project::use_cases::git_choices::{
+    GetGitChoicesHandler, GetGitChoicesQuery, SaveGitChoicesCommand, SaveGitChoicesHandler,
+};
 use application::project::use_cases::list_projects::{ListProjectsHandler, ListProjectsQuery};
 use application::project::use_cases::list_projects_hub::{
     ListProjectsHubHandler, ListProjectsHubQuery, ListProjectsHubSharedDependencies,
@@ -15,21 +18,19 @@ use application::project::use_cases::set_active_project::{
 use application::project::use_cases::toggle_project_favorite::{
     ToggleProjectFavoriteHandler, ToggleProjectFavoriteQuery,
 };
-use application::project::use_cases::update_project_git_policy::{
-    UpdateProjectGitPolicyHandler, UpdateProjectGitPolicyQuery,
+use application::project::use_cases::trust_project_command::{
+    TrustProjectCommandCommand, TrustProjectCommandHandler,
 };
 use axum::extract::{Path, State};
-use axum::routing::{delete, get, patch, post, put};
+use axum::http::StatusCode;
+use axum::routing::{delete, get, patch, post};
 use axum::{Json, Router};
 use contracts::project::{
-    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, ProjectDto, ProjectGitPolicyDto,
-    ProjectHubEntryDto, ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
-    UpdateProjectGitPolicyRequestDto,
+    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, GitChoicesDto, GitSettingsDto,
+    ProjectDto, ProjectHubEntryDto, ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
+    TrustProjectCommandBody,
 };
-use domain::UpdateProjectGitPolicy;
 use serde::Deserialize;
-
-use application::shared::ports::PortError;
 
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
@@ -41,7 +42,9 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}", delete(remove_project))
         .route("/api/projects/{id}/activate", post(activate_project))
         .route("/api/projects/{id}/favorite", patch(toggle_favorite))
-        .route("/api/projects/{id}/git-policy", put(update_git_policy))
+        .route("/api/git-settings", get(general_git).put(save_general_git))
+        .route("/api/projects/{id}/git-settings", get(project_git).put(save_project_git))
+        .route("/api/projects/{id}/trusted-commands", post(trust_command))
         .route("/api/workspaces/clone", post(clone_github_project))
 }
 
@@ -125,30 +128,71 @@ async fn toggle_favorite(
     Ok(Json(ProjectDto::from(out.project)))
 }
 
-async fn update_git_policy(
+async fn general_git(State(state): State<AppState>) -> Result<Json<GitSettingsDto>, ApiError> {
+    read_git(&state, None).await
+}
+
+async fn project_git(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Json(body): Json<UpdateProjectGitPolicyRequestDto>,
-) -> Result<Json<ProjectGitPolicyDto>, ApiError> {
-    let pairs: Vec<(String, String)> = body
-        .card_base_branches
-        .into_iter()
-        .map(|rule| (rule.card_type, rule.base_branch))
-        .collect();
-    let update = UpdateProjectGitPolicy::new(
-        body.default_remote,
-        body.default_base_branch,
-        pairs,
-        body.branch_prefix,
-        body.branch_naming,
-    )
-    .map_err(|e| ApiError(PortError::rejected(e)))?;
-    let handler = UpdateProjectGitPolicyHandler::new(
-        state.runtime.projects(),
-        state.runtime.project_git_policy_writer(),
+) -> Result<Json<GitSettingsDto>, ApiError> {
+    read_git(&state, Some(id)).await
+}
+
+async fn save_general_git(
+    State(state): State<AppState>,
+    Json(body): Json<GitChoicesDto>,
+) -> Result<Json<GitSettingsDto>, ApiError> {
+    save_git(&state, None, body).await
+}
+
+async fn save_project_git(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<GitChoicesDto>,
+) -> Result<Json<GitSettingsDto>, ApiError> {
+    save_git(&state, Some(id), body).await
+}
+
+async fn read_git(
+    state: &AppState,
+    project_id: Option<String>,
+) -> Result<Json<GitSettingsDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = GetGitChoicesHandler::new(
+        runtime.projects(),
+        runtime.git_choices(),
+        runtime.git_workspace_inspector(),
     );
-    let out = handler.handle(UpdateProjectGitPolicyQuery::new(id, update)).await?;
-    Ok(Json(ProjectGitPolicyDto::from(out.policy().clone())))
+    Ok(Json(handler.handle(GetGitChoicesQuery { project_id }).await?.into()))
+}
+
+async fn save_git(
+    state: &AppState,
+    project_id: Option<String>,
+    body: GitChoicesDto,
+) -> Result<Json<GitSettingsDto>, ApiError> {
+    SaveGitChoicesHandler::new(state.runtime.projects(), state.runtime.git_choices())
+        .handle(SaveGitChoicesCommand {
+            project_id: project_id.clone(),
+            remote: body.remote,
+            base_branch: body.base_branch,
+            branch_prefix: body.branch_prefix,
+            branch_naming: body.branch_naming,
+        })
+        .await?;
+    read_git(state, project_id).await
+}
+
+async fn trust_command(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<TrustProjectCommandBody>,
+) -> Result<StatusCode, ApiError> {
+    TrustProjectCommandHandler::new(state.runtime.projects(), state.runtime.trusted_commands())
+        .handle(TrustProjectCommandCommand { project_id: id, command: body.command })
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 async fn clone_github_project(

@@ -8,6 +8,7 @@ export function useDeleteVerificationGate(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: ({ gateId, stage }: { gateId: string; stage: CardWorkStage }) =>
       verification.deleteVerificationGate(projectId as string, gateId).then(() => stage),
     onSuccess: async (stage) => {

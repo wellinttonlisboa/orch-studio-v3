@@ -7,6 +7,7 @@ export function useUpsertStageHook() {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: UpsertStageHookInput) => stageHooks.upsertStageHook(input),
     onSuccess: async (hook) => {
       await Promise.all([

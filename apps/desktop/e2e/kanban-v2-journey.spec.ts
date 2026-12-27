@@ -46,7 +46,7 @@ test.describe("Kanban v2 journey", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await page.goto("/settings");
-    await page.getByTestId("settings-nav-deliveryLabels").click();
+    await page.getByTestId("settings-nav-labels").click();
     await expect(page.getByTestId("settings-delivery-labels")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("settings-label-add")).toBeVisible();
   });

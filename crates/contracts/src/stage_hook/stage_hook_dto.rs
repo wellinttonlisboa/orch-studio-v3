@@ -24,6 +24,8 @@ pub struct StageHookDto {
     pub fail_closed: bool,
     /// When false, the hook is skipped.
     pub enabled: bool,
+    /// False while it waits for a person of this computer to let it run.
+    pub confirmed: bool,
 }
 
 impl From<&StageHook> for StageHookDto {
@@ -38,6 +40,7 @@ impl From<&StageHook> for StageHookDto {
             timeout_secs: value.timeout_secs(),
             fail_closed: value.fail_closed(),
             enabled: value.enabled(),
+            confirmed: value.confirmed(),
         }
     }
 }

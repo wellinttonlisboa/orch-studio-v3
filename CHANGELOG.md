@@ -13,10 +13,14 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - Electron creates one token per launch, pipes it to `orch serve --token-stdin`, and adds it only to the calls of its own page; the window can no longer navigate to another site.
 
 - **MCP credentials stay out of project files:** typed values go to the vault and the server file only points at them; a value that looks like a credential in the open is refused.
+- **A hook or a verification that comes with the repository does not run by itself.** It waits until you read the command and let it run on this computer, and again if the command changes. The status bar says how many wait. One that may stop a stage stops it meanwhile.
 - Agents only get MCP servers that a person tested on this machine with their current settings, so a server that arrives or changes through the repository starts nothing by itself.
 
 ### Added
 
+- **Settings for each project.** A project follows the general settings and changes only what it needs: the agent, the permission, and the separate copy of new conversations, the agent of each stage, Git, and the notices. What it does not change follows the general ones also when they change later. In general, each setting says which projects use another. Search finds a setting in both places.
+- **What the team shares goes to Git:** the agents of the stages, Git, verifications, hooks, and labels stay in `.code`. What is personal stays only on your computer. The ones that you already had go to the files when the app opens, if the project was prepared.
+- **The names of the branches** follow a shape that you write, with an example of how the branch of a card will be called.
 - **The usage screen:** what the agents of a project consumed, by day, card, stage, and model, or of all projects together, in cost or in tokens. The cost is an estimate at API prices, and the screen says what is missing from it: a CLI that did not tell its tokens, or a model without a known price. Runs of before are there too, and so are the ones that you stopped.
 - **The limits of your plans**, as Claude Code and Codex themselves tell, with a mark of where the use should be by now and a warning when it ends too early. The app reads no credential. The button of the top bar gets a dot when a week is ending.
 - **What you did outside Code Studio** counts too, if you allow it: only the date, the folder, the model, and the tokens of the sessions of Claude Code and Codex. "Erase and stop" in the settings removes everything that was read.
@@ -53,6 +57,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **The settings have no save button:** each change takes effect at once, and going back to the general setting can be undone. Verifications moved from the Quality screen to the settings of the project; Quality keeps the results.
+- A verification or a hook of a project needs the project to be prepared, because it is kept in `.code`.
 - **The Terminal screen is gone.** The terminal moved to the panel at the bottom, beside the output, runs, and checks of a card. The journal has a screen of its own. Agents begin in conversations only. Opening a terminal is not written in the journal anymore.
 - **The database works less and stays small:** connections stay open, a run that happens only writes what changed instead of all of it every three seconds, and free space goes back to the disk. The journal keeps a year, and the history of automations and stage hooks 90 days.
 - **A copy before each upgrade of the database** stays in `backups/`, in the configuration folder, the last two of them. Without room for it the upgrade does not begin, and the app says so.

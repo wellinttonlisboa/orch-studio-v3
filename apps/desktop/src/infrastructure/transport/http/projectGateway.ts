@@ -1,12 +1,13 @@
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { ProjectGitPolicy } from "@/domain/project/projectGitPolicy";
 import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import type {
   CloneGitHubProjectResultDto,
+  GitSettingsDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
+  TrustProjectCommandBody,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -23,16 +24,24 @@ import {
 } from "@/infrastructure/transport/mappers/projectHubMapper";
 import {
   mapCloneGitHubProjectResult,
+  mapGitSettings,
   mapProject,
   mapProjectAnalysis,
-  mapProjectGitPolicyToWire,
   mapProjectInitResult,
+  toGitChoicesDto,
 } from "@/infrastructure/transport/mappers/projectMapper";
 
 export function createHttpProjectGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): ProjectGateway {
+  const gitSettingsUrl = (projectId: string | null) => {
+    const path =
+      projectId === null
+        ? "/api/git-settings"
+        : `/api/projects/${encodeURIComponent(projectId)}/git-settings`;
+    return apiUrl(path, baseUrl);
+  };
   return {
     kind,
     async listProjects() {
@@ -88,25 +97,16 @@ export function createHttpProjectGateway(
       );
       return mapProject(dto);
     },
-    async updateProjectGitPolicy(projectId, policy) {
-      const dto = await putJson<{
-        default_remote: string;
-        default_base_branch: string;
-        card_base_branches: Array<{ card_type: string; base_branch: string }>;
-        branch_prefix?: string | null;
-      }>(
-        apiUrl(`/api/projects/${encodeURIComponent(projectId)}/git-policy`, baseUrl),
-        mapProjectGitPolicyToWire(policy),
-      );
-      return {
-        defaultRemote: dto.default_remote,
-        defaultBaseBranch: dto.default_base_branch,
-        cardBaseBranches: dto.card_base_branches.map((rule) => ({
-          cardType: rule.card_type,
-          baseBranch: rule.base_branch,
-        })),
-        branchPrefix: dto.branch_prefix ?? undefined,
-      } satisfies ProjectGitPolicy;
+    async getGitSettings(projectId) {
+      return mapGitSettings(await getJson<GitSettingsDto>(gitSettingsUrl(projectId)));
+    },
+    async saveGitSettings(projectId, choices) {
+      const url = gitSettingsUrl(projectId);
+      return mapGitSettings(await putJson<GitSettingsDto>(url, toGitChoicesDto(choices)));
+    },
+    async trustCommand(projectId, command) {
+      const path = `/api/projects/${encodeURIComponent(projectId)}/trusted-commands`;
+      await postJson<void>(apiUrl(path, baseUrl), { command } satisfies TrustProjectCommandBody);
     },
     async cloneGitHubProject(input) {
       const dto = await postJson<CloneGitHubProjectResultDto>(

@@ -38,6 +38,7 @@ export function mapVerificationGate(dto: VerificationGateDto): VerificationGate 
     enabled: dto.enabled,
     blocking: dto.blocking,
     rubricCriteria: dto.rubric_criteria,
+    confirmed: dto.confirmed,
   };
 }
 

@@ -78,9 +78,10 @@ async fn upsert_hook(
 async fn delete_hook(
     State(state): State<AppState>,
     Path(hook_id): Path<String>,
+    Query(query): Query<ListHooksQuery>,
 ) -> Result<(), ApiError> {
     let handler = DeleteStageHookHandler::new(state.runtime.stage_hooks());
-    handler.handle(DeleteStageHookQuery { hook_id }).await?;
+    handler.handle(DeleteStageHookQuery { hook_id, project_id: query.project_id }).await?;
     Ok(())
 }
 

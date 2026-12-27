@@ -4,7 +4,14 @@ use domain::ProjectGitPolicy;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::update_project_git_policy_request_dto::CardBaseBranchRuleDto;
+/// One card-type base branch mapping.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct CardBaseBranchRuleDto {
+    /// Card type key.
+    pub card_type: String,
+    /// Branch name for that card type.
+    pub base_branch: String,
+}
 
 /// Git policy on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]

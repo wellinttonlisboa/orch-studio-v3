@@ -81,11 +81,22 @@ impl<'a> ExecuteStageHooksHandler<'a> {
             .ok_or_else(|| PortError::invalid("request.invalid_value", query.stage.clone()))?;
         let hook_defs = self
             .hooks
-            .list(Some(&query.project_id), Some(stage), Some(query.timing))
+            .list(Some(&project_id), Some(stage), Some(query.timing))
             .await?
             .into_iter()
             .filter(StageHook::enabled)
             .collect::<Vec<_>>();
+        let waits = |hook: &&StageHook| !hook.confirmed();
+        // One that may stop the stage cannot be passed over in silence.
+        if query.timing == HookTiming::PreStage
+            && let Some(hook) = hook_defs.iter().filter(waits).find(|hook| hook.fail_closed())
+        {
+            return Err(PortError::Refused {
+                code: "command.not_confirmed",
+                subject: hook.name().to_owned(),
+            });
+        }
+        let hook_defs: Vec<_> = hook_defs.into_iter().filter(StageHook::confirmed).collect();
         if hook_defs.is_empty() {
             return Ok(ExecuteStageHooksOutput { executions: Vec::new() });
         }

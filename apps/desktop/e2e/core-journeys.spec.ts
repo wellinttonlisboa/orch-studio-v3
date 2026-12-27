@@ -92,14 +92,14 @@ test.describe("Code Studio core journeys", () => {
   });
 
   test("settings sections render", async ({ page }) => {
-    await page.goto("/settings");
-    await expect(page.getByRole("heading", { name: "Settings" })).toBeVisible();
+    await page.goto("/settings?scope=general");
+    await expect(page.getByRole("heading", { name: "Settings", exact: true })).toBeVisible();
     await page.getByTestId("settings-nav-appearance").click();
     await expect(page.getByRole("heading", { name: "Developer profile" })).toBeVisible();
-    await page.getByTestId("settings-nav-devicesNotifications").click();
+    await page.getByTestId("settings-nav-devices").click();
     await expect(page.getByRole("heading", { name: "Devices & notifications" })).toBeVisible();
-    await page.getByTestId("settings-nav-updates").click();
-    await expect(page.getByRole("heading", { name: "Updates" })).toBeVisible();
+    await page.getByTestId("settings-nav-updatesSupport").click();
+    await expect(page.getByRole("heading", { name: "Updates", exact: true })).toBeVisible();
     await expect(page.getByText("Installed version")).toBeVisible();
     await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
     await expect(
@@ -181,14 +181,11 @@ test.describe("Code Studio core journeys", () => {
 
   test("language switching updates visible labels", async ({ page, request }) => {
     try {
-      await page.goto("/settings");
-      await expect(page.getByRole("button", { name: "Save settings" })).toBeVisible({
-        timeout: 20_000,
-      });
+      await page.goto("/settings?scope=general&section=appearance");
+      await expect(page.getByTestId("settings-appearance")).toBeVisible({ timeout: 20_000 });
       await page.getByRole("main").getByRole("combobox", { name: "Language" }).click();
       await page.getByRole("listbox").getByRole("option", { name: "Portuguese (Brazil)" }).click();
-      await page.getByRole("button", { name: "Save settings" }).click();
-      await expect(page.getByRole("heading", { name: "Configurações" })).toBeVisible({
+      await expect(page.getByRole("heading", { name: "Configurações", exact: true })).toBeVisible({
         timeout: 15_000,
       });
       await page.goto("/");

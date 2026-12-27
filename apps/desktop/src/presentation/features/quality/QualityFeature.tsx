@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/ui/button";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
-import { QualityVerificationGatesSection } from "@/presentation/features/quality/QualityVerificationGatesSection";
 
 export function QualityFeature() {
   const { t } = useTranslation();
@@ -114,7 +115,11 @@ export function QualityFeature() {
             </div>
           </QualitySection>
           {!isGlobal && activeProjectId ? (
-            <QualityVerificationGatesSection projectId={activeProjectId} />
+            <Button asChild variant="outline" size="sm">
+              <Link to="/settings" search={{ scope: "project", section: "verifications" }}>
+                {t("quality.verifications")}
+              </Link>
+            </Button>
           ) : null}
         </>
       ) : null}

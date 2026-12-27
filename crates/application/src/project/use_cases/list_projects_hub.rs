@@ -108,9 +108,9 @@ async fn build_hub_entry(
     let git = deps.git_inspector.inspect(&path).await?;
     let config = deps.config_reader.read(&path).await?;
     let layout = config.layout().clone();
-    let git_policy = config.git_policy().cloned();
-
-    let configured_base_branch = resolve_base_branch(&git, git_policy.as_ref());
+    let git_policy = git.has_git().then(|| config.git_policy(&git)).transpose()?;
+    let configured_base_branch =
+        git_policy.as_ref().map(|policy| policy.default_base_branch().to_owned());
 
     let board = deps.boards.load(project.id()).await?;
     let active_cards =
@@ -150,14 +150,4 @@ async fn build_hub_entry(
         counts,
         last_activity_label,
     }))
-}
-
-fn resolve_base_branch(
-    git: &domain::GitWorkspaceInspection,
-    policy: Option<&domain::ProjectGitPolicy>,
-) -> Option<String> {
-    if let Some(policy) = policy {
-        return Some(policy.default_base_branch().to_owned());
-    }
-    git.suggested_default_base_branch().map(str::to_owned)
 }

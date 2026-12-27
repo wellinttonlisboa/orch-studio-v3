@@ -4,15 +4,17 @@ use super::Runtime;
 use super::foundation::Foundation;
 use application::git::ports::{GitRepository, GitWorkspaceInspector};
 use application::project::ports::{
-    AdditionalRootRepository, GitRepositoryCloner, ProjectConfigReader, ProjectGitPolicyWriter,
-    ProjectInitializer, ProjectRepository, ProjectWorkspace, WorkspaceInspector,
+    AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, ProjectConfigReader,
+    ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands, WorkspaceInspector,
 };
 use application::project_files::ports::{ProjectFileLister, ProjectFileReader};
+use application::shared::ports::PortError;
 use infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use infrastructure::project::persistence::SqliteProjectRepository;
 use infrastructure::project::{
-    CliGitRepositoryCloner, FsAdditionalRootRepository, FsProjectConfigReader,
-    FsProjectGitPolicyWriter, FsProjectInitializer, FsWorkspaceInspector, LocalProjectWorkspace,
+    CliGitRepositoryCloner, FileGitChoicesRepository, FsAdditionalRootRepository,
+    FsProjectConfigReader, FsProjectInitializer, FsWorkspaceInspector, LocalProjectWorkspace,
+    ProjectFiles, SqliteTrustedCommands, move_team_settings,
 };
 use infrastructure::project_files::{FsProjectFileLister, FsProjectFileReader};
 use std::sync::Arc;
@@ -26,7 +28,9 @@ pub(super) struct ProjectPorts {
     pub(super) git_repository_cloner: Arc<dyn GitRepositoryCloner>,
     pub(super) git_workspace_inspector: Arc<dyn GitWorkspaceInspector>,
     pub(super) project_config_reader: Arc<dyn ProjectConfigReader>,
-    pub(super) project_git_policy_writer: Arc<dyn ProjectGitPolicyWriter>,
+    pub(super) git_choices: Arc<dyn GitChoicesRepository>,
+    pub(super) files: ProjectFiles,
+    pub(super) trusted_commands: Arc<dyn TrustedCommands>,
     pub(super) git: Arc<dyn GitRepository>,
     pub(super) additional_roots: Arc<dyn AdditionalRootRepository>,
     pub(super) project_file_lister: Arc<dyn ProjectFileLister>,
@@ -34,7 +38,7 @@ pub(super) struct ProjectPorts {
 }
 
 impl ProjectPorts {
-    pub(super) fn wire(base: &Foundation) -> Self {
+    pub(super) async fn wire(base: &Foundation) -> Result<Self, PortError> {
         let projects: Arc<dyn ProjectRepository> =
             Arc::new(SqliteProjectRepository::new(base.database.clone()));
         let additional_roots: Arc<dyn AdditionalRootRepository> =
@@ -44,15 +48,20 @@ impl ProjectPorts {
         let git_workspace_inspector: Arc<dyn GitWorkspaceInspector> =
             Arc::new(CliGitWorkspaceInspector);
         let workspace_inspector: Arc<dyn WorkspaceInspector> = Arc::new(FsWorkspaceInspector);
-        let project_config_reader: Arc<dyn ProjectConfigReader> = Arc::new(FsProjectConfigReader);
+        let git_choices: Arc<dyn GitChoicesRepository> =
+            Arc::new(FileGitChoicesRepository::new(base.config_dir.clone()));
+        let files = ProjectFiles::new(Arc::clone(&projects));
+        let trusted_commands: Arc<dyn TrustedCommands> =
+            Arc::new(SqliteTrustedCommands::new(base.database.clone()));
+        let moving = move_team_settings(&base.database, &*projects, &files, &*trusted_commands);
+        moving.await?;
+        let project_config_reader: Arc<dyn ProjectConfigReader> =
+            Arc::new(FsProjectConfigReader::new(Arc::clone(&git_choices)));
         let workspace: Arc<dyn ProjectWorkspace> = Arc::new(LocalProjectWorkspace);
-        let project_initializer: Arc<dyn ProjectInitializer> =
-            Arc::new(FsProjectInitializer::new(Arc::clone(&git_workspace_inspector)));
+        let project_initializer: Arc<dyn ProjectInitializer> = Arc::new(FsProjectInitializer);
         let git_repository_cloner: Arc<dyn GitRepositoryCloner> = Arc::new(CliGitRepositoryCloner);
-        let project_git_policy_writer: Arc<dyn ProjectGitPolicyWriter> =
-            Arc::new(FsProjectGitPolicyWriter);
         let git: Arc<dyn GitRepository> = Arc::new(CliGitRepository);
-        Self {
+        Ok(Self {
             projects,
             workspace,
             workspace_inspector,
@@ -60,12 +69,14 @@ impl ProjectPorts {
             git_repository_cloner,
             git_workspace_inspector,
             project_config_reader,
-            project_git_policy_writer,
+            git_choices,
+            files,
+            trusted_commands,
             git,
             additional_roots,
             project_file_lister,
             project_file_reader,
-        }
+        })
     }
 }
 
@@ -142,10 +153,16 @@ impl Runtime {
         Arc::clone(&self.project.project_config_reader)
     }
 
-    /// `.code/project.toml` git policy writer.
+    /// What was chosen about Git.
     #[must_use]
-    pub fn project_git_policy_writer(&self) -> &dyn ProjectGitPolicyWriter {
-        self.project.project_git_policy_writer.as_ref()
+    pub fn git_choices(&self) -> &dyn GitChoicesRepository {
+        self.project.git_choices.as_ref()
+    }
+
+    /// Commands of the repositories that may run on this computer.
+    #[must_use]
+    pub fn trusted_commands(&self) -> &dyn TrustedCommands {
+        self.project.trusted_commands.as_ref()
     }
 
     /// Additional workspace roots repository.

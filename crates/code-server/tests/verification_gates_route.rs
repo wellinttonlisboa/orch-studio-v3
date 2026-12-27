@@ -32,7 +32,7 @@ async fn verification_gate_crud_and_run() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
-    std::fs::create_dir_all(&workspace).expect("workspace");
+    std::fs::create_dir_all(workspace.join(".code")).expect("workspace");
 
     let verification_runner: Arc<dyn VerificationRunnerPort> = Arc::new(TokioVerificationRunner);
     let stage_hook_runner: Arc<dyn StageHookRunnerPort> = Arc::new(TokioStageHookRunner);

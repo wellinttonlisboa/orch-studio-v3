@@ -8,6 +8,7 @@ export function useUpsertVerificationGate(_projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: UpsertVerificationGateInput) => verification.upsertVerificationGate(input),
     onSuccess: async (_data, input) => {
       await Promise.all([

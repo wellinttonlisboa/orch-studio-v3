@@ -27,4 +27,6 @@ pub struct VerificationGateCreateParams {
     pub blocking: bool,
     /// Rubric criteria labels.
     pub rubric_criteria: Vec<String>,
+    /// Whether a person of this computer let the command run.
+    pub confirmed: bool,
 }

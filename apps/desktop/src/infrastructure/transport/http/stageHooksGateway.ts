@@ -44,8 +44,9 @@ export function createHttpStageHooksGateway(
       );
       return mapStageHook(dto);
     },
-    async deleteStageHook(hookId) {
-      await deleteJson(apiUrl(`/api/stage-hooks/${encodeURIComponent(hookId)}`, baseUrl));
+    async deleteStageHook(hookId, projectId) {
+      const level = projectId === null ? "" : `?project_id=${encodeURIComponent(projectId)}`;
+      await deleteJson(apiUrl(`/api/stage-hooks/${encodeURIComponent(hookId)}${level}`, baseUrl));
     },
     async listCardStageHookExecutions(projectId, cardId, limit = 20) {
       const list = await getJson<StageHookExecutionDto[]>(

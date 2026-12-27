@@ -6,6 +6,7 @@ export function useUpsertLabelGroup(projectId: string | null) {
   const { labelGroups } = useGateways();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (input: UpsertLabelGroupInput) => labelGroups.upsertLabelGroup(input),
     onSuccess: async () => {
       await Promise.all([

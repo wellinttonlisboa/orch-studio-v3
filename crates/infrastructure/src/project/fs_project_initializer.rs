@@ -2,12 +2,10 @@
 
 use std::path::Path;
 use std::process::Stdio;
-use std::sync::Arc;
 
-use application::git::ports::GitWorkspaceInspector;
 use application::project::ports::{ProjectInitBootstrap, ProjectInitializer};
 use application::shared::ports::PortError;
-use domain::{InitProjectRequest, PROJECT_DIR, ProjectPath};
+use domain::{InitProjectRequest, PROJECT_DIR};
 use tokio::process::Command;
 
 use crate::shared::previous_name::adopt_project_dir;
@@ -19,24 +17,13 @@ const AGENTS_FILE: &str = "AGENTS.md";
 
 /// Writes starter Code Studio workspace files.
 #[derive(Clone)]
-pub struct FsProjectInitializer {
-    git: Arc<dyn GitWorkspaceInspector>,
-}
+pub struct FsProjectInitializer;
 
-fn project_toml_template(project_id: &str, base_branch: &str) -> String {
+/// Without choices about Git: the project follows the general ones and its own repository.
+fn project_toml_template(project_id: &str) -> String {
     format!(
         r#"version = 3
 project_id = "{project_id}"
-
-[git]
-default_remote = "origin"
-default_base_branch = "{base_branch}"
-
-[git.card_base_branches]
-feat = "{base_branch}"
-fix = "{base_branch}"
-chore = "{base_branch}"
-hotfix = "main"
 "#
     )
 }
@@ -46,12 +33,6 @@ fn constitution_md_template() -> &'static str {
 }
 
 impl FsProjectInitializer {
-    /// Creates the initializer with git inspection for base branch defaults.
-    #[must_use]
-    pub fn new(git: Arc<dyn GitWorkspaceInspector>) -> Self {
-        Self { git }
-    }
-
     async fn path_exists(path: &Path) -> Result<bool, PortError> {
         tokio::fs::try_exists(path)
             .await
@@ -83,16 +64,6 @@ impl FsProjectInitializer {
     fn agents_md_template() -> &'static str {
         "# AGENTS.md\n\nCode Studio v3 project rules and conventions for AI agents.\n"
     }
-
-    async fn resolve_base_branch(&self, root: &Path) -> String {
-        let Ok(path) = ProjectPath::new(root.to_string_lossy().as_ref()) else {
-            return "main".to_owned();
-        };
-        let Ok(inspection) = self.git.inspect(&path).await else {
-            return "main".to_owned();
-        };
-        inspection.suggested_default_base_branch().map_or_else(|| "main".to_owned(), str::to_owned)
-    }
 }
 
 #[async_trait::async_trait]
@@ -114,8 +85,7 @@ impl ProjectInitializer for FsProjectInitializer {
         let mut created_files = Vec::new();
         let mut skipped_files = Vec::new();
 
-        let base_branch = self.resolve_base_branch(root).await;
-        let project_toml = project_toml_template(request.project_id(), &base_branch);
+        let project_toml = project_toml_template(request.project_id());
         let project_bytes = project_toml.into_bytes();
 
         let board_bytes = serde_json::to_vec_pretty(&serde_json::json!({

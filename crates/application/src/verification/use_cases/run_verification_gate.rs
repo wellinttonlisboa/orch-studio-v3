@@ -85,6 +85,12 @@ impl<'a> RunVerificationGateHandler<'a> {
         if !gate.enabled() {
             return Err(PortError::invalid("verification.gate_disabled", ""));
         }
+        if !gate.confirmed() {
+            return Err(PortError::Refused {
+                code: "command.not_confirmed",
+                subject: gate.name().to_owned(),
+            });
+        }
         let working_directory = resolve_card_command_working_directory(
             self.projects,
             self.worktrees,

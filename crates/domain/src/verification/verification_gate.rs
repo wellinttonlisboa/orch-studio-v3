@@ -18,6 +18,7 @@ pub struct VerificationGate {
     command: String,
     stop_limits: StopLimits,
     enabled: bool,
+    confirmed: bool,
     blocking: bool,
     rubric_criteria: Vec<String>,
 }
@@ -46,6 +47,7 @@ impl VerificationGate {
             command: params.command,
             stop_limits: params.stop_limits,
             enabled: params.enabled,
+            confirmed: params.confirmed,
             blocking: params.blocking,
             rubric_criteria,
         })
@@ -103,5 +105,12 @@ impl VerificationGate {
     #[must_use]
     pub fn rubric_criteria(&self) -> &[String] {
         &self.rubric_criteria
+    }
+
+    /// Whether a person of this computer let the command run. One that arrives with the repository
+    /// waits for that.
+    #[must_use]
+    pub const fn confirmed(&self) -> bool {
+        self.confirmed
     }
 }

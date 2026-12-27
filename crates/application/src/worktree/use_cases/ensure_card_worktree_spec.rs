@@ -6,9 +6,8 @@ use crate::project::ports::{ProjectConfigReader, ProjectRepository};
 use crate::shared::ports::PortError;
 use crate::worktree::ports::CardWorktreeSpecRepository;
 use domain::{
-    CardId, CardWorktreeSpec, GitBranchName, LazyCardWorktreeSpecInput, ProjectGitPolicy,
-    ProjectId, ProjectPath, fallback_project_git_policy, format_card_branch_name,
-    resolve_card_base_branch,
+    CardId, CardWorktreeSpec, GitBranchName, LazyCardWorktreeSpecInput, ProjectId, ProjectPath,
+    format_card_branch_name, resolve_card_base_branch,
 };
 
 /// Ensures a lazy worktree spec exists for a card.
@@ -75,15 +74,7 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
         }
         let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         let snapshot = self.config.read(&root).await?;
-        let fallback_policy;
-        let policy: &ProjectGitPolicy = if let Some(configured) = snapshot.git_policy() {
-            configured
-        } else {
-            let inspection = self.git_inspector.inspect(&root).await?;
-            fallback_policy =
-                fallback_project_git_policy(&inspection).map_err(PortError::rejected)?;
-            &fallback_policy
-        };
+        let policy = &snapshot.git_policy(&self.git_inspector.inspect(&root).await?)?;
         let explicit = match query.base_branch_override {
             Some(branch) => Some(GitBranchName::new(branch).map_err(PortError::rejected)?),
             None => None,

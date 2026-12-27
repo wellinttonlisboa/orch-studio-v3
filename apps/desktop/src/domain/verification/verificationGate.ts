@@ -12,8 +12,8 @@ export type VerificationGate = {
   enabled: boolean;
   blocking: boolean;
   rubricCriteria: string[];
+  /** A command that came with the repository waits for a person of this computer. */
+  confirmed: boolean;
 };
 
-export type UpsertVerificationGateInput = Omit<VerificationGate, "projectId"> & {
-  projectId: string;
-};
+export type UpsertVerificationGateInput = Omit<VerificationGate, "confirmed">;

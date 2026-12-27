@@ -134,12 +134,12 @@ pub use permissions::{
     PermissionsError, RequestedAction, RequestedActionKind, evaluate_permission,
 };
 pub use project::{
-    AdditionalRoot, AdditionalRootId, ConstitutionSource, DetectedStack, DisplayName,
+    AdditionalRoot, AdditionalRootId, ConstitutionSource, DetectedStack, DisplayName, GitChoices,
     GitHubRepoRef, InitProjectRequest, OverlayMode, PROJECT_DIR, Project, ProjectAnalysis,
     ProjectCatalogFields, ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry,
     ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind,
-    ProjectPath, ProjectSetupLabel, SpecKitPresence, UpdateProjectGitPolicy, WorkspaceLayout,
-    WorkspaceOverlay, WorkspacePath, fallback_project_git_policy,
+    ProjectPath, ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay,
+    WorkspacePath, resolve_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview};
 pub use quality::{
@@ -154,9 +154,10 @@ pub use sdd::{
     parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
 };
 pub use settings::{
-    AppSettings, AttentionPreferences, CliHistoryPermission, DEFAULT_QUOTA_POLL_INTERVAL_SECS,
-    DeveloperProfile, LanguagePreference, SHORTCUT_ACTION_IDS, SettingsError, ShortcutOverrides,
-    ThemePreference, UsagePrivacySettings,
+    AppSettings, AttentionChoices, AttentionPreferences, CliHistoryPermission,
+    ConversationDefaults, DEFAULT_QUOTA_POLL_INTERVAL_SECS, DeveloperProfile, LanguagePreference,
+    SHORTCUT_ACTION_IDS, SeparateCopy, SettingsError, ShortcutOverrides, ThemePreference,
+    UsagePrivacySettings,
 };
 pub use skills::{Skill, SkillError, SkillSlug};
 pub use sprints::{

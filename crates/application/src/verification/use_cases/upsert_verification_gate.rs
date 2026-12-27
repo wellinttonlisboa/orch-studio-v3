@@ -62,6 +62,8 @@ impl<'a> UpsertVerificationGateHandler<'a> {
             command: query.command,
             stop_limits,
             enabled: query.enabled,
+            // Who writes a command here lets it run here.
+            confirmed: true,
             blocking: query.blocking,
             rubric_criteria: query.rubric_criteria,
         })

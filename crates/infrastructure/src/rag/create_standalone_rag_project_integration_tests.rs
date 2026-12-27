@@ -2,7 +2,6 @@
 
 use std::sync::Arc;
 
-use crate::git::CliGitWorkspaceInspector;
 use crate::project::FsProjectInitializer;
 use crate::project::LocalProjectWorkspace;
 use crate::project::persistence::SqliteProjectRepository;
@@ -28,9 +27,7 @@ async fn creates_registered_project_with_rag_enabled() {
         Arc::new(FileRagRepository::new(Arc::clone(&projects)));
     let workspace = LocalProjectWorkspace;
     let standalone = FsStandaloneRagProjectWorkspace;
-    let git_inspector: Arc<dyn application::git::ports::GitWorkspaceInspector> =
-        Arc::new(CliGitWorkspaceInspector);
-    let initializer = FsProjectInitializer::new(Arc::clone(&git_inspector));
+    let initializer = FsProjectInitializer;
     let initializer: &dyn ProjectInitializer = &initializer;
 
     let clock = SystemClock;

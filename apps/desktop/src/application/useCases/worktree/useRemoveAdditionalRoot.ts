@@ -6,6 +6,7 @@ export function useRemoveAdditionalRoot(projectId: string | null) {
   const queryClient = useQueryClient();
 
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (rootId: string) => worktree.removeAdditionalRoot(projectId as string, rootId),
     onSuccess: async () => {
       if (projectId) {

@@ -68,7 +68,7 @@ test.describe("PR-08 automations, settings refactor, command palette", () => {
     await page.goto("/settings");
     await expect(page.getByTestId("settings-feature")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("settings-search").fill("observability");
-    await page.getByTestId("settings-nav-observability").click();
+    await page.getByTestId("settings-search-results").getByRole("link").first().click();
     await expect(page.getByTestId("settings-observability")).toBeVisible();
     await expect(page.getByTestId("settings-observability-disk-usage")).toBeVisible({
       timeout: 15_000,

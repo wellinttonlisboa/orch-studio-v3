@@ -5,6 +5,7 @@ export function useDeleteLabelGroup(projectId: string | null) {
   const { labelGroups } = useGateways();
   const queryClient = useQueryClient();
   return useMutation({
+    meta: { announceFailure: true },
     mutationFn: (id: string) => labelGroups.deleteLabelGroup(id, projectId),
     onSuccess: async () => {
       await Promise.all([

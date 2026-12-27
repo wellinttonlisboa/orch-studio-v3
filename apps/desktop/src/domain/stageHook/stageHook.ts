@@ -11,6 +11,8 @@ export type StageHook = {
   timeoutSecs: number;
   failClosed: boolean;
   enabled: boolean;
+  /** A command that came with the repository waits for a person of this computer. */
+  confirmed: boolean;
 };
 
-export type UpsertStageHookInput = StageHook;
+export type UpsertStageHookInput = Omit<StageHook, "confirmed">;

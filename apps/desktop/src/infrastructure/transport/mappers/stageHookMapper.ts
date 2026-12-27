@@ -1,6 +1,6 @@
 import { parseCardWorkStage } from "@/domain/board/cardStage";
 import { parseHookTiming } from "@/domain/stageHook/hookTiming";
-import type { StageHook } from "@/domain/stageHook/stageHook";
+import type { StageHook, UpsertStageHookInput } from "@/domain/stageHook/stageHook";
 import type { StageHookExecution } from "@/domain/stageHook/stageHookExecution";
 import type {
   StageHookDto,
@@ -35,6 +35,7 @@ export function mapStageHook(dto: StageHookDto): StageHook {
     timeoutSecs: dto.timeout_secs,
     failClosed: dto.fail_closed,
     enabled: dto.enabled,
+    confirmed: dto.confirmed,
   };
 }
 
@@ -53,7 +54,7 @@ export function mapStageHookExecution(dto: StageHookExecutionDto): StageHookExec
   };
 }
 
-export function toUpsertStageHookBody(hook: StageHook): UpsertStageHookBody {
+export function toUpsertStageHookBody(hook: UpsertStageHookInput): UpsertStageHookBody {
   return {
     id: hook.id,
     project_id: hook.projectId,

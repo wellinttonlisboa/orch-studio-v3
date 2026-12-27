@@ -50,6 +50,13 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - Verification runs stay forever: the state of a card may depend on an old one.
 - Going back to a copy of the database (`backups/` in the configuration folder) is done by hand, with the app closed.
 
+## Settings
+
+- `move_team_settings` takes hooks, verifications, and labels of projects from the database to `.code`. Remove it, with the tables, once the projects of today were opened.
+- A hook that waits for a person and that does not stop the stage is passed over without a line in the history of the card. Only the settings and the status bar tell.
+- Another base branch for some types of card only exists in `project.toml`; the screen has no field for it.
+- The general sections of usage, permissions, CLIs, devices, and updates still have the panels of before, not the rows of the others.
+
 ## Usage
 
 - **The prices are refreshed by hand:** `crates/infrastructure/src/usage/prices.json` needs a new copy of the ones of LiteLLM when models change. The screen shows its day.

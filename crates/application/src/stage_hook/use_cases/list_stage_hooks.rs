@@ -2,7 +2,7 @@
 
 use crate::shared::ports::PortError;
 use crate::stage_hook::ports::StageHookRepository;
-use domain::{CardStage, HookTiming, StageHook};
+use domain::{CardStage, HookTiming, ProjectId, StageHook};
 
 /// Filters for listing stage hooks.
 pub struct ListStageHooksQuery {
@@ -53,7 +53,9 @@ impl<'a> ListStageHooksHandler<'a> {
                     .ok_or_else(|| PortError::invalid("request.invalid_value", raw.to_string()))
             })
             .transpose()?;
-        let hooks = self.hooks.list(query.project_id.as_deref(), stage, timing).await?;
+        let project_id = query.project_id.map(ProjectId::new).transpose();
+        let project_id = project_id.map_err(PortError::rejected)?;
+        let hooks = self.hooks.list(project_id.as_ref(), stage, timing).await?;
         Ok(ListStageHooksOutput { hooks })
     }
 }

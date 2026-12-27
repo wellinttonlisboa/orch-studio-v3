@@ -122,6 +122,7 @@ async fn the_rollout_decides_on_its_own_gates_and_delivers_only_from_production(
 async fn an_approval_that_moves_the_card_runs_the_hooks_and_the_automations() {
     let dir = TempDir::new().expect("tempdir");
     let app = app(&dir).await;
+    std::fs::create_dir_all(dir.path().join("ws/.code")).expect("prepared");
     let hook = |id: &str, stage: &str, timing: &str| {
         json!({
             "id": id, "project_id": "demo", "stage": stage, "timing": timing, "name": id,
@@ -153,4 +154,31 @@ async fn an_approval_that_moves_the_card_runs_the_hooks_and_the_automations() {
     call(&app, "PUT", "/api/stage-hooks", allows).await;
     let (_, body) = approve(&app, &other, "spec").await;
     assert_eq!(body["stage"], json!("analysis"), "it was still waiting in the first stage: {body}");
+}
+
+#[tokio::test]
+async fn a_hook_that_came_with_the_repository_does_not_run_before_a_person_lets_it() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = app(&dir).await;
+    let write = |timing: &str, fail_closed: bool| {
+        let hook = json!({
+            "id": "h", "stage": "analysis", "timing": timing, "name": "Theirs",
+            "command": "echo ran >> hooks.txt", "timeout_secs": 10, "fail_closed": fail_closed,
+            "enabled": true,
+        });
+        let file = dir.path().join("ws/.code/stage-hooks.json");
+        std::fs::create_dir_all(file.parent().expect("parent")).expect("folder");
+        std::fs::write(file, json!({ "hooks": [hook] }).to_string()).expect("write");
+    };
+    // One that may stop the stage stops it.
+    write("pre_stage", true);
+    let card = new_card(&app, "large").await;
+    let (_, refused) = approve(&app, &card, "spec").await;
+    assert_eq!(refused["code"], "command.not_confirmed");
+    assert_eq!(refused["subject"], "Theirs");
+    // Another one is passed over.
+    write("pre_stage", false);
+    let (_, body) = approve(&app, &card, "spec").await;
+    assert_eq!(body["stage"], "analysis");
+    assert!(!dir.path().join("ws/hooks.txt").exists());
 }

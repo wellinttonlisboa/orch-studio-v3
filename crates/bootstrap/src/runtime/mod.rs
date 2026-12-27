@@ -95,7 +95,7 @@ impl Runtime {
         let settings = SettingsPorts::wire(&base);
         let records = RecordsPorts::wire(&base);
         let vault = VaultPorts::wire(&base).await?;
-        let project = ProjectPorts::wire(&base);
+        let project = ProjectPorts::wire(&base).await?;
         let worktree = WorktreePorts::wire(&base);
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
