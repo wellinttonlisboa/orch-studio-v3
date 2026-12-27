@@ -104,6 +104,11 @@ function sum(left: number | null, right: number | null): number | null {
   return left === null || right === null ? null : left + right;
 }
 
+/** A file that changed once. */
+export function asChangedFile({ lines, ...file }: FileChange): ChangedFile {
+  return { ...file, changes: lines.length > 0 ? [lines] : [] };
+}
+
 /** Files the agent changed, each once. */
 export function changedFiles(items: AgentItem[]): ChangedFile[] {
   const files = new Map<string, ChangedFile>();

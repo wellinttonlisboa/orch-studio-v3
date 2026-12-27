@@ -36,8 +36,7 @@ test.describe("PR-07 provider usage, telemetry & privacy", () => {
   test("journal telemetry filters & privacy toggle", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
-    await page.goto("/terminal");
-    await page.getByTestId("terminal-tab-journal").click();
+    await page.goto("/journal");
     await expect(page.getByTestId("journal-view")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("journal-filter-agent-profile")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("journal-filter-stage")).toBeVisible();

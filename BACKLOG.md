@@ -29,6 +29,14 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.
 - Skills go whole in the instructions of the agent. Claude Code and Codex could load them only when they need them.
 
+## Panels around the page
+
+- Terminals end when the app closes, with what works in them. The app asks only about agents.
+- On Windows nothing tells which program works in a terminal, so it closes without asking.
+- "Linked to the card", with its conversations and its merge request, is a tab that the panel at the right still misses. It comes with GitLab.
+- The changes of a card in the panel at the right are the ones of the run on screen, and not of its whole branch.
+- A terminal cannot be searched, renamed, or moved.
+
 ## MCP
 
 - The registry does not tell which remote servers ask for a sign-in, so the search only says that they may. The first test finds out.

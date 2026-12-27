@@ -1,9 +1,7 @@
-//! Terminal outbound adapters.
+//! Terminals of this computer.
 
-mod fs_shell_working_directory_resolver;
-mod in_memory_terminal_session_store;
-mod portable_pty_runner;
+mod program_label;
+mod pty_terminals;
+mod written_output;
 
-pub use fs_shell_working_directory_resolver::FsShellWorkingDirectoryResolver;
-pub use in_memory_terminal_session_store::InMemoryTerminalSessionStore;
-pub use portable_pty_runner::PortablePtyRunner;
+pub use pty_terminals::PtyTerminals;

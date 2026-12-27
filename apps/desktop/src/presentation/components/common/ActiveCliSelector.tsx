@@ -40,7 +40,7 @@ export function ActiveCliSelector({
 
   const selectedLabel = useMemo(() => {
     if (!value || value === "shell") {
-      return t("terminal.workspace.cliShell");
+      return t("cliPicker.shell");
     }
     const match = installed.find((agent) => agent.kind === value);
     return match?.displayName ?? value;
@@ -54,7 +54,7 @@ export function ActiveCliSelector({
   return (
     <div className={cn("space-y-1.5", className)}>
       <Label htmlFor={id} className="text-xs font-medium text-muted-foreground">
-        {label ?? t("terminal.workspace.cliLabel")}
+        {label ?? t("cliPicker.label")}
       </Label>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
@@ -79,18 +79,15 @@ export function ActiveCliSelector({
           align="start"
         >
           <Command>
-            <CommandInput
-              placeholder={t("terminal.workspace.cliSearchPlaceholder")}
-              aria-label={t("terminal.workspace.cliSearchPlaceholder")}
-            />
+            <CommandInput placeholder={t("cliPicker.search")} aria-label={t("cliPicker.search")} />
             <CommandList className="max-h-56">
-              <CommandEmpty>{t("terminal.workspace.cliEmpty")}</CommandEmpty>
+              <CommandEmpty>{t("cliPicker.empty")}</CommandEmpty>
               <CommandItem value={SHELL_TOKEN} onSelect={() => selectCli(SHELL_TOKEN)}>
                 <span className="flex size-5 items-center justify-center">
                   <span className="size-2 rounded-full bg-status-emerald" aria-hidden />
                 </span>
                 <TerminalIcon className="size-4 opacity-70" />
-                <span className="flex-1">{t("terminal.workspace.cliShell")}</span>
+                <span className="flex-1">{t("cliPicker.shell")}</span>
                 <CheckIcon
                   className={cn(
                     "size-4",

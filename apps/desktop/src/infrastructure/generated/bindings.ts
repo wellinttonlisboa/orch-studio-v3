@@ -2484,24 +2484,6 @@ export type StageHookExecutionDto = {
 	executed_at_unix_ms: number,
 };
 
-/**  Arguments for spawning a terminal session over IPC. */
-export type StartTerminalSessionRequest = {
-	/**  Optional project anchor. */
-	project_id?: string | null,
-	/**  Relative or absolute working directory hint. */
-	working_directory?: string | null,
-	/**  Legacy agent slug alias. */
-	agent_slug?: string | null,
-	/**  CLI provider id or `shell`. */
-	cli_provider?: string | null,
-	/**  Tab title override. */
-	title?: string | null,
-	/**  Scope token. */
-	scope?: string | null,
-	/**  Linked card id. */
-	card_id?: string | null,
-};
-
 export type SubmitCardVerdictBody = {
 	verdict: string,
 	notes?: string | null,
@@ -2605,39 +2587,26 @@ export type TerminalCommandNameDto = {
 	name: string,
 };
 
-/**  Payload for terminal output SSE / stream events. */
-export type TerminalOutputEventDto = {
-	/**  Active PTY session id. */
-	session_id: string,
-	/**  UTF-8 terminal output chunk. */
-	data: string,
+/**  A terminal, and what happens in it. */
+export type TerminalDto = {
+	/**  Terminal id. */
+	id: string,
+	/**  Whose folder it opened in. */
+	place: TerminalPlaceDto,
+	/**  That folder. */
+	folder: string,
+	/**  Name of the shell. */
+	shell: string,
+	/**  The program that works in it. */
+	program?: string | null,
+	/**  Whether its shell ended. */
+	ended: boolean,
+	/**  The code of the shell that ended. */
+	exit_code?: number | null,
 };
 
-/**  Interactive PTY session on the wire. */
-export type TerminalSessionDto = {
-	/**  Session id. */
-	id: string,
-	/**  Tab title. */
-	title: string,
-	/**  Active CLI provider (`shell` or agent slug). */
-	cli_provider: string,
-	/**  Scope token. */
-	scope: string,
-	/**  Linked project id. */
-	project_id?: string | null,
-	/**  Linked card id. */
-	card_id?: string | null,
-	/**  Resolved working directory. */
-	working_directory: string,
-	/**  Lifecycle state token. */
-	state: string,
-	/**  Exit code when state is exited. */
-	exit_code?: number | null,
-	/**  Creation unix millis. */
-	created_at_unix_ms: number,
-	/**  Legacy alias for cli_provider when not shell. */
-	agent_slug?: string | null,
-};
+/**  The home folder, or the one of a project, of a card, or of a conversation. */
+export type TerminalPlaceDto = { type: "home" } | { type: "project"; project_id: string } | { type: "card"; project_id: string; card_id: string } | { type: "conversation"; project_id: string; session_id: string };
 
 export type TestLevelResultDto = {
 	level: string,

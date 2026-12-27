@@ -25,6 +25,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/presentation/components/ui/command";
+import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
 import {
   DEFAULT_SHORTCUT_CHORDS,
   keyboardEventMatchesChord,
@@ -93,6 +94,7 @@ export function CommandPaletteTrigger() {
 export function CommandPalette() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { openHere: openTerminal } = useBottomTerminals();
   const { readModel } = useGateways();
   const { open, mode, setOpen, togglePalette, openPalette } = useCommandPalette();
   const [query, setQuery] = useState("");
@@ -183,7 +185,7 @@ export function CommandPalette() {
         id: "new-terminal",
         label: t("commandPalette.action.newTerminal"),
         hint: formatChordLabel(chordForAction("new_terminal", bindings)),
-        run: () => navigate({ to: "/terminal" }),
+        run: openTerminal,
       },
       {
         kind: "action",
@@ -244,6 +246,7 @@ export function CommandPalette() {
     syncRules,
     t,
     openPalette,
+    openTerminal,
   ]);
 
   const projectRows = useMemo((): PaletteRow[] => {
@@ -337,12 +340,12 @@ export function CommandPalette() {
       }
       if (keyboardEventMatchesChord(event, chordForAction("new_terminal", bindings))) {
         event.preventDefault();
-        navigate({ to: "/terminal" });
+        openTerminal();
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [bindings, navigate, togglePalette]);
+  }, [bindings, navigate, openTerminal, togglePalette]);
 
   const actionRows = paletteRows.filter(
     (row): row is Extract<PaletteRow, { kind: "action" }> => row.kind === "action",

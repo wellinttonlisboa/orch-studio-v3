@@ -55,6 +55,10 @@ vi.mock("@/application/useCases/projects/useInitializeProject", () => ({
   useInitializeProject: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/presentation/features/bottom-panel/useBottomTerminals", () => ({
+  useBottomTerminals: () => ({ open: vi.fn() }),
+}));
+
 vi.mock("@/stores/uiStore", () => ({
   useUiStore: (selector: (state: Record<string, unknown>) => unknown) =>
     selector({

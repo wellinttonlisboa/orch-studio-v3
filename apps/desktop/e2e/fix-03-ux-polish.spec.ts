@@ -52,14 +52,6 @@ test.describe("Fix-03 UX polish", () => {
     await expect(page.getByTestId("card-journey-advance-block-inline")).toBeVisible();
   });
 
-  test("terminal new spawns xterm surface", async ({ page }) => {
-    await page.goto("/terminal");
-    await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("terminal-new").click();
-    await expect(page.getByTestId("terminal-surface")).toBeVisible({ timeout: 15_000 });
-    await expect(page.locator(".xterm").first()).toBeVisible({ timeout: 15_000 });
-  });
-
   test("sidebar shows Agents label and changes breadcrumb", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.getByTestId("sidebar-nav-agents")).toBeVisible();

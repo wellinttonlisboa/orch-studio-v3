@@ -1,10 +1,15 @@
-//! Terminal application use cases (Phase 1).
-#![allow(missing_docs)]
-// list/get handlers documented at crate level via allow above for new slices
+//! What a person does with terminals.
 
-pub mod get_terminal_session;
-pub mod list_terminal_sessions;
-pub mod resize_terminal;
-pub mod start_terminal_session;
-pub mod stop_terminal_session;
-pub mod write_terminal_input;
+mod close_terminal;
+mod follow_terminal;
+mod list_terminals;
+mod open_terminal;
+mod resize_terminal;
+mod write_terminal_input;
+
+pub use close_terminal::CloseTerminalHandler;
+pub use follow_terminal::FollowTerminalHandler;
+pub use list_terminals::ListTerminalsHandler;
+pub use open_terminal::{OpenTerminalHandler, OpenTerminalQuery};
+pub use resize_terminal::{ResizeTerminalHandler, ResizeTerminalQuery};
+pub use write_terminal_input::{WriteTerminalInputHandler, WriteTerminalInputQuery};

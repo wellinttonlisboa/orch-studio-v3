@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { BoardCard } from "@/domain/board/card";
+import { BottomPanelProvider } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { CardJourneyFeature } from "@/presentation/features/card-journey/CardJourneyFeature";
 
 const card: BoardCard = {
@@ -208,7 +209,9 @@ function renderJourney() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <CardJourneyFeature projectId="p1" cardId="c1" />
+      <BottomPanelProvider>
+        <CardJourneyFeature projectId="p1" cardId="c1" />
+      </BottomPanelProvider>
     </QueryClientProvider>,
   );
 }

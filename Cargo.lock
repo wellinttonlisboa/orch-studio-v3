@@ -400,6 +400,7 @@ dependencies = [
  "application",
  "async-trait",
  "axum",
+ "base64 0.22.1",
  "bootstrap",
  "contracts",
  "domain",

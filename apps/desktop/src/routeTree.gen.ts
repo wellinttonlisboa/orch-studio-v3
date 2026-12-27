@@ -16,6 +16,7 @@ import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
+import { Route as JournalRouteImport } from './presentation/routes/journal'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as McpRouteImport } from './presentation/routes/mcp'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
@@ -24,7 +25,6 @@ import { Route as SessionsRouteImport } from './presentation/routes/sessions'
 import { Route as SettingsRouteImport } from './presentation/routes/settings'
 import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
-import { Route as TerminalRouteImport } from './presentation/routes/terminal'
 import { Route as VaultRouteImport } from './presentation/routes/vault'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
@@ -64,6 +64,11 @@ const DoctorRoute = DoctorRouteImport.update({
 const GitRoute = GitRouteImport.update({
   id: '/git',
   path: '/git',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const JournalRoute = JournalRouteImport.update({
+  id: '/journal',
+  path: '/journal',
   getParentRoute: () => rootRouteImport,
 } as any)
 const KnowledgeRoute = KnowledgeRouteImport.update({
@@ -106,11 +111,6 @@ const SprintsRoute = SprintsRouteImport.update({
   path: '/sprints',
   getParentRoute: () => rootRouteImport,
 } as any)
-const TerminalRoute = TerminalRouteImport.update({
-  id: '/terminal',
-  path: '/terminal',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const VaultRoute = VaultRouteImport.update({
   id: '/vault',
   path: '/vault',
@@ -145,6 +145,7 @@ export interface FileRoutesByFullPath {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
@@ -153,7 +154,6 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
-  '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
@@ -167,6 +167,7 @@ export interface FileRoutesByTo {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
@@ -174,7 +175,6 @@ export interface FileRoutesByTo {
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
-  '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
@@ -190,6 +190,7 @@ export interface FileRoutesById {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
   '/projects': typeof ProjectsRoute
@@ -198,7 +199,6 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
-  '/terminal': typeof TerminalRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
@@ -215,6 +215,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/journal'
     | '/knowledge'
     | '/mcp'
     | '/projects'
@@ -223,7 +224,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skills'
     | '/sprints'
-    | '/terminal'
     | '/vault'
     | '/board/$cardId'
     | '/sessions/$sessionId'
@@ -237,6 +237,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/journal'
     | '/knowledge'
     | '/mcp'
     | '/projects'
@@ -244,7 +245,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skills'
     | '/sprints'
-    | '/terminal'
     | '/vault'
     | '/board/$cardId'
     | '/sessions/$sessionId'
@@ -259,6 +259,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/journal'
     | '/knowledge'
     | '/mcp'
     | '/projects'
@@ -267,7 +268,6 @@ export interface FileRouteTypes {
     | '/settings'
     | '/skills'
     | '/sprints'
-    | '/terminal'
     | '/vault'
     | '/board/$cardId'
     | '/sessions/$sessionId'
@@ -283,6 +283,7 @@ export interface RootRouteChildren {
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
+  JournalRoute: typeof JournalRoute
   KnowledgeRoute: typeof KnowledgeRoute
   McpRoute: typeof McpRoute
   ProjectsRoute: typeof ProjectsRoute
@@ -291,7 +292,6 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRoute
   SkillsRoute: typeof SkillsRoute
   SprintsRoute: typeof SprintsRoute
-  TerminalRoute: typeof TerminalRoute
   VaultRoute: typeof VaultRoute
 }
 
@@ -344,6 +344,13 @@ declare module '@tanstack/react-router' {
       path: '/git'
       fullPath: '/git'
       preLoaderRoute: typeof GitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/journal': {
+      id: '/journal'
+      path: '/journal'
+      fullPath: '/journal'
+      preLoaderRoute: typeof JournalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/knowledge': {
@@ -400,13 +407,6 @@ declare module '@tanstack/react-router' {
       path: '/sprints'
       fullPath: '/sprints'
       preLoaderRoute: typeof SprintsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/terminal': {
-      id: '/terminal'
-      path: '/terminal'
-      fullPath: '/terminal'
-      preLoaderRoute: typeof TerminalRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/vault': {
@@ -481,6 +481,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
+  JournalRoute: JournalRoute,
   KnowledgeRoute: KnowledgeRoute,
   McpRoute: McpRoute,
   ProjectsRoute: ProjectsRoute,
@@ -489,7 +490,6 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRoute,
   SkillsRoute: SkillsRoute,
   SprintsRoute: SprintsRoute,
-  TerminalRoute: TerminalRoute,
   VaultRoute: VaultRoute,
 }
 export const routeTree = rootRouteImport

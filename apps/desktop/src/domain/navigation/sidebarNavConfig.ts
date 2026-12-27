@@ -8,12 +8,12 @@ import {
   LayoutDashboard,
   Lock,
   MessageSquare,
+  NotebookText,
   Plug,
   Settings,
   ShieldCheck,
   Sparkles,
   Stethoscope,
-  Terminal,
   Zap,
 } from "lucide-react";
 
@@ -47,10 +47,10 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     canHide: true,
   },
   {
-    id: "terminal",
-    to: "/terminal",
-    labelKey: "nav.terminal",
-    icon: Terminal,
+    id: "journal",
+    to: "/journal",
+    labelKey: "nav.journal",
+    icon: NotebookText,
     group: "delivery",
     canHide: true,
   },

@@ -172,9 +172,8 @@ pub use stage_hook::{
 };
 pub use system::{CommandName, CommandState, SystemError};
 pub use terminal::{
-    CliProviderId, ShellWorkingDirectory, TerminalError, TerminalScope, TerminalSession,
-    TerminalSessionCreateParams, TerminalSessionId, TerminalSessionState, TerminalSessionStatus,
-    TerminalSessionTitle,
+    CliProviderId, OpenTerminal, TerminalError, TerminalPlace, TerminalScope, TerminalSession,
+    TerminalSessionId, TerminalState,
 };
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,

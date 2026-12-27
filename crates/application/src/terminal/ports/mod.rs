@@ -1,13 +1,9 @@
-//! Terminal outbound ports.
+//! Outbound ports of the terminals.
 
-mod pty_runner;
-mod shell_working_directory_resolver;
-mod spawn_pty_request;
-mod terminal_output_receiver;
-mod terminal_session_store;
+mod terminal_event;
+mod terminal_feed;
+mod terminals;
 
-pub use pty_runner::PtyRunner;
-pub use shell_working_directory_resolver::ShellWorkingDirectoryResolver;
-pub use spawn_pty_request::SpawnPtyRequest;
-pub use terminal_output_receiver::TerminalOutputReceiver;
-pub use terminal_session_store::TerminalSessionStore;
+pub use terminal_event::TerminalEvent;
+pub use terminal_feed::TerminalFeed;
+pub use terminals::Terminals;

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { loadE2EEnv, type E2EEnv } from "./env";
+import { type E2EEnv, loadE2EEnv } from "./env";
 import { ensureEnglishUi, ensureServerEnglishSettings, seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
@@ -9,30 +9,22 @@ test.beforeAll(async ({ request }) => {
   await ensureServerEnglishSettings(request, env.apiUrl);
 });
 
-test.describe("Terminal & journal workspace", () => {
+test.describe("Terminal panel & journal", () => {
   test.beforeEach(async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
-    await page.goto("/terminal");
+    await page.goto("/journal");
     await ensureEnglishUi(page, env.projectId);
   });
 
-  test("shows tab strip and journal tab", async ({ page }) => {
-    await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("terminal-tab").first()).toBeVisible();
-    await page.getByTestId("terminal-tab-journal").click();
+  test("the journal has a page of its own", async ({ page }) => {
     await expect(page.getByTestId("journal-view")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("opens new-terminal palette via keyboard shortcut", async ({ page }) => {
-    await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
-    await page.keyboard.press("Control+T");
-    await expect(page.getByTestId("new-terminal-palette")).toBeVisible();
-    await expect(page.getByText("Global shell")).toBeVisible();
-  });
-
-  test("opens new-terminal palette via shift fallback shortcut", async ({ page }) => {
-    await expect(page.getByTestId("terminal-workspace")).toBeVisible({ timeout: 15_000 });
-    await page.keyboard.press("Control+Shift+T");
-    await expect(page.getByTestId("new-terminal-palette")).toBeVisible();
+  test("a terminal opens above the status bar and hides", async ({ page }) => {
+    await page.getByTestId("terminal-toggle").click();
+    await expect(page.getByTestId("terminal-screen")).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator(".xterm").first()).toBeVisible();
+    await page.getByTestId("terminal-toggle").click();
+    await expect(page.getByTestId("terminal-screen")).toBeHidden();
   });
 });

@@ -101,7 +101,7 @@ export function EntityPicker(props: EntityPickerProps) {
       if (props.value.length === 1) {
         return lookup.get(props.value[0] ?? "")?.label ?? props.value[0];
       }
-      return t("terminal.entityPicker.selectedCount", { count: props.value.length });
+      return t("entityPicker.selectedCount", { count: props.value.length });
     }
     if (!props.value) {
       return props.placeholder;
@@ -245,7 +245,7 @@ export function EntityPicker(props: EntityPickerProps) {
                   }}
                   className="border-t text-muted-foreground"
                 >
-                  {props.clearLabel ?? t("terminal.entityPicker.clear")}
+                  {props.clearLabel ?? t("entityPicker.clear")}
                 </CommandItem>
               ) : null}
             </CommandList>
@@ -263,7 +263,7 @@ export function EntityPicker(props: EntityPickerProps) {
                   type="button"
                   className="rounded-sm p-0.5 hover:bg-muted"
                   onClick={() => removeChip(id)}
-                  aria-label={t("terminal.entityPicker.removeItem", {
+                  aria-label={t("entityPicker.removeItem", {
                     label: item?.label ?? id,
                   })}
                 >

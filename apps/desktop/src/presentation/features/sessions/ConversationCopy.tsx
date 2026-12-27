@@ -1,9 +1,9 @@
 import { GitBranch } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useSessionCopy } from "@/application/useCases/agentSession/useSessionCopy";
+import { useCloseSessionCopy } from "@/application/useCases/agentSession/useCloseSessionCopy";
+import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
-import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -15,13 +15,18 @@ import {
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
 
-type ConversationCopyProps = { session: AgentSession; branch: string };
+type ConversationCopyProps = {
+  session: AgentSession;
+  branch: string;
+  onSeeChanges: () => void;
+};
 
 /** The copy of the project where a conversation works, and what to do with it in the end. */
-export function ConversationCopy({ session, branch }: ConversationCopyProps) {
+export function ConversationCopy({ session, branch, onSeeChanges }: ConversationCopyProps) {
   const { t } = useTranslation();
-  const { changes, close } = useSessionCopy(session);
-  const [open, setOpen] = useState<"changes" | "bring" | "discard" | null>(null);
+  const changes = useSessionCopyChanges(session);
+  const close = useCloseSessionCopy(session.projectId, session.id);
+  const [open, setOpen] = useState<"bring" | "discard" | null>(null);
   const files = changes.data?.files ?? [];
   const commits = changes.data?.commits ?? 0;
   const busy = session.run !== null || close.isPending;
@@ -49,12 +54,7 @@ export function ConversationCopy({ session, branch }: ConversationCopyProps) {
           )}
         </p>
       </div>
-      <Button
-        size="sm"
-        variant="outline"
-        disabled={files.length === 0}
-        onClick={() => setOpen("changes")}
-      >
+      <Button size="sm" variant="outline" disabled={files.length === 0} onClick={onSeeChanges}>
         {t("sessions.copy.see")}
       </Button>
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen("discard")}>
@@ -64,23 +64,7 @@ export function ConversationCopy({ session, branch }: ConversationCopyProps) {
         {t("sessions.copy.bring")}
       </Button>
 
-      <Dialog open={open === "changes"} onOpenChange={() => setOpen(null)}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-4xl">
-          <DialogHeader>
-            <DialogTitle>{t("sessions.copy.see")}</DialogTitle>
-            <DialogDescription>{t("sessions.copy.seeText")}</DialogDescription>
-          </DialogHeader>
-          <div className="min-w-0 space-y-6">
-            {files.map(({ lines, ...file }) => (
-              <ChangedFileView
-                key={file.path}
-                file={{ ...file, changes: lines.length > 0 ? [lines] : [] }}
-              />
-            ))}
-          </div>
-        </DialogContent>
-      </Dialog>
-      <Dialog open={open === "bring" || open === "discard"} onOpenChange={() => setOpen(null)}>
+      <Dialog open={open !== null} onOpenChange={() => setOpen(null)}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>

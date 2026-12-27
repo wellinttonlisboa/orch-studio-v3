@@ -1,4 +1,5 @@
 import { Link } from "@tanstack/react-router";
+import { Bot, FileDiff, FolderTree, Info, NotebookPen } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
@@ -9,12 +10,17 @@ import { useAgentInProject } from "@/application/useCases/agentSession/useAgentI
 import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
+import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
-import { changedFiles } from "@/domain/agentRun/agentRunTimeline";
+import { asChangedFile, changedFiles } from "@/domain/agentRun/agentRunTimeline";
 import { sessionTurns } from "@/domain/agentSession/agentSession";
-import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
 import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
+import { ChangesTab } from "@/presentation/components/side-panel/ChangesTab";
+import { FilesTab } from "@/presentation/components/side-panel/FilesTab";
+import { SidePanel } from "@/presentation/components/side-panel/SidePanel";
+import { SubagentsTab } from "@/presentation/components/side-panel/SubagentsTab";
+import { useShowInSidePanel } from "@/presentation/components/side-panel/useShowInSidePanel";
 import {
   Dialog,
   DialogContent,
@@ -25,6 +31,7 @@ import { ConversationComposer } from "@/presentation/features/sessions/Conversat
 import { ConversationCopy } from "@/presentation/features/sessions/ConversationCopy";
 import { ConversationHeader } from "@/presentation/features/sessions/ConversationHeader";
 import { ConversationInspector } from "@/presentation/features/sessions/ConversationInspector";
+import { ConversationNotes } from "@/presentation/features/sessions/ConversationNotes";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -45,6 +52,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const followed = useFollowedRun(projectId, liveId);
   const send = useSendAgentSessionMessage(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
+  const showSide = useShowInSidePanel("conversation");
   const scroller = useRef<HTMLDivElement>(null);
   const [message, setMessage] = useState("");
   const [picked, setPicked] = useState<SessionAgent | null>(null);
@@ -70,8 +78,12 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const rawEnded = useRunOutput(projectId, rawOf !== followedId ? rawOf : null);
   const live = followed?.run.id === followedId ? followed : null;
   const last = lastId === followedId ? live : (lastEnded.data ?? null);
-  const files = useMemo(() => changedFiles(last?.items ?? []), [last?.items]);
-  const openFile = files.find((file) => file.path === openPath) ?? null;
+  const copy = useSessionCopyChanges(session ?? null).data;
+  // A copy tells everything that the conversation did, and not only its last answer.
+  const files = useMemo(
+    () => (copy ? copy.files.map(asChangedFile) : changedFiles(last?.items ?? [])),
+    [copy, last?.items],
+  );
   const usage = useMemo(() => {
     const ended = (runs.data ?? []).filter((own) => own.run.id !== live?.run.id);
     return sumUsage([...ended.map((own) => own.usage), ...(live ? [live.usage] : [])]);
@@ -120,7 +132,11 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
       >
         <ConversationHeader projectId={projectId} session={session} output={live} />
         {session.copyBranch ? (
-          <ConversationCopy session={session} branch={session.copyBranch} />
+          <ConversationCopy
+            session={session}
+            branch={session.copyBranch}
+            onSeeChanges={() => showSide("changes")}
+          />
         ) : null}
         <div
           ref={scroller}
@@ -195,27 +211,53 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
           </div>
         </div>
       </section>
-      <ConversationInspector
-        projectId={projectId}
-        session={session}
-        model={last?.model ?? null}
-        usage={usage}
-        items={last?.items ?? []}
-        files={files}
-        openPath={openPath}
-        onOpenFile={setOpenPath}
+      <SidePanel
+        screen="conversation"
+        tabs={[
+          {
+            id: "details",
+            icon: Info,
+            label: t("sidePanel.details"),
+            content: () => (
+              <ConversationInspector
+                projectId={projectId}
+                session={session}
+                model={last?.model ?? null}
+                usage={usage}
+                items={last?.items ?? []}
+              />
+            ),
+          },
+          {
+            id: "changes",
+            icon: FileDiff,
+            label: t("cardJourney.pane.changes"),
+            count: files.length,
+            content: () => <ChangesTab files={files} openPath={openPath} onOpen={setOpenPath} />,
+          },
+          {
+            id: "files",
+            icon: FolderTree,
+            label: t("sidePanel.files"),
+            text: t("sidePanel.filesText"),
+            content: () => <FilesTab projectId={projectId} />,
+          },
+          {
+            id: "subagents",
+            icon: Bot,
+            label: t("sidePanel.subagents"),
+            text: t("sidePanel.subagentsText"),
+            content: () => <SubagentsTab items={last?.items ?? []} />,
+          },
+          {
+            id: "notes",
+            icon: NotebookPen,
+            label: t("sidePanel.notes"),
+            text: t("sidePanel.notesText"),
+            content: () => <ConversationNotes sessionId={session.id} />,
+          },
+        ]}
       />
-      <Dialog open={openFile !== null} onOpenChange={() => setOpenPath(null)}>
-        <DialogContent
-          aria-describedby={undefined}
-          className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"
-        >
-          <DialogHeader>
-            <DialogTitle>{t("cardJourney.pane.changes")}</DialogTitle>
-          </DialogHeader>
-          {openFile ? <ChangedFileView file={openFile} /> : null}
-        </DialogContent>
-      </Dialog>
       <Dialog open={rawOf !== null} onOpenChange={() => setRawOf(null)}>
         <DialogContent
           aria-describedby={undefined}

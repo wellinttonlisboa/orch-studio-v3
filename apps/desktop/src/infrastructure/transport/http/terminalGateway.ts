@@ -1,70 +1,61 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { TerminalGateway } from "@/application/ports/terminalGateway";
-import type { TerminalSessionDto } from "@/infrastructure/generated/bindings";
+import type { TerminalDto } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
+  deleteJson,
   getJson,
   postJson,
   postRaw,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapTerminalSession } from "@/infrastructure/transport/mappers/terminalMapper";
+import { createTypingQueue } from "@/infrastructure/transport/http/typingQueue";
+import { mapTerminal, toPlaceDto } from "@/infrastructure/transport/mappers/terminalMapper";
+
+function bytesOf(event: Event): Uint8Array {
+  const text = atob((event as MessageEvent<string>).data);
+  return Uint8Array.from(text, (own) => own.charCodeAt(0));
+}
 
 export function createHttpTerminalGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): TerminalGateway {
+  const typing = new Map<string, (data: string) => Promise<void>>();
+  const url = (terminalId: string, path = "") =>
+    apiUrl(`/api/terminals/${encodeURIComponent(terminalId)}${path}`, baseUrl);
   return {
     kind,
-    async listSessions() {
-      const dtos = await getJson<TerminalSessionDto[]>(apiUrl("/api/terminals", baseUrl));
-      return dtos.map(mapTerminalSession);
+    async list() {
+      const dtos = await getJson<TerminalDto[]>(apiUrl("/api/terminals", baseUrl));
+      return dtos.map(mapTerminal);
     },
-    async getSession(sessionId) {
-      const dto = await getJson<TerminalSessionDto>(
-        apiUrl(`/api/terminals/${encodeURIComponent(sessionId)}`, baseUrl),
+    async open(place) {
+      return mapTerminal(
+        await postJson<TerminalDto>(apiUrl("/api/terminals", baseUrl), toPlaceDto(place)),
       );
-      return mapTerminalSession(dto);
     },
-    async startSession(input) {
-      const dto = await postJson<TerminalSessionDto>(apiUrl("/api/terminals", baseUrl), {
-        project_id: input.projectId ?? null,
-        working_directory: input.workingDirectory ?? null,
-        agent_slug: input.agentSlug ?? null,
-        cli_provider: input.cliProvider ?? null,
-        title: input.title ?? null,
-        scope: input.scope ?? null,
-        card_id: input.cardId ?? null,
-      });
-      return mapTerminalSession(dto);
+    write(terminalId, data) {
+      let type = typing.get(terminalId);
+      if (!type) {
+        type = createTypingQueue((own) => postRaw(url(terminalId, "/input"), own));
+        typing.set(terminalId, type);
+      }
+      return type(data);
     },
-    async writeInput(sessionId, data) {
-      await postRaw(apiUrl(`/api/terminals/${encodeURIComponent(sessionId)}/input`, baseUrl), data);
+    async resize(terminalId, rows, cols) {
+      await postJson(url(terminalId, "/resize"), { rows, cols });
     },
-    async resize(sessionId, rows, cols) {
-      await postJson(apiUrl(`/api/terminals/${encodeURIComponent(sessionId)}/resize`, baseUrl), {
-        rows,
-        cols,
-      });
+    async close(terminalId) {
+      typing.delete(terminalId);
+      await deleteJson(url(terminalId));
     },
-    async stop(sessionId) {
-      await postJson(apiUrl(`/api/terminals/${encodeURIComponent(sessionId)}/stop`, baseUrl), {});
-    },
-    subscribeOutput(sessionId, onChunk) {
-      const url = apiUrl(
-        `/api/terminals/${encodeURIComponent(sessionId)}/stream`,
-        resolveApiBaseUrl(),
-      );
-      const source = new EventSource(url);
-      source.addEventListener("output", (event) => {
-        const message = event as MessageEvent<string>;
-        if (typeof message.data === "string") {
-          onChunk(message.data);
-        }
-      });
-      return () => {
-        source.close();
-      };
+    follow(terminalId, listener) {
+      const source = new EventSource(url(terminalId, "/stream"));
+      source.addEventListener("past", (event) => listener.onPast(bytesOf(event)));
+      source.addEventListener("output", (event) => listener.onOutput(bytesOf(event)));
+      source.addEventListener("ended", () => listener.onEnded());
+      return () => source.close();
     },
   };
 }

@@ -18,6 +18,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 ### Added
 
 - **Routines run by themselves** while the app is open, at their time. Schedules follow the five fields of cron in the time of your computer; before, any of them meant every minute. The screen says each schedule in words and shows the next times. A routine that you created before this waits until you let it run, and one that is still working does not start twice.
+- **The terminal of the computer opens above the status bar**, on any screen, with a button or Ctrl+`. It begins in the folder where you are: the project, the worktree of the card, or the copy of the conversation. Have as many as you want, two side by side, or one that fills the window. Each is called by what works in it, keeps what it wrote while you look at something else, and asks before it stops a program. Addresses open with Cmd or Ctrl and a click.
+- **A panel at the right with tabs** in cards and conversations: details and changes are always there, and you add files, subagents, or notes. It changes size and hides.
 - **Leaving with agents at work:** the app asks before it closes, with the list of who works. Wait for them, and it closes by itself when they end, or stop them and leave.
 - **A separate copy for a conversation:** when another agent already works in the folder of the project, a new conversation can have a branch and a folder of its own, from the last commit. In the end its changes go to the project without a commit, or are discarded.
 - **When a plan runs out** you go on with another CLI, or ask to be told when the plan is back. The app never switches by itself.
@@ -48,6 +50,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **The Terminal screen is gone.** The terminal moved to the panel at the bottom, beside the output, runs, and checks of a card. The journal has a screen of its own. Agents begin in conversations only. Opening a terminal is not written in the journal anymore.
 - **The database works less and stays small:** connections stay open, a run that happens only writes what changed instead of all of it every three seconds, and free space goes back to the disk. The journal keeps a year, and the history of automations and stage hooks 90 days.
 - **A copy before each upgrade of the database** stays in `backups/`, in the configuration folder, the last two of them. Without room for it the upgrade does not begin, and the app says so.
 - **Everything in the language of the person:** journal entries, automation results, the findings of the spec analysis, rollout checks, blockers of the pull request, the profiles that come with the app, and `cs --help` with its refusals. The backend wrote these in English. Portuguese and Spanish also got the 60 texts of the settings, skills, quality, and agent profiles that were still in English.
@@ -60,6 +63,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- Leaving a terminal could break the whole screen, accented letters could arrive broken, and what was typed fast could arrive out of order.
+- A terminal that ended still showed as running.
 - "Run again" in the journal is only for commands. On an agent run or a check it typed the title into a terminal.
 - When the app cannot start its own backend, a message says so. It used to close in silence.
 - Approving a gate, giving a verdict, and delivering run the stage hooks and the automations, like the advance button. A hook that fails keeps the card where it was.

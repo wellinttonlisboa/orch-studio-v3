@@ -99,7 +99,7 @@ impl Runtime {
         let knowledge = KnowledgePorts::wire(&base, &project);
         let mcp = McpPorts::wire(&base, &project, &vault, &doubles)?;
         let system = SystemPorts::wire(&base)?;
-        let session = SessionPorts::wire(&base, &project);
+        let session = SessionPorts::wire(&base);
         let notifications = NotificationsPorts::wire(&base);
         let board = BoardPorts::wire(&base, &project, &doubles);
         let agent_runs = AgentRunPorts::wire(

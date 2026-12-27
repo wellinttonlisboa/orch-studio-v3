@@ -1,11 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
 
-export function useAgentSession(projectId: string, sessionId: string) {
+export function useAgentSession(projectId: string | null, sessionId: string | null) {
   const { agentSession } = useGateways();
   return useQuery({
     queryKey: ["agent-session", projectId, sessionId],
-    queryFn: () => agentSession.getAgentSession(projectId, sessionId),
+    enabled: projectId !== null && sessionId !== null,
+    queryFn: () => agentSession.getAgentSession(projectId as string, sessionId as string),
     refetchInterval: (query) => (query.state.data?.run ? 2_000 : false),
   });
 }

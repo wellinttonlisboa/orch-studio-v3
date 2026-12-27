@@ -3,13 +3,15 @@ import {
   Bot,
   CircleHelp,
   Clock3,
+  FileDiff,
   FileText,
   Flag,
+  FolderTree,
+  Info,
   ListChecks,
   MessageSquareText,
   Rocket,
   ScanSearch,
-  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -22,24 +24,25 @@ import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/use
 import { useStartCardRun } from "@/application/useCases/cardOrchestration/useStartCardRun";
 import { useStopCardRun } from "@/application/useCases/cardOrchestration/useStopCardRun";
 import { useCardAgentQuestions } from "@/application/useCases/flow/useCardAgentQuestions";
+import { useCardWorktreeSpec } from "@/application/useCases/worktree/useCardWorktreeSpec";
 import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
 import { type AgentRequestAnswer, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { changedFiles, planSteps } from "@/domain/agentRun/agentRunTimeline";
 import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
-import { ChangedFileView } from "@/presentation/components/agent-run/ChangedFileView";
-import { RunFilesPane } from "@/presentation/components/agent-run/RunFilesPane";
 import { RunPlanPane } from "@/presentation/components/agent-run/RunPlanPane";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
+import { ChangesTab } from "@/presentation/components/side-panel/ChangesTab";
+import { FilesTab } from "@/presentation/components/side-panel/FilesTab";
+import { SidePanel } from "@/presentation/components/side-panel/SidePanel";
+import { SubagentsTab } from "@/presentation/components/side-panel/SubagentsTab";
+import { useShowInSidePanel } from "@/presentation/components/side-panel/useShowInSidePanel";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
 import { Spinner } from "@/presentation/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
-import {
-  type BottomTab,
-  CardBottomPanel,
-} from "@/presentation/features/card-journey/CardBottomPanel";
+import { CardBottomTabs } from "@/presentation/features/card-journey/CardBottomTabs";
 import { CardGatesPane } from "@/presentation/features/card-journey/CardGatesPane";
 import { CardHeader } from "@/presentation/features/card-journey/CardHeader";
 import { CardInspector } from "@/presentation/features/card-journey/CardInspector";
@@ -52,6 +55,7 @@ import { QuestionsPane } from "@/presentation/features/card-journey/refinement/Q
 import { RefinementPanel } from "@/presentation/features/card-journey/refinement/RefinementPanel";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
+import { useWorkbenchStore } from "@/stores/workbenchStore";
 
 const TABS = [
   { id: "refine", icon: CircleHelp },
@@ -63,7 +67,7 @@ const TABS = [
   { id: "rollout", icon: Rocket },
 ] as const;
 
-type TabId = (typeof TABS)[number]["id"] | "file";
+type TabId = (typeof TABS)[number]["id"];
 
 function knownTab(raw: string | undefined): TabId | null {
   return TABS.find((tab) => tab.id === raw)?.id ?? null;
@@ -89,9 +93,10 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const answerRequest = useAnswerAgentRequest(projectId, cardId);
   const transitionStage = useTransitionCardStage(projectId, cardId);
 
+  const showBottom = useWorkbenchStore((s) => s.showBottom);
+  const showSide = useShowInSidePanel("card");
+
   const [pickedTab, setPickedTab] = useState<TabId | null>(() => knownTab(journeyTab));
-  const [pickedBottom, setPickedBottom] = useState<BottomTab | null>(null);
-  const [pickedBottomOpen, setPickedBottomOpen] = useState<boolean | null>(null);
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
   // `null` shows every answer; without a choice the first open question comes.
@@ -110,7 +115,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const files = useMemo(() => changedFiles(output?.items ?? []), [output?.items]);
   const waits = running && (output?.items.some(waitsForPerson) ?? false);
   const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
-  const openFile = files.find((file) => file.path === openPath) ?? null;
+  const worktree = useCardWorktreeSpec(projectId, cardId).data;
   const cliName = useCliName();
   const questions = useMemo(
     () => (questionsQuery.data ?? []).filter((question) => question.status !== "dismissed"),
@@ -138,15 +143,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       ? (pickedQuestion ?? null)
       : (open[0]?.id ?? null);
 
-  const tab: TabId =
-    pickedTab === "file" && !openFile ? "live" : (pickedTab ?? stageToTab(card.stage));
-  const bottomTab = pickedBottom ?? (running ? "output" : "runs");
-  // The questions need the room; what is under them is one click away.
-  const bottomOpen = pickedBottomOpen ?? tab !== "refine";
-  const showBottom = (next: BottomTab) => {
-    setPickedBottom(next);
-    setPickedBottomOpen(true);
-  };
+  const tab: TabId = pickedTab ?? stageToTab(card.stage);
   const nextStage = nextCardStage(card.stage, card.activeStages);
   const previousStage = previousCardStage(card.stage, card.activeStages);
   const pendingGate = reconcile?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
@@ -173,10 +170,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   };
   const run = (choice = once) =>
     startRun.mutate(choice, {
-      onSuccess: () => {
-        setPickedTab("live");
-        setPickedBottom(null);
-      },
+      onSuccess: () => setPickedTab("live"),
     });
 
   const sendAnswer = (itemId: string, answer: AgentRequestAnswer) => {
@@ -218,7 +212,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                 variant="outline"
                 onClick={() => {
                   setOpenPath(files[0]?.path ?? null);
-                  setPickedTab("file");
+                  showSide("changes");
                 }}
               >
                 {t("cardJourney.next.showChanges")}
@@ -280,14 +274,6 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
             />
           ) : null}
           <RunPlanPane steps={steps} />
-          <RunFilesPane
-            files={files}
-            openPath={tab === "file" ? openPath : null}
-            onOpen={(path) => {
-              setOpenPath(path);
-              setPickedTab("file");
-            }}
-          />
           <CardGatesPane
             projectId={projectId}
             cardId={cardId}
@@ -315,26 +301,6 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   {t(`cardJourney.tabs.${id}`)}
                 </TabsTrigger>
               ))}
-              {openFile ? (
-                <span className="flex h-full items-center border-r border-border-hairline">
-                  <TabsTrigger value="file" className="border-r-0!">
-                    <FileText className="text-status-amber" aria-hidden />
-                    {openFile.path.split("/").at(-1)}
-                  </TabsTrigger>
-                  <Button
-                    size="icon-xs"
-                    variant="ghost"
-                    className="mr-1"
-                    aria-label={t("cardJourney.tabs.close", { name: openFile.path })}
-                    onClick={() => {
-                      setOpenPath(null);
-                      setPickedTab("live");
-                    }}
-                  >
-                    <X aria-hidden />
-                  </Button>
-                </span>
-              ) : null}
             </TabsList>
             <div className="flex min-h-0 flex-1">
               <div className="flex min-w-0 flex-1 flex-col bg-surface-canvas">
@@ -376,7 +342,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                     output={output}
                     loading={view.loading}
                     cliName={cliName(output?.run.providerSlug ?? "")}
-                    onShowRaw={() => showBottom("raw")}
+                    onShowRaw={() => showBottom({ type: "page", id: "raw" })}
                     answer={{ busy: answerRequest.isPending, send: sendAnswer }}
                     nextStep={nextStep}
                     goOn={
@@ -399,37 +365,65 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                 <TabsContent value="rollout" className={page}>
                   <CardRolloutPanel projectId={projectId} cardId={cardId} />
                 </TabsContent>
-                <TabsContent value="file" className={page}>
-                  {openFile ? <ChangedFileView file={openFile} /> : null}
-                </TabsContent>
               </div>
-              <aside
-                aria-label={t("cardJourney.pane.inspector")}
-                className="w-[272px] shrink-0 overflow-y-auto border-l border-border-hairline bg-surface-docked/70"
-              >
-                <CardInspector
-                  projectId={projectId}
-                  cardId={cardId}
-                  stage={card.stage}
-                  output={output}
-                  running={running}
-                  cliName={cliName}
-                  once={once}
-                  onOnceChange={setOnce}
-                />
-              </aside>
+              <SidePanel
+                screen="card"
+                tabs={[
+                  {
+                    id: "details",
+                    icon: Info,
+                    label: t("sidePanel.details"),
+                    content: () => (
+                      <CardInspector
+                        projectId={projectId}
+                        cardId={cardId}
+                        stage={card.stage}
+                        output={output}
+                        running={running}
+                        cliName={cliName}
+                        once={once}
+                        onOnceChange={setOnce}
+                      />
+                    ),
+                  },
+                  {
+                    id: "changes",
+                    icon: FileDiff,
+                    label: t("cardJourney.pane.changes"),
+                    count: files.length,
+                    content: () => (
+                      <ChangesTab files={files} openPath={openPath} onOpen={setOpenPath} />
+                    ),
+                  },
+                  {
+                    id: "files",
+                    icon: FolderTree,
+                    label: t("sidePanel.files"),
+                    text: t("sidePanel.filesOfCardText"),
+                    content: () => (
+                      <FilesTab
+                        projectId={projectId}
+                        root={worktree?.materialized ? worktree.worktreePath : undefined}
+                      />
+                    ),
+                  },
+                  {
+                    id: "subagents",
+                    icon: Bot,
+                    label: t("sidePanel.subagents"),
+                    text: t("sidePanel.subagentsText"),
+                    content: () => <SubagentsTab items={output?.items ?? []} />,
+                  },
+                ]}
+              />
             </div>
           </Tabs>
-          <CardBottomPanel
+          <CardBottomTabs
             projectId={projectId}
             cardId={cardId}
             stage={card.stage}
             view={view}
             cliName={cliName}
-            tab={bottomTab}
-            onTabChange={showBottom}
-            open={bottomOpen}
-            onOpenChange={setPickedBottomOpen}
           />
         </div>
       </div>

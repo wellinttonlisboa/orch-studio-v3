@@ -1,19 +1,40 @@
-import { terminalScopeForDisplay } from "@/domain/terminal/terminalApiScope";
-import type { TerminalSession } from "@/domain/terminal/terminalSession";
-import type { TerminalSessionDto } from "@/infrastructure/generated/bindings";
+import type { Terminal, TerminalPlace } from "@/domain/terminal/terminal";
+import type { TerminalDto, TerminalPlaceDto } from "@/infrastructure/generated/bindings";
 
-export function mapTerminalSession(dto: TerminalSessionDto): TerminalSession {
+function mapPlace(dto: TerminalPlaceDto): TerminalPlace {
+  switch (dto.type) {
+    case "home":
+      return { type: "home" };
+    case "project":
+      return { type: "project", projectId: dto.project_id };
+    case "card":
+      return { type: "card", projectId: dto.project_id, cardId: dto.card_id };
+    case "conversation":
+      return { type: "conversation", projectId: dto.project_id, sessionId: dto.session_id };
+  }
+}
+
+export function toPlaceDto(place: TerminalPlace): TerminalPlaceDto {
+  switch (place.type) {
+    case "home":
+      return { type: "home" };
+    case "project":
+      return { type: "project", project_id: place.projectId };
+    case "card":
+      return { type: "card", project_id: place.projectId, card_id: place.cardId };
+    case "conversation":
+      return { type: "conversation", project_id: place.projectId, session_id: place.sessionId };
+  }
+}
+
+export function mapTerminal(dto: TerminalDto): Terminal {
   return {
     id: dto.id,
-    title: dto.title ?? dto.id,
-    cliProvider: dto.cli_provider ?? "shell",
-    scope: terminalScopeForDisplay(dto.scope ?? "generic"),
-    projectId: dto.project_id ?? null,
-    cardId: dto.card_id ?? null,
-    workingDirectory: dto.working_directory ?? "",
-    state: dto.state,
+    place: mapPlace(dto.place),
+    folder: dto.folder,
+    shell: dto.shell,
+    program: dto.program ?? null,
+    ended: dto.ended,
     exitCode: dto.exit_code ?? null,
-    createdAtUnixMs: dto.created_at_unix_ms ?? 0,
-    agentSlug: dto.agent_slug ?? null,
   };
 }

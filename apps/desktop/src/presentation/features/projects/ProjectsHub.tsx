@@ -16,6 +16,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Input } from "@/presentation/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
 import { ProjectHubCard } from "@/presentation/features/projects/ProjectHubCard";
 import { ProjectHubDoctorDialog } from "@/presentation/features/projects/ProjectHubDoctorDialog";
 import { ProjectHubListRow } from "@/presentation/features/projects/ProjectHubListRow";
@@ -56,6 +57,7 @@ function useHubCardColumns() {
 export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: ProjectsHubProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const terminals = useBottomTerminals();
   const hubQuery = useProjectsHub();
   const { activateProject } = useProjectCatalogMutations();
   const removeProject = useRemoveProject();
@@ -95,7 +97,7 @@ export function ProjectsHub({ activeProjectId, onOpenClone, onOpenRegister }: Pr
 
   const openTerminal = async (entry: ProjectHubEntry) => {
     await activateProject.mutateAsync(entry.id);
-    await navigate({ to: "/terminal" });
+    terminals.open({ type: "project", projectId: entry.id });
   };
 
   const runInitialize = async (entry: ProjectHubEntry) => {

@@ -83,7 +83,7 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
 | `/api/projects/{id}/agent-sessions/…` | Conversations and their runs |
 | `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
-| `/api/terminals/…` | Terminals |
+| `/api/terminals/…` | Terminals of the computer, without an agent |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
 
 The desktop app calls the same API on the sidecar that Electron starts. `bindings.ts` comes from the Rust DTOs, and CI fails when it is out of date.
@@ -197,6 +197,12 @@ Electron holds the quit (`quitGuard.ts`) and asks the page, which reads `GET /ap
 
 `routine_clock` in `code-server` looks at the schedules every ten seconds. `TakeDueRoutinesHandler` sets the next time of a routine before it runs, and only when nothing changed since it was read, so two processes never run the same one. What is more than two minutes late was missed and does not run. `CronFields` holds the rules of cron in the domain; `LocalRoutineCalendar` puts them in the time zone of the computer.
 
+### Terminals
+
+The port `Terminals` opens the login shell of the person in a pseudo-terminal, and one adapter (`PtyTerminals`) keeps everything about it in memory: they live as long as the app. `TerminalPlace` says whose folder it opens in, and `OpenTerminalHandler` finds that folder. The name of a terminal is the program that has it now, read from the system without its arguments that may hold a password.
+
+`GET /api/terminals/{id}/stream` sends the end of what was written (`past`, up to 1 MB) and then what comes. So the page draws only the terminals that show, and a lost connection begins again from `past`. Bytes go in base64, because a piece may stop in the middle of a character. What is typed goes through `createTypingQueue`, one request at a time.
+
 ### The command of the terminal
 
 `TerminalCommand` keeps a link to the running program in `~/.local/bin`. The link is the only record of what is installed and by which name. The `PATH` is read from an interactive login shell, in a terminal of its own, because that is what the person sees in a new terminal. `flow_check_command` writes hooks with the installed name.
@@ -231,6 +237,10 @@ domain/ → application/ports + useCases → presentation/
 infrastructure/transport/http/ → maps contract DTOs → domain; `infrastructure/desktop/` reads preload bridge
 app/composition.ts selects transport + provides gateways
 ```
+
+### Panels around the page
+
+`workbenchStore` keeps how the person arranged them. `BottomPanel` belongs to the shell and shows the terminals; a page adds its own views with `PageTabs`, which draws them there through a portal, so they keep the state of the page. `SidePanel` belongs to the screen: a tab with a `text` is optional and comes from the menu, one without it is always there.
 
 ### Presentation UI catalog & motion
 

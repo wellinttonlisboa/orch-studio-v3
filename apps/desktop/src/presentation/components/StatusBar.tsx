@@ -1,12 +1,19 @@
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
+import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
+import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
 import { cn } from "@/presentation/lib/cn";
+import { useUiStore } from "@/stores/uiStore";
 
 export function StatusBar() {
   const { t } = useTranslation();
   const { system } = useGateways();
   const health = useSystemHealth({ refetchInterval: 30_000 });
+
+  const projectId = useUiStore((s) => s.activeProjectId);
+  const agents = useWorkingAgents(true).data ?? [];
+  const working = agents.filter((own) => own.projectId === projectId).length;
 
   const label = health.data
     ? t(`health.status.${health.data.status}`)
@@ -28,9 +35,13 @@ export function StatusBar() {
         {label}
       </span>
       <span className="hidden sm:inline">{transport}</span>
+      {working > 0 ? (
+        <span className="text-status-blue">{t("shell.status.working", { count: working })}</span>
+      ) : null}
       <span className="ml-auto">
         {t("shell.status.version")} {health.data?.version ?? "—"}
       </span>
+      <TerminalToggle />
     </footer>
   );
 }

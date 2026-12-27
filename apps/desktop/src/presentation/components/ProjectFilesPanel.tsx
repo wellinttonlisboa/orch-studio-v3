@@ -11,6 +11,9 @@ import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 
 type ProjectFilesPanelProps = {
   projectId: string;
+  /** Folder of the project to stay in. */
+  root?: string;
+  titled?: boolean;
 };
 
 function parentRelativePath(path: string): string {
@@ -20,9 +23,9 @@ function parentRelativePath(path: string): string {
   return path.slice(0, path.lastIndexOf("/"));
 }
 
-export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
+export function ProjectFilesPanel({ projectId, root = "", titled = true }: ProjectFilesPanelProps) {
   const { t } = useTranslation();
-  const [cwd, setCwd] = useState("");
+  const [cwd, setCwd] = useState(root);
   const [search, setSearch] = useState("");
   const [searchDebounced, setSearchDebounced] = useState("");
   const [selectedPath, setSelectedPath] = useState<string | null>(null);
@@ -40,11 +43,8 @@ export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
   const preview = useReadProjectFile(projectId, selectedPath);
 
   const breadcrumbParts = useMemo(() => {
-    if (!cwd) {
-      return [] as string[];
-    }
-    return cwd.split("/").filter(Boolean);
-  }, [cwd]);
+    return cwd.slice(root.length).split("/").filter(Boolean);
+  }, [cwd, root]);
 
   const openEntry = (entry: ProjectFileEntry) => {
     if (entry.isDirectory) {
@@ -61,8 +61,8 @@ export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
   };
 
   return (
-    <div className="space-y-4" data-testid="project-files-panel">
-      <h2 className="text-lg font-semibold">{t("files.title")}</h2>
+    <div className="@container space-y-4" data-testid="project-files-panel">
+      {titled ? <h2 className="text-lg font-semibold">{t("files.title")}</h2> : null}
       <Input
         value={search}
         onChange={(event) => setSearch(event.target.value)}
@@ -71,11 +71,11 @@ export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
         data-testid="project-files-search"
       />
       <nav aria-label={t("files.breadcrumb")} className="flex flex-wrap items-center gap-1 text-xs">
-        <Button type="button" variant="ghost" size="xs" onClick={() => setCwd("")}>
+        <Button type="button" variant="ghost" size="xs" onClick={() => setCwd(root)}>
           {t("files.root")}
         </Button>
         {breadcrumbParts.map((part, index) => {
-          const path = breadcrumbParts.slice(0, index + 1).join("/");
+          const path = [root, ...breadcrumbParts.slice(0, index + 1)].filter(Boolean).join("/");
           return (
             <span key={path} className="flex items-center gap-1 text-text-secondary">
               <ChevronRight className="size-3" aria-hidden />
@@ -93,8 +93,8 @@ export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
           );
         })}
       </nav>
-      <div className="grid gap-4 lg:grid-cols-2">
-        <CardList listing={listing} cwd={cwd} onOpen={openEntry} onGoUp={goUp} t={t} />
+      <div className="grid gap-4 @2xl:grid-cols-2">
+        <CardList listing={listing} inside={cwd !== root} onOpen={openEntry} onGoUp={goUp} t={t} />
         <FilePreview preview={preview} t={t} />
       </div>
     </div>
@@ -103,13 +103,14 @@ export function ProjectFilesPanel({ projectId }: ProjectFilesPanelProps) {
 
 function CardList({
   listing,
-  cwd,
+  inside,
   onOpen,
   onGoUp,
   t,
 }: {
   listing: ReturnType<typeof useListProjectFiles>;
-  cwd: string;
+  /** Whether there is a folder above to go back to. */
+  inside: boolean;
   onOpen: (entry: ProjectFileEntry) => void;
   onGoUp: () => void;
   t: (key: string) => string;
@@ -123,7 +124,7 @@ function CardList({
         {listing.isError ? (
           <li className="px-4 py-3 text-sm text-destructive">{t("state.error")}</li>
         ) : null}
-        {cwd ? (
+        {inside ? (
           <li>
             <button
               type="button"

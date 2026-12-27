@@ -1,122 +1,81 @@
+//! Terminals of the computer.
+
 use std::convert::Infallible;
 
-use application::terminal::use_cases::get_terminal_session::{
-    GetTerminalSessionHandler, GetTerminalSessionQuery,
-};
-use application::terminal::use_cases::list_terminal_sessions::{
-    ListTerminalSessionsHandler, ListTerminalSessionsQuery,
-};
-use application::terminal::use_cases::resize_terminal::{
-    ResizeTerminalHandler, ResizeTerminalQuery,
-};
-use application::terminal::use_cases::start_terminal_session::{
-    StartTerminalSessionHandler, StartTerminalSessionQuery,
-};
-use application::terminal::use_cases::stop_terminal_session::{
-    StopTerminalSessionHandler, StopTerminalSessionQuery,
-};
-use application::terminal::use_cases::write_terminal_input::{
-    WriteTerminalInputHandler, WriteTerminalInputQuery,
+use application::shared::ports::PortError;
+use application::terminal::ports::TerminalEvent;
+use application::terminal::use_cases::{
+    CloseTerminalHandler, FollowTerminalHandler, ListTerminalsHandler, OpenTerminalHandler,
+    OpenTerminalQuery, ResizeTerminalHandler, ResizeTerminalQuery, WriteTerminalInputHandler,
+    WriteTerminalInputQuery,
 };
 use axum::body::Bytes;
 use axum::extract::{Path, State};
-use axum::response::sse::{Event, Sse};
-use axum::routing::{get, post};
+use axum::response::sse::{Event, KeepAlive, Sse};
+use axum::routing::{delete, get, post};
 use axum::{Json, Router};
-use contracts::terminal::TerminalSessionDto;
-use domain::TerminalSessionId;
+use base64::Engine;
+use base64::engine::general_purpose::STANDARD;
+use contracts::terminal::{TerminalDto, TerminalPlaceDto};
+use domain::{OpenTerminal, TerminalState};
 use serde::Deserialize;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
 
-use crate::routes::api_error::ApiError;
+use super::api_error::ApiError;
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
-        .route("/api/terminals", get(list_sessions).post(start_session))
-        .route("/api/terminals/{id}", get(get_session))
+        .route("/api/terminals", get(list).post(open))
+        .route("/api/terminals/{id}", delete(close))
         .route("/api/terminals/{id}/stream", get(stream))
         .route("/api/terminals/{id}/input", post(write_input))
         .route("/api/terminals/{id}/resize", post(resize))
-        .route("/api/terminals/{id}/stop", post(stop))
 }
 
-async fn list_sessions(
+async fn list(State(state): State<AppState>) -> Result<Json<Vec<TerminalDto>>, ApiError> {
+    let open = ListTerminalsHandler::new(state.runtime.terminals()).handle().await?;
+    Ok(Json(open.into_iter().map(Into::into).collect()))
+}
+
+async fn open(
     State(state): State<AppState>,
-) -> Result<Json<Vec<TerminalSessionDto>>, ApiError> {
-    let handler = ListTerminalSessionsHandler::new(state.runtime.terminal_sessions());
-    let out = handler.handle(ListTerminalSessionsQuery).await?;
-    Ok(Json(out.sessions.into_iter().map(Into::into).collect()))
-}
-
-async fn get_session(
-    State(state): State<AppState>,
-    Path(id): Path<String>,
-) -> Result<Json<TerminalSessionDto>, ApiError> {
-    let handler = GetTerminalSessionHandler::new(state.runtime.terminal_sessions());
-    let out = handler.handle(GetTerminalSessionQuery { session_id: id }).await?;
-    Ok(Json(TerminalSessionDto::from(out.session)))
-}
-
-#[derive(Deserialize)]
-struct StartSessionBody {
-    project_id: Option<String>,
-    working_directory: Option<String>,
-    agent_slug: Option<String>,
-    cli_provider: Option<String>,
-    title: Option<String>,
-    scope: Option<String>,
-    card_id: Option<String>,
-}
-
-async fn start_session(
-    State(state): State<AppState>,
-    Json(body): Json<StartSessionBody>,
-) -> Result<Json<TerminalSessionDto>, ApiError> {
-    let handler = StartTerminalSessionHandler::new(
-        state.runtime.agents(),
-        state.runtime.pty(),
-        state.runtime.terminal_sessions(),
-        application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
-            state.runtime.journal_entries(),
-            state.runtime.usage_privacy_settings(),
-            state.runtime.vault_secret_redaction(),
-        ),
-        state.runtime.clock(),
-        state.runtime.cwd_resolver(),
+    Json(place): Json<TerminalPlaceDto>,
+) -> Result<Json<TerminalDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = OpenTerminalHandler::new(
+        runtime.projects(),
+        runtime.worktrees(),
+        runtime.agent_sessions(),
+        runtime.terminals(),
     );
-    let out = handler
-        .handle(StartTerminalSessionQuery {
-            project_id: body.project_id,
-            working_directory: body.working_directory,
-            agent_slug: body.agent_slug,
-            cli_provider: body.cli_provider,
-            title: body.title,
-            scope: body.scope,
-            card_id: body.card_id,
-        })
-        .await?;
-    Ok(Json(TerminalSessionDto::from(out.session)))
+    let place = place.try_into().map_err(PortError::rejected)?;
+    let session = handler.handle(OpenTerminalQuery { place }).await?;
+    Ok(Json(OpenTerminal { session, state: TerminalState::Idle }.into()))
 }
 
+async fn close(State(state): State<AppState>, Path(id): Path<String>) -> Result<(), ApiError> {
+    Ok(CloseTerminalHandler::new(state.runtime.terminals()).handle(id).await?)
+}
+
+/// First `past`, with the end of what it wrote, then `output` and `ended` as they happen. The
+/// bytes go in base64, because a piece may stop in the middle of a character.
 async fn stream(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, ApiError> {
-    let session_id =
-        TerminalSessionId::new(id).map_err(application::shared::ports::PortError::rejected)?;
-    let output =
-        state.runtime.pty().subscribe_output(&session_id).await.ok_or_else(|| {
-            application::shared::ports::PortError::missing("session.not_found", "")
-        })?;
-    let stream = BroadcastStream::new(output.into_inner()).filter_map(|item| {
-        item.ok().map(|bytes| {
-            let data = String::from_utf8_lossy(&bytes).into_owned();
-            Ok(Event::default().event("output").data(data))
-        })
-    });
-    Ok(Sse::new(stream))
+    let feed = FollowTerminalHandler::new(state.runtime.terminals()).handle(id).await?;
+    let piece =
+        |name: &str, bytes: &[u8]| Event::default().event(name).data(STANDARD.encode(bytes));
+    let past = tokio_stream::once(piece("past", &feed.past));
+    // Who falls behind lost a piece. The stream ends there, and the page follows again.
+    let live =
+        BroadcastStream::new(feed.live).map_while(Result::ok).map(move |event| match event {
+            TerminalEvent::Output(bytes) => piece("output", &bytes),
+            TerminalEvent::Ended => Event::default().event("ended").data(""),
+        });
+    Ok(Sse::new(past.chain(live).map(Ok)).keep_alive(KeepAlive::default()))
 }
 
 async fn write_input(
@@ -124,9 +83,8 @@ async fn write_input(
     Path(id): Path<String>,
     body: Bytes,
 ) -> Result<(), ApiError> {
-    let handler = WriteTerminalInputHandler::new(state.runtime.pty());
-    handler.handle(WriteTerminalInputQuery { session_id: id, data: body.to_vec() }).await?;
-    Ok(())
+    let handler = WriteTerminalInputHandler::new(state.runtime.terminals());
+    Ok(handler.handle(WriteTerminalInputQuery { id, data: body.to_vec() }).await?)
 }
 
 #[derive(Deserialize)]
@@ -138,18 +96,8 @@ struct ResizeBody {
 async fn resize(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Json(body): Json<ResizeBody>,
+    Json(ResizeBody { rows, cols }): Json<ResizeBody>,
 ) -> Result<(), ApiError> {
-    let handler = ResizeTerminalHandler::new(state.runtime.pty());
-    handler
-        .handle(ResizeTerminalQuery { session_id: id, rows: body.rows, cols: body.cols })
-        .await?;
-    Ok(())
-}
-
-async fn stop(State(state): State<AppState>, Path(id): Path<String>) -> Result<(), ApiError> {
-    let handler =
-        StopTerminalSessionHandler::new(state.runtime.pty(), state.runtime.terminal_sessions());
-    handler.handle(StopTerminalSessionQuery { session_id: id }).await?;
-    Ok(())
+    let handler = ResizeTerminalHandler::new(state.runtime.terminals());
+    Ok(handler.handle(ResizeTerminalQuery { id, rows, cols }).await?)
 }

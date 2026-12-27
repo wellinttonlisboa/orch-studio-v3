@@ -1,29 +1,30 @@
-//! [`ResizeTerminalHandler`].
+//! Changes the size of a terminal.
 
-use crate::shared::ports::PortError;
-use crate::terminal::ports::PtyRunner;
 use domain::TerminalSessionId;
 
-/// Resizes a PTY grid.
+use crate::shared::ports::PortError;
+use crate::terminal::ports::Terminals;
+
+/// The new size, in characters.
 pub struct ResizeTerminalQuery {
-    pub session_id: String,
+    pub id: String,
     pub rows: u16,
     pub cols: u16,
 }
 
-/// Resizes a running PTY.
+/// Fits a terminal in its place on the screen.
 pub struct ResizeTerminalHandler<'a> {
-    pty: &'a dyn PtyRunner,
+    terminals: &'a dyn Terminals,
 }
 
 impl<'a> ResizeTerminalHandler<'a> {
     #[must_use]
-    pub const fn new(pty: &'a dyn PtyRunner) -> Self {
-        Self { pty }
+    pub const fn new(terminals: &'a dyn Terminals) -> Self {
+        Self { terminals }
     }
 
     pub async fn handle(&self, query: ResizeTerminalQuery) -> Result<(), PortError> {
-        let id = TerminalSessionId::new(query.session_id).map_err(PortError::rejected)?;
-        self.pty.resize(&id, query.rows, query.cols).await
+        let id = TerminalSessionId::new(query.id).map_err(PortError::rejected)?;
+        self.terminals.resize(&id, query.rows, query.cols).await
     }
 }
