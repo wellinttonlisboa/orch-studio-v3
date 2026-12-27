@@ -1,5 +1,6 @@
 //! Execute assisted exit use case.
 
+use crate::board::ports::BoardRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGitSync, CardWorktreeSpecRepository};
@@ -27,6 +28,7 @@ pub struct ExecuteAssistedExitOutput {
 /// `ExecuteAssistedExitHandler` application handler.
 pub struct ExecuteAssistedExitHandler<'a> {
     projects: &'a dyn ProjectRepository,
+    boards: &'a dyn BoardRepository,
     specs: &'a dyn CardWorktreeSpecRepository,
     git_sync: &'a dyn CardWorktreeGitSync,
 }
@@ -36,10 +38,11 @@ impl<'a> ExecuteAssistedExitHandler<'a> {
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
+        boards: &'a dyn BoardRepository,
         specs: &'a dyn CardWorktreeSpecRepository,
         git_sync: &'a dyn CardWorktreeGitSync,
     ) -> Self {
-        Self { projects, specs, git_sync }
+        Self { projects, boards, specs, git_sync }
     }
 
     /// Runs the use case.
@@ -47,7 +50,8 @@ impl<'a> ExecuteAssistedExitHandler<'a> {
         &self,
         query: ExecuteAssistedExitQuery,
     ) -> Result<ExecuteAssistedExitOutput, PortError> {
-        let planner = PlanAssistedExitHandler::new(self.projects, self.specs, self.git_sync);
+        let planner =
+            PlanAssistedExitHandler::new(self.projects, self.boards, self.specs, self.git_sync);
         let plan_out = planner
             .handle(PlanAssistedExitQuery {
                 project_id: query.project_id.clone(),
@@ -70,7 +74,7 @@ impl<'a> ExecuteAssistedExitHandler<'a> {
             .await?
             .ok_or_else(|| PortError::missing("worktree.plan_not_found", ""))?;
         let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
-        let title = query.title.unwrap_or_else(|| "Code Studio assisted exit".to_owned());
+        let title = query.title.unwrap_or(plan_out.title);
         let (pr_url, gh_preview) = self
             .git_sync
             .try_create_pull_request(

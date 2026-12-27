@@ -212,9 +212,9 @@ impl<'a> ExportSupportBundleHandler<'a> {
             if lines.len() >= MAX_ERROR_SUMMARIES {
                 break;
             }
-            let mut parts = vec![entry.command_or_title().to_owned()];
+            let mut parts = vec![entry.command_or_title().to_string()];
             if let Some(summary) = entry.output_summary() {
-                parts.push(summary.to_owned());
+                parts.push(summary.to_string());
             }
             lines.push(parts.join(" — "));
         }

@@ -85,7 +85,7 @@ async fn record_metric(
 ) -> Result<Json<SessionMetricDto>, ApiError> {
     let body = body
         .ok_or_else(|| {
-            ApiError(application::shared::ports::PortError::invalid(
+            ApiError(application::shared::ports::PortError::unreadable(
                 "request.missing_field",
                 "body",
             ))

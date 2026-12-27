@@ -1,3 +1,5 @@
+import type { TFunction } from "i18next";
+
 /** i18n key for journal entry status tokens. */
 export function journalStatusLabelKey(status: string): string {
   return `terminal.journal.status.${status}`;
@@ -6,6 +8,11 @@ export function journalStatusLabelKey(status: string): string {
 /** i18n key for journal actor kind tokens. */
 export function journalActorKindLabelKey(actorKind: string): string {
   return `terminal.journal.actorKind.${actorKind}`;
+}
+
+/** Who did it: a part of the app is said in the language of the person, a program by its name. */
+export function journalActorLabel(actorName: string, t: TFunction): string {
+  return t(`terminal.journal.actorName.${actorName}`, { defaultValue: actorName });
 }
 
 /** i18n key for journal source tokens. */

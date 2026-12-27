@@ -70,7 +70,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
-                let title = format!("Approval: {}", approval.scope().label());
+                let title = approval.scope().label().to_owned();
                 let target = card_target(approval.card_id())?;
                 let item = AttentionItem::from_params(AttentionItemParams {
                     id: item_id,
@@ -136,7 +136,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
-                let title = format!("Gate blocked: {}", card.title());
+                let title = card.title().to_owned();
                 let target = card_target(card.id())?;
                 let item = AttentionItem::from_params(AttentionItemParams {
                     id: item_id,

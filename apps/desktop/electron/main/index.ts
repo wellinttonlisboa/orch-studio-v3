@@ -10,6 +10,7 @@ import { authorizeApiRequests } from "./authorizeApiRequests.js";
 import { createMainWindow } from "./createMainWindow.js";
 import { rendererOrigin, resolveRendererUrl } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
+import { shellTexts } from "./shellTexts.js";
 import { startSidecar, type SidecarHandle } from "./sidecarProcess.js";
 
 let mainWindow: BrowserWindow | null = null;
@@ -97,6 +98,9 @@ if (gotSingleInstanceLock) {
     .then(startApplication)
     .catch((error: unknown) => {
       console.error("Failed to start Code Studio desktop shell:", error);
+      const texts = shellTexts(app.getLocale());
+      const detail = error instanceof Error ? error.message : String(error);
+      dialog.showErrorBox(texts["start_failed.title"], `${texts["start_failed.text"]}\n\n${detail}`);
       app.quit();
     });
 

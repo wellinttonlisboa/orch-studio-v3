@@ -22,16 +22,8 @@ pub enum BlockedReasonDto {
     HasConflicts,
     /// Feature branch has not been pushed to the remote.
     NotPushed,
-    /// Automated verification failed before exit.
-    VerificationFailed {
-        /// Failure detail for the UI.
-        detail: String,
-    },
-    /// Catch-all blocker with a message.
-    Other {
-        /// Human-readable blocker message.
-        message: String,
-    },
+    /// The branch of the card has no folder yet.
+    NotMaterialized,
 }
 
 impl From<BlockedReason> for BlockedReasonDto {
@@ -41,8 +33,7 @@ impl From<BlockedReason> for BlockedReasonDto {
             BlockedReason::DriftBehind { behind_count } => Self::DriftBehind { behind_count },
             BlockedReason::HasConflicts => Self::HasConflicts,
             BlockedReason::NotPushed => Self::NotPushed,
-            BlockedReason::VerificationFailed { detail } => Self::VerificationFailed { detail },
-            BlockedReason::Other { message } => Self::Other { message },
+            BlockedReason::NotMaterialized => Self::NotMaterialized,
         }
     }
 }

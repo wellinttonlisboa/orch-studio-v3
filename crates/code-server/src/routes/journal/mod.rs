@@ -128,7 +128,7 @@ fn map_record(
         source,
         actor_kind,
         actor_name: body.actor_name,
-        command_or_title: body.command_or_title,
+        command_or_title: body.command_or_title.into(),
         working_directory: body.working_directory,
         git_branch: body.git_branch,
         cli_provider: body
@@ -170,7 +170,7 @@ fn map_record(
         input_tokens: body.input_tokens,
         output_tokens: body.output_tokens,
         cache_read_tokens: body.cache_read_tokens,
-        output_summary: body.output_summary,
+        output_summary: body.output_summary.map(Into::into),
         created_at_unix_ms: body.created_at_unix_ms,
     })
 }

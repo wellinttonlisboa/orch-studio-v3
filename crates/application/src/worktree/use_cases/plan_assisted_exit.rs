@@ -1,5 +1,6 @@
 //! Plan assisted exit use case.
 
+use crate::board::ports::BoardRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::{CardWorktreeGitSync, CardWorktreeSpecRepository};
@@ -22,11 +23,14 @@ pub struct PlanAssistedExitQuery {
 pub struct PlanAssistedExitOutput {
     /// Plan.
     pub plan: AssistedExitPlan,
+    /// What the pull request is called when the person names nothing: the title of the card.
+    pub title: String,
 }
 
 /// `PlanAssistedExitHandler` application handler.
 pub struct PlanAssistedExitHandler<'a> {
     projects: &'a dyn ProjectRepository,
+    boards: &'a dyn BoardRepository,
     specs: &'a dyn CardWorktreeSpecRepository,
     git_sync: &'a dyn CardWorktreeGitSync,
 }
@@ -36,10 +40,11 @@ impl<'a> PlanAssistedExitHandler<'a> {
     #[must_use]
     pub const fn new(
         projects: &'a dyn ProjectRepository,
+        boards: &'a dyn BoardRepository,
         specs: &'a dyn CardWorktreeSpecRepository,
         git_sync: &'a dyn CardWorktreeGitSync,
     ) -> Self {
-        Self { projects, specs, git_sync }
+        Self { projects, boards, specs, git_sync }
     }
 
     /// Runs the use case.
@@ -61,7 +66,7 @@ impl<'a> PlanAssistedExitHandler<'a> {
             .ok_or_else(|| PortError::missing("worktree.plan_not_found", ""))?;
         let mut blockers = Vec::new();
         if !spec.materialized() {
-            blockers.push(BlockedReason::Other { message: "worktree not materialized".into() });
+            blockers.push(BlockedReason::NotMaterialized);
         }
         let drift_handler = GetWorktreeDriftHandler::new(self.projects, self.specs, self.git_sync);
         let drift_out = drift_handler
@@ -90,11 +95,17 @@ impl<'a> PlanAssistedExitHandler<'a> {
         if spec.materialized() && !pushed {
             blockers.push(BlockedReason::NotPushed);
         }
+        let board = self.boards.load(&project_id).await?;
+        let title = board
+            .card(&card_id)
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?
+            .title()
+            .to_owned();
         let gh_preview = format!(
             "gh pr create --base {} --head {} --title \"{}\"",
             spec.base_branch().as_str(),
             spec.branch_name().as_str(),
-            "Code Studio assisted exit"
+            title.replace('"', "\\\"")
         );
         let ready = blockers.is_empty();
         let _ = root;
@@ -109,6 +120,6 @@ impl<'a> PlanAssistedExitHandler<'a> {
             drift_behind: drift.behind_count(),
         }
         .into_plan();
-        Ok(PlanAssistedExitOutput { plan })
+        Ok(PlanAssistedExitOutput { plan, title })
     }
 }

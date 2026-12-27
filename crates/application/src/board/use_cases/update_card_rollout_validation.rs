@@ -71,7 +71,7 @@ impl<'a> UpdateCardRolloutValidationHandler<'a> {
                 .and_then(ValidationCheckKind::from_str_token)
                 .unwrap_or(ValidationCheckKind::Criterion);
             let code = query.code.unwrap_or_else(|| "CUSTOM".to_owned());
-            let label = query.label.unwrap_or_else(|| "Custom validation".to_owned());
+            let label = query.label.unwrap_or_default();
             let id = format!("custom-{}", record.validations().len() + 1);
             let mut item = RolloutValidationItem::new(id, kind, code, label);
             item.apply_status(status, query.evidence_note);

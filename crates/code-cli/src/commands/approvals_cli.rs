@@ -2,7 +2,6 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum ApprovalsCommands {
-    /// List approval requests for a project (optional card filter).
     List {
         #[arg(long)]
         project: String,
@@ -11,7 +10,6 @@ pub enum ApprovalsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Approve a pending request.
     Approve {
         #[arg(long)]
         project: String,
@@ -24,7 +22,6 @@ pub enum ApprovalsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Deny a pending request.
     Deny {
         #[arg(long)]
         project: String,

@@ -23,6 +23,7 @@ import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { agentProfileName } from "@/presentation/lib/agentProfileTexts";
 
 type EditorState = {
   key: string;
@@ -62,10 +63,10 @@ export function VaultFeature() {
     () =>
       (profilesQuery.data ?? []).map((profile) => ({
         id: profile.slug,
-        label: profile.name,
+        label: agentProfileName(profile, t),
         subtitle: profile.slug,
       })),
-    [profilesQuery.data],
+    [profilesQuery.data, t],
   );
 
   const filtered = useMemo(() => {

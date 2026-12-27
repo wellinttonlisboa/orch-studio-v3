@@ -24,13 +24,12 @@ pub fn render_release_markdown(card: &Card, record: &CardRolloutRecord) -> Strin
         } else {
             format!(" — {}", item.evidence_note())
         };
-        let _ = writeln!(
-            validations,
-            "- **{}** ({}) — **{}**{note}",
-            item.code(),
-            item.label(),
-            item.status().as_str(),
-        );
+        let label = match item.label() {
+            "" => String::new(),
+            label => format!(" ({label})"),
+        };
+        let (code, status) = (item.code(), item.status().as_str());
+        let _ = writeln!(validations, "- **{code}**{label} — **{status}**{note}");
     }
     format!(
         "# Release — {title}\n\n\
@@ -54,8 +53,9 @@ pub fn render_release_markdown(card: &Card, record: &CardRolloutRecord) -> Strin
 pub fn render_postmortem_markdown(
     card: &Card,
     record: &CardRolloutRecord,
-    summary: &str,
+    summary: Option<&str>,
 ) -> String {
+    let summary = summary.unwrap_or("_Incident timeline and prevention actions._");
     let excerpt = truncate_utf8_at_byte_limit(summary, 4_000);
     let production = record
         .production()

@@ -23,6 +23,7 @@ import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { activityTextLabel } from "@/presentation/lib/activityTextLabel";
 
 function newTriggerId(): string {
   return `trigger-${crypto.randomUUID()}`;
@@ -596,7 +597,9 @@ function AutomationRunsPanel({
                   {t(`automations.runStatus.${run.status}`)}
                 </Badge>
               </div>
-              <p className="mt-1 text-xs text-text-secondary">{run.summary}</p>
+              <p className="mt-1 text-xs text-text-secondary">
+                {activityTextLabel(run.summary, t)}
+              </p>
             </li>
           ))}
         </ul>

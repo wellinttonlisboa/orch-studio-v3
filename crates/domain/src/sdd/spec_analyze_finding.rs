@@ -16,6 +16,4 @@ pub struct SpecAnalyzeFinding {
     pub severity: SpecAnalyzeSeverity,
     /// Stable machine code.
     pub code: String,
-    /// Human-readable detail.
-    pub message: String,
 }

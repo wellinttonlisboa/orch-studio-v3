@@ -76,7 +76,7 @@ pub use self::sprint_cli::SprintCommands;
 pub use self::worktrees_cli::WorktreesCommands;
 
 #[derive(Parser)]
-#[command(name = "cs", version = WORKSPACE_VERSION, about = "Code Studio")]
+#[command(name = "cs", version = WORKSPACE_VERSION)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Option<Commands>,
@@ -84,27 +84,19 @@ pub struct Cli {
 
 #[derive(Subcommand)]
 pub enum Commands {
-    /// Print backend health JSON.
     Health,
-    /// Environment and project diagnostics.
     Doctor {
-        /// Registered project id for scoped checks.
         #[arg(long)]
         project: Option<String>,
-        /// Emit JSON only.
         #[arg(long)]
         json: bool,
     },
-    /// Analyze a workspace directory without registering.
     Analyze {
-        /// Workspace root path.
         path: String,
         #[arg(long)]
         json: bool,
     },
-    /// Initialize Code Studio files and register the project.
     Init {
-        /// Workspace root path.
         path: String,
         #[arg(long)]
         name: Option<String>,
@@ -113,87 +105,70 @@ pub enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Agent commands.
     Agents {
         #[command(subcommand)]
         command: AgentsCommands,
     },
-    /// Registered projects.
     Projects {
         #[command(subcommand)]
         command: ProjectsCommands,
     },
-    /// App and developer settings.
     Settings {
         #[command(subcommand)]
         command: SettingsCommands,
     },
-    /// Project skills catalog.
     Skills {
         #[command(subcommand)]
         command: SkillsCommands,
     },
-    /// Quality and cost metrics.
     Quality {
         #[command(subcommand)]
         command: QualityCommands,
     },
-    /// Kanban board.
     Board {
         #[command(subcommand)]
         command: BoardCommands,
     },
-    /// Git operations for a project workspace.
     Git {
         #[command(subcommand)]
         command: GitCommands,
     },
-    /// Sprint planning.
     Sprint {
         #[command(subcommand)]
         command: SprintCommands,
     },
-    /// Project knowledge (ADR, rules, memories).
     Knowledge {
         #[command(subcommand)]
         command: Box<KnowledgeCommands>,
     },
-    /// Retrieval-augmented generation.
     Rag {
         #[command(subcommand)]
         command: RagCommands,
     },
-    /// Model Context Protocol servers.
     Mcp {
         #[command(subcommand)]
         command: McpCommands,
     },
-    /// Flow guardrail checks.
     Flow {
         #[command(flatten)]
         args: FlowCliArgs,
     },
-    /// Approval grants for cards.
     Approvals {
         #[command(subcommand)]
         command: ApprovalsCommands,
     },
-    /// Agent questions on cards.
     Questions {
         #[command(subcommand)]
         command: QuestionsCommands,
     },
-    /// Per-card git worktrees.
     Worktrees {
         #[command(subcommand)]
         command: WorktreesCommands,
     },
-    /// Workspace SQLite read model.
     Index {
         #[command(subcommand)]
         command: IndexCommands,
     },
-    /// Fast workspace search.
     Search {
         query: String,
         #[arg(long)]
@@ -201,25 +176,19 @@ pub enum Commands {
         #[arg(long)]
         json: bool,
     },
-    /// Paired devices and pairing codes.
     Devices {
         #[command(subcommand)]
         command: DevicesCommands,
     },
-    /// Attention feed.
     Notifications {
         #[command(subcommand)]
         command: NotificationsCommands,
     },
-    /// Start HTTP API.
     Serve {
-        /// Listen address.
         #[arg(long, default_value = "127.0.0.1:9470")]
         bind: SocketAddr,
-        /// Browser origin allowed to call the API (repeatable; `null` for pages loaded from a file).
         #[arg(long = "allow-origin", value_name = "ORIGIN", value_parser = TrustedOrigin::parse)]
         trusted_origins: Vec<TrustedOrigin>,
-        /// Read the session token from standard input instead of generating and printing one.
         #[arg(long)]
         token_stdin: bool,
     },

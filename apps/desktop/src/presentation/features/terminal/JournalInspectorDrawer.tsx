@@ -9,10 +9,12 @@ import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent } from "@/presentation/components/ui/card";
 import {
   journalActorKindLabelKey,
+  journalActorLabel,
   journalScopeLabelKey,
   journalSourceLabelKey,
   journalStatusLabelKey,
 } from "@/presentation/features/terminal/journalI18n";
+import { activityTextLabel } from "@/presentation/lib/activityTextLabel";
 import { cn } from "@/presentation/lib/cn";
 
 type JournalInspectorDrawerProps = {
@@ -64,22 +66,25 @@ export function JournalInspectorDrawer({
   const { t } = useTranslation();
   const detail = useJournalEntry(entryId);
   const entry = detail.data;
+  const title = entry ? activityTextLabel(entry.commandOrTitle, t) : "";
+  // A message of the app is no command to run again.
+  const canRerun = entry?.commandOrTitle.kind === "written";
   const [copied, setCopied] = useState(false);
 
   const copyCommand = useCallback(async () => {
-    if (!entry?.commandOrTitle) {
+    if (!title) {
       return;
     }
-    await navigator.clipboard.writeText(entry.commandOrTitle);
+    await navigator.clipboard.writeText(title);
     setCopied(true);
     window.setTimeout(() => setCopied(false), 1500);
-  }, [entry?.commandOrTitle]);
+  }, [title]);
 
   const handleRerun = useCallback(() => {
-    if (entry) {
+    if (entry && canRerun) {
       onRerun(entry);
     }
-  }, [entry, onRerun]);
+  }, [canRerun, entry, onRerun]);
 
   useEffect(() => {
     if (!entryId || !entry) {
@@ -124,7 +129,7 @@ export function JournalInspectorDrawer({
                   : t("terminal.journal.inspectorTitle")}
               </p>
               <h2 className="line-clamp-2 text-sm font-semibold">
-                {entry?.commandOrTitle ?? t("terminal.journal.loading")}
+                {title || t("terminal.journal.loading")}
               </h2>
               {entry ? (
                 <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -161,7 +166,7 @@ export function JournalInspectorDrawer({
                     className="relative rounded-md border border-border bg-muted/30 p-2"
                   >
                     <pre className="max-h-32 overflow-auto font-mono text-xs whitespace-pre-wrap">
-                      {entry.commandOrTitle}
+                      {title}
                     </pre>
                     <Button
                       type="button"
@@ -232,7 +237,7 @@ export function JournalInspectorDrawer({
                     <MetaRow label={t("terminal.journal.fieldCli")} value={entry.cliProvider} />
                     <MetaRow
                       label={t("terminal.journal.fieldActor")}
-                      value={`${t(journalActorKindLabelKey(entry.actorKind))} · ${entry.actorName}`}
+                      value={`${t(journalActorKindLabelKey(entry.actorKind))} · ${journalActorLabel(entry.actorName, t)}`}
                     />
                     <MetaRow
                       label={t("terminal.journal.fieldSource")}
@@ -257,7 +262,9 @@ export function JournalInspectorDrawer({
                     {t("terminal.journal.sectionOutput")}
                   </h3>
                   <div className="max-h-48 overflow-y-auto rounded-md border border-border bg-muted/20 p-2 font-mono text-xs whitespace-pre-wrap">
-                    {entry.outputSummary ?? t("terminal.journal.outputEmpty")}
+                    {entry.outputSummary
+                      ? activityTextLabel(entry.outputSummary, t)
+                      : t("terminal.journal.outputEmpty")}
                   </div>
                 </section>
               </motion.div>
@@ -270,7 +277,7 @@ export function JournalInspectorDrawer({
             <Button
               type="button"
               className="w-full"
-              disabled={!entry}
+              disabled={!canRerun}
               onClick={handleRerun}
               data-testid="journal-rerun"
             >

@@ -92,10 +92,8 @@ impl CardRolloutStore for FsCardRolloutStore {
     ) -> Result<(), PortError> {
         let release = render_release_markdown(card, record);
         self.artifacts.write(project_id, card, "release.md", &release).await?;
-        if record.postmortem_generated()
-            && let Some(summary) = postmortem_summary
-        {
-            let body = render_postmortem_markdown(card, record, summary);
+        if record.postmortem_generated() {
+            let body = render_postmortem_markdown(card, record, postmortem_summary);
             self.artifacts.write(project_id, card, "postmortem.md", &body).await?;
         }
         Ok(())

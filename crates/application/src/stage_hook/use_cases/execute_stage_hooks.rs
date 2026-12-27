@@ -9,9 +9,9 @@ use crate::stage_hook::ports::{
 use crate::worktree::ports::WorktreeMetadataRepository;
 use crate::worktree::resolve_card_command_working_directory;
 use domain::{
-    CardId, CardStage, HookTiming, JournalActorKind, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSource, ProjectId, StageHook, StageHookExecution,
-    StageHookExecutionCreateParams, pre_stage_transition_blocked,
+    ActivityText, CardId, CardStage, HookTiming, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId, StageHook,
+    StageHookExecution, StageHookExecutionCreateParams, pre_stage_transition_blocked,
 };
 
 /// Input for running stage hooks on a card transition.
@@ -172,12 +172,9 @@ async fn record_hook_journal(
         source: JournalSource::Activity,
         actor_kind: JournalActorKind::Agent,
         actor_name: "stage-hook".into(),
-        command_or_title: format!(
-            "stage hook ({}) {}: {}",
-            write.timing.as_str(),
-            if write.succeeded { "ok" } else { "failed" },
-            write.hook_name
-        ),
+        command_or_title: ActivityText::message("activity.stage_hook")
+            .with("timing", write.timing.as_str())
+            .with("name", &write.hook_name),
         working_directory: String::new(),
         git_branch: None,
         cli_provider: None,

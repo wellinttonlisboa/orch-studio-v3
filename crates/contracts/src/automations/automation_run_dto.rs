@@ -4,6 +4,8 @@ use domain::AutomationRun;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use crate::journal::ActivityTextDto;
+
 /// Persisted automation execution record returned by the API.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct AutomationRunDto {
@@ -23,7 +25,7 @@ pub struct AutomationRunDto {
     /// Outcome status token.
     pub status: String,
     /// Redacted summary shown in UI and journal.
-    pub summary: String,
+    pub summary: ActivityTextDto,
     /// Wall-clock duration in milliseconds.
     #[specta(type = f64)]
     pub duration_ms: u64,
@@ -45,7 +47,7 @@ impl From<&AutomationRun> for AutomationRunDto {
             project_id: value.project_id().map(str::to_owned),
             action_kind: value.action_kind().as_str().to_owned(),
             status: value.status().as_str().to_owned(),
-            summary: value.summary().to_owned(),
+            summary: value.summary().into(),
             duration_ms: value.duration_ms(),
             started_at_unix_ms: value.started_at_unix_ms(),
             finished_at_unix_ms: value.finished_at_unix_ms(),

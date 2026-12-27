@@ -1,10 +1,12 @@
+import type { ActivityText } from "@/domain/journal/activityText";
+
 /** Persisted journal row for terminal and agent activity. */
 export interface JournalEntry {
   id: string;
   source: string;
   actorKind: string;
   actorName: string;
-  commandOrTitle: string;
+  commandOrTitle: ActivityText;
   workingDirectory: string;
   gitBranch: string | null;
   cliProvider: string | null;
@@ -22,6 +24,6 @@ export interface JournalEntry {
   inputTokens: number | null;
   outputTokens: number | null;
   cacheReadTokens: number | null;
-  outputSummary: string | null;
+  outputSummary: ActivityText | null;
   createdAtUnixMs: number;
 }

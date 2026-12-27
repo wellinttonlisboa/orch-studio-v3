@@ -19,21 +19,10 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 
 ## Text still written in the code
 
-Failures are codes already. These are contents that the backend writes in English and a screen shows as they are; each becomes a code plus its values, like the failures:
+- The adapter for an unknown CLI is called "Generic Agent" in every language.
+- `cs --help` follows the language of the terminal, because it shows before the app opens its settings. The other commands follow the language chosen in the app.
 
-- Checks of the doctor and of the project doctor.
-- Findings of the spec analysis, such as "Missing required artifact".
-- Names of the rollout criteria and of its validation items.
-- Titles of attention items ("Gate blocked: …", "Needs you: …") and summaries of automations.
-- Titles and failure details of journal entries, including why a run failed.
-- Default titles of the assisted exit, and the follow-up text of a hotfix.
-- Names of the built-in agent roles.
-- `request.missing_field` mentions the technical name of the field.
-- About 50 texts are still in English in the Portuguese and Spanish catalogs: developer profile, appearance, agent profiles, skills, and quality numbers.
-- Help of the command line (`--help`) and the messages of its argument parser, which come from clap in English.
-- Texts of the desktop shell when the sidecar does not start.
-
-Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents read them, not people.
+Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents read them, not people. So do the files that the app writes in the project, such as `release.md`, and the details of the log.
 
 ## Agents and runs
 

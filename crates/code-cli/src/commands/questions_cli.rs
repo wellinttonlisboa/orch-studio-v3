@@ -2,7 +2,6 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum QuestionsCommands {
-    /// List agent questions for a project (optional card filter).
     List {
         #[arg(long)]
         project: String,
@@ -11,7 +10,6 @@ pub enum QuestionsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Answer an open question.
     Answer {
         #[arg(long)]
         project: String,

@@ -33,12 +33,20 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **Tool permissions:** tools that read are allowed and tools that write stay off until a person allows them, one by one. The choice reaches Claude Code, Codex, Gemini, OpenCode, and Kiro; Cursor cannot refuse single tools, so it only gets servers with every tool allowed.
 - **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
 
+### Changed
+
+- **Everything in the language of the person:** journal entries, automation results, the findings of the spec analysis, rollout checks, blockers of the pull request, the profiles that come with the app, and `cs --help` with its refusals. The backend wrote these in English. Portuguese and Spanish also got the 60 texts of the settings, skills, quality, and agent profiles that were still in English.
+- The pull request of a card is named after the card, not "Code Studio assisted exit", and the screen says each thing that blocks it.
+- An automation without its project, card, gate, command, or sprint says which one is missing.
+
 ### Removed
 
 - Push subscriptions, which nothing used, and the routes that read a single sprint, ADR, rule, or memory.
 
 ### Fixed
 
+- "Run again" in the journal is only for commands. On an agent run or a check it typed the title into a terminal.
+- When the app cannot start its own backend, a message says so. It used to close in silence.
 - Approving a gate, giving a verdict, and delivering run the stage hooks and the automations, like the advance button. A hook that fails keeps the card where it was.
 - A card whose last run failed still asks for you after the app opens again, and a failure that a later run solved leaves the attention list.
 - The card page no longer asks forever for a worktree plan that was refused: it shows why, with a button to try again.

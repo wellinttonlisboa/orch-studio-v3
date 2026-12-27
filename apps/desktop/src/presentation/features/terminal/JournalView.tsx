@@ -41,11 +41,14 @@ import {
   JOURNAL_SOURCES,
   JOURNAL_STATUSES,
   journalActorKindLabelKey,
+  journalActorLabel,
   journalScopeLabelKey,
   journalSortLabelKey,
   journalSourceLabelKey,
   journalStatusLabelKey,
 } from "@/presentation/features/terminal/journalI18n";
+import { activityTextLabel } from "@/presentation/lib/activityTextLabel";
+import { agentProfileName } from "@/presentation/lib/agentProfileTexts";
 import { cn } from "@/presentation/lib/cn";
 
 const FILTER_NONE = "__none__";
@@ -215,10 +218,10 @@ export function JournalView({
     () =>
       (profilesQuery.data ?? []).map((profile) => ({
         id: profile.id,
-        label: profile.name,
+        label: agentProfileName(profile, t),
         subtitle: profile.slug,
       })),
-    [profilesQuery.data],
+    [profilesQuery.data, t],
   );
 
   const stageItems: EntityPickerItem[] = useMemo(
@@ -243,7 +246,11 @@ export function JournalView({
         }),
         columnHelper.accessor("commandOrTitle", {
           header: () => t("terminal.journal.colCommand"),
-          cell: (info) => <span className="line-clamp-1 font-medium">{info.getValue()}</span>,
+          cell: (info) => (
+            <span className="line-clamp-1 font-medium">
+              {activityTextLabel(info.getValue(), t)}
+            </span>
+          ),
         }),
         columnHelper.display({
           id: "context",
@@ -269,7 +276,8 @@ export function JournalView({
             const entry = row.original;
             return (
               <span className="line-clamp-1 text-xs">
-                {entry.cliProvider ?? t("terminal.workspace.cliShell")} · {entry.actorName}
+                {entry.cliProvider ?? t("terminal.workspace.cliShell")} ·{" "}
+                {journalActorLabel(entry.actorName, t)}
               </span>
             );
           },

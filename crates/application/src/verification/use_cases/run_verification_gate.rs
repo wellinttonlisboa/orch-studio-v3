@@ -9,9 +9,9 @@ use crate::verification::ports::{
 use crate::worktree::ports::WorktreeMetadataRepository;
 use crate::worktree::resolve_card_command_working_directory;
 use domain::{
-    CardId, GateAttempt, GateOutcome, JournalActorKind, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSource, ProjectId, VerificationRun, VerificationRunCreateParams,
-    VerificationRunId, resolve_loop_outcome,
+    ActivityText, CardId, GateAttempt, GateOutcome, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId, VerificationRun,
+    VerificationRunCreateParams, VerificationRunId, resolve_loop_outcome,
 };
 
 /// Input for running one verification gate on a card.
@@ -197,11 +197,8 @@ async fn record_journal(
         source: JournalSource::Activity,
         actor_kind: JournalActorKind::Agent,
         actor_name: "verification-gate".into(),
-        command_or_title: format!(
-            "verification gate: {} ({})",
-            write.gate_name,
-            write.outcome.as_str()
-        ),
+        command_or_title: ActivityText::message("activity.verification")
+            .with("name", &write.gate_name),
         working_directory: write.working_directory,
         git_branch: None,
         cli_provider: None,
@@ -219,7 +216,9 @@ async fn record_journal(
         input_tokens: None,
         output_tokens: None,
         cache_read_tokens: None,
-        output_summary: Some(format!("outcome={}", write.outcome.as_str())),
+        output_summary: Some(
+            ActivityText::message("activity.outcome").with("outcome", write.outcome.as_str()),
+        ),
         created_at_unix_ms: write.created_at_unix_ms,
     };
     record_with_redaction(journal_write, record).await?;

@@ -16,7 +16,6 @@ export type SpecAnalyzeSeverity = "error" | "warning";
 export type SpecAnalyzeFinding = {
   severity: SpecAnalyzeSeverity;
   code: string;
-  message: string;
 };
 
 /** Constitution / analyze gate report. */

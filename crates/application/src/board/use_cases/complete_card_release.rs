@@ -85,14 +85,16 @@ impl<'a> CompleteCardReleaseHandler<'a> {
             return Err(PortError::Refused { code: COMPLETION_BLOCKED, subject });
         }
         let needs_postmortem = card.card_type() == CardType::Hotfix;
-        let summary = query.postmortem_summary.unwrap_or_else(|| {
-            "Hotfix released to production. Capture incident timeline and prevention actions."
-                .to_owned()
-        });
         record.mark_release_generated(needs_postmortem);
         record.mark_production_verified();
-        let postmortem_ref = if needs_postmortem { Some(summary.as_str()) } else { None };
-        self.rollouts.write_release_artifacts(&project_id, card, &record, postmortem_ref).await?;
+        self.rollouts
+            .write_release_artifacts(
+                &project_id,
+                card,
+                &record,
+                query.postmortem_summary.as_deref(),
+            )
+            .await?;
         self.rollouts.save(&project_id, card, &record).await?;
         let saved = card.clone();
         edit.save().await?;

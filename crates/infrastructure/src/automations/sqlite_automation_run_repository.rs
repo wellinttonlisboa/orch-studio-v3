@@ -1,5 +1,6 @@
 //! SQLite [`AutomationRunRepository`].
 
+use crate::shared::database::{Database, read_activity_text, write_activity_text};
 use application::automations::ports::{AutomationRunListCriteria, AutomationRunRepository};
 use application::shared::ports::PortError;
 use domain::{
@@ -7,8 +8,6 @@ use domain::{
     AutomationRunStatus, AutomationSourceKind,
 };
 use rusqlite::{Row, params};
-
-use crate::shared::database::Database;
 
 pub struct SqliteAutomationRunRepository {
     database: Database,
@@ -50,7 +49,7 @@ fn row_to_run(row: &Row<'_>) -> rusqlite::Result<AutomationRun> {
         project_id,
         action_kind,
         status,
-        summary,
+        summary: read_activity_text(summary),
         duration_ms,
         started_at_unix_ms,
         finished_at_unix_ms,
@@ -75,7 +74,7 @@ fn record_blocking(database: &Database, run: &AutomationRun) -> Result<(), PortE
             run.project_id(),
             run.action_kind().as_str(),
             run.status().as_str(),
-            run.summary(),
+            write_activity_text(run.summary()),
             duration_i64,
             run.started_at_unix_ms(),
             run.finished_at_unix_ms(),

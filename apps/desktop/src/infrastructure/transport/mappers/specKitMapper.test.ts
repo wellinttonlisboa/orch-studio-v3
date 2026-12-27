@@ -19,8 +19,8 @@ describe("specKitMapper", () => {
       passed: false,
       unresolved_clarifications: 2,
       findings: [
-        { severity: "error", code: "E1", message: "bad" },
-        { severity: "warning", code: "W1", message: "warn" },
+        { severity: "error", code: "E1" },
+        { severity: "warning", code: "W1" },
       ],
     });
     expect(report.passed).toBe(false);

@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
+import { agentProfileName, agentProfileRole } from "@/presentation/lib/agentProfileTexts";
 
 type AgentProfileSelectorProps = {
   profiles: AgentProfile[];
@@ -20,8 +21,8 @@ export function AgentProfileSelector({
   const { t } = useTranslation();
   const items: EntityPickerItem[] = profiles.map((profile) => ({
     id: profile.slug,
-    label: profile.name,
-    subtitle: profile.role,
+    label: agentProfileName(profile, t),
+    subtitle: agentProfileRole(profile, t),
     badge: profile.slug,
   }));
 

@@ -8,7 +8,6 @@ pub struct FlowCliArgs {
 
 #[derive(Subcommand)]
 pub enum FlowCommands {
-    /// Evaluate guardrails for a project/card.
     Check {
         #[arg(long)]
         project: String,

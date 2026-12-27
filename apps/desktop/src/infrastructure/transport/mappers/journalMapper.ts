@@ -1,5 +1,6 @@
 import type { JournalEntry } from "@/domain/journal/journalEntry";
 import type { JournalEntryDto } from "@/infrastructure/generated/bindings";
+import { mapActivityText } from "@/infrastructure/transport/mappers/activityTextMapper";
 
 export function mapJournalEntry(dto: JournalEntryDto): JournalEntry {
   return {
@@ -7,7 +8,7 @@ export function mapJournalEntry(dto: JournalEntryDto): JournalEntry {
     source: dto.source,
     actorKind: dto.actor_kind,
     actorName: dto.actor_name,
-    commandOrTitle: dto.command_or_title,
+    commandOrTitle: mapActivityText(dto.command_or_title),
     workingDirectory: dto.working_directory,
     gitBranch: dto.git_branch ?? null,
     cliProvider: dto.cli_provider ?? null,
@@ -25,7 +26,7 @@ export function mapJournalEntry(dto: JournalEntryDto): JournalEntry {
     inputTokens: dto.input_tokens ?? null,
     outputTokens: dto.output_tokens ?? null,
     cacheReadTokens: dto.cache_read_tokens ?? null,
-    outputSummary: dto.output_summary ?? null,
+    outputSummary: dto.output_summary ? mapActivityText(dto.output_summary) : null,
     createdAtUnixMs: dto.created_at_unix_ms,
   };
 }

@@ -4,6 +4,7 @@ use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
+use super::activity_text::ActivityText;
 use super::journal_actor_kind::JournalActorKind;
 use super::journal_entry_id::JournalEntryId;
 use super::journal_entry_record::JournalEntryRecord;
@@ -17,7 +18,7 @@ pub struct JournalEntry {
     source: JournalSource,
     actor_kind: JournalActorKind,
     actor_name: String,
-    command_or_title: String,
+    command_or_title: ActivityText,
     working_directory: String,
     git_branch: Option<String>,
     cli_provider: Option<CliProviderId>,
@@ -35,7 +36,7 @@ pub struct JournalEntry {
     input_tokens: Option<i64>,
     output_tokens: Option<i64>,
     cache_read_tokens: Option<i64>,
-    output_summary: Option<String>,
+    output_summary: Option<ActivityText>,
     created_at_unix_ms: i64,
 }
 
@@ -97,7 +98,7 @@ impl JournalEntry {
 
     /// Command or title.
     #[must_use]
-    pub fn command_or_title(&self) -> &str {
+    pub const fn command_or_title(&self) -> &ActivityText {
         &self.command_or_title
     }
 
@@ -205,8 +206,8 @@ impl JournalEntry {
 
     /// Output summary.
     #[must_use]
-    pub fn output_summary(&self) -> Option<&str> {
-        self.output_summary.as_deref()
+    pub const fn output_summary(&self) -> Option<&ActivityText> {
+        self.output_summary.as_ref()
     }
 
     /// Created at Unix ms.

@@ -221,6 +221,7 @@ async fn assisted_exit_plan(
 ) -> Result<Json<AssistedExitPlanDto>, ApiError> {
     let handler = PlanAssistedExitHandler::new(
         state.runtime.projects(),
+        state.runtime.boards(),
         state.runtime.worktree_specs(),
         state.runtime.worktree_git_sync(),
     );
@@ -240,6 +241,7 @@ async fn assisted_exit_execute(
 ) -> Result<Json<AssistedExitPlanDto>, ApiError> {
     let handler = ExecuteAssistedExitHandler::new(
         state.runtime.projects(),
+        state.runtime.boards(),
         state.runtime.worktree_specs(),
         state.runtime.worktree_git_sync(),
     );

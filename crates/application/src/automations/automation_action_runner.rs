@@ -26,7 +26,7 @@ use crate::worktree::{
     resolve_card_command_working_directory, resolve_project_command_working_directory,
 };
 use domain::{
-    AutomationActionKind, AutomationRunStatus, CardId, CheckSeverity, GateOutcome, HealthStatus,
+    ActivityText, AutomationActionKind, AutomationRunStatus, CardId, CheckSeverity, GateOutcome,
     ProjectId,
 };
 
@@ -53,7 +53,7 @@ pub struct AutomationActionResult {
     /// Succeeded, failed, or skipped.
     pub status: AutomationRunStatus,
     /// Short redaction-ready summary.
-    pub summary: String,
+    pub summary: ActivityText,
     /// Wall time in milliseconds.
     pub duration_ms: u64,
 }
@@ -124,12 +124,15 @@ impl AutomationActionRunner {
             AutomationActionKind::RunCommand => self.run_command(&request).await?,
             AutomationActionKind::CreateSprintDigest => self.create_sprint_digest(&request).await?,
             AutomationActionKind::NotifyNeedsYou => {
-                let title = request
-                    .action_payload
-                    .clone()
-                    .filter(|value| !value.trim().is_empty())
-                    .unwrap_or_else(|| format!("Needs you: {}", request.source_label));
-                (AutomationRunStatus::Succeeded, title)
+                let written = request.action_payload.clone().filter(|own| !own.trim().is_empty());
+                let summary = written.map_or_else(
+                    || {
+                        ActivityText::message("activity.needs_you")
+                            .with("name", &request.source_label)
+                    },
+                    ActivityText::Written,
+                );
+                (AutomationRunStatus::Succeeded, summary)
             }
         };
         let duration_ms = self.deps.clock.unix_millis().saturating_sub(started);
@@ -141,7 +144,7 @@ impl AutomationActionRunner {
     async fn run_doctor(
         &self,
         request: &AutomationActionRequest,
-    ) -> Result<(AutomationRunStatus, String), PortError> {
+    ) -> Result<(AutomationRunStatus, ActivityText), PortError> {
         let project_doctor = request.project_id.is_some();
         let handler = RunDoctorHandler::new(
             self.deps.environment.as_ref(),
@@ -161,40 +164,31 @@ impl AutomationActionRunner {
             .count();
         let status =
             if fails > 0 { AutomationRunStatus::Failed } else { AutomationRunStatus::Succeeded };
-        let overall = match out.report.overall_status() {
-            HealthStatus::Healthy => "healthy",
-            HealthStatus::Degraded => "degraded",
-            HealthStatus::Unhealthy => "unhealthy",
-        };
-        Ok((
-            status,
-            format!(
-                "doctor {overall}: pass={} warn={} fail={}",
-                out.report.pass_count(),
-                out.report.warn_count(),
-                out.report.fail_count()
-            ),
-        ))
+        let summary = ActivityText::message("activity.doctor")
+            .with("pass", out.report.pass_count())
+            .with("warn", out.report.warn_count())
+            .with("fail", out.report.fail_count());
+        Ok((status, summary))
     }
 
     async fn run_verification_gate(
         &self,
         request: &AutomationActionRequest,
-    ) -> Result<(AutomationRunStatus, String), PortError> {
+    ) -> Result<(AutomationRunStatus, ActivityText), PortError> {
         use crate::journal::use_cases::record_journal_entry::JournalWriteDeps;
         let project_id = request
             .project_id
             .clone()
-            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_project", ""))?;
         let card_id = request
             .card_id
             .clone()
-            .ok_or_else(|| PortError::invalid("request.missing_field", "card_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_card", ""))?;
         let gate_id = request
             .action_payload
             .as_deref()
             .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| PortError::invalid("request.missing_field", "gate_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_gate", ""))?;
         let journal_write = JournalWriteDeps::new(
             self.deps.journal.as_ref(),
             self.deps.usage_privacy.as_ref(),
@@ -217,22 +211,25 @@ impl AutomationActionRunner {
         } else {
             AutomationRunStatus::Failed
         };
-        Ok((status, format!("verification gate {}", out.run.gate_id().as_str())))
+        Ok((
+            status,
+            ActivityText::message("activity.outcome").with("outcome", out.run.outcome().as_str()),
+        ))
     }
 
     async fn run_command(
         &self,
         request: &AutomationActionRequest,
-    ) -> Result<(AutomationRunStatus, String), PortError> {
+    ) -> Result<(AutomationRunStatus, ActivityText), PortError> {
         let project_id = request
             .project_id
             .as_ref()
-            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_project", ""))?;
         let command = request
             .action_payload
             .as_deref()
             .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| PortError::invalid("request.missing_field", "command"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_command", ""))?;
         let pid = ProjectId::new(project_id.clone()).map_err(PortError::rejected)?;
         let working_directory = if let Some(card_id_raw) = request.card_id.as_ref() {
             let card_id = CardId::new(card_id_raw.clone()).map_err(PortError::rejected)?;
@@ -261,22 +258,22 @@ impl AutomationActionRunner {
         } else {
             AutomationRunStatus::Succeeded
         };
-        Ok((status, summary))
+        Ok((status, ActivityText::Written(summary)))
     }
 
     async fn create_sprint_digest(
         &self,
         request: &AutomationActionRequest,
-    ) -> Result<(AutomationRunStatus, String), PortError> {
+    ) -> Result<(AutomationRunStatus, ActivityText), PortError> {
         let project_id = request
             .project_id
             .clone()
-            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_project", ""))?;
         let sprint_id = request
             .action_payload
             .clone()
             .filter(|value| !value.trim().is_empty())
-            .ok_or_else(|| PortError::invalid("request.missing_field", "sprint_id"))?;
+            .ok_or_else(|| PortError::invalid("automation.needs_sprint", ""))?;
         let handler =
             ComputeSprintReportHandler::new(self.deps.boards.as_ref(), self.deps.sprints.as_ref());
         let out = handler
@@ -287,13 +284,10 @@ impl AutomationActionRunner {
             })
             .await?;
         let report = out.report;
-        let summary = format!(
-            "sprint digest {}: linked={} done={} ratio={:.2}",
-            report.sprint_id().as_str(),
-            report.total_linked_cards(),
-            report.done_count(),
-            report.completion_ratio()
-        );
+        let summary = ActivityText::message("activity.sprint_digest")
+            .with("sprint", report.sprint_id().as_str())
+            .with("linked", report.total_linked_cards())
+            .with("done", report.done_count());
         Ok((AutomationRunStatus::Succeeded, summary))
     }
 }

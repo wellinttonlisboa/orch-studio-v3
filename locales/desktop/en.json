@@ -1,0 +1,4 @@
+{
+  "start_failed.text": "The part of the app that does the work did not start. Open the app again. If it goes on, install it again.",
+  "start_failed.title": "Code Studio could not start"
+}

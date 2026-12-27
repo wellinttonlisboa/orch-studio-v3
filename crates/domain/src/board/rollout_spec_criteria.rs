@@ -4,7 +4,6 @@ use super::rollout_validation_item::RolloutValidationItem;
 use super::validation_check_kind::ValidationCheckKind;
 
 const REGRESSION_CODE: &str = "REGRESSION";
-const REGRESSION_LABEL: &str = "Regression smoke suite";
 
 /// Builds default validation rows from optional `spec.md` content.
 #[must_use]
@@ -15,14 +14,14 @@ pub fn bootstrap_rollout_validation_items(spec_md: Option<&str>) -> Vec<RolloutV
             "criterion-1",
             ValidationCheckKind::Criterion,
             "CRITERION-1",
-            "Primary acceptance criterion",
+            "",
         ));
     }
     items.push(RolloutValidationItem::new(
         "regression",
         ValidationCheckKind::Regression,
         REGRESSION_CODE,
-        REGRESSION_LABEL,
+        "",
     ));
     items
 }
@@ -59,9 +58,6 @@ fn parse_criterion_items(spec_md: Option<&str>) -> Vec<RolloutValidationItem> {
 
 fn criterion_label_from_line(line: &str) -> String {
     let trimmed = line.trim();
-    if trimmed.is_empty() {
-        return "Acceptance criterion".to_owned();
-    }
     let without_checkbox = trimmed
         .strip_prefix("- [ ]")
         .or_else(|| trimmed.strip_prefix("- [x]"))

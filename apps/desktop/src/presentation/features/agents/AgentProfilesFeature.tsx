@@ -24,6 +24,7 @@ import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { modelLabel } from "@/presentation/features/agents/modelLabel";
+import { agentProfileName, agentProfileRole } from "@/presentation/lib/agentProfileTexts";
 import { cn } from "@/presentation/lib/cn";
 
 const STAGES = [
@@ -111,10 +112,10 @@ export function AgentProfilesFeature() {
     return listRows.filter(
       (row) =>
         row.profile.slug.includes(q) ||
-        row.profile.name.toLowerCase().includes(q) ||
-        row.profile.role.toLowerCase().includes(q),
+        agentProfileName(row.profile, t).toLowerCase().includes(q) ||
+        agentProfileRole(row.profile, t).toLowerCase().includes(q),
     );
-  }, [filter, listRows]);
+  }, [filter, listRows, t]);
 
   const providerItems: EntityPickerItem[] = useMemo(
     () =>
@@ -266,7 +267,9 @@ export function AgentProfilesFeature() {
                     onClick={() => openRow(row.profile, row.profile.stageBindings)}
                   >
                     <span>
-                      <span className="font-medium text-text-primary">{row.profile.name}</span>
+                      <span className="font-medium text-text-primary">
+                        {agentProfileName(row.profile, t)}
+                      </span>
                       <span className="block text-xs text-text-secondary">{row.profile.slug}</span>
                     </span>
                     {!isGlobal ? (
@@ -298,7 +301,7 @@ export function AgentProfilesFeature() {
                     <Label htmlFor="agent-profile-name">{t("agentProfiles.field.name")}</Label>
                     <Input
                       id="agent-profile-name"
-                      value={editor.name}
+                      value={agentProfileName(editor, t)}
                       disabled={!isGlobal || editor.isBuiltin}
                       onChange={(e) => setEditor((p) => ({ ...p, name: e.target.value }))}
                     />
@@ -317,6 +320,7 @@ export function AgentProfilesFeature() {
                     <Input
                       id="agent-profile-role"
                       value={editor.role}
+                      placeholder={agentProfileRole(editor, t)}
                       disabled={!isGlobal}
                       onChange={(e) => setEditor((p) => ({ ...p, role: e.target.value }))}
                     />

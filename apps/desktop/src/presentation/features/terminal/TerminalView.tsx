@@ -154,6 +154,10 @@ export function TerminalView() {
 
   const onRerunInTerminal = useCallback(
     async (entry: JournalEntry) => {
+      if (entry.commandOrTitle.kind !== "written") {
+        return;
+      }
+      const command = entry.commandOrTitle.text;
       const scopeWire =
         entry.scope === "project" || entry.scope === "card" ? entry.scope : "generic";
       const created = await startSession.mutateAsync({
@@ -163,15 +167,15 @@ export function TerminalView() {
         agentSlug: entry.cliProvider,
         cliProvider: entry.cliProvider ?? "shell",
         scope: scopeWire,
-        title: entry.commandOrTitle.slice(0, 80),
+        title: command.slice(0, 80),
       });
       invalidateSessions();
       openSessionTab(created.id);
-      if (entry.commandOrTitle) {
+      if (command) {
         window.setTimeout(() => {
           void writeInput.mutateAsync({
             sessionId: created.id,
-            data: `${entry.commandOrTitle}\n`,
+            data: `${command}\n`,
           });
         }, 450);
       }

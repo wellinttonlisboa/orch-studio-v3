@@ -16,6 +16,7 @@ import type {
   UpsertEventTriggerBody,
   UpsertScheduledRoutineBody,
 } from "@/infrastructure/generated/bindings";
+import { mapActivityText } from "@/infrastructure/transport/mappers/activityTextMapper";
 
 function requireEventKind(raw: string): EventTrigger["eventKind"] {
   if (!isAutomationEventKind(raw)) {
@@ -78,7 +79,7 @@ export function mapAutomationRun(dto: AutomationRunDto): AutomationRun {
     projectId: dto.project_id ?? null,
     actionKind: requireActionKind(dto.action_kind),
     status: dto.status,
-    summary: dto.summary,
+    summary: mapActivityText(dto.summary),
     durationMs: dto.duration_ms ?? 0,
     startedAtUnixMs: dto.started_at_unix_ms ?? 0,
     finishedAtUnixMs: dto.finished_at_unix_ms ?? 0,

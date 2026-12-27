@@ -4,6 +4,7 @@ use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
 use crate::terminal::{CliProviderId, TerminalScope, TerminalSessionId};
 
+use super::activity_text::ActivityText;
 use super::journal_actor_kind::JournalActorKind;
 use super::journal_entry_id::JournalEntryId;
 use super::journal_entry_status::JournalEntryStatus;
@@ -21,7 +22,7 @@ pub struct JournalEntryRecord {
     /// Display name.
     pub actor_name: String,
     /// Command or title.
-    pub command_or_title: String,
+    pub command_or_title: ActivityText,
     /// Working directory path.
     pub working_directory: String,
     /// Optional git branch.
@@ -57,7 +58,7 @@ pub struct JournalEntryRecord {
     /// Cache read tokens.
     pub cache_read_tokens: Option<i64>,
     /// Short output preview.
-    pub output_summary: Option<String>,
+    pub output_summary: Option<ActivityText>,
     /// Created at Unix ms.
     pub created_at_unix_ms: i64,
 }

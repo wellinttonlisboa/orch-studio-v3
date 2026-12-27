@@ -17,14 +17,6 @@ pub enum BlockedReason {
     HasConflicts,
     /// Branch not pushed to remote.
     NotPushed,
-    /// Verification gate failed.
-    VerificationFailed {
-        /// Detail message.
-        detail: String,
-    },
-    /// Generic blocker.
-    Other {
-        /// Detail message.
-        message: String,
-    },
+    /// The branch of the card has no folder yet.
+    NotMaterialized,
 }

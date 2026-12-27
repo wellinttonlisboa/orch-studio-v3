@@ -4,6 +4,7 @@ use super::automation_action_kind::AutomationActionKind;
 use super::automation_run_id::AutomationRunId;
 use super::automation_run_status::AutomationRunStatus;
 use super::automation_source_kind::AutomationSourceKind;
+use crate::journal::ActivityText;
 
 /// Inputs to construct an [`super::automation_run::AutomationRun`].
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,7 +24,7 @@ pub struct AutomationRunCreateParams {
     /// Terminal outcome of the action.
     pub status: AutomationRunStatus,
     /// Redacted summary shown in UI and journal.
-    pub summary: String,
+    pub summary: ActivityText,
     /// Wall-clock duration of the action in milliseconds.
     pub duration_ms: u64,
     /// Epoch millis when execution started.

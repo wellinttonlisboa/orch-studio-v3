@@ -15,12 +15,11 @@ fn count_clarifications(spec_md: &str) -> u32 {
     count_unresolved_clarifications(spec_md)
 }
 
-fn push_missing(findings: &mut Vec<SpecAnalyzeFinding>, code: &str, present: bool, label: &str) {
+fn push_missing(findings: &mut Vec<SpecAnalyzeFinding>, code: &str, present: bool) {
     if !present {
         findings.push(SpecAnalyzeFinding {
             severity: SpecAnalyzeSeverity::Error,
             code: code.to_owned(),
-            message: format!("Missing required artifact: {label}"),
         });
     }
 }
@@ -40,30 +39,14 @@ pub fn run_spec_analyze_gate(
     let tasks_body = tasks_md.unwrap_or("");
     let constitution_body = constitution_md.unwrap_or("");
 
-    push_missing(
-        &mut findings,
-        "missing_spec_md",
-        spec_md.is_some_and(|s| !s.trim().is_empty()),
-        "spec.md",
-    );
-    push_missing(
-        &mut findings,
-        "missing_plan_md",
-        plan_md.is_some_and(|s| !s.trim().is_empty()),
-        "plan.md",
-    );
-    push_missing(
-        &mut findings,
-        "missing_tasks_md",
-        tasks_md.is_some_and(|s| !s.trim().is_empty()),
-        "tasks.md",
-    );
+    push_missing(&mut findings, "missing_spec_md", spec_md.is_some_and(|s| !s.trim().is_empty()));
+    push_missing(&mut findings, "missing_plan_md", plan_md.is_some_and(|s| !s.trim().is_empty()));
+    push_missing(&mut findings, "missing_tasks_md", tasks_md.is_some_and(|s| !s.trim().is_empty()));
 
     if constitution_body.trim().is_empty() {
         findings.push(SpecAnalyzeFinding {
             severity: SpecAnalyzeSeverity::Warning,
             code: "missing_constitution".into(),
-            message: "No effective constitution document was found".into(),
         });
     }
 
@@ -72,9 +55,6 @@ pub fn run_spec_analyze_gate(
         findings.push(SpecAnalyzeFinding {
             severity: SpecAnalyzeSeverity::Error,
             code: "unresolved_clarifications".into(),
-            message: format!(
-                "{unresolved_clarifications} unresolved [NEEDS CLARIFICATION] marker(s) in spec.md"
-            ),
         });
     }
 
@@ -82,7 +62,6 @@ pub fn run_spec_analyze_gate(
         findings.push(SpecAnalyzeFinding {
             severity: SpecAnalyzeSeverity::Warning,
             code: "empty_tasks_md".into(),
-            message: "tasks.md has no checklist content".into(),
         });
     }
 
@@ -90,7 +69,6 @@ pub fn run_spec_analyze_gate(
         findings.push(SpecAnalyzeFinding {
             severity: SpecAnalyzeSeverity::Warning,
             code: "empty_plan_md".into(),
-            message: "plan.md is empty".into(),
         });
     }
 

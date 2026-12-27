@@ -46,9 +46,14 @@ export function CardWorkbenchAssistedExit({ projectId, cardId }: CardWorkbenchAs
         <li>{t("worktree.assistedExit.checklist.branch", { branch: plan.featureBranch })}</li>
       </ul>
       {plan.blockers.length > 0 ? (
-        <p className="text-sm text-destructive" role="alert">
-          {t("worktree.assistedExit.blockers", { count: plan.blockers.length })}
-        </p>
+        <div className="space-y-1 text-sm text-destructive" role="alert">
+          <p>{t("worktree.assistedExit.blockers", { count: plan.blockers.length })}</p>
+          <ul className="list-disc pl-5">
+            {plan.blockers.map((blocker) => (
+              <li key={blocker.kind}>{t(`worktree.assistedExit.blocker.${blocker.kind}`)}</li>
+            ))}
+          </ul>
+        </div>
       ) : null}
       {plan.prUrl ? (
         <a

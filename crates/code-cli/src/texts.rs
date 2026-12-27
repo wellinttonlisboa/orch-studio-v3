@@ -35,6 +35,25 @@ pub fn text(key: &str, subject: &str) -> String {
     fill(catalogs, language(), key, subject)
 }
 
+/// Texts of `--help` and of the refusals of the command line, in each language.
+pub fn help_catalogs() -> &'static [Catalog; 3] {
+    static CATALOGS: OnceLock<[Catalog; 3]> = OnceLock::new();
+    CATALOGS.get_or_init(|| {
+        [
+            read(include_str!("../../../locales/help/en.json")),
+            read(include_str!("../../../locales/help/pt-BR.json")),
+            read(include_str!("../../../locales/help/es.json")),
+        ]
+    })
+}
+
+/// Text of `key` in `locales/help`. The help shows before the app opens, so it follows the
+/// language of the terminal.
+#[must_use]
+pub fn help(key: &str) -> Option<&'static str> {
+    in_language(help_catalogs(), language()).get(key).map(String::as_str)
+}
+
 /// Says why the command failed and ends the process.
 pub fn fail(error: impl Into<Box<dyn Error + Send + Sync>>) -> ! {
     eprintln!("{}", describe(error.into().as_ref(), language()));
@@ -86,18 +105,18 @@ fn read(json: &str) -> Catalog {
     serde_json::from_str(json).expect("the catalogs are checked by the tests")
 }
 
-fn fill(
-    [en, pt_br, es]: &[Catalog; 3],
-    language: LanguagePreference,
-    key: &str,
-    subject: &str,
-) -> String {
-    let catalog = match language {
+fn in_language([en, pt_br, es]: &[Catalog; 3], language: LanguagePreference) -> &Catalog {
+    match language {
         LanguagePreference::En => en,
         LanguagePreference::PtBr => pt_br,
         LanguagePreference::Es => es,
-    };
-    catalog.get(key).map_or_else(|| key.to_owned(), |text| text.replace("{{subject}}", subject))
+    }
+}
+
+fn fill(catalogs: &[Catalog; 3], language: LanguagePreference, key: &str, subject: &str) -> String {
+    in_language(catalogs, language)
+        .get(key)
+        .map_or_else(|| key.to_owned(), |text| text.replace("{{subject}}", subject))
 }
 
 #[cfg(test)]

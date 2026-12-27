@@ -110,7 +110,7 @@ impl<'a> RunDoctorHandler<'a> {
                 CheckCategory::Environment,
                 CheckSeverity::Fail,
                 "doctor.workspace_writable.title",
-                Some("temp directory not writable".to_owned()),
+                None,
                 None,
                 Some("doctor.workspace_writable.remediation"),
             )?

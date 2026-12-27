@@ -2,21 +2,18 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum QualityCommands {
-    /// Project quality summary.
     Summary {
         #[arg(long)]
         project: String,
         #[arg(long)]
         json: bool,
     },
-    /// List session metrics.
     List {
         #[arg(long)]
         project: String,
         #[arg(long)]
         json: bool,
     },
-    /// Record a session metric row.
     Record {
         #[arg(long)]
         project: String,

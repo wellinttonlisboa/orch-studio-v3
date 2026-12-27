@@ -6,6 +6,7 @@ use super::automation_run_create_params::AutomationRunCreateParams;
 use super::automation_run_id::AutomationRunId;
 use super::automation_run_status::AutomationRunStatus;
 use super::automation_source_kind::AutomationSourceKind;
+use crate::journal::ActivityText;
 
 /// Persisted automation execution entry.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -17,7 +18,7 @@ pub struct AutomationRun {
     project_id: Option<String>,
     action_kind: AutomationActionKind,
     status: AutomationRunStatus,
-    summary: String,
+    summary: ActivityText,
     duration_ms: u64,
     started_at_unix_ms: i64,
     finished_at_unix_ms: i64,
@@ -29,7 +30,7 @@ impl AutomationRun {
         if params.source_id.trim().is_empty() || params.source_name.trim().is_empty() {
             return Err(AutomationError::InvalidField("source".into()));
         }
-        if params.summary.len() > 4_096 {
+        if params.summary.to_string().len() > 4_096 {
             return Err(AutomationError::InvalidField("summary".into()));
         }
         Ok(Self {
@@ -91,7 +92,7 @@ impl AutomationRun {
 
     /// Redacted human-readable run summary.
     #[must_use]
-    pub fn summary(&self) -> &str {
+    pub const fn summary(&self) -> &ActivityText {
         &self.summary
     }
 

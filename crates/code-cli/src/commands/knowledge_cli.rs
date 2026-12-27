@@ -2,17 +2,14 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum KnowledgeCommands {
-    /// ADR commands.
     Adr {
         #[command(subcommand)]
         command: KnowledgeEntityCommands,
     },
-    /// Rule commands.
     Rule {
         #[command(subcommand)]
         command: KnowledgeEntityCommands,
     },
-    /// Memory commands.
     Memory {
         #[command(subcommand)]
         command: KnowledgeEntityCommands,

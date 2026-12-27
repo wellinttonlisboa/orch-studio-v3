@@ -2,12 +2,10 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum SettingsCommands {
-    /// Show app settings as JSON or text.
     Show {
         #[arg(long)]
         json: bool,
     },
-    /// Update one or more app settings fields.
     Set {
         #[arg(long)]
         theme: Option<String>,

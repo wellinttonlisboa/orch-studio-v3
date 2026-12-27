@@ -146,6 +146,28 @@ mod tests {
     }
 
     #[test]
+    fn the_app_describes_its_profiles_again_but_not_the_ones_a_person_described() {
+        let dir = tempfile::tempdir().expect("temp");
+        let before = rusqlite::Connection::open(dir.path().join("code-studio.db")).expect("open");
+        for sql in VERSIONS.iter().take(5).flat_map(|tables| *tables) {
+            before.execute_batch(sql).expect("tables");
+        }
+        before.pragma_update(None, "user_version", 5).expect("version");
+        for profile in [["qa", "Test design and review"], ["architect", "My words"]] {
+            let row = "INSERT INTO agent_profiles VALUES
+                (?1, ?1, 'n', ?2, 'p', 'm', 'high', 'read_only', '[]', '[]', '[]', NULL, 1)";
+            before.execute(row, profile).expect("profile");
+        }
+        drop(before);
+        let now = Database::in_dir(dir.path()).open().expect("upgrade");
+        let role = |id: &str| -> String {
+            let sql = "SELECT role FROM agent_profiles WHERE id = ?1";
+            now.query_row(sql, [id], |row| row.get(0)).expect("role")
+        };
+        assert_eq!(["qa", "architect"].map(role), ["", "My words"]);
+    }
+
+    #[test]
     fn a_database_of_a_newer_app_is_left_alone() {
         let dir = tempfile::tempdir().expect("temp");
         let database = Database::in_dir(dir.path());

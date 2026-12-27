@@ -1,12 +1,12 @@
 //! `cs` CLI entrypoint.
 
 mod commands;
+mod help;
 mod texts;
 
 use application::system::use_cases::get_system_health::WORKSPACE_VERSION;
-use clap::Parser;
 use commands::{
-    AgentsCommands, BoardCommands, Cli, Commands, GitCommands, ProjectsCommands, QualityCommands,
+    AgentsCommands, BoardCommands, Commands, GitCommands, ProjectsCommands, QualityCommands,
     SettingsCommands, SkillsCommands,
 };
 use tracing_subscriber::EnvFilter;
@@ -18,7 +18,7 @@ async fn main() {
         .with_writer(std::io::stderr)
         .init();
 
-    let cli = Cli::parse();
+    let cli = help::parse();
 
     match cli.command {
         None | Some(Commands::Health) => commands::health::run(&commands::runtime().await),

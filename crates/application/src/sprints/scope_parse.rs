@@ -10,7 +10,7 @@ pub fn parse_scope(kind: &str, project_id: Option<String>) -> Result<SprintScope
         "global" => Ok(SprintScope::Global),
         "project" => {
             let raw = project_id
-                .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+                .ok_or_else(|| PortError::unreadable("request.missing_field", "project_id"))?;
             let id = domain::ProjectId::new(raw).map_err(PortError::rejected)?;
             Ok(SprintScope::Project(id))
         }

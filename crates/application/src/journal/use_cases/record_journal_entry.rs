@@ -79,9 +79,10 @@ impl<'a> RecordJournalEntryHandler<'a> {
         let pairs: Vec<(String, String)> =
             literals.into_iter().map(|row| (row.reference_label, row.plaintext)).collect();
         let redactor = SecretRedactor::from_pairs(pairs);
-        record.command_or_title = redactor.redact(&record.command_or_title);
+        record.command_or_title = record.command_or_title.map(|words| redactor.redact(words));
         record.working_directory = redactor.redact(&record.working_directory);
-        record.output_summary = record.output_summary.map(|summary| redactor.redact(&summary));
+        record.output_summary =
+            record.output_summary.map(|text| text.map(|words| redactor.redact(words)));
         Ok(record)
     }
 }

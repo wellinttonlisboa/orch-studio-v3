@@ -1,5 +1,6 @@
 //! Terminal and activity journal.
 
+mod activity_text;
 mod error;
 mod journal_actor_kind;
 mod journal_entry;
@@ -13,6 +14,7 @@ mod journal_telemetry_summary;
 mod secret_redactor;
 mod usd_micros;
 
+pub use activity_text::ActivityText;
 pub use error::JournalError;
 pub use journal_actor_kind::JournalActorKind;
 pub use journal_entry::JournalEntry;

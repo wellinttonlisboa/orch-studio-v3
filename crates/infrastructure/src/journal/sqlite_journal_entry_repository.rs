@@ -1,5 +1,6 @@
 //! [`JournalEntryRepository`] SQLite adapter.
 
+use crate::shared::database::{Database, read_activity_text, write_activity_text};
 use application::journal::ports::{
     JournalEntryRepository, JournalListCriteria, JournalListResult, JournalTelemetryFilter,
 };
@@ -11,8 +12,6 @@ use domain::{
     JournalTelemetrySummary, ProjectId, TerminalScope, TerminalSessionId, UsageWindow,
 };
 use rusqlite::{Connection, Row, params, types::Value};
-
-use crate::shared::database::Database;
 
 /// Persisted journal rows in SQLite.
 pub struct SqliteJournalEntryRepository {
@@ -52,7 +51,7 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
             record.source.as_str(),
             record.actor_kind.as_str(),
             record.actor_name,
-            record.command_or_title,
+            write_activity_text(&record.command_or_title),
             record.working_directory,
             record.git_branch,
             record.cli_provider.as_ref().map(domain::CliProviderId::as_str),
@@ -70,7 +69,7 @@ fn insert_entry(conn: &Connection, record: &JournalEntryRecord) -> Result<(), Po
             record.input_tokens,
             record.output_tokens,
             record.cache_read_tokens,
-            record.output_summary,
+            record.output_summary.as_ref().map(write_activity_text),
             record.created_at_unix_ms,
         ],
     )
@@ -299,7 +298,7 @@ fn row_to_entry(row: &Row<'_>) -> Result<JournalEntry, PortError> {
         source,
         actor_kind,
         actor_name,
-        command_or_title,
+        command_or_title: read_activity_text(command_or_title),
         working_directory,
         git_branch,
         cli_provider,
@@ -317,7 +316,7 @@ fn row_to_entry(row: &Row<'_>) -> Result<JournalEntry, PortError> {
         input_tokens,
         output_tokens,
         cache_read_tokens,
-        output_summary,
+        output_summary: output_summary.map(read_activity_text),
         created_at_unix_ms,
     }))
 }
@@ -446,7 +445,7 @@ mod tests {
             source: JournalSource::Terminal,
             actor_kind: JournalActorKind::User,
             actor_name: "shell".to_string(),
-            command_or_title: "echo hello".to_string(),
+            command_or_title: "echo hello".to_string().into(),
             working_directory: "/tmp".to_string(),
             git_branch: None,
             cli_provider: None,
@@ -464,7 +463,7 @@ mod tests {
             input_tokens: None,
             output_tokens: None,
             cache_read_tokens: None,
-            output_summary: Some("hello".to_string()),
+            output_summary: Some("hello".to_string().into()),
             created_at_unix_ms: 1_700_000_000_000,
         }
     }
@@ -481,7 +480,7 @@ mod tests {
                 .expect("get")
                 .expect("some");
         assert_eq!(found.id().as_str(), "entry-a");
-        assert_eq!(found.command_or_title(), "echo hello");
+        assert_eq!(found.command_or_title().to_string(), "echo hello");
 
         let missing =
             get_blocking(&database, &JournalEntryId::new("missing".to_string()).expect("id"))

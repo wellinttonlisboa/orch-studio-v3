@@ -4,6 +4,8 @@ use domain::JournalEntry;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::activity_text_dto::ActivityTextDto;
+
 /// Journal row on the wire.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct JournalEntryDto {
@@ -16,7 +18,7 @@ pub struct JournalEntryDto {
     /// Display name for the actor.
     pub actor_name: String,
     /// Command line or action title.
-    pub command_or_title: String,
+    pub command_or_title: ActivityTextDto,
     /// Working directory path.
     pub working_directory: String,
     /// Optional git branch name.
@@ -52,7 +54,7 @@ pub struct JournalEntryDto {
     /// Cache read token count.
     pub cache_read_tokens: Option<i64>,
     /// Short output preview.
-    pub output_summary: Option<String>,
+    pub output_summary: Option<ActivityTextDto>,
     /// Created-at timestamp (Unix ms).
     pub created_at_unix_ms: i64,
 }
@@ -64,7 +66,7 @@ impl From<JournalEntry> for JournalEntryDto {
             source: value.source().as_str().to_owned(),
             actor_kind: value.actor_kind().as_str().to_owned(),
             actor_name: value.actor_name().to_owned(),
-            command_or_title: value.command_or_title().to_owned(),
+            command_or_title: value.command_or_title().into(),
             working_directory: value.working_directory().to_owned(),
             git_branch: value.git_branch().map(str::to_owned),
             cli_provider: value.cli_provider().map(|p| p.as_str().to_owned()),
@@ -82,7 +84,7 @@ impl From<JournalEntry> for JournalEntryDto {
             input_tokens: value.input_tokens(),
             output_tokens: value.output_tokens(),
             cache_read_tokens: value.cache_read_tokens(),
-            output_summary: value.output_summary().map(str::to_owned),
+            output_summary: value.output_summary().map(Into::into),
             created_at_unix_ms: value.created_at_unix_ms(),
         }
     }

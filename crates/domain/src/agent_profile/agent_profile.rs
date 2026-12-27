@@ -34,7 +34,8 @@ impl AgentProfile {
         if params.name.trim().is_empty() {
             return Err(AgentProfileError::InvalidField("name".into()));
         }
-        if params.role.trim().is_empty() {
+        // The app describes its own profiles, in the language of the person.
+        if params.role.trim().is_empty() && !params.is_builtin {
             return Err(AgentProfileError::InvalidField("role".into()));
         }
         if params.stage_bindings.is_empty() {

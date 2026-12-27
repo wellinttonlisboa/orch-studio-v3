@@ -8,7 +8,7 @@ use crate::shared::ports::{Clock, PortError};
 use crate::vault::build_secret_redactor::{build_secret_redactor, redact_text};
 use crate::vault::ports::VaultSecretRedactionSourcePort;
 use domain::{
-    AutomationActionKind, AutomationRun, AutomationRunCreateParams, AutomationRunId,
+    ActivityText, AutomationActionKind, AutomationRun, AutomationRunCreateParams, AutomationRunId,
     AutomationRunStatus, AutomationSourceKind, CardId, JournalActorKind, JournalEntryId,
     JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId,
 };
@@ -101,7 +101,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
         let finished_at = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let redactor = build_secret_redactor(self.vault_redaction).await?;
-        let summary = redact_text(&redactor, &truncate_summary(&result.summary));
+        let summary = result.summary.map(|words| redact_text(&redactor, &truncate_summary(words)));
         let source_id = input.source_id.clone();
         let run = AutomationRun::new(AutomationRunCreateParams {
             id: run_id,
@@ -127,7 +127,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
     async fn record_journal(
         &self,
         input: &ExecuteAutomationActionInput,
-        summary: &str,
+        summary: &ActivityText,
         status: AutomationRunStatus,
         created_at_unix_ms: i64,
     ) -> Result<(), PortError> {
@@ -159,7 +159,8 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
             actor_name: "automation".into(),
-            command_or_title: format!("automation ({}): {summary}", input.action_kind.as_str()),
+            command_or_title: ActivityText::message("activity.automation")
+                .with("name", &input.source_name),
             working_directory: String::new(),
             git_branch: None,
             cli_provider: None,
@@ -177,7 +178,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             input_tokens: None,
             output_tokens: None,
             cache_read_tokens: None,
-            output_summary: Some(summary.to_owned()),
+            output_summary: Some(summary.clone()),
             created_at_unix_ms,
         };
         let _ = record_with_redaction(&self.journal_write, record).await?;

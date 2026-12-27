@@ -99,9 +99,10 @@ pub use git::{
     GitStatus, GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
 };
 pub use journal::{
-    JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
-    JournalError, JournalSortOrder, JournalSource, JournalTelemetryBucket, JournalTelemetrySummary,
-    SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor, micros_to_usd, usd_to_micros,
+    ActivityText, JournalActorKind, JournalEntry, JournalEntryId, JournalEntryRecord,
+    JournalEntryStatus, JournalError, JournalSortOrder, JournalSource, JournalTelemetryBucket,
+    JournalTelemetrySummary, SECRET_REDACTION_MIN_LEN, SecretRedactionPattern, SecretRedactor,
+    micros_to_usd, usd_to_micros,
 };
 pub mod provider_usage;
 pub use automations::{

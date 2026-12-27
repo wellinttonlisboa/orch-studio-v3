@@ -100,6 +100,8 @@ Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on 
 
 `domain::api_access` holds the rules, `application::api_access` the use case, and `code-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in the catalogs of `locales/errors`, as it does for every other failure.
 
+What happened is kept the same way. The journal and the results of automations hold an `ActivityText` (`domain::journal`): words of a person or of a program stay as they are, and a message of the app is a code with its values, which `activityTextLabel` says in the language of the person. In the database a message is one JSON value in the column that holds the words, so older entries still read.
+
 The session token lives for one run. Electron creates it and pipes it to `cs serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
 
 ## Board writes

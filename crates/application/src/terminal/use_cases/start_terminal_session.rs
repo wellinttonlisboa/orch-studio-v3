@@ -7,9 +7,10 @@ use crate::terminal::ports::{
     PtyRunner, ShellWorkingDirectoryResolver, SpawnPtyRequest, TerminalSessionStore,
 };
 use domain::{
-    AgentKindSlug, CardId, CliProviderId, JournalActorKind, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSource, ProjectId, ShellWorkingDirectory, TerminalScope,
-    TerminalSession, TerminalSessionCreateParams, TerminalSessionId, TerminalSessionTitle,
+    ActivityText, AgentKindSlug, CardId, CliProviderId, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId, ShellWorkingDirectory,
+    TerminalScope, TerminalSession, TerminalSessionCreateParams, TerminalSessionId,
+    TerminalSessionTitle,
 };
 
 /// Starts an interactive PTY in a project or global directory.
@@ -150,8 +151,8 @@ impl<'a> StartTerminalSessionHandler<'a> {
             id: journal_id,
             source: JournalSource::Terminal,
             actor_kind: JournalActorKind::User,
-            actor_name: "You".to_owned(),
-            command_or_title: session.title().as_str().to_owned(),
+            actor_name: "user".to_owned(),
+            command_or_title: ActivityText::Written(session.title().as_str().to_owned()),
             working_directory: session.working_directory().as_str().to_owned(),
             git_branch: None,
             cli_provider: Some(cli_provider),

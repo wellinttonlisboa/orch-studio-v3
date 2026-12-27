@@ -21,7 +21,6 @@ const INVALID_PARAMS: i32 = -32_602;
 
 #[derive(Args)]
 pub struct McpServeArgs {
-    /// Registered project id to scope tool calls.
     #[arg(long)]
     pub project: String,
 }

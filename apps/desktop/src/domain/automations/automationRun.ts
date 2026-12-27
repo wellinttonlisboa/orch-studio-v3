@@ -1,6 +1,7 @@
 import type { AutomationActionKind } from "@/domain/automations/automationActionKind";
 import type { AutomationRunStatus } from "@/domain/automations/automationRunStatus";
 import type { AutomationSourceKind } from "@/domain/automations/automationSourceKind";
+import type { ActivityText } from "@/domain/journal/activityText";
 
 export type AutomationRun = {
   id: string;
@@ -10,7 +11,7 @@ export type AutomationRun = {
   projectId: string | null;
   actionKind: AutomationActionKind;
   status: AutomationRunStatus;
-  summary: string;
+  summary: ActivityText;
   durationMs: number;
   startedAtUnixMs: number;
   finishedAtUnixMs: number;

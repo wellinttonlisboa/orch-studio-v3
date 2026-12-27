@@ -45,7 +45,6 @@ export function mapSpecAnalyzeFinding(dto: SpecAnalyzeFindingDto): SpecAnalyzeFi
   return {
     severity: mapSeverity(dto.severity),
     code: dto.code,
-    message: dto.message,
   };
 }
 

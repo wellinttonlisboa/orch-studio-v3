@@ -64,7 +64,9 @@ function ValidationRow({
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{groupLabel}</Badge>
         <span className="font-mono text-xs">{item.code}</span>
-        <span className="text-sm font-medium">{item.label}</span>
+        <span className="text-sm font-medium">
+          {item.label || t(`cardRollout.validation.name.${item.kind}`)}
+        </span>
         <Badge variant={item.status === "passed" ? "default" : "secondary"}>
           {t(`cardRollout.validation.status.${item.status}`)}
         </Badge>

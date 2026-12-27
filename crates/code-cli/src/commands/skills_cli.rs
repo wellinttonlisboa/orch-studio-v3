@@ -2,14 +2,12 @@ use clap::Subcommand;
 
 #[derive(Subcommand)]
 pub enum SkillsCommands {
-    /// List project skills.
     List {
         #[arg(long)]
         project: String,
         #[arg(long)]
         json: bool,
     },
-    /// Show one skill.
     Show {
         #[arg(long)]
         project: String,
@@ -17,7 +15,6 @@ pub enum SkillsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Create or update a skill.
     Save {
         #[arg(long)]
         project: String,
@@ -35,7 +32,6 @@ pub enum SkillsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// Delete a skill.
     Delete {
         #[arg(long)]
         project: String,

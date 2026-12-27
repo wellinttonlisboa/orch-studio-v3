@@ -42,17 +42,14 @@ export function SpecKitAnalyzeBanner({ projectId, cardId }: SpecKitAnalyzeBanner
       </div>
       {report ? (
         <ul className="space-y-1 text-xs" data-testid="spec-kit-analyze-findings">
-          {report.unresolvedClarifications > 0 ? (
-            <li className="text-amber-400 tabular-nums">
-              {t("specKit.analyze.clarifications", {
+          {report.findings.map((finding) => (
+            <li key={finding.code} className="text-text-secondary">
+              <span className="font-mono text-[10px] uppercase">
+                {t(`specKit.analyze.severity.${finding.severity}`)}
+              </span>{" "}
+              {t(`specKit.analyze.finding.${finding.code}`, {
                 count: report.unresolvedClarifications,
               })}
-            </li>
-          ) : null}
-          {report.findings.map((finding) => (
-            <li key={`${finding.code}-${finding.message}`} className="text-text-secondary">
-              <span className="font-mono text-[10px] uppercase">{finding.severity}</span>{" "}
-              <span className="font-mono">{finding.code}</span> — {finding.message}
             </li>
           ))}
           {report.findings.length === 0 && report.passed ? (

@@ -15,9 +15,9 @@ use application::shared::unique_entity_id::unique_entity_id;
 use application::vault::ports::VaultSecretRedactionSourcePort;
 use async_trait::async_trait;
 use domain::{
-    AgentItemKind, AgentQuestion, AgentQuestionId, AgentRunOwner, AgentRunRecord, AgentRunStatus,
-    CardStage, JournalActorKind, JournalEntryId, JournalEntryRecord, JournalEntryStatus,
-    JournalSource,
+    ActivityText, AgentItemKind, AgentQuestion, AgentQuestionId, AgentRunOwner, AgentRunRecord,
+    AgentRunStatus, CardStage, JournalActorKind, JournalEntryId, JournalEntryRecord,
+    JournalEntryStatus, JournalSource,
 };
 
 use super::agent_run_response::{parse_artifact_blocks, parse_questions_blocks};
@@ -56,6 +56,18 @@ fn truncate_summary_chars(text: &str, max_chars: usize) -> String {
     }
     let prefix: String = text.chars().take(max_chars).collect();
     format!("{prefix}…")
+}
+
+/// Why the run failed, in the words of the program when it said something, or what the agent said.
+fn summary_of(record: &AgentRunRecord, agent_text: &str) -> Option<ActivityText> {
+    let short = |words: &str| ActivityText::Written(truncate_summary_chars(words, 280));
+    if let Some(failure) = &record.failure {
+        let told = failure_text(record).map(short);
+        return told.or_else(|| {
+            Some(ActivityText::message(&failure.code).with("subject", &failure.subject))
+        });
+    }
+    (!agent_text.is_empty()).then(|| short(agent_text))
 }
 
 /// What the program said about its failure.
@@ -112,14 +124,13 @@ impl AgentRunOutcomeApplier for CardRunOutcomeApplier {
         let duration_ms = finished_at.saturating_sub(run.started_at_unix_ms());
         let journal_status =
             if failed { JournalEntryStatus::Error } else { JournalEntryStatus::Success };
-        let summary = failure_text(record).unwrap_or(&agent_text);
         let entry = JournalEntryRecord {
             id: JournalEntryId::new(format!("journal-stage-{}", run.id().as_str()))
                 .map_err(PortError::rejected)?,
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
             actor_name: run.provider_slug().to_owned(),
-            command_or_title: format!("card stage {stage}"),
+            command_or_title: ActivityText::message("activity.card_run").with("stage", stage),
             working_directory: String::new(),
             git_branch: None,
             cli_provider: None,
@@ -137,7 +148,7 @@ impl AgentRunOutcomeApplier for CardRunOutcomeApplier {
             input_tokens: usage.input_tokens.map(signed),
             output_tokens: usage.output_tokens.map(signed),
             cache_read_tokens: usage.cached_input_tokens.map(signed),
-            output_summary: (!summary.is_empty()).then(|| truncate_summary_chars(summary, 280)),
+            output_summary: summary_of(record, &agent_text),
             created_at_unix_ms: signed(finished_at),
         };
         let deps = JournalWriteDeps::new(

@@ -11,7 +11,7 @@ use crate::shared::ports::{Clock, PortError};
 use domain::{
     AgentQuestionStatus, AgentRunOwner, AgentRunSnapshot, AgentRunStatus, ApprovalStatus,
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
-    AttentionTarget, CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
+    AttentionTarget, Card, CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
 };
 
 /// Lists attention items for one active project.
@@ -189,7 +189,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                             kind: AttentionKind::RolloutValidation,
                             severity: AttentionSeverity::Warning,
                             target: card_target(card.id(), Some("rollout"))?,
-                            title: validation.label().to_owned(),
+                            title: validation.name().to_owned(),
                             created_at_unix_ms: feed_now,
                             acknowledged_at_unix_ms: None,
                         },
@@ -241,8 +241,8 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             let id = if kind == AttentionKind::FailedRun { "failed-run" } else { "waiting-run" };
             let (target, title) = match run.owner() {
                 AgentRunOwner::Card(card_id) => {
-                    let stage = run.stage().map_or("", CardStage::as_str);
-                    (card_target(card_id, Some("live"))?, stage.to_owned())
+                    let title = board.card(card_id).map_or("", Card::title);
+                    (card_target(card_id, Some("live"))?, title.to_owned())
                 }
                 AgentRunOwner::Conversation(session_id) => {
                     let Some(session) = self.sessions.get(&project_id, session_id).await? else {

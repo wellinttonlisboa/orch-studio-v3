@@ -37,7 +37,7 @@ async fn pair_complete(
     body: Option<Json<CompleteDevicePairingBody>>,
 ) -> Result<Json<CompleteDevicePairingResultDto>, ApiError> {
     let Json(body) = body.ok_or_else(|| {
-        ApiError(application::shared::ports::PortError::invalid("request.missing_field", "body"))
+        ApiError(application::shared::ports::PortError::unreadable("request.missing_field", "body"))
     })?;
     let handler = CompleteDevicePairingHandler::new(
         state.runtime.device_registry(),

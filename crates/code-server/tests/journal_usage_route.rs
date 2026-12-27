@@ -55,7 +55,7 @@ async fn journal_record_redacts_vault_secret_in_output_summary() {
     assert_eq!(response.status(), StatusCode::OK);
     let bytes = response.into_body().collect().await.expect("body").to_bytes();
     let row: Value = serde_json::from_slice(&bytes).expect("json");
-    let summary = row.get("output_summary").and_then(Value::as_str).expect("summary");
+    let summary = row.pointer("/output_summary/text").and_then(Value::as_str).expect("summary");
     assert!(!summary.contains(secret_value));
     assert!(summary.contains("[REDACTED:vault:"));
 }

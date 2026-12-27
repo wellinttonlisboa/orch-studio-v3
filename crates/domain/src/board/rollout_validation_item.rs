@@ -51,10 +51,17 @@ impl RolloutValidationItem {
         &self.code
     }
 
-    /// Human-readable label.
+    /// What the check is about, in the words of the spec or of a person. Empty for the checks that
+    /// every card has, which the screen names by their kind.
     #[must_use]
     pub fn label(&self) -> &str {
         &self.label
+    }
+
+    /// How to call the check where only one name fits.
+    #[must_use]
+    pub fn name(&self) -> &str {
+        if self.label.is_empty() { &self.code } else { &self.label }
     }
 
     /// Validation status.

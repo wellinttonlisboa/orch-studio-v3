@@ -11,8 +11,6 @@ pub struct SpecAnalyzeFindingDto {
     pub severity: String,
     /// Stable code.
     pub code: String,
-    /// Detail message.
-    pub message: String,
 }
 
 impl From<SpecAnalyzeFinding> for SpecAnalyzeFindingDto {
@@ -21,6 +19,6 @@ impl From<SpecAnalyzeFinding> for SpecAnalyzeFindingDto {
             SpecAnalyzeSeverity::Error => "error",
             SpecAnalyzeSeverity::Warning => "warning",
         };
-        Self { severity: severity.into(), code: value.code, message: value.message }
+        Self { severity: severity.into(), code: value.code }
     }
 }
