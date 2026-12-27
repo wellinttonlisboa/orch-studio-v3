@@ -16,6 +16,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Skills reach the agent:** the skills picked in an agent profile go with its instructions, the ones of the project before the ones of the computer. A run with a skill that was deleted, or with too much text, does not start and says why.
+- **Guided review for any stack:** it runs the tests and linters of Rust, Node, Python, Go, Java, and .NET projects, found from the files of the project, and the verification gates of the review stage. A level without a known command says so.
+- **Sprint of a card:** pick it in the details of the card.
 - **Conversations show the work:** a free conversation now follows the agent as a card does, with its actions, diffs, plan, usage, and model, and Claude Code and Codex wait there for your permissions and answers. Earlier answers keep their work in one line that opens. Each message picks the CLI and what the agent may do: only read, ask first, or change the project.
 - A conversation begins with its first message, which also names it, on the CLI chosen in the settings. The list shows them by day, and which ones wait for you, work, or failed. One that waits is in the attention list too.
 - **Answer the agent while it works:** when Claude Code or Codex needs a permission or a decision in the middle of a card run, it waits for you. The card shows the whole command or the lines it wants to change, and you allow it once, allow it for this run, or refuse. Questions take a choice, many, or your own words, or you let the agent decide. The board, the header, and the attention list say which card is waiting, and that time does not count toward the limit of the run. Other CLIs do not wait, and the card says so.
@@ -30,8 +33,16 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **Tool permissions:** tools that read are allowed and tools that write stay off until a person allows them, one by one. The choice reaches Claude Code, Codex, Gemini, OpenCode, and Kiro; Cursor cannot refuse single tools, so it only gets servers with every tool allowed.
 - **MCP servers reach the agent:** card runs, auto-fix, and free sessions connect to the servers chosen in the agent profile, or to every enabled one when none is chosen, with secrets read from the vault. Until now the servers were only listed and tested.
 
+### Removed
+
+- Push subscriptions, which nothing used, and the routes that read a single sprint, ADR, rule, or memory.
+
 ### Fixed
 
+- Approving a gate, giving a verdict, and delivering run the stage hooks and the automations, like the advance button. A hook that fails keeps the card where it was.
+- A card whose last run failed still asks for you after the app opens again, and a failure that a later run solved leaves the attention list.
+- The card page no longer asks forever for a worktree plan that was refused: it shows why, with a button to try again.
+- Skills written for other tools, without quotes in their header, are read. One of them used to hide all the others.
 - **Closing the app no longer loses a run:** what the agent did until then stays in the card or in the conversation, marked as interrupted. Before this the whole run disappeared.
 - Codex changes show their lines, a warning of Codex is no longer shown as an error, and its other tools appear by name.
 - An action refused by Claude Code or Gemini shows as refused instead of failed, and a plan the CLI did not accept is not shown. In OpenCode, a command that ends with an error shows as failed.

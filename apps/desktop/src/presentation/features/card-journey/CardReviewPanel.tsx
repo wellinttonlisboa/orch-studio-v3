@@ -5,7 +5,11 @@ import { useCardReviewReport } from "@/application/useCases/cardOrchestration/us
 import { useRunCardReviewChecks } from "@/application/useCases/cardOrchestration/useRunCardReviewChecks";
 import { useSubmitCardVerdict } from "@/application/useCases/cardOrchestration/useSubmitCardVerdict";
 import { useTriggerCardAutoFix } from "@/application/useCases/cardOrchestration/useTriggerCardAutoFix";
-import type { ArchitecturalLayer, ReviewFindingSeverity } from "@/domain/board/cardReview";
+import type {
+  ArchitecturalLayer,
+  ReviewFinding,
+  ReviewFindingSeverity,
+} from "@/domain/board/cardReview";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
@@ -48,6 +52,18 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
   const [verdictNotes, setVerdictNotes] = useState("");
 
   const report = reportQuery.data;
+
+  /** What the app itself found has a name in every language; what an agent wrote stays as it is. */
+  const findingTitle = ({ id, message }: ReviewFinding) => {
+    const level = /^test-(unit|integration|e2e)$/.exec(id)?.[1];
+    if (level) {
+      return t("cardReview.finding.tests", { level: t(`cardReview.testLevel.${level}`) });
+    }
+    if (id.startsWith("scan-command-")) {
+      return t("cardReview.finding.scan");
+    }
+    return id.startsWith("scan-gate-") ? t("cardReview.finding.gate", { name: message }) : message;
+  };
 
   const findingsBySeverity = useMemo(() => {
     if (!report) {
@@ -220,8 +236,13 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
                   <Badge variant="destructive">
                     {t(`cardReview.severity.${finding.severity}`)}
                   </Badge>
-                  <span>{finding.message}</span>
+                  <span>{findingTitle(finding)}</span>
                 </div>
+                {finding.id.startsWith("scan-command-") ? (
+                  <pre className="mt-2 max-h-48 overflow-auto rounded-md bg-muted p-2 text-xs">
+                    {finding.message}
+                  </pre>
+                ) : null}
                 {finding.filePath ? (
                   <p className="mt-1 font-mono text-xs text-text-muted">{finding.filePath}</p>
                 ) : null}
@@ -241,11 +262,13 @@ export function CardReviewPanel({ projectId, cardId }: CardReviewPanelProps) {
               </CardHeader>
               <CardContent className="text-sm text-text-secondary">
                 <p>
-                  {t("cardReview.tests.counts", {
-                    passed: row.passed,
-                    failed: row.failed,
-                    skipped: row.skipped,
-                  })}
+                  {t(
+                    row.passed + row.failed === 0
+                      ? "cardReview.tests.noCommand"
+                      : row.failed > 0
+                        ? "cardReview.tests.failed"
+                        : "cardReview.tests.passed",
+                  )}
                 </p>
                 {row.outputExcerpt ? (
                   <pre className="mt-2 max-h-32 overflow-auto rounded-md bg-muted p-2 text-xs">

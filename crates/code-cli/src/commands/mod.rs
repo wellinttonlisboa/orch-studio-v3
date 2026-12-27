@@ -206,7 +206,7 @@ pub enum Commands {
         #[command(subcommand)]
         command: DevicesCommands,
     },
-    /// Attention feed and push subscriptions.
+    /// Attention feed.
     Notifications {
         #[command(subcommand)]
         command: NotificationsCommands,

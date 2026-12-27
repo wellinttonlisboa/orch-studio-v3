@@ -32,7 +32,7 @@ impl ProjectCardSituations<'_> {
         } else {
             CardRolloutPlannerSnapshot::default()
         };
-        let last_run = self.last_run(card);
+        let last_run = self.last_run(card).map(AgentRunSnapshot::status);
         let next_activity = CardReconciliationPlanner::plan(CardReconciliationInput::new(
             card,
             artifacts,
@@ -72,12 +72,12 @@ impl ProjectCardSituations<'_> {
 
     /// The run in progress, whatever its stage, or the last one of the current stage. Runs come
     /// newest first.
-    fn last_run(&self, card: &Card) -> Option<AgentRunStatus> {
+    #[must_use]
+    pub fn last_run(&self, card: &Card) -> Option<&AgentRunSnapshot> {
         let mut own = self.runs.iter().filter(|run| run.card_id() == Some(card.id()));
-        if own.clone().any(|run| run.status() == AgentRunStatus::Running) {
-            return Some(AgentRunStatus::Running);
-        }
-        own.find(|run| run.stage() == Some(card.stage())).map(AgentRunSnapshot::status)
+        own.clone()
+            .find(|run| run.status() == AgentRunStatus::Running)
+            .or_else(|| own.find(|run| run.stage() == Some(card.stage())))
     }
 }
 

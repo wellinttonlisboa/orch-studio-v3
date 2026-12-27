@@ -2,8 +2,7 @@ use application::shared::ports::PortError;
 use application::verification::use_cases::{
     DeleteVerificationGateHandler, DeleteVerificationGateQuery, ListCardVerificationRunsHandler,
     ListCardVerificationRunsQuery, ListVerificationGatesHandler, ListVerificationGatesQuery,
-    RunVerificationGateHandler, RunVerificationGateQuery, UpsertVerificationGateHandler,
-    UpsertVerificationGateQuery,
+    RunVerificationGateQuery, UpsertVerificationGateHandler, UpsertVerificationGateQuery,
 };
 use axum::extract::{Path, Query, State};
 use axum::routing::{delete, get, post};
@@ -92,19 +91,7 @@ async fn run_gate(
     State(state): State<AppState>,
     Path((id, card_id, gate_id)): Path<(String, String, String)>,
 ) -> Result<Json<VerificationRunDto>, ApiError> {
-    let handler = RunVerificationGateHandler::new(
-        state.runtime.verification_gates(),
-        state.runtime.verification_runs(),
-        state.runtime.verification_runner(),
-        application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
-            state.runtime.journal_entries(),
-            state.runtime.usage_privacy_settings(),
-            state.runtime.vault_secret_redaction(),
-        ),
-        state.runtime.projects(),
-        state.runtime.worktrees(),
-        state.runtime.clock(),
-    );
+    let handler = state.runtime.run_verification_gate_handler();
     let out = handler.handle(RunVerificationGateQuery { project_id: id, card_id, gate_id }).await?;
     Ok(Json(VerificationRunDto::from(&out.run)))
 }

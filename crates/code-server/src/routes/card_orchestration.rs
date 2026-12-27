@@ -90,6 +90,7 @@ fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
         state.runtime.stage_agent_reader(),
         state.runtime.provider_model_catalog(),
         state.runtime.connect_mcp_servers(),
+        state.runtime.skill_reader(),
     )
 }
 
@@ -155,7 +156,8 @@ async fn approve_gate(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<ApproveGateBody>,
 ) -> Result<Json<CardDto>, ApiError> {
-    let handler = ApproveCardGateHandler::new(state.runtime.boards());
+    let handler =
+        ApproveCardGateHandler::new(state.runtime.boards(), state.runtime.card_stage_change());
     let out = handler.handle(ApproveCardGateQuery { project_id, card_id, gate: body.gate }).await?;
     Ok(Json(CardDto::from(out.card)))
 }
@@ -247,14 +249,16 @@ async fn run_review_checks(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
 ) -> Result<Json<CardReviewReportDto>, ApiError> {
-    let handler = RunCardReviewChecksHandler::new(
-        state.runtime.projects(),
-        state.runtime.boards(),
-        state.runtime.worktrees(),
-        state.runtime.card_review_checks(),
-        state.runtime.card_review_git_diff(),
-        state.runtime.card_review_reports(),
-    );
+    let handler = RunCardReviewChecksHandler {
+        projects: state.runtime.projects(),
+        boards: state.runtime.boards(),
+        worktrees: state.runtime.worktrees(),
+        checks: state.runtime.card_review_checks(),
+        diffs: state.runtime.card_review_git_diff(),
+        reports: state.runtime.card_review_reports(),
+        gates: state.runtime.verification_gates(),
+        run_gate: state.runtime.run_verification_gate_handler(),
+    };
     let out = handler.handle(RunCardReviewChecksQuery { project_id, card_id }).await?;
     Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
         report: out.report,
@@ -284,8 +288,11 @@ async fn submit_verdict(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<SubmitCardVerdictBody>,
 ) -> Result<Json<CardDto>, ApiError> {
-    let handler =
-        SubmitCardVerdictHandler::new(state.runtime.boards(), state.runtime.card_review_reports());
+    let handler = SubmitCardVerdictHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_review_reports(),
+        state.runtime.card_stage_change(),
+    );
     let out = handler
         .handle(SubmitCardVerdictQuery {
             project_id,
@@ -384,6 +391,7 @@ async fn complete_rollout(
         state.runtime.boards(),
         state.runtime.card_rollouts(),
         state.runtime.evaluate_card_gates_handler(),
+        state.runtime.card_stage_change(),
     );
     let out = handler
         .handle(CompleteCardReleaseQuery {

@@ -1,11 +1,11 @@
 use application::sprints::use_cases::{
     ComputeSprintReportHandler, ComputeSprintReportQuery, CreateSprintHandler, CreateSprintQuery,
-    DeleteSprintHandler, DeleteSprintQuery, GetSprintHandler, GetSprintQuery,
-    LinkSprintCardHandler, LinkSprintCardQuery, ListSprintsHandler, ListSprintsQuery,
-    UnlinkSprintCardHandler, UnlinkSprintCardQuery, UpdateSprintHandler, UpdateSprintQuery,
+    DeleteSprintHandler, DeleteSprintQuery, LinkSprintCardHandler, LinkSprintCardQuery,
+    ListSprintsHandler, ListSprintsQuery, UnlinkSprintCardHandler, UnlinkSprintCardQuery,
+    UpdateSprintHandler, UpdateSprintQuery,
 };
 use axum::extract::{Path, State};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::sprints::{SprintDto, SprintReportDto};
 use serde::Deserialize;
@@ -18,7 +18,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/sprints", get(list_project_sprints).post(create_project_sprint))
         .route(
             "/api/projects/{id}/sprints/{sprint_id}",
-            get(get_project_sprint).put(update_project_sprint).delete(delete_project_sprint),
+            put(update_project_sprint).delete(delete_project_sprint),
         )
         .route("/api/projects/{id}/sprints/{sprint_id}/link", post(link_project_card))
         .route("/api/projects/{id}/sprints/{sprint_id}/unlink", post(unlink_project_card))
@@ -26,7 +26,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/sprints/global", get(list_global_sprints).post(create_global_sprint))
         .route(
             "/api/sprints/global/{sprint_id}",
-            get(get_global_sprint).put(update_global_sprint).delete(delete_global_sprint),
+            put(update_global_sprint).delete(delete_global_sprint),
         )
         .route("/api/sprints/global/{sprint_id}/link", post(link_global_card))
         .route("/api/sprints/global/{sprint_id}/unlink", post(unlink_global_card))
@@ -86,17 +86,6 @@ async fn create_project_sprint(
             start_date_unix_ms: body.start_date_unix_ms,
             end_date_unix_ms: body.end_date_unix_ms,
         })
-        .await?;
-    Ok(Json(SprintDto::from(out.sprint)))
-}
-
-async fn get_project_sprint(
-    State(state): State<AppState>,
-    Path((id, sprint_id)): Path<(String, String)>,
-) -> Result<Json<SprintDto>, ApiError> {
-    let handler = GetSprintHandler::new(state.runtime.sprints());
-    let out = handler
-        .handle(GetSprintQuery { scope_kind: "project".into(), project_id: Some(id), sprint_id })
         .await?;
     Ok(Json(SprintDto::from(out.sprint)))
 }
@@ -216,17 +205,6 @@ async fn create_global_sprint(
             start_date_unix_ms: body.start_date_unix_ms,
             end_date_unix_ms: body.end_date_unix_ms,
         })
-        .await?;
-    Ok(Json(SprintDto::from(out.sprint)))
-}
-
-async fn get_global_sprint(
-    State(state): State<AppState>,
-    Path(sprint_id): Path<String>,
-) -> Result<Json<SprintDto>, ApiError> {
-    let handler = GetSprintHandler::new(state.runtime.sprints());
-    let out = handler
-        .handle(GetSprintQuery { scope_kind: "global".into(), project_id: None, sprint_id })
         .await?;
     Ok(Json(SprintDto::from(out.sprint)))
 }

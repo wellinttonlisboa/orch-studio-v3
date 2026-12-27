@@ -1,5 +1,6 @@
 import type {
   CreateSprintInput,
+  SprintCard,
   SprintGateway,
   UpdateSprintInput,
 } from "@/application/ports/sprintGateway";
@@ -53,6 +54,10 @@ function bodyFromInput(input: CreateSprintInput | UpdateSprintInput) {
   };
 }
 
+function cardBody(card: SprintCard) {
+  return { card_project_id: card.projectId, card_id: card.cardId };
+}
+
 export function createHttpSprintGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
@@ -77,6 +82,15 @@ export function createHttpSprintGateway(
     },
     async deleteSprint(scope, projectId, sprintId) {
       await deleteJson(sprintItemPath(scope, projectId, sprintId, baseUrl));
+    },
+    async linkCard(scope, projectId, sprintId, card) {
+      await postJson(sprintItemPath(scope, projectId, sprintId, baseUrl, "/link"), cardBody(card));
+    },
+    async unlinkCard(scope, projectId, sprintId, card) {
+      await postJson(
+        sprintItemPath(scope, projectId, sprintId, baseUrl, "/unlink"),
+        cardBody(card),
+      );
     },
     async getSprintReport(scope, projectId, sprintId) {
       const dto = await getJson<SprintReportDto>(

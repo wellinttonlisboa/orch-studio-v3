@@ -4,13 +4,18 @@ use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use super::test_doubles::TestDoubles;
+use application::automations::use_cases::DispatchAutomationEventHandler;
+use application::board::CardStageChange;
 use application::board::ports::{
     BoardRepository, CardArtifactStore, CardReviewChecksRunner, CardReviewGitDiff,
     CardReviewReportStore, CardRolloutStore, CardSpecScaffolder, LabelGroupRepository,
 };
 use application::board::situation::CardSituationReader;
 use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
+use application::journal::use_cases::record_journal_entry::JournalWriteDeps;
 use application::sprints::ports::SprintRepository;
+use application::stage_hook::use_cases::ExecuteStageHooksHandler;
+use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FileCardSpecScaffolder,
     FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SqliteLabelGroupRepository,
@@ -143,6 +148,37 @@ impl Runtime {
         )
     }
 
+    /// What happens around a change of stage.
+    #[must_use]
+    pub fn card_stage_change(&self) -> CardStageChange<'_> {
+        CardStageChange {
+            hooks: ExecuteStageHooksHandler::new(
+                self.stage_hooks(),
+                self.stage_hook_executions(),
+                self.stage_hook_runner(),
+                JournalWriteDeps::new(
+                    self.journal_entries(),
+                    self.usage_privacy_settings(),
+                    self.vault_secret_redaction(),
+                ),
+                self.projects(),
+                self.worktrees(),
+                self.clock(),
+            ),
+            worktrees: MaterializeCardWorktreeHandler::new(
+                self.projects(),
+                self.worktree_specs(),
+                self.worktrees(),
+                self.worktree_git(),
+                self.worktree_git_sync(),
+            ),
+            automations: DispatchAutomationEventHandler::new(
+                self.event_triggers(),
+                self.execute_automation_action_handler(),
+            ),
+        }
+    }
+
     /// Reader of what is going on around the cards.
     #[must_use]
     pub fn card_situations(&self) -> CardSituationReader<'_> {
@@ -151,6 +187,7 @@ impl Runtime {
             reports: self.card_review_reports(),
             rollouts: self.card_rollouts(),
             runs: self.agent_run_registry(),
+            history: self.agent_run_history(),
             approvals: self.approvals(),
             questions: self.agent_questions(),
         }

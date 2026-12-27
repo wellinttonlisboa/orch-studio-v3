@@ -9,9 +9,9 @@ use crate::notifications::ports::AttentionAcknowledgementRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 use domain::{
-    AgentQuestionStatus, AgentRunOwner, AgentRunStatus, ApprovalStatus, AttentionItem,
-    AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity, AttentionTarget,
-    CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
+    AgentQuestionStatus, AgentRunOwner, AgentRunSnapshot, AgentRunStatus, ApprovalStatus,
+    AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
+    AttentionTarget, CardId, CardStage, HumanGate, ProjectId, ValidationCheckStatus,
 };
 
 /// Lists attention items for one active project.
@@ -225,21 +225,25 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
             }
         }
 
-        for run in self.runs.list_for_project(&project_id).await? {
-            let (id, kind) = if run.waits_for_person() {
-                ("waiting-run", AttentionKind::AgentRequest)
-            } else if run.status() == AgentRunStatus::Failed {
-                ("failed-run", AttentionKind::FailedRun)
-            } else {
-                continue;
-            };
+        // A failure that a later run solved, or of a stage the card left, asks for nobody.
+        let failed = board
+            .cards()
+            .iter()
+            .filter_map(|card| situations.last_run(card))
+            .filter(|run| run.status() == AgentRunStatus::Failed)
+            .map(|run| (run.clone(), AttentionKind::FailedRun));
+        let runs = self.runs.list_for_project(&project_id).await?;
+        let waiting = runs
+            .into_iter()
+            .filter(AgentRunSnapshot::waits_for_person)
+            .map(|run| (run, AttentionKind::AgentRequest));
+        for (run, kind) in waiting.chain(failed) {
+            let id = if kind == AttentionKind::FailedRun { "failed-run" } else { "waiting-run" };
             let (target, title) = match run.owner() {
                 AgentRunOwner::Card(card_id) => {
                     let stage = run.stage().map_or("", CardStage::as_str);
                     (card_target(card_id, Some("live"))?, stage.to_owned())
                 }
-                // The conversation itself shows a failure to who is talking.
-                AgentRunOwner::Conversation(_) if kind == AttentionKind::FailedRun => continue,
                 AgentRunOwner::Conversation(session_id) => {
                     let Some(session) = self.sessions.get(&project_id, session_id).await? else {
                         continue;

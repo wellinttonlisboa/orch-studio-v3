@@ -1,8 +1,6 @@
-use application::notifications::use_cases::{
-    ListAttentionFeedQuery, ListPushSubscriptionsHandler, ListPushSubscriptionsQuery,
-};
+use application::notifications::use_cases::ListAttentionFeedQuery;
 use bootstrap::Runtime;
-use contracts::notifications::{AttentionItemDto, PushSubscriptionDto};
+use contracts::notifications::AttentionItemDto;
 
 use super::notifications_cli::NotificationsCommands;
 
@@ -21,23 +19,6 @@ pub async fn run(rt: &Runtime, command: NotificationsCommands) {
                     } else {
                         for item in dtos {
                             println!("[{}] {}", item.kind, item.title);
-                        }
-                    }
-                }
-                Err(err) => fail(err),
-            }
-        }
-        NotificationsCommands::Subscriptions { json } => {
-            let handler = ListPushSubscriptionsHandler::new(rt.push_subscriptions());
-            match handler.handle(ListPushSubscriptionsQuery).await {
-                Ok(out) => {
-                    let dtos: Vec<PushSubscriptionDto> =
-                        out.subscriptions.into_iter().map(Into::into).collect();
-                    if json {
-                        println!("{}", serde_json::to_string_pretty(&dtos).expect("json"));
-                    } else {
-                        for sub in dtos {
-                            println!("{} {}", sub.id, sub.endpoint);
                         }
                     }
                 }

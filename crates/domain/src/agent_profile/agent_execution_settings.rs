@@ -5,6 +5,11 @@ use super::model_id::ModelId;
 use super::permission_ceiling::PermissionCeiling;
 use super::provider_model_catalog::ProviderModelCatalog;
 use super::reasoning_effort::ReasoningEffort;
+use super::skills_too_long::SkillsTooLong;
+use crate::skills::Skill;
+
+/// Some CLIs take the instructions as an argument, and Linux caps one at 128 KiB.
+const MAX_SKILLS_BYTES: usize = 60_000;
 
 /// What one agent execution may do and which model it uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,6 +54,25 @@ impl AgentExecutionSettings {
         }
     }
 
+    /// Adds the skills of the agent, whole, after its instructions.
+    pub fn with_skills(mut self, skills: &[Skill]) -> Result<Self, SkillsTooLong> {
+        if skills.is_empty() {
+            return Ok(self);
+        }
+        let told = skills.iter().map(|skill| {
+            let (name, body) = (skill.slug().as_str(), skill.body_markdown().trim());
+            format!("<skill name=\"{name}\">\n{body}\n</skill>")
+        });
+        let told = told.collect::<Vec<_>>().join("\n\n");
+        if told.len() > MAX_SKILLS_BYTES {
+            return Err(SkillsTooLong);
+        }
+        let parts = [self.system_instructions.take(), Some(told)];
+        self.system_instructions =
+            Some(parts.into_iter().flatten().collect::<Vec<_>>().join("\n\n"));
+        Ok(self)
+    }
+
     /// Model to request; `None` leaves the choice to the provider.
     #[must_use]
     pub const fn model(&self) -> Option<&ModelId> {
@@ -79,7 +103,7 @@ mod tests {
     use super::AgentExecutionSettings;
     use crate::{
         AgentKindSlug, AgentProfile, ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog,
-        ReasoningEffort, builtin_agent_profiles,
+        ReasoningEffort, Skill, SkillSlug, builtin_agent_profiles,
     };
 
     fn implementer() -> AgentProfile {
@@ -105,6 +129,22 @@ mod tests {
         let settings = AgentExecutionSettings::for_profile(&implementer(), Some(&catalog));
         assert_eq!(settings.model().map(ModelId::as_str), Some("sonnet"));
         assert_eq!(settings.reasoning_effort(), Some(ReasoningEffort::Medium));
+    }
+
+    #[test]
+    fn skills_come_after_the_instructions_or_not_at_all() {
+        let skill = |body: &str| {
+            let slug = SkillSlug::new("tests").expect("slug");
+            Skill::new(slug, "Tests", "", body, vec![], 0).expect("skill")
+        };
+        let settings = || AgentExecutionSettings::for_profile(&implementer(), None);
+        let own = settings().system_instructions().unwrap_or_default().to_owned();
+        let with = settings().with_skills(&[skill("Write them first.")]).expect("fits");
+        let told = with.system_instructions().expect("told");
+        assert!(told.starts_with(&own));
+        assert!(told.ends_with("<skill name=\"tests\">\nWrite them first.\n</skill>"));
+        assert!(settings().with_skills(&[skill(&"x".repeat(70_000))]).is_err());
+        assert_eq!(settings().with_skills(&[]), Ok(settings()));
     }
 
     #[test]

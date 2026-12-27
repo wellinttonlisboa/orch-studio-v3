@@ -10,7 +10,9 @@ import {
 } from "@/domain/git/branchPickerValue";
 import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { Badge } from "@/presentation/components/ui/badge";
+import { Button } from "@/presentation/components/ui/button";
 import { CardWorkbenchChangeBaseDialog } from "@/presentation/features/card-journey/CardWorkbenchChangeBaseDialog";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 type CardWorkbenchGitHeaderProps = {
   projectId: string;
@@ -19,6 +21,7 @@ type CardWorkbenchGitHeaderProps = {
 
 export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHeaderProps) {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   const specQuery = useCardWorktreeSpec(projectId, cardId);
   const ensureSpec = useEnsureCardWorktreeSpec(projectId, cardId);
   const changeBase = useChangeCardBaseBranch(projectId, cardId);
@@ -30,11 +33,11 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
   const spec = specQuery.data ?? ensureSpec.data;
 
   useEffect(() => {
-    if (!specQuery.isFetched || specQuery.data || ensureSpec.isPending || ensureSpec.isSuccess) {
+    if (!specQuery.isFetched || specQuery.data || !ensureSpec.isIdle) {
       return;
     }
-    void ensureSpec.mutateAsync({});
-  }, [specQuery.isFetched, specQuery.data, ensureSpec.isPending, ensureSpec.isSuccess, ensureSpec]);
+    ensureSpec.mutate({});
+  }, [specQuery.isFetched, specQuery.data, ensureSpec.isIdle, ensureSpec.mutate]);
 
   const displayValue = useMemo(() => {
     if (!spec) {
@@ -52,6 +55,17 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
 
   if (specQuery.isLoading && !spec) {
     return <p className="text-sm text-text-secondary">{t("state.loading")}</p>;
+  }
+
+  if (!spec && ensureSpec.isError) {
+    return (
+      <div className="space-y-2" role="alert">
+        <p className="text-sm text-destructive">{errorText(ensureSpec.error)}</p>
+        <Button type="button" size="sm" variant="outline" onClick={() => ensureSpec.mutate({})}>
+          {t("cardJourney.branch.retry")}
+        </Button>
+      </div>
+    );
   }
 
   if (!spec || !displayValue) {

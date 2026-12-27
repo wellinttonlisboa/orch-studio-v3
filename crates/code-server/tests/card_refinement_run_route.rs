@@ -329,7 +329,7 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
 
     let runtime = Arc::new(
         Runtime::bootstrap_with_test_doubles(
-            config,
+            config.clone(),
             TestDoubles {
                 agent_commands: Some(Arc::new(Shim(shim.clone()))),
                 ..TestDoubles::default()
@@ -357,7 +357,14 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
     assert_eq!(start.status(), StatusCode::OK);
     wait_for_run_idle(&app, &card_id).await;
 
-    assert_eq!(place(&app, &card_id).await, ("you".to_owned(), Some("failed_run".to_owned())));
+    let failed = ("you".to_owned(), Some("failed_run".to_owned()));
+    assert_eq!(place(&app, &card_id).await, failed);
+
+    // The app opened again still knows it.
+    drop(app);
+    let runtime = Runtime::bootstrap_with_config_dir(config).await.expect("bootstrap");
+    let app = support::local_client_router(Arc::new(runtime));
+    assert_eq!(place(&app, &card_id).await, failed);
 }
 
 #[tokio::test(flavor = "multi_thread")]

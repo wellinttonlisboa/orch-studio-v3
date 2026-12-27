@@ -5,10 +5,12 @@ use crate::board::ports::{
 };
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+use crate::verification::ports::VerificationGateRepository;
+use crate::verification::use_cases::{RunVerificationGateHandler, RunVerificationGateQuery};
 use crate::worktree::ports::WorktreeMetadataRepository;
 use domain::{
-    CardId, CardReviewReport, HumanGate, ProjectId, ReviewFinding, ReviewFindingSeverity,
-    TestLevel, TestLevelResult, TraceabilityRow,
+    CardId, CardReviewReport, CardStage, GateOutcome, HumanGate, ProjectId, ReviewFinding,
+    ReviewFindingSeverity, TestLevel, TestLevelResult, TraceabilityRow,
 };
 
 /// Triggers test and scan collection for guided review.
@@ -26,27 +28,25 @@ pub struct RunCardReviewChecksOutput {
 
 /// Runs `TEST_RUN` and `CODE_SCAN` and refreshes the review report.
 pub struct RunCardReviewChecksHandler<'a> {
-    projects: &'a dyn ProjectRepository,
-    boards: &'a dyn BoardRepository,
-    worktrees: &'a dyn WorktreeMetadataRepository,
-    checks: &'a dyn CardReviewChecksRunner,
-    diffs: &'a dyn CardReviewGitDiff,
-    reports: &'a dyn CardReviewReportStore,
+    /// Registered projects.
+    pub projects: &'a dyn ProjectRepository,
+    /// Boards.
+    pub boards: &'a dyn BoardRepository,
+    /// Folders where cards are implemented.
+    pub worktrees: &'a dyn WorktreeMetadataRepository,
+    /// Runs the tests and the linters of the project.
+    pub checks: &'a dyn CardReviewChecksRunner,
+    /// Changes of the card.
+    pub diffs: &'a dyn CardReviewGitDiff,
+    /// Review evidence.
+    pub reports: &'a dyn CardReviewReportStore,
+    /// Checks the project asks for.
+    pub gates: &'a dyn VerificationGateRepository,
+    /// Runs one of those checks.
+    pub run_gate: RunVerificationGateHandler<'a>,
 }
 
-impl<'a> RunCardReviewChecksHandler<'a> {
-    #[must_use]
-    pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        boards: &'a dyn BoardRepository,
-        worktrees: &'a dyn WorktreeMetadataRepository,
-        checks: &'a dyn CardReviewChecksRunner,
-        diffs: &'a dyn CardReviewGitDiff,
-        reports: &'a dyn CardReviewReportStore,
-    ) -> Self {
-        Self { projects, boards, worktrees, checks, diffs, reports }
-    }
-
+impl RunCardReviewChecksHandler<'_> {
     pub async fn handle(
         &self,
         query: RunCardReviewChecksQuery,
@@ -76,7 +76,8 @@ impl<'a> RunCardReviewChecksHandler<'a> {
         report = report.with_test_results(test_results).with_tests_collected(true);
         report = merge_test_fail_findings(report, test_fail_findings);
 
-        let scan_findings = self.checks.run_code_scan(&working_directory).await?;
+        let mut scan_findings = self.checks.run_code_scan(&working_directory).await?;
+        scan_findings.extend(self.findings_of_gates(&project_id, &card_id).await?);
         report = replace_scan_findings(report, scan_findings).with_scan_collected(true);
 
         let file_diffs = self.diffs.collect_file_diffs(&working_directory, "HEAD").await?;
@@ -89,6 +90,36 @@ impl<'a> RunCardReviewChecksHandler<'a> {
         self.reports.save(&project_id, card, &report).await?;
         let gate4_approved = card.approved_gates().is_approved(HumanGate::Verdict);
         Ok(RunCardReviewChecksOutput { report, gate4_approved, has_review_markdown: true })
+    }
+
+    /// Runs the checks that the project itself asks for in the review.
+    async fn findings_of_gates(
+        &self,
+        project_id: &ProjectId,
+        card_id: &CardId,
+    ) -> Result<Vec<ReviewFinding>, PortError> {
+        let mut findings = Vec::new();
+        for gate in self.gates.list(project_id, Some(CardStage::Review)).await? {
+            if !gate.enabled() {
+                continue;
+            }
+            let query = RunVerificationGateQuery {
+                project_id: project_id.as_str().to_owned(),
+                card_id: card_id.as_str().to_owned(),
+                gate_id: gate.id().as_str().to_owned(),
+            };
+            let run = self.run_gate.handle(query).await?.run;
+            if run.outcome() != GateOutcome::Passed {
+                let severity = if gate.blocking() {
+                    ReviewFindingSeverity::Major
+                } else {
+                    ReviewFindingSeverity::Minor
+                };
+                let id = format!("scan-gate-{}", gate.id().as_str());
+                findings.push(ReviewFinding::new(id, severity, gate.name()));
+            }
+        }
+        Ok(findings)
     }
 }
 

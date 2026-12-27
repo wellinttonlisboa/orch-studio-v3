@@ -117,3 +117,40 @@ async fn the_rollout_decides_on_its_own_gates_and_delivers_only_from_production(
         (StatusCode::CONFLICT, &json!("card.not_in_production"))
     );
 }
+
+#[tokio::test]
+async fn an_approval_that_moves_the_card_runs_the_hooks_and_the_automations() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = app(&dir).await;
+    let hook = |id: &str, stage: &str, timing: &str| {
+        json!({
+            "id": id, "project_id": "demo", "stage": stage, "timing": timing, "name": id,
+            "command": format!("echo {id} >> hooks.txt"), "timeout_secs": 10,
+            "fail_closed": true, "enabled": true,
+        })
+    };
+    for body in [hook("before", "analysis", "pre_stage"), hook("after", "specify", "post_stage")] {
+        let (status, said) = call(&app, "PUT", "/api/stage-hooks", body).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+    }
+    let card = new_card(&app, "large").await;
+    let (status, body) = approve(&app, &card, "spec").await;
+    assert_eq!((status, &body["stage"]), (StatusCode::OK, &json!("analysis")), "{body}");
+    let ran = std::fs::read_to_string(dir.path().join("ws/hooks.txt")).expect("hooks ran");
+    assert_eq!(ran, "before\nafter\n");
+
+    // A hook that fails keeps the card, and its approval, where it was.
+    let mut refuses = hook("refuses", "analysis", "pre_stage");
+    refuses["command"] = json!("exit 1");
+    call(&app, "PUT", "/api/stage-hooks", refuses).await;
+    let other = new_card(&app, "large").await;
+    let (status, _) = approve(&app, &other, "spec").await;
+    assert_ne!(status, StatusCode::OK);
+    let (status, _) = go(&app, &other, "analysis").await;
+    assert_ne!(status, StatusCode::OK, "the button meets the same hook");
+    let mut allows = hook("refuses", "analysis", "pre_stage");
+    allows["enabled"] = json!(false);
+    call(&app, "PUT", "/api/stage-hooks", allows).await;
+    let (_, body) = approve(&app, &other, "spec").await;
+    assert_eq!(body["stage"], json!("analysis"), "it was still waiting in the first stage: {body}");
+}

@@ -4,7 +4,7 @@ use application::shared::ports::PortError;
 use application::stage_hook::ports::StageHookRunnerPort;
 use application::verification::ports::VerificationCommandResult;
 
-use crate::verification::run_bounded_shell_command::run_bounded_shell_command;
+use crate::verification::run_bounded_shell_command;
 
 /// Runs stage hook commands in the project or worktree directory.
 pub struct TokioStageHookRunner;

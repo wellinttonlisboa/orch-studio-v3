@@ -3,17 +3,13 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use application::devices::ports::{BearerTokenHasher, DeviceEntropy, DeviceRegistry};
-use application::notifications::ports::{
-    AttentionAcknowledgementRepository, PushSubscriptionRepository,
-};
+use application::notifications::ports::AttentionAcknowledgementRepository;
 use application::notifications::use_cases::{
     ListAttentionFeedHandler, ListProjectAttentionItemsDependencies,
     ListProjectAttentionItemsHandler,
 };
 use infrastructure::devices::{SecureDeviceEntropy, Sha256BearerTokenHasher, SqliteDeviceRegistry};
-use infrastructure::notifications::{
-    SqliteAttentionAcknowledgementRepository, SqlitePushSubscriptionRepository,
-};
+use infrastructure::notifications::SqliteAttentionAcknowledgementRepository;
 use std::sync::Arc;
 
 /// Paired devices and attention.
@@ -21,7 +17,6 @@ pub(super) struct NotificationsPorts {
     pub(super) device_registry: Arc<dyn DeviceRegistry>,
     pub(super) device_entropy: Arc<dyn DeviceEntropy>,
     pub(super) bearer_token_hasher: Arc<dyn BearerTokenHasher>,
-    pub(super) push_subscriptions: Arc<dyn PushSubscriptionRepository>,
     pub(super) attention_acks: Arc<dyn AttentionAcknowledgementRepository>,
 }
 
@@ -31,17 +26,9 @@ impl NotificationsPorts {
             Arc::new(SqliteDeviceRegistry::new(base.database.clone()));
         let device_entropy: Arc<dyn DeviceEntropy> = Arc::new(SecureDeviceEntropy);
         let bearer_token_hasher: Arc<dyn BearerTokenHasher> = Arc::new(Sha256BearerTokenHasher);
-        let push_subscriptions: Arc<dyn PushSubscriptionRepository> =
-            Arc::new(SqlitePushSubscriptionRepository::new(base.database.clone()));
         let attention_acks: Arc<dyn AttentionAcknowledgementRepository> =
             Arc::new(SqliteAttentionAcknowledgementRepository::new(base.database.clone()));
-        Self {
-            device_registry,
-            device_entropy,
-            bearer_token_hasher,
-            push_subscriptions,
-            attention_acks,
-        }
+        Self { device_registry, device_entropy, bearer_token_hasher, attention_acks }
     }
 }
 
@@ -52,7 +39,7 @@ impl Runtime {
         self.notifications.device_registry.as_ref()
     }
 
-    /// Cryptographic id/token generator for devices and push subscriptions.
+    /// Cryptographic id/token generator for devices.
     #[must_use]
     pub fn device_entropy(&self) -> &dyn DeviceEntropy {
         self.notifications.device_entropy.as_ref()
@@ -62,12 +49,6 @@ impl Runtime {
     #[must_use]
     pub fn bearer_token_hasher(&self) -> &dyn BearerTokenHasher {
         self.notifications.bearer_token_hasher.as_ref()
-    }
-
-    /// Web push subscription store.
-    #[must_use]
-    pub fn push_subscriptions(&self) -> &dyn PushSubscriptionRepository {
-        self.notifications.push_subscriptions.as_ref()
     }
 
     /// Attention feed acknowledgement store.

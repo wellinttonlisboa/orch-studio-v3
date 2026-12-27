@@ -7,9 +7,4 @@ pub enum NotificationsCommands {
         #[arg(long)]
         json: bool,
     },
-    /// List push subscriptions.
-    Subscriptions {
-        #[arg(long)]
-        json: bool,
-    },
 }

@@ -11,6 +11,7 @@ mod fs_card_artifact_store;
 mod fs_card_review_report_store;
 mod fs_card_rollout_store;
 pub mod persistence;
+mod review_commands;
 mod review_report_file_schema;
 mod rollout_file_schema;
 mod sqlite_label_group_repository;

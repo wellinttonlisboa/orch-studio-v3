@@ -15,6 +15,11 @@ export interface UpdateSprintInput extends CreateSprintInput {
   status?: SprintStatus;
 }
 
+export interface SprintCard {
+  projectId: string;
+  cardId: string;
+}
+
 /** Port for sprint planning (project and global scopes). */
 export interface SprintGateway {
   readonly kind: TransportKind;
@@ -31,6 +36,19 @@ export interface SprintGateway {
     input: UpdateSprintInput,
   ): Promise<void>;
   deleteSprint(scope: SprintScope, projectId: string | null, sprintId: string): Promise<void>;
+  /** Puts a card of a project in the sprint. */
+  linkCard(
+    scope: SprintScope,
+    projectId: string | null,
+    sprintId: string,
+    card: SprintCard,
+  ): Promise<void>;
+  unlinkCard(
+    scope: SprintScope,
+    projectId: string | null,
+    sprintId: string,
+    card: SprintCard,
+  ): Promise<void>;
   getSprintReport(
     scope: SprintScope,
     projectId: string | null,

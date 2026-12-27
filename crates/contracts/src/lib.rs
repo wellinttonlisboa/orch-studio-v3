@@ -23,7 +23,7 @@ pub mod journal;
 pub mod knowledge;
 /// MCP server DTOs.
 pub mod mcp;
-/// Push subscriptions and attention feed DTOs.
+/// Attention feed DTOs.
 pub mod notifications;
 /// Interactive permission approval DTOs.
 pub mod permissions;

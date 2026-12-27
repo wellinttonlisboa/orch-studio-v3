@@ -16,12 +16,14 @@ use application::automations::ports::{
 };
 use application::automations::use_cases::ExecuteAutomationActionHandler;
 use application::automations::{AutomationActionDeps, AutomationActionRunner};
+use application::journal::use_cases::record_journal_entry::JournalWriteDeps;
 use application::stage_hook::ports::{
     StageHookExecutionRepository, StageHookRepository, StageHookRunnerPort,
 };
 use application::verification::ports::{
     VerificationGateRepository, VerificationRunRepository, VerificationRunnerPort,
 };
+use application::verification::use_cases::RunVerificationGateHandler;
 use infrastructure::automations::{
     SqliteAutomationRunRepository, SqliteEventTriggerRepository, SqliteScheduledRoutineRepository,
 };
@@ -174,6 +176,24 @@ impl Runtime {
     #[must_use]
     pub fn automation_action_runner(&self) -> &AutomationActionRunner {
         self.automation.automation_action_runner.as_ref()
+    }
+
+    /// Runs a verification gate for a card.
+    #[must_use]
+    pub fn run_verification_gate_handler(&self) -> RunVerificationGateHandler<'_> {
+        RunVerificationGateHandler::new(
+            self.verification_gates(),
+            self.verification_runs(),
+            self.verification_runner(),
+            JournalWriteDeps::new(
+                self.journal_entries(),
+                self.usage_privacy_settings(),
+                self.vault_secret_redaction(),
+            ),
+            self.projects(),
+            self.worktrees(),
+            self.clock(),
+        )
     }
 
     /// Pre-wired handler that records automation runs and journal rows.

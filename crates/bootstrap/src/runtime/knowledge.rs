@@ -6,6 +6,7 @@ use super::project::ProjectPorts;
 use application::knowledge::ports::{AdrRepository, MemoryRepository, ProjectRuleRepository};
 use application::rag::ports::{RagIndexPort, RagRepository, StandaloneRagProjectWorkspace};
 use application::sdd::ports::SpecKitStore;
+use application::skills::SkillReader;
 use application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use infrastructure::knowledge::{FileAdrRepository, FileMemoryRepository, FileRuleRepository};
 use infrastructure::rag::{FileRagRepository, FsStandaloneRagProjectWorkspace, LocalRagIndex};
@@ -101,6 +102,12 @@ impl Runtime {
     #[must_use]
     pub fn skills(&self) -> &dyn SkillRepository {
         self.knowledge.skills.as_ref()
+    }
+
+    /// Reader of the skills an agent uses.
+    #[must_use]
+    pub fn skill_reader(&self) -> SkillReader<'_> {
+        SkillReader { project: self.skills(), global: self.global_skills() }
     }
 
     /// Global skills repository (`~/.code/skills`).

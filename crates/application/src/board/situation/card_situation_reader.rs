@@ -3,7 +3,7 @@
 use domain::ProjectId;
 
 use super::project_card_situations::ProjectCardSituations;
-use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_run::ports::{AgentRunHistory, AgentRunRegistry};
 use crate::board::ports::{CardArtifactStore, CardReviewReportStore, CardRolloutStore};
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::shared::ports::PortError;
@@ -17,8 +17,10 @@ pub struct CardSituationReader<'a> {
     pub reports: &'a dyn CardReviewReportStore,
     /// Homologation and production records.
     pub rollouts: &'a dyn CardRolloutStore,
-    /// Agent runs.
+    /// Agent runs of now.
     pub runs: &'a dyn AgentRunRegistry,
+    /// Agent runs from before the app opened.
+    pub history: &'a dyn AgentRunHistory,
     /// Flow approvals.
     pub approvals: &'a dyn ApprovalRepository,
     /// Questions agents asked.
@@ -31,11 +33,18 @@ impl<'a> CardSituationReader<'a> {
         self,
         project_id: &ProjectId,
     ) -> Result<ProjectCardSituations<'a>, PortError> {
+        let mut runs = self.runs.list_for_project(project_id).await?;
+        for past in self.history.last_of_cards(project_id).await? {
+            if runs.iter().all(|run| run.id() != past.snapshot.id()) {
+                runs.push(past.snapshot);
+            }
+        }
+        runs.sort_by_key(|run| std::cmp::Reverse(run.started_at_unix_ms()));
         Ok(ProjectCardSituations {
             project_id: project_id.clone(),
             approvals: self.approvals.list(project_id).await?,
             questions: self.questions.list(project_id).await?,
-            runs: self.runs.list_for_project(project_id).await?,
+            runs,
             reader: self,
         })
     }

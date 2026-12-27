@@ -102,8 +102,6 @@ fn import_machine(
         if devices["pairing"].is_object() {
             put(conn, "pairing", "", "active", &devices["pairing"].to_string())?;
         }
-        let push = file("push_subscriptions.json").unwrap_or_default();
-        put_list(conn, "push_subscription", "", &push["subscriptions"])?;
         let acks = file("attention_acks.json").unwrap_or_default();
         put_map(conn, "attention_ack", &acks["acknowledged_at_unix_ms"])?;
         put_map(conn, "mcp_check", &file("mcp_checks.json").unwrap_or_default())?;

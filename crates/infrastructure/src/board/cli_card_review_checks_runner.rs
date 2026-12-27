@@ -1,15 +1,21 @@
-//! CLI-backed guided review checks (`cargo test`, `cargo clippy`).
+//! Guided review checks with the commands of the project.
 
-use std::process::Stdio;
+use std::path::Path;
 
 use application::board::ports::CardReviewChecksRunner;
 use application::shared::ports::PortError;
+use application::verification::ports::VerificationCommandResult;
 use domain::{ReviewFinding, ReviewFindingSeverity, TestLevel, TestLevelResult};
-use tokio::process::Command;
 
-use super::utf8_truncate_limit::truncate_utf8_at_byte_limit;
+use super::review_commands::ReviewCommands;
+use crate::verification::run_bounded_shell_command;
 
-/// Executes workspace checks for guided review.
+/// A whole test suite may take long.
+const TIMEOUT_SECS: u64 = 30 * 60;
+/// The end of an output says what failed.
+const EXCERPT_CHARS: usize = 4_000;
+
+/// Runs the tests and the linters that the stack of a project has.
 pub struct CliCardReviewChecksRunner;
 
 #[async_trait::async_trait]
@@ -18,121 +24,72 @@ impl CardReviewChecksRunner for CliCardReviewChecksRunner {
         &self,
         working_directory: &str,
     ) -> Result<Vec<TestLevelResult>, PortError> {
-        let unit = run_cargo_test(working_directory, &[], TestLevel::Unit).await?;
-        let integration =
-            run_cargo_test(working_directory, &["--test", "*integration*"], TestLevel::Integration)
-                .await?;
-        let e2e = TestLevelResult::new(
-            TestLevel::E2e,
-            0,
-            0,
-            0,
-            "e2e: run via apps/desktop Playwright in CI",
-        );
-        Ok(vec![unit, integration, e2e])
+        let commands = ReviewCommands::of(Path::new(working_directory));
+        let mut results = Vec::new();
+        for level in TestLevel::all_ordered().iter().copied() {
+            let (mut passed, mut failed, mut told) = (0_u32, 0_u32, Vec::new());
+            for command in commands.tests(level) {
+                let (ok, output) = run(working_directory, command).await?;
+                *(if ok { &mut passed } else { &mut failed }) += 1;
+                told.push(output);
+            }
+            results.push(TestLevelResult::new(level, passed, failed, 0, told.join("\n\n")));
+        }
+        Ok(results)
     }
 
     async fn run_code_scan(
         &self,
         working_directory: &str,
     ) -> Result<Vec<ReviewFinding>, PortError> {
-        run_cargo_clippy_scan(working_directory).await
-    }
-}
-
-/// Builds argv for `cargo test` with Cargo flags before `--` and libtest flags after.
-#[must_use]
-fn cargo_test_args_for_runner(extra_args: &[&str]) -> Vec<String> {
-    let mut out = vec!["test".to_owned(), "--workspace".to_owned()];
-    for arg in extra_args {
-        out.push((*arg).to_owned());
-    }
-    out.push("--".to_owned());
-    out.push("--quiet".to_owned());
-    out
-}
-
-async fn run_cargo_test(
-    working_directory: &str,
-    extra_args: &[&str],
-    level: TestLevel,
-) -> Result<TestLevelResult, PortError> {
-    let mut cmd = Command::new("cargo");
-    for arg in cargo_test_args_for_runner(extra_args) {
-        cmd.arg(arg);
-    }
-    cmd.current_dir(working_directory);
-    cmd.stdout(Stdio::piped()).stderr(Stdio::piped());
-    let output = cmd.output().await.map_err(|e| PortError::Io(format!("cargo test: {e}")))?;
-    let stderr = String::from_utf8_lossy(&output.stderr);
-    if !output.status.success() && integration_targets_unmatched(level, &stderr) {
-        return Ok(TestLevelResult::new(
-            level,
-            0,
-            0,
-            0,
-            "no integration test targets matched filter",
-        ));
-    }
-    let excerpt = truncate_output(&output.stdout, &output.stderr);
-    let failed = u32::from(!output.status.success());
-    let passed = u32::from(output.status.success());
-    Ok(TestLevelResult::new(level, passed, failed, 0, excerpt))
-}
-
-fn integration_targets_unmatched(level: TestLevel, stderr: &str) -> bool {
-    level == TestLevel::Integration
-        && (stderr.contains("no test target matches filter")
-            || stderr.contains("no test target matches"))
-}
-
-async fn run_cargo_clippy_scan(working_directory: &str) -> Result<Vec<ReviewFinding>, PortError> {
-    let output = Command::new("cargo")
-        .args(["clippy", "--workspace", "--all-targets", "--", "-D", "warnings"])
-        .current_dir(working_directory)
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .output()
-        .await
-        .map_err(|e| PortError::Io(format!("cargo clippy: {e}")))?;
-    if output.status.success() {
-        return Ok(Vec::new());
-    }
-    let _excerpt = truncate_output(&output.stdout, &output.stderr);
-    Ok(vec![
-        ReviewFinding::new(
-            "scan-clippy",
-            ReviewFindingSeverity::Major,
-            "cargo clippy reported warnings or errors",
-        )
-        .with_location("workspace", None),
-    ])
-}
-
-fn truncate_output(stdout: &[u8], stderr: &[u8]) -> String {
-    const LIMIT: usize = 4_000;
-    let mut text = String::new();
-    if !stderr.is_empty() {
-        text.push_str(&String::from_utf8_lossy(stderr));
-    }
-    if !stdout.is_empty() {
-        if !text.is_empty() {
-            text.push('\n');
+        let commands = ReviewCommands::of(Path::new(working_directory));
+        let mut findings = Vec::new();
+        for (index, command) in commands.scan().iter().enumerate() {
+            let (ok, output) = run(working_directory, command).await?;
+            if !ok {
+                let id = format!("scan-command-{}", index + 1);
+                findings.push(ReviewFinding::new(id, ReviewFindingSeverity::Major, output));
+            }
         }
-        text.push_str(&String::from_utf8_lossy(stdout));
+        Ok(findings)
     }
-    truncate_utf8_at_byte_limit(&text, LIMIT)
+}
+
+/// Whether the command ended well, and the command with the end of what it wrote.
+async fn run(working_directory: &str, command: &str) -> Result<(bool, String), PortError> {
+    let result = run_bounded_shell_command(working_directory, command, TIMEOUT_SECS).await?;
+    let ok = !result.timed_out && result.exit_code == 0;
+    Ok((ok, told(command, &result)))
+}
+
+fn told(command: &str, result: &VerificationCommandResult) -> String {
+    let parts = [result.stdout.trim(), result.stderr.trim()];
+    let output = parts.into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join("\n");
+    let skipped = output.chars().count().saturating_sub(EXCERPT_CHARS);
+    let end: String = output.chars().skip(skipped).collect();
+    format!("$ {command}\n{end}").trim_end().to_owned()
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    #[test]
-    fn cargo_test_args_place_cargo_flags_before_separator() {
-        let args = cargo_test_args_for_runner(&["--test", "*integration*"]);
-        let sep = args.iter().position(|a| a == "--").expect("--");
-        assert_eq!(&args[..sep], ["test", "--workspace", "--test", "*integration*"]);
-        assert_eq!(&args[sep..], ["--", "--quiet"]);
+    #[tokio::test]
+    async fn a_failed_script_is_told_with_its_output() {
+        let dir = tempfile::tempdir().expect("temp");
+        std::fs::write(dir.path().join("mvnw"), "#!/bin/sh\necho broken\nexit 1\n").expect("write");
+        std::fs::write(dir.path().join("pom.xml"), "").expect("write");
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt as _;
+            let mode = std::fs::Permissions::from_mode(0o755);
+            std::fs::set_permissions(dir.path().join("mvnw"), mode).expect("chmod");
+        }
+        let root = dir.path().to_str().expect("path");
+        let results = CliCardReviewChecksRunner.run_test_run(root).await.expect("run");
+        assert_eq!((results[0].passed(), results[0].failed()), (0, 1));
+        assert_eq!(results[0].output_excerpt(), "$ ./mvnw --batch-mode test\nbroken");
+        // No command for the other levels: nothing passed and nothing failed.
+        assert!(results[1..].iter().all(|result| result.total() == 0));
     }
 }

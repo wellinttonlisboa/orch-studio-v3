@@ -30,6 +30,7 @@ const card: BoardCard = {
 
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
+    sprint: { kind: "http", listSprints: async () => [] },
     board: { kind: "test" },
     cardOrchestration: {
       kind: "test",

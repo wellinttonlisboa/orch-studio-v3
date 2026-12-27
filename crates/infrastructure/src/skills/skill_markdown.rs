@@ -2,9 +2,11 @@
 
 use application::shared::ports::PortError;
 use domain::{Skill, SkillSlug};
+use serde::Deserialize;
 
 /// Parsed frontmatter fields for a skill document.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Deserialize)]
+#[serde(default)]
 pub struct SkillFrontmatter {
     /// Display name.
     pub name: String,
@@ -26,7 +28,10 @@ pub fn parse_skill_markdown(
     updated_at_unix_ms: i64,
 ) -> Result<Skill, PortError> {
     let (frontmatter_raw, body) = split_frontmatter(text)?;
-    let meta = parse_frontmatter(&frontmatter_raw)?;
+    let mut meta = parse_frontmatter(&frontmatter_raw);
+    if meta.name.trim().is_empty() {
+        slug.as_str().clone_into(&mut meta.name);
+    }
     Skill::restore(slug.clone(), meta.name, meta.description, body, meta.tags, updated_at_unix_ms)
         .map_err(|e| PortError::Repository(e.to_string()))
 }
@@ -47,16 +52,6 @@ fn json_yaml_scalar(value: &str) -> String {
     serde_json::to_string(value).expect("string encodes as json")
 }
 
-fn decode_json_yaml_scalar(raw: &str) -> Result<String, PortError> {
-    serde_json::from_str(raw.trim())
-        .map_err(|e| PortError::Repository(format!("frontmatter scalar: {e}")))
-}
-
-fn decode_json_yaml_tags(raw: &str) -> Result<Vec<String>, PortError> {
-    serde_json::from_str(raw.trim())
-        .map_err(|e| PortError::Repository(format!("frontmatter tags: {e}")))
-}
-
 fn split_frontmatter(text: &str) -> Result<(String, String), PortError> {
     let trimmed = text
         .strip_prefix("---")
@@ -70,24 +65,16 @@ fn split_frontmatter(text: &str) -> Result<(String, String), PortError> {
     Ok((frontmatter_raw, body))
 }
 
-fn parse_frontmatter(raw: &str) -> Result<SkillFrontmatter, PortError> {
-    let mut name = None;
-    let mut description = None;
-    let mut tags: Vec<String> = Vec::new();
-    for line in raw.lines() {
-        let line = line.trim();
-        if let Some(value) = line.strip_prefix("name:") {
-            name = Some(decode_json_yaml_scalar(value)?);
-        } else if let Some(value) = line.strip_prefix("description:") {
-            description = Some(decode_json_yaml_scalar(value)?);
-        } else if let Some(value) = line.strip_prefix("tags:") {
-            tags = decode_json_yaml_tags(value)?;
-        }
-    }
-    let name =
-        name.ok_or_else(|| PortError::Repository("skill frontmatter missing name".into()))?;
-    let description = description.unwrap_or_default();
-    Ok(SkillFrontmatter { name, description, tags })
+/// Skills written by hand or for other tools often have text that is not valid YAML, such as a
+/// description with a colon. Then each line is taken as it is.
+fn parse_frontmatter(raw: &str) -> SkillFrontmatter {
+    serde_yaml_ng::from_str(raw).unwrap_or_else(|_| {
+        let line = |key: &str| {
+            let found = raw.lines().find_map(|line| line.trim().strip_prefix(key));
+            found.map(|value| value.trim().to_owned()).unwrap_or_default()
+        };
+        SkillFrontmatter { name: line("name:"), description: line("description:"), tags: vec![] }
+    })
 }
 
 #[cfg(test)]
@@ -136,5 +123,16 @@ mod tests {
         let parsed = parse_skill_markdown(&slug, &markdown, 0).expect("parse");
         assert_eq!(parsed.tags().len(), 0);
         assert_eq!(parsed.description(), "multi\nline");
+    }
+
+    #[test]
+    fn skills_written_for_other_tools_are_read() {
+        let slug = SkillSlug::new("review").expect("slug");
+        let read = |text: &str| parse_skill_markdown(&slug, text, 0).expect("parse");
+        let plain =
+            read("---\nname: Review\ndescription: >\n  Two\n  lines\nlicense: MIT\n---\nBody");
+        assert_eq!((plain.name(), plain.description().trim()), ("Review", "Two lines"));
+        let not_yaml = read("---\ndescription: Use when: asked\n---\nBody");
+        assert_eq!((not_yaml.name(), not_yaml.description()), ("review", "Use when: asked"));
     }
 }

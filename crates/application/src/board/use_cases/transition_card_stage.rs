@@ -1,5 +1,6 @@
 //! [`TransitionCardStageHandler`].
 
+use crate::board::CardStageChange;
 use crate::board::ports::BoardRepository;
 use crate::shared::ports::PortError;
 use domain::{Card, CardId, CardStage, ProjectId};
@@ -15,19 +16,18 @@ pub struct TransitionCardStageQuery {
 pub struct TransitionCardStageOutput {
     /// The card in its new stage.
     pub card: Card,
-    /// Stage the card left.
-    pub from: CardStage,
 }
 
 /// Moves a card by hand. Delivering it is not a move: that closes the release.
 pub struct TransitionCardStageHandler<'a> {
     boards: &'a dyn BoardRepository,
+    change: CardStageChange<'a>,
 }
 
 impl<'a> TransitionCardStageHandler<'a> {
     #[must_use]
-    pub const fn new(boards: &'a dyn BoardRepository) -> Self {
-        Self { boards }
+    pub const fn new(boards: &'a dyn BoardRepository, change: CardStageChange<'a>) -> Self {
+        Self { boards, change }
     }
 
     pub async fn handle(
@@ -38,6 +38,7 @@ impl<'a> TransitionCardStageHandler<'a> {
         let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let stage = CardStage::from_work_token(&query.stage)
             .ok_or_else(|| PortError::invalid("request.invalid_value", query.stage.clone()))?;
+        self.change.before(&project_id, &card_id, stage).await?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
@@ -47,6 +48,7 @@ impl<'a> TransitionCardStageHandler<'a> {
         card.step_to(stage).map_err(PortError::rejected)?;
         let updated = card.clone();
         edit.save().await?;
-        Ok(TransitionCardStageOutput { card: updated, from })
+        self.change.after(&project_id, &updated, from).await;
+        Ok(TransitionCardStageOutput { card: updated })
     }
 }

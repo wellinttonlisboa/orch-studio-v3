@@ -5,6 +5,7 @@ use crate::agent_profile::parse_stage_agent_choice::parse_stage_agent_choice;
 use crate::agent_profile::ports::ProviderModelCatalogPort;
 use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
 use crate::shared::ports::PortError;
+use crate::skills::SkillReader;
 use domain::{
     AgentExecutionSettings, AgentTask, CardStage, ConnectedMcpServer, PermissionCeiling, ProjectId,
     StageAgentError,
@@ -56,6 +57,7 @@ pub struct ResolveStageExecutionHandler<'a> {
     agents: StageAgentReader<'a>,
     catalogs: &'a dyn ProviderModelCatalogPort,
     mcp: ConnectMcpServersHandler<'a>,
+    skills: SkillReader<'a>,
 }
 
 impl<'a> ResolveStageExecutionHandler<'a> {
@@ -64,8 +66,9 @@ impl<'a> ResolveStageExecutionHandler<'a> {
         agents: StageAgentReader<'a>,
         catalogs: &'a dyn ProviderModelCatalogPort,
         mcp: ConnectMcpServersHandler<'a>,
+        skills: SkillReader<'a>,
     ) -> Self {
-        Self { agents, catalogs, mcp }
+        Self { agents, catalogs, mcp, skills }
     }
 
     /// A stage without a profile runs read-only, with every enabled MCP server.
@@ -90,7 +93,10 @@ impl<'a> ResolveStageExecutionHandler<'a> {
                 let catalogs = self.catalogs.list_catalogs().await?;
                 let catalog =
                     catalogs.iter().find(|catalog| catalog.provider_id() == &agent.provider);
+                let skills = self.skills.picked(&project_id, profile.skill_ids()).await?;
                 AgentExecutionSettings::for_profile(profile, catalog)
+                    .with_skills(&skills)
+                    .map_err(PortError::rejected)?
             }
             None => AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
         };

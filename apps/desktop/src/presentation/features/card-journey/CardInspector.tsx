@@ -4,6 +4,7 @@ import type { AgentRunOutput } from "@/domain/agentRun/agentRun";
 import type { CardStage } from "@/domain/board/cardStage";
 import { RunFactsPanes } from "@/presentation/components/agent-run/RunFactsPanes";
 import { Pane } from "@/presentation/components/ui/pane";
+import { CardSprintSelect } from "@/presentation/features/card-journey/CardSprintSelect";
 import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/CardWorkbenchAssistedExit";
 import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
 import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
@@ -20,7 +21,7 @@ type CardInspectorProps = {
   onOnceChange: (choice: StageAgentChoice) => void;
 };
 
-/** Facts of the run on screen, the agent of the next one, and the branch of the card. */
+/** Facts of the run on screen, the agent of the next one, the branch of the card, and its sprint. */
 export function CardInspector({
   projectId,
   cardId,
@@ -51,6 +52,9 @@ export function CardInspector({
           <CardWorkbenchDriftBanner projectId={projectId} cardId={cardId} />
           <CardWorkbenchAssistedExit projectId={projectId} cardId={cardId} />
         </div>
+      </Pane>
+      <Pane title={t("cardJourney.pane.sprint")}>
+        <CardSprintSelect projectId={projectId} cardId={cardId} />
       </Pane>
     </>
   );

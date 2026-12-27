@@ -27,6 +27,12 @@ pub trait AgentRunHistory: Send + Sync {
         owner: &AgentRunOwner,
     ) -> Result<Vec<AgentRunSummary>, PortError>;
 
+    /// The last run that ended of each card, in each stage, newest first.
+    async fn last_of_cards(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<AgentRunSummary>, PortError>;
+
     /// Removes every run of an owner that is gone.
     async fn forget(&self, project_id: &ProjectId, owner: &AgentRunOwner) -> Result<(), PortError>;
 }

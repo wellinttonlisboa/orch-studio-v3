@@ -108,6 +108,11 @@ fn restore(owner: &str, summary: &str, body: &str) -> Result<Option<AgentRunReco
     Ok(summary.map(|summary| work.restore(summary)))
 }
 
+fn restore_summary(owner: AgentRunOwner, summary: &str) -> Option<AgentRunSummary> {
+    let read = serde_json::from_str::<StoredSummary>(summary);
+    read.inspect_err(|error| warn!(%error, "skip unreadable run")).ok()?.restore(owner)
+}
+
 #[async_trait]
 impl AgentRunHistory for SqliteAgentRunHistory {
     async fn save(&self, project_id: &ProjectId, record: &AgentRunRecord) -> Result<(), PortError> {
@@ -187,11 +192,38 @@ impl AgentRunHistory for SqliteAgentRunHistory {
                     .map_err(|e| failed(&e))
             })
             .await?;
-        let read = rows.iter().filter_map(|summary| {
-            let read = serde_json::from_str::<StoredSummary>(summary);
-            read.inspect_err(|error| warn!(%error, "skip unreadable run"))
-                .ok()?
-                .restore(owner.clone())
+        let read = rows.iter().filter_map(|summary| restore_summary(owner.clone(), summary));
+        Ok(read.collect())
+    }
+
+    async fn last_of_cards(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<Vec<AgentRunSummary>, PortError> {
+        self.end_interrupted().await?;
+        let project = project_id.as_str().to_owned();
+        let rows = self
+            .database
+            .run(move |conn| {
+                // With one max(), SQLite takes the other columns from the row that has it.
+                let mut found = conn
+                    .prepare(
+                        "SELECT owner, summary, MAX(started_at_unix_ms) AS started FROM agent_runs
+                         WHERE project_id = ?1 AND keeper IS NULL
+                         GROUP BY owner, json_extract(summary, '$.stage')
+                         ORDER BY started DESC",
+                    )
+                    .map_err(|e| failed(&e))?;
+                found
+                    .query_map([project], |row| Ok((row.get(0)?, row.get(1)?)))
+                    .and_then(Iterator::collect::<Result<Vec<(String, String)>, _>>)
+                    .map_err(|e| failed(&e))
+            })
+            .await?;
+        let read = rows.iter().filter_map(|(owner, summary)| {
+            let owner = AgentRunOwner::from_key(owner)
+                .filter(|owner| matches!(owner, AgentRunOwner::Card(_)))?;
+            restore_summary(owner, summary)
         });
         Ok(read.collect())
     }
@@ -326,6 +358,9 @@ mod tests {
         assert_eq!(runs.len(), 30);
         assert_eq!(runs[0].snapshot.started_at_unix_ms(), 30 + 1);
         assert_eq!(count("other").await.len(), 1);
+        let last = history.last_of_cards(&project).await.expect("last");
+        let started: Vec<_> = last.iter().map(|run| run.snapshot.started_at_unix_ms()).collect();
+        assert_eq!(started, [30 + 1, 0]);
     }
 
     #[tokio::test]

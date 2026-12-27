@@ -1,13 +1,12 @@
 use application::knowledge::use_cases::{
     CreateAdrHandler, CreateAdrQuery, CreateMemoryHandler, CreateMemoryQuery, CreateRuleHandler,
     CreateRuleQuery, DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteMemoryQuery,
-    DeleteRuleHandler, DeleteRuleQuery, GetAdrHandler, GetAdrQuery, GetMemoryHandler,
-    GetMemoryQuery, GetRuleHandler, GetRuleQuery, ListAdrsHandler, ListAdrsQuery,
-    ListMemoriesHandler, ListMemoriesQuery, ListRulesHandler, ListRulesQuery, UpdateAdrHandler,
-    UpdateAdrQuery, UpdateMemoryHandler, UpdateMemoryQuery, UpdateRuleHandler, UpdateRuleQuery,
+    DeleteRuleHandler, DeleteRuleQuery, ListAdrsHandler, ListAdrsQuery, ListMemoriesHandler,
+    ListMemoriesQuery, ListRulesHandler, ListRulesQuery, UpdateAdrHandler, UpdateAdrQuery,
+    UpdateMemoryHandler, UpdateMemoryQuery, UpdateRuleHandler, UpdateRuleQuery,
 };
 use axum::extract::{Path, Query, State};
-use axum::routing::get;
+use axum::routing::{get, put};
 use axum::{Json, Router};
 use contracts::knowledge::{AdrDto, MemoryDto, RuleDto};
 use serde::Deserialize;
@@ -18,19 +17,13 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/projects/{id}/knowledge/adrs", get(list_adrs).post(create_adr))
-        .route(
-            "/api/projects/{id}/knowledge/adrs/{adr_id}",
-            get(get_adr).put(update_adr).delete(delete_adr),
-        )
+        .route("/api/projects/{id}/knowledge/adrs/{adr_id}", put(update_adr).delete(delete_adr))
         .route("/api/projects/{id}/knowledge/rules", get(list_rules).post(create_rule))
-        .route(
-            "/api/projects/{id}/knowledge/rules/{rule_id}",
-            get(get_rule).put(update_rule).delete(delete_rule),
-        )
+        .route("/api/projects/{id}/knowledge/rules/{rule_id}", put(update_rule).delete(delete_rule))
         .route("/api/projects/{id}/knowledge/memories", get(list_memories).post(create_memory))
         .route(
             "/api/projects/{id}/knowledge/memories/{memory_id}",
-            get(get_memory).put(update_memory).delete(delete_memory),
+            put(update_memory).delete(delete_memory),
         )
 }
 
@@ -105,15 +98,6 @@ async fn create_adr(
     Ok(Json(AdrDto::from(out.item)))
 }
 
-async fn get_adr(
-    State(state): State<AppState>,
-    Path((id, adr_id)): Path<(String, String)>,
-) -> Result<Json<AdrDto>, ApiError> {
-    let handler = GetAdrHandler::new(state.runtime.adrs());
-    let out = handler.handle(GetAdrQuery { project_id: id, adr_id }).await?;
-    Ok(Json(AdrDto::from(out.item)))
-}
-
 async fn update_adr(
     State(state): State<AppState>,
     Path((id, adr_id)): Path<(String, String)>,
@@ -172,15 +156,6 @@ async fn create_rule(
             pattern: body.pattern,
         })
         .await?;
-    Ok(Json(RuleDto::from(out.item)))
-}
-
-async fn get_rule(
-    State(state): State<AppState>,
-    Path((id, rule_id)): Path<(String, String)>,
-) -> Result<Json<RuleDto>, ApiError> {
-    let handler = GetRuleHandler::new(state.runtime.rules());
-    let out = handler.handle(GetRuleQuery { project_id: id, rule_id }).await?;
     Ok(Json(RuleDto::from(out.item)))
 }
 
@@ -243,15 +218,6 @@ async fn create_memory(
             kind: body.kind,
         })
         .await?;
-    Ok(Json(MemoryDto::from(out.item)))
-}
-
-async fn get_memory(
-    State(state): State<AppState>,
-    Path((id, memory_id)): Path<(String, String)>,
-) -> Result<Json<MemoryDto>, ApiError> {
-    let handler = GetMemoryHandler::new(state.runtime.memories());
-    let out = handler.handle(GetMemoryQuery { project_id: id, memory_id }).await?;
     Ok(Json(MemoryDto::from(out.item)))
 }
 

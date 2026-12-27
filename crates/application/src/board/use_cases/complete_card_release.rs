@@ -1,5 +1,6 @@
 //! Generate release artifacts and close the card.
 
+use crate::board::CardStageChange;
 use crate::board::ports::{BoardRepository, CardRolloutStore};
 use crate::flow::use_cases::evaluate_card_gates::{
     EvaluateCardGatesHandler, EvaluateCardGatesQuery,
@@ -39,6 +40,7 @@ pub struct CompleteCardReleaseHandler<'a> {
     boards: &'a dyn BoardRepository,
     rollouts: &'a dyn CardRolloutStore,
     gates: EvaluateCardGatesHandler<'a>,
+    change: CardStageChange<'a>,
 }
 
 impl<'a> CompleteCardReleaseHandler<'a> {
@@ -47,8 +49,9 @@ impl<'a> CompleteCardReleaseHandler<'a> {
         boards: &'a dyn BoardRepository,
         rollouts: &'a dyn CardRolloutStore,
         gates: EvaluateCardGatesHandler<'a>,
+        change: CardStageChange<'a>,
     ) -> Self {
-        Self { boards, rollouts, gates }
+        Self { boards, rollouts, gates, change }
     }
 
     pub async fn handle(
@@ -67,6 +70,7 @@ impl<'a> CompleteCardReleaseHandler<'a> {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: NOT_DEPLOYED, subject });
         }
+        let from = card.stage();
         if card.deliver().is_err() {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: NOT_IN_PRODUCTION, subject });
@@ -92,6 +96,7 @@ impl<'a> CompleteCardReleaseHandler<'a> {
         self.rollouts.save(&project_id, card, &record).await?;
         let saved = card.clone();
         edit.save().await?;
+        self.change.after(&project_id, &saved, from).await;
         Ok(CompleteCardReleaseOutput { card: saved, record })
     }
 }

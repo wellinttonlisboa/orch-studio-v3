@@ -191,3 +191,24 @@ async fn each_stage_runs_with_the_agent_picked_for_it() {
         ]
     );
 }
+
+#[tokio::test]
+async fn an_agent_gets_the_skills_picked_for_it() {
+    let dir = TempDir::new().expect("tempdir");
+    let (app, executor) = demo(&dir).await;
+    let skill = dir.path().join("ws/.code/skills/house-style");
+    std::fs::create_dir_all(&skill).expect("dir");
+    let text = "---\nname: House style\ndescription: How we write\n---\n\nPrefer short names.\n";
+    std::fs::write(skill.join("SKILL.md"), text).expect("skill");
+
+    let profiles = send(&app, "GET", "/api/agent-profiles", json!(null)).await;
+    let rows = profiles.as_array().or_else(|| profiles["profiles"].as_array()).expect("profiles");
+    let mut profile = rows.iter().find(|row| row["slug"] == "implementer").expect("row").clone();
+    profile["skill_ids"] = json!(["house-style"]);
+    send(&app, "PUT", "/api/agent-profiles/implementer", profile).await;
+
+    run(&app, "implement", json!({ "provider_slug": "codex_cli" })).await;
+    let tasks = executor.tasks.lock().expect("tasks").clone();
+    let told = tasks[0].settings.system_instructions().expect("instructions");
+    assert!(told.contains("<skill name=\"house-style\">\nPrefer short names."), "{told}");
+}

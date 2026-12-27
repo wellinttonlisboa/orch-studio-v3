@@ -14,7 +14,6 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - Each message of a conversation sends the earlier ones again, up to 30,000 characters. The CLIs that wait for a person could keep the same session open, which costs less and remembers more.
 - A conversation has no worktree: two agents may change the same project folder at the same time.
 - When the app closes, its agents stop. What they did is kept, but a person has to start them again.
-- A card whose run failed stops asking for the person after the app starts again: only the runs of now are looked at.
 - A usage limit could offer to go on with another CLI, or to tell when the plan is back.
 - Running commands show their output only when they end: the readers do not ask the CLIs for partial output.
 
@@ -23,7 +22,7 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 Failures are codes already. These are contents that the backend writes in English and a screen shows as they are; each becomes a code plus its values, like the failures:
 
 - Checks of the doctor and of the project doctor.
-- Findings of the guided review and of the spec analysis, such as "Missing required artifact".
+- Findings of the spec analysis, such as "Missing required artifact".
 - Names of the rollout criteria and of its validation items.
 - Titles of attention items ("Gate blocked: …", "Needs you: …") and summaries of automations.
 - Titles and failure details of journal entries, including why a run failed.
@@ -38,10 +37,8 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## Agents and runs
 
-- Skills picked in an agent profile do not reach the CLI.
-- Guided review only knows `cargo test` and `cargo clippy`; other stacks need their own commands, taken from the project.
-- Approving a gate changes the stage without firing stage hooks and automations; only the advance button does.
-- The card page asks again forever when the server refuses its worktree plan.
+- Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.
+- Skills go whole in the instructions of the agent. Claude Code and Codex could load them only when they need them.
 
 ## MCP
 
@@ -49,8 +46,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## API and storage
 
-- Routes that no screen uses: linking cards to sprints, global sprint details, push subscriptions, and single ADR, rule, and memory. Use or remove them.
 - `shared/database/previous_storage.rs` imports what earlier builds stored, and `shared/previous_name` and the previous keychain service carry over the previous name. Remove them once every machine has opened the new version.
+- The database opens a connection for each operation, writes a whole run again every three seconds, never gives free space back, and has no copy to return to when an upgrade fails. SQLite stays; how it is used changes.
+- The journal grows without a limit.
 
 ## Rename to Code Studio
 

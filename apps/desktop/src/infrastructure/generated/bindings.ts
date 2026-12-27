@@ -1854,22 +1854,6 @@ export type ProviderUsageSliceDto = {
 	output_tokens: number,
 };
 
-/**  Stored web push endpoint. */
-export type PushSubscriptionDto = {
-	/**  Subscription id. */
-	id: string,
-	/**  Optional paired device id. */
-	device_id?: string | null,
-	/**  Push service URL. */
-	endpoint: string,
-	/**  Client public key (base64). */
-	p256dh: string,
-	/**  Auth secret (base64). */
-	auth_secret: string,
-	/**  Created at (Unix ms). */
-	created_at_unix_ms: number,
-};
-
 /**  Answer of one question. */
 export type QuestionAnswerDto = {
 	question_id: string,
@@ -1963,18 +1947,6 @@ export type RecordCardDeploymentBody = {
 	status: string,
 	/**  Operator notes. */
 	notes: string,
-};
-
-/**  Body for registering a web push subscription. */
-export type RegisterPushSubscriptionBody = {
-	/**  Push service URL. */
-	endpoint: string,
-	/**  Client public key (base64). */
-	p256dh: string,
-	/**  Auth secret (base64). */
-	auth_secret: string,
-	/**  Optional paired device id. */
-	device_id?: string | null,
 };
 
 /**  JSON-serializable DTO. */

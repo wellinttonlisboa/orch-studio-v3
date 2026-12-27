@@ -1,8 +1,5 @@
-//! Attention and push subscriptions.
+//! Attention.
 
 mod sqlite_attention_acknowledgement_repository;
-mod sqlite_push_subscription_repository;
-mod stored_push_subscription;
 
 pub use sqlite_attention_acknowledgement_repository::SqliteAttentionAcknowledgementRepository;
-pub use sqlite_push_subscription_repository::SqlitePushSubscriptionRepository;

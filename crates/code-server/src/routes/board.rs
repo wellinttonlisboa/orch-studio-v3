@@ -1,6 +1,3 @@
-use application::automations::use_cases::{
-    DispatchAutomationEventHandler, DispatchAutomationEventQuery,
-};
 use application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
 use application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQuery};
 use application::board::use_cases::get_board::{GetBoardHandler, GetBoardQuery};
@@ -12,12 +9,8 @@ use application::board::use_cases::transition_card_stage::{
     TransitionCardStageHandler, TransitionCardStageQuery,
 };
 use application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
-use application::stage_hook::use_cases::{ExecuteStageHooksHandler, ExecuteStageHooksQuery};
 use application::worktree::use_cases::ensure_card_worktree_spec::{
     EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
-};
-use application::worktree::use_cases::materialize_card_worktree::{
-    MaterializeCardWorktreeHandler, MaterializeCardWorktreeQuery,
 };
 use axum::extract::{Path, State};
 use axum::routing::{get, post, put};
@@ -25,7 +18,6 @@ use axum::{Json, Router};
 use contracts::board::{
     BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardStageBody,
 };
-use domain::{CardStage, HookTiming};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -88,78 +80,11 @@ async fn transition_card_stage(
     Path((id, card_id)): Path<(String, String)>,
     Json(body): Json<TransitionCardStageBody>,
 ) -> Result<Json<CardDto>, ApiError> {
-    let target = body.stage;
-
-    let hook_runner = ExecuteStageHooksHandler::new(
-        state.runtime.stage_hooks(),
-        state.runtime.stage_hook_executions(),
-        state.runtime.stage_hook_runner(),
-        application::journal::use_cases::record_journal_entry::JournalWriteDeps::new(
-            state.runtime.journal_entries(),
-            state.runtime.usage_privacy_settings(),
-            state.runtime.vault_secret_redaction(),
-        ),
-        state.runtime.projects(),
-        state.runtime.worktrees(),
-        state.runtime.clock(),
-    );
-    hook_runner
-        .handle(ExecuteStageHooksQuery {
-            project_id: id.clone(),
-            card_id: card_id.clone(),
-            stage: target.clone(),
-            timing: HookTiming::PreStage,
-        })
-        .await?;
-
-    let handler = TransitionCardStageHandler::new(state.runtime.boards());
+    let handler =
+        TransitionCardStageHandler::new(state.runtime.boards(), state.runtime.card_stage_change());
     let out = handler
-        .handle(TransitionCardStageQuery {
-            project_id: id.clone(),
-            card_id: card_id.clone(),
-            stage: target.clone(),
-        })
+        .handle(TransitionCardStageQuery { project_id: id, card_id, stage: body.stage })
         .await?;
-
-    let went_ahead = out.card.stage() > out.from;
-    if went_ahead {
-        let _ = hook_runner
-            .handle(ExecuteStageHooksQuery {
-                project_id: id.clone(),
-                card_id: card_id.clone(),
-                stage: out.from.as_str().to_owned(),
-                timing: HookTiming::PostStage,
-            })
-            .await;
-    }
-
-    if went_ahead && out.card.stage() == CardStage::Implement {
-        let materialize = MaterializeCardWorktreeHandler::new(
-            state.runtime.projects(),
-            state.runtime.worktree_specs(),
-            state.runtime.worktrees(),
-            state.runtime.worktree_git(),
-            state.runtime.worktree_git_sync(),
-        );
-        let _ = materialize
-            .handle(MaterializeCardWorktreeQuery {
-                project_id: id.clone(),
-                card_id: card_id.clone(),
-            })
-            .await;
-    }
-    let dispatch = DispatchAutomationEventHandler::new(
-        state.runtime.event_triggers(),
-        state.runtime.execute_automation_action_handler(),
-    );
-    let _ = dispatch
-        .handle(DispatchAutomationEventQuery {
-            event_kind: "card_stage_changed".to_owned(),
-            project_id: id,
-            card_id: Some(card_id),
-            stage: Some(target),
-        })
-        .await;
     Ok(Json(CardDto::from(&out.card)))
 }
 

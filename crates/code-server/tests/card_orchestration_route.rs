@@ -205,6 +205,22 @@ async fn guided_review_checks_and_verdict() {
             .expect("json");
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("id").to_owned();
 
+    for (id, command) in [("ok", "true"), ("broken", "exit 1")] {
+        let gate = json!({
+            "id": id, "project_id": "demo", "stage": "review", "name": id, "command": command,
+            "max_attempts": 1, "no_progress_window": 1, "timeout_secs": 30, "enabled": true,
+            "blocking": false, "rubric_criteria": [],
+        });
+        let request = Request::builder()
+            .method("PUT")
+            .uri("/api/projects/demo/verification-gates")
+            .header("content-type", "application/json")
+            .body(Body::from(gate.to_string()))
+            .expect("request");
+        let saved = app.clone().oneshot(request).await.expect("response");
+        assert_eq!(saved.status(), StatusCode::OK);
+    }
+
     let checks = app
         .clone()
         .oneshot(
@@ -222,6 +238,13 @@ async fn guided_review_checks_and_verdict() {
         serde_json::from_slice(&checks.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
     assert_eq!(report.get("tests_collected").and_then(serde_json::Value::as_bool), Some(true));
+
+    let findings = report["findings"].as_array().expect("findings");
+    assert_eq!(findings.len(), 1, "only the check that failed");
+    assert_eq!(
+        (&findings[0]["id"], &findings[0]["severity"]),
+        (&json!("scan-gate-broken"), &json!("minor"))
+    );
 
     let verdict = app
         .clone()

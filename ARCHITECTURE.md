@@ -110,6 +110,15 @@ Do not begin a second edit while holding one, and keep long work outside it. Sta
 
 A board held for more than 30 seconds answers `409 board.busy`. A stored card that cannot be read answers `409 board.unreadable_card`, because saving would drop it.
 
+### Changing the stage of a card
+
+A card goes on in four ways: the advance button, an approved gate, a verdict, and a delivery. Each has its own rules, and all of them share `CardStageChange`:
+
+- **Before**, the hooks of the next stage run and may refuse. No board is held meanwhile, so the use case tries the change on a copy first to know which stage comes next.
+- **After**, the hooks of the stage left behind run, the worktree is created when the card reaches the implementation, and automations hear about it. The change is saved already: a failure here stays in the history of hooks and automations.
+
+A new way to move a card must use it too.
+
 ## Agent executions
 
 `ResolveStageExecutionHandler` turns the project's agent profiles into the `AgentExecutionSettings` of a run: the profile bound to the stage gives the ceiling and the instructions; model and effort apply only when the running provider is the profile's own and its catalog still offers them. A stage without a profile runs read-only. Conversations have no profile: the person picks the CLI and the ceiling, `approval_required` when nothing is picked, and each prompt carries the earlier messages (`session_turn_prompt`).
@@ -156,6 +165,10 @@ A run talks with its CLI through an `AgentDialogue` (`infrastructure/src/agent/d
 - **History.** Results are saved before anyone hears that the run ended. `AgentRunHistory` keeps them in `code-studio.db`. A run that happens is written every three seconds when it changed, signed by its app (`RunKeeper`, an operating system lock). When that lock is free the app is gone, and whoever reads the history next ends the run as `agent_run.interrupted`. An unfinished run is never given back.
 
 To add a CLI: its command line, its reader, a fixture, and the expected items in `output/tests.rs`. If it can wait for a person, also its dialogue. `fixtures/recorded` has what the real CLIs wrote against a model that answers from a script.
+
+### Skills in a run
+
+`SkillReader` reads the skills picked in the profile, the one of the project before the one of the computer. They go whole after the instructions of the agent, because only some CLIs load skills by themselves. A missing skill stops the run (`409 agent.skill_not_found`), and so does more text than a command line takes (`agent.skills_too_long`).
 
 ### MCP servers in a run
 
