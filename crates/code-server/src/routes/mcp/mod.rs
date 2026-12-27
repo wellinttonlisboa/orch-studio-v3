@@ -2,6 +2,7 @@
 
 mod catalog;
 mod exposure;
+mod registry;
 mod scope_path;
 mod servers;
 mod sign_in;
@@ -14,6 +15,7 @@ use crate::state::AppState;
 pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/mcp/catalog", get(catalog::list))
+        .route("/api/mcp/registry", get(registry::search))
         .route("/api/projects/{id}/mcp/rag-exposure", get(exposure::get).post(exposure::set))
         .nest("/api/mcp/servers", server_routes())
         .nest("/api/projects/{id}/mcp/servers", server_routes())

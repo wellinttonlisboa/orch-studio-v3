@@ -14,6 +14,7 @@ mod project;
 mod records;
 mod session;
 mod settings;
+mod system;
 mod test_doubles;
 mod vault;
 mod worktree;
@@ -37,6 +38,7 @@ use project::ProjectPorts;
 use records::RecordsPorts;
 use session::SessionPorts;
 use settings::SettingsPorts;
+use system::SystemPorts;
 pub use test_doubles::TestDoubles;
 use vault::VaultPorts;
 use worktree::WorktreePorts;
@@ -58,6 +60,7 @@ pub struct Runtime {
     records: RecordsPorts,
     session: SessionPorts,
     settings: SettingsPorts,
+    system: SystemPorts,
     vault: VaultPorts,
     worktree: WorktreePorts,
 }
@@ -94,7 +97,8 @@ impl Runtime {
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
         let knowledge = KnowledgePorts::wire(&base, &project);
-        let mcp = McpPorts::wire(&base, &project, &vault)?;
+        let mcp = McpPorts::wire(&base, &project, &vault, &doubles)?;
+        let system = SystemPorts::wire(&base)?;
         let session = SessionPorts::wire(&base, &project);
         let notifications = NotificationsPorts::wire(&base);
         let board = BoardPorts::wire(&base, &project, &doubles);
@@ -121,6 +125,7 @@ impl Runtime {
             records,
             session,
             settings,
+            system,
             vault,
             worktree,
         })

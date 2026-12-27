@@ -120,6 +120,7 @@ async fn install_agent_hooks(
         state.runtime.projects(),
         state.runtime.agents(),
         state.runtime.agent_store(),
+        state.runtime.terminal_command(),
     );
     let out = handler.handle(InstallAgentHooksQuery { project_id: id, agent_kind }).await?;
     Ok(Json(HookInstallReportDto::from(out.report)))

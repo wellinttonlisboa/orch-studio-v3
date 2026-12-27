@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use application::agent_run::ports::AgentRunExecutor;
 use application::board::ports::CardReviewChecksRunner;
+use application::mcp::ports::McpRegistry;
 use application::stage_hook::ports::StageHookRunnerPort;
 use application::verification::ports::VerificationRunnerPort;
 use infrastructure::agent::AgentCommands;
@@ -22,4 +23,6 @@ pub struct TestDoubles {
     pub agent_run_executor: Option<Arc<dyn AgentRunExecutor>>,
     /// Commands started instead of the agent CLIs.
     pub agent_commands: Option<Arc<dyn AgentCommands>>,
+    /// Answers instead of the public MCP registry.
+    pub mcp_registry: Option<Arc<dyn McpRegistry>>,
 }

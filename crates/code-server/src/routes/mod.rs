@@ -36,6 +36,7 @@ mod sprints;
 mod stage_agents;
 mod stage_hooks;
 mod support_bundle;
+mod terminal_command;
 mod terminals;
 mod usage;
 mod vault;
@@ -81,6 +82,7 @@ pub fn router(state: AppState) -> Router {
         .merge(skills::routes())
         .merge(global_skills::routes())
         .merge(quality::routes())
+        .merge(terminal_command::routes())
         .merge(terminals::routes())
         .merge(journal::routes())
         .merge(index::routes())

@@ -14,6 +14,7 @@ import { SettingsProvidersModelsSection } from "@/presentation/features/settings
 import { SettingsShortcutsSection } from "@/presentation/features/settings/SettingsShortcutsSection";
 import { SettingsStageAgentsSection } from "@/presentation/features/settings/SettingsStageAgentsSection";
 import { SettingsStageHooksSection } from "@/presentation/features/settings/SettingsStageHooksSection";
+import { SettingsTerminalCommandSection } from "@/presentation/features/settings/SettingsTerminalCommandSection";
 import { SettingsUpdatesSection } from "@/presentation/features/settings/SettingsUpdatesSection";
 import { SettingsUsageQuotasSection } from "@/presentation/features/settings/SettingsUsageQuotasSection";
 import {
@@ -66,7 +67,7 @@ export function SettingsFeature() {
 
   return (
     <section
-      className="mx-auto flex max-w-6xl flex-col gap-6 lg:flex-row"
+      className="mx-auto flex w-full max-w-6xl flex-col gap-6 lg:flex-row"
       data-testid="settings-feature"
     >
       <aside className="w-full shrink-0 space-y-4 lg:w-64">
@@ -133,6 +134,7 @@ export function SettingsFeature() {
         {activeSection === "permissionsVault" ? <SettingsPermissionsVaultSection /> : null}
         {activeSection === "usageQuotas" ? <SettingsUsageQuotasSection /> : null}
         {activeSection === "updates" ? <SettingsUpdatesSection /> : null}
+        {activeSection === "terminalCommand" ? <SettingsTerminalCommandSection /> : null}
         {activeSection === "shortcuts" ? <SettingsShortcutsSection /> : null}
         {activeSection === "observability" ? <SettingsObservabilitySection /> : null}
       </div>

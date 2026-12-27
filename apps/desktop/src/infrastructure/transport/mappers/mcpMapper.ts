@@ -11,10 +11,12 @@ import type {
   McpSignInState,
   McpTransport,
 } from "@/domain/mcp/mcp";
+import type { McpRegistryPage, McpRegistrySource } from "@/domain/mcp/mcpRegistry";
 import type {
   McpCatalogEntryDto,
   McpProbeResultDto,
   McpRagExposureDto,
+  McpRegistryPageDto,
   McpServerDto,
   McpServerInputDto,
   McpServerOverviewDto,
@@ -140,5 +142,28 @@ export function toMcpRagExposureDto(exposure: McpRagExposure): McpRagExposureDto
     expose_rag_search: exposure.exposeRagSearch,
     expose_rag_status: exposure.exposeRagStatus,
     expose_knowledge_list: exposure.exposeKnowledgeList,
+  };
+}
+
+export function mapMcpRegistryPage(dto: McpRegistryPageDto): McpRegistryPage {
+  return {
+    next: dto.next ?? null,
+    servers: dto.servers.map((server) => ({
+      name: server.name,
+      title: server.title,
+      description: server.description,
+      version: server.version,
+      publisherKind: server.publisher_kind === "github" ? "github" : "domain",
+      publisher: server.publisher,
+      repository: server.repository ?? null,
+      publishedAt: server.published_at ?? null,
+      recommended: server.recommended ?? null,
+      options: server.options.map((option) => ({
+        source: option.source as McpRegistrySource,
+        transport: mapMcpTransport(option.transport),
+        inputs: option.inputs.map((input) => ({ ...input, default: input.default ?? null })),
+        programMissing: option.program_missing,
+      })),
+    })),
   };
 }

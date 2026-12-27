@@ -4,6 +4,7 @@ use crate::agent::flow_hook_command::flow_check_command;
 use crate::agent::ports::{AgentHookInstaller, AgentRegistry, InstalledAgentsStore};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+use crate::system::ports::TerminalCommand;
 use domain::{AgentCapabilities, AgentHookEntry, AgentKindSlug, HookInstallReport, ProjectId};
 
 /// Input for the use case.
@@ -25,6 +26,7 @@ pub struct InstallAgentHooksHandler<'a> {
     projects: &'a dyn ProjectRepository,
     agents: &'a dyn AgentRegistry,
     agent_store: &'a dyn InstalledAgentsStore,
+    command: &'a dyn TerminalCommand,
 }
 
 impl<'a> InstallAgentHooksHandler<'a> {
@@ -34,8 +36,9 @@ impl<'a> InstallAgentHooksHandler<'a> {
         projects: &'a dyn ProjectRepository,
         agents: &'a dyn AgentRegistry,
         agent_store: &'a dyn InstalledAgentsStore,
+        command: &'a dyn TerminalCommand,
     ) -> Self {
-        Self { projects, agents, agent_store }
+        Self { projects, agents, agent_store, command }
     }
 
     /// Applies hook files for each matching agent kind.
@@ -59,7 +62,8 @@ impl<'a> InstallAgentHooksHandler<'a> {
             .map(AgentKindSlug::new)
             .transpose()
             .map_err(PortError::rejected)?;
-        let cli_command = flow_check_command(&project_id);
+        let cli_command =
+            flow_check_command(&project_id, &self.command.installed().await.unwrap_or_default());
         let mut entries = Vec::new();
         for installer in self.agents.hook_installers() {
             if let Some(expected) = &filter_slug

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useSaveMcpServer } from "@/application/useCases/mcp/useSaveMcpServer";
 import type { McpCatalogEntry, McpServer } from "@/domain/mcp/mcp";
+import { inputFromRegistry, type McpRegistryServer } from "@/domain/mcp/mcpRegistry";
 import { emptyMcpServerDraft, inputFromDraft, isDraftComplete } from "@/domain/mcp/mcpServerDraft";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -18,9 +19,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/compone
 import { McpCatalogGrid } from "@/presentation/features/mcp/add/McpCatalogGrid";
 import { McpCatalogValues } from "@/presentation/features/mcp/add/McpCatalogValues";
 import { McpJsonField } from "@/presentation/features/mcp/add/McpJsonField";
+import { McpRegistryReview } from "@/presentation/features/mcp/add/McpRegistryReview";
+import { McpRegistrySearch } from "@/presentation/features/mcp/add/McpRegistrySearch";
 import { McpServerFields } from "@/presentation/features/mcp/McpServerFields";
 
-type Mode = "catalog" | "manual" | "json";
+type Mode = "catalog" | "registry" | "manual" | "json";
 
 type Props = {
   projectId: string | null;
@@ -35,10 +38,17 @@ export function AddMcpServerDialog({ projectId, servers, onClose, onAdded }: Pro
   const [mode, setMode] = useState<Mode>("catalog");
   const [scope, setScope] = useState<McpServer["scopeKind"]>("global");
   const [asking, setAsking] = useState<McpCatalogEntry | null>(null);
+  const [found, setFound] = useState<McpRegistryServer | null>(null);
+  const [search, setSearch] = useState("");
   const [draft, setDraft] = useState(emptyMcpServerDraft);
 
   const target = scope === "project" ? projectId : null;
   const taken = servers.filter((server) => server.scopeKind === scope).map((server) => server.id);
+  const picked = found?.title ?? asking?.name;
+  const manually = () => {
+    setFound(null);
+    setMode("manual");
+  };
   const added = { onSuccess: onAdded };
   const addEntry = (entry: McpCatalogEntry, values: Record<string, string> = {}) =>
     save.mutate({ mode: "catalog", projectId: target, entryId: entry.id, values }, added);
@@ -48,13 +58,28 @@ export function AddMcpServerDialog({ projectId, servers, onClose, onAdded }: Pro
       <DialogContent className="flex h-[min(85vh,46rem)] flex-col sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>
-            {asking ? t("mcp.add.named", { name: asking.name }) : t("mcp.add.title")}
+            {picked ? t("mcp.add.named", { name: picked }) : t("mcp.add.title")}
           </DialogTitle>
           <DialogDescription>
-            {asking ? t(`mcp.catalog.${asking.id}`) : t("mcp.add.text")}
+            {found
+              ? t("mcp.registry.review.text")
+              : asking
+                ? t(`mcp.catalog.${asking.id}`)
+                : t("mcp.add.text")}
           </DialogDescription>
         </DialogHeader>
-        {asking ? (
+        {found ? (
+          <McpRegistryReview
+            server={found}
+            pending={save.isPending}
+            onBack={() => setFound(null)}
+            onManual={manually}
+            onSubmit={(option, values) => {
+              const input = inputFromRegistry(found, option, values, taken);
+              save.mutate({ mode: "add", projectId: target, input }, added);
+            }}
+          />
+        ) : asking ? (
           <McpCatalogValues
             entry={asking}
             pending={save.isPending}
@@ -70,6 +95,7 @@ export function AddMcpServerDialog({ projectId, servers, onClose, onAdded }: Pro
             <div className="flex flex-wrap items-center gap-3">
               <TabsList>
                 <TabsTrigger value="catalog">{t("mcp.add.catalog")}</TabsTrigger>
+                <TabsTrigger value="registry">{t("mcp.add.registry")}</TabsTrigger>
                 <TabsTrigger value="manual">{t("mcp.add.manual")}</TabsTrigger>
                 <TabsTrigger value="json">{t("mcp.add.json")}</TabsTrigger>
               </TabsList>
@@ -91,6 +117,15 @@ export function AddMcpServerDialog({ projectId, servers, onClose, onAdded }: Pro
                 taken={taken}
                 pending={save.isPending}
                 onPick={(entry) => (entry.inputs.length ? setAsking(entry) : addEntry(entry))}
+              />
+            </TabsContent>
+            <TabsContent value="registry" className="flex min-h-0 flex-col gap-3">
+              <McpRegistrySearch
+                text={search}
+                onType={setSearch}
+                onPick={setFound}
+                onManual={manually}
+                onRecommended={() => setMode("catalog")}
               />
             </TabsContent>
             <TabsContent value="manual" className="flex min-h-0 flex-col gap-4">

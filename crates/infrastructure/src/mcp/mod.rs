@@ -3,6 +3,7 @@
 mod catalog;
 pub mod persistence;
 mod probe;
+mod registry;
 mod sign_in;
 
 pub use catalog::BuiltinMcpCatalog;
@@ -10,4 +11,5 @@ pub use persistence::{
     FileMcpRagExposureRepository, FileMcpServerRepository, SqliteMcpCheckRepository,
 };
 pub use probe::JsonRpcMcpClient;
+pub use registry::HttpMcpRegistry;
 pub use sign_in::{BrowserMcpSignIn, OAuthMcpSessions};

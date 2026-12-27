@@ -177,6 +177,14 @@ To add a CLI: its command line, its reader, a fixture, and the expected items in
 
 `SkillReader` reads the skills picked in the profile, the one of the project before the one of the computer. They go whole after the instructions of the agent, because only some CLIs load skills by themselves. A missing skill stops the run (`409 agent.skill_not_found`), and so does more text than a command line takes (`agent.skills_too_long`).
 
+### Servers of the public registry
+
+`McpRegistry` searches `registry.modelcontextprotocol.io` through its API v0.1. Anybody can publish there, so `published_server.rs` takes only what it understands whole: npm, PyPI, and container packages pinned to a version, and remote servers over HTTPS. Names that would be read as options, plain HTTP, and secrets in arguments or addresses are left out. The search itself never starts a server: a person reviews it, and adding goes through the same use case as a server typed by hand, which keeps secrets in the vault.
+
+### The command of the terminal
+
+`TerminalCommand` keeps a link to the running program in `~/.local/bin`. The link is the only record of what is installed and by which name. The `PATH` is read from an interactive login shell, in a terminal of its own, because that is what the person sees in a new terminal. `flow_check_command` writes hooks with the installed name.
+
 ### MCP servers in a run
 
 `ConnectMcpServersHandler` picks the servers: the ones chosen in the profile, or every enabled server when none is chosen; a project server replaces the global one of the same id. `vault:global/KEY` and `vault:project:<id>/KEY` inside headers and environment entries are resolved for the profile that runs. A chosen server whose secret is missing stops the run (`409 mcp.secret_unavailable`); an unchosen one is left out. Conversations have no profile, so servers that need a secret do not reach them.

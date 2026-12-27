@@ -10,6 +10,7 @@ import type {
   McpSignIn,
   McpSignInRequest,
 } from "@/domain/mcp/mcp";
+import type { McpRegistryPage } from "@/domain/mcp/mcpRegistry";
 import type { McpServerRef } from "@/domain/mcp/mcpServerRef";
 
 /** Port for MCP servers: definitions, checks, sign-in and RAG exposure. */
@@ -17,6 +18,8 @@ export interface McpGateway {
   readonly kind: TransportKind;
   listMcpServers(projectId: string | null): Promise<McpServerOverview[]>;
   listMcpCatalog(): Promise<McpCatalogEntry[]>;
+  /** Servers that anybody published, by a part of the name. */
+  searchMcpRegistry(text: string, from: string | null): Promise<McpRegistryPage>;
   addMcpServer(projectId: string | null, input: McpServerInput): Promise<McpServer>;
   addCatalogMcpServer(
     projectId: string | null,

@@ -32,7 +32,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## MCP
 
-- Search in the public MCP registry, besides the 26 recommended servers.
+- The registry does not tell which remote servers ask for a sign-in, so the search only says that they may. The first test finds out.
+- Servers published only as MCPB, NuGet, or with a secret in their arguments or address cannot be added from the registry: the screen sends the person to the manual form.
+- A server added from the registry stays in the version that was reviewed. Nothing tells that there is a newer one.
 
 ## API and storage
 
@@ -44,12 +46,14 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## Rename to Code Studio
 
 - The repository and its folder are still called `orch-studio-v3`; `repository` in `Cargo.toml` follows them.
-- Nothing puts `cs` on the `PATH`. Installed hooks and MCP clients call it by name, and the Coursier CLI uses the same one.
+- The app installs `cs` only on macOS and Linux. On Linux an AppImage runs from another folder each time, so the link has to be installed again.
+- Hooks live in files of the project, which a team may share. When one person installs the command by another name, the hooks of the project change for everybody.
 - MCP clients outside the app that were set up with `orch mcp serve` need the new command.
 - The app still has its earlier icon.
 
 ## Needs a person
 
 - Opening the app with real data after the storage change and the rename: projects, MCP sign-ins, vault keys (they move inside the macOS keychain), and conversations.
+- The search in the MCP registry and the command of the terminal on a real computer: they were tried with recorded answers and a folder made for the test.
 - Each stage with each installed CLI, and MCP sign-ins with real services.
 - The browser tests (`pnpm run test:e2e`), updated and not run since the API was closed.

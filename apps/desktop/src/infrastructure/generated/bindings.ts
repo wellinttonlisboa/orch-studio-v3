@@ -1351,6 +1351,66 @@ export type McpRagExposureDto = {
 	expose_knowledge_list: boolean,
 };
 
+/**  A value that a server of the registry asks for. */
+export type McpRegistryInputDto = {
+	/**  Name of the variable, header, or argument. */
+	id: string,
+	/**  Words of who published the server. */
+	description: string,
+	/**  Whether it goes to the vault. */
+	secret: boolean,
+	/**  Whether the server cannot work without it. */
+	required: boolean,
+	/**  Value to begin with. */
+	default?: string | null,
+	/**  The only values that it takes, when they are known. */
+	choices: string[],
+};
+
+/**  One way to run a server of the registry. */
+export type McpRegistryOptionDto = {
+	/**  `npm`, `pypi`, `docker` or `remote`. */
+	source: string,
+	/**  Connection, with `{{input}}` where a typed value goes. */
+	transport: McpTransportDto,
+	/**  Values that it asks for. */
+	inputs: McpRegistryInputDto[],
+	/**  Whether this computer does not have the program that runs it. */
+	program_missing: boolean,
+};
+
+/**  Servers that the registry found. */
+export type McpRegistryPageDto = {
+	/**  Recommended ones first. */
+	servers: McpRegistryServerDto[],
+	/**  Given back to get the next page. */
+	next?: string | null,
+};
+
+/**  A server that somebody published in the registry. */
+export type McpRegistryServerDto = {
+	/**  Unique name. */
+	name: string,
+	/**  Name for people. */
+	title: string,
+	/**  Words of who published it. */
+	description: string,
+	/**  Version. */
+	version: string,
+	/**  `github` or `domain`: what the registry checked. */
+	publisher_kind: string,
+	/**  The account or the domain. */
+	publisher: string,
+	/**  Page of the code. */
+	repository?: string | null,
+	/**  When this version was published. */
+	published_at?: string | null,
+	/**  Id of the recommended server that is this same one. */
+	recommended?: string | null,
+	/**  Ways to run it; empty when none is known. */
+	options: McpRegistryOptionDto[],
+};
+
 /**  A credential typed for a server. */
 export type McpSecretInputDto = {
 	/**  Environment variable or header that reads it. */
@@ -2485,6 +2545,28 @@ export type TasksMdSummaryDto = {
 	total: number,
 	/**  Completed tasks. */
 	completed: number,
+};
+
+/**  How the command of Code Studio stands in the terminal. */
+export type TerminalCommandDto = {
+	/**  Name that it has, or would have. */
+	name: string,
+	/**  `unsupported`, `not_installed`, `name_taken`, `off_path` or `ready`. */
+	state: string,
+	/**  Where it is, or would be. */
+	place: string,
+	/**  Program that already has the name. */
+	other_program?: string | null,
+	/**  Line that makes the terminal find it. */
+	path_line: string,
+	/**  Version of Code Studio. */
+	version: string,
+};
+
+/**  Name to install the command by. */
+export type TerminalCommandNameDto = {
+	/**  Lowercase letters, digits, `-` and `_`. */
+	name: string,
 };
 
 /**  Payload for terminal output SSE / stream events. */

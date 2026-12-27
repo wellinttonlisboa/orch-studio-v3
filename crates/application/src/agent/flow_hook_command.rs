@@ -1,12 +1,13 @@
 //! Shell command written into Tier 3 CLI hook settings.
 
-use domain::ProjectId;
+use domain::{CommandName, ProjectId};
 
-/// Builds the `cs flow check` command agents invoke (project id, quoted when needed).
-pub fn flow_check_command(project_id: &ProjectId) -> String {
+/// Builds the `flow check` command agents invoke (project id, quoted when needed), by the name
+/// that the terminal calls Code Studio.
+pub fn flow_check_command(project_id: &ProjectId, name: &CommandName) -> String {
     let id = project_id.as_str();
     let quoted = shell_single_quote(id);
-    format!("cs flow check --project {quoted}")
+    format!("{} flow check --project {quoted}", name.as_str())
 }
 
 fn shell_single_quote(value: &str) -> String {
@@ -20,20 +21,19 @@ fn shell_single_quote(value: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use domain::ProjectId;
 
     #[test]
     fn uses_project_id_not_path() {
         let id = ProjectId::new("studio-main").expect("id");
-        let cmd = flow_check_command(&id);
+        let cmd = flow_check_command(&id, &CommandName::default());
         assert_eq!(cmd, "cs flow check --project studio-main");
     }
 
     #[test]
     fn never_uses_filesystem_path() {
         let id = ProjectId::new("my-repo").expect("id");
-        let cmd = flow_check_command(&id);
-        assert!(cmd.starts_with("cs flow check --project "));
+        let cmd = flow_check_command(&id, &CommandName::new("code-studio").expect("name"));
+        assert!(cmd.starts_with("code-studio flow check --project "));
         assert!(!cmd.contains("/tmp"));
         assert!(!cmd.contains(".code"));
     }

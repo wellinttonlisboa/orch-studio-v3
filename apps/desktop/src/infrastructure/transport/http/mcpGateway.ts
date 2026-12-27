@@ -6,6 +6,7 @@ import type {
   McpCatalogEntryDto,
   McpProbeResultDto,
   McpRagExposureDto,
+  McpRegistryPageDto,
   McpSecretInputDto,
   McpServerDto,
   McpServerOverviewDto,
@@ -25,6 +26,7 @@ import {
   mapMcpCatalogEntry,
   mapMcpCheck,
   mapMcpRagExposure,
+  mapMcpRegistryPage,
   mapMcpServer,
   mapMcpServerOverview,
   mapMcpSignIn,
@@ -55,6 +57,11 @@ export function createHttpMcpGateway(
     async listMcpCatalog() {
       const dtos = await getJson<McpCatalogEntryDto[]>(apiUrl("/api/mcp/catalog", baseUrl));
       return dtos.map(mapMcpCatalogEntry);
+    },
+    async searchMcpRegistry(text, from) {
+      const query = new URLSearchParams({ text, ...(from ? { from } : {}) });
+      const url = apiUrl(`/api/mcp/registry?${query}`, baseUrl);
+      return mapMcpRegistryPage(await getJson<McpRegistryPageDto>(url));
     },
     async addMcpServer(projectId, input) {
       return mapMcpServer(

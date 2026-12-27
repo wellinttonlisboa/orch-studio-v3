@@ -17,6 +17,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Search in the public MCP registry**, in a new tab when a server is added. Before anything runs, the app shows the exact command and version, who published it, its code, and what it asks for. The keys go to the vault. It also says when this computer lacks the program that runs it.
+- **The `cs` command in the terminal:** Settings installs it with one click and no password, says when the terminal does not find it and which line solves it, and never replaces another program. With another name, the hooks of your projects follow it.
 - **Gemini and OpenCode wait for you too:** a permission in the middle of their work shows in the card or in the conversation, as in Claude Code and Codex. In OpenCode a refusal stops the action and not the whole work.
 - **Commands show what they print while they run**, once a second, in Codex and OpenCode.
 - **Notices of the system:** when an agent or a card begins to need you and the app is not in front of you, the computer tells you, and a click opens it. Settings already had the switches; now they work, except the one of automations.

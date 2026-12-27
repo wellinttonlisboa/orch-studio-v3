@@ -54,10 +54,15 @@ async fn run_hook_mut(
     install: bool,
 ) {
     let result = if install {
-        InstallAgentHooksHandler::new(rt.projects(), rt.agents(), rt.agent_store())
-            .handle(InstallAgentHooksQuery { project_id: project, agent_kind: agent })
-            .await
-            .map(|out| HookInstallReportDto::from(out.report))
+        InstallAgentHooksHandler::new(
+            rt.projects(),
+            rt.agents(),
+            rt.agent_store(),
+            rt.terminal_command(),
+        )
+        .handle(InstallAgentHooksQuery { project_id: project, agent_kind: agent })
+        .await
+        .map(|out| HookInstallReportDto::from(out.report))
     } else {
         RemoveAgentHooksHandler::new(rt.projects(), rt.agents(), rt.agent_store())
             .handle(RemoveAgentHooksQuery { project_id: project, agent_kind: agent })

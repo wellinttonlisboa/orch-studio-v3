@@ -13,6 +13,7 @@ export type SettingsSectionId =
   | "permissionsVault"
   | "usageQuotas"
   | "updates"
+  | "terminalCommand"
   | "shortcuts"
   | "observability";
 
@@ -96,6 +97,12 @@ export const SETTINGS_SECTIONS: SettingsSectionDef[] = [
     group: "systemWorkspace",
     titleKey: "settings.updates.title",
     keywords: ["updates", "version", "desktop", "release"],
+  },
+  {
+    id: "terminalCommand",
+    group: "systemWorkspace",
+    titleKey: "settings.terminalCommand.title",
+    keywords: ["terminal", "command line", "cs", "path", "hooks"],
   },
   {
     id: "shortcuts",

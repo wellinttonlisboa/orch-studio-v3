@@ -3,17 +3,18 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
+use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use application::mcp::ports::{
-    McpCatalog, McpCheckRepository, McpProbePort, McpRagExposureRepository, McpServerRepository,
-    McpSessions, McpSignInFlow,
+    McpCatalog, McpCheckRepository, McpProbePort, McpRagExposureRepository, McpRegistry,
+    McpServerRepository, McpSessions, McpSignInFlow,
 };
 use application::mcp::services::{McpCredentialVault, McpServerLocator, McpTransportResolver};
 use application::mcp::use_cases::ConnectMcpServersHandler;
 use application::shared::ports::PortError;
 use infrastructure::mcp::{
     BrowserMcpSignIn, BuiltinMcpCatalog, FileMcpRagExposureRepository, FileMcpServerRepository,
-    JsonRpcMcpClient, OAuthMcpSessions, SqliteMcpCheckRepository,
+    HttpMcpRegistry, JsonRpcMcpClient, OAuthMcpSessions, SqliteMcpCheckRepository,
 };
 use std::sync::Arc;
 
@@ -22,6 +23,7 @@ pub(super) struct McpPorts {
     pub(super) servers: Arc<dyn McpServerRepository>,
     pub(super) probe: Arc<dyn McpProbePort>,
     pub(super) catalog: Arc<dyn McpCatalog>,
+    pub(super) registry: Arc<dyn McpRegistry>,
     pub(super) checks: Arc<dyn McpCheckRepository>,
     pub(super) sessions: Arc<dyn McpSessions>,
     pub(super) sign_in: Arc<dyn McpSignInFlow>,
@@ -33,11 +35,16 @@ impl McpPorts {
         base: &Foundation,
         project: &ProjectPorts,
         vault: &VaultPorts,
+        doubles: &TestDoubles,
     ) -> Result<Self, PortError> {
         let servers: Arc<dyn McpServerRepository> =
             Arc::new(FileMcpServerRepository::new(&base.config_dir, Arc::clone(&project.projects)));
         let probe: Arc<dyn McpProbePort> = Arc::new(JsonRpcMcpClient);
         let catalog: Arc<dyn McpCatalog> = Arc::new(BuiltinMcpCatalog::new());
+        let registry: Arc<dyn McpRegistry> = match &doubles.mcp_registry {
+            Some(double) => Arc::clone(double),
+            None => Arc::new(HttpMcpRegistry::official()?),
+        };
         let checks: Arc<dyn McpCheckRepository> =
             Arc::new(SqliteMcpCheckRepository::new(base.database.clone()));
         let rag_exposure: Arc<dyn McpRagExposureRepository> =
@@ -50,7 +57,7 @@ impl McpPorts {
         let sign_in: Arc<dyn McpSignInFlow> =
             Arc::new(BrowserMcpSignIn::new(Arc::clone(&mcp_oauth)));
         let sessions: Arc<dyn McpSessions> = mcp_oauth;
-        Ok(Self { servers, probe, catalog, checks, sessions, sign_in, rag_exposure })
+        Ok(Self { servers, probe, catalog, registry, checks, sessions, sign_in, rag_exposure })
     }
 }
 
@@ -71,6 +78,12 @@ impl Runtime {
     #[must_use]
     pub fn mcp_catalog(&self) -> &dyn McpCatalog {
         self.mcp.catalog.as_ref()
+    }
+
+    /// Public registry of MCP servers.
+    #[must_use]
+    pub fn mcp_registry(&self) -> &dyn McpRegistry {
+        self.mcp.registry.as_ref()
     }
 
     /// What each MCP server answered on this machine.

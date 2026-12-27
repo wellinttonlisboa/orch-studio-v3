@@ -4,9 +4,14 @@ mod support;
 
 use std::sync::Arc;
 
+use application::mcp::ports::{McpRegistry, McpRegistryPage};
+use application::shared::ports::PortError;
 use axum::body::Body;
-use bootstrap::Runtime;
-use domain::{DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath};
+use bootstrap::{Runtime, TestDoubles};
+use domain::{
+    DisplayName, McpPublisher, McpRegistryOption, McpRegistryServer, McpRegistrySource,
+    McpTransport, Project, ProjectCatalogFields, ProjectId, ProjectPath,
+};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
@@ -22,8 +27,13 @@ struct Api {
 
 impl Api {
     async fn start() -> Self {
+        Self::start_with(TestDoubles::default()).await
+    }
+
+    async fn start_with(doubles: TestDoubles) -> Self {
         let dir = TempDir::new().expect("tempdir");
-        let runtime = Runtime::bootstrap_with_config_dir(dir.path().join("config")).await;
+        let config = dir.path().join("config");
+        let runtime = Runtime::bootstrap_with_test_doubles(config, doubles).await;
         let runtime = Arc::new(runtime.expect("bootstrap"));
         let root = dir.path().join("demo");
         std::fs::create_dir_all(&root).expect("project");
@@ -147,4 +157,66 @@ async fn unknown_servers_and_projects_are_not_found_in_both_scopes() {
     }
     let nowhere = "/api/projects/nowhere/mcp/servers";
     assert_eq!(api.call("GET", nowhere, Value::Null).await.0, StatusCode::NOT_FOUND);
+}
+
+struct FakeRegistry;
+
+#[async_trait::async_trait]
+impl McpRegistry for FakeRegistry {
+    async fn search(&self, text: &str, from: Option<&str>) -> Result<McpRegistryPage, PortError> {
+        let server = |name: &str, command: &str, package: &str| McpRegistryServer {
+            name: name.to_owned(),
+            title: name.to_owned(),
+            description: format!("{text} {from:?}"),
+            version: "1.0".to_owned(),
+            publisher: McpPublisher::of(name),
+            repository: None,
+            published_at: None,
+            options: vec![McpRegistryOption {
+                source: McpRegistrySource::Npm,
+                transport: McpTransport::Stdio {
+                    command: command.to_owned(),
+                    args: vec!["-y".to_owned(), package.to_owned()],
+                    env: Vec::new(),
+                },
+                inputs: Vec::new(),
+            }],
+        };
+        Ok(McpRegistryPage {
+            servers: vec![
+                server("com.who/any", "a-program-nobody-has", "any@1.0"),
+                server("io.github.microsoft/playwright-mcp", "npx", "@playwright/mcp@1.0"),
+            ],
+            next: Some("more".to_owned()),
+        })
+    }
+}
+
+#[tokio::test]
+async fn a_search_in_the_registry_tells_what_this_computer_knows() {
+    let doubles =
+        TestDoubles { mcp_registry: Some(Arc::new(FakeRegistry)), ..TestDoubles::default() };
+    let api = Api::start_with(doubles).await;
+    let search = |query: &'static str| {
+        let uri = format!("/api/mcp/registry?{query}");
+        let api = &api;
+        async move { api.call("GET", &uri, Value::Null).await }
+    };
+    let (status, page) = search("text=%20play%20&from=here").await;
+    assert_eq!((status, &page["next"]), (StatusCode::OK, &json!("more")), "{page}");
+    let (first, second) = (&page["servers"][0], &page["servers"][1]);
+    // The recommended one comes first.
+    assert_eq!(
+        (&first["recommended"], &first["publisher"]),
+        (&json!("playwright"), &json!("microsoft"))
+    );
+    assert_eq!(first["description"], "play Some(\"here\")");
+    assert_eq!(
+        (&second["publisher_kind"], &second["publisher"]),
+        (&json!("domain"), &json!("who.com"))
+    );
+    assert_eq!(second["options"][0]["program_missing"], true);
+
+    let (status, error) = search("text=p").await;
+    assert_eq!((status, &error["code"]), (StatusCode::BAD_REQUEST, &json!("mcp.registry_text")));
 }

@@ -27,7 +27,7 @@ pub fn plain_secret_entry(transport: &McpTransport) -> Option<String> {
     let named = transport.credentials().find_map(|(name, value)| {
         let secret = embedded_secret_ref(value).is_none()
             && !value.is_empty()
-            && (says_secret(name) || looks_secret(value));
+            && (names_a_secret(name) || looks_secret(value));
         secret.then(|| name.to_owned())
     });
     named.or_else(|| match transport {
@@ -39,7 +39,9 @@ pub fn plain_secret_entry(transport: &McpTransport) -> Option<String> {
     })
 }
 
-fn says_secret(name: &str) -> bool {
+/// Whether a variable or header with this name holds a credential.
+#[must_use]
+pub fn names_a_secret(name: &str) -> bool {
     let name = name.to_ascii_lowercase();
     SECRET_WORDS.iter().any(|word| name.contains(word))
 }

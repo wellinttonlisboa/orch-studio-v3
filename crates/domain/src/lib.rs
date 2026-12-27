@@ -31,6 +31,7 @@ pub mod settings;
 pub mod skills;
 pub mod sprints;
 pub mod stage_hook;
+pub mod system;
 pub mod terminal;
 pub mod vault;
 pub mod verification;
@@ -117,10 +118,11 @@ pub use knowledge::{
 };
 pub use mcp::{
     ConnectedMcpServer, McpCatalogEntry, McpCatalogInput, McpCatalogSignIn, McpCheck, McpError,
-    McpProbeFailure, McpProbeResult, McpRagExposure, McpServerConfig, McpServerId, McpServerScope,
-    McpServerStatus, McpSignInProgress, McpSignInSession, McpSignInState, McpToolAccess,
-    McpToolPolicy, McpToolSummary, McpTransport, mcp_server_owns_secret, mcp_server_secret,
-    plain_secret_entry, select_mcp_servers,
+    McpProbeFailure, McpProbeResult, McpPublisher, McpRagExposure, McpRegistryInput,
+    McpRegistryOption, McpRegistryServer, McpRegistrySource, McpServerConfig, McpServerId,
+    McpServerScope, McpServerStatus, McpSignInProgress, McpSignInSession, McpSignInState,
+    McpToolAccess, McpToolPolicy, McpToolSummary, McpTransport, mcp_server_owns_secret,
+    mcp_server_secret, names_a_secret, plain_secret_entry, select_mcp_servers,
 };
 pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,
@@ -168,6 +170,7 @@ pub use stage_hook::{
     HookTiming, StageHook, StageHookCreateParams, StageHookError, StageHookExecution,
     StageHookExecutionCreateParams, StageHookId, pre_stage_transition_blocked,
 };
+pub use system::{CommandName, CommandState, SystemError};
 pub use terminal::{
     CliProviderId, ShellWorkingDirectory, TerminalError, TerminalScope, TerminalSession,
     TerminalSessionCreateParams, TerminalSessionId, TerminalSessionState, TerminalSessionStatus,
