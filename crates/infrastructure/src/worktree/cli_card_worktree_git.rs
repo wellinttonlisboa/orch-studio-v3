@@ -22,6 +22,10 @@ impl CliCardWorktreeGit {
         let output = Command::new("git")
             .args(args)
             .current_dir(cwd)
+            // Nobody is there to answer.
+            .env("GIT_TERMINAL_PROMPT", "0")
+            .stdin(Stdio::null())
+            .kill_on_drop(true)
             .stdout(Stdio::piped())
             .stderr(Stdio::piped())
             .output()
@@ -87,6 +91,23 @@ impl CardWorktreeGit for CliCardWorktreeGit {
     async fn head_commit(&self, worktree_path: &str) -> Result<String, PortError> {
         let path = Path::new(worktree_path);
         Self::run_git(path, &["rev-parse", "HEAD"]).await
+    }
+
+    async fn is_worktree(&self, worktree_path: &str) -> bool {
+        // Git would look at the folders above for one that has none of its own.
+        Path::new(worktree_path).join(".git").exists()
+    }
+
+    async fn current_branch(&self, worktree_path: &str) -> Option<String> {
+        if !self.is_worktree(worktree_path).await {
+            return None;
+        }
+        let args = ["symbolic-ref", "--short", "--quiet", "HEAD"];
+        Self::run_git(Path::new(worktree_path), &args).await.ok()
+    }
+
+    async fn place_in_repository(&self, folder: &str) -> Result<String, PortError> {
+        Self::run_git(Path::new(folder), &["rev-parse", "--show-prefix"]).await
     }
 
     async fn is_dirty(&self, worktree_path: &str) -> Result<bool, PortError> {

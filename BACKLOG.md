@@ -68,7 +68,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## Merge requests
 
-- **Agents of the stages work in the folder of the project, and not in the one of the card.** The app makes that folder, with the branch of the card, when the card goes to Build, but only verifications, hooks, and what is asked from a merge request use it. What a common run changes stays in the branch that the project has open, so the branch of the card may have nothing to bring.
+- **The app does not commit what the agents changed in the folder of a card.** They cannot do it either: their sandbox keeps them out of the repository. The person commits in the terminal of the card, and also sends there what changes after the merge request was opened.
+- The folder of a card begins without what Git does not keep, as `node_modules` and `.env`, so the agent may have to install the dependencies first.
+- In a project that is a folder inside of a repository, hooks and verifications still run at the top of the folder of the card, while its agents run in the place of the project.
 - Answering, approving, resolving, and merging are done in GitLab.
 - The key or `glab` need an address like the one of the remote. A server under a folder (`https://example.com/gitlab`), or whose SSH has another name, is not found.
 - Only GitLab. `MergeRequestHost` is where GitHub comes in; until then a project from there keeps the assisted exit, with `gh`.

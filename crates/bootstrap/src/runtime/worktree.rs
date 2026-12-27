@@ -5,6 +5,8 @@ use super::foundation::Foundation;
 use application::worktree::ports::{
     CardWorktreeGit, CardWorktreeGitSync, CardWorktreeSpecRepository, WorktreeMetadataRepository,
 };
+use application::worktree::services::CardFolder;
+use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::worktree::{
     CliCardWorktreeGit, CliCardWorktreeGitSync, SqliteCardWorktreeSpecRepository,
     SqliteWorktreeMetadataRepository,
@@ -48,6 +50,19 @@ impl Runtime {
     #[must_use]
     pub fn worktree_specs(&self) -> &dyn CardWorktreeSpecRepository {
         self.worktree.worktree_specs.as_ref()
+    }
+
+    /// Finds where the work of each card is done.
+    #[must_use]
+    pub fn card_folders(&self) -> CardFolder<'_> {
+        let making = MaterializeCardWorktreeHandler::new(
+            self.projects(),
+            self.worktree_specs(),
+            self.worktrees(),
+            self.worktree_git(),
+            self.worktree_git_sync(),
+        );
+        CardFolder { specs: self.worktree_specs(), git: self.worktree_git(), making }
     }
 
     /// Git sync / drift / rebase helpers for card worktrees.

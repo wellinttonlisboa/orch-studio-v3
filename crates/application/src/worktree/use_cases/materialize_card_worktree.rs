@@ -22,6 +22,7 @@ pub struct MaterializeCardWorktreeOutput {
 }
 
 /// `MaterializeCardWorktreeHandler` application handler.
+#[derive(Clone, Copy)]
 pub struct MaterializeCardWorktreeHandler<'a> {
     projects: &'a dyn ProjectRepository,
     specs: &'a dyn CardWorktreeSpecRepository,
@@ -60,7 +61,9 @@ impl<'a> MaterializeCardWorktreeHandler<'a> {
             .find_by_card(&project_id, &card_id)
             .await?
             .ok_or_else(|| PortError::missing("worktree.plan_not_found", ""))?;
-        if spec.materialized() {
+        let folder = std::path::Path::new(project.path().as_str()).join(spec.worktree_path());
+        // Somebody may have deleted the folder. Its branch is still there.
+        if spec.materialized() && self.git.is_worktree(&folder.to_string_lossy()).await {
             return Ok(MaterializeCardWorktreeOutput { spec });
         }
         let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
@@ -84,10 +87,7 @@ impl<'a> MaterializeCardWorktreeHandler<'a> {
         spec.set_base_sha(&base_sha);
         spec.mark_materialized(&base_sha, &head);
         self.specs.save(&project_id, &spec).await?;
-        let absolute = std::path::Path::new(project.path().as_str())
-            .join(spec.worktree_path())
-            .to_string_lossy()
-            .into_owned();
+        let absolute = folder.to_string_lossy().into_owned();
         let dirty = self.git.is_dirty(&absolute).await?;
         let worktree = CardWorktree::new(
             card_id.clone(),

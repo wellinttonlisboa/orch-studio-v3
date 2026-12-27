@@ -12,9 +12,8 @@ use tracing::warn;
 
 use super::cli_session_git_snapshot::CliSessionGitSnapshot;
 use crate::agent::output::diff::unified;
+use crate::worktree::{WORKTREES, hide_worktrees};
 
-/// Beside the worktrees of the cards.
-const COPIES: &str = ".code/worktrees";
 /// Options that a person may have changed, and that change what a diff looks like.
 const PLAIN_DIFF: [&str; 7] = [
     "-c",
@@ -41,23 +40,6 @@ async fn git(folder: &Path, args: &[&str]) -> Result<Vec<u8>, PortError> {
 
 async fn git_line(folder: &Path, args: &[&str]) -> Result<String, PortError> {
     Ok(String::from_utf8_lossy(&git(folder, args).await?).trim().to_owned())
-}
-
-/// Keeps the copies out of what the person commits, only on this computer.
-async fn hide_copies(project: &Path) -> Result<(), PortError> {
-    let exclude = git_line(project, &["rev-parse", "--git-path", "info/exclude"]).await?;
-    let exclude = project.join(exclude);
-    let known = tokio::fs::read_to_string(&exclude).await.unwrap_or_default();
-    let line = format!("{COPIES}/");
-    if known.lines().any(|own| own.trim() == line) {
-        return Ok(());
-    }
-    let failed = |e: std::io::Error| PortError::Io(format!("write {}: {e}", exclude.display()));
-    if let Some(parent) = exclude.parent() {
-        tokio::fs::create_dir_all(parent).await.map_err(failed)?;
-    }
-    let end = if known.is_empty() || known.ends_with('\n') { "" } else { "\n" };
-    tokio::fs::write(&exclude, format!("{known}{end}{line}\n")).await.map_err(failed)
 }
 
 /// What changed since the copy was made, committed or not.
@@ -88,8 +70,8 @@ impl SessionCopies for CliSessionCopies {
         let (Ok(inside), Ok(base_sha)) = (inside, base) else {
             return Err(PortError::invalid("session.copy_needs_commit", ""));
         };
-        hide_copies(root).await?;
-        let place = format!("{COPIES}/conversation-{}", id.as_str());
+        hide_worktrees(root).await?;
+        let place = format!("{WORKTREES}/conversation-{}", id.as_str());
         let branch = SessionCopy::branch_name(title, id);
         git(root, &["worktree", "add", "-b", &branch, &place, &base_sha]).await?;
         let folder = Path::new(&place).join(&inside).to_string_lossy().into_owned();

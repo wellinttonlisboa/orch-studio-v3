@@ -124,9 +124,8 @@ async fn ask_agent(
     let handler = AskAgentAboutMergeRequestHandler {
         host: runtime.project_host(),
         merge_requests: runtime.merge_request_host(),
-        plans: runtime.merge_request_plans(),
+        folders: runtime.card_folders(),
         boards: runtime.boards(),
-        specs: runtime.worktree_specs(),
         executor: runtime.agent_run_executor(),
         runs: runtime.agent_run_registry(),
         execution: stage_execution(&state),

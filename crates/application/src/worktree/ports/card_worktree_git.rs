@@ -26,6 +26,15 @@ pub trait CardWorktreeGit: Send + Sync {
     /// Resolves the current `HEAD` commit for an absolute worktree path.
     async fn head_commit(&self, worktree_path: &str) -> Result<String, PortError>;
 
+    /// Whether a folder is the top of a repository or of a worktree.
+    async fn is_worktree(&self, worktree_path: &str) -> bool;
+
+    /// Branch that the top of a repository or of a worktree has. None without one.
+    async fn current_branch(&self, worktree_path: &str) -> Option<String>;
+
+    /// Where a folder is inside of its repository. Empty for the top.
+    async fn place_in_repository(&self, folder: &str) -> Result<String, PortError>;
+
     /// Returns whether the worktree has uncommitted changes.
     async fn is_dirty(&self, worktree_path: &str) -> Result<bool, PortError>;
 }

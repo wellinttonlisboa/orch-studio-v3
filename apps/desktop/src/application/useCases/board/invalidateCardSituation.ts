@@ -13,6 +13,10 @@ export async function invalidateCardSituation(
       ["cardJourney", projectId, cardId],
       ["cardOrchestration", "reconcile", projectId, cardId],
       ["project-attention", projectId],
+      // The first run of the implementation makes the folder of the card.
+      ["worktree", "spec", projectId, cardId],
+      ["worktree", "drift", projectId, cardId],
+      ["mergeRequests", projectId, "card", cardId],
     ].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
   );
 }

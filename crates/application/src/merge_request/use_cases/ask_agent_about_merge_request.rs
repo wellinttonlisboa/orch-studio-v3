@@ -6,7 +6,6 @@ use domain::{
 };
 
 use super::agent_request::{AgentRequest, JobLog, pipeline_prompt, threads_prompt};
-use super::plan_merge_request::PlanMergeRequestHandler;
 use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
 use crate::board::ports::BoardRepository;
@@ -15,7 +14,7 @@ use crate::merge_request::cards_by_branch::CardsByBranch;
 use crate::merge_request::ports::{HostAccess, MergeRequestHost};
 use crate::merge_request::services::ProjectHost;
 use crate::shared::ports::PortError;
-use crate::worktree::ports::CardWorktreeSpecRepository;
+use crate::worktree::services::CardFolder;
 
 /// Jobs whose logs the agent gets.
 const MOST_LOGS: usize = 3;
@@ -43,11 +42,9 @@ pub struct AskAgentAboutMergeRequestHandler<'a> {
     /// Merge requests.
     pub merge_requests: &'a dyn MergeRequestHost,
     /// Finds the folder of the branch.
-    pub plans: PlanMergeRequestHandler<'a>,
+    pub folders: CardFolder<'a>,
     /// Boards.
     pub boards: &'a dyn BoardRepository,
-    /// Branches of the cards.
-    pub specs: &'a dyn CardWorktreeSpecRepository,
     /// Runs agents.
     pub executor: &'a dyn AgentRunExecutor,
     /// Agents at work.
@@ -73,11 +70,11 @@ impl AskAgentAboutMergeRequestHandler<'_> {
         if own.summary.state != MergeRequestState::Open {
             return Err(refused(NOT_OPEN, &called));
         }
-        let cards = CardsByBranch::read(self.boards, self.specs, &project_id).await?;
+        let cards = CardsByBranch::read(self.boards, self.folders.specs, &project_id).await?;
         let card = cards.of(&own.summary).ok_or_else(|| refused(NO_CARD, &called))?;
-        let spec = self.specs.find_by_card(&project_id, card.id()).await?;
+        let spec = self.folders.specs.find_by_card(&project_id, card.id()).await?;
         let folder = match &spec {
-            Some(spec) => self.plans.folder(&repository, spec).await,
+            Some(spec) => self.folders.with_branch(&repository.folder, spec).await,
             None => None,
         };
         let folder = folder.ok_or_else(|| refused(BRANCH_ELSEWHERE, &own.summary.source_branch))?;

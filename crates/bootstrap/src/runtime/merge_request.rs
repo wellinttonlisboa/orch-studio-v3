@@ -57,7 +57,7 @@ impl Runtime {
     pub fn merge_request_plans(&self) -> PlanMergeRequestHandler<'_> {
         PlanMergeRequestHandler::new(
             self.project_host(),
-            self.worktree_specs(),
+            self.card_folders(),
             self.worktree_git_sync(),
         )
     }

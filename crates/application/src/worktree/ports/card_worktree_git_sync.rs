@@ -24,7 +24,8 @@ pub trait CardWorktreeGitSync: Send + Sync {
         offline_fallback: bool,
     ) -> Result<String, PortError>;
 
-    /// Creates a worktree at `worktree_path` with `branch` starting at `start_point`.
+    /// Creates a worktree at `worktree_path` with `branch`. A branch that already exists stays as
+    /// it is; a new one starts at `start_point`.
     async fn add_worktree_from_ref(
         &self,
         repo_root: &ProjectPath,

@@ -43,15 +43,6 @@ impl BranchGit for CliBranchGit {
         Ok(run_git(Path::new(folder), &["remote", "get-url", remote]).await.ok())
     }
 
-    async fn current_branch(&self, folder: &str) -> Option<String> {
-        let folder = Path::new(folder);
-        // Git would look at the folders above for one that is not there.
-        if !folder.join(".git").exists() {
-            return None;
-        }
-        run_git(folder, &["symbolic-ref", "--short", "--quiet", "HEAD"]).await.ok()
-    }
-
     async fn outgoing(
         &self,
         folder: &str,
@@ -133,10 +124,6 @@ mod tests {
         let folder = here.to_str().expect("path");
         let branch = |own: &str| GitBranchName::new(own).expect("branch");
         let (own, main) = (branch("feat/a"), branch("main"));
-        assert_eq!(CliBranchGit.current_branch(folder).await.as_deref(), Some("feat/a"));
-        let sub = here.join("sub");
-        std::fs::create_dir(&sub).expect("folder");
-        assert_eq!(CliBranchGit.current_branch(sub.to_str().expect("path")).await, None);
         let address = CliBranchGit.remote_address(folder, "origin").await.expect("remote");
         assert_eq!(address.as_deref(), server.to_str());
         assert_eq!(CliBranchGit.remote_address(folder, "other").await.expect("remote"), None);

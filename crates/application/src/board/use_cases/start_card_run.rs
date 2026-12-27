@@ -9,6 +9,7 @@ use crate::board::use_cases::build_card_run_prompt::{
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+use crate::worktree::services::CardFolder;
 use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId};
 
 /// Starts an agent CLI run for the card's current or requested stage.
@@ -44,6 +45,7 @@ pub struct StartCardRunHandler<'a> {
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
     execution: ResolveStageExecutionHandler<'a>,
+    folders: CardFolder<'a>,
 }
 
 impl<'a> StartCardRunHandler<'a> {
@@ -55,8 +57,9 @@ impl<'a> StartCardRunHandler<'a> {
         executor: &'a dyn AgentRunExecutor,
         runs: &'a dyn AgentRunRegistry,
         execution: ResolveStageExecutionHandler<'a>,
+        folders: CardFolder<'a>,
     ) -> Self {
-        Self { projects, boards, prompts, executor, runs, execution }
+        Self { projects, boards, prompts, executor, runs, execution, folders }
     }
 
     pub async fn handle(&self, query: StartCardRunQuery) -> Result<StartCardRunOutput, PortError> {
@@ -67,12 +70,8 @@ impl<'a> StartCardRunHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        let mut edit = self.boards.edit(&project_id).await?;
-        let card = edit
-            .board_mut()
-            .card_mut(&card_id)
-            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
-        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
+        let board = self.boards.load(&project_id).await?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let stage = match query.stage.as_deref() {
             Some(token) => CardStage::from_str_token(token)
                 .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
@@ -82,6 +81,15 @@ impl<'a> StartCardRunHandler<'a> {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: ALREADY_DELIVERED, subject });
         }
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
+        // Making a folder may ask the server, and nobody should wait for the board meanwhile.
+        let working_directory = self.folders.for_agent(&project, &card_id, stage).await?;
+        let mut edit = self.boards.edit(&project_id).await?;
+        let card = edit
+            .board_mut()
+            .card_mut(&card_id)
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         card.go_to(stage).map_err(PortError::rejected)?;
         let prompt = if let Some(prompt) = query.prompt {
             prompt
@@ -91,7 +99,7 @@ impl<'a> StartCardRunHandler<'a> {
                 .handle(BuildCardRunPromptQuery {
                     project_id: project_id.as_str().to_owned(),
                     card_id: card_id.as_str().to_owned(),
-                    stage: query.stage.clone(),
+                    stage: Some(stage.as_str().to_owned()),
                 })
                 .await?;
             built.prompt
@@ -114,7 +122,7 @@ impl<'a> StartCardRunHandler<'a> {
                 project_id,
                 owner: AgentRunOwner::Card(card_id),
                 stage: Some(stage),
-                working_directory: project.path().as_str().to_owned(),
+                working_directory,
                 task,
             },
         )

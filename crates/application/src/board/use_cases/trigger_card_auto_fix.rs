@@ -6,6 +6,7 @@ use crate::board::ports::{BoardRepository, CardReviewReportStore};
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+use crate::worktree::services::CardFolder;
 use domain::{
     AgentRunOwner, AgentRunSnapshot, CardId, CardReviewReport, CardStage, ProjectId,
     ReviewFindingSeverity,
@@ -28,6 +29,7 @@ pub struct TriggerCardAutoFixHandler<'a> {
     executor: &'a dyn AgentRunExecutor,
     runs: &'a dyn AgentRunRegistry,
     execution: ResolveStageExecutionHandler<'a>,
+    folders: CardFolder<'a>,
 }
 
 impl<'a> TriggerCardAutoFixHandler<'a> {
@@ -39,8 +41,9 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         executor: &'a dyn AgentRunExecutor,
         runs: &'a dyn AgentRunRegistry,
         execution: ResolveStageExecutionHandler<'a>,
+        folders: CardFolder<'a>,
     ) -> Self {
-        Self { projects, boards, reports, executor, runs, execution }
+        Self { projects, boards, reports, executor, runs, execution, folders }
     }
 
     pub async fn handle(
@@ -54,6 +57,12 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let board = self.boards.load(&project_id).await?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
+        // Making a folder may ask the server, and nobody should wait for the board meanwhile.
+        let working_directory =
+            self.folders.for_agent(&project, &card_id, CardStage::Implement).await?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
@@ -96,7 +105,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
                 project_id: project_id.clone(),
                 owner: AgentRunOwner::Card(card_id),
                 stage: Some(CardStage::Implement),
-                working_directory: project.path().as_str().to_owned(),
+                working_directory,
                 task,
             },
         )

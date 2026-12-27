@@ -20,7 +20,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Merge requests of GitLab.** The new screen lists the ones of the project, yours, the ones that wait for your review, and the ones that went in, each with its pipeline, approvals, open conversations, and card. The code opens here, with each conversation of the review under its line.
 - **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
-- **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, gets what people wrote or the end of the log, and commits. It neither pushes nor answers in GitLab.
+- **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, and gets what people wrote or the end of the log. It does not commit, push, or answer in GitLab.
 - The app enters through `glab`, whose key it never sees, or with a key of yours that stays in the vault and only goes to the server it was given for.
 - **Issues of Redmine become cards.** The new Issues screen lists the ones of the project, with search and filters, and one click turns an issue into a card with its title, description, and type. The card keeps the link, and the agent that refines it also reads the comments. When the issue changes later, the card stays as it is, shows what changed, and you decide. The app only reads Redmine.
 - The address and the project of Redmine go to the team through Git. Your key stays in the vault of this computer and only goes to the address that you confirmed, also when the address changes in the repository.
@@ -79,6 +79,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- **The agents of a card work in the folder and the branch of the card.** From Build on, each card has its own, so two cards no longer mix their changes in the branch that the project has open. Before this the app made the folder and the agents did not use it.
+- A branch that already existed keeps its commits when the app makes the folder of its card, also when somebody deleted the folder. Before this the branch began again from the base.
+- The review of a card shows everything that changed since its base, committed or not, and runs its tests in the right folder.
 - Leaving a terminal could break the whole screen, accented letters could arrive broken, and what was typed fast could arrive out of order.
 - A terminal that ended still showed as running.
 - "Run again" in the journal is only for commands. On an agent run or a check it typed the title into a terminal.

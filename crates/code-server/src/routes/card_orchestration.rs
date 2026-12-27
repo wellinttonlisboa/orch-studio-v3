@@ -189,6 +189,7 @@ async fn start_run(
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
         stage_execution(&state),
+        state.runtime.card_folders(),
     );
     let out = handler
         .handle(StartCardRunQuery {
@@ -259,6 +260,7 @@ async fn run_review_checks(
         projects: state.runtime.projects(),
         boards: state.runtime.boards(),
         worktrees: state.runtime.worktrees(),
+        specs: state.runtime.worktree_specs(),
         checks: state.runtime.card_review_checks(),
         diffs: state.runtime.card_review_git_diff(),
         reports: state.runtime.card_review_reports(),
@@ -284,6 +286,7 @@ async fn trigger_auto_fix(
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
         stage_execution(&state),
+        state.runtime.card_folders(),
     );
     let out = handler.handle(TriggerCardAutoFixQuery { project_id, card_id }).await?;
     Ok(Json(AgentRunSnapshotDto::from(out.run)))

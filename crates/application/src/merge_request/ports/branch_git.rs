@@ -20,9 +20,6 @@ pub trait BranchGit: Send + Sync {
     async fn remote_address(&self, folder: &str, remote: &str)
     -> Result<Option<String>, PortError>;
 
-    /// Branch that a folder has. None without one, or without the folder.
-    async fn current_branch(&self, folder: &str) -> Option<String>;
-
     /// Compares a branch with the one it goes to. None when the branch does not exist here.
     async fn outgoing(
         &self,

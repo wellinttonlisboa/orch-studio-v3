@@ -16,7 +16,8 @@ impl CardReviewGitDiff for CliCardReviewGitDiff {
         working_directory: &str,
         base_ref: &str,
     ) -> Result<Vec<FileLayerDiffSummary>, PortError> {
-        let numstat = run_git(working_directory, &["diff", "--numstat", base_ref]).await?;
+        let numstat =
+            run_git(working_directory, &["diff", "--merge-base", "--numstat", base_ref]).await?;
         let mut summaries = Vec::new();
         for line in numstat.lines() {
             let line = line.trim();
@@ -32,9 +33,10 @@ impl CardReviewGitDiff for CliCardReviewGitDiff {
             }
             let additions: u32 = adds.parse().unwrap_or(0);
             let deletions: u32 = dels.parse().unwrap_or(0);
-            let excerpt = run_git(working_directory, &["diff", base_ref, "--", path])
-                .await
-                .unwrap_or_default();
+            let excerpt =
+                run_git(working_directory, &["diff", "--merge-base", base_ref, "--", path])
+                    .await
+                    .unwrap_or_default();
             let layer = ArchitecturalLayer::classify_path(path);
             summaries.push(FileLayerDiffSummary::new(
                 path,

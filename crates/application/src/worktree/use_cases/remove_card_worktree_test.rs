@@ -79,6 +79,18 @@ impl CardWorktreeGit for RecordingGit {
         Ok("abc".into())
     }
 
+    async fn is_worktree(&self, _worktree_abs: &str) -> bool {
+        true
+    }
+
+    async fn current_branch(&self, _worktree_abs: &str) -> Option<String> {
+        None
+    }
+
+    async fn place_in_repository(&self, _folder: &str) -> Result<String, PortError> {
+        Ok(String::new())
+    }
+
     async fn is_dirty(&self, worktree_abs: &str) -> Result<bool, PortError> {
         *self.dirty_path.lock().expect("lock") = Some(worktree_abs.to_owned());
         Ok(true)

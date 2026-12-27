@@ -7,10 +7,11 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::verification::ports::VerificationGateRepository;
 use crate::verification::use_cases::{RunVerificationGateHandler, RunVerificationGateQuery};
-use crate::worktree::ports::WorktreeMetadataRepository;
+use crate::worktree::ports::{CardWorktreeSpecRepository, WorktreeMetadataRepository};
+use crate::worktree::resolve_card_command_working_directory;
 use domain::{
-    CardId, CardReviewReport, CardStage, GateOutcome, HumanGate, ProjectId, ReviewFinding,
-    ReviewFindingSeverity, TestLevel, TestLevelResult, TraceabilityRow,
+    CardId, CardReviewReport, CardStage, CardWorktreeSpec, GateOutcome, HumanGate, ProjectId,
+    ReviewFinding, ReviewFindingSeverity, TestLevel, TestLevelResult, TraceabilityRow,
 };
 
 /// Triggers test and scan collection for guided review.
@@ -34,6 +35,8 @@ pub struct RunCardReviewChecksHandler<'a> {
     pub boards: &'a dyn BoardRepository,
     /// Folders where cards are implemented.
     pub worktrees: &'a dyn WorktreeMetadataRepository,
+    /// Branches of the cards.
+    pub specs: &'a dyn CardWorktreeSpecRepository,
     /// Runs the tests and the linters of the project.
     pub checks: &'a dyn CardReviewChecksRunner,
     /// Changes of the card.
@@ -53,18 +56,13 @@ impl RunCardReviewChecksHandler<'_> {
     ) -> Result<RunCardReviewChecksOutput, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
-        let project = self
-            .projects
-            .find_by_id(&project_id)
-            .await?
-            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let board = self.boards.load(&project_id).await?;
         let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
-        let working_directory = resolve_working_directory(
+        let working_directory = resolve_card_command_working_directory(
+            self.projects,
             self.worktrees,
             &project_id,
             &card_id,
-            project.path().as_str(),
         )
         .await?;
 
@@ -80,7 +78,11 @@ impl RunCardReviewChecksHandler<'_> {
         scan_findings.extend(self.findings_of_gates(&project_id, &card_id).await?);
         report = replace_scan_findings(report, scan_findings).with_scan_collected(true);
 
-        let file_diffs = self.diffs.collect_file_diffs(&working_directory, "HEAD").await?;
+        // In its own branch, a card has everything that came after the base, committed or not.
+        let spec = self.specs.find_by_card(&project_id, &card_id).await?;
+        let base = spec.as_ref().filter(|own| own.materialized()).map(CardWorktreeSpec::base_sha);
+        let base = base.filter(|own| !own.is_empty()).unwrap_or("HEAD");
+        let file_diffs = self.diffs.collect_file_diffs(&working_directory, base).await?;
         report = report.with_file_diffs(file_diffs);
 
         if report.traceability().is_empty() {
@@ -121,18 +123,6 @@ impl RunCardReviewChecksHandler<'_> {
         }
         Ok(findings)
     }
-}
-
-async fn resolve_working_directory(
-    worktrees: &dyn WorktreeMetadataRepository,
-    project_id: &ProjectId,
-    card_id: &CardId,
-    project_path: &str,
-) -> Result<String, PortError> {
-    if let Some(record) = worktrees.find_by_card(project_id, card_id).await? {
-        return Ok(record.path().to_owned());
-    }
-    Ok(project_path.to_owned())
 }
 
 fn merge_test_fail_findings(

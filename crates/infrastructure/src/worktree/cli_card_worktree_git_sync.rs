@@ -2,15 +2,21 @@
 
 use std::path::Path;
 use std::process::Stdio;
+use std::time::Duration;
 
 use application::shared::ports::PortError;
 use application::worktree::ports::CardWorktreeGitSync;
 use domain::ProjectPath;
 use tokio::process::Command;
+use tokio::time::timeout;
 
 use super::git_ref_validation::{validate_branch, validate_remote_name, validate_start_point};
 use crate::shared::safe_project_path::resolve_safe_relative_path;
 use crate::worktree::cli_card_worktree_git::CliCardWorktreeGit;
+use crate::worktree::hide_worktrees::hide_worktrees;
+
+/// Without the network, what is already here is enough.
+const FETCH_LIMIT: Duration = Duration::from_secs(30);
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct CliCardWorktreeGitSync;
@@ -36,8 +42,9 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
         validate_remote_name(remote)?;
         validate_branch(branch)?;
         let root = Path::new(repo_root.as_str());
-        let result = Self::run_git(root, &["fetch", remote, branch]).await;
-        Ok(result.is_ok())
+        let fetch = ["fetch", remote, branch];
+        let result = timeout(FETCH_LIMIT, Self::run_git(root, &fetch)).await;
+        Ok(matches!(result, Ok(Ok(_))))
     }
 
     async fn resolve_ref_sha(
@@ -80,8 +87,19 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
                 .map_err(|e| PortError::Io(format!("mkdir {}: {e}", parent.display())))?;
         }
         let target_str = target.to_string_lossy().into_owned();
-        Self::run_git(root, &["worktree", "add", "-B", branch, target_str.as_str(), start_point])
-            .await?;
+        hide_worktrees(root).await?;
+        // Forgets the folders that somebody deleted, or their branches would seem to be in use.
+        Self::run_git(root, &["worktree", "prune"]).await?;
+        let known = format!("refs/heads/{branch}");
+        let exists =
+            Self::run_git(root, &["rev-parse", "--verify", "--quiet", &known]).await.is_ok();
+        // What is already in the branch stays there.
+        let args = if exists {
+            vec!["worktree", "add", &target_str, branch]
+        } else {
+            vec!["worktree", "add", "--no-track", "-b", branch, &target_str, start_point]
+        };
+        Self::run_git(root, &args).await?;
         Self::run_git(&target, &["rev-parse", "HEAD"]).await
     }
 
