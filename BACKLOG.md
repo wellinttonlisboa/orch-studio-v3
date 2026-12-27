@@ -94,6 +94,12 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - A change that GitLab leaves out for its size, and a merge request with more than a thousand files or conversations, are not shown whole.
 - Tried with a server and a `glab` that answer as the documentation says, not with real ones.
 
+## Projects
+
+- Removing a project from the list leaves its cards, conversations, and usage in the database. Nothing shows them and nothing cleans them.
+- The name, icon, and pin of a project do not follow the person to another computer.
+- The actions of a project (a command with a name, an icon, and a shortcut) are drawn and not made yet.
+
 ## Usage
 
 - **The prices are refreshed by hand:** `crates/infrastructure/src/usage/prices.json` needs a new copy of the ones of LiteLLM when models change. The screen shows its day.

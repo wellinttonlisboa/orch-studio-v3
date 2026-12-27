@@ -1,6 +1,7 @@
 //! [`ProjectCatalogFields`] persisted catalog metadata.
 
 use super::project_health_status::ProjectHealthStatus;
+use super::project_icon::ProjectIcon;
 use super::project_kind::ProjectKind;
 
 /// Extra registry metadata for scalable project catalogs.
@@ -11,6 +12,8 @@ pub struct ProjectCatalogFields {
     stack_tags: Vec<String>,
     kind: ProjectKind,
     health_status: ProjectHealthStatus,
+    icon: Option<ProjectIcon>,
+    archived_at_unix_ms: Option<i64>,
 }
 
 impl ProjectCatalogFields {
@@ -23,7 +26,15 @@ impl ProjectCatalogFields {
         kind: ProjectKind,
         health_status: ProjectHealthStatus,
     ) -> Self {
-        Self { favorite, last_opened_at, stack_tags, kind, health_status }
+        Self {
+            favorite,
+            last_opened_at,
+            stack_tags,
+            kind,
+            health_status,
+            icon: None,
+            archived_at_unix_ms: None,
+        }
     }
 
     /// Favorite flag.
@@ -54,6 +65,36 @@ impl ProjectCatalogFields {
     #[must_use]
     pub const fn health_status(&self) -> ProjectHealthStatus {
         self.health_status
+    }
+
+    /// The icon that the person chose. Without one, the screen makes it from the name.
+    #[must_use]
+    pub const fn icon(&self) -> Option<&ProjectIcon> {
+        self.icon.as_ref()
+    }
+
+    /// When the project was put away. Nothing of it is lost, and nothing happens in it.
+    #[must_use]
+    pub const fn archived_at_unix_ms(&self) -> Option<i64> {
+        self.archived_at_unix_ms
+    }
+
+    /// Whether the project was put away.
+    #[must_use]
+    pub const fn is_archived(&self) -> bool {
+        self.archived_at_unix_ms.is_some()
+    }
+
+    /// Returns a copy with another icon.
+    #[must_use]
+    pub fn with_icon(self, icon: Option<ProjectIcon>) -> Self {
+        Self { icon, ..self }
+    }
+
+    /// Returns a copy that is put away since a moment, or that is back.
+    #[must_use]
+    pub fn with_archived_at(self, archived_at_unix_ms: Option<i64>) -> Self {
+        Self { archived_at_unix_ms, ..self }
     }
 
     /// Returns a copy with the favorite flag updated.

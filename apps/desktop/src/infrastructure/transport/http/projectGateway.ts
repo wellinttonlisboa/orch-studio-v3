@@ -2,7 +2,9 @@ import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import { readDesktopApi } from "@/infrastructure/desktop/desktopApi";
 import type {
+  ArchiveProjectBody,
   CloneGitHubProjectResultDto,
+  CustomizeProjectBody,
   GitSettingsDto,
   ProjectAnalysisDto,
   ProjectDto,
@@ -89,6 +91,16 @@ export function createHttpProjectGateway(
         {},
       );
       return mapProject(dto);
+    },
+    async customizeProject(id, displayName, icon) {
+      const body: CustomizeProjectBody = { display_name: displayName, icon };
+      const url = apiUrl(`/api/projects/${encodeURIComponent(id)}/identity`, baseUrl);
+      return mapProject(await putJson<ProjectDto>(url, body));
+    },
+    async archiveProject(id, archived) {
+      const body: ArchiveProjectBody = { archived };
+      const url = apiUrl(`/api/projects/${encodeURIComponent(id)}/archived`, baseUrl);
+      return mapProject(await putJson<ProjectDto>(url, body));
     },
     async toggleProjectFavorite(id, favorite) {
       const dto = await patchJson<ProjectDto>(

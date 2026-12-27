@@ -7,6 +7,7 @@ import { IssuesSettings } from "@/presentation/features/settings/IssuesSettings"
 import { LabelsSettings } from "@/presentation/features/settings/LabelsSettings";
 import { NoticesSettings } from "@/presentation/features/settings/NoticesSettings";
 import { ProjectNotPrepared } from "@/presentation/features/settings/ProjectNotPrepared";
+import { ProjectSettings } from "@/presentation/features/settings/ProjectSettings";
 import { SettingsAppearanceSection } from "@/presentation/features/settings/SettingsAppearanceSection";
 import { SettingsDevicesNotificationsSection } from "@/presentation/features/settings/SettingsDevicesNotificationsSection";
 import { SettingsObservabilitySection } from "@/presentation/features/settings/SettingsObservabilitySection";
@@ -22,7 +23,7 @@ import type { SettingsLevel } from "@/presentation/features/settings/settingsLev
 import { VerificationsSettings } from "@/presentation/features/settings/VerificationsSettings";
 
 /** These ask for nothing in the folder of the project. */
-const PERSONAL: readonly SettingsSection["id"][] = ["notices", "codeHost"];
+const PERSONAL: readonly SettingsSection["id"][] = ["project", "notices", "codeHost"];
 
 type SettingsSectionPanelProps = { section: SettingsSection; level: SettingsLevel };
 
@@ -32,15 +33,20 @@ export function SettingsSectionPanel({ section, level }: SettingsSectionPanelPro
   const isProject = level.projectId !== null;
   const title = t(`settings.sections.${section.id}`);
   const follows = section.prefixes.length > 0;
-  const text = follows
-    ? t(isProject ? "settings.text.project" : "settings.text.general")
-    : t(`settings.text.${section.id}`);
+  const text =
+    section.id === "project"
+      ? t("settings.project.text")
+      : follows
+        ? t(isProject ? "settings.text.project" : "settings.text.general")
+        : t(`settings.text.${section.id}`);
   return (
     <div className="space-y-5">
       {section.titled ? null : (
         <header className="space-y-0.5">
           <h2 className="text-base font-semibold">
-            {isProject ? t("settings.titleIn", { title, project: level.projectName }) : title}
+            {isProject && section.id !== "project"
+              ? t("settings.titleIn", { title, project: level.projectName })
+              : title}
           </h2>
           <p className="text-sm text-text-secondary">{text}</p>
         </header>
@@ -53,6 +59,8 @@ export function SettingsSectionPanel({ section, level }: SettingsSectionPanelPro
 
 function Panel({ id, level }: { id: SettingsSection["id"]; level: SettingsLevel }) {
   switch (id) {
+    case "project":
+      return <ProjectSettings level={level} />;
     case "agents":
       return <AgentsSettings level={level} />;
     case "git":

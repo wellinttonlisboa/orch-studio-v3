@@ -153,10 +153,11 @@ pub use permissions::{
 pub use project::{
     AdditionalRoot, AdditionalRootId, ConstitutionSource, DetectedStack, DisplayName, GitChoices,
     GitHubRepoRef, InitProjectRequest, OverlayMode, PROJECT_DIR, Project, ProjectAnalysis,
-    ProjectCatalogFields, ProjectGitPolicy, ProjectHealthStatus, ProjectHubEntry,
-    ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectId, ProjectInitResult, ProjectKind,
-    ProjectPath, ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay,
-    WorkspacePath, resolve_git_policy,
+    ProjectCatalogFields, ProjectColor, ProjectError, ProjectGitPolicy, ProjectHealthStatus,
+    ProjectHubEntry, ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectIcon,
+    ProjectIconImage, ProjectIconText, ProjectId, ProjectInitResult, ProjectKind, ProjectPath,
+    ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay, WorkspacePath,
+    resolve_git_policy,
 };
 pub use project_files::{ProjectFileEntry, ProjectFileError, ProjectFilePreview, may_have_secret};
 pub use quality::{

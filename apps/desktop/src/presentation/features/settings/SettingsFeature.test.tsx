@@ -31,9 +31,13 @@ let own: GitChoices;
 let attention: AttentionSettings;
 let prepared: boolean;
 let hooks: object[];
+const attachedFiles = { readIcon: vi.fn() };
 const project = {
   kind: "test",
-  listProjects: async () => [{ id: "p", displayName: "demo", path: "/demo" }],
+  listProjects: async () => [
+    { id: "p", displayName: "demo", path: "/demo", icon: null, archivedAtUnixMs: null },
+  ],
+  customizeProject: vi.fn(),
   listProjectsHub: async () => [
     {
       id: "p",
@@ -56,6 +60,7 @@ const clean = (all: GitChoices) =>
   Object.fromEntries(Object.entries(all).filter(([, value]) => value !== null));
 const gateways = {
   project,
+  attachedFiles,
   settings: {
     kind: "test",
     listProjectOverrides: async () => [
@@ -100,6 +105,36 @@ beforeEach(() => {
     projects: {},
     shortcutBindings: {},
   };
+});
+
+describe("ProjectSettings", () => {
+  it("keeps the name and the icon of the project", async () => {
+    project.customizeProject.mockResolvedValue({});
+    show({ section: "project" });
+    const name = await screen.findByRole("textbox", { name: "Name" });
+    fireEvent.change(name, { target: { value: " " } });
+    fireEvent.blur(name);
+    expect(name).toHaveValue("demo");
+    fireEvent.change(name, { target: { value: "Portal" } });
+    fireEvent.blur(name);
+    await waitFor(() => expect(project.customizeProject).toHaveBeenCalledWith("p", "Portal", null));
+    fireEvent.click(screen.getByRole("button", { name: "Pink" }));
+    const icon = { type: "initials", text: expect.any(String), color: "pink" };
+    await waitFor(() =>
+      expect(project.customizeProject).toHaveBeenLastCalledWith("p", expect.any(String), icon),
+    );
+  });
+
+  it("only takes a picture that it can read", async () => {
+    attachedFiles.readIcon.mockResolvedValue(null);
+    show({ section: "project" });
+    fireEvent.click(await screen.findByRole("button", { name: "Image" }));
+    fireEvent.change(screen.getByTestId("project-icon-file"), {
+      target: { files: [new File(["x"], "a.svg")] },
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent("Use a PNG");
+    expect(project.customizeProject).not.toHaveBeenCalled();
+  });
 });
 
 describe("SettingsFeature", () => {

@@ -1,20 +1,40 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import "@/i18n";
+import type { Project } from "@/domain/project/project";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
-import { filterProjectHub } from "@/domain/project/projectHubFilter";
 import { CloneGitHubDialog } from "@/presentation/features/projects/CloneGitHubDialog";
 import { ProjectsHub } from "@/presentation/features/projects/ProjectsHub";
 
 const mutateAsyncClone = vi.fn();
+const { listProjects, archiveProject } = vi.hoisted(() => ({
+  listProjects: vi.fn(),
+  archiveProject: vi.fn(),
+}));
 const hubState = vi.hoisted(() => ({
   entries: [] as ProjectHubEntry[],
 }));
 
+vi.mock("@tanstack/react-router", () => ({ useNavigate: () => vi.fn() }));
+
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
-    project: { kind: "http", pickProjectDirectory: vi.fn(), analyzeProject: vi.fn() },
+    notifications: {
+      kind: "http",
+      listAttentionFeed: () => Promise.resolve([0, 0].map((n) => ({ projectId: `project-${n}` }))),
+    },
+    agentRun: {
+      kind: "http",
+      listWorkingAgents: () => Promise.resolve([{ projectId: "project-2" }]),
+    },
+    project: {
+      kind: "http",
+      listProjects,
+      archiveProject,
+      pickProjectDirectory: vi.fn(),
+      analyzeProject: vi.fn(),
+    },
     doctor: { kind: "http", runDoctor: vi.fn(), rerunProjectDoctor: vi.fn() },
   }),
 }));
@@ -32,6 +52,7 @@ vi.mock("@/application/useCases/useProjectsHub", () => ({
     data: hubState.entries,
     isLoading: false,
     isError: false,
+    isSuccess: true,
     refetch: vi.fn(),
   }),
 }));
@@ -105,40 +126,58 @@ function makeHubEntry(index: number): ProjectHubEntry {
   };
 }
 
-describe("filterProjectHub", () => {
-  it("filters 1200 synthetic hub entries quickly", () => {
-    const entries = Array.from({ length: 1200 }, (_, i) => makeHubEntry(i));
-    const start = performance.now();
-    const initialized = filterProjectHub(entries, { search: "", filterId: "initialized" });
-    const needsAttention = filterProjectHub(entries, {
-      search: "",
-      filterId: "needs_attention",
-    });
-    const elapsed = performance.now() - start;
-    expect(elapsed).toBeLessThan(500);
-    expect(initialized.length).toBe(entries.filter((e) => e.layout.initialized).length);
-    expect(needsAttention.length).toBe(entries.filter((e) => e.needsAttention).length);
-  });
+const makeProject = (index: number, own: Partial<Project> = {}): Project => ({
+  id: `project-${index}`,
+  displayName: `Project ${index}`,
+  path: `/workspaces/project-${index}`,
+  favorite: false,
+  stackTags: [],
+  kind: "repository",
+  healthStatus: "ready",
+  icon: null,
+  archivedAtUnixMs: null,
+  ...own,
 });
 
-describe("ProjectsHub virtualization", () => {
-  beforeAll(() => {
-    global.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as typeof ResizeObserver;
-  });
-
-  it("reports filtered totals in the window marker", () => {
-    hubState.entries = Array.from({ length: 120 }, (_, i) => makeHubEntry(i));
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+describe("ProjectsHub", () => {
+  const show = () =>
     render(
-      <QueryClientProvider client={client}>
+      <QueryClientProvider
+        client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+      >
         <ProjectsHub activeProjectId={null} onOpenClone={vi.fn()} onOpenRegister={vi.fn()} />
       </QueryClientProvider>,
     );
-    expect(screen.getByTestId("catalog-window-count").textContent).toBe("120");
+
+  it("puts the pinned ones first, and says what matters in each", async () => {
+    hubState.entries = [0, 1, 2].map(makeHubEntry);
+    listProjects.mockResolvedValue([
+      makeProject(0),
+      makeProject(1),
+      makeProject(2, { favorite: true, displayName: "Portal" }),
+    ]);
+    show();
+    const rows = await screen.findAllByRole("article");
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Portal",
+      "Project 0",
+      "Project 1",
+    ]);
+    await waitFor(() => expect(rows[1]).toHaveTextContent("2 things wait for you"));
+    expect(rows[0]).toHaveTextContent("1 agent working");
+    expect(rows[2]).toHaveTextContent("Not prepared yet");
+    fireEvent.change(screen.getByLabelText("Search projects"), { target: { value: "ject-1" } });
+    expect(screen.getByTestId("projects-catalog-count")).toHaveTextContent("1");
+  });
+
+  it("brings an archived project back", async () => {
+    hubState.entries = [];
+    listProjects.mockResolvedValue([makeProject(3, { archivedAtUnixMs: 1_700_000_000_000 })]);
+    archiveProject.mockResolvedValue(makeProject(3));
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: "Archived 1" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
+    await waitFor(() => expect(archiveProject).toHaveBeenCalledWith("project-3", false));
   });
 });
 

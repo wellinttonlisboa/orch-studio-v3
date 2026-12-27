@@ -25,6 +25,14 @@ pub enum ProjectError {
     #[error("project.invalid_github_repository: {0}")]
     InvalidGitHubRepo(String),
 
+    /// The icon is not one that the app shows.
+    #[error("project.invalid_icon: {0}")]
+    InvalidIcon(String),
+
+    /// The picture of the icon is too large.
+    #[error("project.icon_too_large")]
+    IconTooLarge,
+
     /// Unknown project kind slug.
     #[error("request.invalid_value: {0}")]
     InvalidProjectKind(String),

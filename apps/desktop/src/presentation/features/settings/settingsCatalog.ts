@@ -2,6 +2,7 @@ import { CARD_WORK_STAGES } from "@/domain/board/cardStage";
 import type { SettingsScope } from "@/presentation/features/settings/settingsLevel";
 
 export type SettingsSectionId =
+  | "project"
   | "agents"
   | "git"
   | "issues"
@@ -36,6 +37,18 @@ const BOTH = ["project", "general"] as const;
 
 /** In the order of the screen. */
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
+  {
+    id: "project",
+    scopes: ["project"],
+    prefixes: [],
+    entries: [
+      { id: "project.icon", titleKey: "settings.project.icon" },
+      { id: "project.name", titleKey: "settings.project.name" },
+      { id: "project.pin", titleKey: "settings.project.pin" },
+      { id: "project.archive", titleKey: "projects.archive" },
+      { id: "project.remove", titleKey: "projects.remove" },
+    ],
+  },
   {
     id: "agents",
     scopes: BOTH,

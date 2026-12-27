@@ -10,6 +10,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useRescanAgents } from "@/application/useCases/useDetectedAgents";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
 import { SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
+import { iconOf, type ProjectIcon } from "@/domain/project/projectIcon";
 import type { WorkspaceSearchHit } from "@/domain/read_model/workspaceSearchHit";
 import {
   type CommandPaletteMode,
@@ -25,6 +26,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/presentation/components/ui/command";
+import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
 import {
   DEFAULT_SHORTCUT_CHORDS,
@@ -38,7 +40,14 @@ const SEARCH_MIN_CHARS = 2;
 const VIRTUALIZE_MIN_ITEMS = 24;
 
 type PaletteRow =
-  | { kind: "action"; id: string; label: string; hint?: string; run: () => void }
+  | {
+      kind: "action";
+      id: string;
+      label: string;
+      hint?: string;
+      icon?: ProjectIcon;
+      run: () => void;
+    }
   | { kind: "heading"; id: string; label: string };
 
 function chordForAction(actionId: string, bindings: Record<string, string> | undefined): string {
@@ -255,6 +264,7 @@ export function CommandPalette() {
       kind: "action",
       id: `project-${project.id}`,
       label: project.displayName,
+      icon: iconOf(project),
       hint: project.id === activeProjectId ? t("commandPalette.projectSwitcher.active") : undefined,
       run: () => {
         setActiveProjectId(project.id);
@@ -396,6 +406,7 @@ export function CommandPalette() {
                       onSelect={() => runAction(row.run)}
                       data-testid={`command-palette-item-${row.id}`}
                     >
+                      {row.icon ? <ProjectTile icon={row.icon} size="sm" /> : null}
                       <span className="flex-1">{row.label}</span>
                       {row.hint ? (
                         <span className="text-xs text-text-muted">{row.hint}</span>

@@ -429,6 +429,7 @@ name = "contracts"
 version = "3.0.0"
 dependencies = [
  "application",
+ "base64 0.22.1",
  "domain",
  "serde",
  "specta",

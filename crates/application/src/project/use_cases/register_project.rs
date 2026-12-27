@@ -50,7 +50,18 @@ impl<'a> RegisterProjectHandler<'a> {
         }
         let derived_id = query.id_override.unwrap_or_else(|| slug_from_path(path.as_str()));
         let id = ProjectId::new(derived_id).map_err(PortError::rejected)?;
-        if self.repository.find_by_id(&id).await?.is_some() {
+        let known = self.repository.find_by_id(&id).await?;
+        if let Some(own) = &known
+            && own.catalog().is_archived()
+            && own.path() == &path
+        {
+            // Whoever adds the folder again wants the project back, with what it had.
+            let catalog = own.catalog().clone().with_archived_at(None);
+            let project = own.clone().with_catalog(catalog);
+            self.repository.save(&project).await?;
+            return Ok(RegisterProjectOutput { project });
+        }
+        if known.is_some() {
             return Err(PortError::invalid("project.id_taken", id.as_str()));
         }
         let label = query.display_name.unwrap_or_else(|| folder_label(path.as_str()));

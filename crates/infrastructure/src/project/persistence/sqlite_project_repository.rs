@@ -10,7 +10,7 @@ use domain::{
 };
 use tracing::warn;
 
-use super::stored_project::StoredProject;
+use super::stored_project::{StoredProject, StoredProjectIcon};
 use crate::shared::database::{Database, Records};
 
 /// Registered projects of this machine.
@@ -36,6 +36,8 @@ impl SqliteProjectRepository {
             stack_tags: catalog.stack_tags().to_vec(),
             kind: catalog.kind().as_str().to_owned(),
             health_status: catalog.health_status().as_str().to_owned(),
+            icon: catalog.icon().map(Into::into),
+            archived_at_unix_ms: catalog.archived_at_unix_ms(),
         }
     }
 
@@ -50,7 +52,9 @@ impl SqliteProjectRepository {
             row.stack_tags,
             kind,
             health_status,
-        );
+        )
+        .with_icon(row.icon.and_then(StoredProjectIcon::read))
+        .with_archived_at(row.archived_at_unix_ms);
         Project::new(
             ProjectId::new(row.id).map_err(|e| PortError::Repository(e.to_string()))?,
             DisplayName::new(row.display_name).map_err(|e| PortError::Repository(e.to_string()))?,

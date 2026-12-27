@@ -1,6 +1,9 @@
 import { useTranslation } from "react-i18next";
+import { useProjects } from "@/application/useCases/useProjects";
+import { iconOf } from "@/domain/project/projectIcon";
 import type { ProjectUsage } from "@/domain/usage/usageReport";
 import { Button } from "@/presentation/components/ui/button";
+import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { NUMBERS, Table, TableCell, TableHead } from "@/presentation/components/ui/table";
 import { UsageCard } from "@/presentation/features/usage/UsageCard";
 import { useFormats } from "@/presentation/hooks/useFormats";
@@ -16,6 +19,11 @@ type ProjectUsageTableProps = {
 export function ProjectUsageTable({ projects, withOutside, onOpen }: ProjectUsageTableProps) {
   const { t } = useTranslation();
   const { compact, usd, percent } = useFormats();
+  const registered = useProjects().data;
+  const iconFor = (projectId: string) => {
+    const own = registered?.find((project) => project.id === projectId);
+    return own ? <ProjectTile icon={iconOf(own)} size="sm" /> : null;
+  };
   return (
     <UsageCard title={t("usage.projects.title")} data-testid="usage-by-project">
       <Table>
@@ -38,9 +46,10 @@ export function ProjectUsageTable({ projects, withOutside, onOpen }: ProjectUsag
                 {projectId && name ? (
                   <Button
                     variant="link"
-                    className="h-auto p-0 text-[13px] font-normal text-text-primary"
+                    className="h-auto gap-2 p-0 text-[13px] font-normal text-text-primary"
                     onClick={() => onOpen(projectId)}
                   >
+                    {iconFor(projectId)}
                     {name}
                   </Button>
                 ) : (

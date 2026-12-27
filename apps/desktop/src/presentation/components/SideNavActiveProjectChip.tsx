@@ -2,7 +2,9 @@ import { Link } from "@tanstack/react-router";
 import { FolderKanban } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { iconOf } from "@/domain/project/projectIcon";
 import { Button, buttonVariants } from "@/presentation/components/ui/button";
+import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 
@@ -25,8 +27,9 @@ export function SideNavActiveProjectChip({ collapsed }: { collapsed: boolean }) 
       {collapsed ? (
         <span className="sr-only">{t("shell.sidebar.activeProject", { name })}</span>
       ) : (
-        <p className="truncate text-xs font-medium text-text-primary" title={name}>
-          {name}
+        <p className="flex items-center gap-2 text-xs font-medium text-text-primary" title={name}>
+          {activeProject ? <ProjectTile icon={iconOf(activeProject)} size="sm" /> : null}
+          <span className="truncate">{name}</span>
         </p>
       )}
       {!collapsed ? (
@@ -50,7 +53,11 @@ export function SideNavActiveProjectChip({ collapsed }: { collapsed: boolean }) 
               data-testid="sidebar-switch-project"
               className={buttonVariants({ variant: "outline", size: "icon-sm" })}
             >
-              <FolderKanban className="size-4" aria-hidden />
+              {activeProject ? (
+                <ProjectTile icon={iconOf(activeProject)} size="sm" />
+              ) : (
+                <FolderKanban className="size-4" aria-hidden />
+              )}
             </Link>
           </TooltipTrigger>
           <TooltipContent side="right">

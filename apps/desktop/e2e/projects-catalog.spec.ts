@@ -51,9 +51,7 @@ test.describe("Projects hub", () => {
 
   test("filters projects with search", async ({ page }) => {
     await page.getByTestId("projects-catalog-search").fill(env.projectId);
-    await expect(page.getByTestId("projects-catalog-filtered-total")).toHaveText("1");
-    await expect(page.getByTestId("catalog-window-count")).toHaveText("1");
-    await expect(page.getByTestId("projects-catalog-count")).toContainText(/\b1\b/);
+    await expect(page.getByTestId("projects-catalog-count")).toHaveText("1");
   });
 
   test("opens clone from GitHub dialog", async ({ page }) => {

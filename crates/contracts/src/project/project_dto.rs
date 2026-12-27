@@ -4,6 +4,8 @@ use domain::Project;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::project_icon_dto::ProjectIconDto;
+
 /// Project summary on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ProjectDto {
@@ -24,6 +26,11 @@ pub struct ProjectDto {
     pub kind: String,
     /// Lightweight readiness (`ready` or `needs_setup`).
     pub health_status: String,
+    /// The icon that the person chose.
+    pub icon: Option<ProjectIconDto>,
+    /// When it was put away.
+    #[specta(type = Option<f64>)]
+    pub archived_at_unix_ms: Option<i64>,
 }
 
 impl From<Project> for ProjectDto {
@@ -44,6 +51,8 @@ impl From<&Project> for ProjectDto {
             stack_tags: catalog.stack_tags().to_vec(),
             kind: catalog.kind().as_str().to_owned(),
             health_status: catalog.health_status().as_str().to_owned(),
+            icon: catalog.icon().map(Into::into),
+            archived_at_unix_ms: catalog.archived_at_unix_ms(),
         }
     }
 }

@@ -44,6 +44,9 @@ impl<'a> ListAttentionFeedHandler<'a> {
     ) -> Result<ListAttentionFeedOutput, PortError> {
         let mut items = Vec::new();
         for project in self.projects.list().await? {
+            if project.catalog().is_archived() {
+                continue;
+            }
             let project_id = project.id().as_str().to_owned();
             // A project whose folder is gone or broken does not silence the others.
             let of_project =

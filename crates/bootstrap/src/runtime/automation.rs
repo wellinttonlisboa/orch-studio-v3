@@ -199,9 +199,14 @@ impl Runtime {
     /// Ids of the routines whose time came. Each one is told once.
     pub async fn take_due_routines(&self) -> Result<Vec<String>, PortError> {
         let calendar = self.routine_calendar();
-        TakeDueRoutinesHandler::new(self.scheduled_routines(), calendar, self.clock())
-            .handle()
-            .await
+        TakeDueRoutinesHandler::new(
+            self.scheduled_routines(),
+            calendar,
+            self.clock(),
+            self.projects(),
+        )
+        .handle()
+        .await
     }
 
     /// Runs one routine whose time came. How it went is in its history.

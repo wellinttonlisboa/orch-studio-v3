@@ -70,7 +70,10 @@ vi.mock("@/application/gateways", () => ({
     issue,
     board,
     externalLinks,
-    project: { kind: "test", listProjects: async () => [{ id: "p", displayName: "demo" }] },
+    project: {
+      kind: "test",
+      listProjects: async () => [{ id: "p", displayName: "demo", archivedAtUnixMs: null }],
+    },
     settings: { kind: "test", getAppSettings: async () => ({ developerHandle: "ana" }) },
   }),
 }));

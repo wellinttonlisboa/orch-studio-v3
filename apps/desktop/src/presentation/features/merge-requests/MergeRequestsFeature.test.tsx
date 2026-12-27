@@ -92,7 +92,10 @@ vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     mergeRequest,
     externalLinks: { open: vi.fn() },
-    project: { kind: "test", listProjects: async () => [{ id: "p", displayName: "demo" }] },
+    project: {
+      kind: "test",
+      listProjects: async () => [{ id: "p", displayName: "demo", archivedAtUnixMs: null }],
+    },
   }),
 }));
 

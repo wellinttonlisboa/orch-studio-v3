@@ -66,7 +66,8 @@ impl ListProjectsHubHandler {
         &self,
         _query: ListProjectsHubQuery,
     ) -> Result<ListProjectsHubOutput, PortError> {
-        let projects = self.deps.projects.list().await?;
+        let mut projects = self.deps.projects.list().await?;
+        projects.retain(|own| !own.catalog().is_archived());
         if projects.is_empty() {
             return Ok(ListProjectsHubOutput { entries: Vec::new() });
         }

@@ -37,7 +37,10 @@ const write = vi.fn(async () => {});
 const open = vi.fn(async () => ({ id: "t" }));
 const gateways = {
   usage,
-  project: { kind: "http", listProjects: async () => [{ id: "demo", displayName: "Demo" }] },
+  project: {
+    kind: "http",
+    listProjects: async () => [{ id: "demo", displayName: "Demo", archivedAtUnixMs: null }],
+  },
   board: { kind: "http", getBoard: async () => ({ cards: [{ id: "a", title: "Export report" }] }) },
   agent: {
     kind: "http",
@@ -152,7 +155,7 @@ describe("the usage screen", () => {
     expect(usage.answerCliHistory).toHaveBeenCalledWith(true);
     const table = screen.getByTestId("usage-by-project");
     const rows = within(table).getAllByRole("row");
-    expect(rows[1]?.textContent).toMatch(/^Demo.*25%$/);
+    expect(rows[1]?.textContent).toMatch(/Demo.*25%$/);
     expect(rows[2]?.textContent).toMatch(/^Other folders.*100%$/);
     fireEvent.click(within(table).getByRole("button", { name: "Demo" }));
     await screen.findByTestId("usage-by-card");

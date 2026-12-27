@@ -59,6 +59,12 @@ impl Project {
         &self.catalog
     }
 
+    /// Gives it another name. Its folder keeps its own.
+    #[must_use]
+    pub fn renamed(self, display_name: DisplayName) -> Self {
+        Self { display_name, ..self }
+    }
+
     /// Replaces catalog metadata.
     #[must_use]
     pub fn with_catalog(self, catalog: ProjectCatalogFields) -> Self {

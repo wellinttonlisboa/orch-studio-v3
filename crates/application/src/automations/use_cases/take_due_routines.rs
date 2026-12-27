@@ -1,6 +1,7 @@
 //! [`TakeDueRoutinesHandler`].
 
 use crate::automations::ports::{RoutineCalendar, ScheduledRoutineRepository};
+use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
 
 /// A time that passed longer ago was missed: the computer slept, or the app was closed.
@@ -11,6 +12,7 @@ pub struct TakeDueRoutinesHandler<'a> {
     routines: &'a dyn ScheduledRoutineRepository,
     calendar: &'a dyn RoutineCalendar,
     clock: &'a dyn Clock,
+    projects: &'a dyn ProjectRepository,
 }
 
 impl<'a> TakeDueRoutinesHandler<'a> {
@@ -20,16 +22,23 @@ impl<'a> TakeDueRoutinesHandler<'a> {
         routines: &'a dyn ScheduledRoutineRepository,
         calendar: &'a dyn RoutineCalendar,
         clock: &'a dyn Clock,
+        projects: &'a dyn ProjectRepository,
     ) -> Self {
-        Self { routines, calendar, clock }
+        Self { routines, calendar, clock, projects }
     }
 
     /// Ids of the routines to run now. What was missed is not made up for.
     pub async fn handle(&self) -> Result<Vec<String>, PortError> {
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
+        let mut away = self.projects.list().await?;
+        away.retain(|own| own.catalog().is_archived());
         let mut due = Vec::new();
         for routine in self.routines.list(None).await? {
+            // Nothing happens in a project that was put away.
+            if away.iter().any(|own| Some(own.id().as_str()) == routine.project_id()) {
+                continue;
+            }
             let waiting = routine.is_active() && routine.next_run_at_unix_ms().is_none();
             if !waiting && !routine.is_due(now) {
                 continue;
@@ -53,10 +62,11 @@ impl<'a> TakeDueRoutinesHandler<'a> {
 mod tests {
     use std::sync::Mutex;
 
+    use crate::project::ports::ProjectRepository;
     use async_trait::async_trait;
     use domain::{
-        AutomationActionKind, CronExpression, ScheduledRoutine, ScheduledRoutineCreateParams,
-        ScheduledRoutineId,
+        AutomationActionKind, CronExpression, DisplayName, Project, ProjectCatalogFields,
+        ProjectId, ProjectPath, ScheduledRoutine, ScheduledRoutineCreateParams, ScheduledRoutineId,
     };
 
     use super::{Clock, PortError, RoutineCalendar, ScheduledRoutineRepository};
@@ -111,10 +121,35 @@ mod tests {
         }
     }
 
+    struct OneAway;
+
+    #[async_trait]
+    impl ProjectRepository for OneAway {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            let catalog = ProjectCatalogFields::default().with_archived_at(Some(1));
+            let project = Project::new(
+                ProjectId::new("old").expect("id"),
+                DisplayName::new("Old").expect("name"),
+                ProjectPath::new("/old").expect("path"),
+                catalog,
+            );
+            Ok(vec![project.expect("project")])
+        }
+        async fn find_by_id(&self, _: &ProjectId) -> Result<Option<Project>, PortError> {
+            Ok(None)
+        }
+        async fn save(&self, _: &Project) -> Result<(), PortError> {
+            Ok(())
+        }
+        async fn remove(&self, _: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
     fn routine(id: &str, enabled: bool, confirmed: bool, next: Option<i64>) -> ScheduledRoutine {
         ScheduledRoutine::new(ScheduledRoutineCreateParams {
             id: ScheduledRoutineId::new(id).expect("id"),
-            project_id: None,
+            project_id: (id == "put-away").then(|| "old".to_owned()),
             name: id.to_owned(),
             cron_expression: CronExpression::parse("@every 1h").expect("schedule"),
             action_kind: AutomationActionKind::RunDoctor,
@@ -138,13 +173,17 @@ mod tests {
             routine("off", false, true, Some(NOW - 1)),
             routine("from-before", true, false, Some(NOW - 1)),
             routine("without-time", true, true, None),
+            routine("put-away", true, true, Some(NOW - 1)),
         ]));
-        let handler = TakeDueRoutinesHandler::new(&kept, &Hourly, &Now);
+        let handler = TakeDueRoutinesHandler::new(&kept, &Hourly, &Now, &OneAway);
         assert_eq!(handler.handle().await.expect("due"), ["due"]);
         assert_eq!(handler.handle().await.expect("again"), [""; 0]);
         let kept = kept.0.lock().expect("lock").clone();
         let next: Vec<_> = kept.iter().map(ScheduledRoutine::next_run_at_unix_ms).collect();
         let hour = Some(NOW + 3_600_000);
-        assert_eq!(next, [hour, Some(NOW + 1), hour, Some(NOW - 1), Some(NOW - 1), hour]);
+        assert_eq!(
+            next,
+            [hour, Some(NOW + 1), hour, Some(NOW - 1), Some(NOW - 1), hour, Some(NOW - 1)]
+        );
     }
 }

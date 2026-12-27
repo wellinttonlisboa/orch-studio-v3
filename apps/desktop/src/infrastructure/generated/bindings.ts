@@ -392,6 +392,12 @@ export type ApproveGateBody = {
 	gate: string,
 };
 
+/**  Puts a project away, or brings it back. */
+export type ArchiveProjectBody = {
+	/**  Whether it goes away. */
+	archived: boolean,
+};
+
 /**  Asks the agent to solve why a commit was refused. */
 export type AskAgentAboutCommitBody = {
 	/**  What the checks of the repository wrote. */
@@ -959,6 +965,14 @@ export type CreateStandaloneRagProjectResultDto = {
 	project: ProjectDto,
 	/**  Persisted RAG configuration. */
 	rag_config: RagConfigDto,
+};
+
+/**  Name and icon of a project. */
+export type CustomizeProjectBody = {
+	/**  Its name. */
+	display_name: string,
+	/**  Its icon, or none to have one made from the name. */
+	icon?: ProjectIconDto | null,
 };
 
 /**  JSON-serializable DTO. */
@@ -2339,6 +2353,10 @@ export type ProjectDto = {
 	kind: string,
 	/**  Lightweight readiness (`ready` or `needs_setup`). */
 	health_status: string,
+	/**  The icon that the person chose. */
+	icon?: ProjectIconDto | null,
+	/**  When it was put away. */
+	archived_at_unix_ms?: number | null,
 };
 
 /**  File or directory entry relative to the project root. */
@@ -2494,6 +2512,25 @@ export type ProjectHubLayoutDto = {
 	/**  Constitution source token. */
 	constitution_source?: string | null,
 };
+
+/**  How a project is told from the others. */
+export type ProjectIconDto = 
+/**  One or two letters. */
+{ type: "initials"; 
+/**  The letters. */
+text: string; 
+/**  `violet`, `blue`, `cyan`, `green`, `amber`, `red`, `pink`, or `slate`. */
+color: string } | 
+/**  An emoji. */
+{ type: "emoji"; 
+/**  The emoji. */
+text: string; 
+/**  The same colors. */
+color: string } | 
+/**  A picture. */
+{ type: "image"; 
+/**  The file, as a `data:` address. */
+data: string };
 
 /**  Project init outcome on the wire. */
 export type ProjectInitResultDto = {

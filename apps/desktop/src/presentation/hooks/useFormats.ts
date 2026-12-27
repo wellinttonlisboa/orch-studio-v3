@@ -42,6 +42,8 @@ export function useFormats() {
       /** From 0 to 1. */
       percent: (value: number) => percent.format(value),
       day: (unixMs: number) => day.format(unixMs),
+      /** A day with its year. */
+      date: (unixMs: number) => date.format(unixMs),
       /** A day written as `YYYY-MM-DD`, that is the same in every time zone. */
       isoDay: (own: string) => date.format(new Date(`${own}T12:00:00`)),
       /** Of the next days, the name is enough. */

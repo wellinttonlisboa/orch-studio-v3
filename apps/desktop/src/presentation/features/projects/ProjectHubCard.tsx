@@ -1,214 +1,76 @@
-import {
-  FolderOpen,
-  FolderTree,
-  GitBranch,
-  GitCommitHorizontal,
-  MoreVertical,
-  Shield,
-  Terminal,
-  WandSparkles,
-} from "lucide-react";
-import type { ReactNode } from "react";
+import { Pin } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { Project } from "@/domain/project/project";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
-import { Badge } from "@/presentation/components/ui/badge";
+import { iconOf } from "@/domain/project/projectIcon";
 import { Button } from "@/presentation/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/presentation/components/ui/dropdown-menu";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
-import { ProjectHubDoctorDot } from "@/presentation/features/projects/ProjectHubDoctorDot";
+import { ProjectTile } from "@/presentation/components/ui/project-tile";
+import { ProjectFacts } from "@/presentation/features/projects/ProjectFacts";
+import { ProjectMenu } from "@/presentation/features/projects/ProjectMenu";
+import { ProjectStateLine } from "@/presentation/features/projects/ProjectStateLine";
+import type { ProjectState } from "@/presentation/features/projects/projectState";
+import type { ProjectActions } from "@/presentation/features/projects/useProjectActions";
 import { cn } from "@/presentation/lib/cn";
 
-type ProjectHubCardProps = {
+export type ProjectHubItemProps = {
   entry: ProjectHubEntry;
-  isActive: boolean;
-  onOpen: () => void;
-  onOpenTerminal: () => void;
-  onDoctor: () => void;
-  onInitialize: () => void;
-  onRemove: () => void;
-  initializePending: boolean;
-  openPending: boolean;
+  project: Project;
+  state: ProjectState;
+  /** The project in use. */
+  active: boolean;
+  actions: ProjectActions;
 };
 
-export function ProjectHubCard({
-  entry,
-  isActive,
-  onOpen,
-  onOpenTerminal,
-  onDoctor,
-  onInitialize,
-  onRemove,
-  initializePending,
-  openPending,
-}: ProjectHubCardProps) {
+/** A project in the grid. */
+export function ProjectHubCard({ entry, project, state, active, actions }: ProjectHubItemProps) {
   const { t } = useTranslation();
-  const pillKey = `projects.hub.pill.${entry.layout.hubLabel}` as const;
-  const gitLabel = entry.git.hasGit ? t("projects.hub.git.present") : t("projects.hub.git.absent");
-  const dirtyLabel = entry.git.isClean
-    ? t("projects.hub.git.clean")
-    : t("projects.hub.git.dirty", { count: entry.git.dirtyChangeCount });
-  const doctorSummary =
-    entry.doctor.level === "ok"
-      ? t("projects.hub.doctor.ok", {
-          pass: entry.doctor.passCount,
-          total: entry.doctor.totalCount,
-        })
-      : t("projects.hub.doctor.issues", {
-          warn: entry.doctor.warnCount,
-          fail: entry.doctor.failCount,
-        });
-
   return (
     <article
       className={cn(
-        "flex flex-col rounded-lg border border-border-subtle bg-surface-elevated shadow-xs",
-        "ring-1 ring-inset ring-white/5",
-        isActive && "ring-white/10",
+        "flex min-w-0 flex-col gap-3 rounded-[14px] border border-border-hairline bg-surface-elevated px-4 pt-4 pb-3 [contain-intrinsic-size:auto_186px] [content-visibility:auto]",
+        active && "border-accent-brand/60",
       )}
+      aria-label={project.displayName}
       data-testid="hub-project-card"
     >
-      <header className="flex items-start gap-3 border-b border-border-hairline px-4 py-3">
-        <FolderTree className="mt-0.5 size-4 shrink-0 text-text-muted" aria-hidden />
+      <header className="flex items-center gap-3">
+        <ProjectTile icon={iconOf(project)} />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-medium text-text-primary">{entry.displayName}</p>
-          <p className="truncate font-mono text-xs text-text-muted tabular-nums">
+          <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+            <span className="truncate">{project.displayName}</span>
+            {project.favorite ? (
+              <Pin className="size-3.5 shrink-0 text-accent-brand-bright" aria-hidden />
+            ) : null}
+          </h3>
+          <p className="truncate font-mono text-xs text-text-muted" title={entry.path}>
             {entry.shortPath}
           </p>
         </div>
-        <Badge variant="outline" className="shrink-0 font-normal text-text-secondary">
-          {t(pillKey)}
-        </Badge>
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              aria-label={t("projects.hub.overflow")}
-              data-testid="hub-project-overflow"
-            >
-              <MoreVertical className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={onRemove}>{t("projects.remove")}</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
+        <ProjectMenu project={project} actions={actions} />
       </header>
-
-      <div className="space-y-2 px-4 py-3 text-xs text-text-secondary">
-        <MetaRow
-          icon={<GitCommitHorizontal className="size-3.5" />}
-          label={`${gitLabel}${entry.git.currentBranch ? ` · ${entry.git.currentBranch}` : ""}`}
-        />
-        {entry.git.hasGit ? (
-          <MetaRow
-            icon={<GitBranch className="size-3.5" />}
-            label={`${t("projects.hub.git.base")}: ${entry.git.baseBranch ?? "—"} · ${t("projects.hub.git.worktrees", { count: entry.git.worktreeCount })} · ${dirtyLabel}`}
-          />
-        ) : null}
-        <MetaRow
-          icon={<Shield className="size-3.5" />}
-          label={
-            <span className="inline-flex items-center gap-2">
-              <ProjectHubDoctorDot level={entry.doctor.level} />
-              <span>{doctorSummary}</span>
-              {entry.lastActivityLabel ? (
-                <span className="text-text-muted">{entry.lastActivityLabel}</span>
-              ) : null}
-            </span>
-          }
-        />
-        <MetaRow
-          icon={<FolderOpen className="size-3.5" />}
-          label={t("projects.hub.meta.row", {
-            vault: entry.counts.vaultSecretCount,
-            cards: entry.counts.activeCards,
-            agents: entry.counts.activeAgentSessions,
-            cs: entry.layout.initialized
-              ? t("projects.hub.meta.initialized")
-              : t("projects.hub.meta.notInitialized"),
-          })}
-        />
-      </div>
-
-      <footer className="flex items-center justify-between gap-2 border-t border-border-hairline px-3 py-2">
-        <div className="flex items-center gap-1">
-          <HubIconAction
-            label={t("projects.hub.action.terminal")}
-            icon={<Terminal className="size-4" />}
-            onClick={onOpenTerminal}
-          />
-          <HubIconAction
-            label={t("projects.hub.action.doctor")}
-            icon={<Shield className="size-4" />}
-            onClick={onDoctor}
-          />
-          {!entry.layout.initialized ? (
-            <HubIconAction
-              label={t("projects.hub.action.initialize")}
-              icon={<WandSparkles className="size-4" />}
-              onClick={onInitialize}
-              disabled={initializePending}
-            />
-          ) : null}
-        </div>
+      <ProjectStateLine state={state} />
+      <ProjectFacts entry={entry} />
+      <footer className="mt-auto flex items-center justify-end gap-1.5 border-t border-border-hairline pt-2.5">
+        {entry.layout.initialized ? null : (
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={actions.busy}
+            onClick={() => actions.prepare(entry)}
+          >
+            {t("projects.prepare")}
+          </Button>
+        )}
         <Button
           size="sm"
-          className="gap-1.5"
+          variant="outline"
+          disabled={actions.busy}
           data-testid="hub-project-open"
-          onClick={onOpen}
-          disabled={openPending}
+          onClick={() => void actions.open(project.id)}
         >
-          <FolderOpen className="size-4" aria-hidden />
           {t("projects.hub.action.open")}
         </Button>
       </footer>
     </article>
-  );
-}
-
-function MetaRow({ icon, label }: { icon: ReactNode; label: ReactNode }) {
-  return (
-    <div className="flex items-center gap-2 tabular-nums">
-      <span className="text-text-muted">{icon}</span>
-      <span className="min-w-0 truncate">{label}</span>
-    </div>
-  );
-}
-
-export function HubIconAction({
-  label,
-  icon,
-  onClick,
-  disabled,
-}: {
-  label: string;
-  icon: ReactNode;
-  onClick: () => void;
-  disabled?: boolean;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          aria-label={label}
-          className="text-text-secondary hover:text-text-primary"
-          onClick={onClick}
-          disabled={disabled}
-        >
-          {icon}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
   );
 }

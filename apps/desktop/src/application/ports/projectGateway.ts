@@ -4,6 +4,7 @@ import type { Project } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
+import type { ProjectIcon } from "@/domain/project/projectIcon";
 import type { ProjectInitResult } from "@/domain/project/projectInitResult";
 
 /** Port for project registry and directory picking. */
@@ -24,6 +25,10 @@ export interface ProjectGateway {
     },
   ): Promise<ProjectInitResult>;
   activateProject(id: string): Promise<Project>;
+  /** Changes how it shows on this computer. Without an icon, one is made from the name. */
+  customizeProject(id: string, displayName: string, icon: ProjectIcon | null): Promise<Project>;
+  /** Puts it away without losing anything, or brings it back. */
+  archiveProject(id: string, archived: boolean): Promise<Project>;
   toggleProjectFavorite(id: string, favorite?: boolean): Promise<Project>;
   /** Git of a project or, with null, of every project. */
   getGitSettings(projectId: string | null): Promise<GitSettings>;

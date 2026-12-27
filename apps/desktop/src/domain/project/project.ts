@@ -1,3 +1,5 @@
+import type { ProjectIcon } from "@/domain/project/projectIcon";
+
 /** Catalog kind for a registered project. */
 export type ProjectKind = "repository" | "standalone_rag";
 
@@ -22,4 +24,19 @@ export interface Project {
   kind: ProjectKind;
   /** Cached setup readiness. */
   healthStatus: ProjectHealthStatus;
+  /** The icon that the person chose. */
+  icon: ProjectIcon | null;
+  /** When it was put away. */
+  archivedAtUnixMs: number | null;
+}
+
+/** The pinned ones first, each group by name. */
+export function inOrder<Own extends { favorite: boolean; displayName: string }>(
+  projects: Own[],
+): Own[] {
+  return projects.toSorted(
+    (left, right) =>
+      Number(right.favorite) - Number(left.favorite) ||
+      left.displayName.localeCompare(right.displayName),
+  );
 }

@@ -1,5 +1,11 @@
+use application::project::use_cases::archive_project::{
+    ArchiveProjectCommand, ArchiveProjectHandler,
+};
 use application::project::use_cases::clone_github_project::{
     CloneGitHubProjectHandler, CloneGitHubProjectQuery,
+};
+use application::project::use_cases::customize_project::{
+    CustomizeProjectCommand, CustomizeProjectHandler,
 };
 use application::project::use_cases::git_choices::{
     GetGitChoicesHandler, GetGitChoicesQuery, SaveGitChoicesCommand, SaveGitChoicesHandler,
@@ -21,15 +27,17 @@ use application::project::use_cases::toggle_project_favorite::{
 use application::project::use_cases::trust_project_command::{
     TrustProjectCommandCommand, TrustProjectCommandHandler,
 };
+use application::shared::ports::PortError;
 use axum::extract::{Path, State};
 use axum::http::StatusCode;
-use axum::routing::{delete, get, patch, post};
+use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use contracts::project::{
-    CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto, GitChoicesDto, GitSettingsDto,
-    ProjectDto, ProjectHubEntryDto, ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
-    TrustProjectCommandBody,
+    ArchiveProjectBody, CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto,
+    CustomizeProjectBody, GitChoicesDto, GitSettingsDto, ProjectDto, ProjectHubEntryDto,
+    ProjectInitResultDto, ToggleProjectFavoriteRequestDto, TrustProjectCommandBody,
 };
+use domain::ProjectIcon;
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -41,6 +49,8 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/hub", get(projects_hub))
         .route("/api/projects/{id}", delete(remove_project))
         .route("/api/projects/{id}/activate", post(activate_project))
+        .route("/api/projects/{id}/identity", put(customize))
+        .route("/api/projects/{id}/archived", put(archive))
         .route("/api/projects/{id}/favorite", patch(toggle_favorite))
         .route("/api/git-settings", get(general_git).put(save_general_git))
         .route("/api/projects/{id}/git-settings", get(project_git).put(save_project_git))
@@ -126,6 +136,31 @@ async fn toggle_favorite(
         .handle(ToggleProjectFavoriteQuery { project_id: id, favorite: body.favorite })
         .await?;
     Ok(Json(ProjectDto::from(out.project)))
+}
+
+async fn customize(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Json(body): Json<CustomizeProjectBody>,
+) -> Result<Json<ProjectDto>, ApiError> {
+    let icon = body.icon.map(ProjectIcon::try_from).transpose().map_err(PortError::rejected)?;
+    let command = CustomizeProjectCommand { project_id, display_name: body.display_name, icon };
+    let project = CustomizeProjectHandler::new(state.runtime.projects()).handle(command).await?;
+    Ok(Json(project.into()))
+}
+
+async fn archive(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Json(ArchiveProjectBody { archived }): Json<ArchiveProjectBody>,
+) -> Result<Json<ProjectDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = ArchiveProjectHandler::new(
+        runtime.projects(),
+        runtime.agent_run_registry(),
+        runtime.clock(),
+    );
+    Ok(Json(handler.handle(ArchiveProjectCommand { project_id, archived }).await?.into()))
 }
 
 async fn general_git(State(state): State<AppState>) -> Result<Json<GitSettingsDto>, ApiError> {

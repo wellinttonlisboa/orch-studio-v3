@@ -215,6 +215,12 @@ A conversation keeps a `CliSession` for each CLI that worked in it: the name of 
 - **`ContextWindow`** is what the model has in memory, and `AgentUsage` what was spent. The first shrinks when the agent sums up; the second only grows. The size comes from the CLI or is absent.
 - **Summing up** is a run like the others, begun by `SumUpAgentSessionHandler` and marked in the conversation by a message with the role `sum_up`, which no agent reads. The CLI says if it can do it (`AgentOutputChange::Session`).
 
+### How a project shows, and archiving
+
+The name, the icon, the pin, and the archive are of this computer: they live in the document of the project in the database, never in `.code`. `ProjectIcon` checks what an icon may be; a picture is small enough (64 KB, made by the page) to stay in the document. Without an icon, the page makes one from the name, always the same.
+
+An archived project stays registered. `ListProjectsHub`, the attention feed, and the clock of the routines leave it out, and the page only lists it under the archived ones. It cannot be archived while an agent works in it. Adding its folder again brings it back.
+
 ### Going on in another conversation
 
 Two steps, with the person in between. `WriteHandOffHandler` begins a turn with the role `hand_off` that only reads, whatever the conversation allows; its answer is the summary, and it stays in the conversation. `ContinueElsewhereHandler` creates the new conversation with the text that the person approved as its first message, and begins its agent.
