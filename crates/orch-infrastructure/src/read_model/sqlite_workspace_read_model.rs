@@ -54,7 +54,7 @@ impl SqliteWorkspaceReadModel {
         let projects = match project_filter {
             Some(id) => {
                 let Some(project) = deps.projects.find_by_id(id).await? else {
-                    return Err(PortError::NotFound("project not found".into()));
+                    return Err(PortError::missing("project.not_found", ""));
                 };
                 vec![project]
             }

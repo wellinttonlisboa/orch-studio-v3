@@ -31,19 +31,16 @@ impl<'a> GetCardRunSnapshotHandler<'a> {
         &self,
         query: GetCardRunSnapshotQuery,
     ) -> Result<GetCardRunSnapshotOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let run_id =
-            AgentRunId::new(query.run_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let run_id = AgentRunId::new(query.run_id).map_err(PortError::rejected)?;
         let snapshot = self
             .runs
             .get(&project_id, &run_id)
             .await?
-            .ok_or_else(|| PortError::NotFound("run not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
         if snapshot.card_id() != &card_id {
-            return Err(PortError::NotFound("run not found".to_owned()));
+            return Err(PortError::missing("agent.run_not_found", ""));
         }
         Ok(GetCardRunSnapshotOutput { snapshot })
     }

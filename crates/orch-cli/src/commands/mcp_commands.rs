@@ -9,6 +9,8 @@ use orch_domain::McpToolPolicy;
 use super::mcp_cli::McpCommands;
 use super::mcp_serve;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, command: McpCommands) {
     match command {
         McpCommands::List { project, json } => {
@@ -36,8 +38,7 @@ pub async fn run(rt: &OrchRuntime, command: McpCommands) {
         }
         McpCommands::Serve(args) => {
             if let Err(err) = mcp_serve::run_stdio(rt, &args).await {
-                eprintln!("{err}");
-                std::process::exit(1);
+                fail(err);
             }
         }
     }
@@ -59,8 +60,7 @@ fn print_json_or_debug<T: serde::Serialize + std::fmt::Debug>(
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

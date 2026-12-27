@@ -11,9 +11,7 @@ impl AdditionalRootId {
     pub fn new(raw: impl Into<String>) -> Result<Self, ProjectError> {
         let value = raw.into();
         if value.trim().is_empty() {
-            return Err(ProjectError::InvalidWorkspacePath(
-                "additional root id is empty".to_owned(),
-            ));
+            return Err(ProjectError::InvalidWorkspacePath(String::new()));
         }
         Ok(Self(value))
     }

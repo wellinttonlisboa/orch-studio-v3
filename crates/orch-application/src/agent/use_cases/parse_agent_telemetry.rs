@@ -35,8 +35,7 @@ impl<'a> ParseAgentTelemetryHandler<'a> {
         &self,
         query: ParseAgentTelemetryQuery,
     ) -> Result<ParseAgentTelemetryOutput, PortError> {
-        let slug = AgentKindSlug::new(query.agent_kind.as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = AgentKindSlug::new(query.agent_kind.as_str()).map_err(PortError::rejected)?;
         let parser = self
             .agents
             .telemetry_parsers()
@@ -44,10 +43,7 @@ impl<'a> ParseAgentTelemetryHandler<'a> {
             .find(|p| p.kind().slug() == &slug)
             .map(std::convert::AsRef::as_ref);
         let Some(parser) = parser else {
-            return Err(PortError::Validation(format!(
-                "no telemetry parser registered for kind `{}`",
-                slug.as_str()
-            )));
+            return Err(PortError::invalid("agent.unknown_provider", slug.as_str()));
         };
         let events = parser.parse_line(query.line.as_str())?;
         Ok(ParseAgentTelemetryOutput { events })

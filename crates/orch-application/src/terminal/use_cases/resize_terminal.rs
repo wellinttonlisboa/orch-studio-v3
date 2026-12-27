@@ -23,8 +23,7 @@ impl<'a> ResizeTerminalHandler<'a> {
     }
 
     pub async fn handle(&self, query: ResizeTerminalQuery) -> Result<(), PortError> {
-        let id = TerminalSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = TerminalSessionId::new(query.session_id).map_err(PortError::rejected)?;
         self.pty.resize(&id, query.rows, query.cols).await
     }
 }

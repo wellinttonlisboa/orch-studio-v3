@@ -44,13 +44,12 @@ impl<'a> ComputeSprintReportHandler<'a> {
         query: ComputeSprintReportQuery,
     ) -> Result<ComputeSprintReportOutput, PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
-        let sprint_id =
-            SprintId::new(query.sprint_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let sprint_id = SprintId::new(query.sprint_id).map_err(PortError::rejected)?;
         let sprint = self
             .sprints
             .find_by_id(&scope, &sprint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("sprint not found".into()))?;
+            .ok_or_else(|| PortError::missing("sprint.not_found", ""))?;
         let mut counts: BTreeMap<&'static str, u32> = BTreeMap::new();
         let mut board_cache: HashMap<ProjectId, Board> = HashMap::new();
         for link in sprint.linked_card_links() {

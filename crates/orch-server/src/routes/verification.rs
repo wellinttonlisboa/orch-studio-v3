@@ -49,7 +49,7 @@ async fn upsert_gate(
     Json(body): Json<UpsertVerificationGateBody>,
 ) -> Result<Json<VerificationGateDto>, ApiError> {
     if body.project_id != path_project_id {
-        return Err(ApiError::from(PortError::Validation("project_id does not match path".into())));
+        return Err(ApiError::from(PortError::invalid("request.mismatch", "")));
     }
     let handler = UpsertVerificationGateHandler::new(state.runtime.verification_gates());
     let gate_id = body.id.clone();
@@ -71,11 +71,11 @@ async fn upsert_gate(
     let listed = ListVerificationGatesHandler::new(state.runtime.verification_gates())
         .handle(ListVerificationGatesQuery { project_id: body.project_id, stage: Some(body.stage) })
         .await?;
-    let gate = listed
-        .gates
-        .into_iter()
-        .find(|g| g.id().as_str() == gate_id)
-        .ok_or_else(|| ApiError::from(PortValidation("gate upsert mismatch".into())))?;
+    let gate = listed.gates.into_iter().find(|g| g.id().as_str() == gate_id).ok_or_else(|| {
+        ApiError::from(orch_application::shared::ports::PortError::Repository(
+            "record missing after it was saved".to_owned(),
+        ))
+    })?;
     Ok(Json(VerificationGateDto::from(&gate)))
 }
 
@@ -124,12 +124,4 @@ async fn list_runs(
         .handle(ListCardVerificationRunsQuery { project_id: id, card_id, stage: query.stage })
         .await?;
     Ok(Json(out.runs.iter().map(VerificationRunDto::from).collect()))
-}
-
-struct PortValidation(String);
-
-impl From<PortValidation> for ApiError {
-    fn from(value: PortValidation) -> Self {
-        Self::from(orch_application::shared::ports::PortError::Validation(value.0))
-    }
 }

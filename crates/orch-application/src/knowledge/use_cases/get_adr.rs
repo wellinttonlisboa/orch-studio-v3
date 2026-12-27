@@ -30,14 +30,13 @@ impl<'a> GetAdrHandler<'a> {
     }
     /// Returns the ADR aggregate by id.
     pub async fn handle(&self, query: GetAdrQuery) -> Result<GetAdrOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id = AdrId::new(query.adr_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = AdrId::new(query.adr_id).map_err(PortError::rejected)?;
         let item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("adr not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         Ok(GetAdrOutput { item })
     }
 }

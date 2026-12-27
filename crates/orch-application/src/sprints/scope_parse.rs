@@ -9,12 +9,11 @@ pub fn parse_scope(kind: &str, project_id: Option<String>) -> Result<SprintScope
     match kind {
         "global" => Ok(SprintScope::Global),
         "project" => {
-            let raw =
-                project_id.ok_or_else(|| PortError::Validation("project_id required".into()))?;
-            let id = orch_domain::ProjectId::new(raw)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            let raw = project_id
+                .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+            let id = orch_domain::ProjectId::new(raw).map_err(PortError::rejected)?;
             Ok(SprintScope::Project(id))
         }
-        other => Err(PortError::Validation(format!("unknown sprint scope: {other}"))),
+        other => Err(PortError::invalid("request.invalid_value", other.to_string())),
     }
 }

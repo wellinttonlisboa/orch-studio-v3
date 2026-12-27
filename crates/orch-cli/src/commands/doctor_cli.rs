@@ -2,6 +2,8 @@ use orch_application::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDocto
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::doctor::DoctorReportDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime, project: Option<String>, json: bool) {
     let handler = RunDoctorHandler::new(
         runtime.environment(),
@@ -23,8 +25,7 @@ pub async fn run(runtime: &OrchRuntime, project: Option<String>, json: bool) {
             println!("{body}");
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

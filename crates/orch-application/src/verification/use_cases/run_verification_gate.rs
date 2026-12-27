@@ -73,19 +73,17 @@ impl<'a> RunVerificationGateHandler<'a> {
         &self,
         query: RunVerificationGateQuery,
     ) -> Result<RunVerificationGateOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let gate_id = orch_domain::VerificationGateId::new(query.gate_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let gate_id =
+            orch_domain::VerificationGateId::new(query.gate_id).map_err(PortError::rejected)?;
         let gate = self
             .gates
             .get(&project_id, &gate_id)
             .await?
-            .ok_or_else(|| PortError::Validation("verification gate not found".into()))?;
+            .ok_or_else(|| PortError::missing("verification.gate_not_found", ""))?;
         if !gate.enabled() {
-            return Err(PortError::Validation("verification gate is disabled".into()));
+            return Err(PortError::invalid("verification.gate_disabled", ""));
         }
         let working_directory = resolve_card_command_working_directory(
             self.projects,
@@ -95,9 +93,9 @@ impl<'a> RunVerificationGateHandler<'a> {
         )
         .await?;
         let started_at = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let run_id = VerificationRunId::new(format!("vrun-{started_at}-{}", gate.id().as_str()))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let limits = gate.stop_limits();
         let mut attempts: Vec<GateAttempt> = Vec::new();
         let final_outcome = loop {
@@ -133,7 +131,7 @@ impl<'a> RunVerificationGateHandler<'a> {
                 passed,
                 attempt_outcome,
             )
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
             attempts.push(attempt);
             if let Some(outcome) = resolve_loop_outcome(&attempts, limits) {
                 break outcome;
@@ -141,7 +139,7 @@ impl<'a> RunVerificationGateHandler<'a> {
         };
 
         let finished_at = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let run = VerificationRun::new(VerificationRunCreateParams {
             run_id,
             card_id: card_id.clone(),
@@ -152,7 +150,7 @@ impl<'a> RunVerificationGateHandler<'a> {
             started_at_unix_ms: started_at,
             finished_at_unix_ms: finished_at,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.runs.save(&project_id, &run).await?;
         record_journal(
             &self.journal_write,
@@ -188,7 +186,7 @@ async fn record_journal(
     write: JournalActivityWrite,
 ) -> Result<(), PortError> {
     let id = JournalEntryId::new(format!("journal-verify-{}", write.run_id))
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
     let status = if write.outcome == GateOutcome::Passed {
         JournalEntryStatus::Success
     } else {

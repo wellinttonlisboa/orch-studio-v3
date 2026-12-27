@@ -4,6 +4,8 @@ use orch_bootstrap::OrchRuntime;
 use orch_contracts::flow::GateEvaluationDto;
 use orch_domain::CardStage;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, project: String, card: Option<String>, json: bool) {
     if let Some(card_id) = card {
         run_single_card(rt, project, card_id, json).await;
@@ -85,9 +87,4 @@ fn emit_evaluation(evaluation: &orch_domain::GateEvaluation, json: bool) {
     if !evaluation.allowed() {
         std::process::exit(1);
     }
-}
-
-fn fail(err: orch_application::shared::ports::PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

@@ -33,15 +33,10 @@ async fn list_entries(
     State(state): State<AppState>,
     RawQuery(raw): RawQuery,
 ) -> Result<Json<Vec<JournalEntryDto>>, ApiError> {
-    let query = list_journal_query::parse_list_journal_query(raw.as_deref().unwrap_or_default())
-        .map_err(|message| {
-            orch_application::shared::ports::PortError::Validation(format!(
-                "invalid journal query: {message}"
-            ))
-        })?;
+    let query = list_journal_query::parse_list_journal_query(raw.as_deref().unwrap_or_default())?;
     let now_unix_ms = if query.window.is_some() && query.now_unix_ms.is_none() {
         Some(i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
-            ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))
+            ApiError::from(orch_application::shared::ports::PortError::Io("clock".to_owned()))
         })?)
     } else {
         query.now_unix_ms
@@ -123,13 +118,13 @@ fn map_record(
 ) -> Result<JournalEntryRecord, orch_application::shared::ports::PortError> {
     use orch_application::shared::ports::PortError;
     let source = JournalSource::parse(&body.source)
-        .ok_or_else(|| PortError::Validation("invalid source".into()))?;
+        .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
     let actor_kind = JournalActorKind::parse(&body.actor_kind)
-        .ok_or_else(|| PortError::Validation("invalid actor_kind".into()))?;
+        .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
     let status = JournalEntryStatus::parse(&body.status)
-        .ok_or_else(|| PortError::Validation("invalid status".into()))?;
+        .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
     Ok(JournalEntryRecord {
-        id: JournalEntryId::new(body.id).map_err(|e| PortError::Validation(e.to_string()))?,
+        id: JournalEntryId::new(body.id).map_err(PortError::rejected)?,
         source,
         actor_kind,
         actor_name: body.actor_name,
@@ -138,35 +133,33 @@ fn map_record(
         git_branch: body.git_branch,
         cli_provider: body
             .cli_provider
-            .map(|raw| CliProviderId::new(raw).map_err(|e| PortError::Validation(e.to_string())))
+            .map(|raw| CliProviderId::new(raw).map_err(PortError::rejected))
             .transpose()?,
         scope: body
             .scope
             .map(|raw| {
                 TerminalScope::parse(&raw)
-                    .ok_or_else(|| PortError::Validation("invalid scope".into()))
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", ""))
             })
             .transpose()?,
         project_id: body
             .project_id
-            .map(|raw| ProjectId::new(raw).map_err(|e| PortError::Validation(e.to_string())))
+            .map(|raw| ProjectId::new(raw).map_err(PortError::rejected))
             .transpose()?,
         card_id: body
             .card_id
-            .map(|raw| CardId::new(raw).map_err(|e| PortError::Validation(e.to_string())))
+            .map(|raw| CardId::new(raw).map_err(PortError::rejected))
             .transpose()?,
         terminal_id: body
             .terminal_id
-            .map(|raw| {
-                TerminalSessionId::new(raw).map_err(|e| PortError::Validation(e.to_string()))
-            })
+            .map(|raw| TerminalSessionId::new(raw).map_err(PortError::rejected))
             .transpose()?,
         agent_profile_id: body.agent_profile_id,
         stage: body
             .stage
             .map(|raw| {
                 CardStage::from_work_token(&raw)
-                    .ok_or_else(|| PortError::Validation("invalid stage".into()))
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", ""))
             })
             .transpose()?,
         status,

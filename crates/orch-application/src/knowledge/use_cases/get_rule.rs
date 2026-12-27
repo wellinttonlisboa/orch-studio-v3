@@ -30,14 +30,13 @@ impl<'a> GetRuleHandler<'a> {
     }
     /// Returns the rule aggregate by id.
     pub async fn handle(&self, query: GetRuleQuery) -> Result<GetRuleOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id = RuleId::new(query.rule_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = RuleId::new(query.rule_id).map_err(PortError::rejected)?;
         let item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("rule not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         Ok(GetRuleOutput { item })
     }
 }

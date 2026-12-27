@@ -72,7 +72,7 @@ impl CardWorktreeGitSync for CliCardWorktreeGitSync {
         let root = Path::new(repo_root.as_str());
         let target = Self::worktree_abs(root, worktree_path)?;
         if target.exists() {
-            return Err(PortError::Validation("worktree path already exists".into()));
+            return Err(PortError::invalid("worktree.already_exists", ""));
         }
         if let Some(parent) = target.parent() {
             tokio::fs::create_dir_all(parent)

@@ -6,12 +6,12 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum RagError {
     /// Glob pattern could not be parsed.
-    #[error("invalid glob pattern: {0}")]
+    #[error("rag.invalid_pattern: {0}")]
     InvalidGlob(String),
     /// Chunk sizing is inconsistent.
-    #[error("invalid chunk_size: must be greater than chunk_overlap")]
+    #[error("rag.invalid_chunk_size")]
     InvalidChunkSizing,
     /// Search query rejected.
-    #[error("invalid search query: {0}")]
+    #[error("rag.invalid_query")]
     InvalidQuery(String),
 }

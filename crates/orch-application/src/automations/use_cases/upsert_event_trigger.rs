@@ -43,25 +43,25 @@ impl<'a> UpsertEventTriggerHandler<'a> {
 
     /// Validates fields and upserts the trigger.
     pub async fn handle(&self, query: UpsertEventTriggerQuery) -> Result<(), PortError> {
-        let id = EventTriggerId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = EventTriggerId::new(query.id).map_err(PortError::rejected)?;
         let now = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let created_at = self
             .triggers
             .find_by_id(&id)
             .await?
             .map_or(now, |existing| existing.created_at_unix_ms());
-        let event_kind = AutomationEventKind::from_str_token(&query.event_kind)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let event_kind =
+            AutomationEventKind::from_str_token(&query.event_kind).map_err(PortError::rejected)?;
         let stage_filter = match query.stage_filter {
             None => None,
             Some(raw) => Some(
                 CardStage::from_work_token(&raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))?,
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", raw.clone()))?,
             ),
         };
         let action_kind = AutomationActionKind::from_str_token(&query.action_kind)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let trigger = EventTrigger::new(EventTriggerCreateParams {
             id,
             project_id: query.project_id,
@@ -74,7 +74,7 @@ impl<'a> UpsertEventTriggerHandler<'a> {
             created_at_unix_ms: created_at,
             updated_at_unix_ms: now,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.triggers.upsert(&trigger).await
     }
 }

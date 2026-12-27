@@ -42,13 +42,12 @@ impl<'a> ListProjectFilesHandler<'a> {
         &self,
         query: ListProjectFilesQuery,
     ) -> Result<ListProjectFilesOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let root_relative = normalize_root_relative(&query.root_relative)?;
         let entries = self
             .lister
@@ -64,7 +63,7 @@ fn normalize_root_relative(raw: &str) -> Result<String, PortError> {
         return Ok(String::new());
     }
     if trimmed.contains("..") {
-        return Err(PortError::Validation("invalid relative path".to_owned()));
+        return Err(PortError::invalid("file.unsafe_path", ""));
     }
     Ok(trimmed.replace('\\', "/"))
 }

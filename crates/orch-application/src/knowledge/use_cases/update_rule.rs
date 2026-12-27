@@ -34,21 +34,20 @@ impl<'a> UpdateRuleHandler<'a> {
     }
     /// Applies rule field changes.
     pub async fn handle(&self, query: UpdateRuleQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id = RuleId::new(query.rule_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = RuleId::new(query.rule_id).map_err(PortError::rejected)?;
         let mut item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("rule not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
         let severity = orch_domain::RuleSeverity::from_str_token(&query.severity)
-            .ok_or_else(|| PortError::Validation("invalid severity".into()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
         let scope = orch_domain::RuleScope::from_str_token(&query.scope)
-            .ok_or_else(|| PortError::Validation("invalid scope".into()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
         item.update(query.name, query.description, severity, scope, query.pattern, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         self.repo.save(&project_id, &item).await
     }

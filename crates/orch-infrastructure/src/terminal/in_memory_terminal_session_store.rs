@@ -45,7 +45,7 @@ impl TerminalSessionStore for InMemoryTerminalSessionStore {
     async fn update(&self, session: &TerminalSession) -> Result<(), PortError> {
         let mut guard = self.sessions.lock().await;
         if !guard.contains_key(session.id().as_str()) {
-            return Err(PortError::NotFound("terminal session not found".into()));
+            return Err(PortError::missing("terminal.not_found", ""));
         }
         guard.insert(session.id().as_str().to_owned(), session.clone());
         drop(guard);

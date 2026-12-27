@@ -29,16 +29,14 @@ impl<'a> UpsertLabelGroupHandler<'a> {
     }
 
     pub async fn handle(&self, query: UpsertLabelGroupQuery) -> Result<(), PortError> {
-        let id = LabelGroupId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = LabelGroupId::new(query.id).map_err(PortError::rejected)?;
         let mut group = LabelGroup::new(id.clone(), query.name, query.project_id, query.ordinal)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let mut labels = Vec::with_capacity(query.labels.len());
         for LabelDraft { id: label_token, name, swatch } in query.labels {
-            let label_id =
-                CardLabelId::new(label_token).map_err(|e| PortError::Validation(e.to_string()))?;
+            let label_id = CardLabelId::new(label_token).map_err(PortError::rejected)?;
             labels.push(
-                CardLabel::new(label_id, id.clone(), name, swatch)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
+                CardLabel::new(label_id, id.clone(), name, swatch).map_err(PortError::rejected)?,
             );
         }
         group.set_labels(labels);

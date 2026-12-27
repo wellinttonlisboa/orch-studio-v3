@@ -68,8 +68,8 @@ async fn upsert_hook(
         })
         .await?;
     let hook = listed.hooks.into_iter().find(|h| h.id().as_str() == hook_id).ok_or_else(|| {
-        ApiError::from(orch_application::shared::ports::PortError::Validation(
-            "hook upsert mismatch".into(),
+        ApiError::from(orch_application::shared::ports::PortError::Repository(
+            "record missing after it was saved".to_owned(),
         ))
     })?;
     Ok(Json(StageHookDto::from(&hook)))

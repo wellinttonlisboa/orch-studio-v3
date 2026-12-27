@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { motion } from "motion/react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { HttpRequestError } from "@/application/errors/httpRequestError";
 import { findAgentSessionForCard } from "@/application/useCases/agentSession/findAgentSessionForCard";
 import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
@@ -44,6 +43,7 @@ import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-
 import { LiveExecutionPanel } from "@/presentation/features/card-journey/LiveExecutionPanel";
 import { StageStepper } from "@/presentation/features/card-journey/StageStepper";
 import { SessionDurableToolbar } from "@/presentation/features/sessions/SessionDurableToolbar";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 const JOURNEY_TABS = ["refine", "plan", "prompts", "live", "review", "rollout"] as const;
 
@@ -125,17 +125,15 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     ? formatCardJourneyAdvanceBlockHint(t, advanceGuard.reason)
     : null;
 
+  const errorText = useErrorText();
+
   const onAdvanceStep = () => {
     if (!nextStage || advanceBlocked) {
       return;
     }
     setTransitionErrorMessage(null);
     void transitionStage.mutateAsync(nextStage).catch((error: unknown) => {
-      if (error instanceof HttpRequestError) {
-        setTransitionErrorMessage(error.serverMessage() ?? t("cardJourney.transition.error"));
-        return;
-      }
-      setTransitionErrorMessage(t("cardJourney.transition.error"));
+      setTransitionErrorMessage(errorText(error, "cardJourney.transition.error"));
     });
   };
 

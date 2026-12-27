@@ -31,13 +31,12 @@ impl<'a> GetTerminalSessionHandler<'a> {
         &self,
         query: GetTerminalSessionQuery,
     ) -> Result<GetTerminalSessionOutput, PortError> {
-        let id = TerminalSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = TerminalSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let session = self
             .store
             .get(&id)
             .await?
-            .ok_or_else(|| PortError::NotFound("terminal session not found".into()))?;
+            .ok_or_else(|| PortError::missing("terminal.not_found", ""))?;
         Ok(GetTerminalSessionOutput { session })
     }
 }

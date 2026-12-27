@@ -43,7 +43,7 @@ fn validate_action_id(action: &str) -> Result<(), SettingsError> {
     if SHORTCUT_ACTION_IDS.contains(&action) {
         Ok(())
     } else {
-        Err(SettingsError::InvalidPreference(format!("shortcut_action:{action}")))
+        Err(SettingsError::InvalidPreference("shortcut_action".into()))
     }
 }
 
@@ -53,7 +53,7 @@ fn validate_chord(chord: &str) -> Result<(), SettingsError> {
         return Err(SettingsError::InvalidPreference("shortcut_chord".into()));
     }
     if !trimmed.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '_')) {
-        return Err(SettingsError::InvalidPreference("shortcut_chord_chars".into()));
+        return Err(SettingsError::InvalidPreference("shortcut_chord".into()));
     }
     Ok(())
 }

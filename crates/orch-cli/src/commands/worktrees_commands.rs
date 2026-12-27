@@ -1,4 +1,3 @@
-use orch_application::shared::ports::PortError;
 use orch_application::worktree::use_cases::create_card_worktree::{
     CreateCardWorktreeHandler, CreateCardWorktreeQuery,
 };
@@ -10,6 +9,8 @@ use orch_application::worktree::use_cases::remove_card_worktree::{
 };
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::worktree::CardWorktreeDto;
+
+use crate::texts::fail;
 
 pub async fn run(rt: &OrchRuntime, command: super::WorktreesCommands) {
     match command {
@@ -71,9 +72,4 @@ pub async fn run(rt: &OrchRuntime, command: super::WorktreesCommands) {
             }
         }
     }
-}
-
-fn fail(err: PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

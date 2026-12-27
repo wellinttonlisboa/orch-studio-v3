@@ -6,30 +6,30 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum SprintError {
     /// Sprint id failed validation.
-    #[error("invalid sprint id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidSprintId(String),
     /// Sprint name failed validation.
-    #[error("invalid sprint name: {0}")]
+    #[error("request.invalid_name")]
     InvalidSprintName(String),
     /// Invalid status transition.
-    #[error("invalid sprint status transition from {from} to {to}")]
+    #[error("sprint.status_not_reachable")]
     InvalidSprintStatusTransition { from: &'static str, to: &'static str },
     /// Linked card token malformed.
-    #[error("invalid sprint card link: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidCardLink(String),
     /// Duplicate card link on sprint.
-    #[error("card link already on sprint")]
+    #[error("sprint.card_already_linked")]
     DuplicateCardLink,
     /// Card link missing on sprint.
-    #[error("card link not on sprint")]
+    #[error("sprint.card_not_linked")]
     CardLinkNotFound,
     /// Linked project already present.
-    #[error("project already linked to sprint")]
+    #[error("sprint.project_already_linked")]
     DuplicateProjectLink,
     /// Linked project missing.
-    #[error("project not linked to sprint")]
+    #[error("sprint.project_not_linked")]
     ProjectLinkNotFound,
     /// End date before start.
-    #[error("sprint end date must be on or after start date")]
+    #[error("sprint.ends_before_start")]
     InvalidDateRange,
 }

@@ -135,7 +135,7 @@ fn delete_blocking(
         )
         .map_err(|e| PortError::Repository(e.to_string()))?;
     if changed == 0 {
-        return Err(PortError::Validation("label group not found".to_owned()));
+        return Err(PortError::missing("label.not_found", ""));
     }
     Ok(())
 }

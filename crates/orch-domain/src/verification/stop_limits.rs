@@ -36,19 +36,13 @@ impl StopLimits {
         timeout_secs: u64,
     ) -> Result<Self, VerificationError> {
         if !(1..=20).contains(&max_attempts) {
-            return Err(VerificationError::InvalidStopLimits(format!(
-                "max_attempts must be between 1 and 20, got {max_attempts}"
-            )));
+            return Err(VerificationError::InvalidStopLimits("max_attempts".to_owned()));
         }
         if no_progress_window < 1 || no_progress_window > max_attempts {
-            return Err(VerificationError::InvalidStopLimits(format!(
-                "no_progress_window must be between 1 and max_attempts ({max_attempts}), got {no_progress_window}"
-            )));
+            return Err(VerificationError::InvalidStopLimits("no_progress_window".to_owned()));
         }
         if timeout_secs < 5 {
-            return Err(VerificationError::InvalidStopLimits(format!(
-                "timeout_secs must be at least 5, got {timeout_secs}"
-            )));
+            return Err(VerificationError::InvalidStopLimits("timeout_secs".to_owned()));
         }
         Ok(Self { max_attempts, no_progress_window, timeout_secs })
     }

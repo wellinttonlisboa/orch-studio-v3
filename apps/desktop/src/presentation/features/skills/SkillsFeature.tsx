@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { Skill } from "@/domain/skills/skill";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
@@ -203,14 +204,14 @@ export function SkillsFeature() {
                 </Button>
               ) : null}
             </div>
-            {saveMutation.isError && saveMutation.error instanceof Error ? (
+            {saveMutation.isError ? (
               <p className="text-sm text-destructive" role="alert">
-                {saveMutation.error.message}
+                <RequestErrorText error={saveMutation.error} />
               </p>
             ) : null}
-            {deleteMutation.isError && deleteMutation.error instanceof Error ? (
+            {deleteMutation.isError ? (
               <p className="text-sm text-destructive" role="alert">
-                {deleteMutation.error.message}
+                <RequestErrorText error={deleteMutation.error} />
               </p>
             ) : null}
             {editor.bodyMarkdown ? (

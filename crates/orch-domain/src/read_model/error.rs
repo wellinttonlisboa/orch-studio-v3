@@ -6,6 +6,6 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ReadModelError {
     /// Search hit kind token was invalid.
-    #[error("invalid search hit kind: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidSearchHitKind(String),
 }

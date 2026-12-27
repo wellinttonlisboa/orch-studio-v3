@@ -18,7 +18,7 @@ pub async fn resolve_card_command_working_directory(
     let project = projects
         .find_by_id(project_id)
         .await?
-        .ok_or_else(|| PortError::Validation("project not found".into()))?;
+        .ok_or_else(|| PortError::missing("project.not_found", ""))?;
     let root = project.path().as_str();
     let Some(record) = worktrees.find_by_card(project_id, card_id).await? else {
         return Ok(root.to_owned());

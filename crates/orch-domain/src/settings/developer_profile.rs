@@ -18,7 +18,7 @@ impl DeveloperProfile {
         handle: Option<String>,
     ) -> Result<Self, SettingsError> {
         if let Some(ref value) = name {
-            validate_optional_label(value, "name")?;
+            validate_name(value)?;
         }
         if let Some(ref value) = email {
             validate_email(value)?;
@@ -51,9 +51,9 @@ impl DeveloperProfile {
     }
 }
 
-fn validate_optional_label(value: &str, field: &str) -> Result<(), SettingsError> {
+fn validate_name(value: &str) -> Result<(), SettingsError> {
     if value.trim().is_empty() {
-        return Err(SettingsError::InvalidProfileField(format!("empty {field}")));
+        return Err(SettingsError::InvalidProfileField("name".to_owned()));
     }
     Ok(())
 }
@@ -61,7 +61,7 @@ fn validate_optional_label(value: &str, field: &str) -> Result<(), SettingsError
 fn validate_email(value: &str) -> Result<(), SettingsError> {
     let trimmed = value.trim();
     if trimmed.is_empty() || !trimmed.contains('@') {
-        return Err(SettingsError::InvalidProfileField(format!("invalid email: {value}")));
+        return Err(SettingsError::InvalidProfileField("email".to_owned()));
     }
     Ok(())
 }
@@ -69,11 +69,11 @@ fn validate_email(value: &str) -> Result<(), SettingsError> {
 fn validate_handle(value: &str) -> Result<(), SettingsError> {
     let trimmed = value.trim();
     if trimmed.is_empty() {
-        return Err(SettingsError::InvalidProfileField("empty handle".into()));
+        return Err(SettingsError::InvalidProfileField("handle".to_owned()));
     }
     let valid = trimmed.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_');
     if !valid {
-        return Err(SettingsError::InvalidProfileField(format!("invalid handle: {value}")));
+        return Err(SettingsError::InvalidProfileField("handle".to_owned()));
     }
     Ok(())
 }

@@ -11,10 +11,11 @@ pub struct LocalProjectWorkspace;
 #[async_trait::async_trait]
 impl ProjectWorkspace for LocalProjectWorkspace {
     async fn is_directory(&self, path: &ProjectPath) -> Result<bool, PortError> {
-        let meta = tokio::fs::metadata(path.as_str())
-            .await
-            .map_err(|e| PortError::Io(format!("metadata {}: {e}", path.as_str())))?;
-        Ok(meta.is_dir())
+        match tokio::fs::metadata(path.as_str()).await {
+            Ok(meta) => Ok(meta.is_dir()),
+            Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(false),
+            Err(err) => Err(PortError::Io(format!("metadata {}: {err}", path.as_str()))),
+        }
     }
 
     async fn try_canonicalize(&self, path: &ProjectPath) -> Option<String> {

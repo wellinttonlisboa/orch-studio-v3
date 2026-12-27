@@ -52,9 +52,11 @@ impl CardSpecScaffolder for FileCardSpecScaffolder {
         project_id: &ProjectId,
         card: &Card,
     ) -> Result<(), PortError> {
-        let project = self.projects.find_by_id(project_id).await?.ok_or_else(|| {
-            PortError::Repository("project not found for spec scaffold".to_owned())
-        })?;
+        let project = self
+            .projects
+            .find_by_id(project_id)
+            .await?
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let root = Path::new(project.path().as_str());
         let spec_relative = format!("{}/spec.md", card.spec_dir());
         let spec_path = resolve_safe_relative_path(root, &spec_relative)?;

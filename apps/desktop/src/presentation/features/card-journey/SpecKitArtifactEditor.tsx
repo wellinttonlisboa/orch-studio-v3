@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { HttpRequestError } from "@/application/errors/httpRequestError";
 import { useSaveSpecKitArtifact } from "@/application/useCases/specKit/useSaveSpecKitArtifact";
 import { useSpecKitArtifact } from "@/application/useCases/specKit/useSpecKitArtifact";
 import { Button } from "@/presentation/components/ui/button";
@@ -34,9 +35,7 @@ export function SpecKitArtifactEditor({
   }
 
   const artifactMissing =
-    artifactQuery.isError &&
-    artifactQuery.error instanceof Error &&
-    artifactQuery.error.message.includes("HTTP 404");
+    artifactQuery.error instanceof HttpRequestError && artifactQuery.error.status === 404;
 
   if (artifactQuery.isError && !artifactMissing) {
     return <p className="text-sm text-destructive">{t("specKit.artifact.loadError")}</p>;

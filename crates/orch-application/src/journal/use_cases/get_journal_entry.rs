@@ -33,13 +33,9 @@ impl<'a> GetJournalEntryHandler<'a> {
         &self,
         query: GetJournalEntryQuery,
     ) -> Result<GetJournalEntryOutput, PortError> {
-        let id = JournalEntryId::new(query.entry_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let entry = self
-            .repo
-            .get(&id)
-            .await?
-            .ok_or_else(|| PortError::NotFound("journal entry not found".into()))?;
+        let id = JournalEntryId::new(query.entry_id).map_err(PortError::rejected)?;
+        let entry =
+            self.repo.get(&id).await?.ok_or_else(|| PortError::missing("journal.not_found", ""))?;
         Ok(GetJournalEntryOutput { entry })
     }
 }

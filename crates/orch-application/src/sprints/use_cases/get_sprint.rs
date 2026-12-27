@@ -37,13 +37,12 @@ impl<'a> GetSprintHandler<'a> {
     /// Returns the sprint aggregate by id.
     pub async fn handle(&self, query: GetSprintQuery) -> Result<GetSprintOutput, PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
-        let sprint_id =
-            SprintId::new(query.sprint_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let sprint_id = SprintId::new(query.sprint_id).map_err(PortError::rejected)?;
         let sprint = self
             .sprints
             .find_by_id(&scope, &sprint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("sprint not found".into()))?;
+            .ok_or_else(|| PortError::missing("sprint.not_found", ""))?;
         Ok(GetSprintOutput { sprint })
     }
 }

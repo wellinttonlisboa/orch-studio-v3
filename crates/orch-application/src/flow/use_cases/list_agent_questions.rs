@@ -35,11 +35,10 @@ impl<'a> ListAgentQuestionsHandler<'a> {
         &self,
         query: ListAgentQuestionsQuery,
     ) -> Result<ListAgentQuestionsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let mut questions = self.questions.list(&project_id).await?;
         if let Some(card_id) = query.card_id {
-            let card_id = CardId::new(card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            let card_id = CardId::new(card_id).map_err(PortError::rejected)?;
             questions.retain(|q| q.card_id() == &card_id);
         }
         Ok(ListAgentQuestionsOutput { questions })

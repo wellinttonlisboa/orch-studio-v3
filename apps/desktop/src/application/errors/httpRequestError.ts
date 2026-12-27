@@ -1,5 +1,4 @@
 export type HttpErrorBody = {
-  error?: string;
   code?: string;
   /** Name the message refers to, such as a server or a provider. */
   subject?: string;
@@ -14,10 +13,5 @@ export class HttpRequestError extends Error {
     this.name = "HttpRequestError";
     this.status = status;
     this.body = body;
-  }
-
-  serverMessage(): string | null {
-    const text = this.body?.error?.trim();
-    return text && text.length > 0 ? text : null;
   }
 }

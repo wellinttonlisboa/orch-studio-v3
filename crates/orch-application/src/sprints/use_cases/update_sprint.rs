@@ -41,13 +41,12 @@ impl<'a> UpdateSprintHandler<'a> {
     /// Applies detail and optional status changes.
     pub async fn handle(&self, query: UpdateSprintQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
-        let sprint_id =
-            SprintId::new(query.sprint_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let sprint_id = SprintId::new(query.sprint_id).map_err(PortError::rejected)?;
         let mut sprint = self
             .sprints
             .find_by_id(&scope, &sprint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("sprint not found".into()))?;
+            .ok_or_else(|| PortError::missing("sprint.not_found", ""))?;
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
         sprint
             .update_details(
@@ -57,11 +56,9 @@ impl<'a> UpdateSprintHandler<'a> {
                 query.end_date_unix_ms,
                 now,
             )
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         if let Some(status_token) = query.status {
-            sprint
-                .set_status_from_token(&status_token, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            sprint.set_status_from_token(&status_token, now).map_err(PortError::rejected)?;
         }
         self.sprints.save(&sprint).await
     }

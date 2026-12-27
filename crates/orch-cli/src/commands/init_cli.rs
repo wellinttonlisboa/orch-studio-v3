@@ -4,6 +4,8 @@ use orch_application::project::use_cases::initialize_project::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::project::ProjectInitResultDto;
 
+use crate::texts::fail;
+
 pub async fn run(
     runtime: &OrchRuntime,
     path: String,
@@ -23,8 +25,7 @@ pub async fn run(
             print_json(&dto, json);
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

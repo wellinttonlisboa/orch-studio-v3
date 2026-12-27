@@ -64,38 +64,31 @@ impl<'a> StartTerminalSessionHandler<'a> {
         query: StartTerminalSessionQuery,
     ) -> Result<StartTerminalSessionOutput, PortError> {
         let project_id = match query.project_id {
-            Some(raw) => {
-                Some(ProjectId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?)
-            }
+            Some(raw) => Some(ProjectId::new(raw).map_err(PortError::rejected)?),
             None => None,
         };
         let card_id = match query.card_id {
-            Some(raw) => Some(CardId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?),
+            Some(raw) => Some(CardId::new(raw).map_err(PortError::rejected)?),
             None => None,
         };
         let working_directory = match query.working_directory {
-            Some(raw) => Some(
-                ShellWorkingDirectory::new(raw)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
-            ),
+            Some(raw) => Some(ShellWorkingDirectory::new(raw).map_err(PortError::rejected)?),
             None => None,
         };
         let cwd =
             self.cwd_resolver.resolve(project_id.as_ref(), working_directory.as_ref()).await?;
 
         let created_at_unix_ms = i64::try_from(self.clock.unix_millis())
-            .map_err(|e| PortError::Validation(format!("clock millis: {e}")))?;
+            .map_err(|e| PortError::Io(format!("clock millis: {e}")))?;
         let session_id = TerminalSessionId::new(format!("term-{created_at_unix_ms}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let session_cwd = ShellWorkingDirectory::new(cwd.as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
+        let session_cwd = ShellWorkingDirectory::new(cwd.as_str()).map_err(PortError::rejected)?;
 
         let provider_raw = query
             .cli_provider
             .or(query.agent_slug)
             .unwrap_or_else(|| CliProviderId::SHELL.to_owned());
-        let cli_provider = CliProviderId::new(provider_raw.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let cli_provider = CliProviderId::new(provider_raw.clone()).map_err(PortError::rejected)?;
 
         let scope = parse_scope(query.scope.as_deref(), project_id.as_ref(), card_id.as_ref())?;
 
@@ -105,18 +98,23 @@ impl<'a> StartTerminalSessionHandler<'a> {
 
         if cli_provider.as_str() != CliProviderId::SHELL {
             let slug = AgentKindSlug::new(cli_provider.as_str().to_owned())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
             let slug_str = slug.as_str();
             let provider = self
                 .agents
                 .providers()
                 .iter()
                 .find(|p| p.kind().slug().as_str() == slug_str)
-                .ok_or_else(|| PortError::Validation(format!("unknown agent slug: {slug_str}")))?;
+                .ok_or_else(|| {
+                    PortError::invalid("agent.unknown_provider", slug_str.to_string())
+                })?;
             let detected = provider.detect().await?;
             program = detected
                 .executable_path()
-                .ok_or_else(|| PortError::Agent(format!("agent not installed: {slug_str}")))?
+                .ok_or_else(|| PortError::Refused {
+                    code: "agent.not_installed",
+                    subject: slug_str.to_string(),
+                })?
                 .to_owned();
             agent_slug = Some(slug);
         }
@@ -128,8 +126,7 @@ impl<'a> StartTerminalSessionHandler<'a> {
                 cli_provider.as_str().to_owned()
             }
         });
-        let title = TerminalSessionTitle::new(title_raw)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let title = TerminalSessionTitle::new(title_raw).map_err(PortError::rejected)?;
 
         let create_params = TerminalSessionCreateParams {
             id: session_id.clone(),
@@ -148,7 +145,7 @@ impl<'a> StartTerminalSessionHandler<'a> {
         self.store.save(&session).await?;
 
         let journal_id = JournalEntryId::new(format!("journal-{created_at_unix_ms}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let record = JournalEntryRecord {
             id: journal_id,
             source: JournalSource::Terminal,
@@ -188,7 +185,7 @@ fn parse_scope(
 ) -> Result<TerminalScope, PortError> {
     if let Some(token) = raw {
         return TerminalScope::parse(token)
-            .ok_or_else(|| PortError::Validation(format!("invalid scope: {token}")));
+            .ok_or_else(|| PortError::invalid("request.invalid_value", token.to_string()));
     }
     if card_id.is_some() {
         return Ok(TerminalScope::Card);

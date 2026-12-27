@@ -45,8 +45,7 @@ impl<'a> AnalyzeProjectHandler<'a> {
         &self,
         query: AnalyzeProjectQuery,
     ) -> Result<AnalyzeProjectOutput, PortError> {
-        let path = ProjectPath::new(query.path.as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let path = ProjectPath::new(query.path.as_str()).map_err(PortError::rejected)?;
         let mut analysis = self.inspector.analyze(query.path.as_str()).await?;
         let installed_count = self.count_installed_agents().await?;
         analysis = orch_domain::ProjectAnalysis::new(

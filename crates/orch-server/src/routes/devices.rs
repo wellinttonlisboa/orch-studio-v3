@@ -37,8 +37,9 @@ async fn pair_complete(
     body: Option<Json<CompleteDevicePairingBody>>,
 ) -> Result<Json<CompleteDevicePairingResultDto>, ApiError> {
     let Json(body) = body.ok_or_else(|| {
-        ApiError(orch_application::shared::ports::PortError::Validation(
-            "pairing body required".into(),
+        ApiError(orch_application::shared::ports::PortError::invalid(
+            "request.missing_field",
+            "body",
         ))
     })?;
     let handler = CompleteDevicePairingHandler::new(

@@ -27,13 +27,12 @@ impl<'a> GetProjectGitStatusHandler<'a> {
         &self,
         query: GetProjectGitStatusQuery,
     ) -> Result<GetProjectGitStatusOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let status = self.git.status(project.path()).await?;
         Ok(GetProjectGitStatusOutput { status })
     }

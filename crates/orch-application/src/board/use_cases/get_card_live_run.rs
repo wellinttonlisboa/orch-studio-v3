@@ -27,10 +27,8 @@ impl<'a> GetCardLiveRunHandler<'a> {
         &self,
         query: GetCardLiveRunQuery,
     ) -> Result<GetCardLiveRunOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let snapshot = self.runs.active_for_card(&project_id, &card_id).await?;
         Ok(GetCardLiveRunOutput { snapshot })
     }

@@ -34,10 +34,9 @@ impl<'a> GetRagStatusHandler<'a> {
 
     /// Executes the query.
     pub async fn handle(&self, query: GetRagStatusQuery) -> Result<GetRagStatusOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let config = self.rag.get_config(&project_id).await?;
         let status = self.rag.get_status(&project_id).await?;

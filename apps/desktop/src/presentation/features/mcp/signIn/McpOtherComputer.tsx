@@ -1,9 +1,9 @@
 import { type FormEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
-import { RequestErrorText } from "@/presentation/features/mcp/RequestErrorText";
 import { CopyField } from "@/presentation/features/mcp/signIn/CopyField";
 
 type Props = {

@@ -47,15 +47,13 @@ impl<'a> UpsertVerificationGateHandler<'a> {
 
     /// Creates or updates the gate from the query payload.
     pub async fn handle(&self, query: UpsertVerificationGateQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            VerificationGateId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = VerificationGateId::new(query.id).map_err(PortError::rejected)?;
         let stage = CardStage::from_work_token(&query.stage)
-            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.stage.clone()))?;
         let stop_limits =
             StopLimits::new(query.max_attempts, query.no_progress_window, query.timeout_secs)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         let gate = VerificationGate::new(VerificationGateCreateParams {
             id,
             project_id,
@@ -67,7 +65,7 @@ impl<'a> UpsertVerificationGateHandler<'a> {
             blocking: query.blocking,
             rubric_criteria: query.rubric_criteria,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.gates.upsert(&gate).await
     }
 }

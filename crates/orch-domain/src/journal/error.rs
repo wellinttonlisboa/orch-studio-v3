@@ -6,6 +6,6 @@ use thiserror::Error;
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum JournalError {
     /// Entry id failed validation.
-    #[error("invalid journal entry id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidEntryId(String),
 }

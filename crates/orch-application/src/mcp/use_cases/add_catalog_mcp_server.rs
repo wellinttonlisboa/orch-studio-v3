@@ -44,7 +44,7 @@ impl<'a> AddCatalogMcpServerHandler<'a> {
             .entries()
             .iter()
             .find(|entry| entry.id == query.entry_id)
-            .ok_or(PortError::NotFound(query.entry_id))?;
+            .ok_or_else(|| PortError::missing("mcp.not_found", query.entry_id))?;
         let scope = self.locator.scope(&query.scope).await?;
         let id = McpServerLocator::id(&entry.id)?;
         if self.locator.servers().get(&scope, &id).await?.is_some() {
@@ -77,7 +77,7 @@ impl<'a> AddCatalogMcpServerHandler<'a> {
                 .or_else(|| typed(input).map(str::to_owned))
         });
         let server = McpServerConfig::new(id.clone(), &entry.name, scope.clone(), transport, true)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         for (_, name, value, _) in &secrets {
             self.vault.keep(&id, &scope, name, value).await?;
         }

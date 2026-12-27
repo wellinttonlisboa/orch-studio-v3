@@ -6,34 +6,34 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum NotificationError {
     /// Subscription id failed slug validation.
-    #[error("invalid subscription id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidSubscriptionId(String),
 
     /// Attention item id failed slug validation.
-    #[error("invalid attention item id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidAttentionItemId(String),
 
     /// Push endpoint URL was invalid.
-    #[error("invalid push endpoint: {0}")]
+    #[error("notification.invalid_address: {0}")]
     InvalidPushEndpoint(String),
 
     /// Web push key material was empty.
-    #[error("invalid push key: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidPushKey(String),
 
     /// Attention kind token was unknown.
-    #[error("invalid attention kind: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidAttentionKind(String),
 
     /// Attention title was empty.
-    #[error("invalid attention title: {0}")]
+    #[error("request.invalid_name")]
     InvalidAttentionTitle(String),
 
     /// Attention severity token was unknown.
-    #[error("invalid attention severity: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidAttentionSeverity(String),
 
     /// Attention navigation target was invalid.
-    #[error("invalid attention target: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidAttentionTarget(String),
 }

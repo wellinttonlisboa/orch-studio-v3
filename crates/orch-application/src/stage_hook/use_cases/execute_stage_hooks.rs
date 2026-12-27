@@ -75,12 +75,10 @@ impl<'a> ExecuteStageHooksHandler<'a> {
         &self,
         query: ExecuteStageHooksQuery,
     ) -> Result<ExecuteStageHooksOutput, PortError> {
-        let project_id = ProjectId::new(query.project_id.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id.clone()).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id.clone()).map_err(PortError::rejected)?;
         let stage = CardStage::from_work_token(&query.stage)
-            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.stage.clone()))?;
         let hook_defs = self
             .hooks
             .list(Some(&query.project_id), Some(stage), Some(query.timing))
@@ -101,13 +99,13 @@ impl<'a> ExecuteStageHooksHandler<'a> {
         let mut recorded = Vec::with_capacity(hook_defs.len());
         for hook in &hook_defs {
             let started = i64::try_from(self.clock.unix_millis())
-                .map_err(|_| PortError::Validation("clock out of range".into()))?;
+                .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
             let result = self
                 .runner
                 .run_command(&working_directory, hook.command(), hook.timeout_secs())
                 .await?;
             let finished = i64::try_from(self.clock.unix_millis())
-                .map_err(|_| PortError::Validation("clock out of range".into()))?;
+                .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
             let succeeded = !result.timed_out && result.exit_code == 0;
             let execution = StageHookExecution::new(StageHookExecutionCreateParams {
                 hook_id: hook.id().clone(),
@@ -121,7 +119,7 @@ impl<'a> ExecuteStageHooksHandler<'a> {
                 succeeded,
                 executed_at_unix_ms: finished,
             })
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
             self.executions.record(&project_id, &execution).await?;
             record_hook_journal(
                 &self.journal_write,
@@ -143,9 +141,7 @@ impl<'a> ExecuteStageHooksHandler<'a> {
         if query.timing == HookTiming::PreStage
             && pre_stage_transition_blocked(&hook_defs, &recorded)
         {
-            return Err(PortError::Validation(
-                "stage pre-hook failed (fail-closed); transition blocked".into(),
-            ));
+            return Err(PortError::invalid("stage_hook.blocked", ""));
         }
         Ok(ExecuteStageHooksOutput { executions: recorded })
     }
@@ -168,7 +164,7 @@ async fn record_hook_journal(
 ) -> Result<(), PortError> {
     let id =
         JournalEntryId::new(format!("journal-hook-{}-{}", write.hook_id, write.created_at_unix_ms))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
     let status =
         if write.succeeded { JournalEntryStatus::Success } else { JournalEntryStatus::Error };
     let record = JournalEntryRecord {

@@ -35,11 +35,10 @@ impl<'a> ListApprovalsHandler<'a> {
         &self,
         query: ListApprovalsQuery,
     ) -> Result<ListApprovalsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let mut approvals = self.approvals.list(&project_id).await?;
         if let Some(card_id) = query.card_id {
-            let card_id = CardId::new(card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            let card_id = CardId::new(card_id).map_err(PortError::rejected)?;
             approvals.retain(|a| a.card_id() == &card_id);
         }
         Ok(ListApprovalsOutput { approvals })

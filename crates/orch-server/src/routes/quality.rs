@@ -85,8 +85,9 @@ async fn record_metric(
 ) -> Result<Json<SessionMetricDto>, ApiError> {
     let body = body
         .ok_or_else(|| {
-            ApiError(orch_application::shared::ports::PortError::Validation(
-                "missing request body".into(),
+            ApiError(orch_application::shared::ports::PortError::invalid(
+                "request.missing_field",
+                "body",
             ))
         })?
         .0;

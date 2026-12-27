@@ -171,7 +171,7 @@ fn delete_blocking(
         )
         .map_err(|e| PortError::Repository(e.to_string()))?;
     if changed == 0 {
-        return Err(PortError::Validation("verification gate not found".into()));
+        return Err(PortError::missing("verification.gate_not_found", ""));
     }
     Ok(())
 }

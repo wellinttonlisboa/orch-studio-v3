@@ -23,10 +23,8 @@ impl<'a> DeleteMemoryHandler<'a> {
     }
     /// Removes the memory from the repository.
     pub async fn handle(&self, query: DeleteMemoryQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            MemoryId::new(query.memory_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = MemoryId::new(query.memory_id).map_err(PortError::rejected)?;
         self.repo.delete(&project_id, &id).await
     }
 }

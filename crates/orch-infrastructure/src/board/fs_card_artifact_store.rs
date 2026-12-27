@@ -21,10 +21,11 @@ impl FsCardArtifactStore {
     }
 
     async fn project_root(&self, project_id: &ProjectId) -> Result<std::path::PathBuf, PortError> {
-        let project =
-            self.projects.find_by_id(project_id).await?.ok_or_else(|| {
-                PortError::Repository("project not found for artifacts".to_owned())
-            })?;
+        let project = self
+            .projects
+            .find_by_id(project_id)
+            .await?
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         Ok(Path::new(project.path().as_str()).to_path_buf())
     }
 
@@ -108,7 +109,7 @@ impl CardArtifactStore for FsCardArtifactStore {
                 return Err(PortError::Io(format!("read {}: {error}", path.display())));
             }
         };
-        String::from_utf8(bytes).map_err(|e| PortError::Validation(format!("utf-8: {e}")))
+        String::from_utf8(bytes).map_err(|e| PortError::unreadable("file.not_text", e))
     }
 
     async fn write(

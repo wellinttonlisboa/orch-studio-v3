@@ -8,7 +8,7 @@ pub struct AgentRunId(String);
 
 /// Validation errors for run ids.
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
-#[error("invalid agent run id: {0}")]
+#[error("request.invalid_id: {0}")]
 pub struct InvalidAgentRunId(String);
 
 impl AgentRunId {

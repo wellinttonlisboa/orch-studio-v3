@@ -37,28 +37,25 @@ impl<'a> RemoveCardWorktreeHandler<'a> {
 
     /// Runs the use case.
     pub async fn handle(&self, query: RemoveCardWorktreeQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let record = self
             .worktrees
             .find_by_card(&project_id, &card_id)
             .await?
-            .ok_or_else(|| PortError::Validation("worktree.not_found".into()))?;
+            .ok_or_else(|| PortError::missing("worktree.not_found", ""))?;
         let worktree_abs =
             Path::new(project.path().as_str()).join(record.path()).to_string_lossy().into_owned();
         let dirty = self.git.is_dirty(&worktree_abs).await?;
         if dirty && !query.force {
-            return Err(PortError::Validation("worktree.dirty_refused_removal".into()));
+            return Err(PortError::invalid("worktree.has_changes", ""));
         }
-        let repo_root = ProjectPath::new(project.path().as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let repo_root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         self.git.remove_worktree(&repo_root, record.path(), query.force).await?;
         self.worktrees.delete(&project_id, &card_id).await
     }

@@ -51,19 +51,15 @@ impl<'a> RunCardReviewChecksHandler<'a> {
         &self,
         query: RunCardReviewChecksQuery,
     ) -> Result<RunCardReviewChecksOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let working_directory = resolve_working_directory(
             self.worktrees,
             &project_id,

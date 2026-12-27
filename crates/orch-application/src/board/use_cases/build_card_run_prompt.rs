@@ -45,18 +45,14 @@ impl<'a> BuildCardRunPromptHandler<'a> {
         &self,
         query: BuildCardRunPromptQuery,
     ) -> Result<BuildCardRunPromptOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?
-            .clone();
+        let card =
+            board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?.clone();
         let stage = match query.stage.as_deref() {
             Some(token) => CardStage::from_str_token(token)
-                .ok_or_else(|| PortError::Validation("invalid stage".to_owned()))?,
+                .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
             None => card.stage(),
         };
         let constitution_md =

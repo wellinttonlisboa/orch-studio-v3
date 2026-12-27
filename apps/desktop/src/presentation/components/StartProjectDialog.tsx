@@ -18,6 +18,7 @@ import {
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Separator } from "@/presentation/components/ui/separator";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 import { useUiStore } from "@/stores/uiStore";
 
 type Props = {
@@ -78,10 +79,9 @@ export function StartProjectDialog({ open, onClose }: Props) {
     }
   };
 
-  const analyzeError =
-    analyze.isError && analyze.error instanceof Error ? analyze.error.message : null;
-  const initError =
-    initialize.isError && initialize.error instanceof Error ? initialize.error.message : null;
+  const errorText = useErrorText();
+  const analyzeError = analyze.isError ? errorText(analyze.error) : null;
+  const initError = initialize.isError ? errorText(initialize.error) : null;
 
   return (
     <Dialog

@@ -7,6 +7,7 @@ import { usePromoteCardToProduction } from "@/application/useCases/cardOrchestra
 import { useRecordCardDeployment } from "@/application/useCases/cardOrchestration/useRecordCardDeployment";
 import { useUpdateCardRolloutValidation } from "@/application/useCases/cardOrchestration/useUpdateCardRolloutValidation";
 import type { RolloutDeployment, RolloutValidationItem } from "@/domain/board/cardRollout";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
@@ -38,13 +39,6 @@ function defaultDraft(dep: RolloutDeployment | null): DeploymentDraft {
     status: dep?.status ?? "deployed",
     notes: dep?.notes ?? "",
   };
-}
-
-function mutationErrorMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error && error.message.trim().length > 0) {
-    return error.message;
-  }
-  return fallback;
 }
 
 function ValidationRow({
@@ -276,12 +270,18 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
       <PanelHeader title={t("cardRollout.title")} description={t("cardRollout.description")} />
       {recordDeployment.isError ? (
         <p className="text-sm text-destructive" role="alert">
-          {mutationErrorMessage(recordDeployment.error, t("cardRollout.errors.recordDeployment"))}
+          <RequestErrorText
+            error={recordDeployment.error}
+            fallback="cardRollout.errors.recordDeployment"
+          />
         </p>
       ) : null}
       {updateValidation.isError ? (
         <p className="text-sm text-destructive" role="alert">
-          {mutationErrorMessage(updateValidation.error, t("cardRollout.errors.updateValidation"))}
+          <RequestErrorText
+            error={updateValidation.error}
+            fallback="cardRollout.errors.updateValidation"
+          />
         </p>
       ) : null}
       <Tabs defaultValue="homolog">

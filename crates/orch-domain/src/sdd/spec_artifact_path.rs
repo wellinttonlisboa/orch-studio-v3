@@ -11,10 +11,10 @@ impl SpecArtifactPath {
     pub fn new(raw: &str) -> Result<Self, SddError> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
-            return Err(SddError::InvalidArtifactPath("path is empty".into()));
+            return Err(SddError::InvalidArtifactPath(raw.to_owned()));
         }
         if trimmed.starts_with('/') || trimmed.contains('\\') {
-            return Err(SddError::InvalidArtifactPath("absolute paths forbidden".into()));
+            return Err(SddError::InvalidArtifactPath(raw.to_owned()));
         }
         let normalized = trimmed.trim_start_matches("./");
         for segment in normalized.split('/') {
@@ -22,7 +22,7 @@ impl SpecArtifactPath {
                 continue;
             }
             if segment == ".." {
-                return Err(SddError::InvalidArtifactPath("path traversal forbidden".into()));
+                return Err(SddError::InvalidArtifactPath(raw.to_owned()));
             }
         }
         Ok(Self(normalized.to_owned()))

@@ -44,7 +44,7 @@ impl ProjectFileLister for FsProjectFileLister {
             resolve_safe_relative_path(root, root_relative)?
         };
         if !dir.is_dir() {
-            return Err(PortError::Validation("not a directory".to_owned()));
+            return Err(PortError::invalid("project.not_a_folder", ""));
         }
         let search_needle = search.map(str::to_lowercase);
         let mut entries = Vec::new();
@@ -67,7 +67,7 @@ impl ProjectFileLister for FsProjectFileLister {
             let relative_path = join_relative(root_relative, &file_name);
             entries.push(
                 ProjectFileEntry::new(file_name, relative_path, is_directory)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
+                    .map_err(PortError::rejected)?,
             );
         }
         entries.sort_by(|a, b| {

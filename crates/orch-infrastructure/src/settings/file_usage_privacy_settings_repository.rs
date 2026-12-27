@@ -47,10 +47,9 @@ impl FileUsagePrivacySettingsRepository {
 
 async fn refuse_if_symlink(path: &Path) -> Result<(), PortError> {
     match tokio::fs::symlink_metadata(path).await {
-        Ok(meta) if meta.file_type().is_symlink() => Err(PortError::Validation(format!(
-            "refusing symlink usage privacy file: {}",
-            path.display()
-        ))),
+        Ok(meta) if meta.file_type().is_symlink() => {
+            Err(PortError::invalid("file.unsafe_path", path.display().to_string()))
+        }
         Ok(_) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(err) => Err(PortError::Repository(format!("metadata {}: {err}", path.display()))),
@@ -70,10 +69,7 @@ impl UsagePrivacySettingsRepository for FileUsagePrivacySettingsRepository {
             }
             Ok(meta) => {
                 if meta.file_type().is_symlink() {
-                    return Err(PortError::Validation(format!(
-                        "refusing symlink usage privacy file: {}",
-                        path.display()
-                    )));
+                    return Err(PortError::invalid("file.unsafe_path", path.display().to_string()));
                 }
             }
         }

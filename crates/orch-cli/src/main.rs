@@ -1,6 +1,7 @@
 //! `orch` CLI entrypoint.
 
 mod commands;
+mod texts;
 
 use clap::Parser;
 use commands::{
@@ -11,7 +12,7 @@ use orch_application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use tracing_subscriber::EnvFilter;
 
 #[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+async fn main() {
     tracing_subscriber::fmt()
         .with_env_filter(EnvFilter::from_default_env())
         .with_writer(std::io::stderr)
@@ -20,7 +21,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
     let cli = Cli::parse();
 
     match cli.command {
-        None | Some(Commands::Health) => commands::health::run().await?,
+        None | Some(Commands::Health) => commands::health::run(&commands::runtime().await),
         Some(Commands::Doctor { project, json }) => {
             let rt = commands::runtime().await;
             commands::doctor_cli::run(&rt, project, json).await;
@@ -34,8 +35,12 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             commands::init_cli::run(&rt, path, name, git, json).await;
         }
         Some(Commands::Agents { command }) => match command {
-            AgentsCommands::Detect { json } => commands::agents_detect::run(json).await?,
-            AgentsCommands::Rescan { json } => commands::agents_rescan::run(json).await?,
+            AgentsCommands::Detect { json } => {
+                commands::agents_detect::run(&commands::runtime().await, json).await;
+            }
+            AgentsCommands::Rescan { json } => {
+                commands::agents_rescan::run(&commands::runtime().await, json).await;
+            }
             AgentsCommands::Hooks { command } => {
                 let rt = commands::runtime().await;
                 match command {
@@ -51,7 +56,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
                 }
             }
             AgentsCommands::SyncRules { project, agent, json } => {
-                commands::agents_sync_rules::run(project, agent, json).await?;
+                let rt = commands::runtime().await;
+                commands::agents_sync_rules::run(&rt, project, agent, json).await;
             }
         },
         Some(Commands::Projects { command }) => {
@@ -251,11 +257,10 @@ async fn main() -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
             commands::notifications_commands::run(&rt, command).await;
         }
         Some(Commands::Serve { bind, trusted_origins, token_stdin }) => {
-            commands::serve::run(bind, trusted_origins, token_stdin).await?;
+            let served = commands::serve::run(bind, trusted_origins, token_stdin).await;
+            served.unwrap_or_else(|err| texts::fail(err));
         }
     }
-
-    Ok(())
 }
 
 #[expect(dead_code)]

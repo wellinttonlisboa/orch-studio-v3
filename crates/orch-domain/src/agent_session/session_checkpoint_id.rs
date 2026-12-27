@@ -11,7 +11,7 @@ impl SessionCheckpointId {
     pub fn new(raw: impl Into<String>) -> Result<Self, AgentSessionError> {
         let value = raw.into();
         if value.trim().is_empty() {
-            return Err(AgentSessionError::InvalidCheckpointId("checkpoint id is empty".into()));
+            return Err(AgentSessionError::InvalidCheckpointId(String::new()));
         }
         Ok(Self(value))
     }

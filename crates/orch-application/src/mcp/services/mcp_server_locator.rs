@@ -52,7 +52,7 @@ impl<'a> McpServerLocator<'a> {
         self.servers
             .get(&scope, &Self::id(id)?)
             .await?
-            .ok_or_else(|| PortError::NotFound(id.to_owned()))
+            .ok_or_else(|| PortError::missing("mcp.not_found", id))
     }
 
     /// Address of a remote server; a local program has nobody to sign in to.

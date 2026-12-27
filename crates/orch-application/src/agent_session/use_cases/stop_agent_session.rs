@@ -44,19 +44,17 @@ impl<'a> StopAgentSessionHandler<'a> {
         &self,
         query: StopAgentSessionQuery,
     ) -> Result<StopAgentSessionOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let mut session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         if session.status() == AgentSessionStatus::Running {
             self.runner.stop_turn(&session_id).await;
             let now = i64::try_from(self.clock.unix_millis())

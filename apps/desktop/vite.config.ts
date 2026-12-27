@@ -33,6 +33,7 @@ export default defineConfig({
   ],
   resolve: {
     alias: {
+      "@locales": path.resolve(__dirname, "../../locales"),
       "@": path.resolve(__dirname, "./src"),
     },
   },
@@ -40,6 +41,7 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    fs: { allow: [__dirname, path.resolve(__dirname, "../../locales")] },
     proxy: apiProxy,
   },
   preview: { proxy: apiProxy },

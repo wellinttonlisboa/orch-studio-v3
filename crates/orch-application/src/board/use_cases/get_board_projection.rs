@@ -89,8 +89,7 @@ impl<'a> GetBoardProjectionHandler<'a> {
         &self,
         query: GetBoardProjectionQuery,
     ) -> Result<GetBoardProjectionOutput, PortError> {
-        let project_id = ProjectId::new(query.project_id.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id.clone()).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
         let situations = self.situations.of_project(&project_id).await?;
         let label_groups = self.labels.list_for_scope(Some(&project_id)).await?;

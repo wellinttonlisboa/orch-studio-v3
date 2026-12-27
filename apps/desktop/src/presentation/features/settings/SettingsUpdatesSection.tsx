@@ -78,11 +78,6 @@ export function SettingsUpdatesSection() {
       {status.phase === "downloading" ? (
         <DownloadProgress percent={status.percent} label={t("settings.updates.progress")} />
       ) : null}
-      {status.phase === "error" ? (
-        <p className="text-sm text-destructive" role="alert">
-          {status.message}
-        </p>
-      ) : null}
       <div className="flex flex-wrap gap-2">
         {showCheck ? (
           <Button

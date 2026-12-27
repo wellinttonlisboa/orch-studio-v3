@@ -26,10 +26,10 @@ impl AdditionalRoot {
         let label = label.into();
         let path = path.into();
         if label.trim().is_empty() {
-            return Err(ProjectError::InvalidWorkspacePath("label is empty".to_owned()));
+            return Err(ProjectError::InvalidWorkspacePath(String::new()));
         }
         if path.trim().is_empty() {
-            return Err(ProjectError::InvalidWorkspacePath("path is empty".to_owned()));
+            return Err(ProjectError::InvalidWorkspacePath(String::new()));
         }
         Ok(Self { id, label, path, read_only, overlay_mode })
     }

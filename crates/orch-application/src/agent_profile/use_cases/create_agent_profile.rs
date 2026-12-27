@@ -36,10 +36,10 @@ impl<'a> CreateAgentProfileHandler<'a> {
         let slug_token = query.fields.slug.clone();
         let profile = query.fields.to_profile(None)?;
         if profile.is_builtin() {
-            return Err(PortError::Validation("cannot create builtin via API".into()));
+            return Err(PortError::invalid("agent_profile.builtin_is_fixed", ""));
         }
         if self.repo.find_by_slug(profile.slug()).await?.is_some() {
-            return Err(PortError::Validation(format!("slug already exists: {slug_token}")));
+            return Err(PortError::invalid("agent_profile.id_taken", slug_token.clone()));
         }
         self.repo.save(&profile).await?;
         Ok(CreateAgentProfileOutput { item: profile })

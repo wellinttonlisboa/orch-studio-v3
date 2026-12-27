@@ -39,9 +39,9 @@ impl<'a> RebuildReadModelHandler<'a> {
         let project_filter = match query.project_id {
             None => None,
             Some(raw) => {
-                let id = ProjectId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?;
+                let id = ProjectId::new(raw).map_err(PortError::rejected)?;
                 if self.projects.find_by_id(&id).await?.is_none() {
-                    return Err(PortError::NotFound("project not found".into()));
+                    return Err(PortError::missing("project.not_found", ""));
                 }
                 Some(id)
             }

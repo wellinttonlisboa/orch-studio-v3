@@ -79,10 +79,9 @@ impl<'a> UpdateProjectGitPolicyHandler<'a> {
         &self,
         query: UpdateProjectGitPolicyQuery,
     ) -> Result<UpdateProjectGitPolicyOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id()).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id()).map_err(PortError::rejected)?;
         let Some(project) = self.projects.find_by_id(&id).await? else {
-            return Err(PortError::NotFound(id.as_str().to_owned()));
+            return Err(PortError::missing("project.not_found", ""));
         };
         let policy = query.update().policy().clone();
         self.writer.write_git_policy(project.path(), &policy).await?;

@@ -37,10 +37,9 @@ impl<'a> ListSkillsHandler<'a> {
 
     /// Returns merged global and project skills (project wins on slug collision).
     pub async fn handle(&self, query: ListSkillsQuery) -> Result<ListSkillsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::NotFound("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let mut by_slug: BTreeMap<String, Skill> = BTreeMap::new();
         for skill in self.global_repo.list().await? {

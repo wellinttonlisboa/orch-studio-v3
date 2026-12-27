@@ -243,5 +243,5 @@ async fn preview_rewind_rewind_and_behavior() {
         )
         .await
         .expect("resp");
-    assert_eq!(missing_session.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(missing_session.status(), StatusCode::NOT_FOUND);
 }

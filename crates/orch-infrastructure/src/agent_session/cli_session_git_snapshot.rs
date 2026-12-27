@@ -26,7 +26,7 @@ impl CliSessionGitSnapshot {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         Ok(PathBuf::from(project.path().as_str()))
     }
 
@@ -42,10 +42,10 @@ impl CliSessionGitSnapshot {
     fn validate_tree_sha(tree_sha: &str) -> Result<(), PortError> {
         let len = tree_sha.len();
         if len != 40 && len != 64 {
-            return Err(PortError::Validation("invalid git tree sha length".into()));
+            return Err(PortError::invalid("session.rewind_refused", ""));
         }
         if !tree_sha.chars().all(|c| c.is_ascii_hexdigit()) {
-            return Err(PortError::Validation("invalid git tree sha".into()));
+            return Err(PortError::invalid("session.rewind_refused", ""));
         }
         Ok(())
     }
@@ -150,7 +150,7 @@ impl SessionGitSnapshot for CliSessionGitSnapshot {
         Self::validate_tree_sha(tree_sha)?;
         let root = self.repo_root(project_id).await?;
         if !Self::git_ok(&root).await {
-            return Err(PortError::Validation("git worktree not available".into()));
+            return Err(PortError::invalid("worktree.not_found", ""));
         }
         let out = Command::new("git")
             .args(["checkout", tree_sha, "--", "."])

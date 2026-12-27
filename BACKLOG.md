@@ -4,8 +4,7 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 ## Next steps already agreed
 
-1. **Text out of the code.** About 900 `PortError` messages, 137 `println!` in the CLI, and 12 screens that show raw server messages still have fixed text. They become codes, translated in `en`, `pt-BR`, and `es`.
-2. **Rename to Code Studio.** Command `cs`, project folder `.code`, crates without a prefix, new Electron `appId`.
+1. **Rename to Code Studio.** Command `cs`, project folder `.code`, crates without a prefix, new Electron `appId`.
 
 ## Live agent output, the way t3code does it
 
@@ -28,6 +27,23 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 4. Store the items of a run in `orch.db`, so that a finished run can be read again.
 5. Screen: grouped items with collapsed commands and diffs, running usage, and limits. Mockup first.
 6. Answer approvals and questions while the agent works, for the CLIs that allow it. This needs a two-way process instead of one call per turn.
+
+## Text still written in the code
+
+Failures are codes already. These are contents that the backend writes in English and a screen shows as they are; each becomes a code plus its values, like the failures:
+
+- Checks of the doctor and of the project doctor.
+- Findings of the guided review and of the spec analysis, such as "Missing required artifact".
+- Names of the rollout criteria and of its validation items.
+- Titles of attention items ("Gate blocked: …", "Needs you: …") and summaries of automations.
+- Titles and failure details of journal entries, including why a run failed.
+- Default titles of checkpoints and of the assisted exit, and the follow-up text of a hotfix.
+- Names of the built-in agent roles.
+- `request.missing_field` mentions the technical name of the field.
+- Help of the command line (`--help`) and the messages of its argument parser, which come from clap in English.
+- Texts of the desktop shell when the sidecar does not start.
+
+Answers of the MCP server (`orch mcp serve`) stay in English on purpose: agents read them, not people.
 
 ## Agents and runs
 

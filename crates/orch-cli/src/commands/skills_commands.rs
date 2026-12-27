@@ -2,12 +2,15 @@
 
 use std::path::Path;
 
+use orch_application::shared::ports::PortError;
 use orch_application::skills::use_cases::{
     DeleteSkillHandler, DeleteSkillQuery, GetSkillHandler, GetSkillQuery, ListSkillsHandler,
     ListSkillsQuery, SaveSkillHandler, SaveSkillQuery,
 };
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::skills::SkillDto;
+
+use crate::texts::{fail, text};
 
 /// Payload for `orch skills save`.
 pub struct SkillsSaveArgs {
@@ -43,8 +46,7 @@ pub async fn run_list(rt: &OrchRuntime, project: String, json: bool) {
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
@@ -61,18 +63,15 @@ pub async fn run_show(rt: &OrchRuntime, project: String, slug: String, json: boo
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
 
 pub async fn run_save(rt: &OrchRuntime, args: SkillsSaveArgs) {
     let body_markdown = args.body_file.as_deref().map_or(args.body, |path| {
-        std::fs::read_to_string(Path::new(path)).unwrap_or_else(|err| {
-            eprintln!("read body file: {err}");
-            std::process::exit(1);
-        })
+        std::fs::read_to_string(Path::new(path))
+            .unwrap_or_else(|err| fail(PortError::Io(format!("{path}: {err}"))))
     });
     let handler = SaveSkillHandler::new(rt.projects(), rt.skills(), rt.clock());
     match handler
@@ -91,12 +90,11 @@ pub async fn run_save(rt: &OrchRuntime, args: SkillsSaveArgs) {
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
             } else {
-                println!("skill saved: {}", dto.slug);
+                println!("{}", text("skills.saved", &dto.slug));
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
@@ -104,8 +102,7 @@ pub async fn run_save(rt: &OrchRuntime, args: SkillsSaveArgs) {
 pub async fn run_delete(rt: &OrchRuntime, project: String, slug: String) {
     let handler = DeleteSkillHandler::new(rt.skills());
     if let Err(err) = handler.handle(DeleteSkillQuery { project_id: project, slug }).await {
-        eprintln!("{err}");
-        std::process::exit(1);
+        fail(err);
     }
-    println!("skill deleted");
+    println!("{}", text("skills.deleted", ""));
 }

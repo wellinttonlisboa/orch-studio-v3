@@ -130,7 +130,7 @@ fn delete_blocking(database: &Database, hook_id: &StageHookId) -> Result<(), Por
         .execute("DELETE FROM stage_hooks WHERE id = ?1", params![hook_id.as_str()])
         .map_err(|e| PortError::Repository(e.to_string()))?;
     if changed == 0 {
-        return Err(PortError::Validation("stage hook not found".into()));
+        return Err(PortError::missing("stage_hook.not_found", ""));
     }
     Ok(())
 }

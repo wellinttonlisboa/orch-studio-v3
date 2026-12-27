@@ -2,6 +2,8 @@ use orch_application::read_model::use_cases::{SearchWorkspaceHandler, SearchWork
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::read_model::WorkspaceSearchHitDto;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, query: String, project: Option<String>, json: bool) {
     let handler = SearchWorkspaceHandler::new(rt.read_model_index(), rt.projects());
     match handler.handle(SearchWorkspaceQuery { query, project_id: project, limit: 25 }).await {
@@ -23,8 +25,7 @@ pub async fn run(rt: &OrchRuntime, query: String, project: Option<String>, json:
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

@@ -22,20 +22,19 @@ impl StandaloneRagProjectWorkspace for FsStandaloneRagProjectWorkspace {
         match meta {
             Ok(m) if m.is_dir() => {}
             Ok(_) => {
-                return Err(PortError::Validation("parent_path is not a directory".into()));
+                return Err(PortError::invalid("project.not_a_folder", ""));
             }
-            Err(e) => {
-                return Err(PortError::Validation(format!("parent_path is not a directory: {e}")));
+            Err(_e) => {
+                return Err(PortError::invalid("project.not_a_folder", ""));
             }
         }
         let project_root = parent.join(folder_name);
         if tokio::fs::try_exists(&project_root).await.unwrap_or(false) {
-            return Err(PortError::Validation("target directory already exists".into()));
+            return Err(PortError::invalid("project.folder_taken", ""));
         }
         tokio::fs::create_dir_all(&project_root)
             .await
             .map_err(|e| PortError::Repository(format!("mkdir {}: {e}", project_root.display())))?;
-        ProjectPath::new(project_root.to_string_lossy().into_owned())
-            .map_err(|e| PortError::Validation(e.to_string()))
+        ProjectPath::new(project_root.to_string_lossy().into_owned()).map_err(PortError::rejected)
     }
 }

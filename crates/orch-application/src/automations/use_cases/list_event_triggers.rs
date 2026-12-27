@@ -39,10 +39,9 @@ impl<'a> ListEventTriggersHandler<'a> {
     ) -> Result<ListEventTriggersOutput, PortError> {
         let event_kind = match query.event_kind {
             None => None,
-            Some(raw) => Some(
-                AutomationEventKind::from_str_token(&raw)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
-            ),
+            Some(raw) => {
+                Some(AutomationEventKind::from_str_token(&raw).map_err(PortError::rejected)?)
+            }
         };
         let rows = self.triggers.list(query.project_id.as_deref(), event_kind).await?;
         Ok(ListEventTriggersOutput { triggers: rows })

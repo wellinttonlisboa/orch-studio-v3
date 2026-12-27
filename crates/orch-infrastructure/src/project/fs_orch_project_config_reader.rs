@@ -71,7 +71,7 @@ impl FsOrchProjectConfigReader {
             section.branch_prefix,
             section.branch_naming,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         Ok(Some(policy))
     }
 
@@ -81,9 +81,9 @@ impl FsOrchProjectConfigReader {
             return Ok((false, None));
         };
         let text = String::from_utf8(bytes)
-            .map_err(|e| PortError::Validation(format!("project.toml is not utf-8: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
         let parsed: ProjectTomlFile = toml::from_str(&text)
-            .map_err(|e| PortError::Validation(format!("invalid project.toml: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
         let git_policy = match parsed.git {
             Some(section) => Self::parse_git_policy(section)?,
             None => None,
@@ -145,7 +145,7 @@ impl OrchProjectConfigReader for FsOrchProjectConfigReader {
             return Ok(0);
         };
         let value: serde_json::Value = serde_json::from_slice(&bytes)
-            .map_err(|e| PortError::Validation(format!("invalid vault secrets file: {e}")))?;
+            .map_err(|e| PortError::Repository(format!("invalid vault secrets file: {e}")))?;
         let count = match value {
             serde_json::Value::Object(map) => map.len(),
             serde_json::Value::Array(items) => items.len(),

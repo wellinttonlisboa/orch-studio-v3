@@ -85,9 +85,9 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
         input: ExecuteAutomationActionInput,
     ) -> Result<ExecuteAutomationActionOutput, PortError> {
         let started_at = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let run_id = AutomationRunId::new(format!("arun-{started_at}-{}", input.source_id))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let result = self
             .executor
             .execute(AutomationActionRequest {
@@ -99,7 +99,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             })
             .await?;
         let finished_at = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let redactor = build_secret_redactor(self.vault_redaction).await?;
         let summary = redact_text(&redactor, &truncate_summary(&result.summary));
         let source_id = input.source_id.clone();
@@ -116,7 +116,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             started_at_unix_ms: started_at,
             finished_at_unix_ms: finished_at,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.runs.record(&run).await?;
         if result.status != AutomationRunStatus::Skipped {
             self.record_journal(&input, &summary, result.status, finished_at).await?;
@@ -135,7 +135,7 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             "journal-automation-{}-{created_at_unix_ms}",
             input.source_id
         ))
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         let entry_status = match status {
             AutomationRunStatus::Succeeded | AutomationRunStatus::Skipped => {
                 JournalEntryStatus::Success
@@ -147,13 +147,13 @@ impl<'a> ExecuteAutomationActionHandler<'a> {
             .as_ref()
             .map(|raw| ProjectId::new(raw.clone()))
             .transpose()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let card_id = input
             .card_id
             .as_ref()
             .map(|raw| CardId::new(raw.clone()))
             .transpose()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let record = JournalEntryRecord {
             id: journal_id,
             source: JournalSource::Activity,

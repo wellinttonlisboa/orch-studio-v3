@@ -43,20 +43,19 @@ impl<'a> PreviewSessionRewindHandler<'a> {
         &self,
         query: PreviewSessionRewindQuery,
     ) -> Result<PreviewSessionRewindOutput, PortError> {
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let checkpoint_id = SessionCheckpointId::new(query.checkpoint_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
+        let checkpoint_id =
+            SessionCheckpointId::new(query.checkpoint_id).map_err(PortError::rejected)?;
         let session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let checkpoint = self
             .checkpoints
             .get(&session_id, &checkpoint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("checkpoint not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.checkpoint_not_found", ""))?;
         let messages_to_remove =
             messages_to_remove_after_checkpoint(session.messages(), checkpoint.turn_index);
         let file_changes = if let Some(ref sha) = checkpoint.git_tree_sha {

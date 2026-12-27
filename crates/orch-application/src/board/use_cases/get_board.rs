@@ -30,10 +30,9 @@ impl<'a> GetBoardHandler<'a> {
     }
 
     pub async fn handle(&self, query: GetBoardQuery) -> Result<GetBoardOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&id).await?.is_none() {
-            return Err(PortError::Validation("project not found".to_owned()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let board = self.boards.load(&id).await?;
         Ok(GetBoardOutput { board })

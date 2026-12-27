@@ -24,14 +24,10 @@ impl ProjectGitPolicy {
         let default_remote = default_remote.into();
         let default_base_branch = default_base_branch.into();
         if default_remote.trim().is_empty() {
-            return Err(ProjectError::InvalidGitPolicy(
-                "default_remote cannot be empty".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitPolicy("default_remote".to_owned()));
         }
         if default_base_branch.trim().is_empty() {
-            return Err(ProjectError::InvalidGitPolicy(
-                "default_base_branch cannot be empty".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitPolicy("default_base_branch".to_owned()));
         }
         Ok(Self {
             default_remote,

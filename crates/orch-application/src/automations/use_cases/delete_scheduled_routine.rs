@@ -25,8 +25,7 @@ impl<'a> DeleteScheduledRoutineHandler<'a> {
 
     /// Deletes the routine identified in `query`.
     pub async fn handle(&self, query: DeleteScheduledRoutineQuery) -> Result<(), PortError> {
-        let id = ScheduledRoutineId::new(query.routine_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ScheduledRoutineId::new(query.routine_id).map_err(PortError::rejected)?;
         self.routines.delete(&id).await
     }
 }

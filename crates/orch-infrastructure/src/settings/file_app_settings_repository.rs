@@ -58,10 +58,7 @@ impl AppSettingsRepository for FileAppSettingsRepository {
             return Ok(AppSettings::default_values());
         }
         if path_is_symlink(&path) {
-            return Err(PortError::Validation(format!(
-                "refusing symlink settings file: {}",
-                path.display()
-            )));
+            return Err(PortError::invalid("file.unsafe_path", path.display().to_string()));
         }
         let bytes = tokio::fs::read(&path)
             .await
@@ -75,10 +72,7 @@ impl AppSettingsRepository for FileAppSettingsRepository {
         ensure_config_dir(&self.config_dir).await?;
         let path = self.settings_path();
         if path.exists() && path_is_symlink(&path) {
-            return Err(PortError::Validation(format!(
-                "refusing symlink settings file: {}",
-                path.display()
-            )));
+            return Err(PortError::invalid("file.unsafe_path", path.display().to_string()));
         }
         let raw = Self::to_stored(settings);
         let bytes = serde_json::to_vec_pretty(&raw)

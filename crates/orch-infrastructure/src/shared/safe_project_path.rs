@@ -11,10 +11,10 @@ pub fn resolve_safe_relative_path(
     relative_path: &str,
 ) -> Result<PathBuf, PortError> {
     if relative_path.trim().is_empty() {
-        return Err(PortError::Validation("invalid relative path".to_owned()));
+        return Err(PortError::invalid("file.unsafe_path", ""));
     }
     if relative_path.contains("..") || relative_path.contains('\0') {
-        return Err(PortError::Validation("invalid relative path".to_owned()));
+        return Err(PortError::invalid("file.unsafe_path", ""));
     }
     let project_root = project_root
         .canonicalize()
@@ -22,22 +22,16 @@ pub fn resolve_safe_relative_path(
     let mut accum = project_root.clone();
     for component in Path::new(relative_path).components() {
         let Component::Normal(name) = component else {
-            return Err(PortError::Validation("invalid relative path".to_owned()));
+            return Err(PortError::invalid("file.unsafe_path", ""));
         };
         accum.push(name);
         if path_is_symlink(&accum) {
-            return Err(PortError::Validation(format!(
-                "refusing path via symlink: {}",
-                accum.display()
-            )));
+            return Err(PortError::invalid("file.unsafe_path", accum.display().to_string()));
         }
     }
     let target = project_root.join(relative_path);
     if target.exists() && path_is_symlink(&target) {
-        return Err(PortError::Validation(format!(
-            "refusing symlink target: {}",
-            target.display()
-        )));
+        return Err(PortError::invalid("file.unsafe_path", target.display().to_string()));
     }
     Ok(target)
 }
@@ -67,10 +61,7 @@ pub fn guard_persistence_file_path(path: &Path, label: &str) -> Result<(), PortE
 pub fn create_parent_dirs(path: &Path) -> Result<(), PortError> {
     if let Some(parent) = path.parent() {
         if parent.exists() && path_is_symlink(parent) {
-            return Err(PortError::Validation(format!(
-                "refusing parent symlink: {}",
-                parent.display()
-            )));
+            return Err(PortError::invalid("file.unsafe_path", parent.display().to_string()));
         }
         std::fs::create_dir_all(parent)
             .map_err(|e| PortError::Io(format!("mkdir {}: {e}", parent.display())))?;

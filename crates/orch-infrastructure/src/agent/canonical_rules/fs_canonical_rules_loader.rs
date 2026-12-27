@@ -28,7 +28,7 @@ impl CanonicalRulesLoader for FsCanonicalRulesLoader {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let root = std::path::Path::new(project.path().as_str());
         let mut body = String::new();
         let agents_md = root.join("AGENTS.md");
@@ -39,9 +39,7 @@ impl CanonicalRulesLoader for FsCanonicalRulesLoader {
         }
         append_rule_files(root, &mut body)?;
         if body.trim().is_empty() {
-            return Err(PortError::NotFound(
-                "AGENTS.md or .orch-v3/knowledge/rules/*.md is required for rule sync".to_owned(),
-            ));
+            return Err(PortError::missing("knowledge.no_rules", ""));
         }
         Ok(CanonicalProjectRules::new(body))
     }

@@ -144,7 +144,7 @@ async fn update_git_policy(
         body.branch_prefix,
         body.branch_naming,
     )
-    .map_err(|e| ApiError(PortError::Validation(e.to_string())))?;
+    .map_err(|e| ApiError(PortError::rejected(e)))?;
     let handler = UpdateProjectGitPolicyHandler::new(
         state.runtime.projects(),
         state.runtime.orch_project_git_policy_writer(),

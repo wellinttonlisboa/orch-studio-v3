@@ -13,11 +13,7 @@ export type AppUpdateStatus =
   | { phase: "available"; update: AppUpdateAvailable }
   | { phase: "downloading"; percent: number }
   | { phase: "ready-to-restart" }
-  | { phase: "error"; message: string };
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
+  | { phase: "error" };
 
 export function useAppUpdate() {
   const { appUpdate } = useGateways();
@@ -43,8 +39,8 @@ export function useAppUpdate() {
         return;
       }
       setStatus({ phase: "available", update: result });
-    } catch (error) {
-      setStatus({ phase: "error", message: errorMessage(error) });
+    } catch {
+      setStatus({ phase: "error" });
     }
   }, [appUpdate]);
 
@@ -66,15 +62,15 @@ export function useAppUpdate() {
       if (error instanceof AppUpdateNoPendingError) {
         return;
       }
-      setStatus({ phase: "error", message: errorMessage(error) });
+      setStatus({ phase: "error" });
     }
   }, [appUpdate]);
 
   const restart = useCallback(async () => {
     try {
       await appUpdate.relaunch();
-    } catch (error) {
-      setStatus({ phase: "error", message: errorMessage(error) });
+    } catch {
+      setStatus({ phase: "error" });
     }
   }, [appUpdate]);
 

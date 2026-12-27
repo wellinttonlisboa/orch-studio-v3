@@ -144,7 +144,7 @@ fn delete_blocking(database: &Database, id: &ScheduledRoutineId) -> Result<(), P
         .execute("DELETE FROM scheduled_routines WHERE id = ?1", params![id.as_str()])
         .map_err(|e| PortError::Repository(e.to_string()))?;
     if changed == 0 {
-        return Err(PortError::Validation("scheduled routine not found".into()));
+        return Err(PortError::missing("automation.not_found", ""));
     }
     Ok(())
 }

@@ -40,12 +40,11 @@ impl<'a> UpsertStageHookHandler<'a> {
 
     /// Creates or updates the hook from the query payload.
     pub async fn handle(&self, query: UpsertStageHookQuery) -> Result<(), PortError> {
-        let id = StageHookId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = StageHookId::new(query.id).map_err(PortError::rejected)?;
         let stage = CardStage::from_work_token(&query.stage)
-            .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", query.stage)))?;
-        let timing = HookTiming::from_str_token(&query.timing).ok_or_else(|| {
-            PortError::Validation(format!("invalid hook timing: {}", query.timing))
-        })?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.stage.clone()))?;
+        let timing = HookTiming::from_str_token(&query.timing)
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.timing.clone()))?;
         let hook = StageHook::new(StageHookCreateParams {
             id,
             project_id: query.project_id,
@@ -57,7 +56,7 @@ impl<'a> UpsertStageHookHandler<'a> {
             fail_closed: query.fail_closed,
             enabled: query.enabled,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.hooks.upsert(&hook).await
     }
 }

@@ -62,31 +62,29 @@ impl<'a> StartCardRunHandler<'a> {
     }
 
     pub async fn handle(&self, query: StartCardRunQuery) -> Result<StartCardRunOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         let stage = match query.stage.as_deref() {
             Some(token) => CardStage::from_str_token(token)
-                .ok_or_else(|| PortError::Validation("invalid stage".to_owned()))?,
+                .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
             None => card.stage(),
         };
         if stage == CardStage::Done {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: ALREADY_DELIVERED, subject });
         }
-        card.go_to(stage).map_err(|e| PortError::Validation(e.to_string()))?;
+        card.go_to(stage).map_err(PortError::rejected)?;
         let prompt = if let Some(prompt) = query.prompt {
             prompt
         } else {

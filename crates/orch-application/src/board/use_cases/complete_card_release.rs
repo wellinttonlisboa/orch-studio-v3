@@ -55,15 +55,13 @@ impl<'a> CompleteCardReleaseHandler<'a> {
         &self,
         query: CompleteCardReleaseQuery,
     ) -> Result<CompleteCardReleaseOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let mut record = self.rollouts.load(&project_id, card, None).await?;
         if !record.production_release_ready() {
             let subject = card.title().to_owned();

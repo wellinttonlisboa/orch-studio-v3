@@ -54,22 +54,19 @@ impl<'a> RequestApprovalHandler<'a> {
         &self,
         query: RequestApprovalQuery,
     ) -> Result<RequestApprovalOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
         if board.card(&card_id).is_none() {
-            return Err(PortError::Validation("card not found".into()));
+            return Err(PortError::missing("card.not_found", ""));
         }
         let scope = ApprovalScope::new(query.scope_token, query.scope_label)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let now = domain_unix_ms(self.clock)?;
-        let id = ApprovalId::new(unique_entity_id("approval", now))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ApprovalId::new(unique_entity_id("approval", now)).map_err(PortError::rejected)?;
         let approval = ApprovalRequest::new_pending(
             id,
             card_id,

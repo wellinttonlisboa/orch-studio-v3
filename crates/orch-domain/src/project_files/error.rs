@@ -6,6 +6,6 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum ProjectFileError {
     /// Relative path token rejected by domain rules.
-    #[error("invalid relative path: {0}")]
+    #[error("file.unsafe_path: {0}")]
     InvalidRelativePath(String),
 }

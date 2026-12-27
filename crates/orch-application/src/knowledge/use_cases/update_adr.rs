@@ -34,20 +34,18 @@ impl<'a> UpdateAdrHandler<'a> {
     }
     /// Applies content and optional status changes.
     pub async fn handle(&self, query: UpdateAdrQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id = AdrId::new(query.adr_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = AdrId::new(query.adr_id).map_err(PortError::rejected)?;
         let mut item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("adr not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
         item.update_content(query.title, query.context, query.decision, query.consequences, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         if let Some(status) = query.status {
-            item.set_status_from_token(&status, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            item.set_status_from_token(&status, now).map_err(PortError::rejected)?;
         }
         self.repo.save(&project_id, &item).await
     }

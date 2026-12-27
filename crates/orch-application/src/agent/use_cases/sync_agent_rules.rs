@@ -48,13 +48,12 @@ impl<'a> SyncAgentRulesHandler<'a> {
         &self,
         query: SyncAgentRulesQuery,
     ) -> Result<SyncAgentRulesOutput, PortError> {
-        let project_id = ProjectId::new(query.project_id.as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id.as_str()).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let canonical = self.rules_loader.load(&project_id).await?;
         let mut snapshot = self.agent_store.list_installed().await?;
         if snapshot.agents().is_empty() {
@@ -65,7 +64,7 @@ impl<'a> SyncAgentRulesHandler<'a> {
             .as_deref()
             .map(AgentKindSlug::new)
             .transpose()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         let mut entries = Vec::new();
         for syncer in self.agents.rule_synchronizers() {

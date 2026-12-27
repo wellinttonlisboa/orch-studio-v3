@@ -39,7 +39,7 @@ impl<'a> GetStageAgentsHandler<'a> {
         query: GetStageAgentsQuery,
     ) -> Result<GetStageAgentsOutput, PortError> {
         let project_id = query.project_id.map(ProjectId::new).transpose();
-        let project_id = project_id.map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = project_id.map_err(PortError::rejected)?;
         let read = self.reader.read(project_id.as_ref()).await?;
         let once = StageAgentChoice::default();
         let agents =

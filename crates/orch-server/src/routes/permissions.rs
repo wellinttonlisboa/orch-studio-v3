@@ -45,15 +45,17 @@ async fn list_approvals(
 ) -> Result<Json<Vec<InteractiveApprovalDto>>, ApiError> {
     let project_id = match query.project_id {
         None => None,
-        Some(raw) => Some(ProjectId::new(raw).map_err(|e| {
-            ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-        })?),
+        Some(raw) => Some(
+            ProjectId::new(raw)
+                .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?,
+        ),
     };
     let status = match query.status {
         None => None,
-        Some(token) => Some(InteractiveApprovalStatus::from_str_token(&token).map_err(|e| {
-            ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-        })?),
+        Some(token) => Some(
+            InteractiveApprovalStatus::from_str_token(&token)
+                .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?,
+        ),
     };
     let handler = ListInteractiveApprovalsHandler::new(state.runtime.interactive_approvals());
     let out = handler.handle(ListInteractiveApprovalsQuery { project_id, status }).await?;
@@ -66,22 +68,21 @@ async fn evaluate_permission(
 ) -> Result<Json<EvaluateInteractivePermissionResultDto>, ApiError> {
     let project_id = match body.project_id {
         None => None,
-        Some(raw) => Some(ProjectId::new(raw).map_err(|e| {
-            ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-        })?),
+        Some(raw) => Some(
+            ProjectId::new(raw)
+                .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?,
+        ),
     };
-    let agent_profile_slug = AgentProfileSlug::new(body.agent_profile_slug).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let agent_profile_slug = AgentProfileSlug::new(body.agent_profile_slug)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let stage = CardStage::from_work_token(&body.stage).ok_or_else(|| {
-        ApiError(orch_application::shared::ports::PortError::Validation(format!(
-            "invalid stage: {}",
-            body.stage
-        )))
+        ApiError(orch_application::shared::ports::PortError::invalid(
+            "request.invalid_value",
+            body.stage.clone(),
+        ))
     })?;
-    let action_kind = RequestedActionKind::from_str_token(&body.action_kind).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let action_kind = RequestedActionKind::from_str_token(&body.action_kind)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let action =
         RequestedAction::new(action_kind, body.target, body.command_or_detail, body.risk_rationale);
     let handler = EvaluateInteractivePermissionHandler::new(
@@ -120,9 +121,8 @@ async fn decide_approval(
     Path(id): Path<String>,
     Json(body): Json<DecideInteractiveApprovalBody>,
 ) -> Result<Json<InteractiveApprovalDto>, ApiError> {
-    let decision = InteractiveApprovalDecision::from_str_token(&body.decision).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let decision = InteractiveApprovalDecision::from_str_token(&body.decision)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let handler = DecideInteractiveApprovalHandler::new(
         state.runtime.interactive_approvals(),
         state.runtime.session_permission_grants(),

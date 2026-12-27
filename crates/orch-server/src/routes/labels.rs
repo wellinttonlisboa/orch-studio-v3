@@ -59,8 +59,8 @@ async fn upsert_label_group(
         .await?;
     let group = listed.groups.into_iter().find(|group| group.id().as_str() == body.id).ok_or_else(
         || {
-            ApiError(orch_application::shared::ports::PortError::Validation(
-                "label group not found after upsert".to_owned(),
+            ApiError(orch_application::shared::ports::PortError::Repository(
+                "record missing after it was saved".to_owned(),
             ))
         },
     )?;

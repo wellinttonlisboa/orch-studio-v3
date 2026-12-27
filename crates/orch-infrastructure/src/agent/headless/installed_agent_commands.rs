@@ -28,12 +28,14 @@ impl InstalledAgentCommands {
             .providers()
             .iter()
             .find(|provider| provider.kind().slug().as_str() == provider_slug)
-            .ok_or_else(|| PortError::Validation(format!("unknown provider: {provider_slug}")))?;
+            .ok_or_else(|| {
+                PortError::invalid("agent.unknown_provider", provider_slug.to_string())
+            })?;
         let detected = provider.detect().await?;
-        detected
-            .executable_path()
-            .map(PathBuf::from)
-            .ok_or_else(|| PortError::Agent(format!("agent not installed: {provider_slug}")))
+        detected.executable_path().map(PathBuf::from).ok_or_else(|| PortError::Refused {
+            code: "agent.not_installed",
+            subject: provider_slug.to_string(),
+        })
     }
 }
 

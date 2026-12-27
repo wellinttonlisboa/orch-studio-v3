@@ -44,10 +44,9 @@ impl<'a> ListAutomationRunsHandler<'a> {
         let limit = query.limit.clamp(1, MAX_LIMIT);
         let source_kind = match query.source_kind {
             None => None,
-            Some(raw) => Some(
-                AutomationSourceKind::from_str_token(&raw)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
-            ),
+            Some(raw) => {
+                Some(AutomationSourceKind::from_str_token(&raw).map_err(PortError::rejected)?)
+            }
         };
         let rows = self
             .runs

@@ -64,7 +64,7 @@ impl<'a> UpdateMcpServerHandler<'a> {
             transport,
             query.enabled,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?
+        .map_err(PortError::rejected)?
         .with_tool_policy(before.tool_policy().clone());
         keep_secrets(&self.vault, &query.secrets, &id, &scope).await?;
         self.locator.servers().save(&server).await?;

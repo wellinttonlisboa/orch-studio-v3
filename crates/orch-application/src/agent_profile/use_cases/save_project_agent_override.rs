@@ -42,19 +42,18 @@ impl<'a> SaveProjectAgentOverrideHandler<'a> {
         &self,
         query: SaveProjectAgentOverrideQuery,
     ) -> Result<SaveProjectAgentOverrideOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::NotFound("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let override_doc = query.fields.to_override()?;
         let global = self
             .profiles
             .find_by_slug(override_doc.slug())
             .await?
-            .ok_or_else(|| PortError::NotFound("agent profile not found".into()))?;
+            .ok_or_else(|| PortError::missing("agent_profile.not_found", ""))?;
         if !override_doc.has_overrides() {
-            return Err(PortError::Validation("override has no fields".into()));
+            return Err(PortError::invalid("agent_profile.empty_override", ""));
         }
         self.overrides.save_override(&project_id, &override_doc).await?;
         let item = resolve_effective_agent_profile(&global, Some(&override_doc));

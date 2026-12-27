@@ -4,12 +4,9 @@ import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
-
-function mutationErrorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 function formatUnixMs(unixMs: number | null, locale: string, neverLabel: string): string {
   if (unixMs == null) {
@@ -109,7 +106,7 @@ export function SettingsDevicesNotificationsSection() {
         ) : null}
         {pairingMutation.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {mutationErrorMessage(pairingMutation.error)}
+            <RequestErrorText error={pairingMutation.error} />
           </p>
         ) : null}
       </Subsection>
@@ -153,12 +150,12 @@ export function SettingsDevicesNotificationsSection() {
         </ul>
         {revokeMutation.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {mutationErrorMessage(revokeMutation.error)}
+            <RequestErrorText error={revokeMutation.error} />
           </p>
         ) : null}
         {devicesQuery.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {mutationErrorMessage(devicesQuery.error)}
+            <RequestErrorText error={devicesQuery.error} />
           </p>
         ) : null}
       </Subsection>
@@ -205,12 +202,12 @@ export function SettingsDevicesNotificationsSection() {
         </Button>
         {rebuildMutation.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {mutationErrorMessage(rebuildMutation.error)}
+            <RequestErrorText error={rebuildMutation.error} />
           </p>
         ) : null}
         {indexQuery.isError ? (
           <p className="mt-2 text-sm text-destructive" role="alert">
-            {mutationErrorMessage(indexQuery.error)}
+            <RequestErrorText error={indexQuery.error} />
           </p>
         ) : null}
       </Subsection>
@@ -248,12 +245,12 @@ export function SettingsDevicesNotificationsSection() {
         ) : null}
         {attentionQuery.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {mutationErrorMessage(attentionQuery.error)}
+            <RequestErrorText error={attentionQuery.error} />
           </p>
         ) : null}
         {ackMutation.isError ? (
           <p className="text-sm text-destructive" role="alert">
-            {mutationErrorMessage(ackMutation.error)}
+            <RequestErrorText error={ackMutation.error} />
           </p>
         ) : null}
       </Subsection>

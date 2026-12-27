@@ -14,6 +14,7 @@ import {
 } from "@/presentation/components/ui/dialog";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 import { useUiStore } from "@/stores/uiStore";
 
 type Props = {
@@ -31,7 +32,8 @@ export function StandaloneRagProjectDialog({ open, onClose }: Props) {
   const [displayName, setDisplayName] = useState("");
   const [initGit, setInitGit] = useState(false);
 
-  const createError = create.isError && create.error instanceof Error ? create.error.message : null;
+  const errorText = useErrorText();
+  const createError = create.isError ? errorText(create.error) : null;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();

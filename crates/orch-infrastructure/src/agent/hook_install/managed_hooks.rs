@@ -110,16 +110,14 @@ fn ensure_hooks_object<'a>(
 ) -> Result<&'a mut Map<String, Value>, PortError> {
     if let Some(hooks) = root.get("hooks") {
         if !hooks.is_object() {
-            return Err(PortError::Validation(format!(
-                "refusing incompatible hooks JSON (expected object): {relative_path}"
-            )));
+            return Err(PortError::invalid("agent.file_not_ours", relative_path));
         }
     } else if let Some(obj) = root.as_object_mut() {
         obj.insert("hooks".to_owned(), Value::Object(Map::new()));
     }
     root.get_mut("hooks")
         .and_then(Value::as_object_mut)
-        .ok_or_else(|| PortError::Validation(format!("invalid hooks object: {relative_path}")))
+        .ok_or_else(|| PortError::invalid("agent.file_not_ours", relative_path.to_string()))
 }
 
 fn orch_event_entries_mut(
@@ -128,11 +126,10 @@ fn orch_event_entries_mut(
     if !hooks_object.contains_key(ORCH_HOOK_EVENT) {
         hooks_object.insert(ORCH_HOOK_EVENT.to_owned(), Value::Array(vec![]));
     }
-    hooks_object.get_mut(ORCH_HOOK_EVENT).and_then(Value::as_array_mut).ok_or_else(|| {
-        PortError::Validation(format!(
-            "refusing incompatible hooks event entries for {ORCH_HOOK_EVENT}"
-        ))
-    })
+    hooks_object
+        .get_mut(ORCH_HOOK_EVENT)
+        .and_then(Value::as_array_mut)
+        .ok_or_else(|| PortError::invalid("agent.file_not_ours", ""))
 }
 
 fn read_json_object(path: &Path, relative_path: &str) -> Result<Value, PortError> {
@@ -142,9 +139,9 @@ fn read_json_object(path: &Path, relative_path: &str) -> Result<Value, PortError
     let text = std::fs::read_to_string(path)
         .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
     let root: Value = serde_json::from_str(&text)
-        .map_err(|_| PortError::Validation(format!("refusing malformed JSON: {relative_path}")))?;
+        .map_err(|_| PortError::invalid("agent.file_not_ours", relative_path.to_string()))?;
     if !root.is_object() {
-        return Err(PortError::Validation(format!("refusing non-object JSON: {relative_path}")));
+        return Err(PortError::invalid("agent.file_not_ours", relative_path.to_string()));
     }
     Ok(root)
 }

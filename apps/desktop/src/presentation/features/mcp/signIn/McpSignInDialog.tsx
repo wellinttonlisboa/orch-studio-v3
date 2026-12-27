@@ -8,6 +8,7 @@ import type { McpServerOverview } from "@/domain/mcp/mcp";
 import { mcpAddress } from "@/domain/mcp/mcpServerFilter";
 import { mcpServerRef } from "@/domain/mcp/mcpServerRef";
 import { BrandIcon } from "@/presentation/components/BrandIcon";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -18,7 +19,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
-import { RequestErrorText } from "@/presentation/features/mcp/RequestErrorText";
 import { McpAppForm } from "@/presentation/features/mcp/signIn/McpAppForm";
 import { McpOtherComputer } from "@/presentation/features/mcp/signIn/McpOtherComputer";
 

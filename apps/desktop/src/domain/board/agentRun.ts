@@ -25,5 +25,5 @@ export type AgentRunEvent =
       currentTask: string;
     }
   | { kind: "completed" }
-  | { kind: "failed"; message: string }
+  | { kind: "failed"; code: string; subject: string }
   | { kind: "stopped" };

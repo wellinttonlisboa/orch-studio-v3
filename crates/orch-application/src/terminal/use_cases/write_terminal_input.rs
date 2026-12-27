@@ -22,8 +22,7 @@ impl<'a> WriteTerminalInputHandler<'a> {
     }
 
     pub async fn handle(&self, query: WriteTerminalInputQuery) -> Result<(), PortError> {
-        let id = TerminalSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = TerminalSessionId::new(query.session_id).map_err(PortError::rejected)?;
         self.pty.write_input(&id, &query.data).await
     }
 }

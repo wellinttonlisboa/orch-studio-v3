@@ -11,7 +11,7 @@ pub(super) fn parse_stage_agent_choice(
 ) -> Result<StageAgentChoice, PortError> {
     let profile = filled(profile_slug).map(AgentProfileSlug::new).transpose();
     Ok(StageAgentChoice {
-        profile: profile.map_err(|e| PortError::Validation(e.to_string()))?,
+        profile: profile.map_err(PortError::rejected)?,
         provider: parse_provider(provider_slug)?,
     })
 }
@@ -19,7 +19,7 @@ pub(super) fn parse_stage_agent_choice(
 /// Reads an optional CLI slug.
 pub(super) fn parse_provider(raw: Option<String>) -> Result<Option<AgentKindSlug>, PortError> {
     let provider = filled(raw).map(AgentKindSlug::new).transpose();
-    provider.map_err(|e| PortError::Validation(e.to_string()))
+    provider.map_err(PortError::rejected)
 }
 
 fn filled(raw: Option<String>) -> Option<String> {

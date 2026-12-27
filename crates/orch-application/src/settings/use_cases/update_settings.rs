@@ -40,16 +40,15 @@ impl<'a> UpdateSettingsHandler<'a> {
         &self,
         query: UpdateSettingsQuery,
     ) -> Result<UpdateSettingsOutput, PortError> {
-        let theme = ThemePreference::from_str_token(&query.theme)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let language = LanguagePreference::from_str_token(&query.language)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let theme = ThemePreference::from_str_token(&query.theme).map_err(PortError::rejected)?;
+        let language =
+            LanguagePreference::from_str_token(&query.language).map_err(PortError::rejected)?;
         let developer_profile = DeveloperProfile::new(
             query.developer_name,
             query.developer_email,
             query.developer_handle,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         let settings = AppSettings::restore(theme, language, developer_profile);
         self.repo.save(&settings).await?;
         Ok(UpdateSettingsOutput { settings })

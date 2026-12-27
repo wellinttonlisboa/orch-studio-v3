@@ -81,8 +81,8 @@ async fn upsert_event_trigger(
         .await?;
     let trigger =
         listed.triggers.into_iter().find(|t| t.id().as_str() == trigger_id).ok_or_else(|| {
-            ApiError::from(orch_application::shared::ports::PortError::Validation(
-                "trigger upsert mismatch".into(),
+            ApiError::from(orch_application::shared::ports::PortError::Repository(
+                "record missing after it was saved".to_owned(),
             ))
         })?;
     Ok(Json(EventTriggerDto::from(&trigger)))
@@ -136,8 +136,8 @@ async fn upsert_scheduled_routine(
         .await?;
     let routine =
         listed.routines.into_iter().find(|r| r.id().as_str() == routine_id).ok_or_else(|| {
-            ApiError::from(orch_application::shared::ports::PortError::Validation(
-                "routine upsert mismatch".into(),
+            ApiError::from(orch_application::shared::ports::PortError::Repository(
+                "record missing after it was saved".to_owned(),
             ))
         })?;
     Ok(Json(ScheduledRoutineDto::from(&routine)))

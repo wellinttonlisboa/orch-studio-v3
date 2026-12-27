@@ -32,12 +32,12 @@ impl<'a> GetGlobalSkillHandler<'a> {
         &self,
         query: GetGlobalSkillQuery,
     ) -> Result<GetGlobalSkillOutput, PortError> {
-        let slug = SkillSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
         let item = self
             .repo
             .find_by_slug(&slug)
             .await?
-            .ok_or_else(|| PortError::NotFound("skill not found".into()))?;
+            .ok_or_else(|| PortError::missing("skill.not_found", ""))?;
         Ok(GetGlobalSkillOutput { item })
     }
 }

@@ -41,10 +41,9 @@ impl<'a> CreateCardHandler<'a> {
     }
 
     pub async fn handle(&self, query: CreateCardQuery) -> Result<CreateCardOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&id).await?.is_none() {
-            return Err(PortError::Validation("project not found".to_owned()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let card_type = parse_card_type(query.card_type.as_deref())?;
         let card_size = parse_card_size(query.card_size.as_deref())?;
@@ -59,11 +58,9 @@ impl<'a> CreateCardHandler<'a> {
             sprint_id: query.sprint_id,
             owner_handle: query.owner_handle,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.spec_scaffolder.scaffold_new_card(&id, &card).await?;
-        edit.board_mut()
-            .add_card(card.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        edit.board_mut().add_card(card.clone()).map_err(PortError::rejected)?;
         edit.save().await?;
         Ok(CreateCardOutput { card })
     }
@@ -72,8 +69,7 @@ impl<'a> CreateCardHandler<'a> {
 /// Ids carry the creation time; cards created in the same millisecond take the next free one.
 fn free_card_id(board: &Board, unix_millis: u64) -> Result<CardId, PortError> {
     for stamp in unix_millis.. {
-        let id = CardId::new(format!("card-{stamp}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = CardId::new(format!("card-{stamp}")).map_err(PortError::rejected)?;
         if board.card(&id).is_none() {
             return Ok(id);
         }
@@ -86,7 +82,7 @@ fn parse_card_type(raw: Option<&str>) -> Result<CardType, PortError> {
         return Ok(CardType::default());
     };
     CardType::from_str_token(token)
-        .ok_or_else(|| PortError::Validation(format!("invalid card_type: {token}")))
+        .ok_or_else(|| PortError::invalid("request.invalid_value", token.to_string()))
 }
 
 fn parse_card_size(raw: Option<&str>) -> Result<CardSize, PortError> {
@@ -94,5 +90,5 @@ fn parse_card_size(raw: Option<&str>) -> Result<CardSize, PortError> {
         return Ok(CardSize::default());
     };
     CardSize::from_str_token(token)
-        .ok_or_else(|| PortError::Validation(format!("invalid card_size: {token}")))
+        .ok_or_else(|| PortError::invalid("request.invalid_value", token.to_string()))
 }

@@ -37,8 +37,10 @@ pub enum AgentRunEvent {
     Completed,
     /// Failed completion.
     Failed {
-        /// Short message.
-        message: String,
+        /// Stable, translatable code.
+        code: String,
+        /// Name or number that the message mentions, or empty.
+        subject: String,
     },
     /// User-requested stop.
     Stopped,

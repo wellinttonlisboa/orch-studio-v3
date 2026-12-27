@@ -8,6 +8,8 @@ use serde::Serialize;
 
 use super::rag_cli::RagCommands;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, command: RagCommands) {
     match command {
         RagCommands::Status { project_id, json } => {
@@ -82,8 +84,7 @@ fn print_result<T: Serialize + std::fmt::Debug>(
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

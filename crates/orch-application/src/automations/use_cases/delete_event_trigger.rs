@@ -25,8 +25,7 @@ impl<'a> DeleteEventTriggerHandler<'a> {
 
     /// Deletes the trigger identified in `query`.
     pub async fn handle(&self, query: DeleteEventTriggerQuery) -> Result<(), PortError> {
-        let id = EventTriggerId::new(query.trigger_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = EventTriggerId::new(query.trigger_id).map_err(PortError::rejected)?;
         self.triggers.delete(&id).await
     }
 }

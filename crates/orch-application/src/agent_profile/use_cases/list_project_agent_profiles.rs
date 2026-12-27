@@ -42,10 +42,9 @@ impl<'a> ListProjectAgentProfilesHandler<'a> {
         &self,
         query: ListProjectAgentProfilesQuery,
     ) -> Result<ListProjectAgentProfilesOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::NotFound("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let globals = ListAgentProfilesHandler::new(self.profiles)
             .handle(ListAgentProfilesQuery)

@@ -58,23 +58,22 @@ impl<'a> RecordSessionMetricHandler<'a> {
         &self,
         query: RecordSessionMetricQuery,
     ) -> Result<RecordSessionMetricOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::NotFound("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let card_id = match query.card_id {
             None => None,
             Some(raw) if raw.trim().is_empty() => None,
-            Some(raw) => Some(CardId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?),
+            Some(raw) => Some(CardId::new(raw).map_err(PortError::rejected)?),
         };
-        let gate_verdict = MetricGateVerdict::from_str_token(&query.gate_verdict)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let gate_verdict =
+            MetricGateVerdict::from_str_token(&query.gate_verdict).map_err(PortError::rejected)?;
         let millis = self.clock.unix_millis();
-        let recorded_at_unix_ms = i64::try_from(millis)
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+        let recorded_at_unix_ms =
+            i64::try_from(millis).map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let id = SessionMetricId::new(unique_entity_id("m", recorded_at_unix_ms))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let draft = SessionMetricDraft {
             id,
             card_id,
@@ -87,8 +86,7 @@ impl<'a> RecordSessionMetricHandler<'a> {
             duration_ms: query.duration_ms,
             recorded_at_unix_ms,
         };
-        let item = SessionMetricRecord::from_draft(draft)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let item = SessionMetricRecord::from_draft(draft).map_err(PortError::rejected)?;
         self.repo.append(&project_id, &item).await?;
         Ok(RecordSessionMetricOutput { item })
     }

@@ -48,13 +48,13 @@ impl<'a> DispatchAutomationEventHandler<'a> {
         &self,
         query: DispatchAutomationEventQuery,
     ) -> Result<DispatchAutomationEventOutput, PortError> {
-        let event_kind = AutomationEventKind::from_str_token(&query.event_kind)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let event_kind =
+            AutomationEventKind::from_str_token(&query.event_kind).map_err(PortError::rejected)?;
         let stage = match query.stage {
             None => None,
             Some(raw) => Some(
                 CardStage::from_work_token(&raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))?,
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", raw.clone()))?,
             ),
         };
         let triggers =

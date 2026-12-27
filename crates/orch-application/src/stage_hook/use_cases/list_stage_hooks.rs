@@ -42,7 +42,7 @@ impl<'a> ListStageHooksHandler<'a> {
             .as_deref()
             .map(|raw| {
                 CardStage::from_work_token(raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", raw.to_string()))
             })
             .transpose()?;
         let timing = query
@@ -50,7 +50,7 @@ impl<'a> ListStageHooksHandler<'a> {
             .as_deref()
             .map(|raw| {
                 HookTiming::from_str_token(raw)
-                    .ok_or_else(|| PortError::Validation(format!("invalid hook timing: {raw}")))
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", raw.to_string()))
             })
             .transpose()?;
         let hooks = self.hooks.list(query.project_id.as_deref(), stage, timing).await?;

@@ -45,15 +45,15 @@ impl<'a> SearchWorkspaceHandler<'a> {
     ) -> Result<SearchWorkspaceOutput, PortError> {
         let trimmed = query.query.trim();
         if trimmed.is_empty() {
-            return Err(PortError::Validation("query must not be empty".into()));
+            return Err(PortError::invalid("rag.invalid_query", ""));
         }
         let limit = if query.limit == 0 { DEFAULT_LIMIT } else { query.limit.min(MAX_LIMIT) };
         let project_scope = match query.project_id {
             None => None,
             Some(raw) => {
-                let id = ProjectId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?;
+                let id = ProjectId::new(raw).map_err(PortError::rejected)?;
                 if self.projects.find_by_id(&id).await?.is_none() {
-                    return Err(PortError::NotFound("project not found".into()));
+                    return Err(PortError::missing("project.not_found", ""));
                 }
                 Some(id)
             }

@@ -142,7 +142,7 @@ impl<'a> ExportSupportBundleHandler<'a> {
         );
         let doctor_out = doctor_handler.handle(RunDoctorQuery { project_id: None }).await?;
         let generated_at_unix_ms = i64::try_from(self.deps.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let usage = self.deps.config_disk_usage.measure_config_dir(&self.deps.config_dir).await?;
         let worktree_count = self.count_worktrees().await?;
         let snapshot = self.deps.agent_store.list_installed().await?;

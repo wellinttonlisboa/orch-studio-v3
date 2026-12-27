@@ -4,6 +4,6 @@
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum DoctorError {
     /// Invalid check id slug.
-    #[error("invalid doctor check id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidCheckId(String),
 }

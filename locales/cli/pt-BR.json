@@ -1,0 +1,17 @@
+{
+  "agents.detected_at": "Detectados em: {{subject}}",
+  "agents.installed": "instalado",
+  "agents.missing": "não encontrado",
+  "agents.path": "caminho: {{subject}}",
+  "agents.source": "origem: {{subject}}",
+  "agents.version": "versão: {{subject}}",
+  "devices.revoked": "Dispositivo {{subject}} revogado.",
+  "quality.recorded": "Métrica registrada: {{subject}}",
+  "rules.failed": "falhou: {{subject}}",
+  "rules.title": "Regras do projeto {{subject}}",
+  "rules.unchanged": "sem mudança: {{subject}}",
+  "rules.written": "gravado: {{subject}}",
+  "settings.updated": "Configurações atualizadas.",
+  "skills.deleted": "Skill excluída.",
+  "skills.saved": "Skill salva: {{subject}}"
+}

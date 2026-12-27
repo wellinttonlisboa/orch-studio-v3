@@ -20,13 +20,12 @@ impl<'a> UnstageFilesHandler<'a> {
     }
 
     pub async fn handle(&self, query: UnstageFilesQuery) -> Result<(), PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         self.git.unstage(project.path(), &query.paths).await
     }
 }

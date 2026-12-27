@@ -24,16 +24,14 @@ impl<'a> UpdateCardHandler<'a> {
     }
 
     pub async fn handle(&self, query: UpdateCardQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
-        card.rename(query.title).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        card.rename(query.title).map_err(PortError::rejected)?;
         if let Some(description) = query.description {
             card.set_description(description);
         }

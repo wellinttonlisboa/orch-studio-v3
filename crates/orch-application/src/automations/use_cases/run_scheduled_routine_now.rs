@@ -44,15 +44,14 @@ impl<'a> RunScheduledRoutineNowHandler<'a> {
         &self,
         query: RunScheduledRoutineNowQuery,
     ) -> Result<RunScheduledRoutineNowOutput, PortError> {
-        let id = ScheduledRoutineId::new(query.routine_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ScheduledRoutineId::new(query.routine_id).map_err(PortError::rejected)?;
         let routine = self
             .routines
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("scheduled routine not found".into()))?;
+            .ok_or_else(|| PortError::missing("automation.not_found", ""))?;
         if !routine.enabled() {
-            return Err(PortError::Validation("scheduled routine is disabled".into()));
+            return Err(PortError::invalid("automation.disabled", ""));
         }
         let run_out = self
             .executor
@@ -67,7 +66,7 @@ impl<'a> RunScheduledRoutineNowHandler<'a> {
             })
             .await?;
         let now = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let next = routine.cron_expression().next_run_after_ms(now);
         let updated = routine.with_run_times(now, next, now);
         self.routines.upsert(&updated).await?;

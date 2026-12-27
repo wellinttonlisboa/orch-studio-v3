@@ -38,14 +38,10 @@ impl<'a> GetCardJourneyHandler<'a> {
         &self,
         query: GetCardJourneyQuery,
     ) -> Result<GetCardJourneyOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let situation = self.situations.of_project(&project_id).await?.of(card).await?;
         Ok(GetCardJourneyOutput {
             card: card.clone(),

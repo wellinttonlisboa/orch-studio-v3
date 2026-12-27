@@ -45,12 +45,12 @@ impl<'a> SaveStageAgentsHandler<'a> {
     /// Executes the use case.
     pub async fn handle(&self, query: SaveStageAgentsQuery) -> Result<(), PortError> {
         let project_id = query.project_id.map(ProjectId::new).transpose();
-        let project_id = project_id.map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = project_id.map_err(PortError::rejected)?;
         let known = self.reader.read(project_id.as_ref()).await?.profiles;
         let mut choices = BTreeMap::new();
         for input in query.stages {
             let stage = CardStage::from_work_token(&input.stage)
-                .ok_or_else(|| PortError::Validation(format!("invalid stage: {}", input.stage)))?;
+                .ok_or_else(|| PortError::invalid("request.invalid_value", input.stage.clone()))?;
             let choice = parse_stage_agent_choice(input.profile_slug, input.provider_slug)?;
             if let Some(slug) = &choice.profile
                 && !known.iter().any(|effective| effective.profile().slug() == slug)

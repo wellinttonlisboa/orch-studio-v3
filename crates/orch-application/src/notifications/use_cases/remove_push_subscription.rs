@@ -32,10 +32,9 @@ impl<'a> RemovePushSubscriptionHandler<'a> {
         &self,
         query: RemovePushSubscriptionQuery,
     ) -> Result<RemovePushSubscriptionOutput, PortError> {
-        let id = SubscriptionId::new(query.subscription_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = SubscriptionId::new(query.subscription_id).map_err(PortError::rejected)?;
         if self.repo.find_by_id(&id).await?.is_none() {
-            return Err(PortError::NotFound("subscription not found".into()));
+            return Err(PortError::missing("notification.not_found", ""));
         }
         self.repo.remove(&id).await?;
         Ok(RemovePushSubscriptionOutput)

@@ -30,15 +30,13 @@ impl<'a> GetMemoryHandler<'a> {
     }
     /// Returns the memory aggregate by id.
     pub async fn handle(&self, query: GetMemoryQuery) -> Result<GetMemoryOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            MemoryId::new(query.memory_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = MemoryId::new(query.memory_id).map_err(PortError::rejected)?;
         let item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("memory not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         Ok(GetMemoryOutput { item })
     }
 }

@@ -43,8 +43,8 @@ impl<'a> CreatePairingCodeHandler<'a> {
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         let code = self.entropy.pairing_code();
-        let challenge = PairingChallenge::new(code, now + PAIRING_TTL_MS)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let challenge =
+            PairingChallenge::new(code, now + PAIRING_TTL_MS).map_err(PortError::rejected)?;
         self.registry.save_pairing_challenge(&challenge).await?;
         Ok(CreatePairingCodeOutput { challenge })
     }

@@ -6,6 +6,8 @@ use orch_application::settings::use_cases::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::settings::AppSettingsDto;
 
+use crate::texts::{fail, text};
+
 /// Optional fields for `orch settings set`.
 pub struct SettingsSetArgs {
     /// Theme token override.
@@ -34,8 +36,7 @@ pub async fn run_show(rt: &OrchRuntime, json: bool) {
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
@@ -44,8 +45,7 @@ pub async fn run_set(rt: &OrchRuntime, args: SettingsSetArgs) {
     let current = match GetSettingsHandler::new(rt.app_settings()).handle(GetSettingsQuery).await {
         Ok(out) => AppSettingsDto::from(out.settings),
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     };
     let handler = UpdateSettingsHandler::new(rt.app_settings());
@@ -61,14 +61,13 @@ pub async fn run_set(rt: &OrchRuntime, args: SettingsSetArgs) {
     {
         Ok(out) => out,
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     };
     let dto = AppSettingsDto::from(out.settings);
     if args.json {
         println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
     } else {
-        println!("settings updated");
+        println!("{}", text("settings.updated", ""));
     }
 }

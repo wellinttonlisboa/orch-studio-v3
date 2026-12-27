@@ -45,14 +45,12 @@ impl<'a> CreateMemoryHandler<'a> {
     }
     /// Persists a new memory entry.
     pub async fn handle(&self, query: CreateMemoryQuery) -> Result<CreateMemoryOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
-        let id = MemoryId::new(format!("memory-{now}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = MemoryId::new(format!("memory-{now}")).map_err(PortError::rejected)?;
         let item = ProjectMemory::new(
             id,
             query.title,
@@ -62,7 +60,7 @@ impl<'a> CreateMemoryHandler<'a> {
             query.kind,
             now,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.repo.save(&project_id, &item).await?;
         Ok(CreateMemoryOutput { item })
     }

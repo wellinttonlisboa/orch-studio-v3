@@ -30,8 +30,7 @@ impl<'a> DeleteSprintHandler<'a> {
     /// Removes the sprint from the repository.
     pub async fn handle(&self, query: DeleteSprintQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
-        let sprint_id =
-            SprintId::new(query.sprint_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let sprint_id = SprintId::new(query.sprint_id).map_err(PortError::rejected)?;
         self.sprints.delete(&scope, &sprint_id).await
     }
 }

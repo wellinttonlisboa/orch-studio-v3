@@ -32,13 +32,12 @@ impl<'a> RevokeDeviceHandler<'a> {
 
     /// Marks the device revoked and persists it.
     pub async fn handle(&self, query: RevokeDeviceQuery) -> Result<RevokeDeviceOutput, PortError> {
-        let id =
-            DeviceId::new(query.device_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = DeviceId::new(query.device_id).map_err(PortError::rejected)?;
         let mut device = self
             .registry
             .find_device(&id)
             .await?
-            .ok_or_else(|| PortError::NotFound("device not found".into()))?;
+            .ok_or_else(|| PortError::missing("device.not_found", ""))?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         device.revoke(now);

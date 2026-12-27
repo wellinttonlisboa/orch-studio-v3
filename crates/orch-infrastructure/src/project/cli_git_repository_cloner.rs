@@ -22,14 +22,11 @@ impl GitRepositoryCloner for CliGitRepositoryCloner {
     ) -> Result<(), PortError> {
         let dest = Path::new(destination.as_str());
         if dest.exists() {
-            return Err(PortError::Validation("destination already exists".to_owned()));
+            return Err(PortError::invalid("project.folder_taken", ""));
         }
         if let Some(parent) = dest.parent() {
             if parent.exists() && path_is_symlink(parent) {
-                return Err(PortError::Validation(format!(
-                    "refusing parent symlink: {}",
-                    parent.display()
-                )));
+                return Err(PortError::invalid("file.unsafe_path", parent.display().to_string()));
             }
             tokio::fs::create_dir_all(parent)
                 .await

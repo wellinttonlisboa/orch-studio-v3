@@ -74,9 +74,7 @@ fn write_if_changed(
             return Ok(SyncedRuleFile::new(relative_path.to_owned(), SyncedRuleAction::Unchanged));
         }
         if !is_orch_managed(&existing) {
-            return Err(PortError::Validation(format!(
-                "refusing to overwrite unmanaged steering file: {relative_path}"
-            )));
+            return Err(PortError::invalid("agent.file_not_ours", relative_path.to_string()));
         }
     }
     create_parent_dirs(&path)?;
@@ -92,20 +90,16 @@ fn validate_existing_markers(existing: &str) -> Result<(), PortError> {
         return Ok(());
     }
     if begin_count != 1 || end_count != 1 {
-        return Err(PortError::Validation(
-            "GEMINI.md contains malformed Orch marker count".to_owned(),
-        ));
+        return Err(PortError::invalid("agent.file_not_ours", ""));
     }
     let Some(start) = existing.find(ORCH_BEGIN) else {
-        return Err(PortError::Validation("GEMINI.md markers unbalanced".to_owned()));
+        return Err(PortError::invalid("agent.file_not_ours", ""));
     };
     let Some(end) = existing.rfind(ORCH_END) else {
-        return Err(PortError::Validation("GEMINI.md markers unbalanced".to_owned()));
+        return Err(PortError::invalid("agent.file_not_ours", ""));
     };
     if start >= end {
-        return Err(PortError::Validation(
-            "GEMINI.md Orch markers are reversed or overlapping".to_owned(),
-        ));
+        return Err(PortError::invalid("agent.file_not_ours", ""));
     }
     Ok(())
 }
@@ -182,7 +176,7 @@ mod tests {
         let err =
             write_managed_markdown(dir.path(), ".claude/rules/orch-studio.md", "# Orch", "body")
                 .expect_err("refuse");
-        assert!(err.to_string().contains("unmanaged"));
+        assert!(err.to_string().starts_with("agent.file_not_ours"));
     }
 
     #[cfg(unix)]
@@ -198,7 +192,7 @@ mod tests {
         let err =
             write_managed_markdown(dir.path(), ".claude/rules/orch-studio.md", "# Orch", "body")
                 .expect_err("symlink");
-        assert!(err.to_string().contains("symlink"));
+        assert_eq!(err.message().0, "file.unsafe_path");
     }
 
     #[test]

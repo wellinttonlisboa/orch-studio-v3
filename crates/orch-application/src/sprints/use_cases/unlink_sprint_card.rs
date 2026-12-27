@@ -35,21 +35,16 @@ impl<'a> UnlinkSprintCardHandler<'a> {
     /// Removes the card link and persists the sprint.
     pub async fn handle(&self, query: UnlinkSprintCardQuery) -> Result<(), PortError> {
         let scope = parse_scope(&query.scope_kind, query.project_id)?;
-        let sprint_id =
-            SprintId::new(query.sprint_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_project = ProjectId::new(query.card_project_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let sprint_id = SprintId::new(query.sprint_id).map_err(PortError::rejected)?;
+        let card_project = ProjectId::new(query.card_project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let mut sprint = self
             .sprints
             .find_by_id(&scope, &sprint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("sprint not found".into()))?;
+            .ok_or_else(|| PortError::missing("sprint.not_found", ""))?;
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
-        sprint
-            .unlink_card(&card_project, &card_id, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        sprint.unlink_card(&card_project, &card_id, now).map_err(PortError::rejected)?;
         self.sprints.save(&sprint).await
     }
 }

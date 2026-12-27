@@ -34,20 +34,20 @@ pub struct CreateStandaloneRagProjectOutput {
 pub fn validate_folder_name(folder_name: &str) -> Result<(), PortError> {
     let trimmed = folder_name.trim();
     if trimmed.is_empty() {
-        return Err(PortError::Validation("folder_name is empty".into()));
+        return Err(PortError::invalid("project.invalid_folder_name", ""));
     }
     if trimmed == "." || trimmed == ".." {
-        return Err(PortError::Validation("folder_name is invalid".into()));
+        return Err(PortError::invalid("project.invalid_folder_name", ""));
     }
     if folder_name.contains('/') || folder_name.contains('\\') {
-        return Err(PortError::Validation("folder_name must not contain path separators".into()));
+        return Err(PortError::invalid("project.invalid_folder_name", ""));
     }
     if Path::new(folder_name).is_absolute() {
-        return Err(PortError::Validation("folder_name must be relative".into()));
+        return Err(PortError::invalid("project.invalid_folder_name", ""));
     }
     for component in Path::new(folder_name).components() {
         if matches!(component, Component::ParentDir) {
-            return Err(PortError::Validation("folder_name must not contain '..'".into()));
+            return Err(PortError::invalid("project.invalid_folder_name", ""));
         }
     }
     Ok(())
@@ -87,21 +87,17 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             .prepare_directory(&query.parent_path, &query.folder_name)
             .await?;
         if !self.workspace.is_directory(&path).await? {
-            return Err(PortError::Validation("project path is not a directory".into()));
+            return Err(PortError::invalid("project.not_a_folder", ""));
         }
 
         let slug = slug_from_folder(&query.folder_name);
-        let id = ProjectId::new(slug.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(slug.clone()).map_err(PortError::rejected)?;
         if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
+            return Err(PortError::invalid("project.id_taken", id.as_str()));
         }
 
         let label = query.display_name.clone().unwrap_or_else(|| query.folder_name.clone());
-        let display_name =
-            DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
+        let display_name = DisplayName::new(label).map_err(PortError::rejected)?;
 
         let init_request =
             InitProjectRequest::new(path.clone(), Some(display_name.clone()), query.init_git, slug);
@@ -111,8 +107,8 @@ impl<'a> CreateStandaloneRagProjectHandler<'a> {
             .with_kind(ProjectKind::StandaloneRag)
             .with_health_status(ProjectHealthStatus::Ready)
             .with_last_opened_at(self.clock.now_rfc3339());
-        let project = Project::new(id.clone(), display_name, path, catalog)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project =
+            Project::new(id.clone(), display_name, path, catalog).map_err(PortError::rejected)?;
         self.repository.save(&project).await?;
 
         let rag_config = RagConfig::default_disabled().with_enabled(true);

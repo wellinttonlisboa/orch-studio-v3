@@ -31,9 +31,8 @@ impl SecretScope {
         match scope {
             "global" => Ok(Self::Global),
             "project" => {
-                let pid = project_id.ok_or_else(|| {
-                    SecretVaultError::InvalidScope("project scope requires project_id".to_owned())
-                })?;
+                let pid = project_id
+                    .ok_or_else(|| SecretVaultError::InvalidScope("project".to_owned()))?;
                 Ok(Self::Project(
                     ProjectId::new(pid)
                         .map_err(|e| SecretVaultError::InvalidScope(e.to_string()))?,

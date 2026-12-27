@@ -41,12 +41,12 @@ impl<'a> SaveGlobalSkillHandler<'a> {
         &self,
         query: SaveGlobalSkillQuery,
     ) -> Result<SaveGlobalSkillOutput, PortError> {
-        let slug = SkillSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
         let now = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let item =
             Skill::new(slug, query.name, query.description, query.body_markdown, query.tags, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         self.repo.save(&item).await?;
         Ok(SaveGlobalSkillOutput { item })
     }

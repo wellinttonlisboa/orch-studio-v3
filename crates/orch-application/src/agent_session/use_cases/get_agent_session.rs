@@ -40,19 +40,17 @@ impl<'a> GetAgentSessionHandler<'a> {
         &self,
         query: GetAgentSessionQuery,
     ) -> Result<GetAgentSessionOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         Ok(GetAgentSessionOutput { session })
     }
 }

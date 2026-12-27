@@ -6,12 +6,12 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum StageHookError {
     /// Invalid hook identifier.
-    #[error("invalid stage hook id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidHookId(String),
     /// Field validation failed.
-    #[error("invalid stage hook: {0}")]
+    #[error("stage_hook.invalid_{0}")]
     InvalidHook(String),
     /// Execution record validation failed.
-    #[error("invalid stage hook execution: {0}")]
+    #[error("stage_hook.invalid_execution")]
     InvalidExecution(String),
 }

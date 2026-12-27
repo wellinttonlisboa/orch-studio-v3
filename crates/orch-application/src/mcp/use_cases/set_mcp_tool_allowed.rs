@@ -37,7 +37,7 @@ impl<'a> SetMcpToolAllowedHandler<'a> {
             .and_then(|check| {
                 check.result.tools().iter().find(|tool| tool.name() == query.tool).cloned()
             })
-            .ok_or(PortError::NotFound(query.tool))?;
+            .ok_or_else(|| PortError::missing("mcp.tool_not_found", query.tool))?;
         let change = Box::new(move |stored: &mut orch_domain::McpServerConfig| {
             stored.tool_policy_mut().set(&tool, query.allowed);
         });

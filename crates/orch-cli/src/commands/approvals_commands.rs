@@ -2,9 +2,10 @@ use orch_application::flow::use_cases::decide_approval::{
     DecideApprovalHandler, DecideApprovalQuery,
 };
 use orch_application::flow::use_cases::list_approvals::{ListApprovalsHandler, ListApprovalsQuery};
-use orch_application::shared::ports::PortError;
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::flow::ApprovalDto;
+
+use crate::texts::fail;
 
 pub async fn run(rt: &OrchRuntime, command: super::ApprovalsCommands) {
     match command {
@@ -71,9 +72,4 @@ fn print_approvals(approvals: Vec<orch_domain::ApprovalRequest>, json: bool) {
             );
         }
     }
-}
-
-fn fail(err: PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

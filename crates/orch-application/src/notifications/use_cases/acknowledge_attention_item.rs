@@ -40,8 +40,7 @@ impl<'a> AcknowledgeAttentionItemHandler<'a> {
         &self,
         query: AcknowledgeAttentionItemQuery,
     ) -> Result<AcknowledgeAttentionItemOutput, PortError> {
-        let item_id = AttentionItemId::new(query.item_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let item_id = AttentionItemId::new(query.item_id).map_err(PortError::rejected)?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         self.acknowledgements.acknowledge(&item_id, now).await?;

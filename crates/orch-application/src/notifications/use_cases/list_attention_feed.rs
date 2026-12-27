@@ -66,7 +66,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     continue;
                 }
                 let item_id = AttentionItemId::new(format!("approval-{}", approval.id().as_str()))
-                    .map_err(|e| PortError::Validation(e.to_string()))?;
+                    .map_err(PortError::rejected)?;
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
@@ -83,7 +83,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     created_at_unix_ms: approval.created_at_unix_ms(),
                     acknowledged_at_unix_ms: None,
                 })
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
                 items.push(item);
             }
             for question in self.agent_questions_list(&project_id).await? {
@@ -91,7 +91,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     continue;
                 }
                 let item_id = AttentionItemId::new(format!("question-{}", question.id().as_str()))
-                    .map_err(|e| PortError::Validation(e.to_string()))?;
+                    .map_err(PortError::rejected)?;
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
@@ -107,7 +107,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     created_at_unix_ms: question.created_at_unix_ms(),
                     acknowledged_at_unix_ms: None,
                 })
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
                 items.push(item);
             }
             let board = self.boards.load(&project_id).await?;
@@ -132,7 +132,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     project_id.as_str(),
                     card.id().as_str()
                 ))
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
                 if self.is_acknowledged(&item_id).await? {
                     continue;
                 }
@@ -149,7 +149,7 @@ impl<'a> ListAttentionFeedHandler<'a> {
                     created_at_unix_ms: feed_now,
                     acknowledged_at_unix_ms: None,
                 })
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
                 items.push(item);
             }
         }
@@ -170,6 +170,5 @@ impl<'a> ListAttentionFeedHandler<'a> {
 }
 
 fn card_target(card_id: &CardId) -> Result<AttentionTarget, PortError> {
-    AttentionTarget::new(format!("/board/{}", card_id.as_str()), None)
-        .map_err(|e| PortError::Validation(e.to_string()))
+    AttentionTarget::new(format!("/board/{}", card_id.as_str()), None).map_err(PortError::rejected)
 }

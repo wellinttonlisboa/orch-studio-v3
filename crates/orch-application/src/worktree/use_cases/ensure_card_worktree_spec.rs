@@ -56,18 +56,15 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
         &self,
         query: EnsureCardWorktreeSpecQuery,
     ) -> Result<EnsureCardWorktreeSpecOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card =
-            board.card(&card_id).ok_or_else(|| PortError::Validation("card not found".into()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         if self.specs.find_by_card(&project_id, &card_id).await?.is_some() {
             let existing = self
                 .specs
@@ -76,30 +73,27 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
                 .ok_or_else(|| PortError::Repository("spec disappeared".into()))?;
             return Ok(EnsureCardWorktreeSpecOutput { spec: existing });
         }
-        let root = ProjectPath::new(project.path().as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         let snapshot = self.config.read(&root).await?;
         let fallback_policy;
         let policy: &ProjectGitPolicy = if let Some(configured) = snapshot.git_policy() {
             configured
         } else {
             let inspection = self.git_inspector.inspect(&root).await?;
-            fallback_policy = fallback_project_git_policy(&inspection)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            fallback_policy =
+                fallback_project_git_policy(&inspection).map_err(PortError::rejected)?;
             &fallback_policy
         };
         let explicit = match query.base_branch_override {
-            Some(branch) => {
-                Some(GitBranchName::new(branch).map_err(|e| PortError::Validation(e.to_string()))?)
-            }
+            Some(branch) => Some(GitBranchName::new(branch).map_err(PortError::rejected)?),
             None => None,
         };
         let (base_branch, from_policy) =
             resolve_card_base_branch(policy, card.card_type(), explicit.as_ref())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         let branch_name =
             format_card_branch_name(policy, card.card_type(), card.id(), card.title())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         let worktree_path = format!(".orch-v3/worktrees/{}", card_id.as_str());
         let spec = LazyCardWorktreeSpecInput {
             card_id,
@@ -111,7 +105,7 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
             override_reason: query.override_reason,
         }
         .into_spec()
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.specs.save(&project_id, &spec).await?;
         Ok(EnsureCardWorktreeSpecOutput { spec })
     }

@@ -47,16 +47,15 @@ async fn resolve_executable(
     agents: &dyn AgentRegistry,
     provider_slug: &str,
 ) -> Result<String, PortError> {
-    let provider = agents
-        .providers()
-        .iter()
-        .find(|p| p.kind().slug().as_str() == provider_slug)
-        .ok_or_else(|| PortError::Validation(format!("unknown provider: {provider_slug}")))?;
+    let provider =
+        agents.providers().iter().find(|p| p.kind().slug().as_str() == provider_slug).ok_or_else(
+            || PortError::invalid("agent.unknown_provider", provider_slug.to_string()),
+        )?;
     let detected = provider.detect().await?;
-    detected
-        .executable_path()
-        .map(str::to_owned)
-        .ok_or_else(|| PortError::Agent(format!("agent not installed: {provider_slug}")))
+    detected.executable_path().map(str::to_owned).ok_or_else(|| PortError::Refused {
+        code: "agent.not_installed",
+        subject: provider_slug.to_string(),
+    })
 }
 
 #[async_trait::async_trait]

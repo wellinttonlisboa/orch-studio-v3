@@ -11,6 +11,7 @@ import {
   needsAttention,
 } from "@/domain/mcp/mcpServerFilter";
 import { type McpServerRef, mcpServerRef, sameMcpServer } from "@/domain/mcp/mcpServerRef";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Alert, AlertDescription, AlertTitle } from "@/presentation/components/ui/alert";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -25,7 +26,6 @@ import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/n
 import { AddMcpServerDialog } from "@/presentation/features/mcp/add/AddMcpServerDialog";
 import { McpServerDialog } from "@/presentation/features/mcp/details/McpServerDialog";
 import { McpServerRow } from "@/presentation/features/mcp/McpServerRow";
-import { RequestErrorText } from "@/presentation/features/mcp/RequestErrorText";
 import { McpSignInDialog } from "@/presentation/features/mcp/signIn/McpSignInDialog";
 import { useMcpIcon } from "@/presentation/features/mcp/useMcpIcon";
 

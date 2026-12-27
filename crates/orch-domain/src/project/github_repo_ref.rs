@@ -15,23 +15,19 @@ impl GitHubRepoRef {
     pub fn parse(raw: &str) -> Result<Self, ProjectError> {
         let trimmed = raw.trim();
         if trimmed.is_empty() {
-            return Err(ProjectError::InvalidGitHubRepo("empty input".to_owned()));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
         if trimmed.starts_with('-') {
-            return Err(ProjectError::InvalidGitHubRepo("refusing flag-like input".to_owned()));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
         if trimmed.chars().any(char::is_whitespace) {
-            return Err(ProjectError::InvalidGitHubRepo("whitespace is not allowed".to_owned()));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
         if trimmed.chars().any(char::is_control) {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "control characters are not allowed".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
         if trimmed.contains("..") {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "path traversal is not allowed".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
 
         if let Some(rest) = trimmed.strip_prefix("git@github.com:") {
@@ -43,15 +39,11 @@ impl GitHubRepoRef {
         }
 
         if trimmed.strip_prefix("http://github.com/").is_some() {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "only https github.com URLs are allowed".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
 
         if trimmed.contains("://") {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "only github.com hosts are allowed".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
 
         Self::from_owner_repo_segments(trimmed)
@@ -63,16 +55,12 @@ impl GitHubRepoRef {
             path = stripped;
         }
         let mut segments = path.split('/').filter(|s| !s.is_empty());
-        let owner = segments
-            .next()
-            .ok_or_else(|| ProjectError::InvalidGitHubRepo("missing owner segment".to_owned()))?;
-        let repo = segments.next().ok_or_else(|| {
-            ProjectError::InvalidGitHubRepo("missing repository segment".to_owned())
-        })?;
+        let owner =
+            segments.next().ok_or_else(|| ProjectError::InvalidGitHubRepo(raw.to_owned()))?;
+        let repo =
+            segments.next().ok_or_else(|| ProjectError::InvalidGitHubRepo(raw.to_owned()))?;
         if segments.next().is_some() {
-            return Err(ProjectError::InvalidGitHubRepo(
-                "unexpected extra path segments".to_owned(),
-            ));
+            return Err(ProjectError::InvalidGitHubRepo(raw.to_owned()));
         }
         validate_segment(owner)?;
         validate_segment(repo)?;
@@ -102,10 +90,10 @@ impl GitHubRepoRef {
 
 fn validate_segment(segment: &str) -> Result<(), ProjectError> {
     if segment.is_empty() || segment.starts_with('-') {
-        return Err(ProjectError::InvalidGitHubRepo(format!("invalid segment: {segment}")));
+        return Err(ProjectError::InvalidGitHubRepo(segment.to_owned()));
     }
     if !segment.chars().all(|c| c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-')) {
-        return Err(ProjectError::InvalidGitHubRepo(format!("invalid segment: {segment}")));
+        return Err(ProjectError::InvalidGitHubRepo(segment.to_owned()));
     }
     Ok(())
 }

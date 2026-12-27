@@ -46,26 +46,22 @@ impl<'a> ChangeCardBaseBranchHandler<'a> {
         &self,
         query: ChangeCardBaseBranchQuery,
     ) -> Result<ChangeCardBaseBranchOutput, PortError> {
-        let new_base = GitBranchName::new(query.new_base_branch)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let new_base = GitBranchName::new(query.new_base_branch).map_err(PortError::rejected)?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let mut spec = self
             .specs
             .find_by_card(&project_id, &card_id)
             .await?
-            .ok_or_else(|| PortError::Validation("worktree spec not found".into()))?;
+            .ok_or_else(|| PortError::missing("worktree.plan_not_found", ""))?;
         let old_base_sha = spec.base_sha().to_owned();
         if spec.materialized() {
-            let root = ProjectPath::new(project.path().as_str())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
             let remote = spec.base_remote();
             let _ = self.git_sync.try_fetch_remote_branch(&root, remote, new_base.as_str()).await;
             let new_sha =

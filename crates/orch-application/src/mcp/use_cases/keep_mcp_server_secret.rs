@@ -46,7 +46,7 @@ impl<'a> KeepMcpServerSecretHandler<'a> {
             .find(|(name, _)| *name == entry)
             .and_then(|(_, value)| embedded_secret_ref(value))
             .map(|(_, place)| place)
-            .ok_or_else(|| PortError::NotFound(entry.clone()))?;
+            .ok_or_else(|| PortError::missing("mcp.entry_not_found", entry.clone()))?;
         let own = McpCredentialVault::place(server.id(), server.scope(), &entry)?;
         if place != own || !mcp_server_owns_secret(&server, &place) {
             return Err(refused(entry));

@@ -4,6 +4,8 @@ use orch_application::git::use_cases::get_project_git_status::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::git::GitStatusDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime, project_id: String) {
     let handler = GetProjectGitStatusHandler::new(runtime.projects(), runtime.git());
     match handler.handle(GetProjectGitStatusQuery { project_id }).await {
@@ -12,8 +14,7 @@ pub async fn run(runtime: &OrchRuntime, project_id: String) {
             println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

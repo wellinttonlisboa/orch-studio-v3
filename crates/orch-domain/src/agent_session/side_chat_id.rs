@@ -11,7 +11,7 @@ impl SideChatId {
     pub fn new(raw: impl Into<String>) -> Result<Self, AgentSessionError> {
         let value = raw.into();
         if value.trim().is_empty() {
-            return Err(AgentSessionError::InvalidSideChatId("side chat id is empty".into()));
+            return Err(AgentSessionError::InvalidSideChatId(String::new()));
         }
         Ok(Self(value))
     }

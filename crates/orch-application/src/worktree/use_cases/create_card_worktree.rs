@@ -46,26 +46,23 @@ impl<'a> CreateCardWorktreeHandler<'a> {
         &self,
         query: CreateCardWorktreeQuery,
     ) -> Result<CreateCardWorktreeOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
         if board.card(&card_id).is_none() {
-            return Err(PortError::Validation("card not found".into()));
+            return Err(PortError::missing("card.not_found", ""));
         }
         if self.worktrees.find_by_card(&project_id, &card_id).await?.is_some() {
-            return Err(PortError::Validation("worktree.already_exists".into()));
+            return Err(PortError::invalid("worktree.already_exists", ""));
         }
         let branch = format!("orch/card-{}", card_id.as_str());
         let relative = format!(".orch-v3/worktrees/{}", card_id.as_str());
-        let repo_root = ProjectPath::new(project.path().as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let repo_root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         let head = self.git.add_worktree(&repo_root, &relative, &branch).await?;
         let absolute = std::path::Path::new(project.path().as_str())
             .join(&relative)
@@ -73,7 +70,7 @@ impl<'a> CreateCardWorktreeHandler<'a> {
             .into_owned();
         let dirty = self.git.is_dirty(&absolute).await?;
         let worktree = CardWorktree::new(card_id, branch, relative, head, dirty)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         self.worktrees.save(&project_id, &worktree).await?;
         Ok(CreateCardWorktreeOutput { worktree })
     }

@@ -15,6 +15,7 @@ import {
 } from "@/presentation/components/ui/dialog";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 type Props = {
   open: boolean;
@@ -46,6 +47,8 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
     }
   }, [open]);
 
+  const errorText = useErrorText();
+
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
     const trimmedRepo = repo.trim();
@@ -69,8 +72,7 @@ export function CloneGitHubDialog({ open, onClose, onSuccess }: Props) {
       setClonedProject(result.project);
       onSuccess(result.project);
     } catch (error) {
-      const message = error instanceof Error ? error.message : t("projects.clone.failed");
-      setCloneError(message);
+      setCloneError(errorText(error, "projects.clone.failed"));
     }
   };
 

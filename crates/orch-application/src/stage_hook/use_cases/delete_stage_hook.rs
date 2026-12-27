@@ -24,8 +24,7 @@ impl<'a> DeleteStageHookHandler<'a> {
 
     /// Removes the hook identified by the query.
     pub async fn handle(&self, query: DeleteStageHookQuery) -> Result<(), PortError> {
-        let hook_id =
-            StageHookId::new(query.hook_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let hook_id = StageHookId::new(query.hook_id).map_err(PortError::rejected)?;
         self.hooks.delete(&hook_id).await
     }
 }

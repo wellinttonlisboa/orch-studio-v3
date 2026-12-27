@@ -33,24 +33,19 @@ impl<'a> SubmitCardVerdictHandler<'a> {
         &self,
         query: SubmitCardVerdictQuery,
     ) -> Result<SubmitCardVerdictOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let verdict = ReviewVerdict::from_str_token(&query.verdict).ok_or_else(|| {
-            PortError::Validation(format!("invalid review verdict: {}", query.verdict))
-        })?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let verdict = ReviewVerdict::from_str_token(&query.verdict)
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.verdict.clone()))?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let mut report = self.reports.load(&project_id, card).await?;
         let notes = query.notes.unwrap_or_default();
         if verdict == ReviewVerdict::Approved && !report.gate4_ready() {
-            return Err(PortError::Validation(
-                "cannot approve Gate 4 while blockers, majors, or missing checks remain".to_owned(),
-            ));
+            return Err(PortError::invalid("review.not_ready", ""));
         }
         report = report.apply_verdict(verdict, notes);
         self.reports.save(&project_id, card, &report).await?;
@@ -58,7 +53,7 @@ impl<'a> SubmitCardVerdictHandler<'a> {
         if verdict == ReviewVerdict::Approved {
             card.approve_gate(HumanGate::Verdict);
         } else if verdict == ReviewVerdict::ChangesRequested {
-            card.go_to(CardStage::Implement).map_err(|e| PortError::Validation(e.to_string()))?;
+            card.go_to(CardStage::Implement).map_err(PortError::rejected)?;
         }
         let saved = card.clone();
         edit.save().await?;

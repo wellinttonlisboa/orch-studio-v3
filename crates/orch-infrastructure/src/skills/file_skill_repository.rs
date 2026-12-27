@@ -40,7 +40,7 @@ impl FileSkillRepository {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         resolve_safe_relative_path(
             Path::new(project.path().as_str()),
             &Self::skill_relative_path(slug),
@@ -52,7 +52,7 @@ impl FileSkillRepository {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         resolve_safe_relative_path(Path::new(project.path().as_str()), SKILLS_RELATIVE_DIR)
     }
 }

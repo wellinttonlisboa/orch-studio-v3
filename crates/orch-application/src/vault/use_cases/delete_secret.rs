@@ -31,7 +31,7 @@ impl<'a> DeleteSecretHandler<'a> {
     pub async fn handle(&self, query: DeleteSecretQuery) -> Result<(), PortError> {
         let exists = self.metadata.find(&query.scope, &query.key).await?;
         if exists.is_none() {
-            return Err(PortError::NotFound("vault secret not found".into()));
+            return Err(PortError::missing("vault.not_found", ""));
         }
         let reference = SecretRef::new(query.scope.clone(), query.key.clone());
         self.store.delete(&reference).await?;

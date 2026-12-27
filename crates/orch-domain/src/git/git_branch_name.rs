@@ -11,9 +11,7 @@ impl GitBranchName {
     pub fn new(raw: impl Into<String>) -> Result<Self, GitError> {
         let value = raw.into();
         if value != value.trim() {
-            return Err(GitError::InvalidBranchName(
-                "branch name must not have leading or trailing whitespace".to_owned(),
-            ));
+            return Err(GitError::InvalidBranchName(value));
         }
         validate_branch_name(&value)?;
         Ok(Self(value))
@@ -28,23 +26,19 @@ impl GitBranchName {
 
 fn validate_branch_name(raw: &str) -> Result<(), GitError> {
     if raw.is_empty() {
-        return Err(GitError::InvalidBranchName("empty branch name".to_owned()));
+        return Err(GitError::InvalidBranchName(raw.to_owned()));
     }
     if raw.starts_with('-') {
-        return Err(GitError::InvalidBranchName("branch name must not start with '-'".to_owned()));
+        return Err(GitError::InvalidBranchName(raw.to_owned()));
     }
     if raw.contains("..") {
-        return Err(GitError::InvalidBranchName("branch name must not contain '..'".to_owned()));
+        return Err(GitError::InvalidBranchName(raw.to_owned()));
     }
     if raw.chars().any(char::is_control) || raw.chars().any(char::is_whitespace) {
-        return Err(GitError::InvalidBranchName(
-            "branch name must not contain whitespace or control characters".to_owned(),
-        ));
+        return Err(GitError::InvalidBranchName(raw.to_owned()));
     }
     if raw.contains("@{") || raw.ends_with('.') || raw.ends_with('/') {
-        return Err(GitError::InvalidBranchName(
-            "branch name contains invalid ref characters".to_owned(),
-        ));
+        return Err(GitError::InvalidBranchName(raw.to_owned()));
     }
     Ok(())
 }

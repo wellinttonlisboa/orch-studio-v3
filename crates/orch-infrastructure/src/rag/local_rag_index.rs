@@ -34,7 +34,7 @@ impl LocalRagIndex {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         Ok(PathBuf::from(project.path().as_str()))
     }
 }

@@ -8,8 +8,12 @@ export type ErrorDescription = {
 
 /** `fallback` is the key for a refusal without a message of its own. */
 export function describeRequestError(error: unknown, fallback = "errors.http"): ErrorDescription {
-  if (!(error instanceof HttpRequestError)) {
+  if (error instanceof TypeError) {
+    // What `fetch` throws when nobody answers.
     return { keys: ["errors.unreachable"], values: {} };
+  }
+  if (!(error instanceof HttpRequestError)) {
+    return { keys: ["errors.unexpected"], values: {} };
   }
   const code = error.body?.code;
   return {

@@ -81,12 +81,11 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
         &self,
         query: ListProjectAttentionItemsQuery,
     ) -> Result<ListProjectAttentionItemsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let feed_now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
 
@@ -100,7 +99,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                 &mut items,
                 AttentionItemParams {
                     id: AttentionItemId::new(format!("approval-{}", approval.id().as_str()))
-                        .map_err(|e| PortError::Validation(e.to_string()))?,
+                        .map_err(PortError::rejected)?,
                     project_id: project_id.clone(),
                     card_id: Some(approval.card_id().clone()),
                     kind: AttentionKind::PendingApproval,
@@ -122,7 +121,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                 &mut items,
                 AttentionItemParams {
                     id: AttentionItemId::new(format!("question-{}", question.id().as_str()))
-                        .map_err(|e| PortError::Validation(e.to_string()))?,
+                        .map_err(PortError::rejected)?,
                     project_id: project_id.clone(),
                     card_id: Some(question.card_id().clone()),
                     kind: AttentionKind::BlockingQuestion,
@@ -149,7 +148,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                             card.id().as_str(),
                             gate.as_str()
                         ))
-                        .map_err(|e| PortError::Validation(e.to_string()))?,
+                        .map_err(PortError::rejected)?,
                         project_id: project_id.clone(),
                         card_id: Some(card.id().clone()),
                         kind: AttentionKind::BlockedGate,
@@ -178,7 +177,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                                 card.id().as_str(),
                                 validation.id()
                             ))
-                            .map_err(|e| PortError::Validation(e.to_string()))?,
+                            .map_err(PortError::rejected)?,
                             project_id: project_id.clone(),
                             card_id: Some(card.id().clone()),
                             kind: AttentionKind::RolloutValidation,
@@ -204,7 +203,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                                 project_id.as_str(),
                                 card.id().as_str()
                             ))
-                            .map_err(|e| PortError::Validation(e.to_string()))?,
+                            .map_err(PortError::rejected)?,
                             project_id: project_id.clone(),
                             card_id: Some(card.id().clone()),
                             kind: AttentionKind::ReadyToRelease,
@@ -232,7 +231,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
                         project_id.as_str(),
                         run.id().as_str()
                     ))
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
+                    .map_err(PortError::rejected)?,
                     project_id: project_id.clone(),
                     card_id: Some(run.card_id().clone()),
                     kind: AttentionKind::FailedRun,
@@ -258,8 +257,7 @@ impl<'a> ListProjectAttentionItemsHandler<'a> {
         if self.is_acknowledged(&params.id).await? {
             return Ok(());
         }
-        let item =
-            AttentionItem::from_params(params).map_err(|e| PortError::Validation(e.to_string()))?;
+        let item = AttentionItem::from_params(params).map_err(PortError::rejected)?;
         items.push(item);
         Ok(())
     }
@@ -281,5 +279,5 @@ fn human_gate_tab(gate: HumanGate) -> &'static str {
 
 fn card_target(card_id: &CardId, tab: Option<&str>) -> Result<AttentionTarget, PortError> {
     AttentionTarget::new(format!("/board/{}", card_id.as_str()), tab.map(str::to_owned))
-        .map_err(|e| PortError::Validation(e.to_string()))
+        .map_err(PortError::rejected)
 }

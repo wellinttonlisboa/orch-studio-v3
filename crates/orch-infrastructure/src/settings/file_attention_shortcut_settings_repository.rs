@@ -36,9 +36,9 @@ impl FileAttentionShortcutSettingsRepository {
             raw.notify_on_automation_failure,
             raw.muted_project_ids,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
-        let shortcuts = ShortcutOverrides::restore(raw.shortcut_bindings)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
+        let shortcuts =
+            ShortcutOverrides::restore(raw.shortcut_bindings).map_err(PortError::rejected)?;
         Ok(AttentionAndShortcutSettings::new(attention, shortcuts))
     }
 
@@ -55,10 +55,9 @@ impl FileAttentionShortcutSettingsRepository {
 
 async fn refuse_if_symlink(path: &Path) -> Result<(), PortError> {
     match tokio::fs::symlink_metadata(path).await {
-        Ok(meta) if meta.file_type().is_symlink() => Err(PortError::Validation(format!(
-            "refusing symlink attention settings file: {}",
-            path.display()
-        ))),
+        Ok(meta) if meta.file_type().is_symlink() => {
+            Err(PortError::invalid("file.unsafe_path", path.display().to_string()))
+        }
         Ok(_) => Ok(()),
         Err(err) if err.kind() == std::io::ErrorKind::NotFound => Ok(()),
         Err(err) => Err(PortError::Repository(format!("metadata {}: {err}", path.display()))),
@@ -78,10 +77,7 @@ impl AttentionShortcutSettingsRepository for FileAttentionShortcutSettingsReposi
             }
             Ok(meta) => {
                 if meta.file_type().is_symlink() {
-                    return Err(PortError::Validation(format!(
-                        "refusing symlink attention settings file: {}",
-                        path.display()
-                    )));
+                    return Err(PortError::invalid("file.unsafe_path", path.display().to_string()));
                 }
             }
         }

@@ -42,28 +42,26 @@ impl<'a> DecideApprovalHandler<'a> {
         &self,
         query: DecideApprovalQuery,
     ) -> Result<DecideApprovalOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let approval_id =
-            ApprovalId::new(query.approval_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let approval_id = ApprovalId::new(query.approval_id).map_err(PortError::rejected)?;
         let mut approval = self
             .approvals
             .find_by_id(&project_id, &approval_id)
             .await?
-            .ok_or_else(|| PortError::Validation("approval not found".into()))?;
+            .ok_or_else(|| PortError::missing("flow.approval_not_found", ""))?;
         let now = domain_unix_ms(self.clock)?;
         match query.decision.as_str() {
             "approve" => approval
                 .approve(query.decided_by, query.rationale, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?,
+                .map_err(PortError::rejected)?,
             "deny" => approval
                 .deny(query.decided_by, query.rationale, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?,
+                .map_err(PortError::rejected)?,
             "revoke" => approval
                 .revoke(query.decided_by, query.rationale, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?,
+                .map_err(PortError::rejected)?,
             other => {
-                return Err(PortError::Validation(format!("invalid approval decision: {other}")));
+                return Err(PortError::invalid("request.invalid_value", other.to_string()));
             }
         }
         self.approvals.save(&project_id, &approval).await?;

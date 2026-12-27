@@ -1,0 +1,17 @@
+{
+  "agents.detected_at": "Detected at: {{subject}}",
+  "agents.installed": "installed",
+  "agents.missing": "missing",
+  "agents.path": "path: {{subject}}",
+  "agents.source": "source: {{subject}}",
+  "agents.version": "version: {{subject}}",
+  "devices.revoked": "Device {{subject}} revoked.",
+  "quality.recorded": "Metric recorded: {{subject}}",
+  "rules.failed": "failed: {{subject}}",
+  "rules.title": "Rules of the project {{subject}}",
+  "rules.unchanged": "unchanged: {{subject}}",
+  "rules.written": "written: {{subject}}",
+  "settings.updated": "Settings updated.",
+  "skills.deleted": "Skill deleted.",
+  "skills.saved": "Skill saved: {{subject}}"
+}

@@ -278,7 +278,7 @@ fn doctor_check(
     subtitle: Option<String>,
     remediation_key: Option<&str>,
 ) -> Result<DoctorCheck, PortError> {
-    let check_id = CheckId::new(id).map_err(|e| PortError::Validation(e.to_string()))?;
+    let check_id = CheckId::new(id).map_err(PortError::rejected)?;
     Ok(DoctorCheck::new(
         check_id,
         category,

@@ -57,7 +57,7 @@ impl<'a> RunDoctorHandler<'a> {
         checks.extend(self.run_global_checks().await?);
 
         if let Some(raw_id) = query.project_id {
-            let id = ProjectId::new(raw_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            let id = ProjectId::new(raw_id).map_err(PortError::rejected)?;
             checks.extend(self.run_project_checks(&id).await?);
             let report = DoctorReport::from_checks(Some(id), checks, self.clock.unix_millis());
             return Ok(RunDoctorOutput { report });
@@ -148,7 +148,7 @@ impl<'a> RunDoctorHandler<'a> {
 
     async fn run_project_checks(&self, id: &ProjectId) -> Result<Vec<DoctorCheck>, PortError> {
         let Some(repo) = self.projects else {
-            return Err(PortError::Validation("project repository not configured".to_owned()));
+            return Err(PortError::Io("project repository not configured".to_owned()));
         };
 
         let Some(project) = repo.find_by_id(id).await? else {
@@ -195,7 +195,7 @@ fn check(
     subtitle: Option<String>,
     remediation_key: Option<&str>,
 ) -> Result<DoctorCheck, PortError> {
-    let check_id = CheckId::new(id).map_err(|e| PortError::Validation(e.to_string()))?;
+    let check_id = CheckId::new(id).map_err(PortError::rejected)?;
     Ok(DoctorCheck::new(
         check_id,
         category,

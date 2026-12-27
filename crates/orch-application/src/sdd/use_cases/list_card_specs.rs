@@ -37,14 +37,10 @@ impl<'a> ListCardSpecsHandler<'a> {
         &self,
         query: ListCardSpecsQuery,
     ) -> Result<ListCardSpecsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let artifacts = self.specs.list_artifacts(&project_id, card).await?;
         Ok(ListCardSpecsOutput { artifacts })
     }

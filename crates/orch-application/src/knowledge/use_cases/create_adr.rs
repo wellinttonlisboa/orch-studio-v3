@@ -43,17 +43,15 @@ impl<'a> CreateAdrHandler<'a> {
     }
     /// Persists a new architecture decision record.
     pub async fn handle(&self, query: CreateAdrQuery) -> Result<CreateAdrOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
-        let id =
-            AdrId::new(format!("adr-{now}")).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = AdrId::new(format!("adr-{now}")).map_err(PortError::rejected)?;
         let item =
             Adr::new(id, query.title, query.context, query.decision, query.consequences, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         self.repo.save(&project_id, &item).await?;
         Ok(CreateAdrOutput { item })
     }

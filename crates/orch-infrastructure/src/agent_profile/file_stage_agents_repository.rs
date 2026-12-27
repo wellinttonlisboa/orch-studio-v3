@@ -38,8 +38,7 @@ impl FileStageAgentsRepository {
             None => self.config_dir.join(FILE_NAME),
             Some(id) => {
                 let project = self.projects.find_by_id(id).await?;
-                let project =
-                    project.ok_or_else(|| PortError::NotFound("project not found".to_owned()))?;
+                let project = project.ok_or_else(|| PortError::missing("project.not_found", ""))?;
                 resolve_safe_relative_path(Path::new(project.path().as_str()), PROJECT_FILE)?
             }
         };

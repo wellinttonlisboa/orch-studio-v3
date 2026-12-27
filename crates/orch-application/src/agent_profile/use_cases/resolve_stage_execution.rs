@@ -73,8 +73,7 @@ impl<'a> ResolveStageExecutionHandler<'a> {
         &self,
         query: ResolveStageExecutionQuery,
     ) -> Result<StageExecution, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let once = parse_stage_agent_choice(query.profile_slug, query.provider_slug)?;
         let agents = self.agents.read(Some(&project_id)).await?;
         let agent = agents.agent_of(query.stage, &once).map_err(|error| match error {

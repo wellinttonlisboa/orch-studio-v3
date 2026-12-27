@@ -35,10 +35,8 @@ impl<'a> GetCardWorktreeSpecHandler<'a> {
         &self,
         query: GetCardWorktreeSpecQuery,
     ) -> Result<GetCardWorktreeSpecOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let spec = self.specs.find_by_card(&project_id, &card_id).await?;
         Ok(GetCardWorktreeSpecOutput { spec })
     }

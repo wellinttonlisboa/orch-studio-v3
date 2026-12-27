@@ -47,27 +47,25 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         &self,
         query: TriggerCardAutoFixQuery,
     ) -> Result<TriggerCardAutoFixOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         let mut report = self.reports.load(&project_id, card).await?;
         if report.open_blockers() == 0 && report.open_majors() == 0 {
-            return Err(PortError::Validation("no blocker or major findings".to_owned()));
+            return Err(PortError::invalid("review.nothing_to_fix", ""));
         }
         if !report.auto_fix().can_iterate() {
-            return Err(PortError::Validation("auto-fix loop exhausted".to_owned()));
+            return Err(PortError::invalid("review.fix_limit", ""));
         }
         let execution = self
             .execution
@@ -86,7 +84,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
         );
         let auto_fix = report.auto_fix().clone().record_iteration(reason.clone());
         report = report.with_auto_fix(auto_fix);
-        card.go_to(CardStage::Implement).map_err(|e| PortError::Validation(e.to_string()))?;
+        card.go_to(CardStage::Implement).map_err(PortError::rejected)?;
         let card_snapshot = card.clone();
 
         let task = execution.into_task(build_auto_fix_prompt(&report));

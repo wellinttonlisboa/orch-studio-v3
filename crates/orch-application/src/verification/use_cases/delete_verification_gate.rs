@@ -26,10 +26,8 @@ impl<'a> DeleteVerificationGateHandler<'a> {
 
     /// Removes the gate identified by the query.
     pub async fn handle(&self, query: DeleteVerificationGateQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let gate_id = VerificationGateId::new(query.gate_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let gate_id = VerificationGateId::new(query.gate_id).map_err(PortError::rejected)?;
         self.gates.delete(&project_id, &gate_id).await
     }
 }

@@ -42,13 +42,12 @@ impl<'a> InspectAgentHooksHandler<'a> {
         &self,
         query: InspectAgentHooksQuery,
     ) -> Result<InspectAgentHooksOutput, PortError> {
-        let project_id = ProjectId::new(query.project_id.as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id.as_str()).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let mut snapshot = self.agent_store.list_installed().await?;
         if snapshot.agents().is_empty() {
             snapshot = self.agent_store.rescan_installed().await?;
@@ -58,7 +57,7 @@ impl<'a> InspectAgentHooksHandler<'a> {
             .as_deref()
             .map(AgentKindSlug::new)
             .transpose()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let mut entries = Vec::new();
         for installer in self.agents.hook_installers() {
             if let Some(expected) = &filter_slug

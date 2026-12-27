@@ -41,18 +41,16 @@ impl<'a> UpsertScheduledRoutineHandler<'a> {
 
     /// Validates schedule fields and upserts the routine.
     pub async fn handle(&self, query: UpsertScheduledRoutineQuery) -> Result<(), PortError> {
-        let id =
-            ScheduledRoutineId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ScheduledRoutineId::new(query.id).map_err(PortError::rejected)?;
         let now = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let existing = self.routines.find_by_id(&id).await?;
         let created_at = existing.as_ref().map_or(now, ScheduledRoutine::created_at_unix_ms);
         let last_run = existing.as_ref().and_then(ScheduledRoutine::last_run_at_unix_ms);
-        let cron = CronExpression::parse(query.cron_expression)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let cron = CronExpression::parse(query.cron_expression).map_err(PortError::rejected)?;
         let next_run = cron.next_run_after_ms(now);
         let action_kind = AutomationActionKind::from_str_token(&query.action_kind)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let routine = ScheduledRoutine::new(ScheduledRoutineCreateParams {
             id,
             project_id: query.project_id,
@@ -66,7 +64,7 @@ impl<'a> UpsertScheduledRoutineHandler<'a> {
             created_at_unix_ms: created_at,
             updated_at_unix_ms: now,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.routines.upsert(&routine).await
     }
 }

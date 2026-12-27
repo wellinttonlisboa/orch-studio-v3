@@ -103,9 +103,9 @@ impl ProjectInitializer for FsProjectInitializer {
         let root = Path::new(request.path().as_str());
         let meta = tokio::fs::metadata(root)
             .await
-            .map_err(|e| PortError::Validation(format!("path is not a directory: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.not_a_folder", e))?;
         if !meta.is_dir() {
-            return Err(PortError::Validation("path is not a directory".to_owned()));
+            return Err(PortError::invalid("project.not_a_folder", ""));
         }
 
         let mut created_files = Vec::new();

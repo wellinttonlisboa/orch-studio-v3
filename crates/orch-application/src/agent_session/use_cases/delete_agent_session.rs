@@ -31,14 +31,12 @@ impl<'a> DeleteAgentSessionHandler<'a> {
 
     /// Deletes the session when it belongs to the project.
     pub async fn handle(&self, query: DeleteAgentSessionQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         self.sessions.delete(&project_id, &session_id).await
     }
 }

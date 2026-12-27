@@ -48,9 +48,7 @@ impl AgentHookInstaller for KiroHookInstaller {
             let text = std::fs::read_to_string(&path)
                 .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
             if !text.contains(ORCH_HOOK_TAG) {
-                return Err(PortError::Validation(
-                    "refusing to overwrite unmanaged kiro hook file".into(),
-                ));
+                return Err(PortError::invalid("agent.file_not_ours", ""));
             }
         }
         let body = json!({

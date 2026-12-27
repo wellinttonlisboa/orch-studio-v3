@@ -2,6 +2,8 @@ use orch_application::board::use_cases::create_card::{CreateCardHandler, CreateC
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::board::CardDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime, project_id: String, title: String) {
     let handler = CreateCardHandler::new(
         runtime.projects(),
@@ -25,8 +27,7 @@ pub async fn run(runtime: &OrchRuntime, project_id: String, title: String) {
             println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

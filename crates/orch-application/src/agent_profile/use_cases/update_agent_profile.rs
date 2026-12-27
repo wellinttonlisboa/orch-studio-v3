@@ -33,13 +33,12 @@ impl<'a> UpdateAgentProfileHandler<'a> {
         &self,
         query: UpdateAgentProfileQuery,
     ) -> Result<UpdateAgentProfileOutput, PortError> {
-        let slug = AgentProfileSlug::new(query.fields.slug.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = AgentProfileSlug::new(query.fields.slug.clone()).map_err(PortError::rejected)?;
         let existing = self
             .repo
             .find_by_slug(&slug)
             .await?
-            .ok_or_else(|| PortError::NotFound("agent profile not found".into()))?;
+            .ok_or_else(|| PortError::missing("agent_profile.not_found", ""))?;
         let profile = query.fields.to_profile(Some(&existing))?;
         self.repo.save(&profile).await?;
         Ok(UpdateAgentProfileOutput { item: profile })

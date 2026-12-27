@@ -31,7 +31,7 @@ impl FsSpecKitStore {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         Ok(PathBuf::from(project.path().as_str()))
     }
 
@@ -87,7 +87,7 @@ impl FsSpecKitStore {
             } else if meta.is_file() {
                 let relative = path
                     .strip_prefix(base)
-                    .map_err(|_| PortError::Validation("path prefix mismatch".into()))?;
+                    .map_err(|_| PortError::invalid("file.unsafe_path", ""))?;
                 let relative_str = relative.to_string_lossy().replace('\\', "/");
                 out.push(SpecArtifactEntry::new(relative_str, meta.len()));
             }
@@ -110,7 +110,7 @@ impl SpecKitStore for FsSpecKitStore {
             let spec_root = Self::spec_root_relative(&root, &card)?;
             let base = resolve_safe_relative_path(&root, &spec_root)?;
             if !base.is_dir() {
-                return Err(PortError::NotFound("spec directory missing".into()));
+                return Err(PortError::missing("spec.not_found", ""));
             }
             Ok(base)
         })
@@ -147,7 +147,7 @@ impl SpecKitStore for FsSpecKitStore {
                 return Err(PortError::Io(format!("read {}: {error}", file_path.display())));
             }
         };
-        String::from_utf8(bytes).map_err(|e| PortError::Validation(format!("utf-8: {e}")))
+        String::from_utf8(bytes).map_err(|e| PortError::unreadable("file.not_text", e))
     }
 
     async fn write(
@@ -188,8 +188,8 @@ impl SpecKitStore for FsSpecKitStore {
             let bytes = tokio::fs::read(&orch_path)
                 .await
                 .map_err(|e| PortError::Io(format!("read {}: {e}", orch_path.display())))?;
-            let text = String::from_utf8(bytes)
-                .map_err(|e| PortError::Validation(format!("utf-8: {e}")))?;
+            let text =
+                String::from_utf8(bytes).map_err(|e| PortError::unreadable("file.not_text", e))?;
             return Ok(Some(text));
         }
         let kit_path = Self::run_blocking({
@@ -206,8 +206,8 @@ impl SpecKitStore for FsSpecKitStore {
             let bytes = tokio::fs::read(&kit_path)
                 .await
                 .map_err(|e| PortError::Io(format!("read {}: {e}", kit_path.display())))?;
-            let text = String::from_utf8(bytes)
-                .map_err(|e| PortError::Validation(format!("utf-8: {e}")))?;
+            let text =
+                String::from_utf8(bytes).map_err(|e| PortError::unreadable("file.not_text", e))?;
             return Ok(Some(text));
         }
         Ok(None)

@@ -38,19 +38,15 @@ impl<'a> AnswerAgentQuestionHandler<'a> {
         &self,
         query: AnswerAgentQuestionQuery,
     ) -> Result<AnswerAgentQuestionOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let question_id = AgentQuestionId::new(query.question_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let question_id = AgentQuestionId::new(query.question_id).map_err(PortError::rejected)?;
         let mut question = self
             .questions
             .find_by_id(&project_id, &question_id)
             .await?
-            .ok_or_else(|| PortError::Validation("question not found".into()))?;
+            .ok_or_else(|| PortError::missing("flow.question_not_found", ""))?;
         let now = domain_unix_ms(self.clock)?;
-        question
-            .answer_with(query.answer, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        question.answer_with(query.answer, now).map_err(PortError::rejected)?;
         self.questions.save(&project_id, &question).await?;
         Ok(AnswerAgentQuestionOutput { question })
     }

@@ -58,7 +58,7 @@ export function mapAgentRunEvent(dto: AgentRunEventDto): AgentRunEvent {
     case "completed":
       return { kind: "completed" };
     case "failed":
-      return { kind: "failed", message: dto.message };
+      return { kind: "failed", code: dto.code, subject: dto.subject };
     case "stopped":
       return { kind: "stopped" };
     default: {

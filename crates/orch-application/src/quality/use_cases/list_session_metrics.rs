@@ -37,10 +37,9 @@ impl<'a> ListSessionMetricsHandler<'a> {
         &self,
         query: ListSessionMetricsQuery,
     ) -> Result<ListSessionMetricsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let items = self.repo.list(&project_id).await?;
         Ok(ListSessionMetricsOutput { items })

@@ -174,11 +174,11 @@ mod tests {
     #[async_trait]
     impl crate::project::ports::WorkspaceInspector for UnusedWorkspaceInspector {
         async fn analyze(&self, _path: &str) -> Result<orch_domain::ProjectAnalysis, PortError> {
-            Err(PortError::Validation("workspace inspector not used in this test".to_owned()))
+            Err(PortError::Io("workspace inspector not used in this test".to_owned()))
         }
 
         async fn is_writable(&self, _path: &str) -> Result<bool, PortError> {
-            Err(PortError::Validation("workspace inspector not used in this test".to_owned()))
+            Err(PortError::Io("workspace inspector not used in this test".to_owned()))
         }
     }
 }

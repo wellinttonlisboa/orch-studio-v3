@@ -51,21 +51,20 @@ impl<'a> InitializeProjectHandler<'a> {
         &self,
         query: InitializeProjectQuery,
     ) -> Result<InitializeProjectOutput, PortError> {
-        let path =
-            ProjectPath::new(query.path).map_err(|e| PortError::Validation(e.to_string()))?;
+        let path = ProjectPath::new(query.path).map_err(PortError::rejected)?;
         if !self.workspace.is_directory(&path).await? {
-            return Err(PortError::Validation("project path is not a directory".to_owned()));
+            return Err(PortError::invalid("project.not_a_folder", ""));
         }
 
         let slug = slug_from_path(path.as_str());
-        let id = ProjectId::new(slug.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(slug.clone()).map_err(PortError::rejected)?;
 
         let init_display = query
             .display_name
             .as_deref()
             .map(DisplayName::new)
             .transpose()
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         if let Some(existing) =
             find_by_workspace_path(self.repository, self.workspace, &path).await?
@@ -89,10 +88,7 @@ impl<'a> InitializeProjectHandler<'a> {
         }
 
         if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
+            return Err(PortError::invalid("project.id_taken", id.as_str()));
         }
 
         let init_request =
@@ -104,8 +100,7 @@ impl<'a> InitializeProjectHandler<'a> {
         let catalog = ProjectCatalogFields::default()
             .with_health_status(ProjectHealthStatus::Ready)
             .with_last_opened_at(self.clock.now_rfc3339());
-        let project = Project::new(id, display_name, path, catalog)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project = Project::new(id, display_name, path, catalog).map_err(PortError::rejected)?;
         self.repository.save(&project).await?;
 
         let result = bootstrap.into_result(project);
@@ -115,7 +110,7 @@ impl<'a> InitializeProjectHandler<'a> {
 
 fn resolve_display_name(path: &str, override_name: Option<&str>) -> Result<DisplayName, PortError> {
     let label = override_name.map_or_else(|| folder_label(path), str::to_owned);
-    DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))
+    DisplayName::new(label).map_err(PortError::rejected)
 }
 
 fn folder_label(path: &str) -> String {

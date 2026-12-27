@@ -6,6 +6,8 @@ use orch_contracts::notifications::{AttentionItemDto, PushSubscriptionDto};
 
 use super::notifications_cli::NotificationsCommands;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, command: NotificationsCommands) {
     match command {
         NotificationsCommands::Attention { json } => {
@@ -43,9 +45,4 @@ pub async fn run(rt: &OrchRuntime, command: NotificationsCommands) {
             }
         }
     }
-}
-
-fn fail(err: orch_application::shared::ports::PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

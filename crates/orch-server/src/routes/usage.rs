@@ -58,7 +58,7 @@ async fn get_overview(
 ) -> Result<Json<ProviderUsageOverviewDto>, ApiError> {
     let window = parse_window(query.window.as_deref())?;
     let now = i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
-        ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))
+        ApiError::from(orch_application::shared::ports::PortError::Io("clock".to_owned()))
     })?;
     let handler = GetProviderUsageOverviewHandler::new(
         state.runtime.journal_entries(),
@@ -84,7 +84,7 @@ async fn get_journal_telemetry(
 ) -> Result<Json<JournalTelemetrySummaryDto>, ApiError> {
     let window = parse_window(query.window.as_deref())?;
     let now = i64::try_from(state.runtime.clock().unix_millis()).map_err(|_| {
-        ApiError::from(orch_application::shared::ports::PortError::Validation("clock".into()))
+        ApiError::from(orch_application::shared::ports::PortError::Io("clock".to_owned()))
     })?;
     let handler = GetJournalTelemetrySummaryHandler::new(state.runtime.journal_entries());
     let out = handler
@@ -102,8 +102,9 @@ async fn get_journal_telemetry(
 fn parse_window(token: Option<&str>) -> Result<UsageWindow, ApiError> {
     let raw = token.unwrap_or("7d");
     UsageWindow::parse(raw).ok_or_else(|| {
-        ApiError::from(orch_application::shared::ports::PortError::Validation(
-            "invalid window".into(),
+        ApiError::from(orch_application::shared::ports::PortError::invalid(
+            "request.invalid_value",
+            "",
         ))
     })
 }

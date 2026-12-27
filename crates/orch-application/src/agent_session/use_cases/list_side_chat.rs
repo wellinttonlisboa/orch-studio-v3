@@ -34,13 +34,12 @@ impl<'a> ListSideChatHandler<'a> {
 
     /// Lists side messages.
     pub async fn handle(&self, query: ListSideChatQuery) -> Result<ListSideChatOutput, PortError> {
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let _session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let messages = self.side_chat.list(&session_id).await?;
         Ok(ListSideChatOutput { messages })
     }

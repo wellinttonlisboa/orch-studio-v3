@@ -24,14 +24,10 @@ impl<'a> SaveCardArtifactHandler<'a> {
     }
 
     pub async fn handle(&self, query: SaveCardArtifactQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         self.artifacts.write(&project_id, card, &query.relative_path, &query.content).await
     }
 }

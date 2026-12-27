@@ -43,7 +43,7 @@ async fn list_attention_requires_existing_project() {
         )
         .await
         .expect("resp");
-    assert_eq!(missing.status(), StatusCode::BAD_REQUEST);
+    assert_eq!(missing.status(), StatusCode::NOT_FOUND);
 
     let ok = app
         .oneshot(

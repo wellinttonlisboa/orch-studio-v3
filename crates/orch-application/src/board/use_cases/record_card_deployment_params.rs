@@ -29,13 +29,10 @@ impl RecordCardDeploymentParams {
         status: &str,
         notes: String,
     ) -> Result<Self, BoardError> {
-        let environment = RolloutEnvironment::from_str_token(environment).ok_or_else(|| {
-            BoardError::RolloutPromotionBlocked(format!("invalid environment: {environment}"))
-        })?;
+        let environment = RolloutEnvironment::from_str_token(environment)
+            .ok_or_else(|| BoardError::RolloutPromotionBlocked("invalid_environment".to_owned()))?;
         if version.trim().is_empty() {
-            return Err(BoardError::RolloutPromotionBlocked(
-                "deployment version is required".to_owned(),
-            ));
+            return Err(BoardError::RolloutPromotionBlocked("version_required".to_owned()));
         }
         let rollout_percentage = RolloutPercentage::new(rollout_percentage)?;
         let pipeline_url = match pipeline_url {
@@ -43,9 +40,8 @@ impl RecordCardDeploymentParams {
             Some(url) => Some(RolloutPipelineUrl::new(url)?),
             None => None,
         };
-        let status = DeploymentStatus::from_str_token(status).ok_or_else(|| {
-            BoardError::RolloutPromotionBlocked(format!("invalid deployment status: {status}"))
-        })?;
+        let status = DeploymentStatus::from_str_token(status)
+            .ok_or_else(|| BoardError::RolloutPromotionBlocked("invalid_status".to_owned()))?;
         Ok(Self {
             environment,
             version: version.trim().to_owned(),

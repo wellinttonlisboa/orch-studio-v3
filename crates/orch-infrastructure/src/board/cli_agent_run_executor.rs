@@ -84,7 +84,7 @@ fn make_run_id(
     clock: &dyn orch_application::shared::ports::Clock,
 ) -> Result<AgentRunId, PortError> {
     let raw = format!("run-{}-{}", card_id.as_str(), clock.unix_millis());
-    AgentRunId::new(raw).map_err(|e| PortError::Validation(e.to_string()))
+    AgentRunId::new(raw).map_err(PortError::rejected)
 }
 
 async fn sync_registry(
@@ -314,7 +314,10 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                 AgentRunStatus::Failed,
                                 handle.events.clone(),
                                 handle.snapshot.clone(),
-                                AgentRunEvent::Failed { message: message.clone() },
+                                AgentRunEvent::Failed {
+                                    code: "agent_run.timed_out".to_owned(),
+                                    subject: execution_timeout.as_secs().to_string(),
+                                },
                                 handle.project_id.clone(),
                                 handle.card.clone(),
                                 handle.stage,
@@ -341,7 +344,11 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                         AgentRunEvent::Completed
                                     } else {
                                         AgentRunEvent::Failed {
-                                            message: format!("exit {:?}", status.code()),
+                                            code: "agent_run.exited".to_owned(),
+                                            subject: status.code().map_or_else(
+                                                || "?".to_owned(),
+                                                |code| code.to_string(),
+                                            ),
                                         }
                                     },
                                     handle.project_id.clone(),
@@ -364,7 +371,10 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                                     AgentRunStatus::Failed,
                                     handle.events.clone(),
                                     handle.snapshot.clone(),
-                                    AgentRunEvent::Failed { message: err.to_string() },
+                                    AgentRunEvent::Failed {
+                                        code: "internal.agent".to_owned(),
+                                        subject: String::new(),
+                                    },
                                     handle.project_id.clone(),
                                     handle.card.clone(),
                                     handle.stage,
@@ -411,7 +421,11 @@ impl AgentRunExecutor for CliAgentRunExecutor {
                     finished_at_unix_ms: finished_at,
                 };
                 if let Err(err) = outcome_applier.apply(outcome).await {
-                    tail_event = AgentRunEvent::Failed { message: err.to_string() };
+                    let (code, subject) = err.message();
+                    tail_event = AgentRunEvent::Failed {
+                        code: code.to_owned(),
+                        subject: subject.to_owned(),
+                    };
                     snapshot.set_status(AgentRunStatus::Failed);
                     if let Some(handle) = runs_weak.lock().await.get_mut(run_id_spawn.as_str()) {
                         handle.snapshot.set_status(AgentRunStatus::Failed);
@@ -434,7 +448,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             let runs = self.runs.lock().await;
             let events = runs
                 .get(run_id.as_str())
-                .ok_or_else(|| PortError::NotFound("run not found".to_owned()))?
+                .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?
                 .events
                 .clone();
             drop(runs);
@@ -461,7 +475,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
             let mut runs = self.runs.lock().await;
             let handle = runs
                 .get_mut(run_id.as_str())
-                .ok_or_else(|| PortError::NotFound("run not found".to_owned()))?;
+                .ok_or_else(|| PortError::missing("agent.run_not_found", ""))?;
             let _ = transition_from_running(handle, AgentRunStatus::Stopped);
             let stop_tx = handle.stop_signal.lock().await.take();
             let picked = (

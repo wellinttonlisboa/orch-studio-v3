@@ -6,15 +6,15 @@ use thiserror::Error;
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum SddError {
     /// Relative path is not allowed inside the card spec workspace.
-    #[error("invalid spec artifact path: {0}")]
+    #[error("file.unsafe_path: {0}")]
     InvalidArtifactPath(String),
     /// Markdown task list could not be parsed at the requested location.
-    #[error("tasks.md toggle failed: {0}")]
+    #[error("spec.tasks_changed")]
     TasksToggle(String),
     /// Task checklist parse error.
-    #[error("tasks.md parse error: {0}")]
+    #[error("spec.unreadable_tasks")]
     TasksParse(String),
     /// Analyze gate could not run on supplied content.
-    #[error("spec analyze error: {0}")]
+    #[error("spec.not_analyzed")]
     Analyze(String),
 }

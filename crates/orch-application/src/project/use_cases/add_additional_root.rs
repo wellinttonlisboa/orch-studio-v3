@@ -47,22 +47,19 @@ impl<'a> AddAdditionalRootHandler<'a> {
         &self,
         query: AddAdditionalRootQuery,
     ) -> Result<AddAdditionalRootOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let root_path = ProjectPath::new(project.path().as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            AdditionalRootId::new(query.id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let root_path = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
+        let id = AdditionalRootId::new(query.id).map_err(PortError::rejected)?;
         let overlay = OverlayMode::from_str_token(&query.overlay_mode).ok_or_else(|| {
-            PortError::Validation(format!("invalid overlay_mode: {}", query.overlay_mode))
+            PortError::invalid("request.invalid_value", query.overlay_mode.clone())
         })?;
         let item = AdditionalRoot::new(id, query.label, query.path, query.read_only, overlay)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         self.roots.add(&root_path, &item).await?;
         Ok(AddAdditionalRootOutput { root: item })
     }

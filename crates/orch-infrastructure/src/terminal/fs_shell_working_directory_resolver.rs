@@ -27,8 +27,7 @@ impl FsShellWorkingDirectoryResolver {
 impl ShellWorkingDirectoryResolver for FsShellWorkingDirectoryResolver {
     fn default_global_cwd(&self) -> Result<ShellWorkingDirectory, PortError> {
         let home = dirs::home_dir().unwrap_or_else(|| Path::new(".").to_path_buf());
-        ShellWorkingDirectory::new(home.to_string_lossy().into_owned())
-            .map_err(|e| PortError::Validation(e.to_string()))
+        ShellWorkingDirectory::new(home.to_string_lossy().into_owned()).map_err(PortError::rejected)
     }
 
     async fn resolve(
@@ -41,15 +40,14 @@ impl ShellWorkingDirectoryResolver for FsShellWorkingDirectoryResolver {
                 .projects
                 .find_by_id(id)
                 .await?
-                .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+                .ok_or_else(|| PortError::missing("project.not_found", ""))?;
             let path = match working_directory {
                 Some(dir) => {
                     resolve_safe_relative_path(Path::new(project.path().as_str()), dir.as_str())?
                 }
                 None => Path::new(project.path().as_str()).to_path_buf(),
             };
-            return ProjectPath::new(path.to_string_lossy())
-                .map_err(|e| PortError::Validation(e.to_string()));
+            return ProjectPath::new(path.to_string_lossy()).map_err(PortError::rejected);
         }
         let cwd = match working_directory {
             Some(dir) => dir.clone(),
@@ -57,11 +55,8 @@ impl ShellWorkingDirectoryResolver for FsShellWorkingDirectoryResolver {
         };
         let path = Path::new(cwd.as_str());
         if !path.is_dir() {
-            return Err(PortError::Validation(format!(
-                "working directory is not a directory: {}",
-                cwd.as_str()
-            )));
+            return Err(PortError::invalid("project.not_a_folder", cwd.as_str().to_string()));
         }
-        ProjectPath::new(cwd.as_str()).map_err(|e| PortError::Validation(e.to_string()))
+        ProjectPath::new(cwd.as_str()).map_err(PortError::rejected)
     }
 }

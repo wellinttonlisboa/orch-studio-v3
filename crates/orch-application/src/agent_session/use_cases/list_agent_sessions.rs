@@ -38,12 +38,11 @@ impl<'a> ListAgentSessionsHandler<'a> {
         &self,
         query: ListAgentSessionsQuery,
     ) -> Result<ListAgentSessionsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let sessions = self.sessions.list(&project_id).await?;
         Ok(ListAgentSessionsOutput { sessions })
     }

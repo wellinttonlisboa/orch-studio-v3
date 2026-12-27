@@ -28,7 +28,7 @@ impl<'a> ListLabelGroupsHandler<'a> {
     ) -> Result<ListLabelGroupsOutput, PortError> {
         let project_id = query
             .project_id
-            .map(|id| ProjectId::new(id).map_err(|e| PortError::Validation(e.to_string())))
+            .map(|id| ProjectId::new(id).map_err(PortError::rejected))
             .transpose()?;
         let groups = self.labels.list_for_scope(project_id.as_ref()).await?;
         Ok(ListLabelGroupsOutput { groups })

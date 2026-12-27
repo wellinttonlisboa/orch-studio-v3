@@ -88,7 +88,7 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
         let now = domain_unix_ms(self.clock.as_ref())?;
         for parsed in &parsed_questions {
             let id = AgentQuestionId::new(unique_entity_id("question", now))
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
             let question = AgentQuestion::new_open(
                 id,
                 outcome.card.id().clone(),
@@ -97,14 +97,14 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
                 true,
                 now,
             )
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
             self.questions.save(&outcome.project_id, &question).await?;
         }
 
         let board = self.boards.load(&outcome.project_id).await?;
         let card = board
             .card(outcome.card.id())
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         for artifact in artifacts {
             self.artifacts
                 .write(&outcome.project_id, card, &artifact.relative_path, &artifact.content)
@@ -127,7 +127,7 @@ impl AgentRunOutcomeApplier for DefaultAgentRunOutcomeApplier {
         });
         let record = JournalEntryRecord {
             id: JournalEntryId::new(format!("journal-stage-{}", outcome.run_id.as_str()))
-                .map_err(|e| PortError::Validation(e.to_string()))?,
+                .map_err(PortError::rejected)?,
             source: JournalSource::Activity,
             actor_kind: JournalActorKind::Agent,
             actor_name: outcome.provider_slug.clone(),

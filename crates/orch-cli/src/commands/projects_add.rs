@@ -4,6 +4,8 @@ use orch_application::project::use_cases::register_project::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::project::ProjectDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime, path: String, name: Option<String>, id: Option<String>) {
     let handler =
         RegisterProjectHandler::new(runtime.projects(), runtime.workspace(), runtime.clock());
@@ -13,8 +15,7 @@ pub async fn run(runtime: &OrchRuntime, path: String, name: Option<String>, id: 
             println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

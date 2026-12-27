@@ -59,22 +59,20 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
         &self,
         query: SendAgentSessionMessageQuery,
     ) -> Result<SendAgentSessionMessageOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let mut session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         if session.status() == AgentSessionStatus::Running {
-            return Err(PortError::Validation("session is already running".to_owned()));
+            return Err(PortError::invalid("session.busy", ""));
         }
         let mcp_servers = self
             .mcp
@@ -88,9 +86,9 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
         let user_message =
             AgentSessionMessage::new(AgentSessionMessageRole::User, query.content.clone(), now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         session.messages_mut().push(user_message);
-        session.mark_running(now).map_err(|e| PortError::Validation(e.to_string()))?;
+        session.mark_running(now).map_err(PortError::rejected)?;
         self.sessions.save(&session).await?;
 
         // Sessions have no profile and nobody to approve mid-turn: what needs approval is refused.
@@ -106,7 +104,7 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
                     .sessions
                     .get(&project_id, &session_id)
                     .await?
-                    .ok_or_else(|| PortError::Validation("session not found".to_owned()))?;
+                    .ok_or_else(|| PortError::missing("session.not_found", ""))?;
                 Ok(SendAgentSessionMessageOutput { session: latest })
             }
             Ok(AgentSessionTurnOutcome::AssistantMessage(assistant_text)) => {
@@ -117,7 +115,7 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
                     assistant_text,
                     done,
                 )
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
                 session.messages_mut().push(assistant_message);
                 session.mark_idle(done);
                 self.sessions.save(&session).await?;

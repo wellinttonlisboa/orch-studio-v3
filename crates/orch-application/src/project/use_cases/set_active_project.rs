@@ -36,10 +36,9 @@ impl<'a> SetActiveProjectHandler<'a> {
         &self,
         query: SetActiveProjectQuery,
     ) -> Result<SetActiveProjectOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let Some(project) = self.repository.find_by_id(&id).await? else {
-            return Err(PortError::Validation("project not found".to_owned()));
+            return Err(PortError::missing("project.not_found", ""));
         };
         let timestamp = self.clock.now_rfc3339();
         let catalog = project.catalog().clone().with_last_opened_at(timestamp);

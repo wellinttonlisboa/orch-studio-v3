@@ -43,15 +43,14 @@ impl<'a> UpdateSessionBehaviorHandler<'a> {
         &self,
         query: UpdateSessionBehaviorQuery,
     ) -> Result<UpdateSessionBehaviorOutput, PortError> {
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let _session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let input_mode = SessionInputMode::from_str_token(&query.input_mode)
-            .ok_or_else(|| PortError::Validation("invalid input_mode".into()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
         let policy = SessionWatchdogPolicy {
             quiet_after_secs: query.quiet_after_secs,
             stop_grace_secs: query.stop_grace_secs,

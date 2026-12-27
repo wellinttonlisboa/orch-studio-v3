@@ -25,7 +25,10 @@ pub enum AgentRunEventDto {
     },
     Completed,
     Failed {
-        message: String,
+        /// Stable, translatable code.
+        code: String,
+        /// Name or number that the message mentions, or empty.
+        subject: String,
     },
     Stopped,
 }
@@ -50,7 +53,7 @@ impl From<AgentRunEvent> for AgentRunEventDto {
                 current_task,
             },
             AgentRunEvent::Completed => Self::Completed,
-            AgentRunEvent::Failed { message } => Self::Failed { message },
+            AgentRunEvent::Failed { code, subject } => Self::Failed { code, subject },
             AgentRunEvent::Stopped => Self::Stopped,
         }
     }

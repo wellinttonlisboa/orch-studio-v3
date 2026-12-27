@@ -96,7 +96,7 @@ Every request passes `AuthorizeApiRequestHandler` before it reaches a route, on 
 | Origin | Browser pages must be in `--allow-origin`; a cross-origin request without `Origin` is refused | `403 api_access.untrusted_origin` |
 | Credential | Session token or a paired device token; only `GET /api/health` and `POST /api/devices/pair/complete` go without | `401 api_access.missing_credential` / `api_access.invalid_credential` |
 
-`orch-domain::api_access` holds the rules, `orch-application::api_access` the use case, and `orch-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in its catalogs.
+`orch-domain::api_access` holds the rules, `orch-application::api_access` the use case, and `orch-server/src/api_access.rs` only translates HTTP. Refusals carry a code and no text; the UI looks up `errors.<code>` in the catalogs of `locales/errors`, as it does for every other failure.
 
 The session token lives for one run. Electron creates it and pipes it to `orch serve --token-stdin`, so it never appears in the process list or in the environment that agent CLIs and terminals inherit.
 

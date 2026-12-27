@@ -45,7 +45,7 @@ impl AgentProfileFieldInput {
         if let Some(prev) = existing
             && prev.slug() != &slug
         {
-            return Err(PortError::Validation("slug cannot change".into()));
+            return Err(PortError::invalid("agent_profile.id_is_fixed", ""));
         }
         let id = match (self.id, existing) {
             (Some(raw), _) => AgentProfileId::new(raw).map_err(map_validation)?,
@@ -64,7 +64,7 @@ impl AgentProfileFieldInput {
         for token in self.stage_bindings {
             stage_bindings.push(
                 CardStage::from_work_token(&token)
-                    .ok_or_else(|| PortError::Validation(format!("invalid stage: {token}")))?,
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", token.clone()))?,
             );
         }
         let is_builtin = existing.map_or(self.is_builtin, AgentProfile::is_builtin);
@@ -88,11 +88,11 @@ impl AgentProfileFieldInput {
 }
 
 fn map_validation(err: AgentProfileError) -> PortError {
-    PortError::Validation(err.to_string())
+    PortError::rejected(err)
 }
 
 fn map_agent_slug(err: AgentError) -> PortError {
-    PortError::Validation(err.to_string())
+    PortError::rejected(err)
 }
 
 #[cfg(test)]

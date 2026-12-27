@@ -74,7 +74,7 @@ impl PtyRunner for PortablePtyRunner {
             let sessions = self.sessions.lock().await;
             let session = sessions
                 .get(session_id.as_str())
-                .ok_or_else(|| PortError::Terminal("session not found".to_owned()))?;
+                .ok_or_else(|| PortError::missing("session.not_found", ""))?;
             let writer = Arc::clone(&session.writer);
             drop(sessions);
             writer
@@ -100,7 +100,7 @@ impl PtyRunner for PortablePtyRunner {
             let sessions = self.sessions.lock().await;
             let session = sessions
                 .get(session_id.as_str())
-                .ok_or_else(|| PortError::Terminal("session not found".to_owned()))?;
+                .ok_or_else(|| PortError::missing("session.not_found", ""))?;
             let master = Arc::clone(&session.master);
             drop(sessions);
             master

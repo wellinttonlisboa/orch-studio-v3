@@ -47,7 +47,7 @@ impl FileBoardRepository {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found for board".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         Ok(Self::board_path(Path::new(project.path().as_str())))
     }
 }

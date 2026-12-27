@@ -51,9 +51,9 @@ impl<'a> UpdateAttentionAndShortcutSettingsHandler<'a> {
             query.notify_on_automation_failure,
             query.muted_project_ids,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
-        let shortcuts = ShortcutOverrides::restore(query.shortcut_bindings)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
+        let shortcuts =
+            ShortcutOverrides::restore(query.shortcut_bindings).map_err(PortError::rejected)?;
         let bundle = AttentionAndShortcutSettings::new(attention, shortcuts);
         self.settings.save(&bundle).await?;
         Ok(UpdateAttentionAndShortcutSettingsOutput { settings: bundle })

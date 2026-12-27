@@ -4,10 +4,10 @@ use thiserror::Error;
 
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum KnowledgeError {
-    #[error("invalid knowledge id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidId(String),
-    #[error("invalid title: {0}")]
+    #[error("request.invalid_name")]
     InvalidTitle(String),
-    #[error("invalid adr status transition from {from} to {to}")]
+    #[error("knowledge.status_not_reachable")]
     InvalidAdrStatusTransition { from: &'static str, to: &'static str },
 }

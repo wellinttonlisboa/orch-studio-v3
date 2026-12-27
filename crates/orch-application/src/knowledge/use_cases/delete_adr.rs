@@ -23,9 +23,8 @@ impl<'a> DeleteAdrHandler<'a> {
     }
     /// Removes the ADR from the repository.
     pub async fn handle(&self, query: DeleteAdrQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id = AdrId::new(query.adr_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = AdrId::new(query.adr_id).map_err(PortError::rejected)?;
         self.repo.delete(&project_id, &id).await
     }
 }

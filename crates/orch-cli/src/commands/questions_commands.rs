@@ -4,9 +4,10 @@ use orch_application::flow::use_cases::answer_agent_question::{
 use orch_application::flow::use_cases::list_agent_questions::{
     ListAgentQuestionsHandler, ListAgentQuestionsQuery,
 };
-use orch_application::shared::ports::PortError;
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::flow::AgentQuestionDto;
+
+use crate::texts::fail;
 
 pub async fn run(rt: &OrchRuntime, command: super::QuestionsCommands) {
     match command {
@@ -58,9 +59,4 @@ pub async fn run(rt: &OrchRuntime, command: super::QuestionsCommands) {
             }
         }
     }
-}
-
-fn fail(err: PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

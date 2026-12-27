@@ -7,6 +7,8 @@ use orch_contracts::devices::{DeviceRecordDto, PairingChallengeDto};
 
 use super::devices_cli::DevicesCommands;
 
+use crate::texts::{fail, text};
+
 pub async fn run(rt: &OrchRuntime, command: DevicesCommands) {
     match command {
         DevicesCommands::Pair { json } => {
@@ -52,16 +54,11 @@ pub async fn run(rt: &OrchRuntime, command: DevicesCommands) {
                     if json {
                         println!("{}", serde_json::to_string_pretty(&dto).expect("json"));
                     } else {
-                        println!("revoked {}", dto.id);
+                        println!("{}", text("devices.revoked", &dto.id));
                     }
                 }
                 Err(err) => fail(err),
             }
         }
     }
-}
-
-fn fail(err: orch_application::shared::ports::PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

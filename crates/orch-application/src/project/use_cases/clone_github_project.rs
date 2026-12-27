@@ -60,17 +60,16 @@ impl<'a> CloneGitHubProjectHandler<'a> {
         &self,
         query: CloneGitHubProjectQuery,
     ) -> Result<CloneGitHubProjectOutput, PortError> {
-        let repo =
-            GitHubRepoRef::parse(&query.repo).map_err(|e| PortError::Validation(e.to_string()))?;
-        let destination = WorkspacePath::new(query.destination_dir.clone())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let repo = GitHubRepoRef::parse(&query.repo).map_err(PortError::rejected)?;
+        let destination =
+            WorkspacePath::new(query.destination_dir.clone()).map_err(PortError::rejected)?;
 
         self.cloner.clone_repository(&repo, &destination).await?;
 
-        let path = ProjectPath::new(destination.as_str().to_owned())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let path =
+            ProjectPath::new(destination.as_str().to_owned()).map_err(PortError::rejected)?;
         if !self.workspace.is_directory(&path).await? {
-            return Err(PortError::Validation("clone did not produce a directory".to_owned()));
+            return Err(PortError::invalid("project.not_cloned", ""));
         }
 
         let analysis = self.inspector.analyze(path.as_str()).await?;
@@ -81,18 +80,13 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             .collect::<Vec<_>>();
 
         let derived_id = slug_from_path(path.as_str());
-        let id =
-            ProjectId::new(derived_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(derived_id.clone()).map_err(PortError::rejected)?;
         if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
+            return Err(PortError::invalid("project.id_taken", id.as_str()));
         }
 
         let label = query.display_name.clone().unwrap_or_else(|| folder_label(path.as_str()));
-        let display_name =
-            DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
+        let display_name = DisplayName::new(label).map_err(PortError::rejected)?;
 
         let mut catalog = ProjectCatalogFields::default()
             .with_kind(ProjectKind::Repository)
@@ -110,7 +104,7 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             let bootstrap = self.initializer.initialize(&init_request).await?;
             catalog = catalog.with_health_status(ProjectHealthStatus::Ready);
             let project = Project::new(id.clone(), display_name.clone(), path.clone(), catalog)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
             init_result = Some(bootstrap.into_result(project.clone()));
             self.repository.save(&project).await?;
             return Ok(CloneGitHubProjectOutput { project, init_result });
@@ -120,8 +114,7 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             analysis.has_orch_v3(),
             analysis.has_agents_md(),
         ));
-        let project = Project::new(id, display_name, path, catalog)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project = Project::new(id, display_name, path, catalog).map_err(PortError::rejected)?;
         self.repository.save(&project).await?;
         Ok(CloneGitHubProjectOutput { project, init_result })
     }

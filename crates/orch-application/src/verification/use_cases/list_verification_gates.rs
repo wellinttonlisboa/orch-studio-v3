@@ -35,8 +35,7 @@ impl<'a> ListVerificationGatesHandler<'a> {
         &self,
         query: ListVerificationGatesQuery,
     ) -> Result<ListVerificationGatesOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let stage = query.stage.as_deref().map(parse_stage).transpose()?;
         let gates = self.gates.list(&project_id, stage).await?;
         Ok(ListVerificationGatesOutput { gates })
@@ -45,5 +44,5 @@ impl<'a> ListVerificationGatesHandler<'a> {
 
 fn parse_stage(raw: &str) -> Result<CardStage, PortError> {
     CardStage::from_work_token(raw)
-        .ok_or_else(|| PortError::Validation(format!("invalid stage: {raw}")))
+        .ok_or_else(|| PortError::invalid("request.invalid_value", raw.to_string()))
 }

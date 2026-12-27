@@ -43,21 +43,16 @@ impl<'a> ToggleCardSpecTaskHandler<'a> {
         &self,
         query: ToggleCardSpecTaskQuery,
     ) -> Result<ToggleCardSpecTaskOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let path =
-            SpecArtifactPath::new("tasks.md").map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let path = SpecArtifactPath::new("tasks.md").map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let current = self.specs.read(&project_id, card, &path).await?;
-        let updated = toggle_tasks_md_checkbox(&current, query.line_index)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let updated =
+            toggle_tasks_md_checkbox(&current, query.line_index).map_err(PortError::rejected)?;
         self.specs.write(&project_id, card, &path, &updated).await?;
-        let summary = parse_tasks_md(&updated).map_err(|e| PortError::Validation(e.to_string()))?;
+        let summary = parse_tasks_md(&updated).map_err(PortError::rejected)?;
         Ok(ToggleCardSpecTaskOutput { content: updated, summary })
     }
 }

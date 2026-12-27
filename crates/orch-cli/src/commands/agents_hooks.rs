@@ -10,6 +10,8 @@ use orch_application::agent::use_cases::remove_agent_hooks::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::agent::HookInstallReportDto;
 
+use crate::texts::fail;
+
 pub async fn run_status(rt: &OrchRuntime, project: String, agent: Option<String>, json: bool) {
     let handler = InspectAgentHooksHandler::new(rt.projects(), rt.agents(), rt.agent_store());
     match handler.handle(InspectAgentHooksQuery { project_id: project, agent_kind: agent }).await {
@@ -74,9 +76,4 @@ async fn run_hook_mut(
         }
         Err(err) => fail(err),
     }
-}
-
-fn fail(err: orch_application::shared::ports::PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

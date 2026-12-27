@@ -40,11 +40,10 @@ impl FsOrchProjectGitPolicyWriter {
     async fn read_document(path: &Path) -> Result<Value, PortError> {
         let bytes = tokio::fs::read(path)
             .await
-            .map_err(|e| PortError::Validation(format!("read {}: {e}", path.display())))?;
+            .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
         let text = String::from_utf8(bytes)
-            .map_err(|e| PortError::Validation(format!("project.toml is not utf-8: {e}")))?;
-        toml::from_str(&text)
-            .map_err(|e| PortError::Validation(format!("invalid project.toml: {e}")))
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
+        toml::from_str(&text).map_err(|e| PortError::unreadable("project.invalid_config", e))
     }
 }
 
@@ -58,11 +57,11 @@ impl OrchProjectGitPolicyWriter for FsOrchProjectGitPolicyWriter {
         let path = Path::new(root.as_str()).join(ORCH_DIR).join(PROJECT_TOML);
         let mut document = Self::read_document(&path).await?;
         let Value::Table(ref mut table) = document else {
-            return Err(PortError::Validation("project.toml root must be a table".to_owned()));
+            return Err(PortError::invalid("project.invalid_config", ""));
         };
         table.insert("git".to_owned(), Self::git_table(policy));
         let serialized = toml::to_string_pretty(&document)
-            .map_err(|e| PortError::Validation(format!("serialize project.toml: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
         tokio::fs::write(&path, serialized)
             .await
             .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))?;

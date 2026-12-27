@@ -4,6 +4,8 @@ use orch_application::project::use_cases::analyze_project::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::project::ProjectAnalysisDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime, path: String, json: bool) {
     let handler = AnalyzeProjectHandler::new(
         runtime.workspace_inspector(),
@@ -16,8 +18,7 @@ pub async fn run(runtime: &OrchRuntime, path: String, json: bool) {
             print_json(&dto, json);
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

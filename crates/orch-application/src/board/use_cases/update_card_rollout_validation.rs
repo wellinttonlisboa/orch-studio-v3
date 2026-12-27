@@ -50,24 +50,19 @@ impl<'a> UpdateCardRolloutValidationHandler<'a> {
         &self,
         query: UpdateCardRolloutValidationQuery,
     ) -> Result<UpdateCardRolloutValidationOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let status = ValidationCheckStatus::from_str_token(&query.status).ok_or_else(|| {
-            PortError::Validation(format!("invalid validation status: {}", query.status))
-        })?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let status = ValidationCheckStatus::from_str_token(&query.status)
+            .ok_or_else(|| PortError::invalid("request.invalid_value", query.status.clone()))?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let mut record = self.rollouts.load(&project_id, card, None).await?;
         if let Some(id) = query.validation_id {
             let item = record
                 .validations_mut()
                 .iter_mut()
                 .find(|row| row.id() == id)
-                .ok_or_else(|| PortError::Validation("validation row not found".to_owned()))?;
+                .ok_or_else(|| PortError::missing("rollout.check_not_found", ""))?;
             item.apply_status(status, query.evidence_note);
         } else {
             let kind = query

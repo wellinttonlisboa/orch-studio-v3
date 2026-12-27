@@ -34,18 +34,16 @@ impl<'a> UpdateMemoryHandler<'a> {
     }
     /// Applies memory field changes.
     pub async fn handle(&self, query: UpdateMemoryQuery) -> Result<(), PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            MemoryId::new(query.memory_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let id = MemoryId::new(query.memory_id).map_err(PortError::rejected)?;
         let mut item = self
             .repo
             .find_by_id(&project_id, &id)
             .await?
-            .ok_or_else(|| PortError::Validation("memory not found".into()))?;
+            .ok_or_else(|| PortError::missing("knowledge.not_found", ""))?;
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
         item.update(query.title, query.content, query.tags, query.source, query.kind, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         self.repo.save(&project_id, &item).await
     }

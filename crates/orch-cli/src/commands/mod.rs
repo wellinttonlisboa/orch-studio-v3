@@ -225,9 +225,9 @@ pub enum Commands {
     },
 }
 
+/// Runtime of a command, which speaks the language chosen in the app from here on.
 pub async fn runtime() -> OrchRuntime {
-    OrchRuntime::bootstrap().await.unwrap_or_else(|err| {
-        eprintln!("{err}");
-        std::process::exit(1);
-    })
+    let runtime = OrchRuntime::bootstrap().await.unwrap_or_else(|err| crate::texts::fail(err));
+    crate::texts::follow_settings(&runtime).await;
+    runtime
 }

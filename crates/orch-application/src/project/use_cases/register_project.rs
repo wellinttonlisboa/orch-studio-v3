@@ -44,25 +44,19 @@ impl<'a> RegisterProjectHandler<'a> {
         &self,
         query: RegisterProjectQuery,
     ) -> Result<RegisterProjectOutput, PortError> {
-        let path =
-            ProjectPath::new(query.path).map_err(|e| PortError::Validation(e.to_string()))?;
+        let path = ProjectPath::new(query.path).map_err(PortError::rejected)?;
         if !self.workspace.is_directory(&path).await? {
-            return Err(PortError::Validation("project path is not a directory".to_owned()));
+            return Err(PortError::invalid("project.not_a_folder", ""));
         }
         let derived_id = query.id_override.unwrap_or_else(|| slug_from_path(path.as_str()));
-        let id = ProjectId::new(derived_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(derived_id).map_err(PortError::rejected)?;
         if self.repository.find_by_id(&id).await?.is_some() {
-            return Err(PortError::Validation(format!(
-                "project id already exists: {}",
-                id.as_str()
-            )));
+            return Err(PortError::invalid("project.id_taken", id.as_str()));
         }
         let label = query.display_name.unwrap_or_else(|| folder_label(path.as_str()));
-        let display_name =
-            DisplayName::new(label).map_err(|e| PortError::Validation(e.to_string()))?;
+        let display_name = DisplayName::new(label).map_err(PortError::rejected)?;
         let catalog = ProjectCatalogFields::default().with_last_opened_at(self.clock.now_rfc3339());
-        let project = Project::new(id, display_name, path, catalog)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project = Project::new(id, display_name, path, catalog).map_err(PortError::rejected)?;
         self.repository.save(&project).await?;
         Ok(RegisterProjectOutput { project })
     }

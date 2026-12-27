@@ -6,6 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
+      "@locales": path.resolve(__dirname, "../../locales"),
       "@": path.resolve(__dirname, "./src"),
     },
   },

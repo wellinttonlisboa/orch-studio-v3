@@ -152,9 +152,8 @@ async fn ask_question(
         .choices
         .into_iter()
         .map(|c| {
-            AgentQuestionChoice::new(c.id, c.label).map_err(|e| {
-                ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-            })
+            AgentQuestionChoice::new(c.id, c.label)
+                .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))
         })
         .collect::<Result<Vec<_>, _>>()?;
     let handler = AskAgentQuestionHandler::new(
@@ -228,8 +227,9 @@ async fn create_worktree(
 ) -> Result<Json<CardWorktreeDto>, ApiError> {
     let card_id = body
         .ok_or_else(|| {
-            ApiError(orch_application::shared::ports::PortError::Validation(
-                "card_id required".into(),
+            ApiError(orch_application::shared::ports::PortError::invalid(
+                "request.missing_field",
+                "card_id",
             ))
         })?
         .card_id

@@ -1,4 +1,9 @@
+use axum::Json;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse, Response};
 use orch_application::shared::ports::PortError;
+use serde_json::json;
+use tracing::{debug, error};
 
 /// HTTP mapping for port failures.
 #[derive(Debug)]
@@ -10,50 +15,56 @@ impl From<PortError> for ApiError {
     }
 }
 
-impl axum::response::IntoResponse for ApiError {
-    fn into_response(self) -> axum::response::Response {
-        if let PortError::Refused { code, subject } = &self.0 {
-            let body = serde_json::json!({ "code": code, "subject": subject });
-            return (axum::http::StatusCode::CONFLICT, axum::Json(body)).into_response();
-        }
+impl IntoResponse for ApiError {
+    /// Answers with a code and never with text: the client says it in the user's language.
+    fn into_response(self) -> Response {
         let status = match &self.0 {
-            PortError::Validation(_) => axum::http::StatusCode::BAD_REQUEST,
-            PortError::NotFound(_) => axum::http::StatusCode::NOT_FOUND,
-            PortError::Unauthorized(_) => axum::http::StatusCode::UNAUTHORIZED,
-            _ => axum::http::StatusCode::INTERNAL_SERVER_ERROR,
+            PortError::Refused { .. } => StatusCode::CONFLICT,
+            PortError::Validation(_) => StatusCode::BAD_REQUEST,
+            PortError::NotFound(_) => StatusCode::NOT_FOUND,
+            PortError::Unauthorized(_) => StatusCode::UNAUTHORIZED,
+            _ => StatusCode::INTERNAL_SERVER_ERROR,
         };
-        let body = serde_json::json!({
-            "error": self.0.to_string(),
-            "code": "port_error"
-        });
-        (status, axum::Json(body)).into_response()
+        if status.is_server_error() {
+            error!(error = %self.0, "request failed");
+        } else {
+            debug!(error = %self.0, "request refused");
+        }
+        let (code, subject) = self.0.message();
+        (status, Json(json!({ "code": code, "subject": subject }))).into_response()
     }
 }
 
 #[cfg(test)]
 mod tests {
+    use axum::http::StatusCode;
     use axum::response::IntoResponse;
+    use http_body_util::BodyExt;
     use orch_application::shared::ports::PortError;
 
     use super::ApiError;
 
-    fn status_for(err: PortError) -> axum::http::StatusCode {
-        ApiError(err).into_response().status()
+    async fn answer(error: PortError) -> (StatusCode, serde_json::Value) {
+        let response = ApiError(error).into_response();
+        let status = response.status();
+        let body = response.into_body().collect().await.expect("body").to_bytes();
+        (status, serde_json::from_slice(&body).expect("json"))
     }
 
-    #[test]
-    fn maps_not_found_to_404() {
-        assert_eq!(
-            status_for(PortError::NotFound("skill not found".into())),
-            axum::http::StatusCode::NOT_FOUND
-        );
+    #[tokio::test]
+    async fn a_missing_thing_is_a_404_with_its_code() {
+        let (status, body) = answer(PortError::missing("skill.not_found", "review")).await;
+        assert_eq!(status, StatusCode::NOT_FOUND);
+        assert_eq!(body, serde_json::json!({ "code": "skill.not_found", "subject": "review" }));
     }
 
-    #[test]
-    fn maps_validation_to_400() {
-        assert_eq!(
-            status_for(PortError::Validation("bad slug".into())),
-            axum::http::StatusCode::BAD_REQUEST
-        );
+    #[tokio::test]
+    async fn technical_details_stay_in_the_log() {
+        let (status, body) = answer(PortError::Io("open /home/me/secret: denied".into())).await;
+        assert_eq!(status, StatusCode::INTERNAL_SERVER_ERROR);
+        assert_eq!(body, serde_json::json!({ "code": "internal.files", "subject": "" }));
+        let (status, body) = answer(PortError::rejected("expected value at line 1")).await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
+        assert_eq!(body, serde_json::json!({ "code": "request.invalid", "subject": "" }));
     }
 }

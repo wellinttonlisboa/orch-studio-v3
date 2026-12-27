@@ -53,11 +53,10 @@ impl<'a> CreateSprintHandler<'a> {
         if let orch_domain::SprintScope::Project(ref pid) = scope
             && self.projects.find_by_id(pid).await?.is_none()
         {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
-        let id = SprintId::new(format!("sprint-{now}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = SprintId::new(format!("sprint-{now}")).map_err(PortError::rejected)?;
         let sprint = Sprint::new(
             id,
             scope,
@@ -67,7 +66,7 @@ impl<'a> CreateSprintHandler<'a> {
             query.end_date_unix_ms,
             now,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.sprints.save(&sprint).await?;
         Ok(CreateSprintOutput { sprint })
     }

@@ -8,10 +8,7 @@ use orch_contracts::sprints::{SprintDto, SprintReportDto};
 
 use super::sprint_cli::SprintCommands;
 
-fn cli_fail(err: impl std::fmt::Display) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
-}
+use crate::texts::fail;
 
 fn scope_from(global: bool, project_id: Option<String>) -> (String, Option<String>) {
     if global { ("global".into(), None) } else { ("project".into(), project_id) }
@@ -28,7 +25,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                         out.sprints.into_iter().map(SprintDto::from).collect();
                     println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
                 }
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             }
         }
         SprintCommands::Create { project_id, global, name, goal, start, end } => {
@@ -52,7 +49,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                             .unwrap_or_default()
                     );
                 }
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             }
         }
         SprintCommands::Show { sprint_id, project_id, global } => {
@@ -66,7 +63,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                             .unwrap_or_default()
                     );
                 }
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             }
         }
         SprintCommands::Update {
@@ -90,7 +87,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                 .await
             {
                 Ok(o) => o.sprint,
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             };
             let handler = UpdateSprintHandler::new(rt.sprints(), rt.clock());
             match handler
@@ -107,7 +104,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                 .await
             {
                 Ok(()) => println!("ok"),
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             }
         }
         SprintCommands::Report { sprint_id, project_id, global } => {
@@ -124,7 +121,7 @@ pub async fn run(rt: &OrchRuntime, command: SprintCommands) {
                             .unwrap_or_default()
                     );
                 }
-                Err(err) => cli_fail(err),
+                Err(err) => fail(err),
             }
         }
     }

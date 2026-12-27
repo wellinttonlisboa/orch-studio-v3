@@ -45,16 +45,15 @@ impl<'a> CreateAgentSessionHandler<'a> {
         &self,
         query: CreateAgentSessionQuery,
     ) -> Result<CreateAgentSessionOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|e| PortError::Repository(format!("clock millis: {e}")))?;
-        let id = AgentSessionId::new(unique_entity_id("session", now))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id =
+            AgentSessionId::new(unique_entity_id("session", now)).map_err(PortError::rejected)?;
         let session = AgentSession::create(AgentSessionCreateParams {
             id,
             project_id,
@@ -62,7 +61,7 @@ impl<'a> CreateAgentSessionHandler<'a> {
             provider_slug: query.provider_slug,
             created_at_unix_ms: now,
         })
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.sessions.save(&session).await?;
         Ok(CreateAgentSessionOutput { session })
     }

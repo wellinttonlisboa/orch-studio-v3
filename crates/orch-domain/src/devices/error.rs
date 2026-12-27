@@ -6,18 +6,18 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum DeviceError {
     /// Device id failed slug validation.
-    #[error("invalid device id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidDeviceId(String),
 
     /// Pairing code format or entropy check failed.
-    #[error("invalid pairing code: {0}")]
+    #[error("device.invalid_code")]
     InvalidPairingCode(String),
 
     /// Device display name was empty.
-    #[error("invalid device name: {0}")]
+    #[error("request.invalid_name")]
     InvalidDeviceName(String),
 
     /// Platform label was empty.
-    #[error("invalid device platform: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidDevicePlatform(String),
 }

@@ -53,7 +53,10 @@ impl<'a> CheckMcpServerHandler<'a> {
         let result = match self.resolver.resolve(&server, McpSecretReader::Person).await {
             Ok(transport) => explained(&server, self.probe.probe(&transport).await?),
             Err(PortError::NotFound(place)) => {
-                return Err(PortError::Refused { code: "mcp.secret_unavailable", subject: place });
+                return Err(PortError::Refused {
+                    code: "mcp.secret_unavailable",
+                    subject: place.subject().to_owned(),
+                });
             }
             Err(PortError::Unauthorized(_)) => {
                 explained(&server, McpProbeResult::failure(McpProbeFailure::NeedsSignIn, ""))

@@ -35,7 +35,7 @@ impl TomlProjectAgentOverrideStore {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Repository("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let orch = resolve_safe_relative_path(Path::new(project.path().as_str()), ORCH_DIR)?;
         orch.parent()
             .ok_or_else(|| PortError::Io("missing project root parent".into()))
@@ -58,7 +58,7 @@ impl TomlProjectAgentOverrideStore {
     async fn refuse_symlink(path: &Path) -> Result<(), PortError> {
         match tokio::fs::symlink_metadata(path).await {
             Ok(meta) if meta.file_type().is_symlink() => {
-                Err(PortError::Validation(format!("refusing symlink: {}", path.display())))
+                Err(PortError::invalid("file.unsafe_path", path.display().to_string()))
             }
             Ok(_) => Ok(()),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(()),
@@ -72,7 +72,7 @@ impl TomlProjectAgentOverrideStore {
         Self::refuse_symlink(&orch).await?;
         Self::refuse_symlink(&agents).await?;
         if path_is_symlink(&orch) {
-            return Err(PortError::Validation(format!("refusing symlink: {}", orch.display())));
+            return Err(PortError::invalid("file.unsafe_path", orch.display().to_string()));
         }
         tokio::fs::create_dir_all(&agents)
             .await
@@ -84,7 +84,7 @@ impl TomlProjectAgentOverrideStore {
         let agents = Self::agents_dir(root)?;
         match tokio::fs::symlink_metadata(&agents).await {
             Ok(meta) if meta.file_type().is_symlink() => {
-                Err(PortError::Validation(format!("refusing symlink: {}", agents.display())))
+                Err(PortError::invalid("file.unsafe_path", agents.display().to_string()))
             }
             Ok(_) => Ok(true),
             Err(error) if error.kind() == ErrorKind::NotFound => Ok(false),

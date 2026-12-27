@@ -29,11 +29,10 @@ impl FsAdditionalRootRepository {
     async fn read_document(path: &Path) -> Result<Value, PortError> {
         let bytes = tokio::fs::read(path)
             .await
-            .map_err(|e| PortError::Validation(format!("read {}: {e}", path.display())))?;
+            .map_err(|e| PortError::Io(format!("read {}: {e}", path.display())))?;
         let text = String::from_utf8(bytes)
-            .map_err(|e| PortError::Validation(format!("project.toml is not utf-8: {e}")))?;
-        toml::from_str(&text)
-            .map_err(|e| PortError::Validation(format!("invalid project.toml: {e}")))
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
+        toml::from_str(&text).map_err(|e| PortError::unreadable("project.invalid_config", e))
     }
 
     fn parse_rows(document: &Value) -> Result<Vec<AdditionalRoot>, PortError> {
@@ -65,14 +64,13 @@ impl FsAdditionalRootRepository {
                     .unwrap_or("read_only_mount")
                     .to_owned(),
             };
-            let id =
-                AdditionalRootId::new(row.id).map_err(|e| PortError::Validation(e.to_string()))?;
+            let id = AdditionalRootId::new(row.id).map_err(PortError::rejected)?;
             let overlay = OverlayMode::from_str_token(&row.overlay_mode).ok_or_else(|| {
-                PortError::Validation(format!("invalid overlay_mode: {}", row.overlay_mode))
+                PortError::invalid("request.invalid_value", row.overlay_mode.clone())
             })?;
             out.push(
                 AdditionalRoot::new(id, row.label, row.path, row.read_only, overlay)
-                    .map_err(|e| PortError::Validation(e.to_string()))?,
+                    .map_err(PortError::rejected)?,
             );
         }
         Ok(out)
@@ -89,16 +87,17 @@ impl FsAdditionalRootRepository {
             resolve_safe_relative_path(project_root, relative_or_abs)?
         };
         let canonical = tokio::task::spawn_blocking(move || {
-            let canonical = std::fs::canonicalize(&resolved)
-                .map_err(|e| format!("invalid additional root path: {e}"))?;
+            let canonical = std::fs::canonicalize(&resolved).map_err(|_| {
+                PortError::invalid("project.not_a_folder", resolved.display().to_string())
+            })?;
             if !canonical.is_dir() {
-                return Err("additional root path must be a directory".to_owned());
+                let folder = canonical.display().to_string();
+                return Err(PortError::invalid("project.not_a_folder", folder));
             }
             Ok(canonical)
         })
         .await
-        .map_err(|e| PortError::Io(e.to_string()))?
-        .map_err(PortError::Validation)?;
+        .map_err(|e| PortError::Io(e.to_string()))??;
         Ok(canonical.to_string_lossy().into_owned())
     }
 
@@ -151,17 +150,17 @@ impl AdditionalRootRepository for FsAdditionalRootRepository {
             item.read_only(),
             item.overlay_mode(),
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         let path = project_root.join(ORCH_DIR).join(PROJECT_TOML);
         let mut document = Self::read_document(&path).await?;
         let mut rows = Self::parse_rows(&document)?;
         if rows.iter().any(|row| row.id() == normalized.id()) {
-            return Err(PortError::Validation("additional root id already exists".into()));
+            return Err(PortError::invalid("project.root_taken", ""));
         }
         rows.push(normalized);
         Self::write_rows(&mut document, &rows);
         let serialized = toml::to_string_pretty(&document)
-            .map_err(|e| PortError::Validation(format!("serialize project.toml: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
         tokio::fs::write(&path, serialized)
             .await
             .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))?;
@@ -175,11 +174,11 @@ impl AdditionalRootRepository for FsAdditionalRootRepository {
         let before = rows.len();
         rows.retain(|row| row.id() != id);
         if rows.len() == before {
-            return Err(PortError::Validation("additional root not found".into()));
+            return Err(PortError::missing("project.root_not_found", ""));
         }
         Self::write_rows(&mut document, &rows);
         let serialized = toml::to_string_pretty(&document)
-            .map_err(|e| PortError::Validation(format!("serialize project.toml: {e}")))?;
+            .map_err(|e| PortError::unreadable("project.invalid_config", e))?;
         tokio::fs::write(&path, serialized)
             .await
             .map_err(|e| PortError::Io(format!("write {}: {e}", path.display())))?;

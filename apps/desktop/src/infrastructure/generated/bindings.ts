@@ -160,7 +160,11 @@ export type AgentRuleSyncEntryDto = {
 	errors: string[],
 };
 
-export type AgentRunEventDto = { kind: "status_changed"; status: string } | { kind: "tool_use"; tool_name: string } | { kind: "output_chunk"; stream: string; text: string } | { kind: "metrics_updated"; input_tokens: number; output_tokens: number; estimated_cost_usd: number | null; current_task: string } | { kind: "completed" } | { kind: "failed"; message: string } | { kind: "stopped" };
+export type AgentRunEventDto = { kind: "status_changed"; status: string } | { kind: "tool_use"; tool_name: string } | { kind: "output_chunk"; stream: string; text: string } | { kind: "metrics_updated"; input_tokens: number; output_tokens: number; estimated_cost_usd: number | null; current_task: string } | { kind: "completed" } | { kind: "failed"; 
+/**  Stable, translatable code. */
+code: string; 
+/**  Name or number that the message mentions, or empty. */
+subject: string } | { kind: "stopped" };
 
 export type AgentRunSnapshotDto = {
 	id: string,

@@ -36,6 +36,12 @@ All notable changes to Orch Studio v3 are documented here in English.
 
 ### Changed
 
+- **No fixed text in failures.** Every refusal of the backend is a code with a message in English, Portuguese, and Spanish; the server answers `{ "code", "subject" }` and never a sentence. Ten screens that showed raw server messages now speak the language of the app. Technical details go to the log.
+- The command line speaks the language chosen in the app, with the same messages. JSON and `key=value` output did not change.
+- Asking for something that does not exist answers 404 instead of 400.
+- A project folder that does not exist says so, instead of reporting a file failure.
+- Screen tests unmount what they render, which stops the desktop suite from failing now and then.
+- A failed agent run says why (time limit, exit code) in the language of the app: the `failed` event carries `code` and `subject` instead of `message`.
 - **One API surface.** Every path starts with `/api`; `/api/v3` is gone. Everything of a card lives under `/api/projects/{id}/cards/{card_id}`, folders that are not registered yet under `/api/workspaces`, the summary of projects at `/api/hub`, and conversations under `/api/agent-sessions`. The second terminal API (`/api/terminal/sessions`) was removed.
 - Production code no longer has switches for tests: the `ORCH_REVIEW_CHECKS_STUB`, `ORCH_VERIFICATION_STUB`, and `ORCH_STAGE_HOOK_STUB` variables, which made checks pass without running, are gone. Tests put stand-ins behind the ports.
 - CI fails when `bindings.ts` does not match the Rust contracts. Unused OpenAPI annotations and the old names of generated types were removed.

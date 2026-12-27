@@ -7,6 +7,8 @@ use orch_contracts::read_model::ReadModelStatusDto;
 
 use super::index_cli::IndexCommands;
 
+use crate::texts::fail;
+
 pub async fn run(rt: &OrchRuntime, command: IndexCommands) {
     match command {
         IndexCommands::Status { json } => {
@@ -35,9 +37,4 @@ fn emit_status(dto: &ReadModelStatusDto, json: bool) {
             dto.schema_version, dto.project_count, dto.card_count, dto.skill_count
         );
     }
-}
-
-fn fail(err: orch_application::shared::ports::PortError) -> ! {
-    eprintln!("{err}");
-    std::process::exit(1);
 }

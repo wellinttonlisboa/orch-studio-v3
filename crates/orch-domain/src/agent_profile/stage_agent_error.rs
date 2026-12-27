@@ -6,9 +6,9 @@ use thiserror::Error;
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum StageAgentError {
     /// The picked profile does not exist anymore.
-    #[error("agent profile not found: {0}")]
+    #[error("agent_profile.not_found: {0}")]
     ProfileNotFound(String),
     /// Nothing was picked and no profile is made for the stage.
-    #[error("no agent for the stage")]
+    #[error("agent.none_for_stage")]
     NoAgent,
 }

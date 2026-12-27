@@ -48,21 +48,20 @@ impl<'a> ExecuteSessionRewindHandler<'a> {
         query: ExecuteSessionRewindQuery,
     ) -> Result<ExecuteSessionRewindOutput, PortError> {
         let mode = RewindMode::from_str_token(&query.mode)
-            .ok_or_else(|| PortError::Validation("invalid rewind mode".into()))?;
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
-        let checkpoint_id = SessionCheckpointId::new(query.checkpoint_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
+        let checkpoint_id =
+            SessionCheckpointId::new(query.checkpoint_id).map_err(PortError::rejected)?;
         let mut session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let checkpoint = self
             .checkpoints
             .get(&session_id, &checkpoint_id)
             .await?
-            .ok_or_else(|| PortError::Validation("checkpoint not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.checkpoint_not_found", ""))?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Repository("clock millis out of range".into()))?;
         session.truncate_messages(checkpoint.turn_index as usize, now);

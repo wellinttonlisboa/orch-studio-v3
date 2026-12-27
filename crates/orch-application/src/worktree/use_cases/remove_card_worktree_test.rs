@@ -120,7 +120,7 @@ async fn refuses_dirty_removal_using_project_absolute_path() {
         })
         .await
         .expect_err("dirty");
-    assert!(err.to_string().contains("dirty"));
+    assert!(err.to_string().starts_with("worktree.has_changes"));
     let probed = dirty_path.lock().expect("lock").clone().expect("probed");
     assert_eq!(probed, "/tmp/orch-project/.orch-v3/worktrees/card-a");
 }

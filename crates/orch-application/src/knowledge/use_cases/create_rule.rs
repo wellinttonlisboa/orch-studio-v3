@@ -45,18 +45,16 @@ impl<'a> CreateRuleHandler<'a> {
     }
     /// Persists a new lint-style rule.
     pub async fn handle(&self, query: CreateRuleQuery) -> Result<CreateRuleOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let now = crate::shared::ports::domain_unix_ms(self.clock)?;
-        let id =
-            RuleId::new(format!("rule-{now}")).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = RuleId::new(format!("rule-{now}")).map_err(PortError::rejected)?;
         let severity = orch_domain::RuleSeverity::from_str_token(&query.severity)
-            .ok_or_else(|| PortError::Validation("invalid severity".into()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
         let scope = orch_domain::RuleScope::from_str_token(&query.scope)
-            .ok_or_else(|| PortError::Validation("invalid scope".into()))?;
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?;
         let item = ProjectRule::new(
             id,
             query.name,
@@ -66,7 +64,7 @@ impl<'a> CreateRuleHandler<'a> {
             query.pattern,
             now,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.repo.save(&project_id, &item).await?;
         Ok(CreateRuleOutput { item })
     }

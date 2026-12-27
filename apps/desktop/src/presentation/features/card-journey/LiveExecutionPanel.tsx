@@ -38,11 +38,14 @@ export function LiveExecutionPanel({ projectId, cardId, stage }: LiveExecutionPa
         setTranscript((prev) => prev + event.text);
       }
       if (event.kind === "failed") {
-        setTranscript((prev) => `${prev}\n${event.message}`);
+        setTranscript(
+          (prev) =>
+            `${prev}\n${t([`errors.${event.code}`, "errors.unexpected"], { subject: event.subject })}`,
+        );
       }
     });
     return unsubscribe;
-  }, [cardId, liveRunId, liveRunStatus, projectId, subscribeRunEvents]);
+  }, [cardId, liveRunId, liveRunStatus, projectId, subscribeRunEvents, t]);
 
   const metricsLine = useMemo(() => {
     const run = liveRun.data;

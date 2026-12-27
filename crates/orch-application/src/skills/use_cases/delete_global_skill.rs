@@ -23,7 +23,7 @@ impl<'a> DeleteGlobalSkillHandler<'a> {
 
     /// Removes the skill from the global repository.
     pub async fn handle(&self, query: DeleteGlobalSkillQuery) -> Result<(), PortError> {
-        let slug = SkillSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
         self.repo.delete(&slug).await
     }
 }

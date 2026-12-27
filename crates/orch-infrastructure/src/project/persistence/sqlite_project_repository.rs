@@ -85,7 +85,7 @@ impl ProjectRepository for SqliteProjectRepository {
         if self.projects.delete("", id.as_str()).await? {
             Ok(())
         } else {
-            Err(PortError::Repository("project not in store".to_owned()))
+            Err(PortError::missing("project.not_found", ""))
         }
     }
 }

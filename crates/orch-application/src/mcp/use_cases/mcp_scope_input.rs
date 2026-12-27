@@ -16,8 +16,7 @@ impl McpScopeInput {
         match &self.project_id {
             None => Ok(McpServerScope::Global),
             Some(raw) => {
-                let id = ProjectId::new(raw.clone())
-                    .map_err(|e| PortError::Validation(e.to_string()))?;
+                let id = ProjectId::new(raw.clone()).map_err(PortError::rejected)?;
                 Ok(McpServerScope::Project(id))
             }
         }
@@ -32,7 +31,7 @@ pub async fn validate_project_for_scope(
     match scope {
         McpServerScope::Global => Ok(()),
         McpServerScope::Project(id) => match projects.find_by_id(id).await? {
-            None => Err(PortError::NotFound(id.as_str().to_owned())),
+            None => Err(PortError::missing("project.not_found", "")),
             Some(_) => Ok(()),
         },
     }

@@ -32,16 +32,14 @@ impl<'a> ApproveCardGateHandler<'a> {
         &self,
         query: ApproveCardGateQuery,
     ) -> Result<ApproveCardGateOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let gate = parse_gate(&query.gate)?;
         let mut edit = self.boards.edit(&project_id).await?;
         let card = edit
             .board_mut()
             .card_mut(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         if gate.stage().is_none() {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: DECIDED_IN_ROLLOUT, subject });
@@ -55,5 +53,5 @@ impl<'a> ApproveCardGateHandler<'a> {
 
 fn parse_gate(raw: &str) -> Result<HumanGate, PortError> {
     HumanGate::from_str_token(raw)
-        .ok_or_else(|| PortError::Validation(format!("invalid gate: {raw}")))
+        .ok_or_else(|| PortError::invalid("request.invalid_value", raw.to_string()))
 }

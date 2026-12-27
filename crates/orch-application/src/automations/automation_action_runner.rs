@@ -185,15 +185,16 @@ impl AutomationActionRunner {
         let project_id = request
             .project_id
             .clone()
-            .ok_or_else(|| PortError::Validation("project_id required".into()))?;
+            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
         let card_id = request
             .card_id
             .clone()
-            .ok_or_else(|| PortError::Validation("card_id required".into()))?;
-        let gate_id =
-            request.action_payload.as_deref().filter(|value| !value.trim().is_empty()).ok_or_else(
-                || PortError::Validation("gate_id required in action_payload".into()),
-            )?;
+            .ok_or_else(|| PortError::invalid("request.missing_field", "card_id"))?;
+        let gate_id = request
+            .action_payload
+            .as_deref()
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| PortError::invalid("request.missing_field", "gate_id"))?;
         let journal_write = JournalWriteDeps::new(
             self.deps.journal.as_ref(),
             self.deps.usage_privacy.as_ref(),
@@ -226,16 +227,15 @@ impl AutomationActionRunner {
         let project_id = request
             .project_id
             .as_ref()
-            .ok_or_else(|| PortError::Validation("project_id required".into()))?;
-        let command =
-            request.action_payload.as_deref().filter(|value| !value.trim().is_empty()).ok_or_else(
-                || PortError::Validation("command required in action_payload".into()),
-            )?;
-        let pid =
-            ProjectId::new(project_id.clone()).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+        let command = request
+            .action_payload
+            .as_deref()
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| PortError::invalid("request.missing_field", "command"))?;
+        let pid = ProjectId::new(project_id.clone()).map_err(PortError::rejected)?;
         let working_directory = if let Some(card_id_raw) = request.card_id.as_ref() {
-            let card_id = CardId::new(card_id_raw.clone())
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+            let card_id = CardId::new(card_id_raw.clone()).map_err(PortError::rejected)?;
             resolve_card_command_working_directory(
                 self.deps.projects.as_ref(),
                 self.deps.worktrees.as_ref(),
@@ -271,11 +271,12 @@ impl AutomationActionRunner {
         let project_id = request
             .project_id
             .clone()
-            .ok_or_else(|| PortError::Validation("project_id required".into()))?;
-        let sprint_id =
-            request.action_payload.clone().filter(|value| !value.trim().is_empty()).ok_or_else(
-                || PortError::Validation("sprint_id required in action_payload".into()),
-            )?;
+            .ok_or_else(|| PortError::invalid("request.missing_field", "project_id"))?;
+        let sprint_id = request
+            .action_payload
+            .clone()
+            .filter(|value| !value.trim().is_empty())
+            .ok_or_else(|| PortError::invalid("request.missing_field", "sprint_id"))?;
         let handler =
             ComputeSprintReportHandler::new(self.deps.boards.as_ref(), self.deps.sprints.as_ref());
         let out = handler

@@ -20,15 +20,13 @@ impl<'a> CommitChangesHandler<'a> {
     }
 
     pub async fn handle(&self, query: CommitChangesQuery) -> Result<(), PortError> {
-        let message =
-            CommitMessage::new(query.message).map_err(|e| PortError::Validation(e.to_string()))?;
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let message = CommitMessage::new(query.message).map_err(PortError::rejected)?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         self.git.commit(project.path(), &message).await
     }
 }

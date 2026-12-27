@@ -44,20 +44,18 @@ impl<'a> SyncWorktreeWithBaseHandler<'a> {
         &self,
         query: SyncWorktreeWithBaseQuery,
     ) -> Result<SyncWorktreeWithBaseOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let mut spec = self
             .specs
             .find_by_card(&project_id, &card_id)
             .await?
-            .ok_or_else(|| PortError::Validation("worktree spec not found".into()))?;
+            .ok_or_else(|| PortError::missing("worktree.plan_not_found", ""))?;
         if !spec.materialized() {
             return Ok(SyncWorktreeWithBaseOutput {
                 outcome: SyncWorktreeOutcome::Blocked {
@@ -65,8 +63,7 @@ impl<'a> SyncWorktreeWithBaseHandler<'a> {
                 },
             });
         }
-        let root = ProjectPath::new(project.path().as_str())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         let worktree_abs = std::path::Path::new(project.path().as_str())
             .join(spec.worktree_path())
             .to_string_lossy()

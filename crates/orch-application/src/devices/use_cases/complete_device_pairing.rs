@@ -54,17 +54,16 @@ impl<'a> CompleteDevicePairingHandler<'a> {
             .registry
             .pairing_challenge_by_code(query.code.trim())
             .await?
-            .ok_or_else(|| PortError::Validation("invalid or expired pairing code".into()))?;
+            .ok_or_else(|| PortError::invalid("device.invalid_code", ""))?;
         if !challenge.is_valid_at(now) {
-            return Err(PortError::Validation("invalid or expired pairing code".into()));
+            return Err(PortError::invalid("device.invalid_code", ""));
         }
 
         let bearer_token = self.entropy.bearer_token();
         let hash = self.hasher.hash_hex(&bearer_token);
-        let id = DeviceId::new(self.entropy.device_id())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = DeviceId::new(self.entropy.device_id()).map_err(PortError::rejected)?;
         let device = DeviceRecord::new_active(id, query.name, query.platform, hash, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         challenge.consume();
         self.registry.update_pairing_challenge(&challenge).await?;

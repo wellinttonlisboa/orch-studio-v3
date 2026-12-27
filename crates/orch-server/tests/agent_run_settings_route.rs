@@ -58,7 +58,7 @@ impl AgentRunExecutor for RecordingExecutor {
         &self,
         _: &AgentRunId,
     ) -> Result<tokio::sync::broadcast::Receiver<AgentRunEvent>, PortError> {
-        Err(PortError::NotFound("run".to_owned()))
+        Err(PortError::missing("agent.run_not_found", ""))
     }
 
     async fn get_snapshot(&self, _: &AgentRunId) -> Result<Option<AgentRunSnapshot>, PortError> {

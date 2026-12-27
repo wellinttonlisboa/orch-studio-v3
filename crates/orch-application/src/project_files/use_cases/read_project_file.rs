@@ -40,16 +40,15 @@ impl<'a> ReadProjectFileHandler<'a> {
         &self,
         query: ReadProjectFileQuery,
     ) -> Result<ReadProjectFileOutput, PortError> {
-        let id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self
             .projects
             .find_by_id(&id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".to_owned()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let relative_path = query.relative_path.trim().replace('\\', "/");
         if relative_path.is_empty() || relative_path.contains("..") {
-            return Err(PortError::Validation("invalid relative path".to_owned()));
+            return Err(PortError::invalid("file.unsafe_path", ""));
         }
         let preview = self.reader.read_preview(project.path(), &relative_path).await?;
         Ok(ReadProjectFileOutput { preview })

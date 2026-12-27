@@ -6,10 +6,10 @@ use thiserror::Error;
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
 pub enum AgentError {
     /// Slug failed validation.
-    #[error("invalid agent kind slug: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidKindSlug(String),
 
     /// Empty agent label.
-    #[error("invalid agent label: {0}")]
+    #[error("request.invalid_name")]
     InvalidLabel(String),
 }

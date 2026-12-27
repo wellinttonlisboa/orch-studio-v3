@@ -59,7 +59,7 @@ impl<'a> McpTransportResolver<'a> {
         place: &SecretRef,
         reader: McpSecretReader<'_>,
     ) -> Result<String, PortError> {
-        let missing = || PortError::NotFound(place.canonical());
+        let missing = || PortError::missing("vault.not_found", place.canonical());
         let metadata = self.metadata.find(place.scope(), place.key()).await?.ok_or_else(missing)?;
         let allowed = mcp_server_owns_secret(server, place)
             || match reader {

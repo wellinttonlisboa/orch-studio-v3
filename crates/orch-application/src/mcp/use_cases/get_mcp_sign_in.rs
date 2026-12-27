@@ -25,6 +25,9 @@ impl<'a> GetMcpSignInHandler<'a> {
         server_id: String,
     ) -> Result<McpSignInProgress, PortError> {
         let address = self.locator.address(&scope, &server_id).await?;
-        self.flow.progress(&address).await.ok_or(PortError::NotFound(server_id))
+        self.flow
+            .progress(&address)
+            .await
+            .ok_or_else(|| PortError::missing("mcp.no_sign_in", server_id))
     }
 }

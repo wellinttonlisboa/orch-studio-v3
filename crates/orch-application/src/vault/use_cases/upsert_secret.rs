@@ -66,9 +66,7 @@ impl<'a> UpsertSecretHandler<'a> {
 
         match (existing.is_some(), rotate) {
             (false, false) => {
-                return Err(PortError::Validation(
-                    "secret value is required when creating a new vault entry".into(),
-                ));
+                return Err(PortError::invalid("vault.value_required", ""));
             }
             (true, false) => {}
             (_, true) => {

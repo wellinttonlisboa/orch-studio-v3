@@ -40,9 +40,8 @@ async fn list_secrets(
     State(state): State<AppState>,
     Query(query): Query<VaultListQuery>,
 ) -> Result<Json<Vec<SecretMetadataDto>>, ApiError> {
-    let scope = parse_scope(&query.scope, query.project_id).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let scope = parse_scope(&query.scope, query.project_id)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let handler = ListSecretMetadataHandler::new(state.runtime.secret_metadata());
     let out = handler.handle(ListSecretMetadataQuery { scope }).await?;
     Ok(Json(out.items.into_iter().map(SecretMetadataDto::from).collect()))
@@ -52,17 +51,16 @@ async fn upsert_secret(
     State(state): State<AppState>,
     Json(body): Json<UpsertSecretBody>,
 ) -> Result<Json<SecretMetadataDto>, ApiError> {
-    let scope = parse_scope(&body.scope, body.project_id).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
-    let key = SecretKey::new(body.key).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let scope = parse_scope(&body.scope, body.project_id)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
+    let key = SecretKey::new(body.key)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let mut allowed = Vec::with_capacity(body.allowed_agent_profile_slugs.len());
     for slug in body.allowed_agent_profile_slugs {
-        allowed.push(AgentProfileSlug::new(slug).map_err(|e| {
-            ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-        })?);
+        allowed.push(
+            AgentProfileSlug::new(slug)
+                .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?,
+        );
     }
     let handler = UpsertSecretHandler::new(
         state.runtime.secret_store(),
@@ -87,12 +85,10 @@ async fn delete_secret(
     Path((scope_token, key_token)): Path<(String, String)>,
     Query(query): Query<VaultDeleteQuery>,
 ) -> Result<Json<()>, ApiError> {
-    let scope = parse_scope(&scope_token, query.project_id).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
-    let key = SecretKey::new(key_token).map_err(|e| {
-        ApiError(orch_application::shared::ports::PortError::Validation(e.to_string()))
-    })?;
+    let scope = parse_scope(&scope_token, query.project_id)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
+    let key = SecretKey::new(key_token)
+        .map_err(|e| ApiError(orch_application::shared::ports::PortError::rejected(e)))?;
     let handler =
         DeleteSecretHandler::new(state.runtime.secret_store(), state.runtime.secret_metadata());
     handler.handle(DeleteSecretQuery { scope, key }).await?;

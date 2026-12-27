@@ -77,8 +77,9 @@ async fn register_subscription(
     body: Option<Json<RegisterPushSubscriptionBody>>,
 ) -> Result<Json<PushSubscriptionDto>, ApiError> {
     let Json(body) = body.ok_or_else(|| {
-        ApiError(orch_application::shared::ports::PortError::Validation(
-            "subscription body required".into(),
+        ApiError(orch_application::shared::ports::PortError::invalid(
+            "request.missing_field",
+            "subscription",
         ))
     })?;
     let handler = RegisterPushSubscriptionHandler::new(

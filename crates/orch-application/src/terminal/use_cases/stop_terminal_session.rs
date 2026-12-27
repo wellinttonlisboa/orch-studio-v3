@@ -22,8 +22,7 @@ impl<'a> StopTerminalSessionHandler<'a> {
     }
 
     pub async fn handle(&self, query: StopTerminalSessionQuery) -> Result<(), PortError> {
-        let id = TerminalSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id = TerminalSessionId::new(query.session_id).map_err(PortError::rejected)?;
         self.pty.stop(&id).await?;
         if let Some(mut session) = self.store.get(&id).await? {
             session.mark_exited(0);

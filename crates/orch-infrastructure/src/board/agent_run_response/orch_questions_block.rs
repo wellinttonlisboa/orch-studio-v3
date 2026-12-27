@@ -32,18 +32,16 @@ pub fn parse_orch_questions_blocks(text: &str) -> Result<Vec<ParsedOrchQuestion>
 
 fn parse_questions_json(json_body: &str) -> Result<Vec<ParsedOrchQuestion>, PortError> {
     let value: serde_json::Value = serde_json::from_str(json_body)
-        .map_err(|e| PortError::Validation(format!("invalid orch-questions json: {e}")))?;
+        .map_err(|e| PortError::Agent(format!("invalid orch-questions json: {e}")))?;
     let items = value
         .as_array()
-        .ok_or_else(|| PortError::Validation("orch-questions must be a json array".to_owned()))?;
+        .ok_or_else(|| PortError::Agent("orch-questions must be a json array".to_owned()))?;
     let mut parsed = Vec::new();
     for item in items {
         let prompt = item
             .get("question")
             .and_then(serde_json::Value::as_str)
-            .ok_or_else(|| {
-                PortError::Validation("orch-questions item missing question".to_owned())
-            })?
+            .ok_or_else(|| PortError::Agent("orch-questions item missing question".to_owned()))?
             .to_owned();
         let allow_custom =
             item.get("allow_custom").and_then(serde_json::Value::as_bool).unwrap_or(true);
@@ -52,8 +50,8 @@ fn parse_questions_json(json_body: &str) -> Result<Vec<ParsedOrchQuestion>, Port
             for (index, option) in options.iter().enumerate() {
                 if let Some(label) = option.as_str() {
                     let id = format!("opt-{index}");
-                    let choice = AgentQuestionChoice::new(id, label)
-                        .map_err(|e| PortError::Validation(e.to_string()))?;
+                    let choice =
+                        AgentQuestionChoice::new(id, label).map_err(PortError::rejected)?;
                     choices.push(choice);
                 }
             }

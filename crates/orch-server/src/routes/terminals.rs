@@ -104,10 +104,10 @@ async fn stream(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Sse<impl tokio_stream::Stream<Item = Result<Event, Infallible>>>, ApiError> {
-    let session_id = TerminalSessionId::new(id)
-        .map_err(|e| orch_application::shared::ports::PortError::Validation(e.to_string()))?;
+    let session_id =
+        TerminalSessionId::new(id).map_err(orch_application::shared::ports::PortError::rejected)?;
     let output = state.runtime.pty().subscribe_output(&session_id).await.ok_or_else(|| {
-        orch_application::shared::ports::PortError::Validation("session not found".to_owned())
+        orch_application::shared::ports::PortError::missing("session.not_found", "")
     })?;
     let stream = BroadcastStream::new(output.into_inner()).filter_map(|item| {
         item.ok().map(|bytes| {

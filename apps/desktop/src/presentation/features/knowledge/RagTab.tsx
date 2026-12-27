@@ -10,6 +10,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { RagConfigPanel } from "@/presentation/features/knowledge/RagConfigPanel";
 import { RagSearchPanel } from "@/presentation/features/knowledge/RagSearchPanel";
 import { RagStatusCards } from "@/presentation/features/knowledge/RagStatusCards";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 export function RagTab({ projectId }: { projectId: string }) {
   const { t } = useTranslation();
@@ -21,10 +22,9 @@ export function RagTab({ projectId }: { projectId: string }) {
   const [searchError, setSearchError] = useState<string | null>(null);
 
   const status = statusQuery.data;
-  const reindexError =
-    reindex.isError && reindex.error instanceof Error ? reindex.error.message : null;
-  const configError =
-    updateConfig.isError && updateConfig.error instanceof Error ? updateConfig.error.message : null;
+  const errorText = useErrorText();
+  const reindexError = reindex.isError ? errorText(reindex.error) : null;
+  const configError = updateConfig.isError ? errorText(updateConfig.error) : null;
 
   return (
     <div className="space-y-4">
@@ -85,7 +85,7 @@ export function RagTab({ projectId }: { projectId: string }) {
                 const result = await search.mutateAsync({ query, limit: 10 });
                 setHits(result);
               } catch (err) {
-                setSearchError(err instanceof Error ? err.message : t("state.error"));
+                setSearchError(errorText(err));
               }
             }}
           />

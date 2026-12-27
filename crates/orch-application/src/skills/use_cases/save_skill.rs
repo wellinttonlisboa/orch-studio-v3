@@ -46,17 +46,16 @@ impl<'a> SaveSkillHandler<'a> {
 
     /// Validates and saves the skill.
     pub async fn handle(&self, query: SaveSkillQuery) -> Result<SaveSkillOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::NotFound("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
-        let slug = SkillSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
         let now = i64::try_from(self.clock.unix_millis())
-            .map_err(|_| PortError::Validation("clock out of range".into()))?;
+            .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let item =
             Skill::new(slug, query.name, query.description, query.body_markdown, query.tags, now)
-                .map_err(|e| PortError::Validation(e.to_string()))?;
+                .map_err(PortError::rejected)?;
         self.repo.save(&project_id, &item).await?;
         Ok(SaveSkillOutput { item })
     }

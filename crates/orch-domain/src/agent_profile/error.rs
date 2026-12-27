@@ -6,27 +6,27 @@ use thiserror::Error;
 #[derive(Debug, Error, PartialEq, Eq)]
 pub enum AgentProfileError {
     /// Invalid profile id token.
-    #[error("invalid agent profile id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidId(String),
     /// Invalid kebab-case slug.
-    #[error("invalid agent profile slug: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidSlug(String),
     /// Invalid model id.
-    #[error("invalid model id: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidModelId(String),
     /// Unknown permission ceiling token.
-    #[error("invalid permission ceiling: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidPermissionCeiling(String),
     /// Unknown reasoning effort token.
-    #[error("invalid reasoning effort: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidReasoningEffort(String),
     /// Unknown workflow stage binding token.
-    #[error("invalid stage binding: {0}")]
+    #[error("request.invalid_value: {0}")]
     InvalidCardStage(String),
     /// Display name or role cannot be empty.
-    #[error("invalid agent profile field: {0}")]
+    #[error("agent_profile.invalid_{0}")]
     InvalidField(String),
     /// Builtin profiles cannot be deleted or renamed in certain ways.
-    #[error("builtin agent profile invariant: {0}")]
+    #[error("agent_profile.builtin_is_fixed")]
     BuiltinInvariant(String),
 }

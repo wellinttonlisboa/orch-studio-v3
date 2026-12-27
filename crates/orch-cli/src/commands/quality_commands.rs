@@ -7,6 +7,8 @@ use orch_application::quality::use_cases::{
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::quality::{ProjectQualitySummaryDto, SessionMetricDto};
 
+use crate::texts::{fail, text};
+
 /// Payload for `orch quality record`.
 pub struct QualityRecordArgs {
     /// Registered project id.
@@ -46,8 +48,7 @@ pub async fn run_summary(rt: &OrchRuntime, project: String, json: bool) {
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
@@ -70,8 +71,7 @@ pub async fn run_list(rt: &OrchRuntime, project: String, json: bool) {
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }
@@ -97,12 +97,11 @@ pub async fn run_record(rt: &OrchRuntime, args: QualityRecordArgs) {
             if args.json {
                 println!("{}", serde_json::to_string_pretty(&dto).unwrap_or_default());
             } else {
-                println!("metric recorded: {}", dto.id);
+                println!("{}", text("quality.recorded", &dto.id));
             }
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

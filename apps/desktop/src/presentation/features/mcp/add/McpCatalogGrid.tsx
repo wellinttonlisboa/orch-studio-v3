@@ -3,11 +3,11 @@ import { useTranslation } from "react-i18next";
 import { useMcpCatalog } from "@/application/useCases/mcp/useMcpCatalog";
 import type { McpCatalogEntry } from "@/domain/mcp/mcp";
 import { BrandIcon } from "@/presentation/components/BrandIcon";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { NativeSelect, NativeSelectOption } from "@/presentation/components/ui/native-select";
-import { RequestErrorText } from "@/presentation/features/mcp/RequestErrorText";
 
 type Props = {
   /** Ids already used where the server would go. */

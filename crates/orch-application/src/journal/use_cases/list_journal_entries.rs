@@ -35,18 +35,21 @@ pub struct ListJournalEntriesQuery {
 }
 
 impl ListJournalEntriesQuery {
-    pub(crate) fn parse_actor_kind(&self) -> Result<Option<JournalActorKind>, String> {
+    pub(crate) fn parse_actor_kind(&self) -> Result<Option<JournalActorKind>, PortError> {
         self.actor_kind.as_deref().map_or(Ok(None), |raw| {
             JournalActorKind::parse(raw)
-                .ok_or_else(|| format!("invalid actor_kind: {raw}"))
+                .ok_or_else(|| PortError::invalid("request.invalid_value", raw))
                 .map(Some)
         })
     }
 
-    pub(crate) fn parse_sources(&self) -> Result<Vec<JournalSource>, String> {
+    pub(crate) fn parse_sources(&self) -> Result<Vec<JournalSource>, PortError> {
         self.sources
             .iter()
-            .map(|raw| JournalSource::parse(raw).ok_or_else(|| format!("invalid source: {raw}")))
+            .map(|raw| {
+                JournalSource::parse(raw)
+                    .ok_or_else(|| PortError::invalid("request.invalid_value", raw))
+            })
             .collect()
     }
 
@@ -92,8 +95,8 @@ impl<'a> ListJournalEntriesHandler<'a> {
         &self,
         query: ListJournalEntriesQuery,
     ) -> Result<ListJournalEntriesOutput, PortError> {
-        let actor_kind = query.parse_actor_kind().map_err(PortError::Validation)?;
-        let sources = query.parse_sources().map_err(PortError::Validation)?;
+        let actor_kind = query.parse_actor_kind()?;
+        let sources = query.parse_sources()?;
         let limit = query.limit.unwrap_or(DEFAULT_LIMIT).clamp(1, MAX_LIMIT);
         let offset = query.offset.unwrap_or(0);
         let sort = query.parse_sort();

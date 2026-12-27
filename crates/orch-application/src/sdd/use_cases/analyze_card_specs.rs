@@ -37,20 +37,13 @@ impl<'a> AnalyzeCardSpecsHandler<'a> {
         &self,
         query: AnalyzeCardSpecsQuery,
     ) -> Result<AnalyzeCardSpecsOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
-        let spec_path =
-            SpecArtifactPath::new("spec.md").map_err(|e| PortError::Validation(e.to_string()))?;
-        let plan_path =
-            SpecArtifactPath::new("plan.md").map_err(|e| PortError::Validation(e.to_string()))?;
-        let tasks_path =
-            SpecArtifactPath::new("tasks.md").map_err(|e| PortError::Validation(e.to_string()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        let spec_path = SpecArtifactPath::new("spec.md").map_err(PortError::rejected)?;
+        let plan_path = SpecArtifactPath::new("plan.md").map_err(PortError::rejected)?;
+        let tasks_path = SpecArtifactPath::new("tasks.md").map_err(PortError::rejected)?;
         let spec_md = self.specs.read(&project_id, card, &spec_path).await.ok();
         let plan_md = self.specs.read(&project_id, card, &plan_path).await.ok();
         let tasks_md = self.specs.read(&project_id, card, &tasks_path).await.ok();

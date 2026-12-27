@@ -23,15 +23,14 @@ impl<'a> DeleteAgentProfileHandler<'a> {
 
     /// Executes the use case.
     pub async fn handle(&self, query: DeleteAgentProfileQuery) -> Result<(), PortError> {
-        let slug =
-            AgentProfileSlug::new(query.slug).map_err(|e| PortError::Validation(e.to_string()))?;
+        let slug = AgentProfileSlug::new(query.slug).map_err(PortError::rejected)?;
         let existing = self
             .repo
             .find_by_slug(&slug)
             .await?
-            .ok_or_else(|| PortError::NotFound("agent profile not found".into()))?;
+            .ok_or_else(|| PortError::missing("agent_profile.not_found", ""))?;
         if existing.is_builtin() {
-            return Err(PortError::Validation("cannot delete builtin profile".into()));
+            return Err(PortError::invalid("agent_profile.builtin_is_fixed", ""));
         }
         self.repo.delete(&slug).await
     }

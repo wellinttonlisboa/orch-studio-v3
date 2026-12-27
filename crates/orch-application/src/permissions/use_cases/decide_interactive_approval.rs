@@ -44,18 +44,18 @@ impl<'a> DecideInteractiveApprovalHandler<'a> {
         &self,
         query: DecideInteractiveApprovalQuery,
     ) -> Result<DecideInteractiveApprovalOutput, PortError> {
-        let approval_id = InteractiveApprovalId::new(query.approval_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let approval_id =
+            InteractiveApprovalId::new(query.approval_id).map_err(PortError::rejected)?;
         let mut approval = self
             .approvals
             .find_by_id(&approval_id)
             .await?
-            .ok_or_else(|| PortError::NotFound("interactive approval not found".into()))?;
+            .ok_or_else(|| PortError::missing("flow.approval_not_found", ""))?;
 
         let now = domain_unix_ms(self.clock)?;
         approval
             .decide(query.decision, query.decided_by, query.rationale, now)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
 
         self.approvals.save(&approval).await?;
 

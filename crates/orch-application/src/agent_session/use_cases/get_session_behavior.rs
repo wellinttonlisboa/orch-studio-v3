@@ -37,13 +37,12 @@ impl<'a> GetSessionBehaviorHandler<'a> {
         &self,
         query: GetSessionBehaviorQuery,
     ) -> Result<GetSessionBehaviorOutput, PortError> {
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let _session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let policy = self.behavior.get(&session_id).await?;
         Ok(GetSessionBehaviorOutput { policy })
     }

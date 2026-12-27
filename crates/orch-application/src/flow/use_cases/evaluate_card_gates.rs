@@ -58,16 +58,11 @@ impl<'a> EvaluateCardGatesHandler<'a> {
         &self,
         query: EvaluateCardGatesQuery,
     ) -> Result<EvaluateCardGatesOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let card_id =
-            CardId::new(query.card_id).map_err(|e| PortError::Validation(e.to_string()))?;
-        let gate = FlowGate::from_str_token(&query.gate)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(query.card_id).map_err(PortError::rejected)?;
+        let gate = FlowGate::from_str_token(&query.gate).map_err(PortError::rejected)?;
         let board = self.boards.load(&project_id).await?;
-        let card = board
-            .card(&card_id)
-            .ok_or_else(|| PortError::Validation("card not found".to_owned()))?;
+        let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
 
         let approvals = self.approvals.list(&project_id).await?;
         let questions = self.questions.list(&project_id).await?;
@@ -99,7 +94,7 @@ impl<'a> EvaluateCardGatesHandler<'a> {
             .projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::Validation("project not found".into()))?;
+            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let worktree_dir = Path::new(project.path().as_str()).join(record.path());
         let dirty = self
             .worktree_git

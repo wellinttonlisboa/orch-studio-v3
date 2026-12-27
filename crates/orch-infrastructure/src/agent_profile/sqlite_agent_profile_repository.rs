@@ -246,7 +246,7 @@ fn delete_blocking(database: &Database, slug: &str) -> Result<(), PortError> {
         Err(e) => return Err(PortError::Repository(format!("select builtin: {e}"))),
     };
     if flag != 0 {
-        return Err(PortError::Validation("cannot delete builtin profile".into()));
+        return Err(PortError::invalid("agent_profile.builtin_is_fixed", ""));
     }
     conn.execute("DELETE FROM agent_profiles WHERE slug = ?1", params![slug])
         .map_err(|e| PortError::Repository(format!("delete profile: {e}")))?;

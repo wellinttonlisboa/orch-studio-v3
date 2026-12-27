@@ -53,12 +53,12 @@ impl<'a> RegisterPushSubscriptionHandler<'a> {
         let device_id = match query.device_id {
             None => None,
             Some(raw) => {
-                let id = DeviceId::new(raw).map_err(|e| PortError::Validation(e.to_string()))?;
+                let id = DeviceId::new(raw).map_err(PortError::rejected)?;
                 Some(id)
             }
         };
-        let id = SubscriptionId::new(self.entropy.subscription_id())
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let id =
+            SubscriptionId::new(self.entropy.subscription_id()).map_err(PortError::rejected)?;
         let subscription = PushSubscription::new(
             id,
             device_id,
@@ -67,7 +67,7 @@ impl<'a> RegisterPushSubscriptionHandler<'a> {
             query.auth_secret,
             now,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         self.repo.save(&subscription).await?;
         Ok(RegisterPushSubscriptionOutput { subscription })
     }

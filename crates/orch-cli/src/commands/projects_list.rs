@@ -2,6 +2,8 @@ use orch_application::project::use_cases::list_projects::{ListProjectsHandler, L
 use orch_bootstrap::OrchRuntime;
 use orch_contracts::project::ProjectDto;
 
+use crate::texts::fail;
+
 pub async fn run(runtime: &OrchRuntime) {
     let handler = ListProjectsHandler::new(runtime.projects());
     match handler.handle(ListProjectsQuery).await {
@@ -10,8 +12,7 @@ pub async fn run(runtime: &OrchRuntime) {
             println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
         }
         Err(err) => {
-            eprintln!("{err}");
-            std::process::exit(1);
+            fail(err);
         }
     }
 }

@@ -4,9 +4,9 @@
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum SkillError {
     /// Invalid kebab-case slug.
-    #[error("invalid skill slug: {0}")]
+    #[error("request.invalid_id: {0}")]
     InvalidSlug(String),
     /// Invalid display name.
-    #[error("invalid skill name: {0}")]
+    #[error("request.invalid_name")]
     InvalidName(String),
 }

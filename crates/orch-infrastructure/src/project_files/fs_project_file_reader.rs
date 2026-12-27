@@ -43,7 +43,7 @@ impl ProjectFileReader for FsProjectFileReader {
         let metadata = std::fs::metadata(&path)
             .map_err(|e| PortError::Io(format!("metadata {}: {e}", path.display())))?;
         if metadata.is_dir() {
-            return Err(PortError::Validation("path is a directory".to_owned()));
+            return Err(PortError::invalid("file.is_a_folder", ""));
         }
         let size_bytes = metadata.len();
         let file = std::fs::File::open(&path)
@@ -60,7 +60,7 @@ impl ProjectFileReader for FsProjectFileReader {
         }
         if is_binary_payload(&bytes) {
             return ProjectFilePreview::new(relative_path, size_bytes, true, false, "")
-                .map_err(|e| PortError::Validation(e.to_string()));
+                .map_err(PortError::rejected);
         }
         let text = String::from_utf8(bytes)
             .map_err(|e| PortError::Repository(format!("utf8 decode: {e}")))?;
@@ -69,7 +69,7 @@ impl ProjectFileReader for FsProjectFileReader {
         let content =
             if truncated { truncate_utf8_at_byte_limit(&text, MAX_PREVIEW_BYTES) } else { text };
         ProjectFilePreview::new(relative_path, size_bytes, false, truncated, content)
-            .map_err(|e| PortError::Validation(e.to_string()))
+            .map_err(PortError::rejected)
     }
 }
 

@@ -45,13 +45,12 @@ impl<'a> CreateSessionCheckpointHandler<'a> {
         &self,
         query: CreateSessionCheckpointQuery,
     ) -> Result<CreateSessionCheckpointOutput, PortError> {
-        let session_id = AgentSessionId::new(query.session_id)
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+        let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
         let session = self
             .sessions
             .find_by_id(&session_id)
             .await?
-            .ok_or_else(|| PortError::Validation("session not found".into()))?;
+            .ok_or_else(|| PortError::missing("session.not_found", ""))?;
         let now = i64::try_from(self.clock.unix_millis())
             .map_err(|_| PortError::Repository("clock millis out of range".into()))?;
         let turn_index = session.messages().len() as u32;
@@ -61,7 +60,7 @@ impl<'a> CreateSessionCheckpointHandler<'a> {
             .filter(|s| !s.trim().is_empty())
             .unwrap_or_else(|| format!("Checkpoint at turn {turn_index}"));
         let id = SessionCheckpointId::new(format!("chk-{now}-{turn_index}"))
-            .map_err(|e| PortError::Validation(e.to_string()))?;
+            .map_err(PortError::rejected)?;
         let checkpoint = SessionCheckpoint {
             id,
             session_id: session_id.clone(),

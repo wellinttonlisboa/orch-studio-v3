@@ -3,7 +3,7 @@
 use crate::project::ports::ProjectRepository;
 use crate::rag::ports::{RagIndexPort, RagRepository};
 use crate::shared::ports::PortError;
-use orch_domain::{ProjectId, RagError, RagSearchHit};
+use orch_domain::{ProjectId, RagSearchHit};
 
 /// Full-text search against a project RAG index.
 pub struct SearchProjectRagQuery {
@@ -44,20 +44,17 @@ impl<'a> SearchProjectRagHandler<'a> {
         &self,
         query: SearchProjectRagQuery,
     ) -> Result<SearchProjectRagOutput, PortError> {
-        let project_id =
-            ProjectId::new(query.project_id).map_err(|e| PortError::Validation(e.to_string()))?;
+        let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
-            return Err(PortError::Validation("project not found".into()));
+            return Err(PortError::missing("project.not_found", ""));
         }
         let trimmed = query.query.trim();
         if trimmed.is_empty() {
-            return Err(PortError::Validation(
-                RagError::InvalidQuery("query is empty".into()).to_string(),
-            ));
+            return Err(PortError::invalid("rag.invalid_query", ""));
         }
         let config = self.rag.get_config(&project_id).await?;
         if !config.enabled() {
-            return Err(PortError::Validation("rag is disabled for this project".into()));
+            return Err(PortError::invalid("rag.disabled", ""));
         }
         let limit = query.limit.clamp(1, 50);
         let hits = self.index.search_project(&project_id, trimmed, limit).await?;

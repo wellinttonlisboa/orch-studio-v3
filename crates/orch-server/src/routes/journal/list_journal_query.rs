@@ -1,5 +1,7 @@
 //! Parses list-journal HTTP query strings.
 
+use orch_application::shared::ports::PortError;
+
 /// Raw list-journal query parameters after HTTP decoding.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct ListJournalQuery {
@@ -32,7 +34,7 @@ pub struct ListJournalQuery {
 }
 
 /// Parses a raw query string (without leading `?`).
-pub fn parse_list_journal_query(raw: &str) -> Result<ListJournalQuery, String> {
+pub fn parse_list_journal_query(raw: &str) -> Result<ListJournalQuery, PortError> {
     let mut query = ListJournalQuery::default();
     for (key, value) in form_urlencoded::parse(raw.as_bytes()) {
         let value = value.into_owned();
@@ -50,16 +52,26 @@ pub fn parse_list_journal_query(raw: &str) -> Result<ListJournalQuery, String> {
             "stage" => query.stage = Some(value),
             "window" => query.window = Some(value),
             "now_unix_ms" => {
-                query.now_unix_ms =
-                    Some(value.parse::<i64>().map_err(|_| "invalid now_unix_ms".to_owned())?);
+                query.now_unix_ms = Some(
+                    value
+                        .parse::<i64>()
+                        .map_err(|_| PortError::invalid("request.invalid_value", "now_unix_ms"))?,
+                );
             }
             "sort" => query.sort = Some(value),
             "limit" => {
-                query.limit = Some(value.parse::<usize>().map_err(|_| "invalid limit".to_owned())?);
+                query.limit = Some(
+                    value
+                        .parse::<usize>()
+                        .map_err(|_| PortError::invalid("request.invalid_value", "limit"))?,
+                );
             }
             "offset" => {
-                query.offset =
-                    Some(value.parse::<usize>().map_err(|_| "invalid offset".to_owned())?);
+                query.offset = Some(
+                    value
+                        .parse::<usize>()
+                        .map_err(|_| PortError::invalid("request.invalid_value", "offset"))?,
+                );
             }
             _ => {}
         }

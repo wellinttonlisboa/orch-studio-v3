@@ -54,10 +54,7 @@ impl<'a> EvaluateInteractivePermissionHandler<'a> {
     ) -> Result<EvaluateInteractivePermissionOutput, PortError> {
         let profile =
             self.profiles.find_by_slug(&query.agent_profile_slug).await?.ok_or_else(|| {
-                PortError::Validation(format!(
-                    "unknown agent profile: {}",
-                    query.agent_profile_slug.as_str()
-                ))
+                PortError::missing("agent_profile.not_found", query.agent_profile_slug.as_str())
             })?;
 
         if self
@@ -77,7 +74,7 @@ impl<'a> EvaluateInteractivePermissionHandler<'a> {
             "iap-{now}-{}-{suffix:032x}",
             query.action.kind().as_str()
         ))
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
 
         let evaluation = evaluate_permission(
             profile.permission_ceiling(),

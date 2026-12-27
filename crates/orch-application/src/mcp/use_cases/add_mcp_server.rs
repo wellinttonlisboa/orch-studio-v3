@@ -58,7 +58,7 @@ impl<'a> AddMcpServerHandler<'a> {
             transport,
             query.enabled,
         )
-        .map_err(|e| PortError::Validation(e.to_string()))?;
+        .map_err(PortError::rejected)?;
         keep_secrets(&self.vault, &query.secrets, &id, &scope).await?;
         self.locator.servers().save(&server).await?;
         Ok(AddMcpServerOutput { server })
