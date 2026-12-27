@@ -5,9 +5,11 @@ use domain::{
     AgentSessionMessage, AgentSessionMessageRole, AgentTask, Project, ProjectId,
 };
 
+use tokio::sync::OwnedMutexGuard;
+
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
-use crate::agent_session::AgentSessionStanding;
-use crate::agent_session::ports::AgentSessionRepository;
+use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages};
+use crate::agent_session::{AgentSessionStanding, ConversationLocks};
 use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError, domain_unix_ms};
@@ -18,6 +20,10 @@ pub struct ConversationTurns<'a> {
     pub projects: &'a dyn ProjectRepository,
     /// The conversations.
     pub sessions: &'a dyn AgentSessionRepository,
+    /// Messages that wait.
+    pub queue: &'a dyn QueuedMessages,
+    /// Keeps two turns from beginning together.
+    pub locks: &'a ConversationLocks,
     /// Starts the agents.
     pub executor: &'a dyn AgentRunExecutor,
     /// Agents that work now.
@@ -28,31 +34,54 @@ pub struct ConversationTurns<'a> {
     pub mcp: ConnectMcpServersHandler<'a>,
 }
 
-/// A conversation where no agent works.
+/// A conversation where no agent works, and none begins until this goes away.
 pub(super) struct QuietConversation {
     pub(super) project: Project,
     pub(super) session: AgentSession,
+    _turn: OwnedMutexGuard<()>,
+}
+
+/// What to do with an agent that is still working.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum WhileWorking {
+    Refuse,
+    Stop,
+}
+
+/// What comes into a conversation with a turn.
+pub(super) struct TurnMessage {
+    pub(super) role: AgentSessionMessageRole,
+    pub(super) content: String,
+    /// The one of the queue that it was. It leaves the queue when it is in the conversation.
+    pub(super) queued_id: Option<String>,
 }
 
 impl ConversationTurns<'_> {
-    /// Finds a conversation. It is refused while its agent works.
+    /// Finds a conversation, and keeps others from beginning a turn in it.
     pub(super) async fn quiet(
         &self,
         project_id: String,
         session_id: String,
+        working: WhileWorking,
     ) -> Result<QuietConversation, PortError> {
         let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
         let project = self.projects.find_by_id(&project_id).await?;
         let project = project.ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let session_id = AgentSessionId::new(session_id).map_err(PortError::rejected)?;
+        let turn = self.locks.hold(&session_id).await;
+        let owner = AgentRunOwner::Conversation(session_id.clone());
+        let working_run = self.runs.active(&project_id, &owner).await?;
+        if let Some(run) = working_run {
+            if working == WhileWorking::Refuse {
+                return Err(PortError::Refused { code: "session.busy", subject: String::new() });
+            }
+            self.executor.stop(run.id()).await?;
+        }
+        // Read only now: what ended in the meantime is in it.
         let session = self.sessions.get(&project_id, &session_id).await?;
         let session = session.ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        let owner = AgentRunOwner::Conversation(session_id);
-        if self.runs.active(&project_id, &owner).await?.is_some() {
-            return Err(PortError::Refused { code: "session.busy", subject: String::new() });
-        }
         let session = AgentSessionStanding::among(session, &[]).session;
-        Ok(QuietConversation { project, session })
+        Ok(QuietConversation { project, session, _turn: turn })
     }
 
     /// Puts a message in the conversation and starts the agent. `ask` gives its prompt and what its
@@ -60,11 +89,10 @@ impl ConversationTurns<'_> {
     pub(super) async fn begin(
         &self,
         conversation: QuietConversation,
-        role: AgentSessionMessageRole,
-        content: String,
+        message: TurnMessage,
         ask: impl FnOnce(&AgentSession) -> (String, AgentMemory) + Send,
-    ) -> Result<AgentSessionStanding, PortError> {
-        let QuietConversation { project, mut session } = conversation;
+    ) -> Result<(), PortError> {
+        let QuietConversation { project, mut session, _turn } = conversation;
         let project_id = session.project_id().clone();
         let servers = ConnectMcpServersQuery {
             project_id: project_id.clone(),
@@ -74,10 +102,14 @@ impl ConversationTurns<'_> {
         let mcp_servers = self.mcp.handle(servers).await?;
         let now = domain_unix_ms(self.clock)?;
         let run_id = self.executor.next_id()?;
-        let message = AgentSessionMessage::new(role, content, now).map_err(PortError::rejected)?;
-        session.messages_mut().push(message.of_run(Some(run_id.clone())));
+        let said = AgentSessionMessage::new(message.role, message.content, now)
+            .map_err(PortError::rejected)?;
+        session.messages_mut().push(said.of_run(Some(run_id.clone())));
         session.mark_running(now).map_err(PortError::rejected)?;
         self.sessions.save(&session).await?;
+        if let Some(id) = message.queued_id {
+            self.queue.remove(session.id(), &id).await?;
+        }
 
         let (prompt, memory) = ask(&session);
         // Conversations have no profile: the person picks what the agent may do.
@@ -96,13 +128,11 @@ impl ConversationTurns<'_> {
             working_directory: session.working_folder(project.path()),
             task,
         };
-        match self.executor.start(run).await {
-            Ok(run) => Ok(AgentSessionStanding { session, run: Some(run) }),
-            Err(error) => {
-                session.mark_failed(now);
-                self.sessions.save(&session).await?;
-                Err(error)
-            }
+        if let Err(error) = self.executor.start(run).await {
+            session.mark_failed(now);
+            self.sessions.save(&session).await?;
+            return Err(error);
         }
+        Ok(())
     }
 }

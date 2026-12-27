@@ -2,6 +2,7 @@ mod close_session_copy;
 mod create_agent_session;
 mod create_session_checkpoint;
 mod delete_agent_session;
+mod edit_message_queue;
 mod execute_session_rewind;
 mod get_agent_session;
 mod get_session_copy_changes;
@@ -9,7 +10,9 @@ mod list_agent_sessions;
 mod list_session_checkpoints;
 mod list_side_chat;
 mod preview_session_rewind;
+mod queue_message;
 mod send_agent_session_message;
+mod send_queued_message;
 mod send_side_chat_message;
 mod stop_agent_session;
 mod sum_up_agent_session;
@@ -22,6 +25,7 @@ pub use create_session_checkpoint::{
     CreateSessionCheckpointHandler, CreateSessionCheckpointOutput, CreateSessionCheckpointQuery,
 };
 pub use delete_agent_session::{DeleteAgentSessionHandler, DeleteAgentSessionQuery};
+pub use edit_message_queue::{EditMessageQueueHandler, MessageQueueEdit};
 pub use execute_session_rewind::{
     ExecuteSessionRewindHandler, ExecuteSessionRewindOutput, ExecuteSessionRewindQuery,
 };
@@ -37,13 +41,13 @@ pub use list_side_chat::{ListSideChatHandler, ListSideChatOutput, ListSideChatQu
 pub use preview_session_rewind::{
     PreviewSessionRewindHandler, PreviewSessionRewindOutput, PreviewSessionRewindQuery,
 };
+pub use queue_message::{QueueMessageHandler, QueueMessageQuery};
 pub use send_agent_session_message::{
     SendAgentSessionMessageHandler, SendAgentSessionMessageQuery,
 };
+pub use send_queued_message::{SendQueuedMessageHandler, SendQueuedMessageQuery};
 pub use send_side_chat_message::{
     SendSideChatMessageHandler, SendSideChatMessageOutput, SendSideChatMessageQuery,
 };
-pub use stop_agent_session::{
-    StopAgentSessionHandler, StopAgentSessionOutput, StopAgentSessionQuery,
-};
+pub use stop_agent_session::{StopAgentSessionHandler, StopAgentSessionQuery};
 pub use sum_up_agent_session::{SumUpAgentSessionHandler, SumUpAgentSessionQuery};

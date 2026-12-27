@@ -1,10 +1,12 @@
 //! HTTP transport adapter.
 
 mod api_access;
+mod conversation_queue;
 mod routes;
 mod routine_clock;
 mod state;
 
+pub use conversation_queue::keep as keep_conversation_queues;
 pub use routes::router;
 pub use state::AppState;
 
@@ -31,11 +33,13 @@ pub async fn serve(
     let policy = ApiAccessPolicy::new(ApiExposure::from_listen_ip(addr.ip()), trusted_origins);
     let housekeeping = tokio::spawn(tidy_now_and_then(Arc::clone(&runtime)));
     let routines = tokio::spawn(routine_clock::keep(Arc::clone(&runtime)));
+    let queues = tokio::spawn(conversation_queue::keep(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));
     info!(%addr, "code-server listening");
     let served = axum::serve(listener, app).await;
     housekeeping.abort();
     routines.abort();
+    queues.abort();
     Ok(served?)
 }
 

@@ -1,4 +1,5 @@
-//! What a CLI remembers of a conversation, from one message to the next.
+//! The turns of a conversation: what a CLI remembers from one to the next, and the messages that
+//! wait for it to end.
 
 mod support;
 
@@ -9,6 +10,7 @@ use std::time::Duration;
 use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
+use code_server::keep_conversation_queues;
 use domain::{
     AgentMemory, AgentTask, DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath,
     ResumedSession, SessionAsk,
@@ -27,6 +29,7 @@ echo '{"type":"system","subtype":"init","session_id":"s1","model":"m"}'
 echo '{"type":"assistant","message":{"id":"a","model":"m","content":[{"type":"text","text":"Done"}],"usage":{"input_tokens":1000,"output_tokens":5}}}'
 echo '{"type":"result","is_error":false,"result":"Done","total_cost_usd":0.5,"usage":{"input_tokens":1000,"output_tokens":5},"modelUsage":{"m":{"contextWindow":200000}}}'
 read end; exit 0"#;
+const WORKS: &str = r"read prompt; exec sleep 30";
 const LOSES: &str = r"read prompt; echo 'cannot start' >&2; exit 1";
 
 /// Keeps what each run was asked for, and fails when it is asked to.
@@ -41,7 +44,11 @@ impl AgentCommands for Remembering {
         folder: &Path,
     ) -> Result<AgentCommand, PortError> {
         self.0.lock().expect("lock").push(task.clone());
-        let script = if task.prompt.ends_with("fail") { LOSES } else { ANSWERS };
+        let script = match task.prompt.as_str() {
+            own if own.ends_with("fail") => LOSES,
+            own if own.ends_with("long") => WORKS,
+            _ => ANSWERS,
+        };
         let ceiling = task.settings.permission_ceiling();
         let tools = ToolNames::new(folder, vec![]);
         Ok(AgentCommand {
@@ -69,6 +76,7 @@ struct Bench {
     app: axum::Router,
     asked: Arc<Remembering>,
     url: String,
+    queues: tokio::task::JoinHandle<()>,
     _dir: TempDir,
 }
 
@@ -87,12 +95,14 @@ impl Bench {
             ProjectCatalogFields::default(),
         );
         runtime.projects().save(&project.expect("project")).await.expect("save");
-        let app = support::local_client_router(Arc::new(runtime));
+        let runtime = Arc::new(runtime);
+        let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
+        let app = support::local_client_router(runtime);
         let own = json!({ "title": "Test", "provider_slug": "claude_code" });
         let (_, session) = call(&app, "POST", "/api/projects/demo/agent-sessions", own).await;
         let id = session["id"].as_str().expect("id");
         let url = format!("/api/projects/demo/agent-sessions/{id}");
-        Self { app, asked, url, _dir: dir }
+        Self { app, asked, url, queues, _dir: dir }
     }
 
     /// Asks for something, and waits until the agent ends.
@@ -114,6 +124,47 @@ impl Bench {
 
     fn memory(&self) -> AgentMemory {
         self.asked.0.lock().expect("lock").last().expect("asked").memory.clone()
+    }
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        self.queues.abort();
+    }
+}
+
+impl Bench {
+    async fn at(&self, method: &str, path: &str, body: Value) -> Value {
+        let url = format!("{}{path}", self.url);
+        let (status, told) = call(&self.app, method, &url, body).await;
+        assert_eq!(status, StatusCode::OK, "{told}");
+        told
+    }
+
+    async fn queue(&self, words: &str) {
+        let (cli, ceiling) = ("codex_cli", "read_only");
+        let own = json!({ "content": words, "provider_slug": cli, "permission_ceiling": ceiling });
+        self.at("POST", "/queue", own).await;
+    }
+
+    async fn waiting(&self) -> Vec<(String, String)> {
+        let session = self.at("GET", "", Value::Null).await;
+        let text = |own: &Value, name: &str| own[name].as_str().expect("text").to_owned();
+        let queue = session["queue"].as_array().expect("queue");
+        queue.iter().map(|own| (text(own, "id"), text(own, "content"))).collect()
+    }
+
+    /// Waits until the conversation has this many messages and no agent.
+    async fn settled(&self, messages: usize) -> Value {
+        for _ in 0..500 {
+            let session = self.at("GET", "", Value::Null).await;
+            let said = session["messages"].as_array().expect("messages").len();
+            if session["run"].is_null() && said == messages {
+                return session;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("{}", self.at("GET", "", Value::Null).await);
     }
 }
 
@@ -152,4 +203,61 @@ async fn a_session_that_could_not_even_begin_is_forgotten() {
     let last = bench.asked.0.lock().expect("lock").last().expect("asked").clone();
     assert_eq!(last.memory, AgentMemory::Begin);
     assert!(last.prompt.contains("first") && last.prompt.ends_with("third"));
+}
+
+#[tokio::test]
+async fn messages_that_wait_go_one_by_one_when_the_agent_ends() {
+    let bench = Bench::new().await;
+    bench.at("POST", "/messages", json!({ "content": "take long" })).await;
+    for words in ["one", "two", "three", "four"] {
+        bench.queue(words).await;
+    }
+    let ids: Vec<_> = bench.waiting().await.into_iter().map(|(id, _)| id).collect();
+    bench.at("PUT", "/queue", json!({ "ids": [ids[2], ids[0], ids[1], ids[3]] })).await;
+    bench.at("PUT", &format!("/queue/{}", ids[0]), json!({ "content": "first" })).await;
+    bench.at("DELETE", &format!("/queue/{}", ids[3]), Value::Null).await;
+    let texts: Vec<_> = bench.waiting().await.into_iter().map(|(_, text)| text).collect();
+    assert_eq!(texts, ["three", "first", "two"]);
+
+    // The agent stops for this one, and then goes on with the others.
+    bench.at("POST", &format!("/queue/{}/send", ids[1]), json!({})).await;
+    let session = bench.settled(7).await;
+    let said = session["messages"].as_array().expect("messages");
+    let said: Vec<_> = said.iter().filter(|own| own["role"] == "user").collect();
+    let said: Vec<_> = said.iter().map(|own| own["content"].as_str().expect("text")).collect();
+    assert_eq!(said, ["take long", "two", "three", "first"]);
+    assert_eq!((&session["queue"], &session["status"]), (&json!([]), &json!("idle")));
+    let who = (&session["provider_slug"], &session["permission_ceiling"]);
+    assert_eq!(who, (&json!("codex_cli"), &json!("read_only")));
+
+    let gone = format!("{}/queue/{}/send", bench.url, ids[1]);
+    let (_, refused) = call(&bench.app, "POST", &gone, json!({})).await;
+    assert_eq!(refused["code"], "session.queued_message_gone");
+}
+
+#[tokio::test]
+async fn the_queue_waits_for_the_person_after_a_failure_or_a_stop() {
+    let bench = Bench::new().await;
+    bench.at("POST", "/messages", json!({ "content": "take long" })).await;
+    bench.queue("please fail").await;
+    bench.queue("after").await;
+    bench.at("POST", "/stop", json!({})).await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(bench.waiting().await.len(), 2);
+
+    let next = bench.waiting().await[0].0.clone();
+    bench.at("POST", &format!("/queue/{next}/send"), json!({})).await;
+    let session = bench.settled(2).await;
+    assert_eq!(session["status"], "failed");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(bench.waiting().await[0].1, "after");
+}
+
+#[tokio::test]
+async fn a_message_queued_just_after_the_agent_ended_goes_at_once() {
+    let bench = Bench::new().await;
+    bench.say("first").await;
+    bench.queue("second").await;
+    bench.settled(4).await;
+    assert!(bench.waiting().await.is_empty());
 }

@@ -2,14 +2,14 @@
 
 use super::Runtime;
 use super::foundation::Foundation;
-use application::agent_session::ConversationTurns;
 use application::agent_session::ports::{
-    AgentSessionRepository, SessionCheckpointRepository, SessionCopies, SessionGitSnapshot,
-    SideChatRepository,
+    AgentSessionRepository, QueuedMessages, SessionCheckpointRepository, SessionCopies,
+    SessionGitSnapshot, SideChatRepository,
 };
+use application::agent_session::{ConversationLocks, ConversationTurns};
 use application::terminal::ports::Terminals;
 use infrastructure::agent_session::{
-    CliSessionCopies, CliSessionGitSnapshot, SqliteAgentSessionRepository,
+    CliSessionCopies, CliSessionGitSnapshot, SqliteAgentSessionRepository, SqliteQueuedMessages,
     SqliteSessionDurableRepository,
 };
 use infrastructure::terminal::PtyTerminals;
@@ -18,6 +18,8 @@ use std::sync::Arc;
 /// Conversations with agents and terminals.
 pub(super) struct SessionPorts {
     pub(super) agent_sessions: Arc<dyn AgentSessionRepository>,
+    pub(super) queued_messages: Arc<dyn QueuedMessages>,
+    pub(super) conversation_locks: ConversationLocks,
     pub(super) session_checkpoints: Arc<dyn SessionCheckpointRepository>,
     pub(super) side_chat: Arc<dyn SideChatRepository>,
     pub(super) session_git_snapshot: Arc<dyn SessionGitSnapshot>,
@@ -36,6 +38,8 @@ impl SessionPorts {
         let session_git_snapshot: Arc<dyn SessionGitSnapshot> = Arc::new(CliSessionGitSnapshot);
         Self {
             agent_sessions,
+            queued_messages: Arc::new(SqliteQueuedMessages::new(base.database.clone())),
+            conversation_locks: ConversationLocks::default(),
             session_checkpoints,
             side_chat,
             session_git_snapshot,
@@ -52,6 +56,8 @@ impl Runtime {
         ConversationTurns {
             projects: self.projects(),
             sessions: self.agent_sessions(),
+            queue: self.queued_messages(),
+            locks: &self.session.conversation_locks,
             executor: self.agent_run_executor(),
             runs: self.agent_run_registry(),
             clock: self.clock(),
@@ -69,6 +75,12 @@ impl Runtime {
     #[must_use]
     pub fn agent_sessions(&self) -> &dyn AgentSessionRepository {
         self.session.agent_sessions.as_ref()
+    }
+
+    /// Messages that wait for the agents of the conversations.
+    #[must_use]
+    pub fn queued_messages(&self) -> &dyn QueuedMessages {
+        self.session.queued_messages.as_ref()
     }
 
     /// Session checkpoint persistence.

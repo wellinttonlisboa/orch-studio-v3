@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::agent_session_message_dto::AgentSessionMessageDto;
+use super::queued_message_dto::QueuedMessageDto;
 use crate::agent_run::AgentRunSnapshotDto;
 
 /// Agent session document exposed over HTTP / IPC.
@@ -30,6 +31,8 @@ pub struct AgentSessionDto {
     pub messages: Vec<AgentSessionMessageDto>,
     /// The agent that is answering now.
     pub run: Option<AgentRunSnapshotDto>,
+    /// Messages that wait for it, the next first.
+    pub queue: Vec<QueuedMessageDto>,
     /// Created at (Unix ms).
     pub created_at_unix_ms: i64,
     /// Last updated at (Unix ms).
@@ -38,7 +41,7 @@ pub struct AgentSessionDto {
 
 impl From<AgentSessionStanding> for AgentSessionDto {
     fn from(standing: AgentSessionStanding) -> Self {
-        let AgentSessionStanding { session: value, run } = standing;
+        let AgentSessionStanding { session: value, run, queue } = standing;
         Self {
             id: value.id().as_str().to_owned(),
             project_id: value.project_id().as_str().to_owned(),
@@ -48,6 +51,7 @@ impl From<AgentSessionStanding> for AgentSessionDto {
             copy_branch: value.copy().map(|copy| copy.branch.clone()),
             can_sum_up: value.sum_up().is_some(),
             run: run.map(Into::into),
+            queue: queue.into_iter().map(Into::into).collect(),
             status: value.status().as_str().to_owned(),
             messages: value.messages().iter().cloned().map(Into::into).collect(),
             created_at_unix_ms: value.created_at_unix_ms(),

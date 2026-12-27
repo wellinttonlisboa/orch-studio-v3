@@ -2,7 +2,8 @@
 
 use domain::AgentSessionMessageRole;
 
-use crate::agent_session::{AgentSessionStanding, ConversationTurns};
+use crate::agent_session::ConversationTurns;
+use crate::agent_session::conversation_turns::{TurnMessage, WhileWorking};
 use crate::shared::ports::PortError;
 
 /// Which conversation to sum up.
@@ -27,15 +28,14 @@ impl<'a> SumUpAgentSessionHandler<'a> {
     }
 
     /// Returns as soon as the agent begins.
-    pub async fn handle(
-        &self,
-        query: SumUpAgentSessionQuery,
-    ) -> Result<AgentSessionStanding, PortError> {
-        let conversation = self.turns.quiet(query.project_id, query.session_id).await?;
+    pub async fn handle(&self, query: SumUpAgentSessionQuery) -> Result<(), PortError> {
+        let working = WhileWorking::Refuse;
+        let conversation = self.turns.quiet(query.project_id, query.session_id, working).await?;
         let memory = conversation.session.sum_up();
         let memory = memory.ok_or_else(|| PortError::missing("session.nothing_to_sum_up", ""))?;
         let role = AgentSessionMessageRole::SumUp;
         let ask = |_: &domain::AgentSession| (String::new(), memory);
-        self.turns.begin(conversation, role, role.as_str().to_owned(), ask).await
+        let content = role.as_str().to_owned();
+        self.turns.begin(conversation, TurnMessage { role, content, queued_id: None }, ask).await
     }
 }

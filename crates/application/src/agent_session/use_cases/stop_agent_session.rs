@@ -1,7 +1,6 @@
 //! [`StopAgentSessionHandler`].
 
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry};
-use crate::agent_session::AgentSessionStanding;
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
@@ -13,12 +12,6 @@ pub struct StopAgentSessionQuery {
     pub project_id: String,
     /// Session id to stop.
     pub session_id: String,
-}
-
-/// Session after applying the stop request.
-pub struct StopAgentSessionOutput {
-    /// Updated session (status may be `stopped`).
-    pub standing: AgentSessionStanding,
 }
 
 /// Requests stop for a running session turn.
@@ -44,10 +37,7 @@ impl<'a> StopAgentSessionHandler<'a> {
     }
 
     /// Stops an in-flight turn when the session is running.
-    pub async fn handle(
-        &self,
-        query: StopAgentSessionQuery,
-    ) -> Result<StopAgentSessionOutput, PortError> {
+    pub async fn handle(&self, query: StopAgentSessionQuery) -> Result<(), PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         self.projects
             .find_by_id(&project_id)
@@ -70,6 +60,6 @@ impl<'a> StopAgentSessionHandler<'a> {
             session.mark_stopped(now);
             self.sessions.save(&session).await?;
         }
-        Ok(StopAgentSessionOutput { standing: AgentSessionStanding { session, run: None } })
+        Ok(())
     }
 }

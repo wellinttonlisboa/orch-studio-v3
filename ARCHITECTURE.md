@@ -81,7 +81,7 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/workspaces/{analyze,init,clone,standalone-rag}` | Folders that are not registered yet |
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
-| `/api/projects/{id}/agent-sessions/…` | Conversations and their runs |
+| `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, and the messages that wait in `…/queue` |
 | `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
 | `/api/terminals/…` | Terminals of the computer, without an agent |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
@@ -214,6 +214,14 @@ A conversation keeps a `CliSession` for each CLI that worked in it: the name of 
 - **Numbers of a session are not numbers of a run.** Claude Code and the Agent Client Protocol tell the cost of the whole session, and Codex its tokens: the readers take off what came before.
 - **`ContextWindow`** is what the model has in memory, and `AgentUsage` what was spent. The first shrinks when the agent sums up; the second only grows. The size comes from the CLI or is absent.
 - **Summing up** is a run like the others, begun by `SumUpAgentSessionHandler` and marked in the conversation by a message with the role `sum_up`, which no agent reads. The CLI says if it can do it (`AgentOutputChange::Session`).
+
+### The queue of a conversation
+
+`QueuedMessages` keeps what a person wrote while the agent worked, in a table of its own: the document of the conversation is written whole when a run ends, and would undo a change made in the meantime.
+
+- **Who sends.** The executor tells `AgentRunEnds` after a run is out of the registry, and `conversation_queue` in the server calls `SendQueuedMessageHandler::advance`. It sends only when the last answer went well; otherwise the person sends.
+- **One turn at a time.** Every turn begins through `ConversationTurns`, which holds the `ConversationLocks` of the conversation from the moment it looks for an agent until the next one is in the registry.
+- **A message is never in two places, or in none.** It leaves the queue right after the conversation with it is saved. When the turn cannot begin, because the app is closing for example, it stays.
 
 ### The copy of a conversation
 

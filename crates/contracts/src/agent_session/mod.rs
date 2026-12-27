@@ -3,6 +3,7 @@
 mod agent_session_dto;
 mod agent_session_message_dto;
 mod create_session_checkpoint_body;
+mod queued_message_dto;
 mod rewind_preview_dto;
 mod rewind_session_body;
 mod send_side_chat_body;
@@ -13,6 +14,7 @@ mod side_chat_message_dto;
 pub use agent_session_dto::AgentSessionDto;
 pub use agent_session_message_dto::AgentSessionMessageDto;
 pub use create_session_checkpoint_body::CreateSessionCheckpointBody;
+pub use queued_message_dto::QueuedMessageDto;
 pub use rewind_preview_dto::{RewindFileChangeDto, RewindPreviewDto};
 pub use rewind_session_body::RewindSessionBody;
 pub use send_side_chat_body::SendSideChatBody;

@@ -1,8 +1,9 @@
 //! [`SendAgentSessionMessageHandler`].
 
-use domain::{AgentSessionMessageRole, PermissionCeiling};
+use domain::{AgentSession, AgentSessionMessageRole, PermissionCeiling};
 
-use crate::agent_session::{AgentSessionStanding, ConversationTurns};
+use crate::agent_session::ConversationTurns;
+use crate::agent_session::conversation_turns::{TurnMessage, WhileWorking};
 use crate::shared::ports::PortError;
 
 /// User message submitted to an agent session.
@@ -21,7 +22,7 @@ pub struct SendAgentSessionMessageQuery {
 
 /// Conversation text sent to a CLI that does not know it; some take it as one argument, and Linux
 /// caps an argument at 128 KiB.
-const MAX_CONVERSATION_CHARS: usize = 30_000;
+pub(super) const MAX_CONVERSATION_CHARS: usize = 30_000;
 
 /// Appends a message and starts the agent that answers it.
 pub struct SendAgentSessionMessageHandler<'a> {
@@ -36,11 +37,10 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
     }
 
     /// Returns as soon as the agent begins. Its answer comes to the conversation when it ends.
-    pub async fn handle(
-        &self,
-        query: SendAgentSessionMessageQuery,
-    ) -> Result<AgentSessionStanding, PortError> {
-        let mut conversation = self.turns.quiet(query.project_id, query.session_id).await?;
+    pub async fn handle(&self, query: SendAgentSessionMessageQuery) -> Result<(), PortError> {
+        let working = WhileWorking::Refuse;
+        let mut conversation =
+            self.turns.quiet(query.project_id, query.session_id, working).await?;
         if let Some(provider_slug) = query.provider_slug {
             conversation.session.work_with(provider_slug).map_err(PortError::rejected)?;
         }
@@ -48,7 +48,12 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
             let ceiling = PermissionCeiling::from_str_token(&ceiling);
             conversation.session.allow(ceiling.map_err(PortError::rejected)?);
         }
-        let ask = |session: &domain::AgentSession| session.next_turn(MAX_CONVERSATION_CHARS);
-        self.turns.begin(conversation, AgentSessionMessageRole::User, query.content, ask).await
+        let message = TurnMessage {
+            role: AgentSessionMessageRole::User,
+            content: query.content,
+            queued_id: None,
+        };
+        let ask = |session: &AgentSession| session.next_turn(MAX_CONVERSATION_CHARS);
+        self.turns.begin(conversation, message, ask).await
     }
 }

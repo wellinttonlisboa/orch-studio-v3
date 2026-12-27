@@ -7,6 +7,12 @@ export function useAgentSession(projectId: string | null, sessionId: string | nu
     queryKey: ["agent-session", projectId, sessionId],
     enabled: projectId !== null && sessionId !== null,
     queryFn: () => agentSession.getAgentSession(projectId as string, sessionId as string),
-    refetchInterval: (query) => (query.state.data?.run ? 2_000 : false),
+    refetchInterval: ({ state: { data } }) => {
+      if (data?.run) {
+        return 2_000;
+      }
+      // The next message is on its way to the agent.
+      return data?.status === "idle" && data.queue.length > 0 ? 700 : false;
+    },
   });
 }

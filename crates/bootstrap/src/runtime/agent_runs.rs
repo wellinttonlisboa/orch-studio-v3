@@ -12,11 +12,13 @@ use super::system::SystemPorts;
 use super::test_doubles::TestDoubles;
 use super::vault::VaultPorts;
 use application::agent_run::HeldAgentRunExecutor;
-use application::agent_run::ports::{AgentRunExecutor, AgentRunHistory, PlanReminderRepository};
+use application::agent_run::ports::{
+    AgentRunEnds, AgentRunExecutor, AgentRunHistory, PlanReminderRepository,
+};
 use infrastructure::agent::InstalledAgentCommands;
 use infrastructure::agent_run::{
-    AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier, SqliteAgentRunHistory,
-    SqlitePlanReminderRepository,
+    AgentRunEndsChannel, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
+    SqliteAgentRunHistory, SqlitePlanReminderRepository,
 };
 use infrastructure::agent_session::ConversationRunOutcomeApplier;
 use infrastructure::board::CardRunOutcomeApplier;
@@ -26,6 +28,7 @@ use std::sync::Arc;
 pub(super) struct AgentRunPorts {
     pub(super) executor: Arc<dyn AgentRunExecutor>,
     pub(super) history: Arc<dyn AgentRunHistory>,
+    pub(super) ends: Arc<dyn AgentRunEnds>,
     pub(super) reminders: Arc<dyn PlanReminderRepository>,
 }
 
@@ -46,6 +49,7 @@ impl AgentRunPorts {
     ) -> Self {
         let history: Arc<dyn AgentRunHistory> =
             Arc::new(SqliteAgentRunHistory::new(base.database.clone()));
+        let ends: Arc<dyn AgentRunEnds> = Arc::new(AgentRunEndsChannel::default());
         let executor = doubles.agent_run_executor.clone().unwrap_or_else(|| {
             let commands = doubles.agent_commands.clone().unwrap_or_else(|| {
                 let run_files = base.config_dir.join("runs");
@@ -73,6 +77,7 @@ impl AgentRunPorts {
                     registry: Arc::clone(&agents.agent_run_registry),
                     history: Arc::clone(&history),
                     outcome_applier: Arc::new(outcomes),
+                    ends: Arc::clone(&ends),
                 },
                 Arc::clone(&settings.usage_privacy),
                 Arc::clone(&vault.vault_secret_redaction),
@@ -80,7 +85,7 @@ impl AgentRunPorts {
         });
         let executor = Arc::new(HeldAgentRunExecutor::new(executor, Arc::clone(&system.closing)));
         let reminders = Arc::new(SqlitePlanReminderRepository::new(base.database.clone()));
-        Self { executor, history, reminders }
+        Self { executor, history, ends, reminders }
     }
 }
 
@@ -89,6 +94,12 @@ impl Runtime {
     #[must_use]
     pub fn agent_run_executor(&self) -> &dyn AgentRunExecutor {
         self.agent_runs.executor.as_ref()
+    }
+
+    /// Says when agents end.
+    #[must_use]
+    pub fn agent_run_ends(&self) -> &dyn AgentRunEnds {
+        self.agent_runs.ends.as_ref()
     }
 
     /// Plans that a person waits for.

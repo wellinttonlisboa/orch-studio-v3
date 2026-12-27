@@ -26,6 +26,7 @@ import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/know
 import { createHttpLabelGroupsGateway } from "@/infrastructure/transport/http/labelGroupsGateway";
 import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway";
 import { createHttpMergeRequestGateway } from "@/infrastructure/transport/http/mergeRequestGateway";
+import { createHttpMessageQueueGateway } from "@/infrastructure/transport/http/messageQueueGateway";
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
@@ -75,6 +76,7 @@ export function createGateways(
     agentProfile: createHttpAgentProfileGateway(kind, baseUrl),
     agentRun: createHttpAgentRunGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
+    messageQueue: createHttpMessageQueueGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
     usage: createHttpUsageGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),

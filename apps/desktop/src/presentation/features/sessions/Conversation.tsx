@@ -9,13 +9,14 @@ import { useRunOutput } from "@/application/useCases/agentRun/useRunOutput";
 import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
 import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
+import { useChangeMessageQueue } from "@/application/useCases/agentSession/useChangeMessageQueue";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import { useSumUpAgentSession } from "@/application/useCases/agentSession/useSumUpAgentSession";
 import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { asChangedFile, changedFiles } from "@/domain/agentRun/agentRunTimeline";
 import { type ContextReading, currentContext } from "@/domain/agentRun/contextWindow";
-import { sessionTurns } from "@/domain/agentSession/agentSession";
+import { sessionState, sessionTurns } from "@/domain/agentSession/agentSession";
 import type { GoOn } from "@/presentation/components/agent-run/RunLimit";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import { ChangesTab } from "@/presentation/components/side-panel/ChangesTab";
@@ -38,6 +39,7 @@ import { ConversationInspector } from "@/presentation/features/sessions/Conversa
 import { ConversationNotes } from "@/presentation/features/sessions/ConversationNotes";
 import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
+import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
@@ -57,6 +59,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const followed = useFollowedRun(projectId, liveId);
   const send = useSendAgentSessionMessage(projectId, sessionId);
   const sumUp = useSumUpAgentSession(projectId, sessionId);
+  const queue = useChangeMessageQueue(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
   const showSide = useShowInSidePanel("conversation");
   const scroller = useRef<HTMLDivElement>(null);
@@ -139,6 +142,20 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     with: (providerSlug) =>
       send.mutate({ message: t("sessions.goOnMessage"), agent: { ...agent, providerSlug } }),
   };
+  const state = waits ? "waiting" : sessionState(session);
+  const written = message.trim();
+  const clear = () => {
+    setMessage("");
+    setPicked(null);
+  };
+  // While the agent works a message waits for it, with the choices of now.
+  const say = () => {
+    if (working) {
+      queue.mutate({ type: "add", message: { content: written, ...agent } }, { onSuccess: clear });
+    } else {
+      send.mutate({ message: written, agent }, { onSuccess: clear });
+    }
+  };
   const now = currentContext(readings);
   const context: ConversationContext | null = now && {
     now,
@@ -210,6 +227,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
           <div className="mx-auto max-w-[860px] space-y-2">
             {other && !working ? <SharedFolderNotice agent={other} /> : null}
             {context ? <ContextNotice context={context} /> : null}
+            <MessageQueue projectId={projectId} session={session} state={state} />
             <ConversationComposer
               message={message}
               onMessageChange={setMessage}
@@ -222,20 +240,10 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                     ? "sessions.writeMeanwhile"
                     : "sessions.nextMessage",
               )}
-              sendLabel={t("sessions.send")}
+              sendLabel={t(working ? "sessions.queue.add" : "sessions.send")}
               meter={context ? <ContextMeter context={context} /> : null}
-              ready={!working && !send.isPending && !sumUp.isPending}
-              onSend={() =>
-                send.mutate(
-                  { message: message.trim(), agent },
-                  {
-                    onSuccess: () => {
-                      setMessage("");
-                      setPicked(null);
-                    },
-                  },
-                )
-              }
+              ready={working ? !queue.isPending : !send.isPending && !sumUp.isPending}
+              onSend={say}
             />
           </div>
         </div>

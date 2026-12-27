@@ -289,6 +289,8 @@ export type AgentSessionDto = {
 	messages: AgentSessionMessageDto[],
 	/**  The agent that is answering now. */
 	run?: AgentRunSnapshotDto | null,
+	/**  Messages that wait for it, the next first. */
+	queue: QueuedMessageDto[],
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number,
 	/**  Last updated at (Unix ms). */
@@ -2476,6 +2478,18 @@ export type QuestionAnswerDto = {
 	question_id: string,
 	/**  Labels of the options picked, or what the person wrote. */
 	words: string[],
+};
+
+/**  It goes when the agent ends what it is doing. */
+export type QueuedMessageDto = {
+	/**  Tells it from the others. */
+	id: string,
+	/**  What it says. */
+	content: string,
+	/**  CLI that answers it. */
+	provider_slug: string,
+	/**  `read_only`, `workspace_write`, or `approval_required`. */
+	permission_ceiling: string,
 };
 
 /**  RAG settings on the wire. */

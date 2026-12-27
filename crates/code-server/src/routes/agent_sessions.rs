@@ -40,6 +40,7 @@ async fn list_sessions(
         state.runtime.projects(),
         state.runtime.agent_sessions(),
         state.runtime.agent_run_registry(),
+        state.runtime.queued_messages(),
     );
     let out = handler.handle(ListAgentSessionsQuery { project_id: id }).await?;
     Ok(Json(out.sessions.into_iter().map(Into::into).collect()))
@@ -74,20 +75,30 @@ async fn create_session(
             separate_copy: body.separate_copy,
         })
         .await?;
-    Ok(Json(AgentSessionDto::from(AgentSessionStanding { session: out.session, run: None })))
+    Ok(Json(AgentSessionDto::from(AgentSessionStanding::among(out.session, &[]))))
 }
 
 async fn get_session(
     State(state): State<AppState>,
-    Path((id, session_id)): Path<(String, String)>,
+    Path((project_id, session_id)): Path<(String, String)>,
+) -> Result<Json<AgentSessionDto>, ApiError> {
+    now(&state, project_id, session_id).await
+}
+
+/// A conversation as it is now.
+async fn now(
+    state: &AppState,
+    project_id: String,
+    session_id: String,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
     let handler = GetAgentSessionHandler::new(
         state.runtime.projects(),
         state.runtime.agent_sessions(),
         state.runtime.agent_run_registry(),
+        state.runtime.queued_messages(),
     );
-    let out = handler.handle(GetAgentSessionQuery { project_id: id, session_id }).await?;
-    Ok(Json(AgentSessionDto::from(out.standing)))
+    let out = handler.handle(GetAgentSessionQuery { project_id, session_id }).await?;
+    Ok(Json(out.standing.into()))
 }
 
 async fn delete_session(
@@ -100,6 +111,7 @@ async fn delete_session(
         state.runtime.agent_run_registry(),
         state.runtime.agent_run_history(),
         state.runtime.session_copies(),
+        state.runtime.queued_messages(),
     );
     handler.handle(DeleteAgentSessionQuery { project_id: id, session_id }).await?;
     Ok(())
@@ -115,20 +127,19 @@ struct SendMessageBody {
 
 async fn send_message(
     State(state): State<AppState>,
-    Path((id, session_id)): Path<(String, String)>,
+    Path((project_id, session_id)): Path<(String, String)>,
     Json(body): Json<SendMessageBody>,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
     let handler = SendAgentSessionMessageHandler::new(state.runtime.conversation_turns());
-    let standing = handler
-        .handle(SendAgentSessionMessageQuery {
-            project_id: id,
-            session_id,
-            content: body.content,
-            provider_slug: body.provider_slug,
-            permission_ceiling: body.permission_ceiling,
-        })
-        .await?;
-    Ok(Json(standing.into()))
+    let query = SendAgentSessionMessageQuery {
+        project_id: project_id.clone(),
+        session_id: session_id.clone(),
+        content: body.content,
+        provider_slug: body.provider_slug,
+        permission_ceiling: body.permission_ceiling,
+    };
+    handler.handle(query).await?;
+    now(&state, project_id, session_id).await
 }
 
 async fn sum_up_session(
@@ -136,13 +147,14 @@ async fn sum_up_session(
     Path((project_id, session_id)): Path<(String, String)>,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
     let handler = SumUpAgentSessionHandler::new(state.runtime.conversation_turns());
-    let standing = handler.handle(SumUpAgentSessionQuery { project_id, session_id }).await?;
-    Ok(Json(standing.into()))
+    let (project, session) = (project_id.clone(), session_id.clone());
+    handler.handle(SumUpAgentSessionQuery { project_id: project, session_id: session }).await?;
+    now(&state, project_id, session_id).await
 }
 
 async fn stop_session(
     State(state): State<AppState>,
-    Path((id, session_id)): Path<(String, String)>,
+    Path((project_id, session_id)): Path<(String, String)>,
 ) -> Result<Json<AgentSessionDto>, ApiError> {
     let handler = StopAgentSessionHandler::new(
         state.runtime.projects(),
@@ -151,8 +163,9 @@ async fn stop_session(
         state.runtime.agent_run_registry(),
         state.runtime.clock(),
     );
-    let out = handler.handle(StopAgentSessionQuery { project_id: id, session_id }).await?;
-    Ok(Json(AgentSessionDto::from(out.standing)))
+    let (project, session) = (project_id.clone(), session_id.clone());
+    handler.handle(StopAgentSessionQuery { project_id: project, session_id: session }).await?;
+    now(&state, project_id, session_id).await
 }
 
 async fn list_runs(

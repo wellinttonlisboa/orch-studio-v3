@@ -2,7 +2,7 @@
 
 use crate::agent_run::ports::AgentRunRegistry;
 use crate::agent_session::AgentSessionStanding;
-use crate::agent_session::ports::AgentSessionRepository;
+use crate::agent_session::ports::{AgentSessionRepository, QueuedMessages};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use domain::{AgentSessionId, ProjectId};
@@ -26,6 +26,7 @@ pub struct GetAgentSessionHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
     runs: &'a dyn AgentRunRegistry,
+    queue: &'a dyn QueuedMessages,
 }
 
 impl<'a> GetAgentSessionHandler<'a> {
@@ -35,8 +36,9 @@ impl<'a> GetAgentSessionHandler<'a> {
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
         runs: &'a dyn AgentRunRegistry,
+        queue: &'a dyn QueuedMessages,
     ) -> Self {
-        Self { projects, sessions, runs }
+        Self { projects, sessions, runs, queue }
     }
 
     /// Returns the session when it belongs to the project.
@@ -50,12 +52,15 @@ impl<'a> GetAgentSessionHandler<'a> {
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let session_id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
+        // First: a message that goes meanwhile is seen twice for a moment, and never lost.
+        let queue = self.queue.of(&session_id).await?;
         let session = self
             .sessions
             .get(&project_id, &session_id)
             .await?
             .ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        let standing = AgentSessionStanding::of(session, &project_id, self.runs).await?;
+        let runs = self.runs.list_for_project(&project_id).await?;
+        let standing = AgentSessionStanding::among(session, &runs).with_queue(queue);
         Ok(GetAgentSessionOutput { standing })
     }
 }

@@ -21,6 +21,7 @@ import type { KnowledgeGateway } from "@/application/ports/knowledgeGateway";
 import type { LabelGroupsGateway } from "@/application/ports/labelGroupsGateway";
 import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { MergeRequestGateway } from "@/application/ports/mergeRequestGateway";
+import type { MessageQueueGateway } from "@/application/ports/messageQueueGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
 import type { PersonNotices } from "@/application/ports/personNotices";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
@@ -51,6 +52,7 @@ export type Gateways = {
   agentProfile: AgentProfileGateway;
   agentRun: AgentRunGateway;
   agentSession: AgentSessionGateway;
+  messageQueue: MessageQueueGateway;
   project: ProjectGateway;
   usage: UsageGateway;
   projectFiles: ProjectFilesGateway;

@@ -7,8 +7,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use application::agent_run::ports::{
-    AgentRunExecutor, AgentRunHistory, AgentRunOutcome, AgentRunOutcomeApplier, AgentRunRegistry,
-    AgentRunSubscription, NewAgentRun,
+    AgentRunEnds, AgentRunExecutor, AgentRunHistory, AgentRunOutcome, AgentRunOutcomeApplier,
+    AgentRunRegistry, AgentRunSubscription, NewAgentRun,
 };
 use application::settings::ports::UsagePrivacySettingsRepository;
 use application::shared::ports::{Clock, PortError, domain_unix_ms};
@@ -49,6 +49,8 @@ pub struct AgentRunResults {
     pub history: Arc<dyn AgentRunHistory>,
     /// Puts what the agent answered in the card.
     pub outcome_applier: Arc<dyn AgentRunOutcomeApplier>,
+    /// Tells who waits for the agent to end.
+    pub ends: Arc<dyn AgentRunEnds>,
 }
 
 /// Starts agent CLIs and tells what they do while they work.
@@ -343,6 +345,7 @@ async fn conclude(
         None => AgentRunEvent::Completed,
     });
     follower.runs.finish(&follower.run_id, last);
+    results.ends.tell(&project_id, record.snapshot.owner());
 }
 
 fn refused(error: AgentRequestError) -> PortError {
@@ -503,7 +506,7 @@ mod tests {
         AgentDialogue, ClaudeCodeDialogue, ClaudeCodeReader, HeadlessInvocation, Monologue,
         ToolNames,
     };
-    use crate::agent_run::{InMemoryAgentRunRegistry, SqliteAgentRunHistory};
+    use crate::agent_run::{AgentRunEndsChannel, InMemoryAgentRunRegistry, SqliteAgentRunHistory};
     use crate::shared::database::Database;
     use crate::system::SystemClock;
 
@@ -588,6 +591,7 @@ mod tests {
                 registry: Arc::clone(&registry),
                 history: Arc::clone(&history),
                 outcome_applier: Arc::new(Doubles),
+                ends: Arc::new(AgentRunEndsChannel::default()),
             };
             let executor = CliAgentRunExecutor::new(
                 Arc::new(SystemClock),

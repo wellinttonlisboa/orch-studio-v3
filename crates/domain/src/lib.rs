@@ -67,9 +67,9 @@ pub use agent_run::{
 };
 pub use agent_session::{
     AgentSession, AgentSessionCreateParams, AgentSessionError, AgentSessionId, AgentSessionMessage,
-    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, RewindFileChange,
-    RewindMode, RewindPreview, SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat,
-    SideChatId, SideChatMessage, session_turn_prompt,
+    AgentSessionMessageRole, AgentSessionRecord, AgentSessionStatus, CliSession, QueuedMessage,
+    RewindFileChange, RewindMode, RewindPreview, SessionCheckpoint, SessionCheckpointId,
+    SessionCopy, SideChat, SideChatId, SideChatMessage, session_turn_prompt,
 };
 pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,

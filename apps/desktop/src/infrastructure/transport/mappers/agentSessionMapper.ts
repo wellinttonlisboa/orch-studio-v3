@@ -24,6 +24,12 @@ export function mapAgentSession(dto: AgentSessionDto): AgentSession {
     status: dto.status,
     messages: dto.messages.map(mapAgentSessionMessage),
     run: dto.run ? mapAgentRunSnapshot(dto.run) : null,
+    queue: dto.queue.map((own) => ({
+      id: own.id,
+      content: own.content,
+      providerSlug: own.provider_slug,
+      permission: own.permission_ceiling as PermissionMode,
+    })),
     createdAtUnixMs: dto.created_at_unix_ms,
     updatedAtUnixMs: dto.updated_at_unix_ms,
   };

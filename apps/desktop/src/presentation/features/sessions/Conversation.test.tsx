@@ -79,6 +79,7 @@ const session = (own: Partial<AgentSession> = {}): AgentSession => ({
   permission: "approval_required",
   copyBranch: null,
   canSumUp: false,
+  queue: [],
   status: "idle",
   messages: [
     { role: "user", content: "Which screens use it?", createdAtUnixMs: 1, runId: "r1" },
@@ -130,8 +131,10 @@ const defaults = (own: Partial<ConversationChoices>) =>
     own: nothing,
     inEffect: { ...nothing, ...own },
   });
+const messageQueue = { kind: "test", change: vi.fn() };
 const gateways = {
   agentSession,
+  messageQueue,
   agentRun,
   agent: {
     kind: "test",
@@ -222,7 +225,11 @@ describe("Conversation", () => {
     );
     expect(screen.getByPlaceholderText(/Answer above/)).toBeInTheDocument();
     fireEvent.change(screen.getByTestId("sessions-composer"), { target: { value: "And then" } });
-    expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "Queue" }));
+    const message = { content: "And then", providerSlug: "codex", permission: "approval_required" };
+    await waitFor(() =>
+      expect(messageQueue.change).toHaveBeenCalledWith("p", "s1", { type: "add", message }),
+    );
     // What was used until now counts too.
     expect(screen.getByTestId("run-usage")).toHaveTextContent("20");
   });
@@ -242,6 +249,47 @@ describe("Conversation", () => {
       }),
     );
     await waitFor(() => expect(box).toHaveValue(""));
+  });
+});
+
+describe("Queue of messages", () => {
+  const queue = ["Update the help text", "Compare the spacing"].map((content, place) => ({
+    id: `q${place}`,
+    content,
+    providerSlug: "codex",
+    permission: "approval_required" as const,
+  }));
+
+  it("goes on by hand after a failure", async () => {
+    agentSession.getAgentSession.mockResolvedValue(session({ status: "failed", queue }));
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const own = within(await screen.findByTestId("message-queue"));
+    expect(own.getByRole("status")).toHaveTextContent("The queue stopped");
+    fireEvent.click(own.getByRole("button", { name: "Go on" }));
+    await waitFor(() =>
+      expect(messageQueue.change).toHaveBeenCalledWith("p", "s1", { type: "send", id: "q0" }),
+    );
+  });
+
+  it("changes, moves, and takes out what waits", async () => {
+    const run2 = run({ id: "r2", status: "running", finishedAtUnixMs: null });
+    agentSession.getAgentSession.mockResolvedValue(
+      session({ status: "running", run: run2, queue }),
+    );
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const own = within(await screen.findByTestId("message-queue"));
+    expect(own.queryByRole("button", { name: "Go on" })).toBeNull();
+    fireEvent.keyDown(own.getByRole("button", { name: "Move message 1" }), { key: "ArrowDown" });
+    const said = () => messageQueue.change.mock.calls.map(([, , change]) => change);
+    await waitFor(() => expect(said()).toEqual([{ type: "reorder", ids: ["q1", "q0"] }]));
+    await own.findByRole("button", { name: "Edit message 1" });
+    fireEvent.click(own.getByRole("button", { name: "Edit message 1" }));
+    fireEvent.change(own.getByRole("textbox"), { target: { value: "Another" } });
+    fireEvent.click(own.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(said()).toHaveLength(2));
+    expect(said()[1]).toMatchObject({ type: "rewrite", content: "Another" });
+    fireEvent.click(own.getByRole("button", { name: "Take message 2 out" }));
+    await waitFor(() => expect(said()[2]).toMatchObject({ type: "remove" }));
   });
 });
 

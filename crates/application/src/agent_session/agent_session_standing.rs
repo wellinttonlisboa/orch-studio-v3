@@ -1,11 +1,9 @@
 //! [`AgentSessionStanding`].
 
 use domain::{
-    AgentRunOwner, AgentRunSnapshot, AgentRunStatus, AgentSession, AgentSessionStatus, ProjectId,
+    AgentRunOwner, AgentRunSnapshot, AgentRunStatus, AgentSession, AgentSessionStatus,
+    QueuedMessage,
 };
-
-use crate::agent_run::ports::AgentRunRegistry;
-use crate::shared::ports::PortError;
 
 /// A conversation and what is happening in it now.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -14,6 +12,8 @@ pub struct AgentSessionStanding {
     pub session: AgentSession,
     /// The agent that is answering.
     pub run: Option<AgentRunSnapshot>,
+    /// Messages that wait for it, the next first.
+    pub queue: Vec<QueuedMessage>,
 }
 
 impl AgentSessionStanding {
@@ -27,15 +27,12 @@ impl AgentSessionStanding {
         if run.is_none() && session.status() == AgentSessionStatus::Running {
             session.mark_stopped(session.updated_at_unix_ms());
         }
-        Self { session, run }
+        Self { session, run, queue: Vec::new() }
     }
 
-    /// The same, asking who knows the runs.
-    pub async fn of(
-        session: AgentSession,
-        project_id: &ProjectId,
-        runs: &dyn AgentRunRegistry,
-    ) -> Result<Self, PortError> {
-        Ok(Self::among(session, &runs.list_for_project(project_id).await?))
+    /// Brings the messages that wait in it.
+    #[must_use]
+    pub fn with_queue(self, queue: Vec<QueuedMessage>) -> Self {
+        Self { queue, ..self }
     }
 }

@@ -1,4 +1,5 @@
 import type { AgentRunSnapshot } from "@/domain/agentRun/agentRun";
+import type { QueuedMessage } from "@/domain/agentSession/queuedMessage";
 import type { PermissionMode } from "@/domain/permissions/interactiveApproval";
 
 export type AgentSessionMessage = {
@@ -24,6 +25,8 @@ export type AgentSession = {
   messages: AgentSessionMessage[];
   /** The agent that is answering now. */
   run: AgentRunSnapshot | null;
+  /** Messages that wait for it, the next first. */
+  queue: QueuedMessage[];
   createdAtUnixMs: number;
   updatedAtUnixMs: number;
 };

@@ -39,6 +39,8 @@ export function ConversationListItem({
     stopped: timed ? t("sessions.state.stoppedAt", { time }) : t("sessions.state.stopped"),
     idle: timed ? time : null,
   }[state];
+  const count = session.queue.length;
+  const queued = count > 0 ? t("sessions.queue.count", { count }) : null;
   return (
     <Link
       to="/sessions/$sessionId"
@@ -55,7 +57,7 @@ export function ConversationListItem({
       </span>
       <span className="truncate text-[13.5px] leading-5 font-medium">{session.title}</span>
       <span className="col-start-2 truncate text-xs text-text-secondary tabular-nums">
-        {[stands, cliName].filter(Boolean).join(" · ")}
+        {[stands, queued, cliName].filter(Boolean).join(" · ")}
       </span>
     </Link>
   );

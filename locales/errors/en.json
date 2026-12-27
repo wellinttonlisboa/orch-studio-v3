@@ -197,6 +197,7 @@
   "session.empty_message": "Write a message.",
   "session.not_found": "This conversation does not exist anymore.",
   "session.nothing_to_sum_up": "The agent has nothing of this conversation to sum up. Send a message first.",
+  "session.queued_message_gone": "This message already went to the agent.",
   "session.rewind_refused": "It is not possible to go back to this point.",
   "settings.invalid_email": "This is not a valid email.",
   "settings.invalid_handle": "Use only letters, digits, - and _ in the user name.",
