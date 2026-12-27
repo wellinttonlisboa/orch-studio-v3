@@ -9,8 +9,10 @@ use crate::shared::ports::PortError;
 pub struct OutgoingBranch {
     /// Commits that the other branch does not have.
     pub commits: u32,
-    /// Of these, the ones that were never sent.
+    /// The ones that were never sent.
     pub to_send: u32,
+    /// The ones that the same branch has on the server and not here, as far as is known.
+    pub to_bring: u32,
 }
 
 /// Branches of a project, for the ones that become merge requests.
@@ -29,8 +31,17 @@ pub trait BranchGit: Send + Sync {
         target: &GitBranchName,
     ) -> Result<Option<OutgoingBranch>, PortError>;
 
-    /// Sends a branch. It never overwrites what is there.
+    /// Sends a branch. It never overwrites what is there: it is refused when the branch changed.
     async fn send(
+        &self,
+        folder: &str,
+        remote: &str,
+        branch: &GitBranchName,
+    ) -> Result<(), PortError>;
+
+    /// Joins what the same branch has on the server with what is in the folder. A conflict leaves
+    /// everything as it was.
+    async fn bring(
         &self,
         folder: &str,
         remote: &str,

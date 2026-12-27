@@ -11,6 +11,7 @@ import { PipelineMark } from "@/presentation/components/common/PipelineMark";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
 import { Pane } from "@/presentation/components/ui/pane";
+import { CardOutgoing } from "@/presentation/features/card-journey/CardOutgoing";
 import { OpenMergeRequestDialog } from "@/presentation/features/card-journey/OpenMergeRequestDialog";
 
 type CardMergeRequestPaneProps = { projectId: string; cardId: string };
@@ -53,6 +54,7 @@ export function CardMergeRequestPane({ projectId, cardId }: CardMergeRequestPane
             </Button>
             <OpenPageButton page={own.page} label={t("mergeRequests.openThere")} />
           </div>
+          <CardOutgoing projectId={projectId} cardId={cardId} number={own.number} />
         </div>
       );
     }

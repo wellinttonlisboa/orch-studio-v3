@@ -2,16 +2,16 @@
 
 use super::Runtime;
 use super::test_doubles::TestDoubles;
-use application::merge_request::ports::{BranchGit, HostCli, MergeRequestHost};
-use application::merge_request::services::ProjectHost;
-use application::merge_request::use_cases::PlanMergeRequestHandler;
+use application::merge_request::ports::{BranchGit, FolderChanges, HostCli, MergeRequestHost};
+use application::merge_request::services::{CardBranches, ProjectHost};
 use application::shared::ports::PortError;
-use infrastructure::merge_request::{CliBranchGit, GitLab, Glab};
+use infrastructure::merge_request::{CliBranchGit, CliFolderChanges, GitLab, Glab};
 use std::sync::Arc;
 
 /// Merge requests of the projects.
 pub(super) struct MergeRequestPorts {
     git: Arc<dyn BranchGit>,
+    changes: Arc<dyn FolderChanges>,
     cli: Arc<dyn HostCli>,
     host: Arc<dyn MergeRequestHost>,
 }
@@ -27,7 +27,7 @@ impl MergeRequestPorts {
             Some(own) => Arc::clone(own),
             None => glab,
         };
-        Ok(Self { git: Arc::new(CliBranchGit), cli, host })
+        Ok(Self { git: Arc::new(CliBranchGit), changes: Arc::new(CliFolderChanges), cli, host })
     }
 }
 
@@ -52,13 +52,14 @@ impl Runtime {
         }
     }
 
-    /// Tells what would go in the merge request of a card.
+    /// Works on the branches of the cards.
     #[must_use]
-    pub fn merge_request_plans(&self) -> PlanMergeRequestHandler<'_> {
-        PlanMergeRequestHandler::new(
-            self.project_host(),
-            self.card_folders(),
-            self.worktree_git_sync(),
-        )
+    pub fn card_branches(&self) -> CardBranches<'_> {
+        CardBranches {
+            host: self.project_host(),
+            folders: self.card_folders(),
+            changes: self.merge_request.changes.as_ref(),
+            runs: self.agent_run_registry(),
+        }
     }
 }

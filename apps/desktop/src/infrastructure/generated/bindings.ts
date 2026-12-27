@@ -382,6 +382,12 @@ export type ApproveGateBody = {
 	gate: string,
 };
 
+/**  Asks the agent to solve why a commit was refused. */
+export type AskAgentAboutCommitBody = {
+	/**  What the checks of the repository wrote. */
+	output: string,
+};
+
 /**  Asks the agent of the card to solve something. */
 export type AskAgentAboutMergeRequestBody = 
 /**  Conversations of the review. */
@@ -401,6 +407,14 @@ export type AskAgentQuestionBody = {
 	choices: AgentQuestionChoiceDto[],
 	/**  `blocking` field. */
 	blocking: boolean,
+};
+
+/**  A commit that the person asked for. */
+export type AskedCommitBody = {
+	/**  Files that go in it. */
+	files: string[],
+	/**  Its message. */
+	message: string,
 };
 
 /**  One answer that the agent suggests. */
@@ -577,6 +591,22 @@ export type CardBaseBranchRuleDto = {
 	card_type: string,
 	/**  Branch name for that card type. */
 	base_branch: string,
+};
+
+/**  What a card has that the server does not. */
+export type CardChangesDto = {
+	/**  Branch of the card. */
+	source_branch: string,
+	/**  Branch it goes to. */
+	target_branch: string,
+	/**  Commits that the other branch does not have. None when the branch does not exist yet. */
+	commits?: number | null,
+	/**  Commits that were never sent. */
+	commits_to_send: number,
+	/**  Commits that the same branch has on the server and not here. */
+	commits_to_bring: number,
+	/**  Files with changes that are in no commit. */
+	files: OutgoingFileDto[],
 };
 
 /**  Board card on the wire. */
@@ -1955,20 +1985,6 @@ export type MergeRequestPageDto = {
 	to_review: number,
 };
 
-/**  What would go in the merge request of a card. */
-export type MergeRequestPlanDto = {
-	/**  Branch of the card. */
-	source_branch: string,
-	/**  Branch it goes to. */
-	target_branch: string,
-	/**  Commits that the other branch does not have. None when the branch does not exist yet. */
-	commits?: number | null,
-	/**  Of these, the ones that were never sent. */
-	commits_to_send: number,
-	/**  Files with changes that are in no commit, and stay behind. */
-	uncommitted_files: number,
-};
-
 /**  A merge request in a list. */
 export type MergeRequestSummaryDto = {
 	/**  Number that people call it by. */
@@ -2070,12 +2086,28 @@ export type OpenMergeRequestBody = {
 	target_branch: string,
 	/**  Whether it is not ready yet. */
 	draft: boolean,
+	/**  Commit to make before, with what is in none. */
+	commit?: AskedCommitBody | null,
 };
 
 /**  One that was just opened. */
 export type OpenedMergeRequestDto = {
 	/**  Its number. */
 	number: number,
+};
+
+/**  A file with changes that are in no commit. */
+export type OutgoingFileDto = {
+	/**  Its path, from the top of the repository. */
+	path: string,
+	/**  `added`, `modified`, or `deleted`. */
+	kind: string,
+	/**  Lines added. */
+	added: number,
+	/**  Lines removed. */
+	removed: number,
+	/**  Whether the name says that a credential may be inside. */
+	may_have_secret: boolean,
 };
 
 /**  Short-lived code shown on the host for remote pairing. */
@@ -2793,6 +2825,14 @@ export type SecretMetadataDto = {
 	created_at_unix_ms: number | null,
 	/**  Updated timestamp. */
 	updated_at_unix_ms: number | null,
+};
+
+/**  Makes a commit in the branch of a card, sends the branch, or both. */
+export type SendCardChangesBody = {
+	/**  The commit. */
+	commit?: AskedCommitBody | null,
+	/**  Whether the branch goes to the server. */
+	send: boolean,
 };
 
 /**  Side chat composer payload. */

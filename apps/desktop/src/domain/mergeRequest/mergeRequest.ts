@@ -1,4 +1,5 @@
 import type { CardStage } from "@/domain/board/cardStage";
+import type { AskedCommit } from "@/domain/mergeRequest/cardChanges";
 
 export type MergeRequestState = "open" | "merged" | "closed";
 export type PipelineState = "passed" | "failed" | "running" | "stopped";
@@ -47,23 +48,13 @@ export interface MergeRequestPage {
   counts: { open: number; mine: number; toReview: number };
 }
 
-/** What would go in the merge request of a card. */
-export interface MergeRequestPlan {
-  sourceBranch: string;
-  targetBranch: string;
-  /** Null when the branch does not exist yet. */
-  commits: number | null;
-  /** Of these, the ones that were never sent. */
-  commitsToSend: number;
-  /** Files with changes that are in no commit, and stay behind. */
-  uncommittedFiles: number;
-}
-
 export interface NewMergeRequest {
   title: string;
   description: string;
   targetBranch: string;
   draft: boolean;
+  /** Commit to make before, with what is in none. */
+  commit: AskedCommit | null;
 }
 
 /** What the agent of the card is asked to solve. */

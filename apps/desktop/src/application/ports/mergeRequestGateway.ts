@@ -1,13 +1,13 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
+import type { CardChanges, CardChangesToSend } from "@/domain/mergeRequest/cardChanges";
 import type {
   AgentRequest,
   MergeRequest,
   MergeRequestPage,
-  MergeRequestPlan,
   MergeRequestSummary,
   NewMergeRequest,
 } from "@/domain/mergeRequest/mergeRequest";
-import type { MergeRequestCode } from "@/domain/mergeRequest/mergeRequestCode";
+import type { FileDiff, MergeRequestCode } from "@/domain/mergeRequest/mergeRequestCode";
 import type { MergeRequestSearch } from "@/domain/mergeRequest/mergeRequestSearch";
 import type { ProjectHost } from "@/domain/mergeRequest/projectHost";
 
@@ -29,7 +29,14 @@ export interface MergeRequestGateway {
   askAgent(projectId: string, number: number, request: AgentRequest): Promise<void>;
   /** Null for a card whose branch no merge request brings. */
   getOfCard(projectId: string, cardId: string): Promise<MergeRequestSummary | null>;
-  planOfCard(projectId: string, cardId: string): Promise<MergeRequestPlan>;
+  getChanges(projectId: string, cardId: string): Promise<CardChanges>;
+  /** What changed in one of the files that are in no commit. */
+  readChange(projectId: string, cardId: string, path: string): Promise<FileDiff>;
+  sendChanges(projectId: string, cardId: string, own: CardChangesToSend): Promise<void>;
+  /** Joins what somebody sent to the branch with what is here. */
+  bringBranch(projectId: string, cardId: string): Promise<void>;
+  /** Starts the agent with why the commit was refused. */
+  askAgentAboutCommit(projectId: string, cardId: string, output: string): Promise<void>;
   /** Sends the branch of the card, and gives the number of the merge request. */
   openOfCard(projectId: string, cardId: string, own: NewMergeRequest): Promise<number>;
 }

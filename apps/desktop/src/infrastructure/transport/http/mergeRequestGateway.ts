@@ -1,22 +1,26 @@
 import type { MergeRequestGateway } from "@/application/ports/mergeRequestGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
+  AskAgentAboutCommitBody,
   AskAgentAboutMergeRequestBody,
+  CardChangesDto,
+  FileDiffDto,
   MergeRequestCodeDto,
   MergeRequestDto,
   MergeRequestPageDto,
-  MergeRequestPlanDto,
   MergeRequestSummaryDto,
   OpenedMergeRequestDto,
   OpenMergeRequestBody,
   ProjectHostDto,
   SaveHostKeyBody,
+  SendCardChangesBody,
 } from "@/infrastructure/generated/bindings";
 import {
+  mapCardChanges,
+  mapFileDiff,
   mapMergeRequest,
   mapMergeRequestCode,
   mapMergeRequestPage,
-  mapMergeRequestPlan,
   mapMergeRequestSummary,
   mapProjectHost,
 } from "@/infrastructure/transport/mappers/mergeRequestMapper";
@@ -31,6 +35,8 @@ export function createHttpMergeRequestGateway(
   const one = (projectId: string, number: number) => url(projectId, `merge-requests/${number}`);
   const ofCard = (projectId: string, cardId: string) =>
     url(projectId, `cards/${encodeURIComponent(cardId)}/merge-request`);
+  const changes = (projectId: string, cardId: string) =>
+    url(projectId, `cards/${encodeURIComponent(cardId)}/changes`);
   return {
     kind,
     async getHost(projectId) {
@@ -60,16 +66,31 @@ export function createHttpMergeRequestGateway(
       const dto = await getJson<MergeRequestSummaryDto | null>(ofCard(projectId, cardId));
       return dto ? mapMergeRequestSummary(dto) : null;
     },
-    async planOfCard(projectId, cardId) {
-      const path = `${ofCard(projectId, cardId)}/plan`;
-      return mapMergeRequestPlan(await getJson<MergeRequestPlanDto>(path));
+    async getChanges(projectId, cardId) {
+      return mapCardChanges(await getJson<CardChangesDto>(changes(projectId, cardId)));
     },
-    async openOfCard(projectId, cardId, { title, description, targetBranch, draft }) {
+    async readChange(projectId, cardId, path) {
+      const file = `${changes(projectId, cardId)}/file?${new URLSearchParams({ path })}`;
+      return mapFileDiff(await getJson<FileDiffDto>(file));
+    },
+    async sendChanges(projectId, cardId, own) {
+      const body: SendCardChangesBody = own;
+      await postJson(changes(projectId, cardId), body);
+    },
+    async bringBranch(projectId, cardId) {
+      await postJson(`${changes(projectId, cardId)}/bring`, {});
+    },
+    async askAgentAboutCommit(projectId, cardId, output) {
+      const body: AskAgentAboutCommitBody = { output };
+      await postJson(`${changes(projectId, cardId)}/agent`, body);
+    },
+    async openOfCard(projectId, cardId, { title, description, targetBranch, draft, commit }) {
       const body: OpenMergeRequestBody = {
         title,
         description,
         target_branch: targetBranch,
         draft,
+        commit,
       };
       return (await postJson<OpenedMergeRequestDto>(ofCard(projectId, cardId), body)).number;
     },

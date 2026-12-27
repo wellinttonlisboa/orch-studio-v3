@@ -1,19 +1,20 @@
 import type { CardStage } from "@/domain/board/cardStage";
+import type { CardChanges, OutgoingFile } from "@/domain/mergeRequest/cardChanges";
 import type {
   MergeRequest,
   MergeRequestPage,
-  MergeRequestPlan,
   MergeRequestState,
   MergeRequestSummary,
   PipelineState,
 } from "@/domain/mergeRequest/mergeRequest";
-import type { HunkLine, MergeRequestCode } from "@/domain/mergeRequest/mergeRequestCode";
+import type { FileDiff, HunkLine, MergeRequestCode } from "@/domain/mergeRequest/mergeRequestCode";
 import type { ProjectHost } from "@/domain/mergeRequest/projectHost";
 import type {
+  CardChangesDto,
+  FileDiffDto,
   MergeRequestCodeDto,
   MergeRequestDto,
   MergeRequestPageDto,
-  MergeRequestPlanDto,
   MergeRequestSummaryDto,
   ProjectHostDto,
 } from "@/infrastructure/generated/bindings";
@@ -71,33 +72,44 @@ export function mapMergeRequest(dto: MergeRequestDto): MergeRequest {
   };
 }
 
-export function mapMergeRequestPlan(dto: MergeRequestPlanDto): MergeRequestPlan {
+export function mapCardChanges(dto: CardChangesDto): CardChanges {
   return {
     sourceBranch: dto.source_branch,
     targetBranch: dto.target_branch,
     commits: dto.commits ?? null,
     commitsToSend: dto.commits_to_send,
-    uncommittedFiles: dto.uncommitted_files,
+    commitsToBring: dto.commits_to_bring,
+    files: dto.files.map(({ path, kind, added, removed, may_have_secret }) => ({
+      path,
+      kind: kind as OutgoingFile["kind"],
+      added,
+      removed,
+      mayHaveSecret: may_have_secret,
+    })),
+  };
+}
+
+export function mapFileDiff(file: FileDiffDto): FileDiff {
+  return {
+    path: file.path,
+    previousPath: file.previous_path ?? null,
+    added: file.added,
+    removed: file.removed,
+    leftOut: file.left_out,
+    hunks: file.hunks.map((lines) =>
+      lines.map((line) => ({
+        kind: line.kind as HunkLine["kind"],
+        oldNumber: line.old_number ?? null,
+        newNumber: line.new_number ?? null,
+        text: line.text,
+      })),
+    ),
   };
 }
 
 export function mapMergeRequestCode(dto: MergeRequestCodeDto): MergeRequestCode {
   return {
-    files: dto.files.map((file) => ({
-      path: file.path,
-      previousPath: file.previous_path ?? null,
-      added: file.added,
-      removed: file.removed,
-      leftOut: file.left_out,
-      hunks: file.hunks.map((lines) =>
-        lines.map((line) => ({
-          kind: line.kind as HunkLine["kind"],
-          oldNumber: line.old_number ?? null,
-          newNumber: line.new_number ?? null,
-          text: line.text,
-        })),
-      ),
-    })),
+    files: dto.files.map(mapFileDiff),
     commits: dto.commits.map((own) => ({
       shortId: own.short_id,
       title: own.title,

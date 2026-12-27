@@ -136,8 +136,8 @@ pub use merge_request::{
     Approvals, CodeHost, DiffHunkLine, FailedJob, FileDiff, HostPerson, HostedProject,
     MergeRequest, MergeRequestActivity, MergeRequestCode, MergeRequestCommit, MergeRequestError,
     MergeRequestReviewer, MergeRequestSearch, MergeRequestState, MergeRequestSummary,
-    MergeRequestView, NewMergeRequest, Pipeline, PipelineState, ReviewNote, ReviewThread,
-    ThreadPlace,
+    MergeRequestView, NewMergeRequest, OutgoingFile, OutgoingFileKind, Pipeline, PipelineState,
+    ReviewNote, ReviewThread, ThreadPlace,
 };
 pub use notifications::{
     AttentionItem, AttentionItemId, AttentionItemParams, AttentionKind, AttentionSeverity,

@@ -3,7 +3,7 @@ import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useCardIssue } from "@/application/useCases/issue/useCardIssue";
-import { useMergeRequestPlan } from "@/application/useCases/mergeRequest/useMergeRequestPlan";
+import { useCardChanges } from "@/application/useCases/mergeRequest/useCardChanges";
 import { useOpenMergeRequest } from "@/application/useCases/mergeRequest/useOpenMergeRequest";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
@@ -19,6 +19,9 @@ import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Switch } from "@/presentation/components/ui/switch";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { OutgoingFileList } from "@/presentation/features/card-journey/OutgoingFileList";
+import { SendFailure } from "@/presentation/features/card-journey/SendFailure";
+import { useFileChoice } from "@/presentation/features/card-journey/useFileChoice";
 
 type OpenMergeRequestDialogProps = { projectId: string; cardId: string; onClose: () => void };
 
@@ -32,7 +35,10 @@ export function OpenMergeRequestDialog({
   const id = useId();
   const card = useCardJourney(projectId, cardId).data?.card;
   const issue = useCardIssue(projectId, cardId).data;
-  const { data: plan, error } = useMergeRequestPlan(projectId, cardId);
+  const { data: plan, error } = useCardChanges(projectId, cardId);
+  const files = plan?.files ?? [];
+  const choice = useFileChoice(files);
+  const [takes, setTakes] = useState(true);
   const open = useOpenMergeRequest(projectId, cardId);
   // Null while the person did not write there.
   const [title, setTitle] = useState<string | null>(null);
@@ -41,13 +47,16 @@ export function OpenMergeRequestDialog({
   const [draft, setDraft] = useState(true);
 
   const issueLine = issue ? t("mergeRequests.open.issue", { page: issue.page }) : "";
+  const heading = title ?? card?.title ?? "";
+  const takesFiles = takes && choice.picked.length > 0;
   const own = {
-    title: title ?? card?.title ?? "",
+    title: heading,
     description: description ?? [card?.description?.trim(), issueLine].filter(Boolean).join("\n\n"),
     targetBranch: target ?? plan?.targetBranch ?? "",
     draft,
+    commit: takesFiles ? { files: choice.picked, message: heading } : null,
   };
-  const nothing = plan !== undefined && !plan.commits;
+  const nothing = plan !== undefined && !plan.commits && !takesFiles;
   const ready =
     plan !== undefined && !nothing && own.title.trim() !== "" && own.targetBranch !== "";
   const send = (event: FormEvent) => {
@@ -57,7 +66,10 @@ export function OpenMergeRequestDialog({
 
   return (
     <Dialog open onOpenChange={(shown) => !shown && !open.isPending && onClose()}>
-      <DialogContent className="sm:max-w-xl" data-testid="open-merge-request">
+      <DialogContent
+        className="max-h-[92vh] overflow-y-auto sm:max-w-xl"
+        data-testid="open-merge-request"
+      >
         <form className="space-y-4" onSubmit={send}>
           <DialogHeader>
             <DialogTitle>{t("mergeRequests.open.title")}</DialogTitle>
@@ -102,6 +114,22 @@ export function OpenMergeRequestDialog({
             <Switch id={`${id}-draft`} checked={draft} onCheckedChange={setDraft} />
             <Label htmlFor={`${id}-draft`}>{t("mergeRequests.open.draft")}</Label>
           </div>
+          {files.length > 0 ? (
+            <div className="space-y-2.5">
+              <div className="flex items-center gap-2.5">
+                <Switch id={`${id}-files`} checked={takes} onCheckedChange={setTakes} />
+                <Label htmlFor={`${id}-files`}>{t("mergeRequests.open.takeFiles")}</Label>
+              </div>
+              {takes ? (
+                <OutgoingFileList
+                  projectId={projectId}
+                  cardId={cardId}
+                  files={files}
+                  choice={choice}
+                />
+              ) : null}
+            </div>
+          ) : null}
           <div
             className="space-y-1.5 border-t border-border-hairline pt-3 text-[13px]"
             role="status"
@@ -110,22 +138,25 @@ export function OpenMergeRequestDialog({
             {plan && nothing ? (
               <Fact warns>{t("mergeRequests.open.nothing", { branch: plan.sourceBranch })}</Fact>
             ) : null}
+            {takesFiles ? (
+              <Fact>{t("mergeRequests.send.explains", { count: choice.picked.length })}</Fact>
+            ) : null}
             {plan?.commits ? (
               <Fact>
                 {t("mergeRequests.open.commits", { count: plan.commits })}
-                {plan.commitsToSend === 0 ? ` ${t("mergeRequests.open.alreadySent")}` : null}
-              </Fact>
-            ) : null}
-            {plan && plan.uncommittedFiles > 0 ? (
-              <Fact warns>
-                {t("mergeRequests.open.uncommitted", { count: plan.uncommittedFiles })}
+                {plan.commitsToSend === 0 && !takesFiles
+                  ? ` ${t("mergeRequests.open.alreadySent")}`
+                  : null}
               </Fact>
             ) : null}
           </div>
           {open.error ? (
-            <p className="text-[13px] text-destructive" role="alert">
-              <RequestErrorText error={open.error} />
-            </p>
+            <SendFailure
+              projectId={projectId}
+              cardId={cardId}
+              error={open.error}
+              onAsked={onClose}
+            />
           ) : null}
           <DialogFooter>
             <Button type="button" variant="outline" disabled={open.isPending} onClick={onClose}>
@@ -139,7 +170,7 @@ export function OpenMergeRequestDialog({
               {t(
                 open.isPending
                   ? "mergeRequests.open.sending"
-                  : plan?.commitsToSend === 0
+                  : plan?.commitsToSend === 0 && !takesFiles
                     ? "mergeRequests.open.sendOnly"
                     : "mergeRequests.open.send",
               )}

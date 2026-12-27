@@ -1,18 +1,12 @@
 //! [`AskAgentAboutMergeRequestHandler`].
 
-use domain::{
-    AgentRunOwner, AgentRunSnapshot, CardStage, MergeRequest, MergeRequestState, ProjectId,
-    ReviewThread,
-};
+use domain::{AgentRunSnapshot, MergeRequest, MergeRequestState, ProjectId, ReviewThread};
 
 use super::agent_request::{AgentRequest, JobLog, pipeline_prompt, threads_prompt};
-use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
-use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
 use crate::board::ports::BoardRepository;
-use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
 use crate::merge_request::cards_by_branch::CardsByBranch;
 use crate::merge_request::ports::{HostAccess, MergeRequestHost};
-use crate::merge_request::services::ProjectHost;
+use crate::merge_request::services::{CardFix, ProjectHost};
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
 
@@ -45,12 +39,8 @@ pub struct AskAgentAboutMergeRequestHandler<'a> {
     pub folders: CardFolder<'a>,
     /// Boards.
     pub boards: &'a dyn BoardRepository,
-    /// Runs agents.
-    pub executor: &'a dyn AgentRunExecutor,
-    /// Agents at work.
-    pub runs: &'a dyn AgentRunRegistry,
-    /// Agent of the stage.
-    pub execution: ResolveStageExecutionHandler<'a>,
+    /// Starts the agent.
+    pub fix: CardFix<'a>,
 }
 
 fn refused(code: &'static str, subject: &str) -> PortError {
@@ -82,39 +72,7 @@ impl AskAgentAboutMergeRequestHandler<'_> {
             AgentRequest::Threads(ids) => self.about_threads(&access, &own, ids).await?,
             AgentRequest::Pipeline => self.about_pipeline(&access, &own).await?,
         };
-        let stage = CardStage::Implement;
-        let execution = self
-            .execution
-            .handle(ResolveStageExecutionQuery {
-                project_id: project_id.as_str().to_owned(),
-                stage,
-                profile_slug: None,
-                provider_slug: None,
-            })
-            .await?;
-        let mut edit = self.boards.edit(&project_id).await?;
-        let kept = edit
-            .board_mut()
-            .card_mut(card.id())
-            .ok_or_else(|| PortError::missing("card.not_found", ""))?;
-        ensure_no_active_run(self.runs, &project_id, card.id(), card.title()).await?;
-        if kept.stage() == CardStage::Done {
-            return Err(refused("card.already_delivered", card.title()));
-        }
-        kept.go_to(stage).map_err(PortError::rejected)?;
-        start_run_in_edit(
-            edit,
-            self.executor,
-            NewAgentRun {
-                id: self.executor.next_id()?,
-                project_id,
-                owner: AgentRunOwner::Card(card.id().clone()),
-                stage: Some(stage),
-                working_directory: folder,
-                task: execution.into_task(prompt),
-            },
-        )
-        .await
+        self.fix.start(project_id, card.id(), folder, prompt).await
     }
 
     async fn about_threads(

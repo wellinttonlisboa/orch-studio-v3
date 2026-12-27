@@ -211,7 +211,7 @@ async fn call(app: &Router, method: &str, path: &str, body: Value) -> (StatusCod
 async fn card(app: &Router) -> (String, String) {
     let (_, card) = call(app, "POST", "cards", json!({ "title": "Filter" })).await;
     let id = card["id"].as_str().expect("id").to_owned();
-    let (_, plan) = call(app, "GET", &format!("cards/{id}/merge-request/plan"), Value::Null).await;
+    let (_, plan) = call(app, "GET", &format!("cards/{id}/changes"), Value::Null).await;
     assert_eq!((&plan["target_branch"], &plan["commits"]), (&json!("main"), &Value::Null));
     (id, plan["source_branch"].as_str().expect("branch").to_owned())
 }
@@ -268,10 +268,11 @@ async fn the_branch_of_a_card_is_sent_and_becomes_one_merge_request() {
     git(&demo, &["checkout", "-q", "-b", &branch]);
     git(&demo, &["commit", "-q", "--allow-empty", "-m", "b"]);
     std::fs::write(demo.join("left.txt"), "a").expect("write");
-    let (_, plan) = call(&app, "GET", &format!("{own}/plan"), Value::Null).await;
+    let changes = format!("cards/{id}/changes");
+    let (_, plan) = call(&app, "GET", &changes, Value::Null).await;
     assert_eq!((&plan["commits"], &plan["commits_to_send"]), (&json!(1), &json!(1)));
-    // This file, and the folder that the app made for the card.
-    assert_eq!(plan["uncommitted_files"], 2);
+    let files = plan["files"].as_array().expect("files");
+    assert!(files.iter().any(|own| own["path"] == "left.txt" && own["kind"] == "added"), "{plan}");
 
     // Without a sign-in nothing is sent.
     let sent = || git(&dir.path().join("server.git"), &["branch", "--list", &branch]);
@@ -333,4 +334,67 @@ async fn the_agent_works_where_the_branch_is_and_knows_who_wrote_what() {
     assert!(asked[1].1.contains("## Job test\n\nEnd of its log:\n\n> FAIL a.ts\n"));
     let (_, board) = call(&app, "GET", "board", Value::Null).await;
     assert_eq!(board["cards"][0]["stage"], "implement");
+}
+
+#[tokio::test]
+async fn what_changed_after_goes_in_a_commit_and_to_the_server() {
+    let dir = TempDir::new().expect("temp");
+    let (app, server, agents) = demo(dir.path()).await;
+    *server.signed_in.lock().expect("lock") = true;
+    let (id, branch) = card(&app).await;
+    let demo = dir.path().join("demo");
+    for (name, value) in [("user.name", "Ana"), ("user.email", "a@b"), ("commit.gpgsign", "false")]
+    {
+        git(&demo, &["config", name, value]);
+    }
+    let folder = demo.join(".code/worktrees").join(&id);
+    git(&demo, &["worktree", "add", "-q", "-b", &branch, &folder.display().to_string()]);
+    std::fs::write(folder.join("a.txt"), "a\n").expect("write");
+    std::fs::write(folder.join(".env"), "KEY=1\n").expect("write");
+    let changes = format!("cards/{id}/changes");
+    let there = |format: &str| {
+        let args = ["log", "-1", &format!("--format={format}"), &branch];
+        git(&dir.path().join("server.git"), &args)
+    };
+
+    // The first commit goes with the merge request that it opens.
+    let body = json!({
+        "title": "Filter", "description": "", "target_branch": "main", "draft": false,
+        "commit": { "files": ["a.txt"], "message": "Filter" },
+    });
+    let (status, opened) = call(&app, "POST", &format!("cards/{id}/merge-request"), body).await;
+    assert_eq!(status, StatusCode::OK, "{opened}");
+    assert_eq!(there("%an %s"), "Ana Filter");
+    let (_, own) = call(&app, "GET", &changes, Value::Null).await;
+    let left = json!([{
+        "path": ".env", "kind": "added", "added": 1, "removed": 0, "may_have_secret": true,
+    }]);
+    assert_eq!((&own["files"], &own["commits_to_send"]), (&left, &json!(0)));
+
+    std::fs::write(folder.join("a.txt"), "b\n").expect("write");
+    let (_, lines) = call(&app, "GET", &format!("{changes}/file?path=a.txt"), Value::Null).await;
+    assert_eq!((&lines["added"], &lines["removed"]), (&json!(1), &json!(1)));
+    let outside = format!("{changes}/file?path=../../../../cfg/x");
+    let (_, refused) = call(&app, "GET", &outside, Value::Null).await;
+    assert_eq!(refused["code"], "merge_request.file_not_changed");
+
+    let send = |files: Value, send: bool| json!({ "commit": { "files": files, "message": "Fix" }, "send": send });
+    let (_, refused) = call(&app, "POST", &changes, send(json!(["b.txt"]), true)).await;
+    assert_eq!(refused["code"], "merge_request.file_not_changed");
+    let (_, refused) = call(&app, "POST", &changes, send(json!([]), true)).await;
+    assert_eq!(refused["code"], "merge_request.no_files");
+    let (status, _) = call(&app, "POST", &changes, send(json!(["a.txt"]), false)).await;
+    assert_eq!((status, there("%s").as_str()), (StatusCode::NO_CONTENT, "Filter"));
+    let (_, own) = call(&app, "GET", &changes, Value::Null).await;
+    assert_eq!(own["commits_to_send"], 1);
+    let only_send = json!({ "commit": null, "send": true });
+    let (status, _) = call(&app, "POST", &changes, only_send).await;
+    assert_eq!((status, there("%s").as_str()), (StatusCode::NO_CONTENT, "Fix"));
+
+    let output = json!({ "output": "lint: a.txt, line 1" });
+    let (status, _) = call(&app, "POST", &format!("{changes}/agent"), output).await;
+    assert_eq!(status, StatusCode::OK);
+    let asked = agents.0.lock().expect("lock").clone();
+    assert_eq!(asked[0].0, folder.display().to_string());
+    assert!(asked[0].1.contains("> lint: a.txt, line 1"), "{}", asked[0].1);
 }

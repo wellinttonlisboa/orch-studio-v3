@@ -1,19 +1,13 @@
 //! [`CliBranchGit`].
 
 use std::path::Path;
-use std::process::Stdio;
-use std::time::Duration;
 
 use application::merge_request::ports::{BranchGit, OutgoingBranch};
 use application::shared::ports::PortError;
 use domain::GitBranchName;
-use tokio::process::Command;
-use tokio::time::timeout;
 
+use super::person_git::person_git;
 use crate::worktree::{CliCardWorktreeGit, validate_remote_name};
-
-/// The checks that a repository runs before a push may take a while.
-const LIMIT: Duration = Duration::from_mins(5);
 
 /// Reads and sends branches with the `git` of the person, and so with their credentials.
 #[derive(Debug, Default, Clone, Copy)]
@@ -56,8 +50,14 @@ impl BranchGit for CliBranchGit {
         if !exists(folder, &own).await {
             return Ok(None);
         }
-        let sent = format!("--remotes={remote}");
-        let to_send = count(folder, &[&own, "--not", &sent]).await?;
+        let twin = format!("refs/remotes/{remote}/{}", branch.as_str());
+        let (to_send, to_bring) = if exists(folder, &twin).await {
+            let to_send = count(folder, &[&own, "--not", &twin]).await?;
+            (to_send, count(folder, &[&twin, "--not", &own]).await?)
+        } else {
+            let all = format!("--remotes={remote}");
+            (count(folder, &[&own, "--not", &all]).await?, 0)
+        };
         let there = format!("refs/remotes/{remote}/{}", target.as_str());
         let here = format!("refs/heads/{}", target.as_str());
         let commits = if exists(folder, &there).await {
@@ -67,7 +67,7 @@ impl BranchGit for CliBranchGit {
         } else {
             to_send
         };
-        Ok(Some(OutgoingBranch { commits, to_send: to_send.min(commits) }))
+        Ok(Some(OutgoingBranch { commits, to_send, to_bring }))
     }
 
     async fn send(
@@ -78,23 +78,49 @@ impl BranchGit for CliBranchGit {
     ) -> Result<(), PortError> {
         validate_remote_name(remote)?;
         let own = format!("refs/heads/{0}:refs/heads/{0}", branch.as_str());
-        let push = Command::new("git")
-            .args(["push", "--set-upstream", remote, &own])
-            .current_dir(folder)
-            // Nobody is there to answer.
-            .env("GIT_TERMINAL_PROMPT", "0")
-            .stdin(Stdio::null())
-            .kill_on_drop(true)
-            .output();
-        let output = timeout(LIMIT, push)
-            .await
-            .map_err(|_| PortError::Git("git push took too long".to_owned()))?
-            .map_err(|error| PortError::Git(format!("spawn git: {error}")))?;
+        let args = ["push", "--set-upstream", remote, &own];
+        let output = person_git(folder, &args, &[]).await?;
         if output.status.success() {
             return Ok(());
         }
-        Err(PortError::Git(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
+        let said = String::from_utf8_lossy(&output.stderr).trim().to_owned();
+        if ["non-fast-forward", "fetch first"].iter().any(|own| said.contains(own)) {
+            // Now it is known what the server has.
+            let _ = person_git(folder, &["fetch", remote, branch.as_str()], &[]).await;
+            return Err(changed_there(branch));
+        }
+        Err(PortError::Git(said))
     }
+
+    async fn bring(
+        &self,
+        folder: &str,
+        remote: &str,
+        branch: &GitBranchName,
+    ) -> Result<(), PortError> {
+        validate_remote_name(remote)?;
+        let fetched = person_git(folder, &["fetch", remote, branch.as_str()], &[]).await?;
+        if !fetched.status.success() {
+            return Err(PortError::Git(String::from_utf8_lossy(&fetched.stderr).trim().to_owned()));
+        }
+        let twin = format!("refs/remotes/{remote}/{}", branch.as_str());
+        let merged = person_git(folder, &["merge", "--no-edit", &twin], &[]).await?;
+        if merged.status.success() {
+            return Ok(());
+        }
+        let subject = branch.as_str().to_owned();
+        if exists(Path::new(folder), "MERGE_HEAD").await {
+            run_git(Path::new(folder), &["merge", "--abort"]).await?;
+            return Err(PortError::Refused { code: "merge_request.bring_conflict", subject });
+        }
+        // Git did not begin: it would write over something that is in no commit.
+        Err(PortError::Refused { code: "merge_request.bring_needs_commit", subject })
+    }
+}
+
+fn changed_there(branch: &GitBranchName) -> PortError {
+    let subject = branch.as_str().to_owned();
+    PortError::Refused { code: "merge_request.branch_changed", subject }
 }
 
 #[cfg(test)]
@@ -133,12 +159,65 @@ mod tests {
             async move { CliBranchGit.outgoing(folder, "origin", &own, &main).await.expect("compare") }
         };
         assert_eq!(outgoing(branch("nope")).await, None);
-        let before = OutgoingBranch { commits: 1, to_send: 1 };
+        let before = OutgoingBranch { commits: 1, to_send: 1, to_bring: 0 };
         assert_eq!(outgoing(own.clone()).await, Some(before));
         CliBranchGit.send(folder, "origin", &own).await.expect("send");
-        assert_eq!(outgoing(own.clone()).await, Some(OutgoingBranch { commits: 1, to_send: 0 }));
+        assert_eq!(
+            outgoing(own.clone()).await,
+            Some(OutgoingBranch { commits: 1, to_send: 0, to_bring: 0 })
+        );
 
         git(&here, &["commit", "-q", "--amend", "--allow-empty", "-m", "c"]);
+        let error = CliBranchGit.send(folder, "origin", &own).await.expect_err("changed");
+        assert_eq!(error.message(), ("merge_request.branch_changed", "feat/a"));
+        assert_eq!(
+            outgoing(own.clone()).await,
+            Some(OutgoingBranch { commits: 1, to_send: 1, to_bring: 1 })
+        );
+    }
+
+    #[tokio::test]
+    async fn what_somebody_sent_is_joined_or_everything_stays_as_it_was() {
+        let dir = tempfile::tempdir().expect("folder");
+        git(dir.path(), &["init", "--bare", "-b", "main", "server.git"]);
+        for own in ["here", "there"] {
+            git(dir.path(), &["clone", "-q", "server.git", own]);
+            let folder = dir.path().join(own);
+            git(&folder, &["config", "user.name", "a"]);
+            git(&folder, &["config", "user.email", "a@b"]);
+        }
+        let (here, there) = (dir.path().join("here"), dir.path().join("there"));
+        let write = |folder: &Path, name: &str, text: &str| {
+            std::fs::write(folder.join(name), text).expect("write");
+            git(folder, &["add", "."]);
+            git(folder, &["commit", "-q", "-m", text]);
+        };
+        git(&here, &["checkout", "-q", "-B", "feat/a"]);
+        write(&here, "a.txt", "one");
+        git(&here, &["push", "-q", "origin", "feat/a"]);
+        git(&there, &["fetch", "-q"]);
+        git(&there, &["checkout", "-q", "feat/a"]);
+        write(&there, "b.txt", "two");
+        git(&there, &["push", "-q", "origin", "feat/a"]);
+        write(&here, "c.txt", "three");
+
+        let folder = here.to_str().expect("path");
+        let own = GitBranchName::new("feat/a").expect("branch");
         assert!(CliBranchGit.send(folder, "origin", &own).await.is_err());
+        CliBranchGit.bring(folder, "origin", &own).await.expect("bring");
+        assert!(here.join("b.txt").is_file());
+        CliBranchGit.send(folder, "origin", &own).await.expect("send");
+
+        git(&there, &["pull", "-q", "--ff-only"]);
+        write(&there, "a.txt", "theirs");
+        git(&there, &["push", "-q", "origin", "feat/a"]);
+        std::fs::write(here.join("a.txt"), "loose").expect("write");
+        let error = CliBranchGit.bring(folder, "origin", &own).await.expect_err("loose");
+        assert_eq!(error.message().0, "merge_request.bring_needs_commit");
+        write(&here, "a.txt", "mine");
+        let error = CliBranchGit.bring(folder, "origin", &own).await.expect_err("conflict");
+        assert_eq!(error.message().0, "merge_request.bring_conflict");
+        assert_eq!(std::fs::read_to_string(here.join("a.txt")).expect("read"), "mine");
+        assert!(!exists(&here, "MERGE_HEAD").await);
     }
 }

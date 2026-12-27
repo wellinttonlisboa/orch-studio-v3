@@ -34,6 +34,15 @@ fn quoted(text: &str) -> String {
     })
 }
 
+pub(super) fn commit_prompt(branch: &str, output: &str) -> String {
+    format!(
+        "# Refused commit\n\nBranch: {branch}\n\n{RULES}\n\
+         ## What the checks of the repository wrote\n\n{}\n\
+         Find the cause and solve it. Do not turn off or weaken the check.\n",
+        quoted(output)
+    )
+}
+
 fn heading(summary: &MergeRequestSummary, what: &str) -> String {
     format!(
         "# {what} of merge request !{}\n\nTitle: {}\nBranch: {} into {}\n\n{RULES}",

@@ -68,7 +68,10 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## Merge requests
 
-- **The app does not commit what the agents changed in the folder of a card.** They cannot do it either: their sandbox keeps them out of the repository. The person commits in the terminal of the card, and also sends there what changes after the merge request was opened.
+- Joining a branch that conflicts with what is in GitLab is done in the terminal of the card.
+- What may have a credential is told by the name of the file alone. Its content is not read.
+- The app notices that somebody else sent commits to the branch only when it sends, or after a fetch.
+- When the project is a folder inside of a repository and the person opens the branch of a card there, the app does not find it, and the folder of the card cannot be made.
 - The folder of a card begins without what Git does not keep, as `node_modules` and `.env`, so the agent may have to install the dependencies first.
 - In a project that is a folder inside of a repository, hooks and verifications still run at the top of the folder of the card, while its agents run in the place of the project.
 - Answering, approving, resolving, and merging are done in GitLab.

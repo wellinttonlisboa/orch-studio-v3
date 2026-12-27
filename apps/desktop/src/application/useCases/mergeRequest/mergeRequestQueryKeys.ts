@@ -11,6 +11,8 @@ export const mergeRequestQueryKeys = {
     ["mergeRequests", projectId, "one", number, "code"] as const,
   ofCard: (projectId: string, cardId: string) =>
     ["mergeRequests", projectId, "card", cardId] as const,
-  plan: (projectId: string, cardId: string) =>
-    ["mergeRequests", projectId, "card", cardId, "plan"] as const,
+  changes: (projectId: string, cardId: string) =>
+    ["mergeRequests", projectId, "card", cardId, "changes"] as const,
+  change: (projectId: string, cardId: string, path: string) =>
+    ["mergeRequests", projectId, "card", cardId, "changes", path] as const,
 };
