@@ -12,6 +12,13 @@ pub struct ContextWindow {
 }
 
 impl ContextWindow {
+    /// Whether the agent soon has to sum up what is in it. Unknown is no.
+    #[must_use]
+    pub fn is_nearly_full(self) -> bool {
+        // The screen says it from the same point on.
+        self.size_tokens.is_some_and(|size| size > 0 && self.used_tokens * 10 >= size * 8)
+    }
+
     /// What is known after one more reading. Nothing until someone tells what is in it.
     #[must_use]
     pub fn read(known: Option<Self>, used: Option<u64>, size: Option<u64>) -> Option<Self> {

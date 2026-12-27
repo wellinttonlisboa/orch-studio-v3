@@ -35,6 +35,9 @@ pub(super) struct StoredMemory {
     pub title: String,
     #[serde(default, skip_serializing)]
     pub content: String,
+    /// Card or conversation where an agent learned it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub origin: Option<String>,
     pub created_at_unix_ms: i64,
     pub updated_at_unix_ms: i64,
 }

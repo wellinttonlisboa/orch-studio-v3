@@ -5,6 +5,8 @@ use domain::{AgentRunOwner, Memory};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
+use super::memory_origin_dto::MemoryOriginDto;
+
 /// Something that is good to know about a project.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct MemoryDto {
@@ -16,6 +18,8 @@ pub struct MemoryDto {
     pub kind: String,
     /// What it says.
     pub text: String,
+    /// Where an agent learned it. None for one that a person wrote.
+    pub origin: Option<MemoryOriginDto>,
     /// Created at (Unix ms).
     #[specta(type = f64)]
     pub created_at_unix_ms: i64,
@@ -65,6 +69,7 @@ impl From<Memory> for MemoryDto {
             owner: value.owner().as_str().to_owned(),
             kind: value.kind().as_str().to_owned(),
             text: value.text().to_owned(),
+            origin: value.origin().map(|own| MemoryOriginDto::new(own, None)),
             created_at_unix_ms: value.created_at_unix_ms(),
             updated_at_unix_ms: value.updated_at_unix_ms(),
             times: 0,
@@ -76,6 +81,8 @@ impl From<Memory> for MemoryDto {
 impl From<MemoryView> for MemoryDto {
     fn from(value: MemoryView) -> Self {
         let uses = value.uses.into_iter().map(Into::into).collect();
-        Self { times: value.times, uses, ..value.memory.into() }
+        let own = value.memory.origin();
+        let origin = own.map(|own| MemoryOriginDto::new(own, value.origin_title));
+        Self { origin, times: value.times, uses, ..value.memory.into() }
     }
 }

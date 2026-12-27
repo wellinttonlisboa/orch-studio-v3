@@ -9,7 +9,7 @@ use std::sync::Arc;
 use application::knowledge::ports::MemoryRepository;
 use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
-use domain::{Memory, MemoryId, MemoryKind, MemoryOwner, PROJECT_DIR, ProjectId};
+use domain::{AgentRunOwner, Memory, MemoryId, MemoryKind, MemoryOwner, PROJECT_DIR, ProjectId};
 use serde::de::DeserializeOwned;
 use tokio::sync::Mutex;
 use tracing::warn;
@@ -42,6 +42,7 @@ fn stored(own: &Memory) -> StoredMemory {
         text: own.text().to_owned(),
         title: String::new(),
         content: String::new(),
+        origin: own.origin().map(AgentRunOwner::key),
         created_at_unix_ms: own.created_at_unix_ms(),
         updated_at_unix_ms: own.updated_at_unix_ms(),
     }
@@ -54,7 +55,8 @@ fn restored(row: StoredMemory, owner: MemoryOwner) -> Option<Memory> {
     let kind = MemoryKind::parse(&row.kind).unwrap_or(MemoryKind::Fact);
     let times = (row.created_at_unix_ms, row.updated_at_unix_ms);
     let own = MemoryId::new(row.id.as_str())
-        .and_then(|id| Memory::restore(id, owner, kind, &text, times));
+        .and_then(|id| Memory::restore(id, owner, kind, &text, times))
+        .map(|own| own.learned_in(row.origin.as_deref().and_then(AgentRunOwner::from_key)));
     own.inspect_err(|error| warn!(id = row.id, %error, "a memory cannot be used")).ok()
 }
 

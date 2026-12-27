@@ -14,6 +14,7 @@ import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type { AgentSession, AgentSessionMessage } from "@/domain/agentSession/agentSession";
 import type { MessageAttachment } from "@/domain/agentSession/attachment";
 import type { KnownPiece } from "@/domain/knowledge/knownPiece";
+import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
 import type { ProjectAction } from "@/domain/projectAction/projectAction";
 import type { ConversationChoices } from "@/domain/settings/conversationDefaults";
 import { Conversation } from "@/presentation/features/sessions/Conversation";
@@ -130,6 +131,7 @@ const agentSession = {
   stopAgentSession: vi.fn(),
   sumUpAgentSession: vi.fn(),
   writeHandOff: vi.fn(),
+  learn: vi.fn(),
   continueElsewhere: vi.fn(),
   listRuns: vi.fn(),
   getCopyChanges: vi.fn(),
@@ -173,7 +175,13 @@ const install: ProjectAction = {
 };
 const projectAction = { list: vi.fn(async (): Promise<ProjectAction[]> => []) };
 const project = { trustCommand: vi.fn(async () => undefined) };
+const knowledge = {
+  kind: "test",
+  listProposals: vi.fn(async (): Promise<MemoryProposal[]> => []),
+  keepProposal: vi.fn(async () => undefined),
+};
 const gateways = {
+  knowledge,
   projectAction,
   project,
   agentSession,
@@ -559,6 +567,44 @@ describe("Context window", () => {
     fireEvent.click(notice.getByRole("button", { name: "Close" }));
     expect(screen.queryByTestId("context-notice")).toBeNull();
     expect(screen.getByTestId("context-meter")).toBeInTheDocument();
+  });
+});
+
+describe("What a conversation learned", () => {
+  const learned = (id: string, text: string, ownerId = "s1"): MemoryProposal => ({
+    id,
+    kind: "fact",
+    text,
+    origin: { ownerKind: "conversation", ownerId, title: "" },
+    replaces: null,
+    createdAtUnixMs: 1,
+  });
+
+  it("is kept when the person picks it, and only then", async () => {
+    knowledge.listProposals.mockResolvedValue([
+      learned("a", "One"),
+      learned("b", "Two"),
+      learned("c", "Of another", "s2"),
+    ]);
+    show(<Conversation projectId="p" sessionId="s1" />);
+    const notice = within(await screen.findByTestId("sessions-learned"));
+    expect(notice.queryByText("Of another")).not.toBeInTheDocument();
+    fireEvent.click(notice.getByRole("checkbox", { name: "Keep “Two”" }));
+    fireEvent.click(notice.getByRole("button", { name: "Keep 1" }));
+    await waitFor(() => expect(knowledge.keepProposal).toHaveBeenCalledWith("p", "a"));
+    expect(knowledge.keepProposal).toHaveBeenCalledTimes(1);
+    fireEvent.click(await notice.findByRole("button", { name: "Not now" }));
+    expect(screen.queryByTestId("sessions-learned")).not.toBeInTheDocument();
+  });
+
+  it("is asked for by the person too", async () => {
+    knowledge.listProposals.mockResolvedValue([]);
+    agentSession.learn.mockResolvedValue(session());
+    show(<Conversation projectId="p" sessionId="s1" />);
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Keep something of this conversation" }),
+    );
+    await waitFor(() => expect(agentSession.learn).toHaveBeenCalledWith("p", "s1"));
   });
 });
 

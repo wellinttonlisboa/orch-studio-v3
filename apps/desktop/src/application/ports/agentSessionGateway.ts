@@ -37,6 +37,8 @@ export interface AgentSessionGateway {
   readImage(projectId: string, sessionId: string, imageId: string): Promise<string>;
   /** Asks the agent to sum up what it remembers, which gives it room to go on. */
   sumUpAgentSession(projectId: string, sessionId: string): Promise<AgentSession>;
+  /** Asks the agent what is worth to know the next time. */
+  learn(projectId: string, sessionId: string): Promise<AgentSession>;
   /** Asks the agent for a summary that another conversation can begin with. */
   writeHandOff(projectId: string, sessionId: string): Promise<AgentSession>;
   /** Goes on with the work in a new conversation, and gives it. The separate copy goes along. */

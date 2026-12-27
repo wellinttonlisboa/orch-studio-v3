@@ -11,6 +11,8 @@ import type {
   MemoryChoicesDto,
   MemoryDto,
   MemoryInputDto,
+  MemoryProposalDto,
+  MemoryProposalInputDto,
   MemorySettingsDto,
   RuleDto,
 } from "@/infrastructure/generated/bindings";
@@ -26,6 +28,7 @@ import {
   mapAdr,
   mapKnownPiece,
   mapMemory,
+  mapMemoryProposal,
   mapMemorySettings,
   mapRule,
 } from "@/infrastructure/transport/mappers/knowledgeMapper";
@@ -123,6 +126,20 @@ export function createHttpKnowledgeGateway(
     async deleteMemory(projectId, memoryId) {
       await deleteJson(itemPath(projectId, baseUrl, "memories", memoryId));
     },
+    async listProposals(projectId) {
+      const path = collectionPath(projectId, baseUrl, "proposals");
+      return (await getJson<MemoryProposalDto[]>(path)).map(mapMemoryProposal);
+    },
+    async keepProposal(projectId, id) {
+      await postJson(`${itemPath(projectId, baseUrl, "proposals", id)}/keep`, {});
+    },
+    async discardProposal(projectId, id) {
+      await deleteJson(itemPath(projectId, baseUrl, "proposals", id));
+    },
+    async correctProposal(projectId, id, { kind: own, text }) {
+      const body: MemoryProposalInputDto = { kind: own, text };
+      await putJson(itemPath(projectId, baseUrl, "proposals", id), body);
+    },
     async search(projectId, text) {
       const path = collectionPath(projectId, baseUrl, "search");
       const found = await getJson<FoundKnowledgeDto[]>(`${path}?text=${encodeURIComponent(text)}`);
@@ -135,8 +152,8 @@ export function createHttpKnowledgeGateway(
     async memorySettings(projectId) {
       return mapMemorySettings(await getJson<MemorySettingsDto>(choices(projectId)));
     },
-    async saveMemorySettings(projectId, remember) {
-      const body: MemoryChoicesDto = { remember };
+    async saveMemorySettings(projectId, { remember, learn }) {
+      const body: MemoryChoicesDto = { remember, learn };
       return mapMemorySettings(await putJson<MemorySettingsDto>(choices(projectId), body));
     },
   };

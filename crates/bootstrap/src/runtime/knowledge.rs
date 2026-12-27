@@ -5,16 +5,16 @@ use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use application::knowledge::ports::{
     AdrRepository, DocumentSourceRepository, KnowledgeIndex, MemoryChoicesRepository,
-    MemoryRepository, MemoryUses, ProjectDocuments, ProjectRuleRepository,
+    MemoryProposals, MemoryRepository, MemoryUses, ProjectDocuments, ProjectRuleRepository,
 };
-use application::knowledge::services::{KnowledgeBase, Recall};
+use application::knowledge::services::{KnowledgeBase, Learning, Recall};
 use application::sdd::ports::SpecKitStore;
 use application::skills::SkillReader;
 use application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use infrastructure::knowledge::{
     FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
     FileMemoryRepository, FileRuleRepository, FsProjectDocuments, SqliteKnowledgeIndex,
-    SqliteMemoryUses,
+    SqliteMemoryProposals, SqliteMemoryUses,
 };
 use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
@@ -27,6 +27,7 @@ pub(super) struct KnowledgePorts {
     pub(super) rules: Arc<dyn ProjectRuleRepository>,
     pub(super) memories: Arc<dyn MemoryRepository>,
     pub(super) memory_uses: Arc<dyn MemoryUses>,
+    pub(super) memory_proposals: Arc<dyn MemoryProposals>,
     pub(super) memory_choices: Arc<dyn MemoryChoicesRepository>,
     pub(super) document_sources: Arc<dyn DocumentSourceRepository>,
     pub(super) documents: Arc<dyn ProjectDocuments>,
@@ -58,6 +59,7 @@ impl KnowledgePorts {
             rules,
             memories,
             memory_uses: Arc::new(SqliteMemoryUses::new(base.database.clone())),
+            memory_proposals: Arc::new(SqliteMemoryProposals::new(base.database.clone())),
             memory_choices: Arc::new(FileMemoryChoicesRepository::new(&base.config_dir)),
             document_sources,
             documents: Arc::new(FsProjectDocuments),
@@ -121,6 +123,23 @@ impl Runtime {
             sources: self.document_sources(),
             documents: self.project_documents(),
             index: self.knowledge.index.as_ref(),
+        }
+    }
+
+    /// What agents learned and waits for a person.
+    #[must_use]
+    pub fn memory_proposals(&self) -> &dyn MemoryProposals {
+        self.knowledge.memory_proposals.as_ref()
+    }
+
+    /// Takes what agents learned to the memory.
+    #[must_use]
+    pub fn learning(&self) -> Learning<'_> {
+        Learning {
+            memories: self.memories(),
+            proposals: self.memory_proposals(),
+            choices: self.memory_choices(),
+            clock: self.clock(),
         }
     }
 

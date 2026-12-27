@@ -3,10 +3,10 @@ use application::agent_session::AgentSessionStanding;
 use application::agent_session::use_cases::{
     ContinueElsewhereHandler, ContinueElsewhereQuery, CreateAgentSessionHandler,
     CreateAgentSessionQuery, DeleteAgentSessionHandler, DeleteAgentSessionQuery,
-    GetAgentSessionHandler, GetAgentSessionQuery, ListAgentSessionsHandler, ListAgentSessionsQuery,
-    SendAgentSessionMessageHandler, SendAgentSessionMessageQuery, StopAgentSessionHandler,
-    StopAgentSessionQuery, SumUpAgentSessionHandler, SumUpAgentSessionQuery, WriteHandOffHandler,
-    WriteHandOffQuery,
+    GetAgentSessionHandler, GetAgentSessionQuery, LearnFromConversationHandler,
+    ListAgentSessionsHandler, ListAgentSessionsQuery, SendAgentSessionMessageHandler,
+    SendAgentSessionMessageQuery, StopAgentSessionHandler, StopAgentSessionQuery,
+    SumUpAgentSessionHandler, SumUpAgentSessionQuery, WriteHandOffHandler, WriteHandOffQuery,
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, State};
@@ -34,6 +34,7 @@ pub(super) fn routes() -> Router<AppState> {
         )
         .route("/api/projects/{id}/agent-sessions/{session_id}/stop", post(stop_session))
         .route("/api/projects/{id}/agent-sessions/{session_id}/sum-up", post(sum_up_session))
+        .route("/api/projects/{id}/agent-sessions/{session_id}/learn", post(learn))
         .route("/api/projects/{id}/agent-sessions/{session_id}/hand-off", post(write_hand_off))
         .route("/api/projects/{id}/agent-sessions/{session_id}/continue", post(continue_elsewhere))
         .route("/api/projects/{id}/agent-sessions/{session_id}/runs", get(list_runs))
@@ -160,6 +161,19 @@ async fn sum_up_session(
     let handler = SumUpAgentSessionHandler::new(state.runtime.conversation_turns());
     let (project, session) = (project_id.clone(), session_id.clone());
     handler.handle(SumUpAgentSessionQuery { project_id: project, session_id: session }).await?;
+    now(&state, project_id, session_id).await
+}
+
+async fn learn(
+    State(state): State<AppState>,
+    Path((project_id, session_id)): Path<(String, String)>,
+) -> Result<Json<AgentSessionDto>, ApiError> {
+    let handler = LearnFromConversationHandler::new(
+        state.runtime.conversation_turns(),
+        state.runtime.learning(),
+        state.runtime.agent_run_history(),
+    );
+    handler.handle(project_id.clone(), session_id.clone()).await?;
     now(&state, project_id, session_id).await
 }
 

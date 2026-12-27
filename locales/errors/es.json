@@ -214,6 +214,7 @@
   "session.copy_not_found": "La copia separada de esta conversación ya no existe.",
   "session.empty_message": "Escribe un mensaje.",
   "session.not_found": "Esta conversación ya no existe.",
+  "session.nothing_to_learn": "Todavía no se dijo nada en esta conversación.",
   "session.nothing_to_sum_up": "El agente no tiene nada de esta conversación para resumir. Envía un mensaje antes.",
   "session.queued_message_gone": "Este mensaje ya se envió al agente.",
   "session.rewind_refused": "No es posible volver a este punto.",

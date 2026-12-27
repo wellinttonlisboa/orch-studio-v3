@@ -1,16 +1,13 @@
-import { Link } from "@tanstack/react-router";
-import { List, MessageSquare, X } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDeleteMemory } from "@/application/useCases/knowledge/useDeleteMemory";
 import { useSaveMemory } from "@/application/useCases/knowledge/useSaveMemory";
-import type { Memory, MemoryOwner, MemoryUse } from "@/domain/knowledge/memory";
+import type { Memory, MemoryOwner } from "@/domain/knowledge/memory";
 import { Button } from "@/presentation/components/ui/button";
 import { Segmented } from "@/presentation/components/ui/segmented";
 import { KindLabel } from "@/presentation/features/knowledge/KindLabel";
+import { PlaceLink } from "@/presentation/features/knowledge/PlaceLink";
 import { useDeletedToast } from "@/presentation/features/settings/useDeletedToast";
-import { useFormats } from "@/presentation/hooks/useFormats";
-
-const LINK = "min-w-0 flex-1 truncate hover:underline underline-offset-4";
 
 type MemoryDetailProps = {
   projectId: string;
@@ -25,7 +22,7 @@ export function MemoryDetail({ projectId, memory, onEdit, onClose }: MemoryDetai
   const save = useSaveMemory(projectId);
   const remove = useDeleteMemory(projectId);
   const deleted = useDeletedToast();
-  const { id, owner, kind, text, uses } = memory;
+  const { id, owner, kind, text, uses, origin } = memory;
   const busy = save.isPending || remove.isPending;
   return (
     <aside
@@ -40,6 +37,14 @@ export function MemoryDetail({ projectId, memory, onEdit, onClose }: MemoryDetai
         </Button>
       </header>
       <p className="text-[15px] leading-[22px] break-words whitespace-pre-wrap">{text}</p>
+      {origin ? (
+        <section className="space-y-2">
+          <h3 className="text-[13px] font-medium text-text-secondary">
+            {t("knowledge.memory.learnedIn")}
+          </h3>
+          <PlaceLink place={origin} at={memory.createdAtUnixMs} />
+        </section>
+      ) : null}
       <section className="space-y-2">
         <h3 className="text-[13px] font-medium text-text-secondary">
           {t("knowledge.memory.usedIn")}
@@ -50,7 +55,7 @@ export function MemoryDetail({ projectId, memory, onEdit, onClose }: MemoryDetai
           <ul className="space-y-2">
             {uses.map((use) => (
               <li key={`${use.ownerKind}-${use.ownerId}`}>
-                <Use use={use} />
+                <PlaceLink place={use} at={use.lastAtUnixMs} />
               </li>
             ))}
           </ul>
@@ -96,33 +101,5 @@ export function MemoryDetail({ projectId, memory, onEdit, onClose }: MemoryDetai
         </Button>
       </footer>
     </aside>
-  );
-}
-
-function Use({ use }: { use: MemoryUse }) {
-  const { t } = useTranslation();
-  const formats = useFormats();
-  const isCard = use.ownerKind === "card";
-  const Icon = isCard ? List : MessageSquare;
-  return (
-    <span className="flex items-center gap-2 text-sm">
-      <Icon className="size-3.5 shrink-0 text-text-secondary" aria-hidden />
-      {use.title === null ? (
-        <span className="flex-1 text-text-secondary">
-          {t(`knowledge.memory.gone.${use.ownerKind}`)}
-        </span>
-      ) : isCard ? (
-        <Link to="/board/$cardId" params={{ cardId: use.ownerId }} className={LINK}>
-          {use.title}
-        </Link>
-      ) : (
-        <Link to="/sessions/$sessionId" params={{ sessionId: use.ownerId }} className={LINK}>
-          {use.title}
-        </Link>
-      )}
-      <span className="shrink-0 text-[13px] text-text-secondary">
-        {formats.day(use.lastAtUnixMs)}
-      </span>
-    </span>
   );
 }

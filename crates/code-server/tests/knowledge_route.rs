@@ -9,6 +9,7 @@ use std::time::Duration;
 use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
+use code_server::keep_conversation_queues;
 use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
 use http::Request;
 use http_body_util::BodyExt;
@@ -19,14 +20,24 @@ use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
 
-const ANSWERS: &str = r#"read prompt
-echo '{"type":"system","subtype":"init","session_id":"s1","model":"m"}'
-echo '{"type":"result","is_error":false,"result":"Done","total_cost_usd":0.5,"usage":{"input_tokens":1000,"output_tokens":5}}'
-read end; exit 0"#;
+/// An agent that says these words, with so many tokens of 1,000 in its memory.
+fn answering(words: &str, tokens: u32) -> String {
+    let text = json!({ "type": "text", "text": words });
+    let usage = json!({ "input_tokens": tokens, "output_tokens": 0 });
+    let message = json!({ "id": "a", "model": "m", "content": [text], "usage": usage });
+    let lines = [
+        json!({ "type": "system", "subtype": "init", "session_id": "s1", "model": "m" }),
+        json!({ "type": "assistant", "message": message }),
+        json!({ "type": "result", "is_error": false, "result": words, "total_cost_usd": 0.5,
+            "usage": usage, "modelUsage": { "m": { "contextWindow": 1000 } } }),
+    ];
+    let lines: Vec<_> = lines.iter().map(|own| format!("echo '{own}'")).collect();
+    format!("read prompt\n{}\nread end; exit 0", lines.join("\n"))
+}
 
-/// Keeps what each agent read.
+/// Keeps what each agent read. One that is asked for it tells what it learned.
 #[derive(Default)]
-struct Asked(Mutex<Vec<String>>);
+struct Asked(Mutex<Vec<String>>, Mutex<String>);
 
 #[async_trait::async_trait]
 impl AgentCommands for Asked {
@@ -37,12 +48,16 @@ impl AgentCommands for Asked {
     ) -> Result<AgentCommand, PortError> {
         self.0.lock().expect("lock").push(task.prompt.clone());
         let ceiling = task.settings.permission_ceiling();
+        let tokens = if task.prompt.ends_with("a lot") { 900 } else { 100 };
+        let learned = self.1.lock().expect("lock").clone();
+        let asks = task.prompt.contains("```code-memories```");
+        let script = answering(if asks { &learned } else { "Done" }, tokens);
         let tools = ToolNames::new(folder, vec![]);
         let prompt = task.prompt.clone();
         let dialogue = ClaudeCodeDialogue::new(tools, prompt, Vec::new(), ceiling, 0.0);
         Ok(AgentCommand {
             program: "sh".into(),
-            invocation: HeadlessInvocation::talking(vec!["-c".to_owned(), ANSWERS.to_owned()]),
+            invocation: HeadlessInvocation::talking(vec!["-c".to_owned(), script]),
             dialogue: Box::new(dialogue),
         })
     }
@@ -51,7 +66,14 @@ impl AgentCommands for Asked {
 struct Bench {
     app: axum::Router,
     asked: Arc<Asked>,
+    queues: tokio::task::JoinHandle<()>,
     dir: TempDir,
+}
+
+impl Drop for Bench {
+    fn drop(&mut self) {
+        self.queues.abort();
+    }
 }
 
 impl Bench {
@@ -81,7 +103,9 @@ impl Bench {
             ProjectPath::new(dir.path().join("ws").to_string_lossy()).expect("path"),
         );
         runtime.projects().save(&project.expect("project")).await.expect("save");
-        Self { app: support::local_client_router(Arc::new(runtime)), asked, dir }
+        let runtime = Arc::new(runtime);
+        let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
+        Self { app: support::local_client_router(runtime), asked, queues, dir }
     }
 
     async fn try_to(&self, method: &str, uri: &str, body: Value) -> (u16, Value) {
@@ -141,12 +165,31 @@ impl Bench {
         (self.last(), said["recalled"].clone())
     }
 
+    /// What agents tell when they are asked what they learned.
+    fn will_tell(&self, learned: Value) {
+        *self.asked.1.lock().expect("lock") = format!("```code-memories\\n{learned}\\n```");
+    }
+
+    /// Waits until so many proposals are there.
+    async fn proposals(&self, count: usize) -> Vec<Value> {
+        for _ in 0..200 {
+            let own = self.call("GET", PROPOSALS, Value::Null).await;
+            let own = own.as_array().expect("proposals").clone();
+            if own.len() == count {
+                return own;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("{}", self.call("GET", PROPOSALS, Value::Null).await);
+    }
+
     fn last(&self) -> String {
         self.asked.0.lock().expect("lock").last().expect("asked").clone()
     }
 }
 
 const MEMORIES: &str = "/api/projects/demo/knowledge/memories";
+const PROPOSALS: &str = "/api/projects/demo/knowledge/proposals";
 const DOCUMENTS: &str = "/api/projects/demo/knowledge/documents";
 
 #[tokio::test]
@@ -233,7 +276,12 @@ async fn a_project_can_say_that_its_agents_are_not_reminded() {
     bench.learn("team", "The refund only works until 90 days after the capture.").await;
     let own = "/api/memory-choices?project_id=demo";
     let choices = bench.call("PUT", own, json!({ "remember": false })).await;
-    assert_eq!(choices, json!({ "own": { "remember": false }, "remembers": false }));
+    assert_eq!(
+        choices,
+        json!({
+            "own": { "remember": false, "learn": null }, "remembers": false, "learns": "ask"
+        })
+    );
     let general = bench.call("GET", "/api/memory-choices", Value::Null).await;
     assert_eq!(general["remembers"], true);
     let overrides = bench.call("GET", "/api/settings/project-overrides", Value::Null).await;
@@ -263,4 +311,94 @@ async fn the_agent_of_a_card_is_reminded_too() {
     let all = bench.call("GET", MEMORIES, Value::Null).await;
     assert_eq!(all[0]["uses"][0]["owner_kind"], "card");
     assert_eq!(all[0]["uses"][0]["title"], "Refund of an old capture");
+}
+
+#[tokio::test]
+async fn an_agent_that_soon_forgets_proposes_what_it_learned_once() {
+    let bench = Bench::new().await;
+    let old = bench.learn("team", "A refund works until 60 days.").await;
+    let key = format!("The key is ghp_{}", "a1B2c3D4e5".repeat(4));
+    bench.will_tell(json!([
+        { "kind": "decision", "text": "A refund works until 90 days.", "replaces": old },
+        { "kind": "how_to", "text": "Test with card 4242." },
+        { "kind": "fact", "text": "a refund works  until 60 days." },
+        { "kind": "fact", "text": key },
+    ]));
+    let url = bench.conversation().await;
+    bench.say(&url, "hello").await;
+    assert!(bench.proposals(0).await.is_empty(), "there is room");
+    bench.say(&url, "this takes a lot").await;
+    let own = bench.proposals(2).await;
+    let of = |kind: &str| own.iter().find(|own| own["kind"] == kind).expect("kind").clone();
+    let (decision, how_to) = (of("decision"), of("how_to"));
+    assert_eq!(decision["replaces"]["text"], "A refund works until 60 days.");
+    assert_eq!((&how_to["replaces"], &how_to["origin"]["title"]), (&Value::Null, &json!("Test")));
+    let count = bench.asked.0.lock().expect("lock").len();
+    assert_eq!(count, 3);
+
+    // Its memory is still full, and it told already.
+    bench.say(&url, "one more that takes a lot").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(bench.asked.0.lock().expect("lock").len(), 4);
+
+    let place = |own: &Value| format!("{PROPOSALS}/{}", own["id"].as_str().expect("id"));
+    let corrected = json!({ "kind": "caution", "text": "Only test with card 4242." });
+    bench.call("PUT", &place(&how_to), corrected).await;
+    for own in [&decision, &how_to] {
+        bench.call("POST", &format!("{}/keep", place(own)), Value::Null).await;
+    }
+    assert!(bench.proposals(0).await.is_empty());
+    let all = bench.call("GET", MEMORIES, Value::Null).await;
+    let all = all.as_array().expect("all");
+    assert_eq!(all.len(), 2, "one took the place of the other: {all:?}");
+    let text =
+        |id: &Value| all.iter().find(|own| own["id"] == *id).expect("memory")["text"].clone();
+    assert_eq!(text(&json!(old)), "A refund works until 90 days.");
+    assert_eq!(text(&how_to["id"]), "Only test with card 4242.");
+    assert!(all.iter().all(|own| own["origin"]["owner_kind"] == "conversation"));
+}
+
+#[tokio::test]
+async fn a_person_chooses_what_happens_to_what_agents_learn() {
+    let bench = Bench::new().await;
+    bench.will_tell(json!([{ "kind": "fact", "text": "The invoice closes on day 25." }]));
+    let choose = async |learn: &str| {
+        bench.call("PUT", "/api/memory-choices", json!({ "remember": null, "learn": learn })).await
+    };
+    assert_eq!(choose("never").await["learns"], "never");
+    let url = bench.conversation().await;
+    assert_eq!(bench.try_to("POST", &format!("{url}/learn"), Value::Null).await.0, 404);
+    bench.say(&url, "this takes a lot").await;
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    assert_eq!(bench.asked.0.lock().expect("lock").len(), 1);
+
+    // Who asks for it gets it anyway. Then it goes in by itself, only for the person.
+    choose("always").await;
+    bench.call("POST", &format!("{url}/learn"), Value::Null).await;
+    for _ in 0..200 {
+        let all = bench.call("GET", MEMORIES, Value::Null).await;
+        if all[0]["owner"] == "person" {
+            assert!(bench.proposals(0).await.is_empty());
+            return;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    panic!("nothing was kept");
+}
+
+#[tokio::test]
+async fn the_agent_of_a_card_tells_what_it_learned_with_its_answer() {
+    let bench = Bench::new().await;
+    bench.will_tell(json!([{ "kind": "caution", "text": "Migration 42 runs only once." }]));
+    let card = bench.call("POST", "/api/projects/demo/cards", json!({ "title": "Coupons" })).await;
+    let runs = format!("/api/projects/demo/cards/{}/runs", card["id"].as_str().expect("id"));
+    bench.call("POST", &runs, json!({ "stage": "specify" })).await;
+    let own = bench.proposals(1).await;
+    assert_eq!(
+        (&own[0]["origin"]["title"], &own[0]["kind"]),
+        (&json!("Coupons"), &json!("caution"))
+    );
+    let id = own[0]["id"].as_str().expect("id");
+    bench.call("DELETE", &format!("{PROPOSALS}/{id}"), Value::Null).await;
+    assert!(bench.proposals(0).await.is_empty());
 }

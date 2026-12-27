@@ -3,6 +3,8 @@ import {
   useMemorySettings,
   useSaveMemorySettings,
 } from "@/application/useCases/knowledge/useMemorySettings";
+import { LEARN_MODES, type LearnMode } from "@/domain/knowledge/memorySettings";
+import { Segmented } from "@/presentation/components/ui/segmented";
 import { Switch } from "@/presentation/components/ui/switch";
 import { SettingGroup } from "@/presentation/features/settings/SettingGroup";
 import { SettingRow } from "@/presentation/features/settings/SettingRow";
@@ -16,7 +18,9 @@ export function MemorySettings({ level }: { level: SettingsLevel }) {
   const save = useSaveMemorySettings(level.projectId);
   const backToGeneral = useBackToGeneral();
   const title = t("settings.memory.remember");
-  const own = settings?.own ?? null;
+  const own = settings?.own.remember ?? null;
+  const learnTitle = t("settings.memory.learn");
+  const ownLearn = settings?.own.learn ?? null;
   return (
     <SettingGroup title={t("settings.memory.title")} place="computer" data-testid="settings-memory">
       <SettingRow
@@ -28,8 +32,8 @@ export function MemorySettings({ level }: { level: SettingsLevel }) {
         onBack={() =>
           void backToGeneral(
             title,
-            () => save.mutateAsync(null),
-            () => save.mutate(own),
+            () => save.mutateAsync({ remember: null }),
+            () => save.mutate({ remember: own }),
           )
         }
       >
@@ -38,8 +42,35 @@ export function MemorySettings({ level }: { level: SettingsLevel }) {
           checked={settings?.remembers ?? false}
           disabled={!settings}
           data-testid="settings-memory-remember"
-          onCheckedChange={(next) => save.mutate(next)}
+          onCheckedChange={(next) => save.mutate({ remember: next })}
         />
+      </SettingRow>
+      <SettingRow
+        level={level}
+        setting="memory.learn"
+        title={learnTitle}
+        text={t(`settings.memory.learnText.${settings?.learns ?? "ask"}`)}
+        own={ownLearn !== null}
+        onBack={() =>
+          void backToGeneral(
+            learnTitle,
+            () => save.mutateAsync({ learn: null }),
+            () => save.mutate({ learn: ownLearn }),
+          )
+        }
+      >
+        {settings ? (
+          <Segmented<LearnMode>
+            label={learnTitle}
+            value={settings.learns}
+            onChange={(learn) => save.mutate({ learn })}
+            options={LEARN_MODES.map((value) => ({
+              value,
+              label: t(`settings.memory.learn.${value}`),
+            }))}
+            data-testid="settings-memory-learn"
+          />
+        ) : null}
       </SettingRow>
     </SettingGroup>
   );

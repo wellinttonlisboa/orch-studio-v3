@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { KnownPiece } from "@/domain/knowledge/knownPiece";
 import type { Memory, MemoryDraft } from "@/domain/knowledge/memory";
+import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
 import { Toaster } from "@/presentation/components/ui/sonner";
 import { KnowledgeFeature } from "@/presentation/features/knowledge/KnowledgeFeature";
 
@@ -20,12 +21,23 @@ const refund: Memory = {
   createdAtUnixMs: 1,
   updatedAtUnixMs: 1,
   times: 2,
+  origin: null,
   uses: [{ ownerKind: "conversation", ownerId: "s", title: "Partial refund", lastAtUnixMs: 1 }],
 };
 const found: KnownPiece[] = [
   { source: "document", place: "docs/pay.md", heading: "Refunds", kind: null, text: "90 days" },
   { source: "memory", place: "refund", heading: "", kind: "caution", text: refund.text },
 ];
+const learned = (own: Partial<MemoryProposal>): MemoryProposal => ({
+  id: "a",
+  kind: "fact",
+  text: "The invoice closes on day 25.",
+  origin: { ownerKind: "card", ownerId: "c", title: "Coupons" },
+  replaces: null,
+  createdAtUnixMs: 1,
+  ...own,
+});
+let proposals: MemoryProposal[] = [];
 let memories: Memory[] = [];
 let paths: string[] = [];
 let activeProjectId: string | null = "p";
@@ -49,6 +61,14 @@ const knowledge = {
   deleteMemory: vi.fn(async (_: string, id: string) => {
     memories = memories.filter((own) => own.id !== id);
   }),
+  listProposals: vi.fn(async () => proposals),
+  keepProposal: vi.fn(async (_: string, id: string) => {
+    proposals = proposals.filter((own) => own.id !== id);
+  }),
+  discardProposal: vi.fn(async (_: string, id: string) => {
+    proposals = proposals.filter((own) => own.id !== id);
+  }),
+  correctProposal: vi.fn(async () => undefined),
   search: vi.fn(async () => found),
   documentSources: vi.fn(async () => documents()),
   saveDocumentSources: vi.fn(async (_: string, next: string[]) => {
@@ -76,6 +96,7 @@ const click = (name: string | RegExp) => fireEvent.click(screen.getByRole("butto
 beforeEach(() => {
   vi.clearAllMocks();
   memories = [refund];
+  proposals = [];
   paths = [];
   activeProjectId = "p";
 });
@@ -120,6 +141,44 @@ describe("KnowledgeFeature", () => {
     click("Forget");
     fireEvent.click(await screen.findByRole("button", { name: "Undo" }));
     await waitFor(() => expect(knowledge.createMemory).toHaveBeenCalled());
+  });
+
+  it("lets a person decide what agents learned", async () => {
+    const replaces = { id: "refund", text: refund.text };
+    proposals = [
+      learned({}),
+      learned({ id: "b", text: "Use card 4242." }),
+      learned({ id: "c", text: "The refund works until 60 days.", replaces }),
+    ];
+    show();
+    const row = (id: string) => within(screen.getByTestId(`proposal-${id}`));
+    const list = within(await screen.findByTestId("knowledge-proposals"));
+    expect(row("a").getByText("from the card “Coupons”")).toBeInTheDocument();
+    expect(row("c").getByText(/It says the opposite of a memory/)).toHaveTextContent(refund.text);
+
+    fireEvent.click(row("a").getByRole("button", { name: /^Correct/ }));
+    fireEvent.change(screen.getByTestId("memory-text"), { target: { value: "Day 26." } });
+    fireEvent.click(screen.getByTestId("memory-save"));
+    const words = { kind: "fact", text: "Day 26." };
+    await waitFor(() => expect(knowledge.correctProposal).toHaveBeenCalledWith("p", "a", words));
+    await waitFor(() => expect(screen.queryByTestId("memory-form")).not.toBeInTheDocument());
+
+    fireEvent.click(list.getByRole("button", { name: "Keep the 2" }));
+    await waitFor(() => expect(proposals.map((own) => own.id)).toEqual(["c"]));
+    await waitFor(() => expect(screen.queryByTestId("proposal-a")).not.toBeInTheDocument());
+    fireEvent.click(row("c").getByRole("button", { name: "Keep the old one" }));
+    await waitFor(() => expect(knowledge.discardProposal).toHaveBeenCalledWith("p", "c"));
+  });
+
+  it("shows only what came from cards", async () => {
+    const origin = { ownerKind: "card", ownerId: "c", title: "Coupons" } as const;
+    memories = [refund, { ...refund, id: "coupon", origin }];
+    show();
+    await screen.findByTestId("memory-coupon");
+    click("From cards");
+    expect(screen.queryByTestId("memory-refund")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("memory-coupon"));
+    expect(screen.getByRole("link", { name: "Coupons" })).toBeInTheDocument();
   });
 
   it("finds words in everything, and goes to the memory", async () => {

@@ -3,8 +3,9 @@ import type { Adr } from "@/domain/knowledge/adr";
 import type { AdrStatus } from "@/domain/knowledge/adrStatus";
 import type { DocumentSources } from "@/domain/knowledge/documentSources";
 import type { KnownPiece } from "@/domain/knowledge/knownPiece";
-import type { Memory, MemoryDraft } from "@/domain/knowledge/memory";
-import type { MemorySettings } from "@/domain/knowledge/memorySettings";
+import type { Memory, MemoryDraft, MemoryWords } from "@/domain/knowledge/memory";
+import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
+import type { MemoryChoices, MemorySettings } from "@/domain/knowledge/memorySettings";
 import type { ProjectRule } from "@/domain/knowledge/rule";
 import type { RuleScope } from "@/domain/knowledge/ruleScope";
 import type { RuleSeverity } from "@/domain/knowledge/ruleSeverity";
@@ -40,11 +41,16 @@ export interface KnowledgeGateway {
   createMemory(projectId: string, memory: MemoryDraft): Promise<Memory>;
   updateMemory(projectId: string, memoryId: string, memory: MemoryDraft): Promise<void>;
   deleteMemory(projectId: string, memoryId: string): Promise<void>;
+  /** What agents learned and waits for a person. */
+  listProposals(projectId: string): Promise<MemoryProposal[]>;
+  keepProposal(projectId: string, id: string): Promise<void>;
+  discardProposal(projectId: string, id: string): Promise<void>;
+  correctProposal(projectId: string, id: string, words: MemoryWords): Promise<void>;
   /** Finds words in the memories, the decisions and the documents. */
   search(projectId: string, text: string): Promise<KnownPiece[]>;
   documentSources(projectId: string): Promise<DocumentSources>;
   saveDocumentSources(projectId: string, paths: string[]): Promise<DocumentSources>;
   /** Without a project, the general level. */
   memorySettings(projectId: string | null): Promise<MemorySettings>;
-  saveMemorySettings(projectId: string | null, remember: boolean | null): Promise<MemorySettings>;
+  saveMemorySettings(projectId: string | null, choices: MemoryChoices): Promise<MemorySettings>;
 }

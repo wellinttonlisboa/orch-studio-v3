@@ -5,6 +5,7 @@ use super::agents::AgentPorts;
 use super::board::BoardPorts;
 use super::flow::FlowPorts;
 use super::foundation::Foundation;
+use super::knowledge::KnowledgePorts;
 use super::project::ProjectPorts;
 use super::records::RecordsPorts;
 use super::session::SessionPorts;
@@ -24,6 +25,7 @@ use infrastructure::agent_run::{
 };
 use infrastructure::agent_session::ConversationRunOutcomeApplier;
 use infrastructure::board::CardRunOutcomeApplier;
+use infrastructure::knowledge::LearningOutcomeApplier;
 use infrastructure::worktree::GitNewCopies;
 use std::sync::Arc;
 
@@ -48,6 +50,7 @@ impl AgentRunPorts {
         vault: &VaultPorts,
         records: &RecordsPorts,
         settings: &SettingsPorts,
+        knowledge: &KnowledgePorts,
         system: &SystemPorts,
         doubles: &TestDoubles,
     ) -> Self {
@@ -73,6 +76,14 @@ impl AgentRunPorts {
                     Arc::clone(&session.agent_sessions),
                     Arc::clone(&base.clock),
                 )),
+            };
+            let outcomes = LearningOutcomeApplier {
+                inner: Arc::new(outcomes),
+                sessions: Arc::clone(&session.agent_sessions),
+                memories: Arc::clone(&knowledge.memories),
+                proposals: Arc::clone(&knowledge.memory_proposals),
+                choices: Arc::clone(&knowledge.memory_choices),
+                clock: Arc::clone(&base.clock),
             };
             let preparation: Arc<dyn CopyPreparation> = Arc::new(ActionCopyPreparation::new(
                 Arc::clone(&project.actions),

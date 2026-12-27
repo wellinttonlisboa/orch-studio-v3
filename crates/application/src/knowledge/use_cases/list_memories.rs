@@ -1,12 +1,11 @@
 //! [`ListMemoriesHandler`].
 
-use std::collections::HashMap;
-
 use domain::{AgentRunOwner, Memory, MemoryUse, ProjectId};
 
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::board::ports::BoardRepository;
 use crate::knowledge::ports::{MemoryRepository, MemoryUses};
+use crate::knowledge::services::OriginTitles;
 use crate::shared::ports::PortError;
 
 /// How many places a memory names. The others are only counted.
@@ -28,6 +27,8 @@ pub struct NamedMemoryUse {
 pub struct MemoryView {
     /// The memory.
     pub memory: Memory,
+    /// Title of where an agent learned it. None when it is gone.
+    pub origin_title: Option<String>,
     /// How many times agents began with it.
     pub times: u32,
     /// The last places.
@@ -59,40 +60,26 @@ impl<'a> ListMemoriesHandler<'a> {
         let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
         let memories = self.memories.list(&project_id).await?;
         let uses = self.uses.list(&project_id).await?;
-        let mut titles: HashMap<String, Option<String>> = HashMap::new();
+        let mut titles = OriginTitles::new(self.boards, self.sessions);
         let mut views = Vec::with_capacity(memories.len());
         for memory in memories {
             let own: Vec<&MemoryUse> =
                 uses.iter().filter(|own| own.memory_id == *memory.id()).collect();
             let mut named = Vec::new();
             for own in own.iter().take(NAMED_USES) {
-                let key = own.owner.key();
-                if !titles.contains_key(&key) {
-                    let title = self.title_of(&project_id, &own.owner).await;
-                    titles.insert(key.clone(), title);
-                }
                 named.push(NamedMemoryUse {
                     owner: own.owner.clone(),
-                    title: titles.get(&key).cloned().flatten(),
+                    title: titles.of(&project_id, &own.owner).await,
                     last_at_unix_ms: own.last_at_unix_ms,
                 });
             }
             let times = own.iter().map(|own| own.times).sum();
-            views.push(MemoryView { memory, times, uses: named });
+            let origin_title = match memory.origin() {
+                Some(own) => titles.of(&project_id, own).await,
+                None => None,
+            };
+            views.push(MemoryView { memory, origin_title, times, uses: named });
         }
         Ok(views)
-    }
-
-    async fn title_of(&self, project_id: &ProjectId, owner: &AgentRunOwner) -> Option<String> {
-        match owner {
-            AgentRunOwner::Card(id) => {
-                let board = self.boards.load(project_id).await.ok()?;
-                board.card(id).map(|own| own.title().to_owned())
-            }
-            AgentRunOwner::Conversation(id) => {
-                let own = self.sessions.get(project_id, id).await.ok()??;
-                Some(own.title().to_owned())
-            }
-        }
     }
 }

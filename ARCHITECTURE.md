@@ -238,6 +238,15 @@ A `Memory` says one thing about a project: of the team, in `.code/knowledge/memo
 
 `Recall` picks what matters for a request: a piece needs two of its words, and enough of the rare ones, or nothing goes. It has a limit of six pieces and 8,000 characters. `ConversationTurns` puts them before the message of the person, keeps them with the message, so the screen shows exactly what the agent read, and does not repeat what the session of the CLI already has. `StartCardRunHandler` does the same with the title and the description of a card. A failure here never stops an agent. `MemoryUses` counts where each memory went, after the agent began.
 
+### What an agent learns
+
+An agent tells what is worth to know the next time in a block of its answer, `code-memories`, that `learning_request` asks for. It sees the memories that exist, repeats none, and names the one that is not true anymore.
+
+- **Cards** ask for it at the end of the prompt of each stage, so it costs no run of its own.
+- **Conversations** ask in a turn with the role `learn` that only reads. `LearnFromConversationHandler::when_full` begins it when a run ends and the context window is from 80% on, once each time that it fills, and before the queue goes on. A person can ask at any moment. Later turns do not carry the request or the answer.
+
+`LearningOutcomeApplier` wraps the appliers of the outcomes: first the answer does what it is for, and then `Learning` takes the block. What is known already, or has a credential, is left out. The rest becomes a `MemoryProposal`, in the database of this computer, which no agent reads. A person corrects, keeps, or discards it; one that says the opposite of a memory takes its place. With `LearnMode::Always` it is kept without asking, but only for the person, because nobody read it, and never in the place of a memory.
+
 ### Going on in another conversation
 
 Two steps, with the person in between. `WriteHandOffHandler` begins a turn with the role `hand_off` that only reads, whatever the conversation allows; its answer is the summary, and it stays in the conversation. `ContinueElsewhereHandler` creates the new conversation with the text that the person approved as its first message, and begins its agent.

@@ -7,6 +7,7 @@ mod edit_message_queue;
 mod execute_session_rewind;
 mod get_agent_session;
 mod get_session_copy_changes;
+mod learn_from_conversation;
 mod list_agent_sessions;
 mod list_session_checkpoints;
 mod list_side_chat;
@@ -35,6 +36,7 @@ pub use execute_session_rewind::{
 };
 pub use get_agent_session::{GetAgentSessionHandler, GetAgentSessionOutput, GetAgentSessionQuery};
 pub use get_session_copy_changes::GetSessionCopyChangesHandler;
+pub use learn_from_conversation::LearnFromConversationHandler;
 pub use list_agent_sessions::{
     ListAgentSessionsHandler, ListAgentSessionsOutput, ListAgentSessionsQuery,
 };

@@ -14,8 +14,19 @@ pub fn session_turn_prompt(messages: &[AgentSessionMessage], max_chars: usize) -
         return String::new();
     };
     // What the app asked for is not a part of what was said.
-    let asked = [AgentSessionMessageRole::SumUp, AgentSessionMessageRole::HandOff];
-    let said = |message: &&AgentSessionMessage| !asked.contains(&message.role());
+    let mut learning = false;
+    let said = |message: &&AgentSessionMessage| match message.role() {
+        AgentSessionMessageRole::SumUp | AgentSessionMessageRole::HandOff => false,
+        AgentSessionMessageRole::Learn => {
+            learning = true;
+            false
+        }
+        AgentSessionMessageRole::Assistant => !std::mem::take(&mut learning),
+        AgentSessionMessageRole::User | AgentSessionMessageRole::System => {
+            learning = false;
+            true
+        }
+    };
     let earlier: Vec<_> = earlier.iter().filter(said).collect();
     if earlier.is_empty() {
         return latest.content().to_owned();
@@ -79,6 +90,15 @@ mod tests {
             "<conversation omitted_messages=\"0\">\n[user]\nmy name is Ana\n\n[assistant]\nok\n\
              </conversation>\n\nmy name?"
         );
+    }
+
+    #[test]
+    fn what_was_learned_is_not_a_part_of_what_was_said() {
+        use AgentSessionMessageRole::{Assistant, Learn, User};
+        let all = [(User, "a"), (Assistant, "b"), (Learn, "?"), (Assistant, "[]"), (User, "c")];
+        let all = all.map(|(role, text)| AgentSessionMessage::new(role, text, 1).expect("message"));
+        let prompt = session_turn_prompt(&all, 100);
+        assert!(prompt.contains("[assistant]\nb\n</conversation>"), "{prompt}");
     }
 
     #[test]

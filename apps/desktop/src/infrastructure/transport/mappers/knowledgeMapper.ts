@@ -2,8 +2,9 @@ import type { AdrWriteInput, RuleWriteInput } from "@/application/ports/knowledg
 import type { Adr } from "@/domain/knowledge/adr";
 import { parseAdrStatus } from "@/domain/knowledge/adrStatus";
 import type { KnownPiece } from "@/domain/knowledge/knownPiece";
-import type { Memory, MemoryKind, MemoryOwner, MemoryUse } from "@/domain/knowledge/memory";
-import type { MemorySettings } from "@/domain/knowledge/memorySettings";
+import type { Memory, MemoryKind, MemoryOwner, MemoryPlace } from "@/domain/knowledge/memory";
+import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
+import type { LearnMode, MemorySettings } from "@/domain/knowledge/memorySettings";
 import type { ProjectRule } from "@/domain/knowledge/rule";
 import { parseRuleScope } from "@/domain/knowledge/ruleScope";
 import { parseRuleSeverity } from "@/domain/knowledge/ruleSeverity";
@@ -11,6 +12,8 @@ import type {
   AdrDto,
   FoundKnowledgeDto,
   MemoryDto,
+  MemoryOriginDto,
+  MemoryProposalDto,
   MemorySettingsDto,
   RecalledPieceDto,
   RuleDto,
@@ -77,6 +80,25 @@ export function mapRule(dto: RuleDto): ProjectRule {
   };
 }
 
+function mapMemoryPlace(dto: MemoryOriginDto): MemoryPlace {
+  return {
+    ownerKind: dto.owner_kind as MemoryPlace["ownerKind"],
+    ownerId: dto.owner_id,
+    title: dto.title ?? null,
+  };
+}
+
+export function mapMemoryProposal(dto: MemoryProposalDto): MemoryProposal {
+  return {
+    id: dto.id,
+    kind: dto.kind as MemoryKind,
+    text: dto.text,
+    origin: mapMemoryPlace(dto.origin),
+    replaces: dto.replaces ?? null,
+    createdAtUnixMs: unixMs(dto.created_at_unix_ms),
+  };
+}
+
 export function mapMemory(dto: MemoryDto): Memory {
   return {
     id: dto.id,
@@ -86,10 +108,9 @@ export function mapMemory(dto: MemoryDto): Memory {
     createdAtUnixMs: unixMs(dto.created_at_unix_ms),
     updatedAtUnixMs: unixMs(dto.updated_at_unix_ms),
     times: dto.times,
+    origin: dto.origin ? mapMemoryPlace(dto.origin) : null,
     uses: dto.uses.map((own) => ({
-      ownerKind: own.owner_kind as MemoryUse["ownerKind"],
-      ownerId: own.owner_id,
-      title: own.title ?? null,
+      ...mapMemoryPlace(own),
       lastAtUnixMs: unixMs(own.last_at_unix_ms),
     })),
   };
@@ -106,5 +127,10 @@ export function mapKnownPiece(dto: FoundKnowledgeDto | RecalledPieceDto): KnownP
 }
 
 export function mapMemorySettings(dto: MemorySettingsDto): MemorySettings {
-  return { own: dto.own.remember ?? null, remembers: dto.remembers };
+  const { remember, learn } = dto.own;
+  return {
+    own: { remember: remember ?? null, learn: (learn ?? null) as LearnMode | null },
+    remembers: dto.remembers,
+    learns: dto.learns as LearnMode,
+  };
 }

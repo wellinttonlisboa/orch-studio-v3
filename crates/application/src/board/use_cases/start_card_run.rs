@@ -7,11 +7,13 @@ use crate::board::use_cases::build_card_run_prompt::{
     BuildCardRunPromptHandler, BuildCardRunPromptQuery,
 };
 use crate::board::use_cases::start_run_in_edit::{ensure_no_active_run, start_run_in_edit};
-use crate::knowledge::services::Recall;
+use crate::knowledge::services::{Learning, MOST_OF_CARD, Recall};
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
-use domain::{AgentRunOwner, AgentRunSnapshot, CardId, CardStage, ProjectId, recalled_text};
+use domain::{
+    AgentRunOwner, AgentRunSnapshot, CardId, CardStage, LearnMode, ProjectId, recalled_text,
+};
 
 /// Starts an agent CLI run for the card's current or requested stage.
 pub struct StartCardRunQuery {
@@ -56,6 +58,8 @@ pub struct StartCardRunHandler<'a> {
     pub folders: CardFolder<'a>,
     /// Reminds the agent of what is known about the project.
     pub recall: Recall<'a>,
+    /// Asks the agent what is worth to know the next time.
+    pub learning: Learning<'a>,
 }
 
 impl StartCardRunHandler<'_> {
@@ -106,7 +110,12 @@ impl StartCardRunHandler<'_> {
                     stage: Some(stage.as_str().to_owned()),
                 })
                 .await?;
-            recalled_text(&recalled) + &built.prompt
+            let mut prompt = recalled_text(&recalled) + &built.prompt;
+            if self.learning.mode(&project_id).await? != LearnMode::Never {
+                let request = self.learning.request(&project_id, MOST_OF_CARD).await?;
+                prompt = format!("{prompt}\n## When the work is done\n\n{request}\n");
+            }
+            prompt
         };
         let task = self
             .execution

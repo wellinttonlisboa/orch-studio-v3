@@ -46,7 +46,9 @@ impl<'a> SendQueuedMessageHandler<'a> {
     pub async fn advance(&self, project_id: String, session_id: String) -> Result<(), PortError> {
         let conversation = self.turns.quiet(project_id, session_id, WhileWorking::Refuse).await?;
         let asked = conversation.session.messages().iter().map(AgentSessionMessage::role);
-        let mut asked = asked.filter(|role| *role != AgentSessionMessageRole::Assistant);
+        let mut asked = asked.filter(|role| {
+            ![AgentSessionMessageRole::Assistant, AgentSessionMessageRole::Learn].contains(role)
+        });
         // The work goes on in another conversation, so nothing more happens here by itself.
         let hands_off = asked.next_back() == Some(AgentSessionMessageRole::HandOff);
         if conversation.session.status() != AgentSessionStatus::Idle || hands_off {

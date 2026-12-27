@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentItem, AgentUsage } from "@/domain/agentRun/agentRun";
 import { planSteps } from "@/domain/agentRun/agentRunTimeline";
@@ -20,6 +20,8 @@ type ConversationInspectorProps = {
   context: ConversationContext | null;
   /** What the last answer did. */
   items: AgentItem[];
+  /** What goes between it and the memory of the project. */
+  memory: ReactNode;
 };
 
 /** Facts of the conversation, and the ways back in it. */
@@ -30,6 +32,7 @@ export function ConversationInspector({
   usage,
   context,
   items,
+  memory,
 }: ConversationInspectorProps) {
   const { t } = useTranslation();
   const cliName = useCliName()(session.providerSlug);
@@ -37,6 +40,7 @@ export function ConversationInspector({
   return (
     <>
       {context ? <ContextPane context={context} /> : null}
+      {memory}
       <Pane title={t("cardJourney.pane.agent")}>
         <Facts
           facts={[

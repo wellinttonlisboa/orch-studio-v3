@@ -1,5 +1,7 @@
 //! [`Memory`].
 
+use crate::agent_run::AgentRunOwner;
+
 use super::{KnowledgeError, MemoryId, MemoryKind, MemoryOwner, holds_credential};
 
 const MAX_TEXT: usize = 4_000;
@@ -11,11 +13,12 @@ pub struct Memory {
     owner: MemoryOwner,
     kind: MemoryKind,
     text: String,
+    origin: Option<AgentRunOwner>,
     created_at_unix_ms: i64,
     updated_at_unix_ms: i64,
 }
 
-fn checked(text: &str) -> Result<String, KnowledgeError> {
+pub(super) fn checked(text: &str) -> Result<String, KnowledgeError> {
     let text = text.trim();
     if text.is_empty() || text.chars().count() > MAX_TEXT {
         return Err(KnowledgeError::InvalidMemory);
@@ -38,7 +41,7 @@ impl Memory {
     ) -> Result<Self, KnowledgeError> {
         let text = checked(text)?;
         let (created_at_unix_ms, updated_at_unix_ms) = (now_unix_ms, now_unix_ms);
-        Ok(Self { id, owner, kind, text, created_at_unix_ms, updated_at_unix_ms })
+        Ok(Self { id, owner, kind, text, origin: None, created_at_unix_ms, updated_at_unix_ms })
     }
 
     /// One that was kept.
@@ -50,7 +53,20 @@ impl Memory {
         (created_at_unix_ms, updated_at_unix_ms): (i64, i64),
     ) -> Result<Self, KnowledgeError> {
         let text = checked(text)?;
-        Ok(Self { id, owner, kind, text, created_at_unix_ms, updated_at_unix_ms })
+        Ok(Self { id, owner, kind, text, origin: None, created_at_unix_ms, updated_at_unix_ms })
+    }
+
+    /// Says where an agent learned it.
+    #[must_use]
+    pub fn learned_in(mut self, origin: Option<AgentRunOwner>) -> Self {
+        self.origin = origin;
+        self
+    }
+
+    /// Where an agent learned it. None for one that a person wrote.
+    #[must_use]
+    pub const fn origin(&self) -> Option<&AgentRunOwner> {
+        self.origin.as_ref()
     }
 
     /// Changes what it says and who has it.

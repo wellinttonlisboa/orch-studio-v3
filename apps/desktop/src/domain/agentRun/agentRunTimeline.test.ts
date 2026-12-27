@@ -178,3 +178,14 @@ describe("followAgentRun", () => {
     expect(known?.items[0]?.state).toBe("in_progress");
   });
 });
+
+describe("what an agent learned", () => {
+  it("is not for reading, and says when there is nothing", () => {
+    const block = (list: string) => `Done.\n\n\`\`\`code-memories\n${list}\n\`\`\``;
+    expect(answerParts(block('[{"text":"a"}]'))).toEqual([
+      { type: "text", text: "Done." },
+      { type: "memories", none: false },
+    ]);
+    expect(answerParts(block("[]"))[1]).toEqual({ type: "memories", none: true });
+  });
+});

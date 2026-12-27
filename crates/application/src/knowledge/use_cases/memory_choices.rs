@@ -1,7 +1,7 @@
 //! What a person chose about the memory: [`GetMemoryChoicesHandler`] and
 //! [`SaveMemoryChoicesHandler`].
 
-use domain::{MemoryChoices, ProjectId};
+use domain::{LearnMode, MemoryChoices, ProjectId};
 
 use crate::knowledge::ports::MemoryChoicesRepository;
 use crate::shared::ports::PortError;
@@ -13,6 +13,8 @@ pub struct GetMemoryChoicesOutput {
     pub own: MemoryChoices,
     /// Whether agents are reminded, with the general choices below.
     pub remembers: bool,
+    /// What happens to what they learn.
+    pub learns: LearnMode,
 }
 
 fn id_of(raw: Option<String>) -> Result<Option<ProjectId>, PortError> {
@@ -41,7 +43,8 @@ impl<'a> GetMemoryChoicesHandler<'a> {
             Some(id) => self.choices.load(Some(&id)).await?,
             None => general,
         };
-        Ok(GetMemoryChoicesOutput { own, remembers: own.over(general).remembers() })
+        let all = own.over(general);
+        Ok(GetMemoryChoicesOutput { own, remembers: all.remembers(), learns: all.learns() })
     }
 }
 

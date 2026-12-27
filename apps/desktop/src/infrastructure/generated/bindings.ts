@@ -1942,6 +1942,8 @@ export type McpTransportDto = {
 export type MemoryChoicesDto = {
 	/**  Whether agents are reminded of what is known about the project. */
 	remember?: boolean | null,
+	/**  What happens to what they learn: `ask`, `always`, or `never`. */
+	learn?: string | null,
 };
 
 /**  Something that is good to know about a project. */
@@ -1954,6 +1956,8 @@ export type MemoryDto = {
 	kind: string,
 	/**  What it says. */
 	text: string,
+	/**  Where an agent learned it. None for one that a person wrote. */
+	origin?: MemoryOriginDto | null,
 	/**  Created at (Unix ms). */
 	created_at_unix_ms: number | null,
 	/**  Last updated at (Unix ms). */
@@ -1974,12 +1978,48 @@ export type MemoryInputDto = {
 	text: string,
 };
 
+/**  The card or the conversation where an agent learned something. */
+export type MemoryOriginDto = {
+	/**  `card` or `conversation`. */
+	owner_kind: string,
+	/**  Which one. */
+	owner_id: string,
+	/**  None when it is gone, or is on the computer of someone else. */
+	title?: string | null,
+};
+
+/**  Something that an agent learned, and that waits for a person. */
+export type MemoryProposalDto = {
+	/**  Its id, and the one of the memory that it becomes. */
+	id: string,
+	/**  `decision`, `how_to`, `caution`, or `fact`. */
+	kind: string,
+	/**  What it says. */
+	text: string,
+	/**  Where the agent learned it. */
+	origin: MemoryOriginDto,
+	/**  The memory that it says the opposite of, while there is one. */
+	replaces?: ReplacedMemoryDto | null,
+	/**  When the agent told (Unix ms). */
+	created_at_unix_ms: number | null,
+};
+
+/**  What a proposal says after a person changed it. */
+export type MemoryProposalInputDto = {
+	/**  `decision`, `how_to`, `caution`, or `fact`. */
+	kind: string,
+	/**  What it says. */
+	text: string,
+};
+
 /**  Choices of a level, and what comes out of them. */
 export type MemorySettingsDto = {
 	/**  What was chosen there. */
 	own: MemoryChoicesDto,
 	/**  With the general choices below. */
 	remembers: boolean,
+	/**  With the general choices below. */
+	learns: string,
 };
 
 /**  A place where a memory was of use. */
@@ -2743,6 +2783,14 @@ export type RecordCardDeploymentBody = {
 	status: string,
 	/**  Operator notes. */
 	notes: string,
+};
+
+/**  A memory that a proposal says the opposite of. */
+export type ReplacedMemoryDto = {
+	/**  Which one. */
+	id: string,
+	/**  What it says now. */
+	text: string,
 };
 
 /**  JSON-serializable DTO. */

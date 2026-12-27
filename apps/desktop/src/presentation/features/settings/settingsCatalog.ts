@@ -70,7 +70,10 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     id: "memory",
     scopes: BOTH,
     prefixes: ["memory."],
-    entries: [{ id: "memory.remember", titleKey: "settings.memory.remember" }],
+    entries: [
+      { id: "memory.remember", titleKey: "settings.memory.remember" },
+      { id: "memory.learn", titleKey: "settings.memory.learn" },
+    ],
   },
   {
     id: "git",

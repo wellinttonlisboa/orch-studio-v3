@@ -27,10 +27,12 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 
 ## Memory of a project
 
-- **What a conversation learned goes to the memory of the project before the context window is full**, and when a card ends. The agent proposes, and a person keeps, corrects, or discards. One that says the opposite of another asks which is right. This is the next part.
-- **Search by subject, and not only by the same words.** Three choices for who turns text into vectors: a model on this computer, which keeps the text of the client here, OpenAI, or Voyage. This is the part after that.
+- **Search by subject, and not only by the same words.** Three choices for who turns text into vectors: a model on this computer, which keeps the text of the client here, OpenAI, or Voyage. This is the next part.
 - **The vectors go in SQLite, in `knowledge-index.db`, and are compared in Rust.** Tried on 2026-12-27 with Turso 0.8.4 and the schema of the app: 20,000 vectors of 384 numbers take 14 ms here and 19 ms there. Turso opens a file for one process only, unless an experimental mode is on, and `cs` works beside the app; it has no FTS5, and it broke the indexes of a file that has a table of FTS5 without an error. It may be looked at again when many processes are not experimental there. `sqlite-vec` works too, for when one project grows too much for this.
 - How much an agent is reminded of is fixed, at 8,000 characters. It could be a part of its context window, chosen in the settings.
+- An agent that sums itself up in the middle of a run, before 80% was seen at the end of one, does not tell what it learned first. Cursor and Kiro never do it by themselves, because they do not tell how full they are.
+- What an agent told and has a credential is left out without a notice.
+- What was kept without asking is only told apart by where it came from.
 - PDF and Word documents are not read.
 - A card does not show what its agent was reminded of. The page of the memory tells that it was.
 - An automation is not reminded of anything.

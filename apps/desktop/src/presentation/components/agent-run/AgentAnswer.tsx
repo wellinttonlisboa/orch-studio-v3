@@ -1,9 +1,18 @@
-import { FileText, MessageCircleQuestion } from "lucide-react";
+import { Brain, FileText, MessageCircleQuestion } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { answerParts } from "@/domain/agentRun/agentRunTimeline";
+import { type AnswerPart, answerParts } from "@/domain/agentRun/agentRunTimeline";
 import { MarkdownText } from "@/presentation/components/common/MarkdownText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
+
+const ICONS = { questions: MessageCircleQuestion, memories: Brain, document: FileText } as const;
+
+function labelOf(part: Exclude<AnswerPart, { type: "text" | "document" }>): string {
+  if (part.type === "questions") {
+    return "cardJourney.run.askedQuestions";
+  }
+  return part.none ? "cardJourney.run.learnedNothing" : "cardJourney.run.toldLearned";
+}
 
 /** Words of the agent. What it wrote for the app shows as what the app did with it. */
 export function AgentAnswer({ text, quiet = false }: { text: string; quiet?: boolean }) {
@@ -20,13 +29,13 @@ export function AgentAnswer({ text, quiet = false }: { text: string; quiet?: boo
         if (part.type === "text") {
           return <MarkdownText key={key} text={part.text} />;
         }
-        const Icon = part.type === "questions" ? MessageCircleQuestion : FileText;
+        const Icon = ICONS[part.type];
         return (
           <Badge key={key} variant="info" className="mr-2">
             <Icon aria-hidden />
-            {part.type === "questions"
-              ? t("cardJourney.run.askedQuestions")
-              : t("cardJourney.run.wroteDocument", { path: part.path })}
+            {part.type === "document"
+              ? t("cardJourney.run.wroteDocument", { path: part.path })
+              : t(labelOf(part))}
           </Badge>
         );
       })}

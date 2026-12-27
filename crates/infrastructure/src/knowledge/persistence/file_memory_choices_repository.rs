@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use application::knowledge::ports::MemoryChoicesRepository;
 use application::shared::ports::PortError;
-use domain::{MemoryChoices, ProjectId};
+use domain::{LearnMode, MemoryChoices, ProjectId};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
@@ -20,10 +20,12 @@ struct Choices {
     projects: BTreeMap<String, Stored>,
 }
 
-#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Default, Clone, PartialEq, Eq, Serialize, Deserialize)]
 struct Stored {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     remember: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    learn: Option<String>,
 }
 
 /// The choices of every project in one file of the configuration folder.
@@ -55,8 +57,9 @@ impl MemoryChoicesRepository for FileMemoryChoicesRepository {
     async fn load(&self, project_id: Option<&ProjectId>) -> Result<MemoryChoices, PortError> {
         let all = self.read().await?;
         let own = project_id
-            .map_or(all.general, |id| all.projects.get(id.as_str()).copied().unwrap_or_default());
-        Ok(MemoryChoices { remember: own.remember })
+            .map_or(all.general, |id| all.projects.get(id.as_str()).cloned().unwrap_or_default());
+        let learn = own.learn.and_then(|own| LearnMode::parse(&own).ok());
+        Ok(MemoryChoices { remember: own.remember, learn })
     }
 
     async fn save(
@@ -64,7 +67,8 @@ impl MemoryChoicesRepository for FileMemoryChoicesRepository {
         project_id: Option<&ProjectId>,
         choices: MemoryChoices,
     ) -> Result<(), PortError> {
-        let own = Stored { remember: choices.remember };
+        let learn = choices.learn.map(|own| own.as_str().to_owned());
+        let own = Stored { remember: choices.remember, learn };
         let _changing = self.changing.lock().await;
         let mut all = self.read().await?;
         match project_id {

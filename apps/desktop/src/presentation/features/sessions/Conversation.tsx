@@ -1,5 +1,13 @@
 import { Link } from "@tanstack/react-router";
-import { Bot, FileDiff, FolderTree, Info, MessageSquareShare, NotebookPen } from "lucide-react";
+import {
+  Bot,
+  Brain,
+  FileDiff,
+  FolderTree,
+  Info,
+  MessageSquareShare,
+  NotebookPen,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
@@ -10,10 +18,12 @@ import { useAgentInProject } from "@/application/useCases/agentSession/useAgentI
 import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
 import { useAgentSessionRuns } from "@/application/useCases/agentSession/useAgentSessionRuns";
 import { useChangeMessageQueue } from "@/application/useCases/agentSession/useChangeMessageQueue";
+import { useLearnFromConversation } from "@/application/useCases/agentSession/useLearnFromConversation";
 import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
 import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import { useSumUpAgentSession } from "@/application/useCases/agentSession/useSumUpAgentSession";
 import { useWriteHandOff } from "@/application/useCases/agentSession/useWriteHandOff";
+import { useMemoryProposals } from "@/application/useCases/knowledge/useMemoryProposals";
 import { sumUsage, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { asChangedFile, changedFiles } from "@/domain/agentRun/agentRunTimeline";
 import { type ContextReading, currentContext } from "@/domain/agentRun/contextWindow";
@@ -41,6 +51,8 @@ import { ConversationNotes } from "@/presentation/features/sessions/Conversation
 import type { ConversationContext } from "@/presentation/features/sessions/conversationContext";
 import { EndedTurn } from "@/presentation/features/sessions/EndedTurn";
 import { HandOffDialog } from "@/presentation/features/sessions/HandOffDialog";
+import { LearnedNotice } from "@/presentation/features/sessions/LearnedNotice";
+import { MemoryPane } from "@/presentation/features/sessions/MemoryPane";
 import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
 import { RecalledKnowledge } from "@/presentation/features/sessions/RecalledKnowledge";
 import { SentAttachments } from "@/presentation/features/sessions/SentAttachments";
@@ -65,6 +77,10 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const send = useSendAgentSessionMessage(projectId, sessionId);
   const sumUp = useSumUpAgentSession(projectId, sessionId);
   const writeHandOff = useWriteHandOff(projectId, sessionId);
+  const learn = useLearnFromConversation(projectId, sessionId);
+  const proposals = useMemoryProposals(projectId).data;
+  // Told later, they come back with the next thing that the agent learns.
+  const [laterCount, setLaterCount] = useState(0);
   const [handingOff, setHandingOff] = useState(false);
   const queue = useChangeMessageQueue(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
@@ -184,6 +200,8 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     handOff,
     ready: !working && !send.isPending && !sumUp.isPending,
   };
+  const learned = proposals?.filter((own) => own.origin.ownerId === sessionId) ?? [];
+  const reviews = learned.length > laterCount && !working;
   const raw = rawOf === followedId ? live?.raw : rawEnded.data?.raw;
 
   return (
@@ -224,12 +242,21 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                   </p>
                 ) : null}
                 {turn.recalled.length > 0 ? (
-                  <RecalledKnowledge pieces={turn.recalled} last={turn === turns.at(-1)} />
+                  <RecalledKnowledge
+                    pieces={turn.recalled}
+                    last={turn === turns.findLast((own) => !own.learns)}
+                  />
                 ) : null}
                 {turn.handsOff ? (
                   <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">
                     <MessageSquareShare className="size-3.5 shrink-0" aria-hidden />
                     {t("sessions.handOff.mark")}
+                  </p>
+                ) : null}
+                {turn.learns ? (
+                  <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">
+                    <Brain className="size-3.5 shrink-0" aria-hidden />
+                    {t("sessions.learned.mark")}
                   </p>
                 ) : null}
                 {turn.runId !== null && turn.runId === followedId ? (
@@ -263,7 +290,16 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
         <div className="flex min-h-0 flex-col px-[22px] pb-4">
           <div className="mx-auto flex min-h-0 w-full max-w-[860px] flex-col gap-2">
             {other && !working ? <SharedFolderNotice agent={other} /> : null}
-            {context ? <ContextNotice context={context} /> : null}
+            {reviews ? (
+              <LearnedNotice
+                projectId={projectId}
+                proposals={learned}
+                context={context}
+                onLater={() => setLaterCount(learned.length)}
+              />
+            ) : context ? (
+              <ContextNotice context={context} />
+            ) : null}
             <MessageQueue projectId={projectId} session={session} state={state} />
             <ConversationComposer
               projectId={projectId}
@@ -300,6 +336,15 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                 usage={usage}
                 context={context}
                 items={last?.items ?? []}
+                memory={
+                  <MemoryPane
+                    recalled={turns.reduce((sum, turn) => sum + turn.recalled.length, 0)}
+                    waiting={learned.length}
+                    ready={turns.length > 0 && !working && !send.isPending && !learn.isPending}
+                    onLearn={() => learn.mutate()}
+                    onReview={() => setLaterCount(0)}
+                  />
+                }
               />
             ),
           },

@@ -115,7 +115,7 @@ impl Runtime {
         let board = BoardPorts::wire(&base, &project, &doubles);
         let agent_runs = AgentRunPorts::wire(
             &base, &agents, &project, &board, &session, &flow, &vault, &records, &settings,
-            &system, &doubles,
+            &knowledge, &system, &doubles,
         );
         let insight = InsightPorts::wire(&base, &board, &project, &knowledge, &records);
         let usage = UsagePorts::wire(&base, &agents, &doubles)?;

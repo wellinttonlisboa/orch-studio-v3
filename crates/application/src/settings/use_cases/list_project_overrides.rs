@@ -1,6 +1,8 @@
 //! [`ListProjectOverridesHandler`].
 
-use domain::{AttentionChoices, ConversationDefaults, GitChoices, Project, StageAgents};
+use domain::{
+    AttentionChoices, ConversationDefaults, GitChoices, MemoryChoices, Project, StageAgents,
+};
 
 use crate::agent_profile::ports::StageAgentsRepository;
 use crate::knowledge::ports::MemoryChoicesRepository;
@@ -90,7 +92,9 @@ impl<'a> ListProjectOverridesHandler<'a> {
         add("conversation.provider", provider.is_some());
         add("conversation.permission", permission.is_some());
         add("conversation.separate_copy", separate_copy.is_some());
-        add("memory.remember", ports.memory.load(Some(id)).await?.remember.is_some());
+        let MemoryChoices { remember, learn } = ports.memory.load(Some(id)).await?;
+        add("memory.remember", remember.is_some());
+        add("memory.learn", learn.is_some());
         let agents: StageAgents = ports.stage_agents.load(Some(id)).await?;
         add("stage.default_provider", agents.default_provider().is_some());
         for stage in agents.choices().keys() {

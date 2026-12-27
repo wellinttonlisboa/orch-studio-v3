@@ -142,10 +142,13 @@ export function lastCommand(items: AgentItem[]): (AgentItem & { kind: Kind<"comm
 
 /** A piece of an answer. The blocks meant for the app are not for reading. */
 export type AnswerPart =
-  { type: "text"; text: string } | { type: "questions" } | { type: "document"; path: string };
+  | { type: "text"; text: string }
+  | { type: "questions" }
+  | { type: "memories"; none: boolean }
+  | { type: "document"; path: string };
 
 const APP_BLOCK =
-  /^```code-(questions|artifact:(\S+))[^\n]*\n[\s\S]*?(?:^```[ \t]*$|$(?![\s\S]))/gm;
+  /^```code-(questions|memories|artifact:(\S+))[^\n]*\n[\s\S]*?(?:^```[ \t]*$|$(?![\s\S]))/gm;
 
 /** Splits an answer in what a person reads and what the app took from it. */
 export function answerParts(answer: string): AnswerPart[] {
@@ -158,7 +161,13 @@ export function answerParts(answer: string): AnswerPart[] {
   let end = 0;
   for (const block of answer.matchAll(APP_BLOCK)) {
     text(answer.slice(end, block.index));
-    parts.push(block[2] ? { type: "document", path: block[2] } : { type: "questions" });
+    if (block[2]) {
+      parts.push({ type: "document", path: block[2] });
+    } else if (block[1] === "memories") {
+      parts.push({ type: "memories", none: /\n\s*\[\s*\]\s*(```)?\s*$/.test(block[0]) });
+    } else {
+      parts.push({ type: "questions" });
+    }
     end = block.index + block[0].length;
   }
   text(answer.slice(end));

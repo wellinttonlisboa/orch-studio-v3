@@ -191,6 +191,7 @@ async fn start_run(
         execution: stage_execution(&state),
         folders: state.runtime.card_folders(),
         recall: state.runtime.recall(),
+        learning: state.runtime.learning(),
     };
     let out = handler
         .handle(StartCardRunQuery {

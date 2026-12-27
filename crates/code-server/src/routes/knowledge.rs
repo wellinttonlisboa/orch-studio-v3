@@ -1,19 +1,22 @@
 use application::knowledge::use_cases::{
-    CreateAdrHandler, CreateAdrQuery, CreateRuleHandler, CreateRuleQuery, DeleteAdrHandler,
-    DeleteAdrQuery, DeleteMemoryHandler, DeleteRuleHandler, DeleteRuleQuery,
-    GetDocumentSourcesHandler, GetMemoryChoicesHandler, ListAdrsHandler, ListAdrsQuery,
-    ListMemoriesHandler, ListRulesHandler, ListRulesQuery, SaveDocumentSourcesHandler,
-    SaveMemoryChoicesHandler, SaveMemoryHandler, SaveMemoryQuery, SearchKnowledgeHandler,
-    SearchKnowledgeQuery, UpdateAdrHandler, UpdateAdrQuery, UpdateRuleHandler, UpdateRuleQuery,
+    CorrectProposalHandler, CreateAdrHandler, CreateAdrQuery, CreateRuleHandler, CreateRuleQuery,
+    DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteRuleHandler, DeleteRuleQuery,
+    DiscardProposalHandler, GetDocumentSourcesHandler, GetMemoryChoicesHandler,
+    KeepProposalHandler, ListAdrsHandler, ListAdrsQuery, ListMemoriesHandler, ListProposalsHandler,
+    ListRulesHandler, ListRulesQuery, SaveDocumentSourcesHandler, SaveMemoryChoicesHandler,
+    SaveMemoryHandler, SaveMemoryQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
+    UpdateAdrHandler, UpdateAdrQuery, UpdateRuleHandler, UpdateRuleQuery,
 };
+use application::shared::ports::PortError;
 use axum::extract::{Path, Query, State};
-use axum::routing::{get, put};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::knowledge::{
     AdrDto, DocumentSourcesDto, DocumentSourcesInputDto, FoundKnowledgeDto, MemoryChoicesDto,
-    MemoryDto, MemoryInputDto, MemorySettingsDto, RuleDto,
+    MemoryDto, MemoryInputDto, MemoryProposalDto, MemoryProposalInputDto, MemorySettingsDto,
+    RuleDto,
 };
-use domain::MemoryChoices;
+use domain::{LearnMode, MemoryChoices};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -30,6 +33,12 @@ pub(super) fn routes() -> Router<AppState> {
             "/api/projects/{id}/knowledge/memories/{memory_id}",
             put(update_memory).delete(delete_memory),
         )
+        .route("/api/projects/{id}/knowledge/proposals", get(list_proposals))
+        .route(
+            "/api/projects/{id}/knowledge/proposals/{memory_id}",
+            put(correct_proposal).delete(discard_proposal),
+        )
+        .route("/api/projects/{id}/knowledge/proposals/{memory_id}/keep", post(keep_proposal))
         .route("/api/projects/{id}/knowledge/documents", get(get_documents).put(save_documents))
         .route("/api/projects/{id}/knowledge/search", get(search))
         .route("/api/memory-choices", get(get_choices).put(save_choices))
@@ -231,6 +240,48 @@ async fn delete_memory(
     Ok(handler.handle(id, memory_id).await?)
 }
 
+async fn list_proposals(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<MemoryProposalDto>>, ApiError> {
+    let handler = ListProposalsHandler {
+        proposals: state.runtime.memory_proposals(),
+        memories: state.runtime.memories(),
+        boards: state.runtime.boards(),
+        sessions: state.runtime.agent_sessions(),
+    };
+    Ok(Json(handler.handle(id).await?.into_iter().map(Into::into).collect()))
+}
+
+async fn correct_proposal(
+    State(state): State<AppState>,
+    Path((id, memory_id)): Path<(String, String)>,
+    Json(body): Json<MemoryProposalInputDto>,
+) -> Result<(), ApiError> {
+    let handler = CorrectProposalHandler { proposals: state.runtime.memory_proposals() };
+    Ok(handler.handle(id, memory_id, &body.kind, &body.text).await?)
+}
+
+async fn keep_proposal(
+    State(state): State<AppState>,
+    Path((id, memory_id)): Path<(String, String)>,
+) -> Result<(), ApiError> {
+    let handler = KeepProposalHandler {
+        proposals: state.runtime.memory_proposals(),
+        memories: state.runtime.memories(),
+        clock: state.runtime.clock(),
+    };
+    Ok(handler.handle(id, memory_id).await?)
+}
+
+async fn discard_proposal(
+    State(state): State<AppState>,
+    Path((id, memory_id)): Path<(String, String)>,
+) -> Result<(), ApiError> {
+    let handler = DiscardProposalHandler { proposals: state.runtime.memory_proposals() };
+    Ok(handler.handle(id, memory_id).await?)
+}
+
 /// More than a person reads.
 const MOST_FOUND: usize = 50;
 
@@ -291,7 +342,9 @@ async fn save_choices(
     Query(level): Query<LevelQuery>,
     Json(body): Json<MemoryChoicesDto>,
 ) -> Result<Json<MemorySettingsDto>, ApiError> {
-    let choices = MemoryChoices { remember: body.remember };
+    let learn = body.learn.as_deref().map(LearnMode::parse).transpose();
+    let learn = learn.map_err(PortError::rejected)?;
+    let choices = MemoryChoices { remember: body.remember, learn };
     let handler = SaveMemoryChoicesHandler::new(state.runtime.memory_choices());
     handler.handle(level.project_id.clone(), choices).await?;
     get_choices(State(state), Query(level)).await
