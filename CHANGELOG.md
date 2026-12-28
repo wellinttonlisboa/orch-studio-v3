@@ -18,6 +18,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **An overview that says what to do.** The first screen begins a conversation right there, and shows what waits for you, who works, where each project stands, what ended today, the cost by day, the limits of the plans, the sprint, and the next routines, of all projects together. Without a project it shows the ways to have one.
 - **What Grok Build spends is in the usage.** It was called Cursor before. Its tokens, cost, and plan limits come from the account that its CLI is signed in to, without a key. Only what the CLI asked counts: the editor, the Grok Bot, and the agents in the cloud use the same account and are left out. The limits are of the whole account. It is read after the same yes as the history of the other CLIs.
 - **Merge requests of GitLab.** The new screen lists the ones of the project, yours, the ones that wait for your review, and the ones that went in, each with its pipeline, approvals, open conversations, and card. The code opens here, with each conversation of the review under its line.
 - **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
@@ -84,6 +85,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- The buttons that show the names of the menu and the terminal are at the top right, and the version is at the end of the status bar.
+- The screen that opens the app has the same name as the top bar, with the painted Studio.
 - **The usage screen begins with the total**, who made it, and when. Cost, tokens, and limits are views of their own, the cost is also split by what the tokens were for, each kind with a color of its own and an explanation under the pointer, the chart has a line for each agent, a menu with the logo, the cost, and the last use of each agent keeps the whole screen to the ones that you pick, and one table shows the details by model, card, stage, project, or day, 20 rows at a time.
 - Cursor CLI is called Grok Build, its new name.
 - The name of the app has its own look: rounded letters for Code and brush strokes for Studio.

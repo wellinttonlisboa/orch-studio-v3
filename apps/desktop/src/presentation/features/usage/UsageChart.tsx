@@ -26,10 +26,19 @@ type UsageChartProps = {
   className?: string;
   /** Without a frame and without the names of the colors, when they are beside it. */
   bare?: boolean;
+  /** Without its title, when what is around already says it. */
+  untitled?: boolean;
 };
 
 /** Consumption along the period, with a line for each CLI. */
-export function UsageChart({ buckets, period, metric, className, bare }: UsageChartProps) {
+export function UsageChart({
+  buckets,
+  period,
+  metric,
+  className,
+  bare,
+  untitled,
+}: UsageChartProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const formats = useFormats();
@@ -60,23 +69,23 @@ export function UsageChart({ buckets, period, metric, className, bare }: UsageCh
     }
   };
 
+  const names = (
+    <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+      {clis.map((slug) => (
+        <li key={slug} className="flex items-center gap-1.5">
+          <CliMark slug={slug} />
+          {cliName(slug)}
+        </li>
+      ))}
+    </ul>
+  );
+
   return (
     <UsageCard
       className={className}
       bare={bare}
-      title={t(`usage.chart.${metric}.${hourly ? "hour" : "day"}`)}
-      aside={
-        bare ? null : (
-          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
-            {clis.map((slug) => (
-              <li key={slug} className="flex items-center gap-1.5">
-                <CliMark slug={slug} />
-                {cliName(slug)}
-              </li>
-            ))}
-          </ul>
-        )
-      }
+      title={untitled ? undefined : t(`usage.chart.${metric}.${hourly ? "hour" : "day"}`)}
+      aside={bare ? null : names}
       data-testid="usage-chart"
     >
       <div className="flex min-h-56 flex-1 gap-3 pt-2 text-xs text-text-muted tabular-nums">
@@ -163,6 +172,7 @@ export function UsageChart({ buckets, period, metric, className, bare }: UsageCh
           ) : null}
         </div>
       </div>
+      {untitled ? names : null}
     </UsageCard>
   );
 }

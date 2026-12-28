@@ -1,23 +1,12 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Bot, Code, Flag, Search } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef } from "react";
 import { useTranslation } from "react-i18next";
-import type { SessionAgent } from "@/application/ports/agentSessionGateway";
-import { useAgentInProject } from "@/application/useCases/agentSession/useAgentInProject";
-import { useAgentSessions } from "@/application/useCases/agentSession/useAgentSessions";
-import { useStartAgentSession } from "@/application/useCases/agentSession/useStartAgentSession";
-import { useActionsOfProject } from "@/application/useCases/projectAction/useActionsOfProject";
-import { useConversationDefaults } from "@/application/useCases/settings/useConversationDefaults";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
-import { groupSessionsByDay } from "@/domain/agentSession/agentSession";
-import { waitingForCopies } from "@/domain/projectAction/projectAction";
-import { FIRST_PERMISSION, FIRST_SEPARATE_COPY } from "@/domain/settings/conversationDefaults";
 import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
-import { TrustActionDialog } from "@/presentation/features/actions/TrustActionDialog";
 import { ConversationComposer } from "@/presentation/features/sessions/ConversationComposer";
-import { SharedFolderChoice } from "@/presentation/features/sessions/SharedFolderChoice";
-import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
+import { ConversationPlace } from "@/presentation/features/sessions/ConversationPlace";
+import { useConversationStart } from "@/presentation/features/sessions/useConversationStart";
 import { useMessageDraft } from "@/presentation/features/sessions/useMessageDraft";
 
 const SUGGESTIONS = [
@@ -34,46 +23,12 @@ type NewConversationProps = {
 /** The first message begins the conversation: there is nothing to fill in before. */
 export function NewConversation({ projectId, projectName }: NewConversationProps) {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const input = useRef<HTMLTextAreaElement>(null);
-  const start = useStartAgentSession(projectId);
-  const agents = useDetectedAgents();
-  const sessions = useAgentSessions(projectId).data;
-  const defaults = useConversationDefaults(projectId);
-  const chosen = defaults.data?.inEffect;
   const draft = useMessageDraft();
-  const [picked, setPicked] = useState<SessionAgent | null>(null);
-
-  const installed = (agents.data?.agents ?? []).filter((agent) => agent.installed);
-  const lastUsed = groupSessionsByDay(sessions ?? [], Date.now())[0]?.sessions[0]?.providerSlug;
-  // The CLI of the settings, the one of the last conversation, or any that is here.
-  const known =
-    [chosen?.provider, lastUsed]
-      .map((slug) => installed.find((agent) => agent.kind === slug))
-      .find((agent) => agent !== undefined) ?? installed[0];
-  const agent = picked ?? {
-    providerSlug: known?.kind ?? "",
-    permission: chosen?.permission ?? FIRST_PERMISSION,
-  };
-
-  // One that only reads cannot undo the work of another.
-  const other = useAgentInProject(projectId, null, agent.permission !== "read_only");
-  const copies = chosen?.separateCopy ?? FIRST_SEPARATE_COPY;
-  const [wantsCopy, setWantsCopy] = useState(true);
-  const separateCopy = other !== null && (copies === "ask" ? wantsCopy : copies === "always");
-
-  // The copy is prepared before the agent begins, and what nobody let run would stop it there.
-  const unread = waitingForCopies(useActionsOfProject(projectId));
-  const [reading, setReading] = useState(false);
-  const send = () => (separateCopy && unread.length > 0 ? setReading(true) : begin());
-
-  const begin = () =>
-    start.mutate(
-      { message: draft.message(), agent, separateCopy },
-      {
-        onSuccess: ({ id }) => navigate({ to: "/sessions/$sessionId", params: { sessionId: id } }),
-      },
-    );
+  const { agent, setAgent, hasNoCli, ready, send, place } = useConversationStart(
+    projectId,
+    draft.message,
+  );
 
   return (
     <section
@@ -91,7 +46,7 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
             </h2>
             <p className="text-sm text-text-secondary">{t("sessions.newText")}</p>
           </div>
-          {agents.data && installed.length === 0 ? (
+          {hasNoCli ? (
             <Notice
               icon={Bot}
               tone="you"
@@ -128,30 +83,15 @@ export function NewConversation({ projectId, projectName }: NewConversationProps
               </button>
             ))}
           </div>
-          {other && copies === "ask" ? (
-            <SharedFolderChoice agent={other} separateCopy={wantsCopy} onChange={setWantsCopy} />
-          ) : null}
-          {other && copies === "never" ? <SharedFolderNotice agent={other} /> : null}
-          <TrustActionDialog
-            projectId={projectId}
-            action={reading ? (unread[0] ?? null) : null}
-            onTrusted={() => {
-              // The others come one after the other, as the list is read again.
-              if (unread.length <= 1) {
-                setReading(false);
-                begin();
-              }
-            }}
-            onCancel={() => setReading(false)}
-          />
+          <ConversationPlace place={place} />
           <ConversationComposer
             projectId={projectId}
             draft={draft}
             agent={agent}
-            onAgentChange={setPicked}
+            onAgentChange={setAgent}
             placeholder={t("sessions.firstMessage")}
             sendLabel={t("sessions.start")}
-            ready={!start.isPending && !defaults.isPending}
+            ready={ready}
             onSend={send}
             inputRef={input}
           />

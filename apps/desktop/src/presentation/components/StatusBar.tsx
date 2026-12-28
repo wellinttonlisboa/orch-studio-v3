@@ -5,7 +5,6 @@ import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgen
 import { useActionsOfProject } from "@/application/useCases/projectAction/useActionsOfProject";
 import { useProjectOverrides } from "@/application/useCases/settings/useProjectOverrides";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
-import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -62,7 +61,6 @@ export function StatusBar() {
       <span className="ml-auto">
         {t("shell.status.version")} {health.data?.version ?? "—"}
       </span>
-      <TerminalToggle />
     </footer>
   );
 }

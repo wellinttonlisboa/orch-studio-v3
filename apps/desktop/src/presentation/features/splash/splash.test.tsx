@@ -40,6 +40,7 @@ describe("SplashScreen", () => {
     expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuenow", "75");
     expect(screen.getByText(/Loading projects/i)).toBeInTheDocument();
     expect(screen.getByText(/cs 3\.0\.0/i)).toBeInTheDocument();
+    expect(screen.getByTestId("brand-wordmark")).toHaveTextContent("Code");
     const dots = screen.getAllByTestId("splash-dot");
     expect(dots).toHaveLength(4);
     expect(dots[2]?.getAttribute("data-state")).toBe("active");

@@ -3,7 +3,8 @@ import { Card } from "@/presentation/components/ui/card";
 import { cn } from "@/presentation/lib/cn";
 
 type UsageCardProps = {
-  title: ReactNode;
+  /** None when what is around already says it. */
+  title?: ReactNode;
   aside?: ReactNode;
   className?: string;
   /** Without a frame, on the page itself. */
@@ -23,10 +24,12 @@ export function UsageCard({ title, aside, className, bare, children, ...props }:
       )}
       {...props}
     >
-      <header className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1">
-        <h3 className="text-sm font-semibold">{title}</h3>
-        {aside}
-      </header>
+      {title ? (
+        <header className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {aside}
+        </header>
+      ) : null}
       {children}
     </Card>
   );

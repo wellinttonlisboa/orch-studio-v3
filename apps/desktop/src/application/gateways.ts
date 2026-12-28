@@ -24,6 +24,7 @@ import type { McpGateway } from "@/application/ports/mcpGateway";
 import type { MergeRequestGateway } from "@/application/ports/mergeRequestGateway";
 import type { MessageQueueGateway } from "@/application/ports/messageQueueGateway";
 import type { NotificationsGateway } from "@/application/ports/notificationsGateway";
+import type { OverviewGateway } from "@/application/ports/overviewGateway";
 import type { PersonNotices } from "@/application/ports/personNotices";
 import type { ProjectActionGateway } from "@/application/ports/projectActionGateway";
 import type { ProjectFilesGateway } from "@/application/ports/projectFilesGateway";
@@ -58,6 +59,7 @@ export type Gateways = {
   project: ProjectGateway;
   projectAction: ProjectActionGateway;
   usage: UsageGateway;
+  overview: OverviewGateway;
   projectFiles: ProjectFilesGateway;
   board: BoardGateway;
   labelGroups: LabelGroupsGateway;

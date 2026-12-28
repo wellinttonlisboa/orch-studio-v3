@@ -20,7 +20,7 @@ test.describe("Terminal panel & journal", () => {
     await expect(page.getByTestId("journal-view")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("a terminal opens above the status bar and hides", async ({ page }) => {
+  test("a terminal opens from the top bar and hides", async ({ page }) => {
     await page.getByTestId("terminal-toggle").click();
     await expect(page.getByTestId("terminal-screen")).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".xterm").first()).toBeVisible();

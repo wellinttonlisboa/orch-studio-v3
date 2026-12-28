@@ -30,6 +30,7 @@ import { createHttpMcpGateway } from "@/infrastructure/transport/http/mcpGateway
 import { createHttpMergeRequestGateway } from "@/infrastructure/transport/http/mergeRequestGateway";
 import { createHttpMessageQueueGateway } from "@/infrastructure/transport/http/messageQueueGateway";
 import { createHttpNotificationsGateway } from "@/infrastructure/transport/http/notificationsGateway";
+import { createHttpOverviewGateway } from "@/infrastructure/transport/http/overviewGateway";
 import { createHttpProjectActionGateway } from "@/infrastructure/transport/http/projectActionGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
@@ -81,6 +82,7 @@ export function createGateways(
     messageQueue: createHttpMessageQueueGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
     usage: createHttpUsageGateway(kind, baseUrl),
+    overview: createHttpOverviewGateway(kind, baseUrl),
     projectFiles: createHttpProjectFilesGateway(kind, baseUrl),
     board: createHttpBoardGateway(kind, baseUrl),
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),

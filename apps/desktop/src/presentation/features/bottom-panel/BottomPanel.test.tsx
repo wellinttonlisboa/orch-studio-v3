@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { Terminal, TerminalPlace } from "@/domain/terminal/terminal";
+import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import { BottomPanel } from "@/presentation/features/bottom-panel/BottomPanel";
 import { BottomPanelProvider } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { PageTabs } from "@/presentation/features/bottom-panel/PageTabs";
@@ -51,21 +52,23 @@ function show(withPage = false) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(
     <QueryClientProvider client={client}>
-      <BottomPanelProvider>
-        {withPage ? (
-          <PageTabs
-            tabs={[
-              { id: "output", label: "Output" },
-              { id: "runs", label: "Runs" },
-            ]}
-            first="runs"
-          >
-            {(id) => <p>View of {id}</p>}
-          </PageTabs>
-        ) : null}
-        <BottomPanel />
-        <TerminalToggle />
-      </BottomPanelProvider>
+      <TooltipProvider>
+        <BottomPanelProvider>
+          {withPage ? (
+            <PageTabs
+              tabs={[
+                { id: "output", label: "Output" },
+                { id: "runs", label: "Runs" },
+              ]}
+              first="runs"
+            >
+              {(id) => <p>View of {id}</p>}
+            </PageTabs>
+          ) : null}
+          <BottomPanel />
+          <TerminalToggle />
+        </BottomPanelProvider>
+      </TooltipProvider>
     </QueryClientProvider>,
   );
 }

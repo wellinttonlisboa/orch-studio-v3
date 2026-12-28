@@ -27,6 +27,12 @@ pub trait AgentRunHistory: Send + Sync {
         owner: &AgentRunOwner,
     ) -> Result<Vec<AgentRunSummary>, PortError>;
 
+    /// Runs that ended at a moment or later, in every project, the last one to end first.
+    async fn ended_since(
+        &self,
+        unix_ms: u64,
+    ) -> Result<Vec<(ProjectId, AgentRunSummary)>, PortError>;
+
     /// The last run that ended of each card, in each stage, newest first.
     async fn last_of_cards(
         &self,

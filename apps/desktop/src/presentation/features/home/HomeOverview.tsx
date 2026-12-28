@@ -1,57 +1,48 @@
 import { useTranslation } from "react-i18next";
-import { useGateways } from "@/application/gateways";
-import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
-import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
-import { useProjects } from "@/application/useCases/useProjects";
-import { useSystemHealth } from "@/application/useCases/useSystemHealth";
-import { Card } from "@/presentation/components/ui/card";
-import { RecentUsage } from "@/presentation/features/home/RecentUsage";
-import { useFormats } from "@/presentation/hooks/useFormats";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
+import { FirstProject } from "@/presentation/features/home/FirstProject";
+import { HomeNumbers } from "@/presentation/features/home/HomeNumbers";
+import { NeedsYouZone } from "@/presentation/features/home/NeedsYouZone";
+import { PlansZone } from "@/presentation/features/home/PlansZone";
+import { ProjectsZone } from "@/presentation/features/home/ProjectsZone";
+import { QuickStart } from "@/presentation/features/home/QuickStart";
+import { RoutinesZone } from "@/presentation/features/home/RoutinesZone";
+import { SpendZone } from "@/presentation/features/home/SpendZone";
+import { SprintZone } from "@/presentation/features/home/SprintZone";
+import { TodayZone } from "@/presentation/features/home/TodayZone";
+import { WorkingZone } from "@/presentation/features/home/WorkingZone";
 
-function KpiTile({ label, value }: { label: string; value: string }) {
-  return (
-    <Card className="h-full gap-2 border-border bg-card/80 px-4 py-4 shadow-xs">
-      <p className="text-xs text-text-secondary">{label}</p>
-      <p className="text-lg font-semibold tracking-tight">{value}</p>
-    </Card>
-  );
-}
-
+/** Every project at once: what waits for the person first, then who works, and the numbers. */
 export function HomeOverview() {
   const { t } = useTranslation();
-  const { system } = useGateways();
-  const health = useSystemHealth();
-  const projects = useProjects();
-  const agents = useDetectedAgents();
-  const usage = useUsageReport({ period: "7d", projectId: null }).data;
-  const formats = useFormats();
-
-  const installedAgents = (agents.data?.agents ?? []).filter((row) => row.installed).length;
-
+  const { projectsQuery, activeProject } = useActiveProject();
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6" data-testid="home-overview">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <KpiTile label={t("home.kpi.projects")} value={String(projects.data?.length ?? 0)} />
-        <KpiTile label={t("home.kpi.agents")} value={String(installedAgents)} />
-        <KpiTile
-          label={t("home.kpi.health")}
-          value={health.data ? t(`health.status.${health.data.status}`) : "—"}
-        />
-        <KpiTile
-          label={t("home.kpi.spend7d")}
-          value={usage ? formats.usd(usage.total.costUsd) : "—"}
-        />
-      </div>
-      {usage ? <RecentUsage report={usage} /> : null}
-      <p className="text-xs text-text-muted">
-        <span>{system.kind === "electron" ? t("transport.electron") : t("transport.http")}</span>
-        {health.data ? (
-          <>
-            {" · "}
-            <span>{health.data.version}</span>
-          </>
-        ) : null}
-      </p>
+    <div className="mx-auto w-full max-w-[90rem]" data-testid="home-overview">
+      <h1 className="sr-only">{t("nav.home")}</h1>
+      {projectsQuery.error ? <RequestErrorText error={projectsQuery.error} /> : null}
+      {projectsQuery.data?.length === 0 ? <FirstProject /> : null}
+      {activeProject ? (
+        <div className="space-y-6">
+          {/* What was picked for one project does not go to another. */}
+          <QuickStart project={activeProject} key={activeProject.id} />
+          <HomeNumbers />
+          <div className="grid items-start gap-x-7 gap-y-6 xl:grid-cols-[minmax(0,1fr)_23rem]">
+            <div className="min-w-0 space-y-6">
+              <NeedsYouZone />
+              <WorkingZone />
+              <ProjectsZone />
+              <TodayZone />
+            </div>
+            <div className="min-w-0 space-y-6">
+              <SpendZone />
+              <PlansZone />
+              <SprintZone projectId={activeProject.id} />
+              <RoutinesZone />
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

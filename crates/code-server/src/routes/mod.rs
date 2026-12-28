@@ -26,6 +26,7 @@ mod mcp;
 mod merge_requests;
 mod message_queue;
 mod notifications;
+mod overview;
 mod permissions;
 mod project_actions;
 mod project_files;
@@ -96,6 +97,7 @@ pub fn router(state: AppState) -> Router {
         .merge(index::routes())
         .merge(devices::routes())
         .merge(notifications::routes())
+        .merge(overview::routes())
         .merge(permissions::routes())
         .merge(vault::routes())
         .merge(worktree_policy::routes())

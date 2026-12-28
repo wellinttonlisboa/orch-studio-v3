@@ -228,6 +228,36 @@ impl AgentRunHistory for SqliteAgentRunHistory {
         Ok(read.collect())
     }
 
+    async fn ended_since(
+        &self,
+        unix_ms: u64,
+    ) -> Result<Vec<(ProjectId, AgentRunSummary)>, PortError> {
+        self.end_interrupted().await?;
+        let since = i64::try_from(unix_ms).unwrap_or(i64::MAX);
+        let rows = self
+            .database
+            .run(move |conn| {
+                let mut found = conn
+                    .prepare(
+                        "SELECT project_id, owner, summary FROM agent_runs
+                         WHERE keeper IS NULL AND json_valid(summary)
+                         AND json_extract(summary, '$.finished_at') >= ?1
+                         ORDER BY json_extract(summary, '$.finished_at') DESC",
+                    )
+                    .map_err(|e| failed(&e))?;
+                found
+                    .query_map([since], |row| Ok((row.get(0)?, row.get(1)?, row.get(2)?)))
+                    .and_then(Iterator::collect::<Result<Vec<(String, String, String)>, _>>)
+                    .map_err(|e| failed(&e))
+            })
+            .await?;
+        let read = rows.into_iter().filter_map(|(project, owner, summary)| {
+            let owner = AgentRunOwner::from_key(&owner)?;
+            Some((ProjectId::new(project).ok()?, restore_summary(owner, &summary)?))
+        });
+        Ok(read.collect())
+    }
+
     async fn last_of_cards(
         &self,
         project_id: &ProjectId,

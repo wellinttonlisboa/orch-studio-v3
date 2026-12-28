@@ -6,7 +6,9 @@ import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { CommandPaletteTrigger } from "@/presentation/components/CommandPalette";
 import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { ProjectPicker } from "@/presentation/components/ProjectPicker";
+import { SideNavToggle } from "@/presentation/components/SideNavToggle";
 import { RunActionButton } from "@/presentation/features/actions/RunActionButton";
+import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
 import { UsagePopover } from "@/presentation/features/usage/UsagePopover";
 import { cn } from "@/presentation/lib/cn";
 
@@ -34,7 +36,7 @@ export function TopBar() {
   return (
     <header
       className={cn(
-        "electron-drag grid h-titlebar shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border-hairline pr-4",
+        "electron-drag grid h-titlebar shrink-0 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-4 border-b border-border-hairline pr-2.5",
         buttonsOverPage ? "pl-window-buttons" : "pl-[max(1rem,env(safe-area-inset-left))]",
       )}
     >
@@ -58,10 +60,13 @@ export function TopBar() {
       <div className="electron-no-drag">
         <CommandPaletteTrigger />
       </div>
-      <div className="electron-no-drag flex items-center justify-end gap-2">
+      <div className="electron-no-drag flex items-center justify-end gap-1.5">
         {activeProjectId ? <RunActionButton projectId={activeProjectId} /> : null}
         <UsagePopover />
         {activeProjectId ? <AttentionPopover projectId={activeProjectId} /> : null}
+        <span className="h-[18px] w-px shrink-0 bg-border-subtle" aria-hidden />
+        <SideNavToggle />
+        <TerminalToggle />
       </div>
     </header>
   );

@@ -12,6 +12,7 @@ mod knowledge;
 mod mcp;
 mod merge_request;
 mod notifications;
+mod overview;
 mod project;
 mod records;
 mod session;

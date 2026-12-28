@@ -37,6 +37,7 @@ pub mod mcp;
 pub mod merge_request;
 /// Attention feed DTOs.
 pub mod notifications;
+pub mod overview;
 /// Interactive permission approval DTOs.
 pub mod permissions;
 /// Project DTOs.

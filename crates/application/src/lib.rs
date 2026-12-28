@@ -26,6 +26,7 @@ pub mod mcp;
 /// Merge requests of the project.
 pub mod merge_request;
 pub mod notifications;
+pub mod overview;
 pub mod permissions;
 pub mod project;
 pub mod project_action;

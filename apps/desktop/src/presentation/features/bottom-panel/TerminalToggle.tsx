@@ -1,14 +1,12 @@
 import { PanelBottom } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/presentation/components/ui/button";
-import { Kbd } from "@/presentation/components/ui/kbd";
+import { PanelToggle } from "@/presentation/components/PanelToggle";
 import { useBottomPanel } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
-import { cn } from "@/presentation/lib/cn";
 import { useWorkbenchStore } from "@/stores/workbenchStore";
 
-/** The button of the status bar, and the shortcut that does the same. */
+/** The button of the top bar, and the shortcut that does the same. */
 export function TerminalToggle() {
   const { t } = useTranslation();
   const { terminals, opening, openHere } = useBottomTerminals();
@@ -46,21 +44,14 @@ export function TerminalToggle() {
     return () => window.removeEventListener("keydown", press, { capture: true });
   }, [toggle]);
   return (
-    <Button
-      size="xs"
-      variant="ghost"
-      aria-expanded={open}
-      className={cn(
-        "h-5 gap-1.5 px-2 text-xs font-semibold text-text-secondary",
-        open && "bg-surface-interactive text-text-primary",
-      )}
+    <PanelToggle
+      icon={PanelBottom}
+      label={t("terminal.name")}
+      open={open}
+      count={terminals.length}
+      shortcut="Ctrl+`"
+      onToggle={toggle}
       data-testid="terminal-toggle"
-      onClick={toggle}
-    >
-      <PanelBottom className="size-[13px]" aria-hidden />
-      {t("terminal.name")}
-      {terminals.length > 0 ? <span>{terminals.length}</span> : null}
-      <Kbd>Ctrl+`</Kbd>
-    </Button>
+    />
   );
 }

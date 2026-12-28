@@ -1,11 +1,5 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import {
-  ChevronDown,
-  ChevronRight,
-  PanelLeft,
-  PanelLeftClose,
-  SlidersHorizontal,
-} from "lucide-react";
+import { ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -132,7 +126,6 @@ function SideNavGroup({
 export function SideNav() {
   const { t } = useTranslation();
   const sidebarMode = useUiStore((s) => s.sidebarMode);
-  const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const hiddenIds = useUiStore((s) => s.hiddenSidebarNavItemIds);
   const storedGroupCollapsed = useUiStore((s) => s.sidebarGroupsCollapsed);
   const sidebarGroupsCollapsed = useMemo(
@@ -152,10 +145,6 @@ export function SideNav() {
     ) as Record<SidebarNavGroupId, SidebarNavItemDef[]>;
     return { visibleByGroup, hiddenItems };
   }, [hiddenIds]);
-
-  const toggleMode = () => {
-    setSidebarMode(collapsed ? "expanded" : "rail");
-  };
 
   return (
     <motion.nav
@@ -196,14 +185,6 @@ export function SideNav() {
           collapsed={collapsed}
           data-testid="sidebar-customize-open"
           onClick={() => setCustomizeOpen(true)}
-        />
-        <SideNavButton
-          icon={collapsed ? PanelLeft : PanelLeftClose}
-          label={t(collapsed ? "shell.nav.expand" : "shell.nav.collapse")}
-          collapsed={collapsed}
-          data-testid="sidebar-mode-toggle"
-          aria-expanded={!collapsed}
-          onClick={toggleMode}
         />
       </div>
       <SidebarCustomizeDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />

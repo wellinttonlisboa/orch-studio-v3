@@ -55,8 +55,8 @@ test.describe("Code Studio core journeys", () => {
     await expect(
       page.getByTestId("usage-chart").or(page.getByTestId("usage-empty")),
     ).toBeVisible();
-    await expect(page.getByRole("main").getByText("HTTP", { exact: true })).toBeVisible();
-    await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("HTTP", { exact: true })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeVisible();
   });
 
   test("board card persists after creation flow", async ({ page, request }) => {
@@ -101,7 +101,7 @@ test.describe("Code Studio core journeys", () => {
     await page.getByTestId("settings-nav-updatesSupport").click();
     await expect(page.getByRole("heading", { name: "Updates", exact: true })).toBeVisible();
     await expect(page.getByText("Installed version")).toBeVisible();
-    await expect(page.getByRole("main").getByText("3.0.0")).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeVisible();
     await expect(
       page.getByText("Auto-update is not available in browser or dev runtimes."),
     ).toBeVisible();
@@ -191,7 +191,7 @@ test.describe("Code Studio core journeys", () => {
       });
       await page.goto("/");
       await expect(page.getByTestId("home-overview")).toBeVisible();
-      await expect(page.getByRole("main").getByText("Gastos (7d)")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Gasto em 7 dias")).toBeVisible();
       const bodyText = await page.locator("body").innerText();
       expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
       expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);

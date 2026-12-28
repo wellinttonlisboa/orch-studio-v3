@@ -7,6 +7,7 @@ import {
   SPLASH_REVEAL_DELAY_MS,
   SPLASH_SLOW_AFTER_MS,
 } from "@/application/bootstrap/bootstrapSteps";
+import { BrandWordmark } from "@/presentation/components/common/BrandWordmark";
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { SplashMark } from "@/presentation/features/splash/SplashMark";
@@ -164,10 +165,7 @@ export function SplashScreen({
               >
                 <SplashMark size={ringSize.mark} animated={!reduced} key={replayKey} />
               </SplashRing>
-              <p className="flex items-baseline gap-1 text-[1.65rem] font-semibold tracking-tight">
-                <span className="text-primary">{t("splash.wordmark.code")}</span>
-                <span className="text-muted-foreground">{t("splash.wordmark.studio")}</span>
-              </p>
+              <BrandWordmark large />
             </div>
 
             {booting && (

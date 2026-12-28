@@ -1,6 +1,7 @@
-import { Bot, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
+import { CliLogo } from "@/presentation/components/CliLogo";
 import { Button } from "@/presentation/components/ui/button";
 import {
   DropdownMenu,
@@ -32,7 +33,7 @@ export function AgentPicker({ value, onChange, open, onOpenChange }: AgentPicker
           variant="outline"
           aria-label={t("sessions.pickAgent", { name: cliName(value) })}
         >
-          <Bot aria-hidden />
+          {value ? <CliLogo slug={value} className="size-5 rounded-[5px]" /> : null}
           {value ? cliName(value) : t("sessions.noAgent")}
           <ChevronDown aria-hidden />
         </Button>
@@ -41,6 +42,7 @@ export function AgentPicker({ value, onChange, open, onOpenChange }: AgentPicker
         <DropdownMenuRadioGroup value={value} onValueChange={onChange}>
           {installed.map((agent) => (
             <DropdownMenuRadioItem key={agent.kind} value={agent.kind}>
+              <CliLogo slug={agent.kind} className="size-5 rounded-[5px]" />
               {agent.displayName}
             </DropdownMenuRadioItem>
           ))}

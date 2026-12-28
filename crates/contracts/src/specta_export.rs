@@ -18,6 +18,7 @@ use crate::knowledge::*;
 use crate::mcp::*;
 use crate::merge_request::*;
 use crate::notifications::*;
+use crate::overview::*;
 use crate::permissions::*;
 use crate::project::*;
 use crate::project_action::*;

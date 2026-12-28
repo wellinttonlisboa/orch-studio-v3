@@ -1133,6 +1133,16 @@ export type EffectiveAgentProfileDto = {
 	source: string,
 };
 
+/**  A run that ended, with the name of what it was for. */
+export type EndedWorkDto = {
+	/**  The run. */
+	run: AgentRunSummaryDto,
+	/**  Id of the project. */
+	project_id: string,
+	/**  Name of the card or of the conversation, or empty. */
+	title: string,
+};
+
 /**  Evaluates whether an agent action may proceed autonomously. */
 export type EvaluateInteractivePermissionBody = {
 	/**  Optional project id. */
@@ -2723,6 +2733,14 @@ export type ProjectOverridesDto = {
 	commands_to_confirm: number,
 };
 
+/**  What agents learned in a project and waits for the person. */
+export type ProjectProposalsDto = {
+	/**  Id of the project. */
+	project_id: string,
+	/**  How many. */
+	count: number,
+};
+
 /**  Project economics summary on the wire. */
 export type ProjectQualitySummaryDto = {
 	/**  Total runs. */
@@ -3961,6 +3979,20 @@ export type VerificationRunDto = {
 	started_at_unix_ms: number,
 	/**  Run end timestamp (unix ms). */
 	finished_at_unix_ms: number,
+};
+
+/**  What was done, and what agents learned. */
+export type WorkOverviewDto = {
+	/**  Runs of today that ended well. */
+	completed_today: number,
+	/**  Runs of today that failed. */
+	failed_today: number,
+	/**  The last runs that ended today, newest first. */
+	ended: EndedWorkDto[],
+	/**  When each delivered card went to production, in RFC 3339. */
+	delivered_at: string[],
+	/**  Only the projects that have some. */
+	proposals: ProjectProposalsDto[],
 };
 
 /**  An agent at work, in any project. */
