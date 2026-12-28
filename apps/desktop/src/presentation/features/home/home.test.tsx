@@ -75,7 +75,6 @@ const outdated: AgentStanding = {
 };
 const askAgentUpdate = vi.fn();
 let projects: Project[];
-const startSession = vi.fn(async () => ({ id: "new" }));
 const item = {
   projectId: "shop",
   severity: "warning",
@@ -126,8 +125,6 @@ const gateways = {
   agentSession: {
     kind: "http",
     listAgentSessions: async () => [],
-    createAgentSession: startSession,
-    sendAgentSessionMessage: startSession,
   },
   projectAction: { kind: "http", list: async () => [], listProjectActions: async () => [] },
   settings: {
@@ -139,7 +136,7 @@ const gateways = {
   usage: {
     kind: "http",
     getReport: () => new Promise(() => {}),
-    getPlanLimits: async () => [],
+    getPlanLimits: vi.fn(async (): Promise<unknown[]> => []),
     getUsagePrivacySettings: async () => ({ quotaPollingEnabled: false }),
   },
 };
@@ -158,6 +155,7 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  gateways.usage.getPlanLimits.mockResolvedValue([]);
   told = work;
   useUiStore.setState({ activeProjectId: null });
   projects = [
@@ -192,22 +190,25 @@ it("tells what waits, what was done, and goes there", async () => {
   expect(numbers).toContain("2 memorieswait for your review");
 });
 
-it("begins a conversation with what the person wrote", async () => {
+it("shows every limit of a plan, and only the plans that tell them", async () => {
+  const window = { model: null, usedPercent: 38, resetsAtUnixMs: null, lengthMinutes: 300 };
+  const told = { plan: "max", state: "known", checkedAtUnixMs: 1 };
+  gateways.usage.getPlanLimits.mockResolvedValue([
+    {
+      ...told,
+      provider: "codex_cli",
+      windows: [
+        { ...window, kind: "session" },
+        { ...window, kind: "week", usedPercent: 71 },
+      ],
+    },
+    { ...told, provider: "kiro", state: "signed_out", windows: [] },
+  ]);
   show();
-  const start = await screen.findByTestId("home-quick-start");
-  await within(start).findByText("Codex");
-  const send = within(start).getByRole("button", { name: "Start conversation" });
-  expect(send).toBeDisabled();
-  fireEvent.change(within(start).getByRole("textbox"), { target: { value: "Fix the build" } });
-  await vi.waitFor(() => expect(send).toBeEnabled());
-  fireEvent.click(send);
-  await vi.waitFor(() =>
-    expect(navigate).toHaveBeenLastCalledWith({
-      to: "/sessions/$sessionId",
-      params: { sessionId: "new" },
-    }),
-  );
-  expect(startSession).toHaveBeenCalledWith("shop", "Fix the build", expect.anything(), false);
+  const plans = await screen.findByTestId("home-plans");
+  expect(within(plans).getAllByRole("listitem")).toHaveLength(1);
+  expect(plans.textContent).toContain("38%");
+  expect(plans.textContent).toContain("71%");
 });
 
 it("without a project shows the ways to have one", async () => {
@@ -215,7 +216,7 @@ it("without a project shows the ways to have one", async () => {
   show();
   await screen.findByTestId("home-first-project");
   await screen.findByText("Codex");
-  for (const later of ["home-numbers", "home-spend", "home-quick-start"]) {
+  for (const later of ["home-numbers", "home-spend"]) {
     expect(screen.queryByTestId(later)).toBeNull();
   }
   fireEvent.click(screen.getByTestId("home-first-open"));

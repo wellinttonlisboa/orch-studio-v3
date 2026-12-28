@@ -11,7 +11,6 @@ import { HomeNumbers } from "@/presentation/features/home/HomeNumbers";
 import { NeedsYouZone } from "@/presentation/features/home/NeedsYouZone";
 import { PlansZone } from "@/presentation/features/home/PlansZone";
 import { ProjectsZone } from "@/presentation/features/home/ProjectsZone";
-import { QuickStart } from "@/presentation/features/home/QuickStart";
 import { RoutinesZone } from "@/presentation/features/home/RoutinesZone";
 import { SpendZone } from "@/presentation/features/home/SpendZone";
 import { SprintZone } from "@/presentation/features/home/SprintZone";
@@ -38,7 +37,6 @@ function ProjectsOverview({ project }: { project: Project }) {
   const works = useHasWork(project.id);
   return (
     <div className="space-y-6">
-      <QuickStart project={project} />
       {works === false ? <FirstSteps /> : null}
       {works ? (
         <>
@@ -46,6 +44,7 @@ function ProjectsOverview({ project }: { project: Project }) {
           <HomeNumbers />
         </>
       ) : null}
+      <PlansZone />
       <div className="grid items-start gap-x-7 gap-y-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:has-[>aside:empty]:grid-cols-1">
         <div className="min-w-0 space-y-6">
           <NeedsYouZone silent={!works} />
@@ -53,7 +52,6 @@ function ProjectsOverview({ project }: { project: Project }) {
           <ProjectsZone />
         </div>
         <aside className="min-w-0 space-y-6 empty:hidden">
-          <PlansZone />
           <SprintZone projectId={project.id} />
           <RoutinesZone />
         </aside>
