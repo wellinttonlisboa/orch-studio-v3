@@ -3,7 +3,7 @@ use domain::{UsageAmount, UsageReport};
 use serde::Serialize;
 use specta::Type;
 
-use super::{CliHistoryDto, UsageAmountDto, UsageGapDto};
+use super::{CliHistoryDto, UsageAmountDto, UsageGapDto, UsageKindDto};
 
 /// Consumption of one CLI, card, conversation or stage.
 #[derive(Debug, Clone, Serialize, Type)]
@@ -53,6 +53,8 @@ pub struct ProjectUsageDto {
 pub struct UsageReportDto {
     /// Everything together.
     pub total: UsageAmountDto,
+    /// By what the tokens were for.
+    pub kinds: Vec<UsageKindDto>,
     /// By day or by hour, in order.
     pub buckets: Vec<UsageBucketDto>,
     /// By card.
@@ -79,14 +81,24 @@ fn named<'a>(list: impl Iterator<Item = (&'a str, &'a UsageAmount)>) -> Vec<Name
 
 impl From<&GetUsageReportOutput> for UsageReportDto {
     fn from(value: &GetUsageReportOutput) -> Self {
-        let UsageReport { total, buckets, cards, conversations, stages, models, projects, gaps } =
-            &value.report;
+        let UsageReport {
+            total,
+            kinds,
+            buckets,
+            cards,
+            conversations,
+            stages,
+            models,
+            projects,
+            gaps,
+        } = &value.report;
         let name_of = |id: &str| {
             let own = value.projects.iter().find(|own| own.id().as_str() == id);
             own.map(|own| own.display_name().as_str().to_owned())
         };
         Self {
             total: total.into(),
+            kinds: UsageKindDto::all(&total.tokens, kinds),
             buckets: buckets
                 .iter()
                 .map(|bucket| UsageBucketDto {
@@ -116,7 +128,7 @@ impl From<&GetUsageReportOutput> for UsageReportDto {
                 .collect(),
             gaps: gaps.iter().map(UsageGapDto::from).collect(),
             prices_taken_on: value.prices_taken_on.clone(),
-            history: CliHistoryDto::new(value.history, value.history_status),
+            history: CliHistoryDto::new(value.history, value.history_status.clone()),
         }
     }
 }

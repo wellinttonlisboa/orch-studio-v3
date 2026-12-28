@@ -125,7 +125,7 @@ describe("RunTimeline", () => {
         <RunTimeline
           output={{ ...shown, run: { ...shown.run, takesAnswers } }}
           loading={false}
-          cliName="Cursor"
+          cliName="Grok Build"
           onShowRaw={onShowRaw}
           answer={{ busy: false, send }}
         />,
@@ -212,7 +212,7 @@ describe("RunTimeline", () => {
 
     it("says when the CLI does not wait for answers", () => {
       ask(command("1"), false);
-      expect(screen.getByTestId("run-no-answers")).toHaveTextContent("Cursor does not wait");
+      expect(screen.getByTestId("run-no-answers")).toHaveTextContent("Grok Build does not wait");
     });
   });
 

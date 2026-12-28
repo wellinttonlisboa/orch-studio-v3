@@ -20,7 +20,8 @@ export type JournalTelemetrySummaryInput = {
 
 export interface UsageGateway {
   readonly kind: TransportKind;
-  getReport(input: UsageReportInput): Promise<UsageReport>;
+  /** What was read some minutes ago is enough, unless it must be `fresh`. */
+  getReport(input: UsageReportInput, fresh?: boolean): Promise<UsageReport>;
   /** Asks the CLIs again when `fresh`; a recent answer is enough otherwise. */
   getPlanLimits(fresh: boolean): Promise<PlanLimits[]>;
   /** Whether the sessions of the CLIs may be read. A no erases what was read. */

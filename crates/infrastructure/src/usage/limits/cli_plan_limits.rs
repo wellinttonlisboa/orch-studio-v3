@@ -14,7 +14,8 @@ use tokio::task::JoinSet;
 use tracing::warn;
 
 use super::told_limits::ToldLimits;
-use super::{claude_code_limits, codex_limits};
+use super::{claude_code_limits, codex_limits, grok_build_limits};
+use crate::usage::account::{GrokBuildAccount, PROVIDER};
 
 /// The limits change slowly, and each question starts a program.
 const RECENT_MS: u64 = 2 * 60 * 1_000;
@@ -23,16 +24,22 @@ const PATIENCE: Duration = Duration::from_secs(25);
 /// Asks the installed CLIs, all at once. Each one uses its own login.
 pub struct CliPlanLimits {
     agents: Arc<dyn InstalledAgentsStore>,
+    grok_build: Option<GrokBuildAccount>,
     clock: Arc<dyn Clock>,
     /// Held while the CLIs answer, so that two screens ask once.
     last: Mutex<Option<(u64, Vec<PlanLimits>)>>,
 }
 
 impl CliPlanLimits {
-    /// Asks the CLIs that are installed on this computer.
+    /// Asks the CLIs that are installed on this computer. Grok Build does not tell by itself: its
+    /// account does.
     #[must_use]
-    pub fn new(agents: Arc<dyn InstalledAgentsStore>, clock: Arc<dyn Clock>) -> Self {
-        Self { agents, clock, last: Mutex::new(None) }
+    pub fn new(
+        agents: Arc<dyn InstalledAgentsStore>,
+        grok_build: Option<GrokBuildAccount>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
+        Self { agents, grok_build, clock, last: Mutex::new(None) }
     }
 }
 
@@ -51,8 +58,12 @@ impl PlanLimitsReader for CliPlanLimits {
         for (place, agent) in self.agents.list_installed().await?.agents().iter().enumerate() {
             let Some(program) = agent.executable_path().map(PathBuf::from) else { continue };
             let provider = agent.kind().slug().as_str().to_owned();
+            let grok_build = self.grok_build.clone();
             answers.spawn(async move {
-                let told = ask(&provider, program).await;
+                let told = match grok_build.filter(|_| provider == PROVIDER) {
+                    Some(account) => grok_build_limits::read(&account).await,
+                    None => ask(&provider, program).await,
+                };
                 (place, provider, told)
             });
         }

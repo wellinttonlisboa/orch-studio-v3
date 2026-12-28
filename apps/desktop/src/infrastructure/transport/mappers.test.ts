@@ -66,7 +66,7 @@ describe("mapDoctorReport", () => {
           category: "agents",
           severity: "pass",
           title_key: "doctor.agent_installed.title",
-          detail: "Cursor CLI",
+          detail: "Grok Build",
           subtitle: "2025.1 · /usr/bin/cursor",
           remediation_key: null,
         },
@@ -75,7 +75,7 @@ describe("mapDoctorReport", () => {
 
     expect(report.checks[0]).toMatchObject({
       titleKey: "doctor.agent_installed.title",
-      detail: "Cursor CLI",
+      detail: "Grok Build",
       subtitle: "2025.1 · /usr/bin/cursor",
     });
   });

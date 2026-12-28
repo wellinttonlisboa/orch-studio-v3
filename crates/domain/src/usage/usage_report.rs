@@ -1,6 +1,6 @@
 //! [`UsageReport`].
 
-use super::{ModelPrice, UsageAmount, UsageGap, UsageRecord, UsageWork};
+use super::{ModelPrice, UsageAmount, UsageGap, UsageKinds, UsageRecord, UsageWork};
 use crate::agent_session::AgentSessionId;
 use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
@@ -41,6 +41,8 @@ pub struct ProjectUsage {
 pub struct UsageReport {
     /// Everything together.
     pub total: UsageAmount,
+    /// The cost by what the tokens were for.
+    pub kinds: UsageKinds,
     /// By piece of the period, in order.
     pub buckets: Vec<UsageBucket>,
     /// By card.
@@ -105,6 +107,8 @@ impl UsageReport {
             }
             let Some(amount) = amount_of(record, &price_of, &mut unpriced) else { continue };
             report.total.add(&amount);
+            let price = record.model.as_deref().and_then(&price_of);
+            report.kinds.add(&UsageKinds::of(amount.cost_usd, &amount.tokens, price));
             add(&mut report.buckets[place].providers, record.provider.clone(), &amount);
             add(&mut models, (record.provider.clone(), record.model.clone()), &amount);
             add(&mut projects, record.project_id.clone(), &amount);

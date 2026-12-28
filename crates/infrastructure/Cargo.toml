@@ -26,6 +26,7 @@ portable-pty.workspace = true
 rusqlite.workspace = true
 serde_yaml_ng.workspace = true
 sha2.workspace = true
+thiserror.workspace = true
 rand.workspace = true
 subtle.workspace = true
 reqwest.workspace = true

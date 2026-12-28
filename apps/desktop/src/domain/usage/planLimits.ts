@@ -4,7 +4,15 @@ const NEAR_THE_END = 80;
 /** With less than this used, the pace says nothing yet. */
 const ENOUGH_TO_TELL = 10;
 
-export type LimitWindowKind = "session" | "week" | "week_of_model" | "month" | "other";
+export type LimitWindowKind =
+  | "session"
+  | "week"
+  | "week_of_model"
+  | "month"
+  | "cycle"
+  | "cycle_of_own_models"
+  | "cycle_of_other_models"
+  | "other";
 
 /** How much of a limit was used, as the CLI tells. */
 export interface LimitWindow {

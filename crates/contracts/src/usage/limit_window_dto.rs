@@ -14,6 +14,12 @@ pub enum LimitWindowKindDto {
     WeekOfModel,
     /// Extra credits of the month.
     Month,
+    /// Everything of the month that the plan is paid by.
+    Cycle,
+    /// The part of that month for the models of the CLI itself.
+    CycleOfOwnModels,
+    /// The part of that month for the models of other companies.
+    CycleOfOtherModels,
     /// The length of `length_minutes`.
     Other,
 }
@@ -41,6 +47,9 @@ impl From<&LimitWindow> for LimitWindowDto {
             LimitWindowKind::Week => (LimitWindowKindDto::Week, None),
             LimitWindowKind::WeekOfModel(own) => (LimitWindowKindDto::WeekOfModel, Some(own)),
             LimitWindowKind::Month => (LimitWindowKindDto::Month, None),
+            LimitWindowKind::Cycle => (LimitWindowKindDto::Cycle, None),
+            LimitWindowKind::CycleOfOwnModels => (LimitWindowKindDto::CycleOfOwnModels, None),
+            LimitWindowKind::CycleOfOtherModels => (LimitWindowKindDto::CycleOfOtherModels, None),
             LimitWindowKind::Other(_) => (LimitWindowKindDto::Other, None),
         };
         Self {

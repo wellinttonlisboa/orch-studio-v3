@@ -38,6 +38,8 @@ pub(super) fn routes() -> Router<AppState> {
 struct ReportQuery {
     period: String,
     project_id: Option<String>,
+    #[serde(default)]
+    fresh: bool,
 }
 
 #[derive(Deserialize)]
@@ -66,7 +68,8 @@ async fn get_report(
     let project_id =
         query.project_id.map(ProjectId::new).transpose().map_err(PortError::rejected)?;
     let handler = GetUsageReportHandler::new(state.runtime.usage_report());
-    let out = handler.handle(GetUsageReportQuery { period, project_id }).await?;
+    let out =
+        handler.handle(GetUsageReportQuery { period, project_id, fresh: query.fresh }).await?;
     Ok(Json(UsageReportDto::from(&out)))
 }
 

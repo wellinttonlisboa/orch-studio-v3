@@ -28,7 +28,7 @@ export function CliHistoryNotice() {
     >
       <p>{t("usage.history.what")}</p>
       <p className="mt-1.5 font-mono text-xs text-text-muted">
-        ~/.claude/projects &nbsp;·&nbsp; ~/.codex/sessions
+        ~/.claude/projects &nbsp;·&nbsp; ~/.codex/sessions &nbsp;·&nbsp; Grok Build
       </p>
       {error ? <RequestErrorText error={error} /> : null}
     </Notice>

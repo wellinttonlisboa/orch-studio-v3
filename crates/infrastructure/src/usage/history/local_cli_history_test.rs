@@ -2,7 +2,7 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
 
-use application::usage::ports::{CliHistory, LedgerEntry, UsageLedger};
+use application::usage::ports::{CliHistory, LedgerEntry, UsageLedger, WorkFolder};
 use domain::TokenCounts;
 use serde_json::{Value, json};
 use tempfile::TempDir;
@@ -29,7 +29,7 @@ impl World {
             claude_code: vec![dir.path().join("claude")],
             codex: vec![dir.path().join("codex"), dir.path().join("missing")],
         };
-        let history = LocalCliHistory::new(database.clone(), folders, Arc::new(SystemClock));
+        let history = LocalCliHistory::new(database.clone(), folders, None, Arc::new(SystemClock));
         Self { dir, database, history }
     }
 
@@ -44,7 +44,7 @@ impl World {
     }
 
     async fn read(&self) -> Vec<LedgerEntry> {
-        self.history.read_news();
+        self.history.read_news(false);
         while self.history.status().await.expect("status").reading {
             tokio::time::sleep(Duration::from_millis(5)).await;
         }
@@ -88,7 +88,7 @@ async fn each_answer_of_claude_code_counts_once() {
     let once = TokenCounts { input: 10, cached: 1_000, written: 40, written_long: 60, output: 20 };
     let entries = world.read().await;
     assert_eq!((entries.len(), total(&entries)), (1, once));
-    assert_eq!(entries[0].folder.as_deref(), Some("/code/shop"));
+    assert_eq!(entries[0].folder, Some(WorkFolder::Path("/code/shop".to_owned())));
 
     // A line that is still being written waits, and a copy of the session is not another one.
     let next = lines(&[claude("b", "11:00:00", 20)]);

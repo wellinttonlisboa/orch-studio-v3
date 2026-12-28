@@ -24,10 +24,12 @@ type UsageChartProps = {
   period: UsagePeriod;
   metric: UsageMetric;
   className?: string;
+  /** Without a frame and without the names of the colors, when they are beside it. */
+  bare?: boolean;
 };
 
 /** Consumption along the period, a column for each day or hour and a color for each CLI. */
-export function UsageChart({ buckets, period, metric, className }: UsageChartProps) {
+export function UsageChart({ buckets, period, metric, className, bare }: UsageChartProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const formats = useFormats();
@@ -58,16 +60,19 @@ export function UsageChart({ buckets, period, metric, className }: UsageChartPro
   return (
     <UsageCard
       className={className}
+      bare={bare}
       title={t(`usage.chart.${metric}.${hourly ? "hour" : "day"}`)}
       aside={
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
-          {clis.map((slug) => (
-            <li key={slug} className="flex items-center gap-1.5">
-              <CliMark slug={slug} />
-              {cliName(slug)}
-            </li>
-          ))}
-        </ul>
+        bare ? null : (
+          <ul className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-text-secondary">
+            {clis.map((slug) => (
+              <li key={slug} className="flex items-center gap-1.5">
+                <CliMark slug={slug} />
+                {cliName(slug)}
+              </li>
+            ))}
+          </ul>
+        )
       }
       data-testid="usage-chart"
     >

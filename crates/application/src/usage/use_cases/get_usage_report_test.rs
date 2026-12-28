@@ -15,7 +15,7 @@ use crate::project::ports::ProjectRepository;
 use crate::settings::ports::UsagePrivacySettingsRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::usage::ports::{
-    CliHistory, CliHistoryStatus, LedgerEntry, ModelPrices, UsageCalendar, UsageLedger,
+    CliHistory, CliHistoryStatus, LedgerEntry, ModelPrices, UsageCalendar, UsageLedger, WorkFolder,
 };
 
 /// Everything around the use cases.
@@ -64,7 +64,7 @@ impl UsagePrivacySettingsRepository for World {
 
 #[async_trait]
 impl CliHistory for World {
-    fn read_news(&self) {
+    fn read_news(&self, _: bool) {
         self.readings.fetch_add(1, Ordering::Relaxed);
     }
     async fn status(&self) -> Result<CliHistoryStatus, PortError> {
@@ -119,7 +119,7 @@ fn outside(folder: &str) -> LedgerEntry {
             told_cost_usd: Some(1.0),
             is_final: true,
         },
-        folder: Some(folder.to_owned()),
+        folder: Some(WorkFolder::Path(folder.to_owned())),
     }
 }
 
@@ -150,7 +150,7 @@ async fn report(world: &World, project: Option<&str>) -> GetUsageReportOutput {
         clock: world,
     };
     let project_id = project.map(|id| ProjectId::new(id).expect("id"));
-    let query = GetUsageReportQuery { period: UsagePeriod::Days(7), project_id };
+    let query = GetUsageReportQuery { period: UsagePeriod::Days(7), project_id, fresh: false };
     GetUsageReportHandler::new(ports).handle(query).await.expect("report")
 }
 

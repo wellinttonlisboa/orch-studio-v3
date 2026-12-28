@@ -53,6 +53,9 @@ fn what_was_consumed_is_seen_from_each_side() {
     // Four by the price of 5 dollars, and one with the price that the CLI told.
     assert!(close(report.total.cost_usd, 29.0), "{report:?}");
     assert!(close(report.total.saved_usd, 35.0));
+    // Four fifths of each cost are of the input, also of the one that was told.
+    assert!(close(report.kinds.input, 23.2) && close(report.kinds.cached, 5.8));
+    assert!(close(report.kinds.untold, 0.0));
     assert_eq!(report.total.tokens.total(), 15 * MILLION);
     let by_bucket: Vec<f64> =
         report.buckets.iter().map(|own| own.providers[0].1.cost_usd).collect();

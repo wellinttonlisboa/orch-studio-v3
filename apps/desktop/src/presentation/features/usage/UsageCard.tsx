@@ -6,14 +6,23 @@ type UsageCardProps = {
   title: ReactNode;
   aside?: ReactNode;
   className?: string;
+  /** Without a frame, on the page itself. */
+  bare?: boolean;
   children: ReactNode;
   "data-testid"?: string;
 };
 
 /** A part of the numbers, with its name. */
-export function UsageCard({ title, aside, className, children, ...props }: UsageCardProps) {
+export function UsageCard({ title, aside, className, bare, children, ...props }: UsageCardProps) {
   return (
-    <Card className={cn("gap-3 border-border-hairline p-4 shadow-none", className)} {...props}>
+    <Card
+      className={cn(
+        "gap-3 border-border-hairline p-4 shadow-none",
+        bare && "border-0 bg-transparent p-0",
+        className,
+      )}
+      {...props}
+    >
       <header className="flex min-h-6 flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h3 className="text-sm font-semibold">{title}</h3>
         {aside}

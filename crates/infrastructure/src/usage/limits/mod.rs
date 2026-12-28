@@ -5,6 +5,7 @@ mod cli_plan_limits;
 #[cfg(test)]
 mod cli_plan_limits_test;
 mod codex_limits;
+mod grok_build_limits;
 mod question_channel;
 mod told_limits;
 

@@ -52,6 +52,11 @@ function named(rows: NamedUsageDto[]): NamedUsage[] {
 export function mapUsageReport(dto: UsageReportDto): UsageReport {
   return {
     total: amount(dto.total),
+    kinds: dto.kinds.map((own) => ({
+      kind: own.kind,
+      tokens: own.tokens ?? 0,
+      costUsd: own.cost_usd ?? 0,
+    })),
     buckets: dto.buckets.map((bucket) => ({
       startsAtUnixMs: bucket.starts_at_unix_ms ?? 0,
       providers: named(bucket.providers),
@@ -79,6 +84,11 @@ export function mapUsageReport(dto: UsageReportDto): UsageReport {
       reading: dto.history.reading,
       sessions: dto.history.sessions,
       readAtUnixMs: dto.history.read_at_unix_ms ?? null,
+      accounts: dto.history.accounts.map((own) => ({
+        provider: own.provider,
+        state: own.state,
+        readAtUnixMs: own.read_at_unix_ms ?? null,
+      })),
     },
   };
 }

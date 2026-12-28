@@ -17,6 +17,7 @@ use super::history_store::{erase, failed, keep, place, sessions};
 use super::log_format::LogFormat;
 use super::log_part::LogPart;
 use crate::shared::database::Database;
+use crate::usage::account::AccountHistory;
 
 /// Reads the sessions that the CLIs write on this computer, each line once. Only the tokens go to
 /// the database.
@@ -24,6 +25,7 @@ use crate::shared::database::Database;
 pub struct LocalCliHistory {
     database: Database,
     folders: HistoryFolders,
+    account: Option<AccountHistory>,
     clock: Arc<dyn Clock>,
     /// Held while something reads or erases.
     busy: Arc<Mutex<()>>,
@@ -33,12 +35,18 @@ pub struct LocalCliHistory {
 }
 
 impl LocalCliHistory {
-    /// Reads from the folders to the database.
+    /// Reads from the folders, and from an account if there is one, to the database.
     #[must_use]
-    pub fn new(database: Database, folders: HistoryFolders, clock: Arc<dyn Clock>) -> Self {
+    pub fn new(
+        database: Database,
+        folders: HistoryFolders,
+        account: Option<AccountHistory>,
+        clock: Arc<dyn Clock>,
+    ) -> Self {
         Self {
             database,
             folders,
+            account,
             clock,
             busy: Arc::default(),
             stop: Arc::default(),
@@ -46,7 +54,7 @@ impl LocalCliHistory {
         }
     }
 
-    async fn read(self, _busy: OwnedMutexGuard<()>) {
+    async fn read(self, _busy: OwnedMutexGuard<()>, fresh: bool) {
         let formats: [(Arc<dyn LogFormat>, &[PathBuf]); 2] = [
             (Arc::new(ClaudeCodeLog), &self.folders.claude_code),
             (Arc::new(CodexLog), &self.folders.codex),
@@ -63,6 +71,9 @@ impl LocalCliHistory {
                     return;
                 }
             }
+        }
+        if let Some(account) = &self.account {
+            account.read(fresh).await;
         }
         self.read_at.store(self.clock.unix_millis(), Ordering::Release);
     }
@@ -95,18 +106,23 @@ impl LocalCliHistory {
 
 #[async_trait]
 impl CliHistory for LocalCliHistory {
-    fn read_news(&self) {
+    fn read_news(&self, fresh: bool) {
         if let Ok(busy) = Arc::clone(&self.busy).try_lock_owned() {
-            tokio::spawn(self.clone().read(busy));
+            tokio::spawn(self.clone().read(busy, fresh));
         }
     }
 
     async fn status(&self) -> Result<CliHistoryStatus, PortError> {
         let read_at = self.read_at.load(Ordering::Acquire);
+        let accounts = match &self.account {
+            Some(own) => own.status().await?.into_iter().collect(),
+            None => Vec::new(),
+        };
         Ok(CliHistoryStatus {
             reading: self.busy.try_lock().is_err(),
             sessions: self.database.run(sessions).await?,
             read_at_unix_ms: (read_at > 0).then_some(read_at),
+            accounts,
         })
     }
 
@@ -115,6 +131,9 @@ impl CliHistory for LocalCliHistory {
         let _busy = self.busy.lock().await;
         self.stop.store(false, Ordering::Release);
         self.read_at.store(0, Ordering::Release);
+        if let Some(account) = &self.account {
+            account.forget();
+        }
         self.database.run(erase).await
     }
 }

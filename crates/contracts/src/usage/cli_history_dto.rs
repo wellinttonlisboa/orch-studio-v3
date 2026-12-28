@@ -3,6 +3,8 @@ use domain::CliHistoryPermission;
 use serde::Serialize;
 use specta::Type;
 
+use super::AccountReadingDto;
+
 /// What was read of the history of the CLIs.
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct CliHistoryDto {
@@ -15,6 +17,8 @@ pub struct CliHistoryDto {
     /// End of the last reading since the app opened.
     #[specta(type = Option<f64>)]
     pub read_at_unix_ms: Option<u64>,
+    /// Accounts of the installed CLIs that are read.
+    pub accounts: Vec<AccountReadingDto>,
 }
 
 impl CliHistoryDto {
@@ -26,6 +30,7 @@ impl CliHistoryDto {
             reading: status.reading,
             sessions: status.sessions,
             read_at_unix_ms: status.read_at_unix_ms,
+            accounts: status.accounts.into_iter().map(AccountReadingDto::from).collect(),
         }
     }
 }

@@ -19,7 +19,7 @@ impl CursorCliRuleSynchronizer {
     #[must_use]
     pub fn new() -> Self {
         Self {
-            kind: AgentKind::new(AgentKindSlug::new("cursor_cli").expect("slug"), "Cursor CLI", 30)
+            kind: AgentKind::new(AgentKindSlug::new("cursor_cli").expect("slug"), "Grok Build", 30)
                 .expect("kind"),
         }
     }

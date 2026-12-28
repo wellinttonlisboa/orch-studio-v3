@@ -7,7 +7,9 @@ use domain::{CliHistoryPermission, Project, ProjectId, UsagePeriod, UsageReport}
 use crate::project::ports::ProjectRepository;
 use crate::settings::ports::UsagePrivacySettingsRepository;
 use crate::shared::ports::{Clock, PortError};
-use crate::usage::ports::{CliHistory, CliHistoryStatus, ModelPrices, UsageCalendar, UsageLedger};
+use crate::usage::ports::{
+    CliHistory, CliHistoryStatus, ModelPrices, UsageCalendar, UsageLedger, WorkFolder,
+};
 
 /// A screen asks again while the history is read: that must not begin another reading.
 const RECENT_MS: u64 = 30 * 1_000;
@@ -19,6 +21,8 @@ pub struct GetUsageReportQuery {
     pub period: UsagePeriod,
     /// None for all of them.
     pub project_id: Option<ProjectId>,
+    /// Whether what was read some minutes ago is not enough.
+    pub fresh: bool,
 }
 
 /// What was consumed, and how complete the numbers are.
@@ -76,9 +80,9 @@ impl<'a> GetUsageReportHandler<'a> {
         let read_at = ports.history.status().await?.read_at_unix_ms;
         let now = ports.clock.unix_millis();
         let is_recent = read_at.is_some_and(|at| now.saturating_sub(at) < RECENT_MS);
-        if history == CliHistoryPermission::Allowed && !is_recent {
+        if history == CliHistoryPermission::Allowed && (query.fresh || !is_recent) {
             // The numbers of now are answered; what is new comes in the next report.
-            ports.history.read_news();
+            ports.history.read_news(query.fresh);
         }
         let projects = ports.projects.list().await?;
         let starts = ports.calendar.starts(query.period, now);
@@ -104,8 +108,8 @@ impl<'a> GetUsageReportHandler<'a> {
 }
 
 /// The project that has a folder. Of one inside another, the inner one.
-fn owner_of(folder: &str, projects: &[Project]) -> Option<ProjectId> {
-    let has = |project: &&Project| Path::new(folder).starts_with(project.path().as_str());
+fn owner_of(folder: &WorkFolder, projects: &[Project]) -> Option<ProjectId> {
+    let has = |project: &&Project| folder.is_in(project.path().as_str());
     let depth = |project: &&Project| Path::new(project.path().as_str()).components().count();
     projects.iter().filter(has).max_by_key(depth).map(|project| project.id().clone())
 }

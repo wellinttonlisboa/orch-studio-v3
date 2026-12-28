@@ -10,8 +10,8 @@ use application::usage::ports::{
 };
 use application::usage::use_cases::UsageReportPorts;
 use infrastructure::usage::{
-    BundledPrices, CliPlanLimits, HistoryFolders, LocalCliHistory, LocalUsageCalendar,
-    SqliteUsageLedger,
+    AccountHistory, BundledPrices, CliPlanLimits, ConversationFolders, GrokBuildAccount,
+    HistoryFolders, LocalCliHistory, LocalUsageCalendar, SqliteUsageLedger,
 };
 use std::sync::Arc;
 
@@ -37,12 +37,20 @@ impl UsagePorts {
         };
         let folders = doubles.history_folders.clone().unwrap_or(folders);
         let clock = Arc::clone(&base.clock);
+        let agents = &agents.agent_store;
+        let account = (!base.isolated)
+            .then(|| GrokBuildAccount::of_this_computer(Arc::clone(agents)))
+            .transpose()?;
+        let counted = account.clone().map(|own| {
+            let folders = ConversationFolders::of_this_computer();
+            AccountHistory::new(base.database.clone(), own, folders, Arc::clone(&clock))
+        });
         let limits = doubles.plan_limits.clone().unwrap_or_else(|| {
-            Arc::new(CliPlanLimits::new(Arc::clone(&agents.agent_store), Arc::clone(&clock)))
+            Arc::new(CliPlanLimits::new(Arc::clone(agents), account, Arc::clone(&clock)))
         });
         Ok(Self {
             ledger: Arc::new(SqliteUsageLedger::new(base.database.clone())),
-            history: Arc::new(LocalCliHistory::new(base.database.clone(), folders, clock)),
+            history: Arc::new(LocalCliHistory::new(base.database.clone(), folders, counted, clock)),
             prices: Arc::new(BundledPrices::new()?),
             calendar: Arc::new(LocalUsageCalendar),
             limits,

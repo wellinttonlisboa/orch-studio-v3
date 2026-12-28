@@ -33,8 +33,12 @@ export function createHttpUsageGateway(
 ): UsageGateway {
   return {
     kind,
-    async getReport({ period, projectId }) {
-      const query = queryParams({ period, project_id: projectId ?? undefined });
+    async getReport({ period, projectId }, fresh) {
+      const query = queryParams({
+        period,
+        project_id: projectId ?? undefined,
+        fresh: fresh ? "true" : undefined,
+      });
       return mapUsageReport(await getJson<UsageReportDto>(apiUrl(`/api/usage${query}`, baseUrl)));
     },
     async getPlanLimits(fresh) {

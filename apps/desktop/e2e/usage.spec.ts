@@ -15,13 +15,15 @@ test.describe("usage", () => {
     await page.getByTestId("usage-popover").click();
     await page.getByTestId("usage-popover-content").getByRole("link", { name: "Open usage" }).click();
     await expect(page.getByTestId("usage")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("plan-limits")).toBeVisible();
     await expect(
       page.getByTestId("usage-chart").or(page.getByTestId("usage-empty")),
     ).toBeVisible({ timeout: 10_000 });
     await page.getByTestId("usage-period-24h").click();
     await page.getByTestId("usage-scope-all").click();
     await expect(page.getByTestId("cli-history-notice")).toBeVisible();
+    await page.getByTestId("usage-view-limits").click();
+    await expect(page.getByTestId("plan-limits")).toBeVisible();
+    await expect(page.getByTestId("usage-period")).toHaveCount(0);
   });
 
   test("journal telemetry filters & privacy toggle", async ({ page }) => {

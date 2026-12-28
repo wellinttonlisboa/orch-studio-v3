@@ -57,7 +57,7 @@ async fn each_cli_tells_its_own_limits_and_a_recent_answer_is_enough() {
         agent("codex_cli", dir.path(), CODEX),
         agent("gemini_cli", dir.path(), ""),
     ];
-    let limits = CliPlanLimits::new(Arc::new(Installed(agents)), Arc::new(SystemClock));
+    let limits = CliPlanLimits::new(Arc::new(Installed(agents)), None, Arc::new(SystemClock));
     let told = limits.read(false).await.expect("limits");
     let [claude, codex, gemini] = &told[..] else { panic!("three: {told:?}") };
     let PlanLimitsState::Known(windows) = &claude.state else { panic!("{claude:?}") };
@@ -80,7 +80,7 @@ async fn one_that_does_not_answer_does_not_hide_the_others() {
     let dir = tempfile::tempdir().expect("temp");
     let agents =
         vec![agent("claude_code", dir.path(), "exit 1"), agent("codex_cli", dir.path(), CODEX)];
-    let limits = CliPlanLimits::new(Arc::new(Installed(agents)), Arc::new(SystemClock));
+    let limits = CliPlanLimits::new(Arc::new(Installed(agents)), None, Arc::new(SystemClock));
     let told = limits.read(false).await.expect("limits");
     assert_eq!(told[0].state, PlanLimitsState::Failed);
     assert_eq!(told[1].state, PlanLimitsState::SignedOut);

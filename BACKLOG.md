@@ -6,11 +6,11 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 Cards and conversations follow their agent and keep its runs. [t3code](https://github.com/pingdotgg/t3code) (MIT) is still the reference for what is missing:
 
-- **Cursor and Kiro do not wait for a person yet.** Both speak the Agent Client Protocol, as Gemini and OpenCode do here (`dialogue/acp.rs`), so what is missing is mostly how each one starts: `cursor-agent acp`, and `kiro-cli acp` with the flags of its version. It has to be tried with the real CLIs, also how they refuse single MCP tools. Until then Kiro only writes text, and the fixtures of Cursor follow the documentation.
+- **Grok Build and Kiro do not wait for a person yet.** Both speak the Agent Client Protocol, as Gemini and OpenCode do here (`dialogue/acp.rs`), so what is missing is mostly how each one starts: `cursor-agent acp`, and `kiro-cli acp` with the flags of its version. It has to be tried with the real CLIs, also how they refuse single MCP tools. Until then Kiro only writes text, and the fixtures of Grok Build follow the documentation.
 - **OpenCode tells the tokens of its last step only** when it waits for a person, with the whole cost. The usage shows as partial. A run that only reads still tells everything.
 - **Gemini ignores MCP servers in a folder that it was not told to trust**, and says it only in its log. Trusting the folder for the person would also turn on the hooks of the repository, so the app does not. The screen should say it.
 - **Requests that Codex can make and are refused at once:** more permissions for a turn, and forms of MCP servers. Its own question tool is still off by default in the CLI.
-- Cursor and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
+- Grok Build and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
 - Only Claude Code and Codex sum a conversation up when the person asks. Gemini and OpenCode do it by themselves, and take no order for it through their protocol.
 - The summary for another conversation is written by the CLI of the conversation. When its plan has no tokens left, the person writes it, or changes the CLI in the same conversation. The new conversation does not link back to the first, and the messages that wait in the queue stay there.
 - `@` looks for files in the folder of the project. In a conversation with a separate copy, one that is only in the copy is not found, and one that is only in the project stops the message with an error.
@@ -18,7 +18,7 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - An attachment is only told by its name in the parts of the conversation that a CLI has to read again, for example after a change of CLI. The files of a message that was rewound, or taken out of the queue, stay on disk until the conversation is deleted.
 - Nothing looks for credentials in the text of a terminal, or inside a file: only the name of a file raises the question.
 - The queue of a conversation goes on only while the app is open. After it opens again, a person sends the next message.
-- Cursor and Kiro do not tell how much of the context window is taken.
+- Grok Build and Kiro do not tell how much of the context window is taken.
 - A separate copy is offered only when a conversation begins. One that already works in the folder of the project is told about the other agent and stays there.
 - When a separate copy does not fit in the project, nothing is brought and the screen names the file. There is no screen to solve the conflict: the person does it with git, in the branch of the copy.
 - Agents work only while the app is open. It asks before it closes, but none goes on in the background.
@@ -36,7 +36,7 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - The model of this computer uses only the processor. The graphics of a Mac would make a big project ready sooner.
 - **The vectors go in SQLite, in `knowledge-index.db`, and are compared in Rust.** Tried on 2026-12-27 with Turso 0.8.4 and the schema of the app: 20,000 vectors of 384 numbers take 14 ms here and 19 ms there. Turso opens a file for one process only, unless an experimental mode is on, and `cs` works beside the app; it has no FTS5, and it broke the indexes of a file that has a table of FTS5 without an error. It may be looked at again when many processes are not experimental there. `sqlite-vec` works too, for when one project grows too much for this.
 - How much an agent is reminded of is fixed, at 8,000 characters. It could be a part of its context window, chosen in the settings.
-- An agent that sums itself up in the middle of a run, before 80% was seen at the end of one, does not tell what it learned first. Cursor and Kiro never do it by themselves, because they do not tell how full they are.
+- An agent that sums itself up in the middle of a run, before 80% was seen at the end of one, does not tell what it learned first. Grok Build and Kiro never do it by themselves, because they do not tell how full they are.
 - What an agent told and has a credential is left out without a notice.
 - What was kept without asking is only told apart by where it came from.
 - A search of an agent was not tried with the real CLIs. Look if they use it at the right moments, and correct the description of the tool.
@@ -126,7 +126,10 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - **The prices are refreshed by hand:** `crates/infrastructure/src/usage/prices.json` needs a new copy of the ones of LiteLLM when models change. The screen shows its day.
 - **Old runs of Claude Code may count twice** when the history of the CLIs is read: the ones that the app forgot before it kept the usage have no run to be compared with, and count as work outside.
 - **Work in the separate copies** of a project, made with a CLI outside of the app, shows under other folders.
-- **Cursor, Gemini, Kiro, and OpenCode** tell no limits, and their own history is not read.
+- **Gemini, Kiro, and OpenCode** tell no limits, and their own history is not read.
+- **The account of Grok Build is asked as its CLI asks it**, which nobody documents. When a version of it changes the questions, the screen says that the account did not answer. It was tried with a server of the tests only, not with a real account.
+- A login of Grok Build that is tied to a key of the device (DPoP) is refused as if nobody were signed in.
+- The slug of Grok Build is still `cursor_cli`, in the database and in the settings.
 
 ## Rename to Code Studio
 

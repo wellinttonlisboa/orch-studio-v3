@@ -168,7 +168,7 @@ Each provider has one file in `infrastructure/src/agent/headless/` that writes i
 | --- | --- | --- | --- |
 | Claude Code | without edit tools or Bash; only questions reach the person | `acceptEdits`, commands inside its sandbox, asks for the rest | asks for everything the user's own rules do not allow |
 | Codex | sandbox `read-only`, never asks | sandbox `workspace-write`, asks to leave it | sandbox `read-only`, asks for all but safe reads |
-| Cursor | mode `ask` | `--force` with the sandbox on | print mode, approvals rejected |
+| Grok Build | mode `ask` | `--force` with the sandbox on | print mode, approvals rejected |
 | Gemini CLI | `plan` | `auto_edit` | `default` |
 | Kiro | trusts `read,grep` | trusts `read,grep,write` | trusts `read,grep` |
 | OpenCode | agent `plan` | agent `build` | agent `plan` |
@@ -305,7 +305,8 @@ A run that reached a limit is told apart from a failure (`UsageLimit`). `PlanRem
 
 - **Runs of the app.** A trigger of the database (`usage/schema.sql`) writes the row of a run when it ends, however it ends. It stays after the history of the runs lets the run go, for 400 days.
 - **Sessions of the CLIs.** `LocalCliHistory` reads the logs of Claude Code and Codex, only after a yes. Each file goes on from where it stopped, and each answer counts once by the hash of its id, because the CLIs write the same one many times and in many files. `CountedAnswer` has no field for text. A session that a program started while a run of the app worked is that run, and `SqliteUsageLedger` leaves it out.
-- **Limits.** `CliPlanLimits` starts the installed CLI, asks it, and ends it: the control requests of `claude -p` with stream JSON, and `codex app-server`. Each one uses its own login, and nothing is sent to a model. An answer is good for two minutes.
+- **Account of Grok Build.** The CLI that was called Cursor (its slug is still `cursor_cli`) keeps no tokens on this computer. `AccountHistory` asks its account, after the same yes, with the login that the CLI keeps: the keychain of macOS, read by the program of the system as the CLI does, or `auth.json`. The login stays in the memory for one question. When it is too old, the CLI renews it by being asked for its `status`. The last day is read again each time and takes the place of what was there. Another account takes the place of everything. Requests made by programs while a run of the app worked are that run, and give it their cost. The folder comes as a flattened name (`WorkFolder`), which is compared with the projects instead of being looked for on the disk.
+- **Limits.** `CliPlanLimits` starts the installed CLI, asks it, and ends it: the control requests of `claude -p` with stream JSON, and `codex app-server`. The limits of Grok Build come from its account. Each one uses its own login, and nothing is sent to a model. An answer is good for two minutes.
 - **Prices.** `prices.json` comes with the app, taken from LiteLLM on the day that it says. A cost that the CLI tells goes before the estimate.
 
 ### Leaving with agents at work
@@ -344,7 +345,7 @@ Choosing a server also allows its tools, whatever the ceiling: the ceiling limit
 | --- | --- |
 | Claude Code | `--mcp-config` file and `--allowedTools mcp__<id>` |
 | Codex | `-c mcp_servers.<id>…`, with values in the environment |
-| Cursor | plugin folder through `--plugin-dir`, with `--approve-mcps` |
+| Grok Build | plugin folder through `--plugin-dir`, with `--approve-mcps` |
 | Gemini CLI | settings file through `GEMINI_CLI_SYSTEM_SETTINGS_PATH`; the folder must be trusted in Gemini |
 | Kiro | temporary agent file in its `agents` folder |
 | OpenCode 1 | `OPENCODE_CONFIG_CONTENT` |

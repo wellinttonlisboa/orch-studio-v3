@@ -127,7 +127,7 @@ pub(super) fn sessions(conn: &Connection) -> Result<u32, PortError> {
 pub(super) fn erase(conn: &Connection) -> Result<(), PortError> {
     conn.execute_batch(
         "BEGIN IMMEDIATE;
-         DELETE FROM usage_records WHERE source = 'cli';
+         DELETE FROM usage_records WHERE source IN ('cli', 'account');
          DELETE FROM usage_answers;
          DELETE FROM usage_history_files;
          COMMIT;",

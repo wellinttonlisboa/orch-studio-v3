@@ -38,7 +38,7 @@ impl<'a> AnswerCliHistoryHandler<'a> {
         // The answer goes first: nothing starts to read again after the erasing.
         self.settings.save(&self.settings.load().await?.with_cli_history(answer)).await?;
         if command.allowed {
-            self.history.read_news();
+            self.history.read_news(true);
             return Ok(());
         }
         self.history.forget().await

@@ -11,6 +11,12 @@ pub enum LimitWindowKind {
     WeekOfModel(String),
     /// Extra credits of the month.
     Month,
+    /// Everything of the month that the plan is paid by.
+    Cycle,
+    /// The part of that month for the models of the CLI itself.
+    CycleOfOwnModels,
+    /// The part of that month for the models of other companies.
+    CycleOfOtherModels,
     /// Another length, in minutes.
     Other(u32),
 }
