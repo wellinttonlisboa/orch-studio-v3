@@ -127,7 +127,7 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - **Old runs of Claude Code may count twice** when the history of the CLIs is read: the ones that the app forgot before it kept the usage have no run to be compared with, and count as work outside.
 - **Work in the separate copies** of a project, made with a CLI outside of the app, shows under other folders.
 - **Gemini, Kiro, and OpenCode** tell no limits, and their own history is not read.
-- **The account of Grok Build is asked as its CLI asks it**, which nobody documents. When a version of it changes the questions, the screen says that the account did not answer. It was tried with a server of the tests only, not with a real account.
+- **The account of Grok Build is asked as its CLI asks it**, which nobody documents. When a version of it changes the questions, the screen says that the account did not answer.
 - A login of Grok Build that is tied to a key of the device (DPoP) is refused as if nobody were signed in.
 - The slug of Grok Build is still `cursor_cli`, in the database and in the settings.
 

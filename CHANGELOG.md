@@ -18,7 +18,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
-- **What Grok Build spends is in the usage.** It was called Cursor before. Its tokens, cost, and plan limits come from the account that its CLI is signed in to, without a key. It is read after the same yes as the history of the other CLIs.
+- **What Grok Build spends is in the usage.** It was called Cursor before. Its tokens, cost, and plan limits come from the account that its CLI is signed in to, without a key. Only what the CLI asked counts: the editor, the Grok Bot, and the agents in the cloud use the same account and are left out. The limits are of the whole account. It is read after the same yes as the history of the other CLIs.
 - **Merge requests of GitLab.** The new screen lists the ones of the project, yours, the ones that wait for your review, and the ones that went in, each with its pipeline, approvals, open conversations, and card. The code opens here, with each conversation of the review under its line.
 - **The card knows its merge request** by the name of its branch, and opens one with the title, the description, and the issue already filled in. You see what goes along and what has no commit before anything is sent.
 - **Ask the agent to solve the review or the pipeline that failed.** It works in the branch of the card, and gets what people wrote or the end of the log. It does not commit, push, or answer in GitLab.

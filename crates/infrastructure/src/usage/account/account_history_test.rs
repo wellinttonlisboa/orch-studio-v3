@@ -148,7 +148,7 @@ impl World {
 fn event(name: &str, at: u64, conversation: &str, by_program: bool) -> Value {
     json!({
         "usageEventId": name, "timestamp": at.to_string(), "model": "grok-4",
-        "conversationId": conversation, "isHeadless": by_program,
+        "conversationId": conversation, "isHeadless": by_program, "clientType": "cli",
         "tokenUsage": { "inputTokens": 100, "cacheReadTokens": 50, "outputTokens": 10,
             "totalCents": 25 },
     })
@@ -188,6 +188,36 @@ async fn what_the_account_counted_comes_with_the_login_of_the_cli() {
     world.history.read(true).await;
     assert!(world.entries().await.is_empty());
     drop(world.dir);
+}
+
+#[tokio::test]
+async fn only_what_the_cli_asked_counts() {
+    let world = world(true).await;
+    let with = |name: &str, field: &str, value: Value| {
+        let mut own = event(name, world.now - 5, "talk", false);
+        own[field] = value;
+        own
+    };
+    let untold = |name: &str, field: &str, value: &str| {
+        let mut own = with(name, field, json!(value));
+        own["clientType"] = Value::Null;
+        own
+    };
+    world.told.lock().expect("told").alone = vec![
+        with("cli", "model", json!("told")),
+        with("editor", "clientType", json!("ide")),
+        with("bot", "clientType", json!("grok-bot-desktop")),
+        with("cloud", "clientType", json!("cloud-agent")),
+        untold("old", "model", "untold"),
+        untold("old-bot", "model", "grok-bot-default"),
+        untold("old-automation", "automationId", "one"),
+        untold("old-cloud", "cloudAgentId", "one"),
+    ];
+    world.history.read(false).await;
+    let entries = world.entries().await;
+    let mut models: Vec<_> = entries.iter().map(|own| own.record.model.as_deref()).collect();
+    models.sort_unstable();
+    assert_eq!(models, [Some("told"), Some("untold")]);
 }
 
 #[tokio::test]

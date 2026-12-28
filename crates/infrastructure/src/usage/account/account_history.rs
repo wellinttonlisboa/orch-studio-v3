@@ -21,11 +21,13 @@ const EVERYTHING_MS: u64 = 91 * 24 * HOUR_MS;
 const AGAIN_MS: u64 = 24 * HOUR_MS;
 /// Another service answers each time.
 const RECENT_MS: u64 = 5 * 60 * 1_000;
+/// What is taken of the account. Another word here reads everything again.
+const TAKEN: &str = "cli";
 const PAGE: usize = 1_000;
 /// Nobody asks for so much in three months: something else is wrong.
 const MOST_PAGES: usize = 300;
 
-/// Reads what the account of Grok Build counted. Of each request only the moment, the model, the
+/// Reads what the account of Grok Build counted for its CLI. Of each request only the moment, the model, the
 /// tokens and the cost are taken.
 #[derive(Clone)]
 pub struct AccountHistory {
@@ -75,7 +77,7 @@ impl AccountHistory {
         let kept = |error: PortError| AccountError::Failed(error.to_string());
         let person = self.account.ask("GetMe", &json!({})).await?;
         let person = whole(&person["userId"]).ok_or_else(|| missing("GetMe"))?;
-        let account = format!("{:x}", Sha256::digest(person.to_string()));
+        let account = format!("{:x}", Sha256::digest(format!("{TAKEN}:{person}")));
         let last = self.database.run(|conn| last(conn, PROVIDER)).await.map_err(kept)?;
         let from = last
             .filter(|(_, own)| *own == account)
