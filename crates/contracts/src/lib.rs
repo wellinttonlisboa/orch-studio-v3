@@ -1,5 +1,13 @@
 //! Serializable v3 API / IPC contracts and domain mappers.
 
+// Only the program that writes the TypeScript needs them.
+#[cfg(feature = "export-bindings")]
+use specta_serde as _;
+#[cfg(feature = "export-bindings")]
+use specta_typescript as _;
+#[cfg(feature = "export-bindings")]
+use specta_util as _;
+
 /// Agent detection DTOs.
 pub mod agent;
 /// Agent profile and provider catalog DTOs.

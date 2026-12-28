@@ -1,5 +1,7 @@
 //! Spec-kit HTTP integration tests.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

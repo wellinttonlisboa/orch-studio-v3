@@ -1,5 +1,7 @@
 //! Where the agents of the cards work.
 
+#![allow(unused_crate_dependencies)]
+
 #[path = "support/agents.rs"]
 mod agents;
 mod support;

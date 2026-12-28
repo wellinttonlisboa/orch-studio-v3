@@ -1,5 +1,7 @@
 //! What a card run receives from the agent profiles of its project.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::{Arc, Mutex};

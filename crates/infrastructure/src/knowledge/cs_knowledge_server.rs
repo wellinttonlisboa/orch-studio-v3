@@ -1,6 +1,6 @@
 //! [`CsKnowledgeServer`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use application::knowledge::ports::KnowledgeServer;
 use domain::{AgentRunOwner, ConnectedMcpServer, McpServerId, McpTransport, ProjectId};
@@ -10,6 +10,12 @@ const ID: &str = "code-studio";
 const TOOL: &str = "knowledge_search";
 /// The folder of the configuration depends on it, and some CLIs hide it from their servers.
 const CONFIG_HOME: &str = "XDG_CONFIG_HOME";
+
+/// Inside of the app its name also tells the system, as in `cs-darwin`.
+fn is_cs(program: &Path) -> bool {
+    let name = program.file_stem().and_then(|own| own.to_str()).unwrap_or_default();
+    name == "cs" || name.starts_with("cs-")
+}
 
 /// Starts this same program, `cs`, as a server for one agent.
 pub struct CsKnowledgeServer {
@@ -21,7 +27,7 @@ impl CsKnowledgeServer {
     #[must_use]
     pub fn of_this_program() -> Self {
         let own = std::env::current_exe().and_then(std::fs::canonicalize).ok();
-        Self { program: own.filter(|own| own.file_stem().is_some_and(|name| name == "cs")) }
+        Self { program: own.filter(|own| is_cs(own)) }
     }
 
     /// For a program in a known place.
@@ -50,5 +56,20 @@ impl KnowledgeServer for CsKnowledgeServer {
             allowed_tools: vec![TOOL.to_owned()],
             refused_tools: Vec::new(),
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::path::Path;
+
+    use super::is_cs;
+
+    #[test]
+    fn the_program_inside_of_the_app_is_the_same() {
+        for own in ["/usr/bin/cs", "/App/Resources/sidecar/cs-darwin", "sidecar/cs-win.exe"] {
+            assert!(is_cs(Path::new(own)), "{own}");
+        }
+        assert!(!is_cs(Path::new("/usr/bin/csh")) && !is_cs(Path::new("/x/infrastructure-1f")));
     }
 }

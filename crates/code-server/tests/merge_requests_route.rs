@@ -1,5 +1,7 @@
 //! Merge requests of the project and of its cards.
 
+#![allow(unused_crate_dependencies)]
+
 #[path = "support/agents.rs"]
 mod agents;
 mod support;

@@ -479,7 +479,6 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
- "tracing",
  "tracing-subscriber",
 ]
 
@@ -1332,13 +1331,11 @@ dependencies = [
  "application",
  "async-trait",
  "base64 0.22.1",
- "bytes",
  "chacha20poly1305",
  "chrono",
  "dirs",
  "domain",
  "futures",
- "getrandom 0.2.17",
  "keyring",
  "libm",
  "ndarray",

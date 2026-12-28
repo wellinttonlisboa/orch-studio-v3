@@ -1,5 +1,7 @@
 //! Settings of a project over the general ones.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

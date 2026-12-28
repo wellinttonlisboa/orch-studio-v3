@@ -1,5 +1,7 @@
 //! What is known about a project, and the agents that are reminded of it.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

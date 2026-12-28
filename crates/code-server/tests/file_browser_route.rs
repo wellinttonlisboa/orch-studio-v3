@@ -1,5 +1,7 @@
 //! Project file browser HTTP integration tests.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::fs;

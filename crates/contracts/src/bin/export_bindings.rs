@@ -1,5 +1,7 @@
 //! Writes Code Studio contract TypeScript types to stdout (for `apps/desktop` bindings).
 
+#![allow(unused_crate_dependencies)]
+
 use std::io::{self, Write};
 
 use specta_typescript::Typescript;

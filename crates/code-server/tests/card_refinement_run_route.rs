@@ -1,5 +1,7 @@
 //! Refinement stage agent run integration tests (CLI shim).
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::os::unix::fs::PermissionsExt;

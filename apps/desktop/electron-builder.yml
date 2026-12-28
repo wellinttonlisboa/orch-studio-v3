@@ -8,6 +8,7 @@ files:
   - dist/**/*
   - dist-electron/**/*
   - package.json
+  - "!**/*.map"
 asar: true
 extraResources:
   - from: sidecar-staging

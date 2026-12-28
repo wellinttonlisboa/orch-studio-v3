@@ -1,5 +1,7 @@
 //! Name, icon, and archive of a project.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

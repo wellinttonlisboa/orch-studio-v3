@@ -1,5 +1,7 @@
 //! Conversations that work in a copy of their project.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

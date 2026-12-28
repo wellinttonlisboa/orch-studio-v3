@@ -17,15 +17,19 @@ jobs:
         include:
           - platform: macos-latest
             target: aarch64-apple-darwin
+            arch: arm64
             sidecar_name: cs-darwin
           - platform: macos-latest
             target: x86_64-apple-darwin
+            arch: x64
             sidecar_name: cs-darwin
           - platform: ubuntu-22.04
             target: x86_64-unknown-linux-gnu
+            arch: x64
             sidecar_name: cs-linux
           - platform: windows-latest
             target: x86_64-pc-windows-msvc
+            arch: x64
             sidecar_name: cs-win.exe
     runs-on: ${{ matrix.platform }}
     steps:
@@ -65,7 +69,17 @@ jobs:
         working-directory: apps/desktop
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: pnpm exec electron-builder --config electron-builder.yml --publish onTag
+        run: pnpm exec electron-builder --config electron-builder.yml --${{ matrix.arch }} --publish onTag
+      - name: Upload the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: code-studio-${{ matrix.target }}
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.zip
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+            apps/desktop/release/*.exe
       - name: SHA-256 checksums (Code Studio CLI)
         shell: bash
         run: |

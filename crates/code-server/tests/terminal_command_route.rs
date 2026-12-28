@@ -1,5 +1,6 @@
 //! The command of the terminal over HTTP, inside a folder of its own.
 
+#![allow(unused_crate_dependencies)]
 #![cfg(unix)]
 
 mod support;

@@ -1,5 +1,7 @@
 //! API access integration tests: who gets in, who does not, and what a refusal says.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

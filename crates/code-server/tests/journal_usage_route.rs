@@ -1,5 +1,7 @@
 //! Journal, privacy settings, and vault redaction HTTP integration tests.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use axum::body::Body;

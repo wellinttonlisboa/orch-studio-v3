@@ -1,5 +1,7 @@
 //! What the app asks before it closes.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

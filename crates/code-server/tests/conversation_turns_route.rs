@@ -1,6 +1,8 @@
 //! The turns of a conversation: what a CLI remembers from one to the next, and the messages that
 //! wait for it to end.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

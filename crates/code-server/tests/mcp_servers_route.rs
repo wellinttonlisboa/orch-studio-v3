@@ -1,5 +1,7 @@
 //! MCP servers over HTTP: from the catalog to the tools an agent may call.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

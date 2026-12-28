@@ -1,5 +1,7 @@
 //! Support bundle HTTP integration test.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

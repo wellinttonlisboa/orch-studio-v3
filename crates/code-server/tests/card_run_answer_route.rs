@@ -1,5 +1,7 @@
 //! Answering an agent in the middle of its work, with a program that waits like Claude Code.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

@@ -12,6 +12,18 @@ pub use routes::router;
 pub use state::AppState;
 pub use subject_reader::keep as keep_reading_subjects;
 
+// Only the tests of the routes need them.
+#[cfg(test)]
+use async_trait as _;
+#[cfg(test)]
+use http as _;
+#[cfg(test)]
+use infrastructure as _;
+#[cfg(test)]
+use tempfile as _;
+#[cfg(test)]
+use tower as _;
+
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::Duration;

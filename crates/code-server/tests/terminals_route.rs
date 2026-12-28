@@ -1,5 +1,7 @@
 //! Terminals of the computer over HTTP.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::sync::Arc;

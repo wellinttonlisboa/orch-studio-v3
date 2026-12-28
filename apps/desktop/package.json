@@ -1,5 +1,9 @@
 {
   "name": "code-studio-desktop",
+  "description": "Code Studio: develop with agents, from the card to production.",
+  "homepage": "https://github.com/wellinttonlisboa/orch-studio-v3",
+  "repository": "github:wellinttonlisboa/orch-studio-v3",
+  "author": "Wellintton Lisboa <wellinttonlisboa@users.noreply.github.com>",
   "private": true,
   "packageManager": "pnpm@10.33.4",
   "version": "3.0.0",
@@ -84,5 +88,8 @@
     "typescript": "^5.9.3",
     "vite": "^7.3.0",
     "vitest": "^4.0.16"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": ["electron", "esbuild"]
   }
 }

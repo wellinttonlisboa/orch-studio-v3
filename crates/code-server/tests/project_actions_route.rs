@@ -1,5 +1,7 @@
 //! Commands of a project that run with one click.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;

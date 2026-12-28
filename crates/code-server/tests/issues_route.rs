@@ -1,5 +1,7 @@
 //! Issues of a tracker that become cards.
 
+#![allow(unused_crate_dependencies)]
+
 mod support;
 
 use std::path::Path;
