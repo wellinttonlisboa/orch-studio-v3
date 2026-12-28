@@ -57,7 +57,11 @@ export function mapUsageReport(dto: UsageReportDto): UsageReport {
       tokens: own.tokens ?? 0,
       costUsd: own.cost_usd ?? 0,
     })),
-    providers: dto.providers,
+    providers: dto.providers.map((own) => ({
+      id: own.id,
+      amount: amount(own.amount),
+      lastUsedAtUnixMs: own.last_used_at_unix_ms ?? 0,
+    })),
     buckets: dto.buckets.map((bucket) => ({
       startsAtUnixMs: bucket.starts_at_unix_ms ?? 0,
       providers: named(bucket.providers),

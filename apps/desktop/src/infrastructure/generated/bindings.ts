@@ -2767,6 +2767,16 @@ export type ProviderModelCatalogDto = {
 	models: ModelEntryDto[],
 };
 
+/**  Consumption of a CLI, counted in the report or not. */
+export type ProviderUsageDto = {
+	/**  Slug of the CLI. */
+	id: string,
+	/**  What was consumed. */
+	amount: UsageAmountDto,
+	/**  When it worked for the last time in the period. */
+	last_used_at_unix_ms: number | null,
+};
+
 /**  Answer of one question. */
 export type QuestionAnswerDto = {
 	question_id: string,
@@ -3877,8 +3887,8 @@ export type UsageReportDto = {
 	total: UsageAmountDto,
 	/**  By what the tokens were for. */
 	kinds: UsageKindDto[],
-	/**  Slugs of every CLI with something in the period, also of the ones that were left out. */
-	providers: string[],
+	/**  Every CLI with something in the period, also the ones that were left out. */
+	providers: ProviderUsageDto[],
 	/**  By day or by hour, in order. */
 	buckets: UsageBucketDto[],
 	/**  By card. */

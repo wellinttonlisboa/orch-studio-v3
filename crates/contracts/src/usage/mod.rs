@@ -23,5 +23,5 @@ pub use usage_gap_dto::UsageGapDto;
 pub use usage_kind_dto::{UsageKindDto, UsageKindNameDto};
 pub use usage_privacy_settings_dto::UsagePrivacySettingsDto;
 pub use usage_report_dto::{
-    ModelUsageDto, NamedUsageDto, ProjectUsageDto, UsageBucketDto, UsageReportDto,
+    ModelUsageDto, NamedUsageDto, ProjectUsageDto, ProviderUsageDto, UsageBucketDto, UsageReportDto,
 };

@@ -95,7 +95,9 @@ async fn the_history_of_the_clis_counts_only_after_a_yes_and_goes_with_a_no() {
     let only = |slug: &str| format!("/api/usage?period=24h&providers={slug}");
     let (_, report) = call(&app, "GET", &only("codex_cli,kiro"), None).await;
     assert_eq!(report["total"]["cost_usd"], 0.0);
-    assert_eq!(report["providers"], json!(["claude_code"]));
+    assert_eq!(report["providers"][0]["id"], "claude_code");
+    assert_eq!(report["providers"][0]["amount"]["cost_usd"], 4.0);
+    assert!(report["providers"][0]["last_used_at_unix_ms"].is_number());
     let (_, report) = call(&app, "GET", &only("claude_code"), None).await;
     assert_eq!(report["total"]["cost_usd"], 4.0);
 

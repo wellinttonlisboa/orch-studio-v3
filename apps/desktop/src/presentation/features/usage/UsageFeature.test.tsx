@@ -36,6 +36,7 @@ const usage = {
 };
 const write = vi.fn(async () => {});
 const open = vi.fn(async () => ({ id: "t" }));
+const kiro = { kind: "kiro", displayName: "Kiro", installed: true };
 const gateways = {
   usage,
   project: {
@@ -45,7 +46,7 @@ const gateways = {
   board: { kind: "http", getBoard: async () => ({ cards: [{ id: "a", title: "Export report" }] }) },
   agent: {
     kind: "http",
-    detectInstalledAgents: async () => ({ agents: [] }),
+    detectInstalledAgents: async () => ({ agents: [kiro] }),
     subscribeAgentsChanged: () => () => {},
   },
   terminal: { list: async () => [], open, write },
@@ -83,7 +84,10 @@ beforeEach(() => {
       { kind: "input", tokens: 100, costUsd: 9.5 },
       { kind: "untold", tokens: 0, costUsd: 3 },
     ],
-    providers: ["claude_code", "codex_cli"],
+    providers: [
+      { id: "claude_code", amount: amount(10), lastUsedAtUnixMs: Date.now() },
+      { id: "codex_cli", amount: amount(2.5), lastUsedAtUnixMs: Date.now() - 3 * DAY },
+    ],
     buckets: [
       { startsAtUnixMs: Date.now() - DAY, providers: [] },
       {
@@ -166,7 +170,7 @@ describe("the usage screen", () => {
     );
   });
 
-  it("draws a long list little by little", async () => {
+  it("draws a long list a step at a time, by command", async () => {
     report.models = Array.from({ length: 45 }, (_, place) => ({
       provider: "claude_code",
       model: `model-${place}`,
@@ -176,8 +180,8 @@ describe("the usage screen", () => {
     const table = within(await screen.findByTestId("usage-by-model"));
     expect(table.getAllByRole("row")).toHaveLength(21);
     expect(table.getByTestId("usage-rows-end").textContent).toContain("20 of 45");
-    fireEvent.click(table.getByRole("button", { name: "Show more" }));
-    fireEvent.click(table.getByRole("button", { name: "Show more" }));
+    fireEvent.click(table.getByRole("button", { name: "Show 20 more" }));
+    fireEvent.click(table.getByRole("button", { name: "Show 5 more" }));
     expect(table.getAllByRole("row")).toHaveLength(46);
     expect(table.queryByTestId("usage-rows-end")).toBeNull();
   });
@@ -186,8 +190,13 @@ describe("the usage screen", () => {
     limits.push(week("codex_cli", 20));
     show();
     await screen.findByTestId("usage-headline");
-    fireEvent.keyDown(screen.getByTestId("usage-filter"), { key: "Enter" });
-    fireEvent.click(await screen.findByTestId("usage-filter-codex_cli"));
+    fireEvent.click(screen.getByTestId("usage-filter"));
+    const menu = await screen.findByTestId("usage-filter-menu");
+    expect(menu.textContent).toContain("codex_cli450 tokens · used 3 days ago");
+    await within(menu).findByTestId("usage-filter-idle-kiro");
+    expect(within(menu).queryByRole("button", { name: "Mark all" })).toBeNull();
+    // All of them count at first, so a click leaves one out.
+    fireEvent.click(within(menu).getByTestId("usage-filter-claude_code"));
     await waitFor(() =>
       expect(usage.getReport).toHaveBeenLastCalledWith({
         period: "30d",
@@ -196,6 +205,9 @@ describe("the usage screen", () => {
       }),
     );
     expect(screen.getByTestId("usage-filter").textContent).toBe("codex_cli");
+    fireEvent.click(within(menu).getByRole("button", { name: "Mark all" }));
+    expect(screen.getByTestId("usage-filter").textContent).toBe("All agents");
+    fireEvent.click(within(menu).getByTestId("usage-filter-only-codex_cli"));
     fireEvent.click(screen.getByTestId("usage-view-limits"));
     await screen.findByTestId("plan-limits-codex_cli");
     expect(screen.queryByTestId("plan-limits-claude_code")).toBeNull();
@@ -226,10 +238,11 @@ describe("the usage screen", () => {
       accounts: [{ provider: "cursor_cli", state: "signed_out", readAtUnixMs: null }],
     };
     show();
-    fireEvent.click(await screen.findByTestId("usage-partial"));
+    await screen.findByTestId("usage-refresh-silent");
+    fireEvent.click(screen.getByTestId("usage-partial"));
     const gaps = await screen.findByTestId("usage-gaps");
     expect(gaps.textContent).toContain("Nothing came from the account of cursor_cli yet");
-    expect(gaps.textContent).toContain("4 runs of kiro did not tell");
+    expect(gaps.textContent).toContain("4 runs of Kiro did not tell");
     expect(gaps.textContent).toContain("brand-new is not known: 120K tokens");
     const agents = within(screen.getByTestId("usage-by-agent"));
     fireEvent.click(

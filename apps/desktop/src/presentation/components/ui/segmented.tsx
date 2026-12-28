@@ -21,7 +21,7 @@ function Segmented<Value extends string>({
     <fieldset
       data-slot="segmented"
       data-testid={testId}
-      className="inline-flex rounded-md border border-border-hairline bg-surface-docked p-0.5"
+      className="inline-flex h-8 rounded-md border border-border-hairline bg-surface-docked p-0.5"
       aria-label={label}
     >
       {options.map((own) => (
@@ -30,7 +30,7 @@ function Segmented<Value extends string>({
           type="button"
           data-testid={testId ? `${testId}-${own.value}` : undefined}
           className={cn(
-            "rounded px-2.5 py-1 text-xs font-medium transition-colors duration-motion-fast",
+            "rounded px-2.5 text-xs font-medium transition-colors duration-motion-fast",
             own.value === value
               ? "bg-surface-interactive text-text-primary"
               : "text-text-secondary hover:text-text-primary",

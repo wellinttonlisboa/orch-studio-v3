@@ -14,6 +14,12 @@ export interface NamedUsage {
   amount: UsageAmount;
 }
 
+/** Consumption of a CLI, whether or not it is counted in the report. */
+export interface ProviderUsage extends NamedUsage {
+  /** In the period. */
+  lastUsedAtUnixMs: number;
+}
+
 /** A day or an hour of the period. */
 export interface UsageBucket {
   startsAtUnixMs: number;
@@ -73,7 +79,7 @@ export interface UsageReport {
   total: UsageAmount;
   kinds: UsageKind[];
   /** Every CLI with something in the period, also the ones that were left out. */
-  providers: string[];
+  providers: ProviderUsage[];
   buckets: UsageBucket[];
   cards: NamedUsage[];
   conversations: NamedUsage[];

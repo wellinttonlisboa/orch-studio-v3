@@ -4,7 +4,7 @@ import type { UsageMetric } from "@/domain/usage/usageReport";
 import { NUMBERS, Table, TableCell, TableHead } from "@/presentation/components/ui/table";
 import { UsageRowsEnd } from "@/presentation/features/usage/UsageRowsEnd";
 import { useFormats } from "@/presentation/hooks/useFormats";
-import { useMoreOnScroll } from "@/presentation/hooks/useMoreOnScroll";
+import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
 const WIDE = `${NUMBERS} not-first:pl-9`;
 
@@ -35,7 +35,7 @@ type UsageRowsProps = {
 export function UsageRows({ title, rows, metric, whole, none, withOutside }: UsageRowsProps) {
   const { t } = useTranslation();
   const formats = useFormats();
-  const more = useMoreOnScroll(rows.length);
+  const more = useMoreRows(rows.length);
   const amountOf = (own: UsageRow) => (metric === "cost" ? own.costUsd : (own.tokens ?? 0));
   const largest = Math.max(...rows.map(amountOf), Number.MIN_VALUE);
   const sorted = rows.toSorted((left, right) => amountOf(right) - amountOf(left));
@@ -87,7 +87,7 @@ export function UsageRows({ title, rows, metric, whole, none, withOutside }: Usa
           ))}
         </tbody>
       </Table>
-      <UsageRowsEnd {...more} total={rows.length} />
+      <UsageRowsEnd {...more} />
     </>
   );
 }

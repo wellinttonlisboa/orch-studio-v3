@@ -1,26 +1,28 @@
+import { ChevronDown } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/presentation/components/ui/button";
+import { Progress } from "@/presentation/components/ui/progress";
 import { useFormats } from "@/presentation/hooks/useFormats";
-import type { useMoreOnScroll } from "@/presentation/hooks/useMoreOnScroll";
+import type { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
-type UsageRowsEndProps = ReturnType<typeof useMoreOnScroll> & { total: number };
-
-/** The end of a list that is drawn little by little. The button is for who does not scroll. */
-export function UsageRowsEnd({ shown, total, hasMore, endRef, showMore }: UsageRowsEndProps) {
+/** The end of a list that is drawn a step at a time. */
+export function UsageRowsEnd({ shown, total, next, showMore }: ReturnType<typeof useMoreRows>) {
   const { t } = useTranslation();
   const { number } = useFormats();
-  if (!hasMore) {
+  if (next === 0) {
     return null;
   }
+  const counted = t("usage.shown", { shown: number(shown), total: number(total) });
   return (
     <div
-      ref={endRef}
-      className="flex items-center gap-3 py-2 text-xs text-text-muted"
+      className="flex items-center gap-3.5 py-3 text-xs text-text-secondary"
       data-testid="usage-rows-end"
     >
-      <span>{t("usage.shown", { shown: number(shown), total: number(total) })}</span>
-      <Button size="xs" variant="ghost" onClick={showMore}>
-        {t("usage.more")}
+      <span className="tabular-nums">{counted}</span>
+      <Progress className="h-1 w-30" value={(shown / total) * 100} aria-label={counted} />
+      <Button size="sm" variant="docked" className="ml-auto text-xs" onClick={showMore}>
+        <ChevronDown aria-hidden />
+        {t("usage.more", { count: next })}
       </Button>
     </div>
   );

@@ -84,7 +84,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
-- **The usage screen begins with the total**, who made it, and when. Cost, tokens, and limits are views of their own, the cost is also split by what the tokens were for, each kind with a color of its own and an explanation under the pointer, the chart has a line for each agent, a filter keeps the whole screen to the agents that you pick, and one table shows the details by model, card, stage, project, or day.
+- **The usage screen begins with the total**, who made it, and when. Cost, tokens, and limits are views of their own, the cost is also split by what the tokens were for, each kind with a color of its own and an explanation under the pointer, the chart has a line for each agent, a menu with the logo, the cost, and the last use of each agent keeps the whole screen to the ones that you pick, and one table shows the details by model, card, stage, project, or day, 20 rows at a time.
 - Cursor CLI is called Grok Build, its new name.
 - The name of the app has its own look: rounded letters for Code and brush strokes for Studio.
 - The menu at the side has no box to switch projects anymore, because the top bar does it. Making the menu narrow and customizing it look like the other items.

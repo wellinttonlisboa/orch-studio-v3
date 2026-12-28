@@ -1,4 +1,6 @@
-use super::{ModelPrice, TokenCounts, UsageGap, UsageRecord, UsageReport, UsageWork};
+use super::{
+    ModelPrice, ProviderUsage, TokenCounts, UsageGap, UsageRecord, UsageReport, UsageWork,
+};
 use crate::agent_session::AgentSessionId;
 use crate::board::{CardId, CardStage};
 use crate::project::ProjectId;
@@ -85,4 +87,19 @@ fn what_is_missing_is_told() {
     );
     assert!(close(report.total.cost_usd, 5.0));
     assert_eq!(report.total.tokens.total(), 9 * MILLION);
+}
+
+#[test]
+fn each_cli_tells_its_amount_and_its_last_use() {
+    let of = |provider: &str, own| UsageRecord { provider: provider.to_owned(), ..own };
+    let silent = UsageRecord { tokens: None, ..record(9, "known", UsageWork::Outside) };
+    let records = [
+        of("kiro", silent),
+        of("claude_code", record(20, "known", UsageWork::Outside)),
+        of("claude_code", record(10, "known", card("a"))),
+    ];
+    let clis = ProviderUsage::of_each(&records, price);
+    let told: Vec<_> = clis.iter().map(|own| (&*own.provider, own.last_used_at_unix_ms)).collect();
+    assert_eq!(told, [("claude_code", 20), ("kiro", 9)]);
+    assert!(close(clis[0].amount.cost_usd, 10.0) && close(clis[1].amount.cost_usd, 0.0));
 }

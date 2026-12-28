@@ -25,6 +25,42 @@ pub struct ModelUsage {
     pub amount: UsageAmount,
 }
 
+/// What a CLI consumed in the period, whether or not it is counted in the report.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ProviderUsage {
+    /// Slug of the CLI.
+    pub provider: String,
+    /// What was consumed.
+    pub amount: UsageAmount,
+    /// When it worked for the last time.
+    pub last_used_at_unix_ms: u64,
+}
+
+impl ProviderUsage {
+    /// Sums the records by CLI, the largest cost first.
+    pub fn of_each(
+        records: &[UsageRecord],
+        price_of: impl Fn(&str) -> Option<ModelPrice>,
+    ) -> Vec<Self> {
+        let mut amounts = Vec::new();
+        for record in records {
+            let amount = amount_of(record, &price_of, &mut Vec::new()).unwrap_or_default();
+            add(&mut amounts, record.provider.clone(), &amount);
+        }
+        largest_first(&mut amounts);
+        let last_of = |provider: &str| {
+            let own = records.iter().filter(|own| own.provider == provider);
+            own.map(|own| own.at_unix_ms).max().unwrap_or_default()
+        };
+        let sum = |(provider, amount): (String, UsageAmount)| Self {
+            last_used_at_unix_ms: last_of(&provider),
+            provider,
+            amount,
+        };
+        amounts.into_iter().map(sum).collect()
+    }
+}
+
 /// What was consumed in a project, or in folders of no project.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectUsage {

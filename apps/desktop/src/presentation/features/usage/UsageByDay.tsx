@@ -12,7 +12,7 @@ import { byCli } from "@/presentation/features/usage/cliColor";
 import { UsageRowsEnd } from "@/presentation/features/usage/UsageRowsEnd";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
-import { useMoreOnScroll } from "@/presentation/hooks/useMoreOnScroll";
+import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
 type UsageByDayProps = { buckets: UsageBucket[]; period: UsagePeriod; metric: UsageMetric };
 
@@ -26,7 +26,7 @@ export function UsageByDay({ buckets, period, metric }: UsageByDayProps) {
   const clis = [...new Set(buckets.flatMap((own) => own.providers.map(({ id }) => id)))];
   clis.sort(byCli);
   const seen = buckets.filter((own) => tokensOf(sumOf(own.providers)) > 0).toReversed();
-  const more = useMoreOnScroll(seen.length);
+  const more = useMoreRows(seen.length);
   return (
     <>
       <Table>
@@ -60,7 +60,7 @@ export function UsageByDay({ buckets, period, metric }: UsageByDayProps) {
           ))}
         </tbody>
       </Table>
-      <UsageRowsEnd {...more} total={seen.length} />
+      <UsageRowsEnd {...more} />
     </>
   );
 }

@@ -22,4 +22,4 @@ pub use usage_gap::UsageGap;
 pub use usage_kinds::UsageKinds;
 pub use usage_period::UsagePeriod;
 pub use usage_record::{UsageRecord, UsageWork};
-pub use usage_report::{ModelUsage, ProjectUsage, UsageBucket, UsageReport};
+pub use usage_report::{ModelUsage, ProjectUsage, ProviderUsage, UsageBucket, UsageReport};

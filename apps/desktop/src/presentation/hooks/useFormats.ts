@@ -53,12 +53,16 @@ export function useFormats() {
         }
         return (unixMs - Date.now() < 6 * 24 * HOUR ? weekday : dateTime).format(unixMs);
       },
-      /** How long ago, until a day. */
+      /** How long ago, in its largest unit. */
       ago: (unixMs: number) => {
         const minutes = Math.max(0, Math.round((Date.now() - unixMs) / MINUTE));
-        return minutes < 60
-          ? relative.format(-minutes, "minute")
-          : relative.format(-Math.round(minutes / 60), "hour");
+        const hours = Math.round(minutes / 60);
+        if (minutes < 60) {
+          return relative.format(-minutes, "minute");
+        }
+        return hours < 24
+          ? relative.format(-hours, "hour")
+          : relative.format(-Math.round(hours / 24), "day");
       },
       time: (unixMs: number) => time.format(unixMs),
       usd: (value: number) => money.format(value),

@@ -2,9 +2,7 @@
 
 use std::path::Path;
 
-use std::collections::BTreeSet;
-
-use domain::{CliHistoryPermission, Project, ProjectId, UsagePeriod, UsageReport};
+use domain::{CliHistoryPermission, Project, ProjectId, ProviderUsage, UsagePeriod, UsageReport};
 
 use crate::project::ports::ProjectRepository;
 use crate::settings::ports::UsagePrivacySettingsRepository;
@@ -34,8 +32,8 @@ pub struct GetUsageReportQuery {
 pub struct GetUsageReportOutput {
     /// The sums.
     pub report: UsageReport,
-    /// Slugs of every CLI with something in the period, also of the ones that were left out.
-    pub providers: Vec<String>,
+    /// Every CLI with something in the period, also the ones that were left out.
+    pub providers: Vec<ProviderUsage>,
     /// Known projects, for their names.
     pub projects: Vec<Project>,
     /// Day of the prices of the estimate.
@@ -93,25 +91,23 @@ impl<'a> GetUsageReportHandler<'a> {
         let projects = ports.projects.list().await?;
         let starts = ports.calendar.starts(query.period, now);
         let mut records = Vec::new();
-        let mut providers = BTreeSet::new();
         for entry in ports.ledger.since(starts.first().copied().unwrap_or_default()).await? {
             let mut record = entry.record;
             if let (None, Some(folder)) = (&record.project_id, &entry.folder) {
                 record.project_id = owner_of(folder, &projects);
             }
             if query.project_id.is_none() || record.project_id == query.project_id {
-                let is_counted =
-                    query.providers.is_empty() || query.providers.contains(&record.provider);
-                providers.insert(record.provider.clone());
-                if is_counted {
-                    records.push(record);
-                }
+                records.push(record);
             }
         }
         let price_of = |model: &str| ports.prices.price_of(model);
+        let providers = ProviderUsage::of_each(&records, price_of);
+        if !query.providers.is_empty() {
+            records.retain(|own| query.providers.contains(&own.provider));
+        }
         Ok(GetUsageReportOutput {
             report: UsageReport::new(&records, &starts, price_of),
-            providers: providers.into_iter().collect(),
+            providers,
             projects,
             prices_taken_on: ports.prices.taken_on().to_owned(),
             history,

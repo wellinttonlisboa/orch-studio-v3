@@ -198,8 +198,8 @@ pub use terminal::{
 };
 pub use usage::{
     LimitWindow, LimitWindowKind, ModelPrice, ModelUsage, PlanLimits, PlanLimitsState,
-    ProjectUsage, TokenCounts, UsageAmount, UsageBucket, UsageGap, UsageKinds, UsagePeriod,
-    UsageRecord, UsageReport, UsageWork,
+    ProjectUsage, ProviderUsage, TokenCounts, UsageAmount, UsageBucket, UsageGap, UsageKinds,
+    UsagePeriod, UsageRecord, UsageReport, UsageWork,
 };
 pub use vault::{
     SecretKey, SecretMetadata, SecretRef, SecretScope, SecretVaultError, VaultBackendKind,

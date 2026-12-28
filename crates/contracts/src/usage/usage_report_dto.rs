@@ -14,6 +14,18 @@ pub struct NamedUsageDto {
     pub amount: UsageAmountDto,
 }
 
+/// Consumption of a CLI, counted in the report or not.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct ProviderUsageDto {
+    /// Slug of the CLI.
+    pub id: String,
+    /// What was consumed.
+    pub amount: UsageAmountDto,
+    /// When it worked for the last time in the period.
+    #[specta(type = f64)]
+    pub last_used_at_unix_ms: u64,
+}
+
 /// A day or an hour of the period.
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct UsageBucketDto {
@@ -55,8 +67,8 @@ pub struct UsageReportDto {
     pub total: UsageAmountDto,
     /// By what the tokens were for.
     pub kinds: Vec<UsageKindDto>,
-    /// Slugs of every CLI with something in the period, also of the ones that were left out.
-    pub providers: Vec<String>,
+    /// Every CLI with something in the period, also the ones that were left out.
+    pub providers: Vec<ProviderUsageDto>,
     /// By day or by hour, in order.
     pub buckets: Vec<UsageBucketDto>,
     /// By card.
@@ -101,7 +113,15 @@ impl From<&GetUsageReportOutput> for UsageReportDto {
         Self {
             total: total.into(),
             kinds: UsageKindDto::all(&total.tokens, kinds),
-            providers: value.providers.clone(),
+            providers: value
+                .providers
+                .iter()
+                .map(|own| ProviderUsageDto {
+                    id: own.provider.clone(),
+                    amount: (&own.amount).into(),
+                    last_used_at_unix_ms: own.last_used_at_unix_ms,
+                })
+                .collect(),
             buckets: buckets
                 .iter()
                 .map(|bucket| UsageBucketDto {
