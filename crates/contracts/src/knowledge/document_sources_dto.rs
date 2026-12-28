@@ -20,6 +20,10 @@ pub struct DocumentSourceDto {
     pub path: String,
     /// How many documents it has now.
     pub documents: u32,
+    /// How many of them nobody read yet.
+    pub waiting: u32,
+    /// The ones where nothing could be read.
+    pub unread: Vec<String>,
 }
 
 /// The places to choose instead of the ones before.
@@ -31,7 +35,8 @@ pub struct DocumentSourcesInputDto {
 
 impl From<DocumentSourceView> for DocumentSourceDto {
     fn from(value: DocumentSourceView) -> Self {
-        Self { path: value.path, documents: value.documents }
+        let DocumentSourceView { path, documents, waiting, unread } = value;
+        Self { path, documents, waiting, unread }
     }
 }
 

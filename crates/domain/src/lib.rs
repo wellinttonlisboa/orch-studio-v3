@@ -126,8 +126,8 @@ pub use knowledge::{
     Adr, AdrId, AdrStatus, DocumentSources, KnowledgeError, KnowledgeHit, KnowledgePiece,
     KnowledgeSource, LEARNED_BLOCK, LearnMode, Memory, MemoryChoices, MemoryId, MemoryKind,
     MemoryOwner, MemoryProposal, MemoryUse, OTHER_WORDS_BLOCK, ProjectRule, RecalledPiece, RuleId,
-    RuleScope, RuleSeverity, SearchWords, Spread, SubjectReader, holds_credential,
-    learning_request, other_words_request, recalled_text, split_document,
+    RuleScope, RuleSeverity, SearchWords, Spread, SubjectReader, UnansweredSearch,
+    holds_credential, learning_request, other_words_request, recalled_text, split_document,
 };
 pub use mcp::{
     ConnectedMcpServer, McpCatalogEntry, McpCatalogInput, McpCatalogSignIn, McpCheck, McpError,

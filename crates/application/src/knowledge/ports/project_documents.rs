@@ -12,6 +12,8 @@ pub struct ProjectDocument {
     pub path: String,
     /// Changes when the file does.
     pub stamp: String,
+    /// Whether its text has to be taken out of another format. Nobody waits for that.
+    pub takes_long: bool,
 }
 
 /// Documents of a project, as its folder has them now.
@@ -25,7 +27,7 @@ pub trait ProjectDocuments: Send + Sync {
         sources: &DocumentSources,
     ) -> Result<Vec<ProjectDocument>, PortError>;
 
-    /// The text of one. None when it is gone or is no text.
+    /// The text of one, with its titles as in Markdown. None when it is gone or has no text.
     async fn read(&self, project: &ProjectPath, path: &str) -> Option<String>;
 
     /// Places where projects often have their documents, that this one has.

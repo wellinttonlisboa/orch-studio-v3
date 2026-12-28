@@ -10,6 +10,7 @@ import type { ProjectRule } from "@/domain/knowledge/rule";
 import type { RuleScope } from "@/domain/knowledge/ruleScope";
 import type { RuleSeverity } from "@/domain/knowledge/ruleSeverity";
 import type { SubjectReading } from "@/domain/knowledge/subjectReading";
+import type { UnansweredSearch } from "@/domain/knowledge/unansweredSearch";
 
 export interface AdrWriteInput {
   title: string;
@@ -61,4 +62,7 @@ export interface KnowledgeGateway {
   removeModel(): Promise<void>;
   /** Tries again at once, after something changed. */
   readAgain(): Promise<void>;
+  /** What agents looked for and nobody wrote, the latest first. */
+  listUnanswered(projectId: string): Promise<UnansweredSearch[]>;
+  forgetUnanswered(projectId: string, text: string): Promise<void>;
 }

@@ -30,6 +30,7 @@ mod rule_severity;
 mod search_words;
 mod split_document;
 mod subject_reader;
+mod unanswered_search;
 
 pub use adr::Adr;
 pub use adr_id::AdrId;
@@ -59,3 +60,4 @@ pub use rule_severity::RuleSeverity;
 pub use search_words::SearchWords;
 pub use split_document::split_document;
 pub use subject_reader::{Spread, SubjectReader};
+pub use unanswered_search::UnansweredSearch;

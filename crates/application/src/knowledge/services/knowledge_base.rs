@@ -2,11 +2,12 @@
 
 use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::sync::{Mutex, PoisonError};
 use std::time::Duration;
 
 use domain::{
     Adr, AdrStatus, Card, CardStage, KnowledgeHit, KnowledgePiece, KnowledgeSource, Memory,
-    Project, SearchWords, SubjectReader, holds_credential, split_document,
+    Project, ProjectId, SearchWords, SubjectReader, holds_credential, split_document,
 };
 
 use super::SubjectReading;
@@ -34,6 +35,35 @@ pub struct KnowledgeBase<'a> {
     pub index: &'a dyn KnowledgeIndex,
     /// Finds the same subject in other words.
     pub subjects: SubjectReading<'a>,
+    /// Projects with documents that take long to read.
+    pub waiting: &'a WaitingDocuments,
+}
+
+/// Projects with documents that nobody read yet, because it takes long. Someone reads them while
+/// the app is open.
+#[derive(Debug, Default)]
+pub struct WaitingDocuments(Mutex<HashSet<ProjectId>>);
+
+impl WaitingDocuments {
+    /// The projects.
+    #[must_use]
+    pub fn projects(&self) -> Vec<ProjectId> {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).iter().cloned().collect()
+    }
+
+    /// Lets go of a project until something looks at it again.
+    pub fn forget(&self, project_id: &ProjectId) {
+        self.0.lock().unwrap_or_else(PoisonError::into_inner).remove(project_id);
+    }
+
+    fn tell(&self, project_id: &ProjectId, waits: bool) {
+        if waits {
+            let mut own = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+            own.insert(project_id.clone());
+        } else {
+            self.forget(project_id);
+        }
+    }
 }
 
 /// What a search looked at.
@@ -167,9 +197,23 @@ impl KnowledgeBase<'_> {
         parts
     }
 
+    /// Takes in what changed, also up to `most` documents that take long. Says if others wait.
+    pub async fn take_in(&self, project: &Project, most: usize) -> Result<bool, PortError> {
+        self.refresh_with(project, most).await.map(|(_, waits)| waits)
+    }
+
     /// Takes in what changed since the last time. Nobody has to ask for it: people and agents
-    /// change files at any moment.
+    /// change files at any moment. The documents that take long wait for [`Self::take_in`].
     pub(crate) async fn refresh(&self, project: &Project) -> Result<Vec<Memory>, PortError> {
+        self.refresh_with(project, 0).await.map(|(memories, _)| memories)
+    }
+
+    async fn refresh_with(
+        &self,
+        project: &Project,
+        mut most: usize,
+    ) -> Result<(Vec<Memory>, bool), PortError> {
+        let mut waits = false;
         let known = self.index.stamps(project.id()).await?;
         let is_new =
             |key: &KnowledgeKey, stamp: &str| known.get(key).is_none_or(|own| own != stamp);
@@ -201,10 +245,13 @@ impl KnowledgeBase<'_> {
         if let Some(sources) = self.sources.load(project.id()).await? {
             for own in self.documents.list(project.path(), &sources).await? {
                 let key = (KnowledgeSource::Document, own.path);
-                if is_new(&key, &own.stamp)
-                    && let Some(text) = self.documents.read(project.path(), &key.1).await
-                {
-                    let parts = open(split_document(&text));
+                if is_new(&key, &own.stamp) && own.takes_long && most == 0 {
+                    waits = true;
+                } else if is_new(&key, &own.stamp) {
+                    most -= usize::from(own.takes_long);
+                    // One that cannot be read is not tried again until it changes.
+                    let text = self.documents.read(project.path(), &key.1).await;
+                    let parts = open(split_document(&text.unwrap_or_default()));
                     new.push(IndexedKnowledge { key: key.clone(), stamp: own.stamp, parts });
                 }
                 there.insert(key);
@@ -224,6 +271,7 @@ impl KnowledgeBase<'_> {
         if !gone.is_empty() || !new.is_empty() {
             self.index.change(project.id(), gone, new).await?;
         }
-        Ok(memories)
+        self.waiting.tell(project.id(), waits);
+        Ok((memories, waits))
     }
 }

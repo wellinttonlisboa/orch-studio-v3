@@ -1,9 +1,10 @@
 //! Documents for the memory of a project: [`GetDocumentSourcesHandler`] and
 //! [`SaveDocumentSourcesHandler`].
 
-use domain::{DocumentSources, ProjectId};
+use domain::{DocumentSources, KnowledgeSource, ProjectId};
 
-use crate::knowledge::ports::{DocumentSourceRepository, ProjectDocuments};
+use crate::knowledge::ports::{DocumentSourceRepository, ProjectDocument};
+use crate::knowledge::services::KnowledgeBase;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
@@ -14,6 +15,10 @@ pub struct DocumentSourceView {
     pub path: String,
     /// Documents that agents may be reminded of.
     pub documents: u32,
+    /// The ones that nobody read yet.
+    pub waiting: u32,
+    /// The ones where nothing could be read.
+    pub unread: Vec<String>,
 }
 
 /// What was chosen, and what could be.
@@ -28,19 +33,14 @@ pub struct GetDocumentSourcesOutput {
 /// Tells the documents of a project.
 pub struct GetDocumentSourcesHandler<'a> {
     projects: &'a dyn ProjectRepository,
-    sources: &'a dyn DocumentSourceRepository,
-    documents: &'a dyn ProjectDocuments,
+    base: KnowledgeBase<'a>,
 }
 
 impl<'a> GetDocumentSourcesHandler<'a> {
     /// Creates the handler.
     #[must_use]
-    pub const fn new(
-        projects: &'a dyn ProjectRepository,
-        sources: &'a dyn DocumentSourceRepository,
-        documents: &'a dyn ProjectDocuments,
-    ) -> Self {
-        Self { projects, sources, documents }
+    pub const fn new(projects: &'a dyn ProjectRepository, base: KnowledgeBase<'a>) -> Self {
+        Self { projects, base }
     }
 
     /// Runs the use case.
@@ -48,17 +48,31 @@ impl<'a> GetDocumentSourcesHandler<'a> {
         let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
         let project = self.projects.find_by_id(&project_id).await?;
         let project = project.ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        let chosen = self.sources.load(&project_id).await?.unwrap_or_default();
-        let documents = self.documents.list(project.path(), &chosen).await?;
-        let count = |path: &str| {
-            let own = documents.iter().filter(|own| chosen.that_has(&own.path) == Some(path));
-            u32::try_from(own.count()).unwrap_or(u32::MAX)
+        let KnowledgeBase { sources, documents, index, .. } = self.base;
+        let chosen = sources.load(&project_id).await?.unwrap_or_default();
+        self.base.refresh(&project).await?;
+        let there = documents.list(project.path(), &chosen).await?;
+        let known = index.stamps(&project_id).await?;
+        let empty = index.empty_documents(&project_id).await?;
+        let waits = |own: &ProjectDocument| {
+            let stamp = known.get(&(KnowledgeSource::Document, own.path.clone()));
+            stamp.is_none_or(|stamp| *stamp != own.stamp)
         };
-        let sources = chosen.paths().iter();
-        let sources = sources
-            .map(|path| DocumentSourceView { path: path.clone(), documents: count(path) })
-            .collect();
-        let mut suggestions = self.documents.suggestions(project.path()).await;
+        let view = |path: &String| {
+            let own = there.iter().filter(|own| chosen.that_has(&own.path) == Some(path));
+            let own: Vec<_> = own.collect();
+            let count = |many: usize| u32::try_from(many).unwrap_or(u32::MAX);
+            // A text file without a text is what its writer wanted.
+            let nothing = |own: &&&ProjectDocument| own.takes_long && empty.contains(&own.path);
+            DocumentSourceView {
+                path: path.clone(),
+                documents: count(own.len()),
+                waiting: count(own.iter().filter(|own| waits(own)).count()),
+                unread: own.iter().filter(nothing).map(|own| own.path.clone()).collect(),
+            }
+        };
+        let sources = chosen.paths().iter().map(view).collect();
+        let mut suggestions = documents.suggestions(project.path()).await;
         suggestions.retain(|own| chosen.that_has(own).is_none());
         Ok(GetDocumentSourcesOutput { sources, suggestions })
     }

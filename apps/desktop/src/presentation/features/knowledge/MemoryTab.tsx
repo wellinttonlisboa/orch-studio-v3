@@ -21,6 +21,7 @@ import { MemoryRow } from "@/presentation/features/knowledge/MemoryRow";
 import { NoMemories } from "@/presentation/features/knowledge/NoMemories";
 import { ProposalsReview } from "@/presentation/features/knowledge/ProposalsReview";
 import { SubjectReadingSection } from "@/presentation/features/knowledge/SubjectReadingSection";
+import { UnansweredSearches } from "@/presentation/features/knowledge/UnansweredSearches";
 import { useSettledValue } from "@/presentation/hooks/useSettledValue";
 import { cn } from "@/presentation/lib/cn";
 
@@ -131,6 +132,7 @@ export function MemoryTab(props: MemoryTabProps) {
             ))}
           </ul>
         )}
+        {searched === "" ? <UnansweredSearches projectId={projectId} /> : null}
       </div>
       {picked ? (
         <MemoryDetail

@@ -8,10 +8,10 @@ use super::test_doubles::TestDoubles;
 use application::knowledge::ports::{
     AdrRepository, DocumentSourceRepository, KnowledgeIndex, KnowledgeServer, LocalModel,
     MemoryChoicesRepository, MemoryProposals, MemoryRepository, MemoryUses, ProjectDocuments,
-    ProjectRuleRepository, SubjectModel, WordFinder,
+    ProjectRuleRepository, SubjectModel, UnansweredSearches, WordFinder,
 };
 use application::knowledge::services::{
-    AgentSearch, KnowledgeBase, Learning, Recall, SubjectReading, SubjectTroubles,
+    AgentSearch, KnowledgeBase, Learning, Recall, SubjectReading, SubjectTroubles, WaitingDocuments,
 };
 use application::sdd::ports::SpecKitStore;
 use application::shared::ports::PortError;
@@ -21,7 +21,7 @@ use infrastructure::knowledge::{
     CliWordFinder, CsKnowledgeServer, FileAdrRepository, FileDocumentSourceRepository,
     FileMemoryChoicesRepository, FileMemoryRepository, FileRuleRepository, FsProjectDocuments,
     LocalSubjectModel, ServiceSubjectModel, SqliteKnowledgeIndex, SqliteMemoryProposals,
-    SqliteMemoryUses, SubjectModels,
+    SqliteMemoryUses, SqliteUnansweredSearches, SubjectModels,
 };
 use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
@@ -41,6 +41,8 @@ pub(super) struct KnowledgePorts {
     pub(super) index: Arc<dyn KnowledgeIndex>,
     pub(super) local_model: Arc<dyn LocalModel>,
     pub(super) subject_model: Arc<dyn SubjectModel>,
+    pub(super) unanswered: Arc<dyn UnansweredSearches>,
+    pub(super) waiting: WaitingDocuments,
     pub(super) server: Arc<dyn KnowledgeServer>,
     pub(super) words: Arc<dyn WordFinder>,
     pub(super) subject_troubles: SubjectTroubles,
@@ -95,6 +97,8 @@ impl KnowledgePorts {
             spec_kit_store,
             local_model: Arc::new(local_model),
             subject_model,
+            unanswered: Arc::new(SqliteUnansweredSearches::new(base.database.clone())),
+            waiting: WaitingDocuments::default(),
             server: doubles
                 .knowledge_server
                 .clone()
@@ -159,7 +163,20 @@ impl Runtime {
             boards: self.boards(),
             index: self.knowledge.index.as_ref(),
             subjects: self.subjects(),
+            waiting: self.waiting_documents(),
         }
+    }
+
+    /// What agents looked for and nobody wrote.
+    #[must_use]
+    pub fn unanswered_searches(&self) -> &dyn UnansweredSearches {
+        self.knowledge.unanswered.as_ref()
+    }
+
+    /// Projects with documents that take long to read.
+    #[must_use]
+    pub const fn waiting_documents(&self) -> &WaitingDocuments {
+        &self.knowledge.waiting
     }
 
     /// Lets agents search what is known while they work.

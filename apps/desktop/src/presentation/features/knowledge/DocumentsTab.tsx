@@ -33,7 +33,12 @@ export function DocumentsTab({ projectId }: { projectId: string }) {
             <FileText className="size-4 text-accent-brand-bright" aria-hidden />
             <span className="min-w-0 flex-1 truncate text-sm font-medium">{own.path}</span>
             <span className="text-[13px] text-text-secondary">
-              {t("knowledge.documents.count", { count: own.documents })}
+              {own.waiting > 0
+                ? t("knowledge.documents.waiting", {
+                    read: own.documents - own.waiting,
+                    count: own.documents,
+                  })
+                : t("knowledge.documents.count", { count: own.documents })}
             </span>
             <Button
               size="icon-xs"
@@ -44,6 +49,21 @@ export function DocumentsTab({ projectId }: { projectId: string }) {
             >
               <X aria-hidden />
             </Button>
+            {own.unread.length > 0 ? (
+              <details className="w-full pl-7 text-[13px]" data-testid="documents-unread">
+                <summary className="cursor-pointer text-status-amber">
+                  {t("knowledge.documents.unread", { count: own.unread.length })}
+                </summary>
+                <p className="pt-1 text-text-secondary">{t("knowledge.documents.unreadText")}</p>
+                <ul className="pt-1 text-text-secondary">
+                  {own.unread.map((path) => (
+                    <li key={path} className="break-all font-mono text-xs">
+                      {path}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
           </li>
         ))}
         {data.suggestions.map((own) => (

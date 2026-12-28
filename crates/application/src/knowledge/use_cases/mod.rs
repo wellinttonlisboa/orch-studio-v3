@@ -14,8 +14,10 @@ mod list_rules;
 mod memory_choices;
 mod memory_proposals;
 mod save_memory;
+mod search_for_agent;
 mod search_knowledge;
 mod subject_reading_status;
+mod unanswered_searches;
 mod update_adr;
 mod update_rule;
 
@@ -33,7 +35,11 @@ pub use list_rules::*;
 pub use memory_choices::*;
 pub use memory_proposals::*;
 pub use save_memory::*;
+pub use search_for_agent::SearchForAgentHandler;
 pub use search_knowledge::*;
 pub use subject_reading_status::*;
+pub use unanswered_searches::{
+    ForgetUnansweredSearchHandler, ListUnansweredSearchesHandler, UnansweredSearchView,
+};
 pub use update_adr::*;
 pub use update_rule::*;

@@ -11,6 +11,7 @@ mod memory_proposal_dto;
 mod recalled_piece_dto;
 mod rule_dto;
 mod subject_reading_dto;
+mod unanswered_search_dto;
 mod update_adr_input_dto;
 mod update_rule_input_dto;
 
@@ -25,5 +26,6 @@ pub use memory_proposal_dto::{MemoryProposalDto, MemoryProposalInputDto, Replace
 pub use recalled_piece_dto::RecalledPieceDto;
 pub use rule_dto::RuleDto;
 pub use subject_reading_dto::{LocalModelDto, SubjectReadingDto};
+pub use unanswered_search_dto::{ForgetUnansweredSearchDto, UnansweredSearchDto};
 pub use update_adr_input_dto::UpdateAdrInputDto;
 pub use update_rule_input_dto::UpdateRuleInputDto;

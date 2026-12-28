@@ -1,21 +1,21 @@
 use application::knowledge::use_cases::{
     CorrectProposalHandler, CreateAdrHandler, CreateAdrQuery, CreateRuleHandler, CreateRuleQuery,
     DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteRuleHandler, DeleteRuleQuery,
-    DiscardProposalHandler, GetDocumentSourcesHandler, GetMemoryChoicesHandler,
-    GetSubjectReadingHandler, KeepProposalHandler, ListAdrsHandler, ListAdrsQuery,
-    ListMemoriesHandler, ListProposalsHandler, ListRulesHandler, ListRulesQuery,
-    SaveDocumentSourcesHandler, SaveMemoryChoicesHandler, SaveMemoryHandler, SaveMemoryQuery,
-    SearchKnowledgeHandler, SearchKnowledgeQuery, UpdateAdrHandler, UpdateAdrQuery,
-    UpdateRuleHandler, UpdateRuleQuery,
+    DiscardProposalHandler, ForgetUnansweredSearchHandler, GetDocumentSourcesHandler,
+    GetMemoryChoicesHandler, GetSubjectReadingHandler, KeepProposalHandler, ListAdrsHandler,
+    ListAdrsQuery, ListMemoriesHandler, ListProposalsHandler, ListRulesHandler, ListRulesQuery,
+    ListUnansweredSearchesHandler, SaveDocumentSourcesHandler, SaveMemoryChoicesHandler,
+    SaveMemoryHandler, SaveMemoryQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
+    UpdateAdrHandler, UpdateAdrQuery, UpdateRuleHandler, UpdateRuleQuery,
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, Query, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::knowledge::{
-    AdrDto, DocumentSourcesDto, DocumentSourcesInputDto, FoundKnowledgeDto, MemoryChoicesDto,
-    MemoryDto, MemoryInputDto, MemoryProposalDto, MemoryProposalInputDto, MemorySettingsDto,
-    RuleDto, SubjectReadingDto,
+    AdrDto, DocumentSourcesDto, DocumentSourcesInputDto, ForgetUnansweredSearchDto,
+    FoundKnowledgeDto, MemoryChoicesDto, MemoryDto, MemoryInputDto, MemoryProposalDto,
+    MemoryProposalInputDto, MemorySettingsDto, RuleDto, SubjectReadingDto, UnansweredSearchDto,
 };
 use domain::{AgentKindSlug, LearnMode, MemoryChoices, SubjectReader};
 use serde::Deserialize;
@@ -42,6 +42,8 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/knowledge/proposals/{memory_id}/keep", post(keep_proposal))
         .route("/api/projects/{id}/knowledge/documents", get(get_documents).put(save_documents))
         .route("/api/projects/{id}/knowledge/search", get(search))
+        .route("/api/projects/{id}/knowledge/unanswered", get(list_unanswered))
+        .route("/api/projects/{id}/knowledge/unanswered/forget", post(forget_unanswered))
         .route("/api/subject-reading", get(get_subject_reading))
         .route("/api/subject-reading/model", post(fetch_model).delete(remove_model))
         .route("/api/subject-reading/retry", post(read_again))
@@ -305,15 +307,33 @@ async fn search(
     Ok(Json(handler.handle(query).await?.into_iter().map(Into::into).collect()))
 }
 
+async fn list_unanswered(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+) -> Result<Json<Vec<UnansweredSearchDto>>, ApiError> {
+    let handler = ListUnansweredSearchesHandler {
+        unanswered: state.runtime.unanswered_searches(),
+        boards: state.runtime.boards(),
+        sessions: state.runtime.agent_sessions(),
+    };
+    Ok(Json(handler.handle(id).await?.into_iter().map(Into::into).collect()))
+}
+
+async fn forget_unanswered(
+    State(state): State<AppState>,
+    Path(id): Path<String>,
+    Json(body): Json<ForgetUnansweredSearchDto>,
+) -> Result<(), ApiError> {
+    let unanswered = state.runtime.unanswered_searches();
+    Ok(ForgetUnansweredSearchHandler { unanswered }.handle(id, &body.text).await?)
+}
+
 async fn get_documents(
     State(state): State<AppState>,
     Path(id): Path<String>,
 ) -> Result<Json<DocumentSourcesDto>, ApiError> {
-    let handler = GetDocumentSourcesHandler::new(
-        state.runtime.projects(),
-        state.runtime.document_sources(),
-        state.runtime.project_documents(),
-    );
+    let handler =
+        GetDocumentSourcesHandler::new(state.runtime.projects(), state.runtime.knowledge_base());
     Ok(Json(handler.handle(id).await?.into()))
 }
 

@@ -277,7 +277,10 @@ async fn a_search_finds_everything_as_it_is_now() {
     assert!(bench.find("refund").await.is_empty());
 
     let own = bench.call("PUT", DOCUMENTS, json!({ "paths": ["docs"] })).await;
-    assert_eq!(own["sources"], json!([{ "path": "docs", "documents": 2 }]));
+    assert_eq!(
+        own["sources"],
+        json!([{ "path": "docs", "documents": 2, "waiting": 0, "unread": [] }])
+    );
     assert_eq!(own["suggestions"], json!(["README.md"]));
     assert_eq!(bench.find("refund").await, ["docs/pay.md"]);
     assert_eq!(bench.find("estornos").await, ["Um estorno só funciona até 90 dias."]);
@@ -510,6 +513,33 @@ async fn a_delivered_card_is_known_and_an_agent_may_search_for_more() {
     bench.call("PUT", choices, json!({ "remember": false })).await;
     bench.say(&url, "Go on").await;
     assert_eq!(bench.asked.2.lock().expect("lock").len(), 1);
+}
+
+#[tokio::test]
+async fn a_document_that_takes_long_comes_in_by_itself() {
+    let bench = Bench::new().await;
+    let from = concat!(env!("CARGO_MANIFEST_DIR"), "/../infrastructure/tests/fixtures/documents");
+    for name in ["manual.pdf", "contract.docx", "scanned.pdf"] {
+        let to = bench.dir.path().join("ws/docs").join(name);
+        std::fs::copy(std::path::Path::new(from).join(name), to).expect("copy");
+    }
+    let place = "/api/projects/demo/knowledge/documents";
+    let own = bench.call("PUT", place, json!({ "paths": ["docs"] })).await;
+    assert_eq!(
+        (&own["sources"][0]["documents"], &own["sources"][0]["waiting"]),
+        (&json!(5), &json!(3))
+    );
+    let mut own = own;
+    for _ in 0..500 {
+        own = bench.call("GET", place, Value::Null).await;
+        if own["sources"][0]["waiting"] == 0 {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
+    assert_eq!(own["sources"][0]["unread"], json!(["docs/scanned.pdf"]), "{own}");
+    assert_eq!(bench.find("remarcar").await, ["docs/manual.pdf"]);
+    assert_eq!(bench.find("boleto").await, ["docs/contract.docx"]);
 }
 
 #[tokio::test]

@@ -7,6 +7,7 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
   AdrDto,
   DocumentSourcesDto,
+  ForgetUnansweredSearchDto,
   FoundKnowledgeDto,
   MemoryChoicesDto,
   MemoryDto,
@@ -16,6 +17,7 @@ import type {
   MemorySettingsDto,
   RuleDto,
   SubjectReadingDto,
+  UnansweredSearchDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -33,6 +35,7 @@ import {
   mapMemorySettings,
   mapRule,
   mapSubjectReading,
+  mapUnansweredSearch,
 } from "@/infrastructure/transport/mappers/knowledgeMapper";
 
 function collectionPath(projectId: string, baseUrl: string, segment: string): string {
@@ -177,6 +180,14 @@ export function createHttpKnowledgeGateway(
     },
     async readAgain() {
       await postJson(apiUrl("/api/subject-reading/retry", baseUrl), {});
+    },
+    async listUnanswered(projectId) {
+      const path = collectionPath(projectId, baseUrl, "unanswered");
+      return (await getJson<UnansweredSearchDto[]>(path)).map(mapUnansweredSearch);
+    },
+    async forgetUnanswered(projectId, text) {
+      const body: ForgetUnansweredSearchDto = { text };
+      await postJson(`${collectionPath(projectId, baseUrl, "unanswered")}/forget`, body);
     },
   };
 }

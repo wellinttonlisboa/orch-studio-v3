@@ -14,6 +14,7 @@ import type {
   SubjectReading,
   SubjectService,
 } from "@/domain/knowledge/subjectReading";
+import type { UnansweredSearch } from "@/domain/knowledge/unansweredSearch";
 import type {
   AdrDto,
   FoundKnowledgeDto,
@@ -24,6 +25,7 @@ import type {
   RecalledPieceDto,
   RuleDto,
   SubjectReadingDto,
+  UnansweredSearchDto,
   UpdateAdrInputDto,
   UpdateRuleInputDto,
 } from "@/infrastructure/generated/bindings";
@@ -163,5 +165,14 @@ export function mapSubjectReading(dto: SubjectReadingDto): SubjectReading {
       failure: model.failure ?? null,
     },
     keys: dto.keys as SubjectService[],
+  };
+}
+
+export function mapUnansweredSearch(dto: UnansweredSearchDto): UnansweredSearch {
+  return {
+    text: dto.text,
+    origin: mapMemoryPlace(dto.origin),
+    times: dto.times,
+    lastAtUnixMs: unixMs(dto.last_at_unix_ms),
   };
 }

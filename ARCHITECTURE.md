@@ -238,9 +238,13 @@ A `Memory` says one thing about a project: of the team, in `.code/knowledge/memo
 
 `Recall` picks what matters for a request: a piece needs two of its words, and enough of the rare ones, or nothing goes. It has a limit of six pieces and 8,000 characters. `ConversationTurns` puts them before the message of the person, keeps them with the message, so the screen shows exactly what the agent read, and does not repeat what the session of the CLI already has. `StartCardRunHandler` does the same with the title and the description of a card. A failure here never stops an agent. `MemoryUses` counts where each memory went, after the agent began.
 
+### Documents that take long
+
+`FsProjectDocuments` gives every document as Markdown. The text of a PDF comes out by page, and the one of a Word file with its titles and tables, in `knowledge/documents`. That may take seconds, so no search and no conversation waits for it: `KnowledgeBase::refresh` leaves these files out and tells `WaitingDocuments`, and `subject_reader` takes them in, two at a time, with `KnowledgeBase::take_in`. `cs knowledge search` reads them all first, because the app may be closed. A file that has nothing to read, breaks the reader, or takes more than a minute comes in empty, is not tried again until it changes, and the screen names it.
+
 ### What an agent searches while it works
 
-`ConnectMcpServersHandler` gives each run one more server, `code-studio`, whatever the profile chose, unless the memory is off in the project. `CsKnowledgeServer` makes it out of the program that is running: `cs mcp serve --project <id> --agent <owner>`. With `--agent` it only has `knowledge_search`, does not follow what the person offers to other tools, and counts in `MemoryUses` where each memory went. The run keeps the call as any other of an MCP server, with its question, and the screen shows what was found.
+`ConnectMcpServersHandler` gives each run one more server, `code-studio`, whatever the profile chose, unless the memory is off in the project. `CsKnowledgeServer` makes it out of the program that is running: `cs mcp serve --project <id> --agent <owner>`. With `--agent` it only has `knowledge_search`, does not follow what the person offers to other tools, and counts in `MemoryUses` where each memory went. `SearchForAgentHandler` only gives it what has to do with its question, by the same rule as `Recall`; a question without any goes to `UnansweredSearches`, in the database of this computer, unless it has a credential. The run keeps the call as any other of an MCP server, with its question, and the screen shows what was found.
 
 ### The same subject in other words
 

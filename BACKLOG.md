@@ -39,9 +39,9 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - An agent that sums itself up in the middle of a run, before 80% was seen at the end of one, does not tell what it learned first. Cursor and Kiro never do it by themselves, because they do not tell how full they are.
 - What an agent told and has a credential is left out without a notice.
 - What was kept without asking is only told apart by where it came from.
-- PDF and Word documents are not read.
-- **What agents searched and did not find** is only in the run. A list of it would tell a person what is worth to write.
 - A search of an agent was not tried with the real CLIs. Look if they use it at the right moments, and correct the description of the tool.
+- A PDF with only pictures of paper is not read: that needs a program that recognizes letters. The old format of Word (`.doc`), sheets, and slides are not read either.
+- A search without an answer stays in the list after the project says it in other words, until an agent asks the same again or a person takes it off.
 - A delivered card that changes is read again at each search, with its two documents. A project with thousands of them may need a date to compare.
 - A card does not show what its agent was reminded of. The page of the memory tells that it was.
 - An automation is not reminded of anything.

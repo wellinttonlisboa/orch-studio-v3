@@ -35,7 +35,8 @@ pub struct Recall<'a> {
     pub clock: &'a dyn Clock,
 }
 
-fn matters(hit: &KnowledgeHit, words: usize) -> bool {
+/// Whether a piece has to do with a request of so many words.
+pub(in crate::knowledge) fn matters(hit: &KnowledgeHit, words: usize) -> bool {
     let by_words = hit.matched >= FEWEST_WORDS.min(words) && hit.relevance >= LOWEST_RELEVANCE;
     by_words || hit.same_subject
 }

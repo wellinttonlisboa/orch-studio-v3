@@ -223,6 +223,11 @@ async fn run_rule(rt: &Runtime, command: KnowledgeEntityCommands) {
 const MOST_FOUND: usize = 20;
 
 async fn search(rt: &Runtime, project_id: String, words: &[String]) -> Result<(), PortError> {
+    // Nobody else reads the documents that take long when the app is closed.
+    let id = domain::ProjectId::new(&*project_id).map_err(PortError::rejected)?;
+    if let Some(project) = rt.projects().find_by_id(&id).await? {
+        rt.knowledge_base().take_in(&project, usize::MAX).await?;
+    }
     let query = SearchKnowledgeQuery { project_id, text: words.join(" "), most: MOST_FOUND };
     let handler = SearchKnowledgeHandler::new(rt.projects(), rt.knowledge_base());
     let found = handler.handle(query).await?;

@@ -1084,6 +1084,10 @@ export type DocumentSourceDto = {
 	path: string,
 	/**  How many documents it has now. */
 	documents: number,
+	/**  How many of them nobody read yet. */
+	waiting: number,
+	/**  The ones where nothing could be read. */
+	unread: string[],
 };
 
 /**  Documents that agents may be reminded of. */
@@ -1190,6 +1194,12 @@ export type FileLayerDiffDto = {
 	additions: number,
 	deletions: number,
 	diff_excerpt: string,
+};
+
+/**  A search to take off the list. */
+export type ForgetUnansweredSearchDto = {
+	/**  Its text. */
+	text: string,
 };
 
 /**  A part of something that is known about a project, with words of a search. */
@@ -3551,6 +3561,18 @@ export type TransitionCardStageBody = {
 export type TrustProjectCommandBody = {
 	/**  The whole text that the person saw. */
 	command: string,
+};
+
+/**  Something that agents looked for and the project does not say. */
+export type UnansweredSearchDto = {
+	/**  In the words of the agent. */
+	text: string,
+	/**  Who looked for it the last time. */
+	origin: MemoryOriginDto,
+	/**  How many times. */
+	times: number,
+	/**  The last time (Unix ms). */
+	last_at_unix_ms: number | null,
 };
 
 /**  Fields accepted when updating an existing ADR. */

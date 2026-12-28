@@ -1,13 +1,14 @@
 //! Stdio JSON-RPC MCP server with what is known about a project.
 
 use application::knowledge::use_cases::{
-    FoundKnowledge, ListAdrsHandler, ListAdrsQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
+    ListAdrsHandler, ListAdrsQuery, SearchForAgentHandler, SearchKnowledgeHandler,
+    SearchKnowledgeQuery,
 };
 use application::mcp::use_cases::{GetMcpKnowledgeExposureHandler, GetMcpKnowledgeExposureQuery};
 use bootstrap::Runtime;
 use clap::Args;
 use contracts::knowledge::{AdrDto, FoundKnowledgeDto};
-use domain::{AgentRunOwner, McpKnowledgeExposure, ProjectId, RecalledPiece};
+use domain::{AgentRunOwner, McpKnowledgeExposure};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -26,8 +27,6 @@ const SEARCH: &str = "Search what is known about this project: what the team dec
 const NOTHING: &str = "Nothing is known about it. Try other words once, or go on with the files.";
 const DEFAULT: usize = 6;
 const MOST: usize = 10;
-/// More than this takes the place of the work in the memory of the agent.
-const MOST_CHARS: usize = 10_000;
 
 #[derive(Args)]
 pub struct McpServeArgs {
@@ -167,25 +166,6 @@ async fn list_tools(rt: &Runtime, args: &McpServeArgs) -> Result<Vec<Value>, Str
     Ok(tools)
 }
 
-fn that_fits(found: Vec<FoundKnowledge>) -> Vec<FoundKnowledge> {
-    let mut room = MOST_CHARS;
-    let fits = |own: &FoundKnowledge| {
-        let size = own.hit.piece.text.chars().count();
-        let fits = size <= room;
-        room = room.saturating_sub(if fits { size } else { 0 });
-        fits
-    };
-    found.into_iter().filter(fits).collect()
-}
-
-/// Each memory tells where it was of use.
-async fn count_uses(rt: &Runtime, args: &McpServeArgs, found: &[FoundKnowledge]) {
-    let Some(owner) = args.agent.as_deref().and_then(AgentRunOwner::from_key) else { return };
-    let Ok(project_id) = ProjectId::new(&*args.project) else { return };
-    let pieces: Vec<_> = found.iter().cloned().map(RecalledPiece::from).collect();
-    rt.recall().used(&project_id, &owner, &pieces).await;
-}
-
 #[derive(Deserialize)]
 struct ToolCallParams {
     name: String,
@@ -221,15 +201,24 @@ async fn handle_tool_call(
                 .and_then(Value::as_u64)
                 .and_then(|own| usize::try_from(own).ok())
                 .map_or(DEFAULT, |own| own.clamp(1, MOST));
-            let search = SearchKnowledgeHandler::new(rt.projects(), rt.knowledge_base());
             let query = SearchKnowledgeQuery {
                 project_id: args.project.clone(),
                 text: query.to_owned(),
                 most: limit,
             };
-            let found = search.handle(query).await.map_err(|e| (INVALID_PARAMS, e.to_string()))?;
-            let found = that_fits(found);
-            count_uses(rt, args, &found).await;
+            let agent = args.agent.as_deref().and_then(AgentRunOwner::from_key);
+            let found = if let Some(owner) = agent {
+                let search = SearchForAgentHandler {
+                    projects: rt.projects(),
+                    recall: rt.recall(),
+                    unanswered: rt.unanswered_searches(),
+                };
+                search.handle(query, &owner).await
+            } else {
+                let search = SearchKnowledgeHandler::new(rt.projects(), rt.knowledge_base());
+                search.handle(query).await
+            };
+            let found = found.map_err(|e| (INVALID_PARAMS, e.to_string()))?;
             let dto: Vec<_> = found.into_iter().map(FoundKnowledgeDto::from).collect();
             let text = if dto.is_empty() {
                 NOTHING.to_owned()
@@ -361,6 +350,14 @@ mod tests {
         assert!(list.contains("knowledge_search") && !list.contains("knowledge_list"));
         let uses = rt.memory_uses().list(&id).await.expect("uses");
         assert_eq!(uses.len(), 1);
+
+        let search = search.replace("refunds", "Which queue has the invoices?");
+        for _ in 0..2 {
+            let found = serve_request_line(&rt, &agent, &search).await.expect("search");
+            assert!(found.expect("body").contains("Nothing is known"));
+        }
+        let own = rt.unanswered_searches().list(&id).await.expect("unanswered");
+        assert_eq!((own.len(), own[0].times), (1, 2));
     }
 
     #[tokio::test]

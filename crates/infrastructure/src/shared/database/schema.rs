@@ -2,7 +2,7 @@
 
 /// Tables of each context, by the version that created them. Never change an entry that was
 /// released: add one.
-pub(super) const VERSIONS: [&[&str]; 14] = [
+pub(super) const VERSIONS: [&[&str]; 15] = [
     &[
         include_str!("records.sql"),
         include_str!("../../agent_profile/schema.sql"),
@@ -33,4 +33,5 @@ pub(super) const VERSIONS: [&[&str]; 14] = [
     &[include_str!("../../agent_session/queued_attachments.sql")],
     &[include_str!("../../knowledge/schema.sql")],
     &[include_str!("../../knowledge/proposals.sql")],
+    &[include_str!("../../knowledge/unanswered.sql")],
 ];

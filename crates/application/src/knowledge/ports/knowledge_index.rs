@@ -50,6 +50,9 @@ pub trait KnowledgeIndex: Send + Sync {
         project_id: &ProjectId,
     ) -> Result<HashMap<KnowledgeKey, String>, PortError>;
 
+    /// Documents that came in and have nothing to be found.
+    async fn empty_documents(&self, project_id: &ProjectId) -> Result<Vec<String>, PortError>;
+
     /// Takes new versions in and lets go of what is gone, all or nothing.
     async fn change(
         &self,

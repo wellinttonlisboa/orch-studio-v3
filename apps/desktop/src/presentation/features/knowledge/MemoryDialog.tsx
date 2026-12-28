@@ -24,6 +24,8 @@ const OWNERS: MemoryOwner[] = ["team", "person"];
 
 type MemoryDialogProps = {
   title: string;
+  /** What it should answer, in place of the usual hint. */
+  about?: string;
   memory: MemoryWords & { owner?: MemoryOwner };
   saving: boolean;
   /** Who has it only comes when it came in. */
@@ -32,7 +34,7 @@ type MemoryDialogProps = {
 };
 
 /** Form of a memory. */
-export function MemoryDialog({ title, memory, saving, onSave, onClose }: MemoryDialogProps) {
+export function MemoryDialog({ title, about, memory, saving, onSave, onClose }: MemoryDialogProps) {
   const { t } = useTranslation();
   const textId = useId();
   const [{ kind, text: written, owner }, setDraft] = useState(memory);
@@ -53,7 +55,7 @@ export function MemoryDialog({ title, memory, saving, onSave, onClose }: MemoryD
         >
           <DialogHeader>
             <DialogTitle>{title}</DialogTitle>
-            <DialogDescription>{t("knowledge.memory.hint")}</DialogDescription>
+            <DialogDescription>{about ?? t("knowledge.memory.hint")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-1.5">
             <Label htmlFor={textId}>{t("knowledge.memory.text")}</Label>

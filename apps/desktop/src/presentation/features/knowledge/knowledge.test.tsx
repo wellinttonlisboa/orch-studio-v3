@@ -8,6 +8,7 @@ import type { Memory, MemoryDraft } from "@/domain/knowledge/memory";
 import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
 import type { MemoryChoices, MemorySettings } from "@/domain/knowledge/memorySettings";
 import type { SubjectReading } from "@/domain/knowledge/subjectReading";
+import type { UnansweredSearch } from "@/domain/knowledge/unansweredSearch";
 import { Toaster } from "@/presentation/components/ui/sonner";
 import { KnowledgeFeature } from "@/presentation/features/knowledge/KnowledgeFeature";
 
@@ -55,6 +56,7 @@ const nobody: SubjectReading = {
   model: { state: "missing", doneBytes: 0, bytes: 1000, failure: null },
   keys: [],
 };
+let unanswered: UnansweredSearch[] = [];
 let settings = untouched;
 let reading = nobody;
 const talks = { getConversationDefaults: async () => ({ inEffect: {} }) };
@@ -73,7 +75,7 @@ let memories: Memory[] = [];
 let paths: string[] = [];
 let activeProjectId: string | null = "p";
 const documents = () => ({
-  sources: paths.map((path) => ({ path, documents: 3 })),
+  sources: paths.map((path) => ({ path, documents: 3, waiting: 0, unread: [] })),
   suggestions: ["docs", "README.md"].filter((own) => !paths.includes(own)),
 });
 const knowledge = {
@@ -108,6 +110,10 @@ const knowledge = {
     reading = { ...reading, model: { ...reading.model, state: "coming", doneBytes: 250 } };
   }),
   readAgain: vi.fn(async () => undefined),
+  listUnanswered: vi.fn(async () => unanswered),
+  forgetUnanswered: vi.fn(async (_: string, text: string) => {
+    unanswered = unanswered.filter((own) => own.text !== text);
+  }),
   listProposals: vi.fn(async () => proposals),
   keepProposal: vi.fn(async (_: string, id: string) => {
     proposals = proposals.filter((own) => own.id !== id);
@@ -147,6 +153,7 @@ beforeEach(() => {
   memories = [refund];
   proposals = [];
   settings = untouched;
+  unanswered = [];
   reading = nobody;
   paths = [];
   activeProjectId = "p";
@@ -293,5 +300,19 @@ describe("KnowledgeFeature", () => {
     expect(knowledge.fetchModel).not.toHaveBeenCalled();
     click("Try again");
     await waitFor(() => expect(knowledge.readAgain).toHaveBeenCalled());
+  });
+
+  it("shows what agents did not find, for a person to answer", async () => {
+    const origin = { ownerKind: "card" as const, ownerId: "c1", title: "Coupons" };
+    unanswered = [{ text: "Which queue has the invoices?", origin, times: 3, lastAtUnixMs: 1 }];
+    show();
+    const list = await screen.findByTestId("knowledge-unanswered");
+    expect(list).toHaveTextContent("3 times");
+    fireEvent.click(screen.getByRole("button", { name: /^Answer: Which queue/ }));
+    expect(screen.getByTestId("memory-form")).toHaveTextContent("Which queue has the invoices?");
+    fireEvent.change(screen.getByTestId("memory-text"), { target: { value: "The one of taxes." } });
+    fireEvent.click(screen.getByTestId("memory-save"));
+    await waitFor(() => expect(screen.queryByTestId("knowledge-unanswered")).toBeNull());
+    expect(knowledge.createMemory).toHaveBeenCalled();
   });
 });

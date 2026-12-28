@@ -11,6 +11,7 @@ mod memory_uses;
 mod project_documents;
 mod rule_repository;
 mod subject_model;
+mod unanswered_searches;
 mod word_finder;
 
 pub use adr_repository::AdrRepository;
@@ -26,4 +27,5 @@ pub use memory_uses::MemoryUses;
 pub use project_documents::{ProjectDocument, ProjectDocuments};
 pub use rule_repository::ProjectRuleRepository;
 pub use subject_model::{LocalModel, LocalModelState, ReadFor, SubjectModel, SubjectTexts};
+pub use unanswered_searches::UnansweredSearches;
 pub use word_finder::WordFinder;

@@ -328,6 +328,20 @@ impl KnowledgeIndex for SqliteKnowledgeIndex {
         Ok(own.collect())
     }
 
+    async fn empty_documents(&self, project_id: &ProjectId) -> Result<Vec<String>, PortError> {
+        let project = project_id.as_str().to_owned();
+        self.run(move |conn| {
+            let mut own = conn.prepare(
+                "SELECT place FROM sources WHERE project_id = ?1 AND source = 'document'
+                   AND NOT EXISTS (SELECT 1 FROM pieces WHERE pieces.project_id = ?1
+                       AND pieces.source = 'document' AND pieces.place = sources.place)
+                 ORDER BY place",
+            )?;
+            own.query_map([project], |row| row.get(0))?.collect()
+        })
+        .await
+    }
+
     async fn change(
         &self,
         project_id: &ProjectId,
