@@ -1,28 +1,27 @@
 import { useMemo } from "react";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
 import { useAttentionFeed } from "@/application/useCases/notifications/useAttentionFeed";
+import type { ProjectStanding } from "@/domain/project/projectStanding";
 
-export type ProjectStanding = { waiting: number; working: number };
+const QUIET: ProjectStanding = { waiting: [], working: [] };
 
-const QUIET: ProjectStanding = { waiting: 0, working: 0 };
-
-/** What happens in each project: who waits for the person, and who works. */
+/** What happens in each project: what waits for the person, and who works. */
 export function useProjectStandings(enabled = true): (projectId: string) => ProjectStanding {
   const items = useAttentionFeed().data;
   const agents = useWorkingAgents(enabled).data;
   return useMemo(() => {
     const all = new Map<string, ProjectStanding>();
-    const add = (projectId: string | null, name: keyof ProjectStanding) => {
-      if (projectId) {
-        const own = all.get(projectId) ?? QUIET;
-        all.set(projectId, { ...own, [name]: own[name] + 1 });
-      }
+    const of = (projectId: string) => {
+      const own = all.get(projectId) ?? { waiting: [], working: [] };
+      all.set(projectId, own);
+      return own;
     };
-    for (const item of items ?? []) {
-      add(item.projectId, "waiting");
+    const waiting = (items ?? []).filter((own) => own.acknowledgedAtUnixMs === null);
+    for (const item of waiting.toSorted((a, b) => b.createdAtUnixMs - a.createdAtUnixMs)) {
+      of(item.projectId).waiting.push(item);
     }
     for (const agent of agents ?? []) {
-      add(agent.projectId, "working");
+      of(agent.projectId).working.push(agent);
     }
     return (projectId) => all.get(projectId) ?? QUIET;
   }, [agents, items]);

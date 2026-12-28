@@ -123,6 +123,8 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## Projects
 
+- The page of the projects could also tell of each one: what it cost in 7 days, with an order by it; the separate copies that agents have open and the commits that were not sent; and the memories that wait for a review.
+- What a project is written with comes from the files at its root. One that keeps its parts in folders shows nothing.
 - Removing a project from the list leaves its cards, conversations, and usage in the database. Nothing shows them and nothing cleans them.
 - The name, icon, and pin of a project do not follow the person to another computer.
 - The actions of the person for a project that left the list stay in `project-actions.json`, and come back when the folder is added again.

@@ -235,6 +235,7 @@ async fn a_person_is_told_that_the_plan_is_back_only_when_they_asked() {
         (&told[0]["kind"], &told[0]["title"]),
         (&json!("plan_is_back"), &json!("Dark theme"))
     );
+    assert_eq!(told[0]["subject_id"], "timed");
 
     // The conversation went on: there is nothing to come back to.
     save("later", 7, None).await;

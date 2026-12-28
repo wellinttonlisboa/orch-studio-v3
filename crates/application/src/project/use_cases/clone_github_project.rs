@@ -206,6 +206,13 @@ mod tests {
             ))
         }
 
+        async fn detect_stacks(
+            &self,
+            _root: &str,
+        ) -> Result<Vec<domain::DetectedStack>, PortError> {
+            Ok(Vec::new())
+        }
+
         async fn is_writable(&self, _root_path: &str) -> Result<bool, PortError> {
             Ok(true)
         }

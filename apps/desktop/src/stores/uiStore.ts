@@ -5,7 +5,8 @@ import {
   SIDEBAR_NAV_ITEMS,
 } from "@/domain/navigation/sidebarNavConfig";
 import type { SidebarNavGroupId, SidebarNavItemId } from "@/domain/navigation/sidebarNavItem";
-import type { ProjectCatalogViewMode } from "@/domain/project/projectCatalogFilter";
+import type { ProjectOrder } from "@/domain/project/projectOrder";
+import type { ProjectViewMode } from "@/domain/project/projectRow";
 import type { SupportedLocale } from "@/i18n";
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -21,8 +22,8 @@ interface UiState {
   sidebarGroupsCollapsed: Record<SidebarNavGroupId, boolean>;
   hiddenSidebarNavItemIds: SidebarNavItemId[];
   activeProjectId: string | null;
-  projectsViewMode: ProjectCatalogViewMode;
-  projectsPageSize: number;
+  projectsViewMode: ProjectViewMode;
+  projectsOrder: ProjectOrder;
   setThemePreference: (theme: ThemePreference) => void;
   setLocale: (locale: SupportedLocale) => void;
   setNavCollapsed: (collapsed: boolean) => void;
@@ -33,8 +34,8 @@ interface UiState {
   showSidebarNavItem: (id: SidebarNavItemId) => void;
   setHiddenSidebarNavItemIds: (ids: SidebarNavItemId[]) => void;
   setActiveProjectId: (projectId: string | null) => void;
-  setProjectsViewMode: (mode: ProjectCatalogViewMode) => void;
-  setProjectsPageSize: (size: number) => void;
+  setProjectsViewMode: (mode: ProjectViewMode) => void;
+  setProjectsOrder: (order: ProjectOrder) => void;
 }
 
 export const useUiStore = create<UiState>()(
@@ -48,7 +49,7 @@ export const useUiStore = create<UiState>()(
       hiddenSidebarNavItemIds: [],
       activeProjectId: null,
       projectsViewMode: "cards",
-      projectsPageSize: 60,
+      projectsOrder: "opened",
       setThemePreference: (themePreference) => set({ themePreference }),
       setLocale: (locale) => set({ locale }),
       setNavCollapsed: (navCollapsed) =>
@@ -95,7 +96,7 @@ export const useUiStore = create<UiState>()(
         }),
       setActiveProjectId: (activeProjectId) => set({ activeProjectId }),
       setProjectsViewMode: (projectsViewMode) => set({ projectsViewMode }),
-      setProjectsPageSize: (projectsPageSize) => set({ projectsPageSize }),
+      setProjectsOrder: (projectsOrder) => set({ projectsOrder }),
     }),
     {
       name: "code-studio-ui",
@@ -109,9 +110,6 @@ export const useUiStore = create<UiState>()(
         if (fromVersion < 3) {
           if (state.projectsViewMode === undefined) {
             state.projectsViewMode = "cards";
-          }
-          if (state.projectsPageSize === undefined) {
-            state.projectsPageSize = 60;
           }
         }
         if (fromVersion < 4) {

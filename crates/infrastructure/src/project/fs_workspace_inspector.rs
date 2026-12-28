@@ -9,6 +9,7 @@ use tokio::process::Command;
 
 /// Stack markers scanned at the workspace root.
 const STACK_MARKERS: &[(&str, &str, &str)] = &[
+    ("typescript", "TypeScript", "tsconfig.json"),
     ("node", "Node.js", "package.json"),
     ("rust", "Rust", "Cargo.toml"),
     ("python", "Python", "pyproject.toml"),
@@ -16,6 +17,13 @@ const STACK_MARKERS: &[(&str, &str, &str)] = &[
     ("go", "Go", "go.mod"),
     ("java", "Java", "pom.xml"),
     ("java", "Java", "build.gradle"),
+    ("java", "Java", "build.gradle.kts"),
+    ("swift", "Swift", "Package.swift"),
+    ("ruby", "Ruby", "Gemfile"),
+    ("php", "PHP", "composer.json"),
+    ("dart", "Dart", "pubspec.yaml"),
+    ("elixir", "Elixir", "mix.exs"),
+    ("terraform", "Terraform", "main.tf"),
     ("dotnet", ".NET", "global.json"),
 ];
 
@@ -32,7 +40,7 @@ impl FsWorkspaceInspector {
         tokio::fs::metadata(root.join(name)).await.is_ok_and(|meta| meta.is_dir())
     }
 
-    async fn detect_stacks(root: &Path) -> Vec<DetectedStack> {
+    async fn stacks_of(root: &Path) -> Vec<DetectedStack> {
         let mut stacks = Vec::new();
         let mut seen = std::collections::HashSet::new();
         for (id, label, marker) in STACK_MARKERS {
@@ -76,7 +84,7 @@ impl WorkspaceInspector for FsWorkspaceInspector {
         let has_project_folder = Self::is_dir(root, PROJECT_DIR).await;
         let has_agents_md = Self::is_file(root, "AGENTS.md").await;
         let detected_stacks =
-            if directory_exists { Self::detect_stacks(root).await } else { Vec::new() };
+            if directory_exists { Self::stacks_of(root).await } else { Vec::new() };
 
         Ok(ProjectAnalysis::new(
             root_path.to_owned(),
@@ -88,6 +96,10 @@ impl WorkspaceInspector for FsWorkspaceInspector {
             detected_stacks,
             0,
         ))
+    }
+
+    async fn detect_stacks(&self, root_path: &str) -> Result<Vec<DetectedStack>, PortError> {
+        Ok(Self::stacks_of(Path::new(root_path)).await)
     }
 
     async fn is_writable(&self, root_path: &str) -> Result<bool, PortError> {

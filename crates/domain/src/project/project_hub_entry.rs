@@ -1,11 +1,13 @@
 //! Enriched project row for the scalable projects hub.
 
 use super::Project;
+use super::detected_stack::DetectedStack;
 use super::project_git_policy::ProjectGitPolicy;
 use super::project_hub_entry_parts::ProjectHubEntryParts;
 use super::project_hub_operational_counts::ProjectHubOperationalCounts;
 use super::project_setup_label::ProjectSetupLabel;
 use super::workspace_layout::WorkspaceLayout;
+use crate::board::CardStage;
 use crate::doctor::ProjectDoctorSummary;
 use crate::git::GitWorkspaceInspection;
 
@@ -20,6 +22,8 @@ pub struct ProjectHubEntry {
     hub_label: ProjectSetupLabel,
     doctor: ProjectDoctorSummary,
     counts: ProjectHubOperationalCounts,
+    stacks: Vec<DetectedStack>,
+    cards_by_stage: Vec<(CardStage, u32)>,
     last_activity_label: Option<String>,
 }
 
@@ -36,6 +40,8 @@ impl ProjectHubEntry {
             hub_label: parts.hub_label,
             doctor: parts.doctor,
             counts: parts.counts,
+            stacks: parts.stacks,
+            cards_by_stage: parts.cards_by_stage,
             last_activity_label: parts.last_activity_label,
         }
     }
@@ -86,6 +92,18 @@ impl ProjectHubEntry {
     #[must_use]
     pub const fn counts(&self) -> ProjectHubOperationalCounts {
         self.counts
+    }
+
+    /// What it is written with.
+    #[must_use]
+    pub fn stacks(&self) -> &[DetectedStack] {
+        &self.stacks
+    }
+
+    /// Cards of each stage that has any, in order. The delivered ones are not here.
+    #[must_use]
+    pub fn cards_by_stage(&self) -> &[(CardStage, u32)] {
+        &self.cards_by_stage
     }
 
     /// Human-relative activity hint (pre-formatted by the edge).

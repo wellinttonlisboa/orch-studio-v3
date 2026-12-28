@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { AskedQuestion, QuestionAnswer } from "@/domain/agentRun/agentRun";
 import { MarkdownText } from "@/presentation/components/common/MarkdownText";
@@ -11,7 +11,10 @@ type AskedQuestionsProps = {
   questions: AskedQuestion[];
   busy: boolean;
   onAnswer: (answers: QuestionAnswer[]) => void;
-  onLeave: () => void;
+  /** Without it the person cannot leave the answer to the agent. */
+  onLeave?: () => void;
+  /** Another way to go on, at the end. */
+  beside?: ReactNode;
 };
 
 /** Labels picked, and what the person wrote. */
@@ -24,7 +27,13 @@ function wordsOf({ picked, written }: Draft): string[] {
 }
 
 /** Questions of an agent, answered together. */
-export function AskedQuestions({ questions, busy, onAnswer, onLeave }: AskedQuestionsProps) {
+export function AskedQuestions({
+  questions,
+  busy,
+  onAnswer,
+  onLeave,
+  beside,
+}: AskedQuestionsProps) {
   const { t } = useTranslation();
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const answers = questions.map(({ id }) => ({
@@ -52,9 +61,12 @@ export function AskedQuestions({ questions, busy, onAnswer, onLeave }: AskedQues
         <Button type="submit" size="sm" disabled={!ready || busy}>
           {t("cardJourney.request.answer")}
         </Button>
-        <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onLeave}>
-          {t("cardJourney.request.leaveToAgent")}
-        </Button>
+        {onLeave ? (
+          <Button type="button" size="sm" variant="ghost" disabled={busy} onClick={onLeave}>
+            {t("cardJourney.request.leaveToAgent")}
+          </Button>
+        ) : null}
+        {beside}
       </div>
     </form>
   );

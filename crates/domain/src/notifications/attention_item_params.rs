@@ -16,6 +16,8 @@ pub struct AttentionItemParams {
     pub project_id: ProjectId,
     /// Related card when applicable.
     pub card_id: Option<CardId>,
+    /// Id of the question, approval, gate, or run that waits, when it is one of these.
+    pub subject_id: Option<String>,
     /// Attention category.
     pub kind: AttentionKind,
     /// Relative urgency.

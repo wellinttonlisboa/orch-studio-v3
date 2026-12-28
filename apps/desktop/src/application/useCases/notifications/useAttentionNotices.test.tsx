@@ -12,6 +12,7 @@ function item(id: string, kind = "agent_request"): AttentionItem {
     id,
     projectId: "p1",
     cardId: "c1",
+    subjectId: null,
     kind,
     severity: "critical",
     targetRoute: "/board/c1",
@@ -34,6 +35,7 @@ function bench(
   const gateways = {
     notifications: { kind: "fake", listAttentionFeed: async () => items },
     attentionSettings: {
+      subjectId: null,
       kind: "fake",
       getAttentionSettings: async () => ({
         notifyOnNeedsYou: true,

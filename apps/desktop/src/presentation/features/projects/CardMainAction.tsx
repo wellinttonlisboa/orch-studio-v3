@@ -22,7 +22,7 @@ export function CardMainAction({ projectId, actions }: CardMainActionProps) {
       <Button
         size="sm"
         variant="ghost"
-        className="mr-auto min-w-0 px-2"
+        className="-ml-2 mr-auto min-w-0 px-2 text-xs"
         disabled={actions.busy || busy}
         title={main.command}
         aria-label={t("actions.run", { name: main.name })}

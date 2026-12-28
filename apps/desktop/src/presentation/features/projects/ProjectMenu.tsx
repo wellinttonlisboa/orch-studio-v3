@@ -1,15 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import {
-  Archive,
-  EllipsisVertical,
-  Pencil,
-  Pin,
-  PinOff,
-  Play,
-  ShieldCheck,
-  SquareTerminal,
-  X,
-} from "lucide-react";
+import { Archive, EllipsisVertical, Pencil, Pin, PinOff, Play, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "@/domain/project/project";
 import { Button } from "@/presentation/components/ui/button";
@@ -58,14 +48,6 @@ export function ProjectMenu({ project, actions }: ProjectMenuProps) {
         <DropdownMenuItem onSelect={() => void customize("project.actions")}>
           <Play aria-hidden />
           {t("actions.title")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => actions.openTerminal(project.id)}>
-          <SquareTerminal aria-hidden />
-          {t("projects.hub.action.terminal")}
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={() => actions.check(project.id)}>
-          <ShieldCheck aria-hidden />
-          {t("projects.hub.action.doctor")}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => actions.archive(project)}>

@@ -15,6 +15,7 @@ pub struct AttentionItem {
     id: AttentionItemId,
     project_id: ProjectId,
     card_id: Option<CardId>,
+    subject_id: Option<String>,
     kind: AttentionKind,
     severity: AttentionSeverity,
     target: AttentionTarget,
@@ -33,6 +34,7 @@ impl AttentionItem {
             id: params.id,
             project_id: params.project_id,
             card_id: params.card_id,
+            subject_id: params.subject_id,
             kind: params.kind,
             severity: params.severity,
             target: params.target,
@@ -58,6 +60,12 @@ impl AttentionItem {
     #[must_use]
     pub fn card_id(&self) -> Option<&CardId> {
         self.card_id.as_ref()
+    }
+
+    /// Id of the question, approval, gate, or run that waits, when it is one of these.
+    #[must_use]
+    pub fn subject_id(&self) -> Option<&str> {
+        self.subject_id.as_deref()
     }
 
     /// Attention category.

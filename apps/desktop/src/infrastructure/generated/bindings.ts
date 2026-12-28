@@ -554,6 +554,8 @@ export type AttentionItemDto = {
 	project_id: string,
 	/**  Related card when applicable. */
 	card_id?: string | null,
+	/**  Id of the question, approval, gate, or run that waits, when it is one of these. */
+	subject_id?: string | null,
 	/**  Attention kind token. */
 	kind: string,
 	/**  Relative urgency token. */
@@ -2712,6 +2714,10 @@ export type ProjectHubEntryDto = {
 	doctor: ProjectHubDoctorDto,
 	/**  Operational counters. */
 	counts: ProjectHubCountsDto,
+	/**  Names of what it is written with. */
+	stacks: string[],
+	/**  Cards of each stage that has any, in order. The delivered ones are not here. */
+	cards_by_stage: StageCardsDto[],
 };
 
 /**  Git metadata for a hub card. */
@@ -3415,6 +3421,14 @@ export type StageAgentsDto = {
 	default_provider?: string | null,
 	/**  Every stage with work to do, in order. */
 	stages: StageAgentRowDto[],
+};
+
+/**  Cards of a stage. */
+export type StageCardsDto = {
+	/**  Stage token. */
+	stage: string,
+	/**  How many. */
+	count: number,
 };
 
 /**  Configured stage hook (project or global scope). */

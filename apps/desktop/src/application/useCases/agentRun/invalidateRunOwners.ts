@@ -11,6 +11,7 @@ export async function invalidateRunOwners(client: QueryClient, projectId: string
       ["agent-session", projectId],
       ["agent-session-runs", projectId],
       ["project-attention", projectId],
+      ["attention"],
       // An agent may tell what it learned.
       knowledgeQueryKeys.proposals(projectId),
       knowledgeQueryKeys.memories(projectId),

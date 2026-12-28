@@ -1,3 +1,4 @@
+import { parseCardWorkStage } from "@/domain/board/cardStage";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 
 /** Wire shape for `GET /api/hub`. */
@@ -41,6 +42,8 @@ export interface ProjectHubEntryDtoWire {
     vault_secret_count: number;
     active_agent_sessions: number;
   };
+  stacks: string[];
+  cards_by_stage: { stage: string; count: number }[];
 }
 
 export function mapProjectHubEntry(dto: ProjectHubEntryDtoWire): ProjectHubEntry {
@@ -89,5 +92,10 @@ export function mapProjectHubEntry(dto: ProjectHubEntryDtoWire): ProjectHubEntry
       vaultSecretCount: dto.counts.vault_secret_count,
       activeAgentSessions: dto.counts.active_agent_sessions,
     },
+    stacks: dto.stacks,
+    cardsByStage: dto.cards_by_stage.flatMap(({ stage, count }) => {
+      const known = parseCardWorkStage(stage);
+      return known ? [{ stage: known, count }] : [];
+    }),
   };
 }

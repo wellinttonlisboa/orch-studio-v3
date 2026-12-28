@@ -61,10 +61,10 @@ function PickerList({ active, onPick, onClose }: ProjectPickerProps & { onClose:
   const standingOf = useProjectStandings();
   const standing = (projectId: string) => {
     const { waiting, working } = standingOf(projectId);
-    if (waiting > 0) {
-      return t("projects.picker.waiting", { count: waiting });
+    if (waiting.length > 0) {
+      return t("projects.picker.waiting", { count: waiting.length });
     }
-    return working > 0 ? t("projects.picker.working", { count: working }) : null;
+    return working.length > 0 ? t("projects.picker.working", { count: working.length }) : null;
   };
   return (
     <Command>

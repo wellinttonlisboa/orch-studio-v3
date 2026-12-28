@@ -12,10 +12,10 @@ import { HomeRow } from "@/presentation/features/home/HomeRow";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
 import { ProjectMark } from "@/presentation/features/home/ProjectMark";
-import { useOpenWork } from "@/presentation/features/home/useOpenWork";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useMoreRows } from "@/presentation/hooks/useMoreRows";
+import { useOpenWork } from "@/presentation/hooks/useOpenWork";
 
 /** The agents at work, in every project. When `silent`, nothing is not said. */
 export function WorkingZone({ silent }: { silent: boolean }) {

@@ -5,10 +5,10 @@ import type { EndedWork } from "@/domain/overview/workOverview";
 import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
-import { useOpenWork } from "@/presentation/features/home/useOpenWork";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useWantedRows } from "@/presentation/hooks/useMoreRows";
+import { useOpenWork } from "@/presentation/hooks/useOpenWork";
 
 const DOT: Record<string, string> = {
   completed: "bg-status-emerald",

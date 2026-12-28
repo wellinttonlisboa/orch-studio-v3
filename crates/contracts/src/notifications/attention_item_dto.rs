@@ -13,6 +13,8 @@ pub struct AttentionItemDto {
     pub project_id: String,
     /// Related card when applicable.
     pub card_id: Option<String>,
+    /// Id of the question, approval, gate, or run that waits, when it is one of these.
+    pub subject_id: Option<String>,
     /// Attention kind token.
     pub kind: String,
     /// Relative urgency token.
@@ -35,6 +37,7 @@ impl From<AttentionItem> for AttentionItemDto {
             id: value.id().as_str().to_owned(),
             project_id: value.project_id().as_str().to_owned(),
             card_id: value.card_id().map(|id| id.as_str().to_owned()),
+            subject_id: value.subject_id().map(str::to_owned),
             kind: value.kind().as_str().to_owned(),
             severity: value.severity().as_str().to_owned(),
             target_route: value.target().route().to_owned(),

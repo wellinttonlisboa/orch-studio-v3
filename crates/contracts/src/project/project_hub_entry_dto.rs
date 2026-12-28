@@ -68,6 +68,15 @@ pub struct ProjectHubLayoutDto {
     pub constitution_source: Option<String>,
 }
 
+/// Cards of a stage.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
+pub struct StageCardsDto {
+    /// Stage token.
+    pub stage: String,
+    /// How many.
+    pub count: u32,
+}
+
 /// Hub list row.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct ProjectHubEntryDto {
@@ -97,6 +106,10 @@ pub struct ProjectHubEntryDto {
     pub doctor: ProjectHubDoctorDto,
     /// Operational counters.
     pub counts: ProjectHubCountsDto,
+    /// Names of what it is written with.
+    pub stacks: Vec<String>,
+    /// Cards of each stage that has any, in order. The delivered ones are not here.
+    pub cards_by_stage: Vec<StageCardsDto>,
 }
 
 impl From<ProjectHubEntry> for ProjectHubEntryDto {
@@ -159,6 +172,15 @@ impl From<&ProjectHubEntry> for ProjectHubEntryDto {
                 vault_secret_count: counts.vault_secret_count(),
                 active_agent_sessions: counts.active_agent_sessions(),
             },
+            stacks: value.stacks().iter().map(|own| own.label().to_owned()).collect(),
+            cards_by_stage: value
+                .cards_by_stage()
+                .iter()
+                .map(|(stage, count)| StageCardsDto {
+                    stage: stage.as_str().to_owned(),
+                    count: *count,
+                })
+                .collect(),
         }
     }
 }

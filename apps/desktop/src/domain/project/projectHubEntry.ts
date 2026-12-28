@@ -1,3 +1,5 @@
+import type { CardWorkStage } from "@/domain/board/cardStage";
+
 /** Hub pill label tokens from the API. */
 export type ProjectHubLabel = "not_initialized" | "initialized" | "initialized_spec_kit";
 
@@ -38,6 +40,12 @@ export interface ProjectHubLayout {
   constitutionSource?: "project" | "spec_kit";
 }
 
+/** Cards of a stage. */
+export interface StageCards {
+  stage: CardWorkStage;
+  count: number;
+}
+
 /** Enriched project row for the Projects Hub. */
 export interface ProjectHubEntry {
   id: string;
@@ -53,4 +61,8 @@ export interface ProjectHubEntry {
   layout: ProjectHubLayout;
   doctor: ProjectHubDoctor;
   counts: ProjectHubCounts;
+  /** Names of what it is written with. */
+  stacks: string[];
+  /** Cards of each stage that has any, in order. The delivered ones are not here. */
+  cardsByStage: StageCards[];
 }

@@ -6,6 +6,7 @@ export function mapAttentionItem(dto: AttentionItemDto): AttentionItem {
     id: dto.id,
     projectId: dto.project_id,
     cardId: dto.card_id ?? null,
+    subjectId: dto.subject_id ?? null,
     kind: dto.kind,
     severity: dto.severity,
     targetRoute: dto.target_route,

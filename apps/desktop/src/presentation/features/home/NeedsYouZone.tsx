@@ -1,11 +1,4 @@
-import {
-  CircleAlert,
-  CircleCheck,
-  CircleHelp,
-  ClipboardCheck,
-  type LucideIcon,
-  Rocket,
-} from "lucide-react";
+import { CircleCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useAttentionFeed } from "@/application/useCases/notifications/useAttentionFeed";
 import { useProjects } from "@/application/useCases/useProjects";
@@ -16,39 +9,10 @@ import { HomeRow } from "@/presentation/features/home/HomeRow";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
 import { ProjectMark } from "@/presentation/features/home/ProjectMark";
+import { lookOf } from "@/presentation/features/notifications/attentionLook";
 import { useOpenAttentionItem } from "@/presentation/features/notifications/useOpenAttentionItem";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useMoreRows } from "@/presentation/hooks/useMoreRows";
-
-type Look = { icon: LucideIcon; tone: string; action: "answer" | "review" | "error" | "release" };
-
-const ASKS: Look = {
-  icon: CircleHelp,
-  tone: "text-status-blue bg-status-blue/12",
-  action: "answer",
-};
-const REVIEW: Look = {
-  icon: ClipboardCheck,
-  tone: "text-status-amber bg-status-amber/12",
-  action: "review",
-};
-const FAILED: Look = {
-  icon: CircleAlert,
-  tone: "text-status-rose bg-status-rose/12",
-  action: "error",
-};
-
-const LOOKS: Record<string, Look> = {
-  blocking_question: ASKS,
-  agent_request: ASKS,
-  failed_run: FAILED,
-  failed_automation: FAILED,
-  ready_to_release: {
-    icon: Rocket,
-    tone: "text-status-emerald bg-status-emerald/12",
-    action: "release",
-  },
-};
 
 /** What stands still until the person does something, in every project. When
  * `silent`, nothing is not said. */
@@ -78,7 +42,7 @@ export function NeedsYouZone({ silent }: { silent: boolean }) {
         <HomeFrame>
           <ul>
             {items.slice(0, more.shown).map((item) => {
-              const { icon: Icon, tone, action } = LOOKS[item.kind] ?? REVIEW;
+              const { icon: Icon, tone, action } = lookOf(item);
               const project = projects?.find((own) => own.id === item.projectId);
               return (
                 <HomeRow

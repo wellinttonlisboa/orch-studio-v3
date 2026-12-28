@@ -52,6 +52,15 @@ async fn a_project_gets_a_face_and_can_be_put_away() {
     let (_, refused) = call(&app, "PUT", "/api/projects/portal/identity", body).await;
     assert_eq!(refused["code"], "project.invalid_icon");
 
+    std::fs::write(folder.join("tsconfig.json"), "{}").expect("write");
+    let cards = "/api/projects/portal/cards";
+    for title in ["One", "Two"] {
+        call(&app, "POST", cards, json!({ "title": title })).await;
+    }
+    let (_, hub) = call(&app, "GET", "/api/hub", Value::Null).await;
+    assert_eq!(hub[0]["stacks"], json!(["TypeScript"]));
+    assert_eq!(hub[0]["cards_by_stage"], json!([{ "stage": "specify", "count": 2 }]));
+
     let away = json!({ "archived": true });
     let (_, project) = call(&app, "PUT", "/api/projects/portal/archived", away).await;
     assert!(project["archived_at_unix_ms"].is_number());

@@ -172,6 +172,10 @@ mod tests {
             Err(PortError::Io("workspace inspector not used in this test".to_owned()))
         }
 
+        async fn detect_stacks(&self, _: &str) -> Result<Vec<domain::DetectedStack>, PortError> {
+            Err(PortError::Io("workspace inspector not used in this test".to_owned()))
+        }
+
         async fn is_writable(&self, _path: &str) -> Result<bool, PortError> {
             Err(PortError::Io("workspace inspector not used in this test".to_owned()))
         }

@@ -10,9 +10,10 @@ use crate::shared::ports::PortError;
 use crate::vault::ports::SecretMetadataRepository;
 use crate::vault::use_cases::{CountVaultSecretsForHubHandler, CountVaultSecretsForHubQuery};
 use domain::{
-    AgentRunStatus, CardStage, Project, ProjectHubEntry, ProjectHubEntryParts,
+    AgentRunStatus, Board, CardStage, Project, ProjectHubEntry, ProjectHubEntryParts,
     ProjectHubOperationalCounts, ProjectSetupLabel,
 };
+use std::collections::BTreeMap;
 use std::sync::Arc;
 use tokio::sync::Semaphore;
 use tokio::task::JoinSet;
@@ -114,8 +115,9 @@ async fn build_hub_entry(
         git_policy.as_ref().map(|policy| policy.default_base_branch().to_owned());
 
     let board = deps.boards.load(project.id()).await?;
-    let active_cards =
-        board.cards().iter().filter(|card| card.stage() != CardStage::Done).count() as u32;
+    let cards_by_stage = cards_by_stage(&board);
+    let active_cards = cards_by_stage.iter().map(|(_, count)| count).sum();
+    let stacks = deps.workspace_inspector.detect_stacks(path.as_str()).await?;
 
     let vault_secret_count = CountVaultSecretsForHubHandler::new(deps.vault_metadata.as_ref())
         .handle(CountVaultSecretsForHubQuery { project_id: project.id().clone() })
@@ -149,6 +151,16 @@ async fn build_hub_entry(
         hub_label,
         doctor,
         counts,
+        stacks,
+        cards_by_stage,
         last_activity_label,
     }))
+}
+
+fn cards_by_stage(board: &Board) -> Vec<(CardStage, u32)> {
+    let mut counts = BTreeMap::new();
+    for card in board.cards().iter().filter(|card| card.stage() != CardStage::Done) {
+        *counts.entry(card.stage()).or_default() += 1;
+    }
+    counts.into_iter().collect()
 }

@@ -1,5 +1,5 @@
-import type { ProjectStanding } from "@/application/useCases/projects/useProjectStandings";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
+import type { ProjectStanding } from "@/domain/project/projectStanding";
 
 export type ProjectState = {
   kind: "waiting" | "working" | "notPrepared" | "problems" | "fine";
@@ -8,11 +8,11 @@ export type ProjectState = {
 
 /** What matters most about a project now. */
 export function projectState(entry: ProjectHubEntry, standing: ProjectStanding): ProjectState {
-  if (standing.waiting > 0) {
-    return { kind: "waiting", count: standing.waiting };
+  if (standing.waiting.length > 0) {
+    return { kind: "waiting", count: standing.waiting.length };
   }
-  if (standing.working > 0) {
-    return { kind: "working", count: standing.working };
+  if (standing.working.length > 0) {
+    return { kind: "working", count: standing.working.length };
   }
   if (!entry.layout.initialized) {
     return { kind: "notPrepared", count: 0 };
