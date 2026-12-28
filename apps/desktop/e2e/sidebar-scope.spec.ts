@@ -16,9 +16,13 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     await page.goto("/");
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar).toBeVisible();
-    await page.getByTestId("sidebar-mode-toggle").click();
-    expect(await page.evaluate(() => localStorage.getItem("code-studio-ui"))).toContain("rail");
-    await page.getByTestId("sidebar-mode-toggle").click();
+    const toggle = page.getByTestId("sidebar-mode-toggle");
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await toggle.click();
     await page.getByTestId("sidebar-group-toggle-engineering").click();
     await expect(page.getByTestId("sidebar-nav-skills")).not.toBeVisible();
     await page.getByTestId("sidebar-group-toggle-engineering").click();

@@ -117,10 +117,12 @@ test.describe("Code Studio core journeys", () => {
     await expect(page.getByTestId("quality-scope-switcher")).toBeVisible();
   });
 
-  test("sidebar shows delivery groups and project chip", async ({ page }) => {
+  test("sidebar shows delivery groups and the active project", async ({ page }) => {
     await activateSampleProjectFromHub(page);
     await page.goto("/");
     const sidebar = page.getByTestId("app-sidebar");
+    await expect(sidebar.getByTestId("sidebar-switch-project")).toBeVisible();
+    await page.getByTestId("sidebar-mode-toggle").click();
     await expect(sidebar.getByText("Delivery")).toBeVisible();
     await expect(sidebar.getByTestId("sidebar-active-project-chip")).toBeVisible();
     await expect(page.getByTestId("sidebar-nav-board")).toBeVisible();
@@ -141,8 +143,9 @@ test.describe("Code Studio core journeys", () => {
     expect(board.ok()).toBeTruthy();
     const body = (await board.json()) as { cards: { id: string; title: string }[] };
     const saved = body.cards.find((card) => card.title === uniqueTitle);
+    const approveUrl = `${env.apiUrl}/api/projects/${env.projectId}/cards/${saved?.id}/gates/approve`;
     for (const gate of ["spec", "plan", "prompts", "verdict"]) {
-      const approved = await request.post(`${boardUrl}/cards/${saved?.id}/gates/approve`, {
+      const approved = await request.post(approveUrl, {
         headers: { "content-type": "application/json" },
         data: { gate },
       });
@@ -190,7 +193,7 @@ test.describe("Code Studio core journeys", () => {
       });
       await page.goto("/");
       await expect(page.getByTestId("home-overview")).toBeVisible();
-      await expect(page.getByRole("main").getByText("Gastos e uso")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Gastos (7d)")).toBeVisible();
       const bodyText = await page.locator("body").innerText();
       expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
       expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);

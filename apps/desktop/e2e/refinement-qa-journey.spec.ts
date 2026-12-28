@@ -56,13 +56,11 @@ test.describe("Refinement Q&A journey", () => {
     await page.getByTestId("refinement-option-oauth").click();
     await page.getByTestId("refinement-submit-answer").click();
 
-    const questions = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/questions`);
-    const listed = (await questions.json()) as {
-      id: string;
-      card_id: string;
-      answer: string | null;
-    }[];
-    const saved = listed.find((item) => item.card_id === cardId);
-    expect(saved?.answer).toBe("OAuth");
+    const answer = async () => {
+      const questions = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/questions`);
+      const listed = (await questions.json()) as { card_id: string; answer: string | null }[];
+      return listed.find((item) => item.card_id === cardId)?.answer;
+    };
+    await expect.poll(answer).toBe("OAuth");
   });
 });

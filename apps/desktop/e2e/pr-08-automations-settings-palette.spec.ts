@@ -50,7 +50,7 @@ test.describe("PR-08 automations, settings refactor, command palette", () => {
 
     const triggerName = `E2E Trigger ${Date.now()}`;
     await page.getByTestId("automations-event-trigger-name").fill(triggerName);
-    await pickEntityPickerOption(page, "automations-event-kind-picker", "Card moved");
+    await pickEntityPickerOption(page, "automations-event-kind-picker", "Card stage changed");
     await page.getByTestId("automations-event-trigger-save").click();
     await expect(page.getByText(triggerName)).toBeVisible({ timeout: 10_000 });
 
