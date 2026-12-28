@@ -17,10 +17,10 @@ import {
 import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
 import { SidebarCustomizeDialog } from "@/presentation/components/SidebarCustomizeDialog";
-import { SideNavActiveProjectChip } from "@/presentation/components/SideNavActiveProjectChip";
+import { SideNavButton } from "@/presentation/components/SideNavButton";
 import { SideNavIcon } from "@/presentation/components/SideNavIcon";
 import { SideNavMoreMenu } from "@/presentation/components/SideNavMoreMenu";
-import { Button } from "@/presentation/components/ui/button";
+import { sideNavItemClass } from "@/presentation/components/sideNavItemClass";
 import { ScrollArea } from "@/presentation/components/ui/scroll-area";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
@@ -41,10 +41,9 @@ function SideNavLink({
   const link = (
     <Link
       to={item.to}
-      className={cn(
-        "group relative flex min-h-8 items-center gap-2.5 rounded-[10px] px-2.5 py-1 text-[13px] text-text-secondary transition-colors duration-motion-fast hover:text-text-primary",
-        active && "font-semibold text-primary-foreground hover:text-primary-foreground",
-        collapsed && "mx-auto size-[38px] justify-center rounded-[11px] p-0",
+      className={sideNavItemClass(
+        collapsed,
+        active ? "font-semibold text-primary-foreground hover:text-primary-foreground" : undefined,
       )}
       activeProps={{ className: "active" }}
       aria-current={active ? "page" : undefined}
@@ -168,7 +167,6 @@ export function SideNav() {
       aria-label={t("app.title")}
       data-testid="app-sidebar"
     >
-      <SideNavActiveProjectChip collapsed={collapsed} />
       <NeedsYouNavSection collapsed={collapsed} />
       <div className={cn("relative min-h-0 flex-1 p-2 pb-3", collapsed && "px-1")}>
         <ScrollArea className="h-full min-h-0" data-testid="sidebar-nav-scroll">
@@ -190,42 +188,23 @@ export function SideNav() {
           className="pointer-events-none absolute inset-x-0 bottom-0 h-5 bg-gradient-to-t from-surface-docked to-transparent"
         />
       </div>
-      <div className="space-y-1 border-t border-border-hairline p-2">
+      <div className="space-y-0.5 border-t border-border-hairline p-2">
         <SideNavMoreMenu items={hiddenItems} collapsed={collapsed} />
-        <Button
-          variant="ghost"
-          size={collapsed ? "icon-sm" : "sm"}
-          className={cn("w-full justify-start", collapsed && "justify-center")}
+        <SideNavButton
+          icon={SlidersHorizontal}
+          label={t("shell.sidebar.customize.open")}
+          collapsed={collapsed}
           data-testid="sidebar-customize-open"
-          aria-label={t("shell.sidebar.customize.open")}
           onClick={() => setCustomizeOpen(true)}
-        >
-          <SlidersHorizontal className="size-4" aria-hidden />
-          {collapsed ? (
-            <span className="sr-only">{t("shell.sidebar.customize.open")}</span>
-          ) : (
-            <span>{t("shell.sidebar.customize.open")}</span>
-          )}
-        </Button>
-        <Button
-          variant="outline"
-          size={collapsed ? "icon-sm" : "xs"}
-          className={cn("w-full", collapsed && "justify-center")}
+        />
+        <SideNavButton
+          icon={collapsed ? PanelLeft : PanelLeftClose}
+          label={t(collapsed ? "shell.nav.expand" : "shell.nav.collapse")}
+          collapsed={collapsed}
           data-testid="sidebar-mode-toggle"
           aria-expanded={!collapsed}
           onClick={toggleMode}
-        >
-          {collapsed ? (
-            <PanelLeft className="size-4" aria-hidden />
-          ) : (
-            <PanelLeftClose className="size-4" aria-hidden />
-          )}
-          {collapsed ? (
-            <span className="sr-only">{t("shell.nav.expand")}</span>
-          ) : (
-            <span className="ml-1">{t("shell.nav.collapse")}</span>
-          )}
-        </Button>
+        />
       </div>
       <SidebarCustomizeDialog open={customizeOpen} onOpenChange={setCustomizeOpen} />
     </motion.nav>

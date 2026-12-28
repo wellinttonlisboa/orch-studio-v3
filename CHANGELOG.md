@@ -84,6 +84,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 ### Changed
 
 - The name of the app has its own look: rounded letters for Code and brush strokes for Studio.
+- The menu at the side has no box to switch projects anymore, because the top bar does it. Making the menu narrow and customizing it look like the other items.
 - The app accepts the certificates that your system trusts, as the ones of a company, when it talks to other servers.
 - **The settings have no save button:** each change takes effect at once, and going back to the general setting can be undone. Verifications moved from the Quality screen to the settings of the project; Quality keeps the results.
 - A verification or a hook of a project needs the project to be prepared, because it is kept in `.code`.

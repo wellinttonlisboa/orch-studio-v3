@@ -117,14 +117,12 @@ test.describe("Code Studio core journeys", () => {
     await expect(page.getByTestId("quality-scope-switcher")).toBeVisible();
   });
 
-  test("sidebar shows delivery groups and the active project", async ({ page }) => {
+  test("sidebar shows delivery groups", async ({ page }) => {
     await activateSampleProjectFromHub(page);
     await page.goto("/");
     const sidebar = page.getByTestId("app-sidebar");
-    await expect(sidebar.getByTestId("sidebar-switch-project")).toBeVisible();
     await page.getByTestId("sidebar-mode-toggle").click();
     await expect(sidebar.getByText("Delivery")).toBeVisible();
-    await expect(sidebar.getByTestId("sidebar-active-project-chip")).toBeVisible();
     await expect(page.getByTestId("sidebar-nav-board")).toBeVisible();
     await page.getByTestId("sidebar-nav-changes").click();
     await expect(page).toHaveURL(/\/changes$/);

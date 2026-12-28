@@ -163,8 +163,6 @@
   "shell.status.version": "Version",
   "shell.nav.collapse": "Compact rail",
   "shell.nav.expand": "Expanded sidebar",
-  "shell.sidebar.activeProject": "Active project: {{name}}",
-  "shell.sidebar.switchProject": "Switch project",
   "shell.sidebar.more": "More ({{count}})",
   "shell.sidebar.customize.open": "Customize sidebar",
   "shell.sidebar.customize.title": "Customize sidebar",

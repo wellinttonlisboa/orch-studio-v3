@@ -163,8 +163,6 @@
   "shell.status.version": "Versão",
   "shell.nav.collapse": "Trilho compacto",
   "shell.nav.expand": "Barra expandida",
-  "shell.sidebar.activeProject": "Projeto ativo: {{name}}",
-  "shell.sidebar.switchProject": "Trocar projeto",
   "shell.sidebar.more": "Mais ({{count}})",
   "shell.sidebar.customize.open": "Personalizar barra",
   "shell.sidebar.customize.title": "Personalizar barra lateral",
