@@ -74,7 +74,7 @@ impl From<MergeRequestDetails> for MergeRequestDto {
     #[allow(clippy::cast_precision_loss)]
     fn from(MergeRequestDetails { merge_request: own, page, card }: MergeRequestDetails) -> Self {
         let (finished, jobs) =
-            own.pipeline.map(|own| (own.finished_at_unix_ms, own.failed_jobs)).unwrap_or_default();
+            own.pipeline.map_or_default(|own| (own.finished_at_unix_ms, own.failed_jobs));
         Self {
             summary: FoundMergeRequest { merge_request: own.summary, page, card }.into(),
             description: own.description,

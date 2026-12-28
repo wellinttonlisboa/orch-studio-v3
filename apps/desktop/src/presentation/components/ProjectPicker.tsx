@@ -31,7 +31,7 @@ export function ProjectPicker({ active, onPick }: ProjectPickerProps) {
         <Button
           size="sm"
           variant="ghost"
-          className="min-w-0 gap-2 px-1.5 text-[13px] font-semibold text-text-primary"
+          className="min-w-0 shrink gap-2 px-1.5 text-[13px] font-semibold text-text-primary"
           aria-label={t("projects.picker.label", { name: active.displayName })}
           data-testid="project-picker"
         >

@@ -153,7 +153,7 @@ impl AcpReader {
             let id = self.numbers.next("text");
             self.coming = Some(Coming { reasoning, message: message.to_owned(), id });
         }
-        let id = self.coming.as_ref().map(|coming| coming.id.clone()).unwrap_or_default();
+        let id = self.coming.as_ref().map_or_default(|coming| coming.id.clone());
         vec![AgentOutputChange::Appended { id, reasoning, text: own.to_owned() }]
     }
 

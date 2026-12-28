@@ -75,7 +75,7 @@ impl ServiceSubjectModel {
         let SubjectTexts { reader, key, texts, read_for } = asked;
         let refused = |code| PortError::Refused { code, subject: reader.service().to_owned() };
         let unreachable = |error: reqwest::Error| {
-            let cause = error.source().map(ToString::to_string).unwrap_or_default();
+            let cause = error.source().map_or_default(ToString::to_string);
             warn!(service = reader.service(), cause, "the service cannot be reached");
             refused(UNREACHABLE)
         };

@@ -168,7 +168,7 @@ fn request(address: &str) -> McpSignInRequest {
 fn parameter(link: &str, name: &str) -> String {
     let link = Url::parse(link).expect("link");
     let found = link.query_pairs().find(|(key, _)| key == name);
-    found.map(|(_, value)| value.into_owned()).unwrap_or_default()
+    found.map_or_default(|(_, value)| value.into_owned())
 }
 
 #[tokio::test]

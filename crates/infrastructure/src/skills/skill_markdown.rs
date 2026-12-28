@@ -71,7 +71,7 @@ fn parse_frontmatter(raw: &str) -> SkillFrontmatter {
     serde_yaml_ng::from_str(raw).unwrap_or_else(|_| {
         let line = |key: &str| {
             let found = raw.lines().find_map(|line| line.trim().strip_prefix(key));
-            found.map(|value| value.trim().to_owned()).unwrap_or_default()
+            found.map_or_default(|value| value.trim().to_owned())
         };
         SkillFrontmatter { name: line("name:"), description: line("description:"), tags: vec![] }
     })

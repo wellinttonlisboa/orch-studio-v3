@@ -20,7 +20,7 @@ impl HistoryFolders {
         };
         let within = |folder: Option<PathBuf>, names: &[&str]| {
             let join = |own: PathBuf| names.iter().map(|name| own.join(name)).collect();
-            folder.map(join).unwrap_or_default()
+            folder.map_or_default(join)
         };
         Self {
             claude_code: within(folder("CLAUDE_CONFIG_DIR", ".claude"), &["projects"]),

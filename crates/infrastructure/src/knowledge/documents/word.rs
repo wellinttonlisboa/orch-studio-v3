@@ -20,7 +20,7 @@ type Archive<'a> = ZipArchive<Cursor<&'a [u8]>>;
 pub fn text_of_word(bytes: &[u8]) -> Option<String> {
     let mut archive = ZipArchive::new(Cursor::new(bytes)).ok()?;
     let body = part(&mut archive, "word/document.xml")?;
-    let levels = part(&mut archive, "word/styles.xml").map(|own| levels(&own)).unwrap_or_default();
+    let levels = part(&mut archive, "word/styles.xml").map_or_default(|own| levels(&own));
     let text = written(&body, &levels)?;
     (!text.trim().is_empty()).then_some(text)
 }

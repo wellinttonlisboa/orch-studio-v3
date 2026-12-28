@@ -11,6 +11,7 @@ import { PresentationMotionProvider } from "@/presentation/providers/Presentatio
 import "@/styles/global.css";
 import "@fontsource-variable/inter";
 import "@fontsource-variable/jetbrains-mono";
+import "@fontsource/nunito/latin-800.css";
 
 const queryClient = createQueryClient();
 

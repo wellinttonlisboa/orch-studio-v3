@@ -161,7 +161,7 @@ struct Journal {
 
 fn moment(text: Option<&str>) -> i64 {
     let read = text.and_then(|own| DateTime::parse_from_rfc3339(own).ok());
-    read.map(|own| own.timestamp_millis()).unwrap_or_default()
+    read.map_or_default(|own| own.timestamp_millis())
 }
 
 fn name(own: Option<Named>) -> Option<String> {

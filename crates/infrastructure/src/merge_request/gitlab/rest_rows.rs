@@ -107,7 +107,7 @@ struct Note {
 
 impl Note {
     fn writer(&self) -> String {
-        self.author.as_ref().map(|own| own.name.clone()).unwrap_or_default()
+        self.author.as_ref().map_or_default(|own| own.name.clone())
     }
 }
 

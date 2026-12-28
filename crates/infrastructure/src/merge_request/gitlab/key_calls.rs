@@ -42,7 +42,7 @@ impl KeyCalls {
     ) -> Result<Answer, PortError> {
         let refused = |code| PortError::Refused { code, subject: host.name().to_owned() };
         let unreachable = |error: reqwest::Error| {
-            let cause = error.source().map(ToString::to_string).unwrap_or_default();
+            let cause = error.source().map_or_default(ToString::to_string);
             warn!(host = host.name(), cause, "GitLab cannot be reached");
             refused(UNREACHABLE)
         };

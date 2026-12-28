@@ -35,7 +35,7 @@ pub struct SqliteAgentRunHistory {
 impl SqliteAgentRunHistory {
     #[must_use]
     pub fn new(database: Database) -> Self {
-        let dir = database.path().parent().map(|dir| dir.join("locks")).unwrap_or_default();
+        let dir = database.path().parent().map_or_default(|dir| dir.join("locks"));
         Self { database, keeper: Arc::new(RunKeeper::new(dir)), written: Arc::default() }
     }
 

@@ -76,8 +76,7 @@ async fn described(http: &OAuthHttp, url: &Url) -> Result<(Vec<String>, Vec<Stri
     let mut places: Vec<_> = parameter(&challenge, "resource_metadata").into_iter().collect();
     places.extend(well_known(url, "oauth-protected-resource"));
     let asked: Vec<_> = parameter(&challenge, "scope")
-        .map(|scope| scope.split_whitespace().map(str::to_owned).collect())
-        .unwrap_or_default();
+        .map_or_default(|scope| scope.split_whitespace().map(str::to_owned).collect());
     for place in places {
         let Ok(reply) = http.read(&place).await else { continue };
         let issuers = texts(&reply.body, "authorization_servers");

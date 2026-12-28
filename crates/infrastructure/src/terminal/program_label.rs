@@ -8,7 +8,7 @@ const RUNNERS: [&str; 9] =
 /// may hold a password, as an address or a value, is left out.
 pub(super) fn program_label(command_line: &str) -> String {
     let mut words = command_line.split_whitespace();
-    let mut program = words.next().map(name_of).unwrap_or_default();
+    let mut program = words.next().map_or_default(name_of);
     let mut words = words.peekable();
     if RUNNERS.contains(&program.as_str())
         && let Some(script) = words.next_if(|word| !word.starts_with('-') && word.contains('/'))

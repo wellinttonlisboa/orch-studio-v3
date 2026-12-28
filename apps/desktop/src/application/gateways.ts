@@ -42,6 +42,7 @@ import type { TerminalGateway } from "@/application/ports/terminalGateway";
 import type { UsageGateway } from "@/application/ports/usageGateway";
 import type { VaultGateway } from "@/application/ports/vaultGateway";
 import type { VerificationGateway } from "@/application/ports/verificationGateway";
+import type { WindowFrame } from "@/application/ports/windowFrame";
 import type { WorktreeGateway } from "@/application/ports/worktreeGateway";
 
 /** Every outbound port that hooks use. The composition root fills it. */
@@ -73,6 +74,7 @@ export type Gateways = {
   attachedFiles: AttachedFiles;
   personNotices: PersonNotices;
   appQuit: AppQuit;
+  windowFrame: WindowFrame;
   flow: FlowGateway;
   settings: SettingsGateway;
   skills: SkillsGateway;

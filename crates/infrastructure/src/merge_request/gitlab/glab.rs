@@ -102,7 +102,7 @@ impl Glab {
             .kill_on_drop(true)
             .spawn()
             .map_err(failed)?;
-        let input = body.map(ToString::to_string).unwrap_or_default();
+        let input = body.map_or_default(ToString::to_string);
         let writer = child.stdin.take();
         let (stdout, stderr) = (child.stdout.take(), child.stderr.take());
         let write = async {

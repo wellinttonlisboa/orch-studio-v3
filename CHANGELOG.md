@@ -83,6 +83,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- The name of the app has its own look: rounded letters for Code and brush strokes for Studio.
 - The app accepts the certificates that your system trusts, as the ones of a company, when it talks to other servers.
 - **The settings have no save button:** each change takes effect at once, and going back to the general setting can be undone. Verifications moved from the Quality screen to the settings of the project; Quality keeps the results.
 - A verification or a hook of a project needs the project to be prepared, because it is kept in `.code`.
@@ -101,6 +102,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- On macOS the name of the app no longer sits under the buttons of the window. In full screen, where they hide, the name goes back to the edge.
 - A conversation no longer shows as stopped for a moment when its agent ends.
 - Gemini CLI and OpenCode are found on the computer. They answer their version without a name, and the app took them for other programs.
 - **The agents of a card work in the folder and the branch of the card.** From Build on, each card has its own, so two cards no longer mix their changes in the branch that the project has open. Before this the app made the folder and the agents did not use it.

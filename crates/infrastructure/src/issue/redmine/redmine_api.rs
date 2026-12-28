@@ -59,7 +59,7 @@ impl RedmineApi {
         key.set_sensitive(true);
         let answer = self.client.get(address).header(KEY_HEADER, key).send().await;
         let mut answer = answer.map_err(|error| {
-            let cause = error.source().map(ToString::to_string).unwrap_or_default();
+            let cause = error.source().map_or_default(ToString::to_string);
             warn!(host = access.address.host(), cause, "the issue tracker cannot be reached");
             refused(UNREACHABLE, access)
         })?;

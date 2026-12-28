@@ -46,6 +46,7 @@ similar_names = "allow"
 too_many_lines = "allow"
 struct_excessive_bools = "allow"
 multiple_crate_versions = "allow"
+assert_is_empty = "allow"
 
 [workspace.dependencies]
 domain = { path = "crates/domain", version = "3.0.0" }

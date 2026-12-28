@@ -109,9 +109,7 @@ impl<'a> ResolveStageExecutionHandler<'a> {
             .handle(ConnectMcpServersQuery {
                 project_id,
                 profile: profile.map(|profile| profile.slug().clone()),
-                allowed: profile
-                    .map(|profile| profile.allowed_mcp_servers().to_vec())
-                    .unwrap_or_default(),
+                allowed: profile.map_or_default(|profile| profile.allowed_mcp_servers().to_vec()),
                 owner: AgentRunOwner::Card(query.card_id),
             })
             .await?;

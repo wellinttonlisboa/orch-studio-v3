@@ -101,7 +101,7 @@ mod tests {
         lines
             .iter()
             .map(|own| {
-                let number = own.number.map(|number| number.to_string()).unwrap_or_default();
+                let number = own.number.map_or_default(|number| number.to_string());
                 format!("{number}{}{}", sign(own), own.text)
             })
             .collect()
