@@ -334,6 +334,54 @@ export type AgentSessionMessageDto = {
 	recalled: RecalledPieceDto[],
 };
 
+/**  How a CLI stands. */
+export type AgentStandingDto = {
+	/**  Slug of the CLI. */
+	kind: string,
+	/**  `homebrew`, `npm`, `pnpm`, `bun`, `itself`, or `unknown`. */
+	installer: string,
+	/**  Version of this computer. */
+	installed?: string | null,
+	/**  Newest version that this installation can get. */
+	latest?: string | null,
+	/**  `up_to_date`, `outdated`, or `unknown`. */
+	standing: string,
+	/**  The command that updates it. */
+	command?: string | null,
+	/**  Whether the app runs it. */
+	updates_here: boolean,
+	/**  How many agents work with it now. */
+	at_work: number,
+	/**  The update that was asked for. */
+	update?: AgentUpdateDto | null,
+};
+
+/**  An update that was asked for. */
+export type AgentUpdateDto = {
+	/**  `waiting`, `running`, or `failed`. */
+	state: string,
+	/**  Only of one that failed. */
+	failure?: AgentUpdateFailureDto | null,
+	/**  The end of what its command wrote. */
+	output: string[],
+};
+
+/**  Why an update did not work. */
+export type AgentUpdateFailureDto = {
+	/**  Stable, translatable code. */
+	code: string,
+	/**  Name or number that the message mentions, or empty. */
+	subject: string,
+};
+
+/**  How every CLI stands. */
+export type AgentUpdatesDto = {
+	/**  When the versions were asked. */
+	checked_at_unix_ms?: number | null,
+	/**  Only the CLIs that are installed. */
+	agents: AgentStandingDto[],
+};
+
 /**  Tokens and cost. What the CLI does not tell is null, never zero. */
 export type AgentUsageDto = {
 	input_tokens?: number | null,

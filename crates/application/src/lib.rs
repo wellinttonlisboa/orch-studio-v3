@@ -9,6 +9,7 @@ pub mod agent_profile;
 #[allow(missing_docs)]
 pub mod agent_run;
 pub mod agent_session;
+pub mod agent_update;
 pub mod api_access;
 /// Event triggers, scheduled routines, and automation runs.
 pub mod automations;

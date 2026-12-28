@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import "@/i18n";
+import type { AgentStanding } from "@/domain/agent/agentUpdate";
 import type { WorkOverview } from "@/domain/overview/workOverview";
 import type { Project } from "@/domain/project/project";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
@@ -53,6 +54,26 @@ const work: WorkOverview = {
   deliveredAtUnixMs: [Date.now() - 1_000],
   proposals: [{ projectId: "shop", count: 2 }],
 };
+const nothing: WorkOverview = {
+  completedToday: 0,
+  failedToday: 0,
+  ended: [],
+  deliveredAtUnixMs: [],
+  proposals: [],
+};
+let told: WorkOverview;
+const outdated: AgentStanding = {
+  kind: "codex_cli",
+  installer: "npm",
+  installed: "1.0",
+  latest: "1.1",
+  standing: "outdated",
+  command: "npm install --global @openai/codex@latest",
+  updatesHere: true,
+  atWork: 0,
+  update: null,
+};
+const askAgentUpdate = vi.fn();
 let projects: Project[];
 const startSession = vi.fn(async () => ({ id: "new" }));
 const item = {
@@ -62,7 +83,7 @@ const item = {
   acknowledgedAtUnixMs: null,
 };
 const gateways = {
-  overview: { kind: "http", getWorkOverview: async () => work },
+  overview: { kind: "http", getWorkOverview: async () => told },
   project: {
     kind: "http",
     listProjects: async () => projects,
@@ -98,6 +119,8 @@ const gateways = {
       agents: [{ kind: "codex_cli", displayName: "Codex", installed: true, version: "1.0" }],
     }),
     subscribeAgentsChanged: () => () => {},
+    getAgentUpdates: async () => ({ checkedAtUnixMs: Date.now(), agents: [outdated] }),
+    askAgentUpdate,
   },
   agentRun: { kind: "http", listWorkingAgents: async () => [] },
   agentSession: {
@@ -135,6 +158,7 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  told = work;
   useUiStore.setState({ activeProjectId: null });
   projects = [
     {
@@ -191,7 +215,35 @@ it("without a project shows the ways to have one", async () => {
   show();
   await screen.findByTestId("home-first-project");
   await screen.findByText("Codex");
-  expect(screen.queryByTestId("home-numbers")).toBeNull();
+  for (const later of ["home-numbers", "home-spend", "home-quick-start"]) {
+    expect(screen.queryByTestId(later)).toBeNull();
+  }
   fireEvent.click(screen.getByTestId("home-first-open"));
   await screen.findByRole("dialog", { name: "Register project" });
+});
+
+it("a project where nothing was done shows how to begin, and the agents", async () => {
+  told = nothing;
+  show();
+  await screen.findByTestId("home-first-steps");
+  await screen.findByTestId("agent-version-codex_cli");
+  const later = ["home-numbers", "home-working", "agent-updates-notice"];
+  for (const own of later) {
+    expect(screen.queryByTestId(own)).toBeNull();
+  }
+});
+
+it("among the work, a new version takes only a line", async () => {
+  askAgentUpdate.mockResolvedValue({
+    checkedAtUnixMs: 1,
+    agents: [{ ...outdated, update: { state: "running", failure: null, output: [] } }],
+  });
+  show();
+  const notice = await screen.findByTestId("agent-updates-notice");
+  expect(notice.textContent).toContain("Codex has a new version.");
+  expect(screen.queryByTestId("agents-zone")).toBeNull();
+  expect(screen.queryByTestId("home-first-steps")).toBeNull();
+  fireEvent.click(within(notice).getByRole("button", { name: "Update" }));
+  await within(notice).findByText("Updating Codex.");
+  expect(askAgentUpdate).toHaveBeenCalledWith("codex_cli");
 });

@@ -3,7 +3,7 @@ use std::sync::Arc;
 use application::agent::ports::AgentProvider;
 use application::shared::ports::PortError;
 use async_trait::async_trait;
-use domain::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
+use domain::{AgentCapabilities, AgentDistribution, AgentKind, AgentKindSlug, DetectedAgent};
 
 use crate::agent::detection_services::DetectionServices;
 use crate::agent::detector::detect_binary;
@@ -37,6 +37,14 @@ impl AgentProvider for GeminiCliAdapter {
             | AgentCapabilities::HEADLESS
             | AgentCapabilities::MCP
             | AgentCapabilities::RULE_SYNC
+    }
+
+    fn distribution(&self) -> Option<AgentDistribution> {
+        Some(AgentDistribution {
+            npm_package: Some("@google/gemini-cli"),
+            updater: None,
+            by_hand: Some("npm install -g @google/gemini-cli@latest"),
+        })
     }
 
     async fn detect(&self) -> Result<DetectedAgent, PortError> {

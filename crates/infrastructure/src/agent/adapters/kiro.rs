@@ -3,7 +3,7 @@ use std::sync::Arc;
 use application::agent::ports::AgentProvider;
 use application::shared::ports::PortError;
 use async_trait::async_trait;
-use domain::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
+use domain::{AgentCapabilities, AgentDistribution, AgentKind, AgentKindSlug, DetectedAgent};
 
 use crate::agent::detection_services::DetectionServices;
 use crate::agent::detector::detect_binary;
@@ -36,6 +36,14 @@ impl AgentProvider for KiroAdapter {
             | AgentCapabilities::TERMINAL
             | AgentCapabilities::HEADLESS
             | AgentCapabilities::RULE_SYNC
+    }
+
+    fn distribution(&self) -> Option<AgentDistribution> {
+        Some(AgentDistribution {
+            npm_package: None,
+            updater: None,
+            by_hand: Some("kiro-cli update"),
+        })
     }
 
     async fn detect(&self) -> Result<DetectedAgent, PortError> {

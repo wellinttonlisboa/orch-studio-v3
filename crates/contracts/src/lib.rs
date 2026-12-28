@@ -17,6 +17,8 @@ pub mod agent_profile;
 pub mod agent_run;
 /// Free-form agent session DTOs.
 pub mod agent_session;
+/// Newer versions of the agent CLIs.
+pub mod agent_update;
 /// Automation triggers, routines, and run history DTOs.
 pub mod automations;
 #[allow(missing_docs)]

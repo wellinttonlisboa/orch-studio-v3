@@ -1,5 +1,6 @@
 //! HTTP transport adapter.
 
+mod agent_updater;
 mod api_access;
 mod conversation_queue;
 mod routes;
@@ -48,6 +49,7 @@ pub async fn serve(
     let housekeeping = tokio::spawn(tidy_now_and_then(Arc::clone(&runtime)));
     let routines = tokio::spawn(routine_clock::keep(Arc::clone(&runtime)));
     let queues = tokio::spawn(conversation_queue::keep(Arc::clone(&runtime)));
+    let updates = tokio::spawn(agent_updater::keep(Arc::clone(&runtime)));
     let subjects = tokio::spawn(subject_reader::keep(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));
     info!(%addr, "code-server listening");
@@ -55,6 +57,7 @@ pub async fn serve(
     housekeeping.abort();
     routines.abort();
     queues.abort();
+    updates.abort();
     subjects.abort();
     Ok(served?)
 }

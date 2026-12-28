@@ -3,7 +3,10 @@ use std::sync::Arc;
 use application::agent::ports::AgentProvider;
 use application::shared::ports::PortError;
 use async_trait::async_trait;
-use domain::{AgentCapabilities, AgentKind, AgentKindSlug, DetectedAgent};
+use domain::{
+    AgentCapabilities, AgentDistribution, AgentKind, AgentKindSlug, DetectedAgent,
+    LatestVersionSource, OwnUpdater,
+};
 
 use crate::agent::detection_services::DetectionServices;
 use crate::agent::detector::detect_binary;
@@ -36,6 +39,21 @@ impl AgentProvider for CursorCliAdapter {
             | AgentCapabilities::RULE_SYNC
             | AgentCapabilities::MCP
             | AgentCapabilities::HEADLESS
+    }
+
+    fn distribution(&self) -> Option<AgentDistribution> {
+        Some(AgentDistribution {
+            npm_package: None,
+            updater: Some(OwnUpdater {
+                args: &["update"],
+                places: &["/cursor-agent/versions/"],
+                latest: LatestVersionSource::Program {
+                    args: &["about", "--format", "json"],
+                    field: "latestVersion",
+                },
+            }),
+            by_hand: Some("cursor-agent update"),
+        })
     }
 
     async fn detect(&self) -> Result<DetectedAgent, PortError> {

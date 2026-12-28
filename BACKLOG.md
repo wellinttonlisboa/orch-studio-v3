@@ -49,6 +49,15 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - Memories from before have a title and a content, and still read. `StoredMemory` may lose these two fields when no project has them. The old names in `rag_exposure.json` are there for the same reason.
 - A memory that nobody uses for a long time stays. Nothing offers to forget it.
 
+## Updates of the agent CLIs
+
+- An agent that starts in the moment when its CLI is being updated may fail: only the ones that already work are waited for. While new ones keep starting, the update waits.
+- A person who uses the CLI in a terminal is not seen, inside or outside of the app.
+- Only the update of Homebrew was looked at with a real installation of Claude Code, and the question of Grok Build. npm, pnpm, Bun, and the updaters of the others follow their documentation. WinGet and Scoop are not known, and mise, Volta, and asdf only give the command.
+- A cask or formula that is not in the public list of Homebrew shows no answer.
+- Closing the app stops an update in the middle, and nothing asks before.
+- `cs` does not show or make updates.
+
 ## Text still written in the code
 
 - The adapter for an unknown CLI is called "Generic Agent" in every language.

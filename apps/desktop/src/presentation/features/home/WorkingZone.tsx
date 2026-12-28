@@ -14,8 +14,8 @@ import { useOpenWork } from "@/presentation/features/home/useOpenWork";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
-/** The agents at work, in every project. */
-export function WorkingZone() {
+/** The agents at work, in every project. When `silent`, nothing is not said. */
+export function WorkingZone({ silent }: { silent: boolean }) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const { duration } = useFormats();
@@ -23,7 +23,7 @@ export function WorkingZone() {
   const projects = useProjects().data;
   // It is asked often enough for the time to go on.
   const agents = useWorkingAgents(true).data;
-  if (!agents) {
+  if (!agents || (silent && agents.length === 0)) {
     return null;
   }
   return (

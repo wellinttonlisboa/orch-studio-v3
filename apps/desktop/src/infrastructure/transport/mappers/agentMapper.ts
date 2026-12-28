@@ -1,3 +1,9 @@
+import type {
+  AgentInstaller,
+  AgentStanding,
+  AgentUpdate,
+  AgentUpdates,
+} from "@/domain/agent/agentUpdate";
 import type { AgentCapabilities } from "@/domain/agent/capabilities";
 import type { AgentCapabilityProfile, CapabilitySource } from "@/domain/agent/capabilityProfile";
 import type { DetectedAgent } from "@/domain/agent/detectedAgent";
@@ -7,6 +13,7 @@ import type { RuleSyncReport, SyncedRuleAction } from "@/domain/agent/ruleSyncRe
 import type {
   AgentCapabilitiesDto,
   AgentCapabilityProfileDto,
+  AgentUpdatesDto,
   DetectedAgentDto,
   HookInstallReportDto,
   InstalledAgentsSnapshotDto,
@@ -58,6 +65,29 @@ export function mapInstalledAgentsSnapshot(
   return {
     detectedAt: dto.detected_at,
     agents: dto.agents.map(mapDetectedAgent),
+  };
+}
+
+export function mapAgentUpdates(dto: AgentUpdatesDto): AgentUpdates {
+  return {
+    checkedAtUnixMs: dto.checked_at_unix_ms ?? null,
+    agents: dto.agents.map((own) => ({
+      kind: own.kind,
+      installer: own.installer as AgentInstaller,
+      installed: own.installed ?? null,
+      latest: own.latest ?? null,
+      standing: own.standing as AgentStanding["standing"],
+      command: own.command ?? null,
+      updatesHere: own.updates_here,
+      atWork: own.at_work,
+      update: own.update
+        ? {
+            state: own.update.state as AgentUpdate["state"],
+            failure: own.update.failure ?? null,
+            output: own.update.output,
+          }
+        : null,
+    })),
   };
 }
 

@@ -5,6 +5,7 @@ pub mod api_error;
 mod agent_profiles;
 mod agent_runs;
 mod agent_sessions;
+mod agent_updates;
 mod agents;
 mod attachments;
 mod automations;
@@ -63,6 +64,7 @@ pub fn router(state: AppState) -> Router {
     Router::new()
         .merge(health::routes())
         .merge(agents::routes())
+        .merge(agent_updates::routes())
         .merge(agent_profiles::routes())
         .merge(provider_models::routes())
         .merge(usage::routes())

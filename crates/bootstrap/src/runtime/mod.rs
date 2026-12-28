@@ -1,6 +1,7 @@
 //! [`Runtime`], put together context by context.
 
 mod agent_runs;
+mod agent_updates;
 mod agents;
 mod automation;
 mod board;
@@ -29,6 +30,7 @@ use application::shared::ports::{Clock, PortError};
 use infrastructure::project::persistence::default_config_dir;
 
 use agent_runs::AgentRunPorts;
+use agent_updates::AgentUpdateAdapters;
 use agents::AgentPorts;
 use automation::AutomationPorts;
 use board::BoardPorts;
@@ -55,6 +57,7 @@ use worktree::WorktreePorts;
 pub struct Runtime {
     base: Foundation,
     agent_runs: AgentRunPorts,
+    agent_updates: AgentUpdateAdapters,
     agents: AgentPorts,
     automation: AutomationPorts,
     board: BoardPorts,
@@ -107,6 +110,7 @@ impl Runtime {
         let worktree = WorktreePorts::wire(&base);
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
+        let agent_updates = AgentUpdateAdapters::wire(&base)?;
         let knowledge = KnowledgePorts::wire(&base, &agents, &project, &doubles)?;
         let mcp = McpPorts::wire(&base, &project, &vault, &doubles)?;
         let merge_request = MergeRequestPorts::wire(&doubles)?;
@@ -127,6 +131,7 @@ impl Runtime {
         Ok(Self {
             base,
             agent_runs,
+            agent_updates,
             agents,
             automation,
             board,

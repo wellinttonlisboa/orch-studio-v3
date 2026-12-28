@@ -1,17 +1,20 @@
 import type { AgentGateway } from "@/application/ports/agentGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type {
+  AgentUpdatesDto,
   HookInstallReportDto,
   InstalledAgentsSnapshotDto,
   RuleSyncReportDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
+  deleteJsonBody,
   getJson,
   postJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
 import {
+  mapAgentUpdates,
   mapHookInstallReport,
   mapInstalledAgentsSnapshot,
   mapRuleSyncReport,
@@ -21,6 +24,8 @@ export function createHttpAgentGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): AgentGateway {
+  const updateUrl = (agentKind: string) =>
+    apiUrl(`/api/agents/updates/${encodeURIComponent(agentKind)}`, baseUrl);
   return {
     kind,
     async detectInstalledAgents() {
@@ -35,6 +40,21 @@ export function createHttpAgentGateway(
         {},
       );
       return mapInstalledAgentsSnapshot(snapshot);
+    },
+    async getAgentUpdates() {
+      return mapAgentUpdates(
+        await getJson<AgentUpdatesDto>(apiUrl("/api/agents/updates", baseUrl)),
+      );
+    },
+    async checkAgentUpdates() {
+      const url = apiUrl("/api/agents/updates/check", baseUrl);
+      return mapAgentUpdates(await postJson<AgentUpdatesDto>(url, {}));
+    },
+    async askAgentUpdate(agentKind) {
+      return mapAgentUpdates(await postJson<AgentUpdatesDto>(updateUrl(agentKind), {}));
+    },
+    async giveUpAgentUpdate(agentKind) {
+      return mapAgentUpdates(await deleteJsonBody<AgentUpdatesDto>(updateUrl(agentKind)));
     },
     async syncAgentRules(projectId, agentKind = null) {
       const report = await postJson<RuleSyncReportDto>(

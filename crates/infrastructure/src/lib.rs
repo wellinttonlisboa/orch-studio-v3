@@ -6,6 +6,8 @@ pub mod agent;
 pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
+/// Newer versions of the agent CLIs.
+pub mod agent_update;
 pub mod automations;
 pub mod board;
 pub mod devices;

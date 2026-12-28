@@ -9,6 +9,7 @@ pub mod agent_output;
 pub mod agent_profile;
 pub mod agent_run;
 pub mod agent_session;
+pub mod agent_update;
 pub mod api_access;
 pub mod automations;
 pub mod board;
@@ -71,6 +72,10 @@ pub use agent_session::{
     ImageKind, MessageAttachment, QueuedMessage, RewindFileChange, RewindMode, RewindPreview,
     SessionCheckpoint, SessionCheckpointId, SessionCopy, SideChat, SideChatId, SideChatMessage,
     TextOrigin, session_turn_prompt,
+};
+pub use agent_update::{
+    AgentDistribution, AgentInstaller, AgentUpdate, AgentUpdateCommand, AgentUpdateFailure,
+    AgentUpdateState, LatestVersionSource, OwnUpdater, VersionStanding, version_in,
 };
 pub use api_access::{
     ApiAccessDenial, ApiAccessPolicy, ApiExposure, ApiSessionToken, InvalidApiSessionToken,

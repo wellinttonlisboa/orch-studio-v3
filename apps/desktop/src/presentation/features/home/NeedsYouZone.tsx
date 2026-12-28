@@ -51,8 +51,9 @@ const LOOKS: Record<string, Look> = {
 /** Rows before the person asks for the others. */
 const FEW = 5;
 
-/** What stands still until the person does something, in every project. */
-export function NeedsYouZone() {
+/** What stands still until the person does something, in every project. When
+ * `silent`, nothing is not said. */
+export function NeedsYouZone({ silent }: { silent: boolean }) {
   const { t } = useTranslation();
   const { ago } = useFormats();
   const goTo = useOpenAttentionItem();
@@ -62,7 +63,7 @@ export function NeedsYouZone() {
   const items = (feed ?? [])
     .filter((own) => own.acknowledgedAtUnixMs === null)
     .toSorted((left, right) => right.createdAtUnixMs - left.createdAtUnixMs);
-  if (!feed) {
+  if (!feed || (silent && items.length === 0)) {
     return null;
   }
   return (
