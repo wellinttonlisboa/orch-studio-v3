@@ -47,7 +47,7 @@ export function useProjectActions(
       await activate(projectId);
       terminals.open({ type: "project", projectId });
     },
-    prepare: (entry) => initialize.mutate({ path: entry.path, initGit: !entry.git.hasGit }),
+    prepare: (entry) => initialize.mutate({ path: entry.path }),
     change: (id, next) => change.mutate({ id, change: next }),
     archive: (project) => archive.put(project, true),
   };

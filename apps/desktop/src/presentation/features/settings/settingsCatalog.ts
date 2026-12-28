@@ -3,6 +3,7 @@ import type { SettingsScope } from "@/presentation/features/settings/settingsLev
 
 export type SettingsSectionId =
   | "project"
+  | "newProjects"
   | "agents"
   | "memory"
   | "git"
@@ -49,6 +50,18 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       { id: "project.actions", titleKey: "actions.title" },
       { id: "project.archive", titleKey: "projects.archive" },
       { id: "project.remove", titleKey: "projects.remove" },
+    ],
+  },
+  {
+    id: "newProjects",
+    scopes: ["general"],
+    prefixes: [],
+    entries: [
+      {
+        id: "newProjects.prepare_after_clone",
+        titleKey: "settings.newProjects.prepareAfterClone",
+      },
+      { id: "newProjects.create_repository", titleKey: "settings.newProjects.createRepository" },
     ],
   },
   {

@@ -2,6 +2,7 @@
 
 pub mod cli_git_repository_cloner;
 pub mod file_git_choices_repository;
+mod file_new_project_defaults_store;
 pub mod fs_additional_root_repository;
 pub mod fs_project_config_reader;
 pub mod fs_project_initializer;
@@ -16,6 +17,7 @@ mod sqlite_trusted_commands;
 
 pub use cli_git_repository_cloner::CliGitRepositoryCloner;
 pub use file_git_choices_repository::FileGitChoicesRepository;
+pub use file_new_project_defaults_store::FileNewProjectDefaultsStore;
 pub use fs_additional_root_repository::FsAdditionalRootRepository;
 pub use fs_project_config_reader::FsProjectConfigReader;
 pub use fs_project_initializer::FsProjectInitializer;

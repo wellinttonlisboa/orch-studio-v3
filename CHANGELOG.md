@@ -18,6 +18,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **One window to open, clone, or prepare a project.** The three look the same: the folder with its button inside, what was found or will be created, and the name of the folder, that you can change. The folder is looked at by itself, and each problem shows in its field.
+- **What is done with new projects is in the settings.** Preparing after a clone, and creating the Git repository when there is none, are chosen once for every project in Settings › General › New projects. Opening a folder never changes what is in it.
 - **New versions of the agents, and a button to update them.** The overview and the Agents screen say the version of each CLI, how it was installed, and if there is a newer one. The update uses the same way: Homebrew, npm, pnpm, Bun, or the updater of the CLI itself. It waits for the agents that work with that CLI to finish, shows what the command writes, and says why when it does not work. When it is not known how a CLI was installed, the app only gives the command. The versions are asked from Homebrew, npm, Anthropic, or the CLI, at most once an hour or when you ask.
 - **The overview grows with the work.** Without a project it shows the ways to have one and the agents. A project where nothing was done yet shows how to begin. With work come the numbers, what waits for you, and the activity, and the cost by day takes the whole width further below, only when there is some.
 - **An overview that says what to do.** The first screen begins a conversation right there, and shows what waits for you, who works, where each project stands, what ended today, the cost by day, the limits of the plans, the sprint, and the next routines, of all projects together. Without a project it shows the ways to have one.
@@ -111,6 +113,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- A clone goes to a folder of its own inside of the one that you choose. Before, choosing a folder that exists always failed.
 - On macOS the name of the app no longer sits under the buttons of the window. In full screen, where they hide, the name goes back to the edge.
 - A conversation no longer shows as stopped for a moment when its agent ends.
 - Gemini CLI and OpenCode are found on the computer. They answer their version without a name, and the app took them for other programs.

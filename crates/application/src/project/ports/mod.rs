@@ -3,6 +3,7 @@
 mod additional_root_repository;
 mod git_choices_repository;
 mod git_repository_cloner;
+mod new_project_defaults_store;
 mod project_config_reader;
 mod project_initializer;
 mod project_repository;
@@ -13,6 +14,7 @@ mod workspace_inspector;
 pub use additional_root_repository::AdditionalRootRepository;
 pub use git_choices_repository::GitChoicesRepository;
 pub use git_repository_cloner::GitRepositoryCloner;
+pub use new_project_defaults_store::NewProjectDefaultsStore;
 pub use project_config_reader::{ProjectConfigReader, ProjectConfigSnapshot};
 pub use project_initializer::{ProjectInitBootstrap, ProjectInitializer};
 pub use project_repository::ProjectRepository;

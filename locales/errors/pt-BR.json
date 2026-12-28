@@ -206,6 +206,7 @@
   "project.not_cloned": "O repositório não foi clonado. Tente de novo.",
   "project.not_found": "Este projeto não está mais registrado.",
   "project.not_prepared": "Este projeto ainda não foi preparado para o Code Studio. Prepare-o para guardar as escolhas do time no repositório.",
+  "project.repository_out_of_reach": "“{{subject}}” não foi encontrado, ou este computador não tem acesso a ele.",
   "project.root_not_found": "Esta pasta extra não existe mais.",
   "project.root_taken": "Esta pasta extra já foi adicionada.",
   "request.invalid": "O pedido tem algo que não pode ser lido. O log tem os detalhes.",

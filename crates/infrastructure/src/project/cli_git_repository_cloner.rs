@@ -35,6 +35,7 @@ impl GitRepositoryCloner for CliGitRepositoryCloner {
 
         let output = Command::new("git")
             .env("GIT_TERMINAL_PROMPT", "0")
+            .env("LC_ALL", "C")
             .arg("clone")
             .arg("--")
             .arg(repo.clone_url())
@@ -47,8 +48,32 @@ impl GitRepositoryCloner for CliGitRepositoryCloner {
 
         if !output.status.success() {
             let stderr = String::from_utf8_lossy(&output.stderr);
+            if is_out_of_reach(&stderr) {
+                let name = format!("{}/{}", repo.owner(), repo.repo());
+                return Err(PortError::missing("project.repository_out_of_reach", name));
+            }
             return Err(PortError::Git(stderr.trim().to_owned()));
         }
         Ok(())
+    }
+}
+
+/// GitHub answers the same for a repository that does not exist and for one that is private. Then
+/// git wants to ask for a login, and there is nobody to answer it here.
+fn is_out_of_reach(told: &str) -> bool {
+    ["Repository not found", "could not read Username", "Authentication failed"]
+        .iter()
+        .any(|own| told.contains(own))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_out_of_reach;
+
+    #[test]
+    fn a_repository_that_cannot_be_reached_is_told_apart_from_other_failures() {
+        assert!(is_out_of_reach("remote: Repository not found.\nfatal: repository 'x' not found"));
+        assert!(is_out_of_reach("fatal: could not read Username for 'https://github.com': x"));
+        assert!(!is_out_of_reach("fatal: unable to access: Could not resolve host: github.com"));
     }
 }

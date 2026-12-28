@@ -8,5 +8,6 @@ export const settingsQueryKeys = {
   gitOf: (projectId: string | null, kind: TransportKind) =>
     [...settingsQueryKeys.git, projectId, kind] as const,
   attention: (kind: TransportKind) => ["settings", "attentionShortcuts", kind] as const,
+  newProjects: (kind: TransportKind) => ["settings", "newProjects", kind] as const,
   projectOverrides: ["settings", "projectOverrides"] as const,
 };

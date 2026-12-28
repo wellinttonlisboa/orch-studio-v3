@@ -28,12 +28,8 @@ export function useProjectCatalogMutations() {
   });
 
   const cloneGitHubProject = useMutation({
-    mutationFn: (input: {
-      repo: string;
-      destinationDir: string;
-      displayName?: string;
-      initialize?: boolean;
-    }) => project.cloneGitHubProject(input),
+    mutationFn: (input: { repo: string; parentDir: string; displayName?: string }) =>
+      project.cloneGitHubProject(input),
     onSuccess: async (result: ProjectCloneResult) => {
       setActiveProjectId(result.project.id);
       await invalidateProjects();

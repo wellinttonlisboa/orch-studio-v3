@@ -4,8 +4,9 @@ use super::Runtime;
 use super::foundation::Foundation;
 use application::git::ports::{GitRepository, GitWorkspaceInspector};
 use application::project::ports::{
-    AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, ProjectConfigReader,
-    ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands, WorkspaceInspector,
+    AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, NewProjectDefaultsStore,
+    ProjectConfigReader, ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands,
+    WorkspaceInspector,
 };
 use application::project_action::ports::ProjectActionRepository;
 use application::project_files::ports::{ProjectFileFinder, ProjectFileLister, ProjectFileReader};
@@ -13,9 +14,9 @@ use application::shared::ports::PortError;
 use infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
 use infrastructure::project::persistence::SqliteProjectRepository;
 use infrastructure::project::{
-    CliGitRepositoryCloner, FileGitChoicesRepository, FsAdditionalRootRepository,
-    FsProjectConfigReader, FsProjectInitializer, FsWorkspaceInspector, LocalProjectWorkspace,
-    ProjectFiles, SqliteTrustedCommands, move_team_settings,
+    CliGitRepositoryCloner, FileGitChoicesRepository, FileNewProjectDefaultsStore,
+    FsAdditionalRootRepository, FsProjectConfigReader, FsProjectInitializer, FsWorkspaceInspector,
+    LocalProjectWorkspace, ProjectFiles, SqliteTrustedCommands, move_team_settings,
 };
 use infrastructure::project_action::FileProjectActionRepository;
 use infrastructure::project_files::{
@@ -33,6 +34,7 @@ pub(super) struct ProjectPorts {
     pub(super) git_workspace_inspector: Arc<dyn GitWorkspaceInspector>,
     pub(super) project_config_reader: Arc<dyn ProjectConfigReader>,
     pub(super) git_choices: Arc<dyn GitChoicesRepository>,
+    pub(super) new_project_defaults: Arc<dyn NewProjectDefaultsStore>,
     pub(super) files: ProjectFiles,
     pub(super) trusted_commands: Arc<dyn TrustedCommands>,
     pub(super) actions: Arc<dyn ProjectActionRepository>,
@@ -82,6 +84,7 @@ impl ProjectPorts {
             git_workspace_inspector,
             project_config_reader,
             git_choices,
+            new_project_defaults: Arc::new(FileNewProjectDefaultsStore::new(&base.config_dir)),
             files,
             trusted_commands,
             git,
@@ -94,6 +97,12 @@ impl ProjectPorts {
 }
 
 impl Runtime {
+    /// What is done with new projects.
+    #[must_use]
+    pub fn new_project_defaults(&self) -> &dyn NewProjectDefaultsStore {
+        self.project.new_project_defaults.as_ref()
+    }
+
     /// Project repository port.
     #[must_use]
     pub fn projects(&self) -> &dyn ProjectRepository {

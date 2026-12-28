@@ -69,7 +69,7 @@ async fn clone_rejects_invalid_repo_reference() {
                 .body(Body::from(
                     json!({
                         "repo": "-upload-pack=evil",
-                        "destination_dir": "/tmp/code-studio-invalid-clone"
+                        "parent_dir": "/tmp/code-studio-invalid-clone"
                     })
                     .to_string(),
                 ))

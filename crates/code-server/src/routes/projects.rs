@@ -240,14 +240,14 @@ async fn clone_github_project(
         state.runtime.git_repository_cloner(),
         state.runtime.project_initializer(),
         state.runtime.workspace_inspector(),
+        state.runtime.new_project_defaults(),
         state.runtime.clock(),
     );
     let out = handler
         .handle(CloneGitHubProjectQuery {
             repo: body.repo,
-            destination_dir: body.destination_dir,
+            parent_dir: body.parent_dir,
             display_name: body.display_name,
-            initialize: body.initialize,
         })
         .await?;
     Ok(Json(CloneGitHubProjectResultDto {

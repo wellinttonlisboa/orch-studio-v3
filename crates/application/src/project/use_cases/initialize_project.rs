@@ -1,6 +1,8 @@
 //! Initialize project use case.
 
-use crate::project::ports::{ProjectInitializer, ProjectRepository, ProjectWorkspace};
+use crate::project::ports::{
+    NewProjectDefaultsStore, ProjectInitializer, ProjectRepository, ProjectWorkspace,
+};
 use crate::shared::ports::{Clock, PortError};
 use domain::{
     DisplayName, InitProjectRequest, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId,
@@ -15,7 +17,8 @@ pub struct InitializeProjectQuery {
     /// Optional display name.
     pub display_name: Option<String>,
     /// Run `git init` when not already a repository.
-    pub init_git: bool,
+    /// Without an answer, what was chosen for new projects.
+    pub init_git: Option<bool>,
 }
 
 /// Initialize handler result.
@@ -31,6 +34,7 @@ pub struct InitializeProjectHandler<'a> {
     repository: &'a dyn ProjectRepository,
     workspace: &'a dyn ProjectWorkspace,
     initializer: &'a dyn ProjectInitializer,
+    defaults: &'a dyn NewProjectDefaultsStore,
     clock: &'a dyn Clock,
 }
 
@@ -41,9 +45,10 @@ impl<'a> InitializeProjectHandler<'a> {
         repository: &'a dyn ProjectRepository,
         workspace: &'a dyn ProjectWorkspace,
         initializer: &'a dyn ProjectInitializer,
+        defaults: &'a dyn NewProjectDefaultsStore,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { repository, workspace, initializer, clock }
+        Self { repository, workspace, initializer, defaults, clock }
     }
 
     /// Executes bootstrap and registration.
@@ -56,6 +61,10 @@ impl<'a> InitializeProjectHandler<'a> {
             return Err(PortError::invalid("project.not_a_folder", ""));
         }
 
+        let init_git = match query.init_git {
+            Some(chosen) => chosen,
+            None => self.defaults.load().await?.create_repository,
+        };
         let slug = slug_from_path(path.as_str());
         let id = ProjectId::new(slug.clone()).map_err(PortError::rejected)?;
 
@@ -72,7 +81,7 @@ impl<'a> InitializeProjectHandler<'a> {
             let init_request = InitProjectRequest::new(
                 path.clone(),
                 init_display,
-                query.init_git,
+                init_git,
                 existing.id().as_str().to_owned(),
             );
             let bootstrap = self.initializer.initialize(&init_request).await?;
@@ -92,7 +101,7 @@ impl<'a> InitializeProjectHandler<'a> {
         }
 
         let init_request =
-            InitProjectRequest::new(path.clone(), init_display, query.init_git, slug.clone());
+            InitProjectRequest::new(path.clone(), init_display, init_git, slug.clone());
 
         let display_name = resolve_display_name(path.as_str(), query.display_name.as_deref())?;
         let bootstrap = self.initializer.initialize(&init_request).await?;
@@ -161,10 +170,23 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use async_trait::async_trait;
-    use domain::InitProjectRequest;
+    use domain::{InitProjectRequest, NewProjectDefaults};
 
     use super::*;
     use crate::project::ports::{ProjectInitBootstrap, ProjectInitializer};
+
+    struct Chosen(NewProjectDefaults);
+
+    #[async_trait]
+    impl NewProjectDefaultsStore for Chosen {
+        async fn load(&self) -> Result<NewProjectDefaults, PortError> {
+            Ok(self.0)
+        }
+
+        async fn save(&self, _: NewProjectDefaults) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
 
     struct DirWorkspace;
 
@@ -285,13 +307,19 @@ mod tests {
         .expect("project");
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler =
-            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
+        let defaults = Chosen(NewProjectDefaults::default());
+        let handler = InitializeProjectHandler::new(
+            &repo,
+            &DirWorkspace,
+            &initializer,
+            &defaults,
+            &FixedClock,
+        );
         let out = handler
             .handle(InitializeProjectQuery {
                 path: path.clone(),
                 display_name: None,
-                init_git: false,
+                init_git: Some(false),
             })
             .await
             .expect("idempotent init");
@@ -311,10 +339,16 @@ mod tests {
         .expect("project");
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![project]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler =
-            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
+        let defaults = Chosen(NewProjectDefaults::default());
+        let handler = InitializeProjectHandler::new(
+            &repo,
+            &DirWorkspace,
+            &initializer,
+            &defaults,
+            &FixedClock,
+        );
         let out = handler
-            .handle(InitializeProjectQuery { path, display_name: None, init_git: false })
+            .handle(InitializeProjectQuery { path, display_name: None, init_git: Some(false) })
             .await
             .expect("idempotent init by path");
         assert_eq!(out.result.project().id().as_str(), "custom-studio");
@@ -333,10 +367,20 @@ mod tests {
         let expected_id = slug_from_path(&new_path);
         let repo = MemoryRepo { projects: std::sync::Mutex::new(vec![stale]) };
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler =
-            InitializeProjectHandler::new(&repo, &DirWorkspace, &initializer, &FixedClock);
+        let defaults = Chosen(NewProjectDefaults::default());
+        let handler = InitializeProjectHandler::new(
+            &repo,
+            &DirWorkspace,
+            &initializer,
+            &defaults,
+            &FixedClock,
+        );
         let out = handler
-            .handle(InitializeProjectQuery { path: new_path, display_name: None, init_git: false })
+            .handle(InitializeProjectQuery {
+                path: new_path,
+                display_name: None,
+                init_git: Some(false),
+            })
             .await
             .expect("init despite stale registry row");
         assert_eq!(out.result.project().id().as_str(), expected_id.as_str());
@@ -346,13 +390,19 @@ mod tests {
     #[tokio::test]
     async fn rejects_blank_display_name_before_bootstrap() {
         let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler =
-            InitializeProjectHandler::new(&EmptyRepo, &DirWorkspace, &initializer, &FixedClock);
+        let defaults = Chosen(NewProjectDefaults::default());
+        let handler = InitializeProjectHandler::new(
+            &EmptyRepo,
+            &DirWorkspace,
+            &initializer,
+            &defaults,
+            &FixedClock,
+        );
         let err = handler
             .handle(InitializeProjectQuery {
                 path: "/tmp/code-studio-init-test".to_owned(),
                 display_name: Some("   ".to_owned()),
-                init_git: false,
+                init_git: Some(false),
             })
             .await
             .expect_err("validation");

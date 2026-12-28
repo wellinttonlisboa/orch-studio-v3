@@ -160,10 +160,10 @@ pub use permissions::{
 };
 pub use project::{
     AdditionalRoot, AdditionalRootId, ConstitutionSource, DetectedStack, DisplayName, GitChoices,
-    GitHubRepoRef, InitProjectRequest, OverlayMode, PROJECT_DIR, Project, ProjectAnalysis,
-    ProjectCatalogFields, ProjectColor, ProjectError, ProjectGitPolicy, ProjectHealthStatus,
-    ProjectHubEntry, ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectIcon,
-    ProjectIconImage, ProjectIconText, ProjectId, ProjectInitResult, ProjectPath,
+    GitHubRepoRef, InitProjectRequest, NewProjectDefaults, OverlayMode, PROJECT_DIR, Project,
+    ProjectAnalysis, ProjectCatalogFields, ProjectColor, ProjectError, ProjectGitPolicy,
+    ProjectHealthStatus, ProjectHubEntry, ProjectHubEntryParts, ProjectHubOperationalCounts,
+    ProjectIcon, ProjectIconImage, ProjectIconText, ProjectId, ProjectInitResult, ProjectPath,
     ProjectSetupLabel, SpecKitPresence, WorkspaceLayout, WorkspaceOverlay, WorkspacePath,
     resolve_git_policy,
 };

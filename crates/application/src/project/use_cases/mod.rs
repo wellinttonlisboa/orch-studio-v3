@@ -11,6 +11,8 @@ pub mod initialize_project;
 pub mod list_additional_roots;
 pub mod list_projects;
 pub mod list_projects_hub;
+/// What is done with new projects.
+pub mod new_project_defaults;
 pub mod register_project;
 pub mod remove_additional_root;
 pub mod remove_project;

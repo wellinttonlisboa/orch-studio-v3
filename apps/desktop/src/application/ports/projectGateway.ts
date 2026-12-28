@@ -1,5 +1,6 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { GitChoices, GitSettings } from "@/domain/project/gitSettings";
+import type { NewProjectDefaults } from "@/domain/project/newProjectDefaults";
 import type { Project } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
@@ -17,13 +18,10 @@ export interface ProjectGateway {
   /** Native folder picker when supported; otherwise `null`. */
   pickProjectDirectory(): Promise<string | null>;
   analyzeProject(path: string): Promise<ProjectAnalysis>;
-  initializeProject(
-    path: string,
-    options?: {
-      displayName?: string;
-      initGit?: boolean;
-    },
-  ): Promise<ProjectInitResult>;
+  /** Prepares a folder as the settings of new projects say. */
+  initializeProject(path: string, displayName?: string): Promise<ProjectInitResult>;
+  getNewProjectDefaults(): Promise<NewProjectDefaults>;
+  saveNewProjectDefaults(defaults: NewProjectDefaults): Promise<NewProjectDefaults>;
   activateProject(id: string): Promise<Project>;
   /** Changes how it shows on this computer. Without an icon, one is made from the name. */
   customizeProject(id: string, displayName: string, icon: ProjectIcon | null): Promise<Project>;
@@ -37,8 +35,8 @@ export interface ProjectGateway {
   trustCommand(projectId: string, command: string): Promise<void>;
   cloneGitHubProject(input: {
     repo: string;
-    destinationDir: string;
+    /** Folder that gets the one of the repository. */
+    parentDir: string;
     displayName?: string;
-    initialize?: boolean;
   }): Promise<ProjectCloneResult>;
 }

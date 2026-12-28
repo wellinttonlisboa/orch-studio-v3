@@ -1,13 +1,12 @@
 import { FolderOpen, FolderPlus, GitBranch, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { RegisterProjectDialog } from "@/presentation/components/RegisterProjectDialog";
-import { StartProjectDialog } from "@/presentation/components/StartProjectDialog";
 import { Button } from "@/presentation/components/ui/button";
 import { AgentsZone } from "@/presentation/features/agent-updates/AgentsZone";
 import { HomeFrame } from "@/presentation/features/home/HomeZone";
-import { CloneGitHubDialog } from "@/presentation/features/projects/CloneGitHubDialog";
-import { useUiStore } from "@/stores/uiStore";
+import { CloneRepositoryDialog } from "@/presentation/features/projects/add/CloneRepositoryDialog";
+import { OpenFolderDialog } from "@/presentation/features/projects/add/OpenFolderDialog";
+import { PrepareFolderDialog } from "@/presentation/features/projects/add/PrepareFolderDialog";
 
 type Way = "open" | "clone" | "new";
 
@@ -20,7 +19,6 @@ const WAYS: { id: Way; icon: LucideIcon }[] = [
 /** Without a project nothing else can be done: the ways to have one, and what is here already. */
 export function FirstProject() {
   const { t } = useTranslation();
-  const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const [way, setWay] = useState<Way | null>(null);
   const close = () => setWay(null);
   return (
@@ -51,13 +49,9 @@ export function FirstProject() {
         ))}
       </div>
       <AgentsZone />
-      <RegisterProjectDialog open={way === "open"} onClose={close} />
-      <CloneGitHubDialog
-        open={way === "clone"}
-        onClose={close}
-        onSuccess={(project) => setActiveProjectId(project.id)}
-      />
-      <StartProjectDialog open={way === "new"} onClose={close} />
+      <OpenFolderDialog open={way === "open"} onClose={close} />
+      <CloneRepositoryDialog open={way === "clone"} onClose={close} />
+      <PrepareFolderDialog open={way === "new"} onClose={close} />
     </div>
   );
 }

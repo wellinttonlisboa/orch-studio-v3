@@ -17,9 +17,13 @@ pub async fn run(
         runtime.projects(),
         runtime.workspace(),
         runtime.project_initializer(),
+        runtime.new_project_defaults(),
         runtime.clock(),
     );
-    match handler.handle(InitializeProjectQuery { path, display_name: name, init_git }).await {
+    match handler
+        .handle(InitializeProjectQuery { path, display_name: name, init_git: Some(init_git) })
+        .await
+    {
         Ok(out) => {
             let dto = ProjectInitResultDto::from(out);
             print_json(&dto, json);

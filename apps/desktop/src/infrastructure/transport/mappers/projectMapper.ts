@@ -1,4 +1,5 @@
 import type { GitChoices, GitSettings } from "@/domain/project/gitSettings";
+import type { NewProjectDefaults } from "@/domain/project/newProjectDefaults";
 import type { Project, ProjectHealthStatus } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
@@ -8,6 +9,7 @@ import type {
   CloneGitHubProjectResultDto,
   GitChoicesDto,
   GitSettingsDto,
+  NewProjectDefaultsDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
@@ -95,6 +97,10 @@ export function mapProjectInitResult(dto: ProjectInitResultDto): ProjectInitResu
     skippedFiles: dto.skipped_files,
     gitInitialized: dto.git_initialized,
   };
+}
+
+export function mapNewProjectDefaults(dto: NewProjectDefaultsDto): NewProjectDefaults {
+  return { prepareAfterClone: dto.prepare_after_clone, createRepository: dto.create_repository };
 }
 
 export function mapCloneGitHubProjectResult(dto: CloneGitHubProjectResultDto): ProjectCloneResult {

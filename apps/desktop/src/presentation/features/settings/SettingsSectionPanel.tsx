@@ -6,6 +6,7 @@ import { GitSettingsSection } from "@/presentation/features/settings/GitSettings
 import { IssuesSettings } from "@/presentation/features/settings/IssuesSettings";
 import { LabelsSettings } from "@/presentation/features/settings/LabelsSettings";
 import { MemorySettings } from "@/presentation/features/settings/MemorySettings";
+import { NewProjectsSettings } from "@/presentation/features/settings/NewProjectsSettings";
 import { NoticesSettings } from "@/presentation/features/settings/NoticesSettings";
 import { ProjectNotPrepared } from "@/presentation/features/settings/ProjectNotPrepared";
 import { ProjectSettings } from "@/presentation/features/settings/ProjectSettings";
@@ -62,6 +63,8 @@ function Panel({ id, level }: { id: SettingsSection["id"]; level: SettingsLevel 
   switch (id) {
     case "project":
       return <ProjectSettings level={level} />;
+    case "newProjects":
+      return <NewProjectsSettings level={level} />;
     case "agents":
       return <AgentsSettings level={level} />;
     case "memory":

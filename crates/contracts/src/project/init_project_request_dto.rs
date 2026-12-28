@@ -10,6 +10,4 @@ pub struct InitProjectRequestDto {
     pub path: String,
     /// Optional display name.
     pub display_name: Option<String>,
-    /// Initialize git when missing.
-    pub init_git: bool,
 }

@@ -56,8 +56,8 @@ test.describe("Projects hub", () => {
 
   test("opens clone from GitHub dialog", async ({ page }) => {
     await page.getByTestId("projects-clone-open").click();
-    await expect(page.getByTestId("clone-github-repo")).toBeVisible();
-    await page.getByTestId("clone-github-cancel").click();
-    await expect(page.getByTestId("clone-github-repo")).not.toBeVisible();
+    await expect(page.getByTestId("add-project-repository")).toBeVisible();
+    await page.getByTestId("add-project-cancel").click();
+    await expect(page.getByTestId("add-project-repository")).not.toBeVisible();
   });
 });

@@ -1,8 +1,8 @@
 //! Clone GitHub project use case.
 
 use crate::project::ports::{
-    GitRepositoryCloner, ProjectInitializer, ProjectRepository, ProjectWorkspace,
-    WorkspaceInspector,
+    GitRepositoryCloner, NewProjectDefaultsStore, ProjectInitializer, ProjectRepository,
+    ProjectWorkspace, WorkspaceInspector,
 };
 use crate::shared::ports::{Clock, PortError};
 use domain::{
@@ -15,12 +15,10 @@ use domain::{
 pub struct CloneGitHubProjectQuery {
     /// Shorthand, HTTPS, or SSH GitHub repository reference.
     pub repo: String,
-    /// Local directory that will become the workspace root.
-    pub destination_dir: String,
+    /// Folder that gets the one of the repository.
+    pub parent_dir: String,
     /// Optional display label override.
     pub display_name: Option<String>,
-    /// Whether to bootstrap `.code/` and `AGENTS.md`.
-    pub initialize: bool,
 }
 
 /// Cloned and registered project.
@@ -39,6 +37,7 @@ pub struct CloneGitHubProjectHandler<'a> {
     cloner: &'a dyn GitRepositoryCloner,
     initializer: &'a dyn ProjectInitializer,
     inspector: &'a dyn WorkspaceInspector,
+    defaults: &'a dyn NewProjectDefaultsStore,
     clock: &'a dyn Clock,
 }
 
@@ -50,9 +49,10 @@ impl<'a> CloneGitHubProjectHandler<'a> {
         cloner: &'a dyn GitRepositoryCloner,
         initializer: &'a dyn ProjectInitializer,
         inspector: &'a dyn WorkspaceInspector,
+        defaults: &'a dyn NewProjectDefaultsStore,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { repository, workspace, cloner, initializer, inspector, clock }
+        Self { repository, workspace, cloner, initializer, inspector, defaults, clock }
     }
 
     /// Executes the clone workflow.
@@ -61,8 +61,9 @@ impl<'a> CloneGitHubProjectHandler<'a> {
         query: CloneGitHubProjectQuery,
     ) -> Result<CloneGitHubProjectOutput, PortError> {
         let repo = GitHubRepoRef::parse(&query.repo).map_err(PortError::rejected)?;
-        let destination =
-            WorkspacePath::new(query.destination_dir.clone()).map_err(PortError::rejected)?;
+        let folder = std::path::Path::new(query.parent_dir.trim()).join(repo.repo());
+        let destination = WorkspacePath::new(folder.to_string_lossy().into_owned())
+            .map_err(PortError::rejected)?;
 
         self.cloner.clone_repository(&repo, &destination).await?;
 
@@ -93,7 +94,7 @@ impl<'a> CloneGitHubProjectHandler<'a> {
             .with_last_opened_at(self.clock.now_rfc3339());
 
         let mut init_result = None;
-        if query.initialize {
+        if self.defaults.load().await?.prepare_after_clone {
             let init_request = InitProjectRequest::new(
                 path.clone(),
                 Some(display_name.clone()),
@@ -142,10 +143,25 @@ mod tests {
     use std::sync::atomic::{AtomicBool, Ordering};
 
     use async_trait::async_trait;
-    use domain::{GitHubRepoRef, InitProjectRequest, ProjectAnalysis, WorkspacePath};
+    use domain::{
+        GitHubRepoRef, InitProjectRequest, NewProjectDefaults, ProjectAnalysis, WorkspacePath,
+    };
 
     use super::*;
     use crate::project::ports::{ProjectInitBootstrap, ProjectInitializer};
+
+    struct Chosen(NewProjectDefaults);
+
+    #[async_trait]
+    impl NewProjectDefaultsStore for Chosen {
+        async fn load(&self) -> Result<NewProjectDefaults, PortError> {
+            Ok(self.0)
+        }
+
+        async fn save(&self, _: NewProjectDefaults) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
 
     struct DirWorkspace;
 
@@ -255,28 +271,31 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn clones_and_registers_with_optional_bootstrap() {
-        let repo = MemoryRepo(std::sync::Mutex::new(vec![]));
-        let initializer = TrackingInitializer { called: AtomicBool::new(false) };
-        let handler = CloneGitHubProjectHandler::new(
-            &repo,
-            &DirWorkspace,
-            &MockCloner,
-            &initializer,
-            &MockInspector,
-            &FixedClock,
-        );
-        let out = handler
-            .handle(CloneGitHubProjectQuery {
-                repo: "org/repo".to_owned(),
-                destination_dir: "/tmp/code-studio-clone-repo".to_owned(),
+    async fn a_clone_gets_its_own_folder_and_is_prepared_when_that_was_chosen() {
+        for prepares in [true, false] {
+            let repo = MemoryRepo(std::sync::Mutex::new(vec![]));
+            let initializer = TrackingInitializer { called: AtomicBool::new(false) };
+            let usual = NewProjectDefaults::default();
+            let defaults = Chosen(NewProjectDefaults { prepare_after_clone: prepares, ..usual });
+            let handler = CloneGitHubProjectHandler::new(
+                &repo,
+                &DirWorkspace,
+                &MockCloner,
+                &initializer,
+                &MockInspector,
+                &defaults,
+                &FixedClock,
+            );
+            let query = CloneGitHubProjectQuery {
+                repo: "https://github.com/org/web-shop.git".to_owned(),
+                parent_dir: "/tmp/code".to_owned(),
                 display_name: None,
-                initialize: true,
-            })
-            .await
-            .expect("clone");
-        assert_eq!(out.project.id().as_str(), "code_studio_clone_repo");
-        assert!(initializer.called.load(Ordering::SeqCst));
-        assert!(out.init_result.is_some());
+            };
+            let out = handler.handle(query).await.expect("clone");
+            assert_eq!(out.project.path().as_str(), "/tmp/code/web-shop");
+            assert_eq!(out.project.id().as_str(), "web_shop");
+            assert_eq!(initializer.called.load(Ordering::SeqCst), prepares);
+            assert_eq!(out.init_result.is_some(), prepares);
+        }
     }
 }

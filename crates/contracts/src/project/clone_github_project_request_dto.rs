@@ -8,12 +8,9 @@ use specta::Type;
 pub struct CloneGitHubProjectRequestDto {
     /// Shorthand, HTTPS, or SSH GitHub repository reference.
     pub repo: String,
-    /// Local directory that will become the workspace root.
-    pub destination_dir: String,
+    /// Folder that gets the one of the repository.
+    pub parent_dir: String,
     /// Optional display label override.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub display_name: Option<String>,
-    /// Whether to bootstrap `.code/` and `AGENTS.md`.
-    #[serde(default)]
-    pub initialize: bool,
 }

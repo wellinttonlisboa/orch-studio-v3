@@ -1,13 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeAll, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { Project } from "@/domain/project/project";
 import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
-import { CloneGitHubDialog } from "@/presentation/features/projects/CloneGitHubDialog";
 import { ProjectsHub } from "@/presentation/features/projects/ProjectsHub";
 
-const mutateAsyncClone = vi.fn();
 const { listProjects, archiveProject } = vi.hoisted(() => ({
   listProjects: vi.fn(),
   archiveProject: vi.fn(),
@@ -60,7 +58,6 @@ vi.mock("@/application/useCases/useProjectsHub", () => ({
 vi.mock("@/application/useCases/useProjectCatalogMutations", () => ({
   useProjectCatalogMutations: () => ({
     activateProject: { mutateAsync: vi.fn(), isPending: false },
-    cloneGitHubProject: { mutateAsync: mutateAsyncClone, isPending: false },
   }),
 }));
 
@@ -176,31 +173,5 @@ describe("ProjectsHub", () => {
     fireEvent.click(await screen.findByRole("button", { name: "Archived 1" }));
     fireEvent.click(screen.getByRole("button", { name: "Bring back" }));
     await waitFor(() => expect(archiveProject).toHaveBeenCalledWith("project-3", false));
-  });
-});
-
-describe("CloneGitHubDialog", () => {
-  beforeAll(() => {
-    global.ResizeObserver = class {
-      observe() {}
-      unobserve() {}
-      disconnect() {}
-    } as typeof ResizeObserver;
-  });
-
-  it("rejects submit when repository is empty", () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-      <QueryClientProvider client={client}>
-        <CloneGitHubDialog open onClose={vi.fn()} onSuccess={vi.fn()} />
-      </QueryClientProvider>,
-    );
-    fireEvent.change(screen.getByTestId("clone-github-repo"), { target: { value: "" } });
-    fireEvent.change(screen.getByLabelText("Destination directory"), {
-      target: { value: "/tmp/clone-target" },
-    });
-    fireEvent.click(screen.getByTestId("clone-github-submit"));
-    expect(mutateAsyncClone).not.toHaveBeenCalled();
-    expect(screen.getByText("Enter a GitHub repository.")).toBeInTheDocument();
   });
 });

@@ -919,12 +919,10 @@ export type CliHistoryDto = {
 export type CloneGitHubProjectRequestDto = {
 	/**  Shorthand, HTTPS, or SSH GitHub repository reference. */
 	repo: string,
-	/**  Local directory that will become the workspace root. */
-	destination_dir: string,
+	/**  Folder that gets the one of the repository. */
+	parent_dir: string,
 	/**  Optional display label override. */
 	display_name?: string | null,
-	/**  Whether to bootstrap `.code/` and `AGENTS.md`. */
-	initialize?: boolean,
 };
 
 /**  Response body for a successful GitHub clone. */
@@ -1418,8 +1416,6 @@ export type InitProjectRequestDto = {
 	path: string,
 	/**  Optional display name. */
 	display_name?: string | null,
-	/**  Initialize git when missing. */
-	init_git: boolean,
 };
 
 /**  Detection snapshot for clients. */
@@ -2372,6 +2368,14 @@ title: string } |
 { type: "skill"; 
 /**  Its name. */
 slug: string };
+
+/**  What the app does by itself with a project that comes to this computer. */
+export type NewProjectDefaultsDto = {
+	/**  Prepares the folder of a repository that was cloned. */
+	prepare_after_clone: boolean,
+	/**  Creates the Git repository of a folder that is prepared and has none. */
+	create_repository: boolean,
+};
 
 /**  Recommended next orchestration activity. */
 export type NextCardActivityDto = 

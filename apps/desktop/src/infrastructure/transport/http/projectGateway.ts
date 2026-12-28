@@ -6,6 +6,7 @@ import type {
   CloneGitHubProjectResultDto,
   CustomizeProjectBody,
   GitSettingsDto,
+  NewProjectDefaultsDto,
   ProjectAnalysisDto,
   ProjectDto,
   ProjectInitResultDto,
@@ -27,6 +28,7 @@ import {
 import {
   mapCloneGitHubProjectResult,
   mapGitSettings,
+  mapNewProjectDefaults,
   mapProject,
   mapProjectAnalysis,
   mapProjectInitResult,
@@ -77,13 +79,24 @@ export function createHttpProjectGateway(
       });
       return mapProjectAnalysis(dto);
     },
-    async initializeProject(path, options) {
+    async initializeProject(path, displayName) {
       const dto = await postJson<ProjectInitResultDto>(apiUrl("/api/workspaces/init", baseUrl), {
         path,
-        display_name: options?.displayName ?? null,
-        init_git: options?.initGit ?? false,
+        display_name: displayName ?? null,
       });
       return mapProjectInitResult(dto);
+    },
+    async getNewProjectDefaults() {
+      const url = apiUrl("/api/workspaces/defaults", baseUrl);
+      return mapNewProjectDefaults(await getJson<NewProjectDefaultsDto>(url));
+    },
+    async saveNewProjectDefaults({ prepareAfterClone, createRepository }) {
+      const body: NewProjectDefaultsDto = {
+        prepare_after_clone: prepareAfterClone,
+        create_repository: createRepository,
+      };
+      const url = apiUrl("/api/workspaces/defaults", baseUrl);
+      return mapNewProjectDefaults(await putJson<NewProjectDefaultsDto>(url, body));
     },
     async activateProject(id) {
       const dto = await postJson<ProjectDto>(
@@ -125,9 +138,8 @@ export function createHttpProjectGateway(
         apiUrl("/api/workspaces/clone", baseUrl),
         {
           repo: input.repo,
-          destination_dir: input.destinationDir,
+          parent_dir: input.parentDir,
           display_name: input.displayName ?? null,
-          initialize: input.initialize ?? false,
         },
       );
       return mapCloneGitHubProjectResult(dto);
