@@ -6,9 +6,9 @@ import {
   type AddProjectDialogProps,
 } from "@/presentation/features/projects/add/AddProjectDialog";
 import { AddProjectForm } from "@/presentation/features/projects/add/AddProjectForm";
+import { factsOfFolder } from "@/presentation/features/projects/add/describeFolder";
 import { FolderFacts } from "@/presentation/features/projects/add/FolderFacts";
 import { FolderField } from "@/presentation/features/projects/add/FolderField";
-import { factsOfFolder } from "@/presentation/features/projects/add/folderFacts";
 import { NameField } from "@/presentation/features/projects/add/NameField";
 import { useFolderToAdd } from "@/presentation/features/projects/add/useFolderToAdd";
 import { useUiStore } from "@/stores/uiStore";
