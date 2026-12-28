@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/presentation/components/ui/button";
 import { AgentsZone } from "@/presentation/features/agent-updates/AgentsZone";
+import { HomeGreeting } from "@/presentation/features/home/HomeGreeting";
 import { HomeFrame } from "@/presentation/features/home/HomeZone";
 import { CloneRepositoryDialog } from "@/presentation/features/projects/add/CloneRepositoryDialog";
 import { OpenFolderDialog } from "@/presentation/features/projects/add/OpenFolderDialog";
@@ -23,9 +24,10 @@ export function FirstProject() {
   const close = () => setWay(null);
   return (
     <div className="mx-auto max-w-6xl space-y-6 pt-3" data-testid="home-first-project">
-      <header className="space-y-1">
-        <h2 className="text-2xl font-bold tracking-tight">{t("home.first.title")}</h2>
-        <p className="text-sm text-text-secondary">{t("home.first.text")}</p>
+      <HomeGreeting />
+      <header className="space-y-0.5 pt-1">
+        <h2 className="text-base font-semibold">{t("home.first.title")}</h2>
+        <p className="text-[13px] text-text-secondary">{t("home.first.text")}</p>
       </header>
       <div className="grid gap-3.5 md:grid-cols-3">
         {WAYS.map(({ id, icon: Icon }, place) => (

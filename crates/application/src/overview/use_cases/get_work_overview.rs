@@ -8,8 +8,10 @@ use crate::agent_run::AgentRunSummary;
 use crate::agent_run::ports::AgentRunHistory;
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::board::ports::{BoardRepository, CardRolloutStore};
+use crate::git::ports::GitIdentity;
 use crate::knowledge::ports::MemoryProposals;
 use crate::project::ports::ProjectRepository;
+use crate::settings::ports::AppSettingsRepository;
 use crate::shared::ports::{Clock, PortError};
 use crate::usage::ports::UsageCalendar;
 
@@ -30,6 +32,8 @@ pub struct EndedWork {
 /// What was done, and what agents learned.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct WorkOverview {
+    /// How the person is called. None when nothing here tells it.
+    pub person_name: Option<String>,
     /// Runs of today that ended well.
     pub completed_today: u32,
     /// Runs of today that failed.
@@ -59,6 +63,10 @@ pub struct WorkOverviewPorts<'a> {
     pub proposals: &'a dyn MemoryProposals,
     /// Days of this computer.
     pub calendar: &'a dyn UsageCalendar,
+    /// Who the person says to be.
+    pub settings: &'a dyn AppSettingsRepository,
+    /// Who signs the commits.
+    pub git_identity: &'a dyn GitIdentity,
     /// The moment of now.
     pub clock: &'a dyn Clock,
 }
@@ -83,7 +91,8 @@ impl<'a> GetWorkOverviewHandler<'a> {
             .into_iter()
             .filter(|own| own.catalog().archived_at_unix_ms().is_none())
             .collect();
-        let mut overview = WorkOverview::default();
+        let mut overview =
+            WorkOverview { person_name: self.person_name().await?, ..WorkOverview::default() };
         let mut boards = Vec::new();
         for project in &projects {
             let id = project.id();
@@ -114,6 +123,16 @@ impl<'a> GetWorkOverviewHandler<'a> {
             }
         }
         Ok(overview)
+    }
+
+    /// What the person wrote in the settings comes before what Git knows.
+    async fn person_name(&self) -> Result<Option<String>, PortError> {
+        let settings = self.ports.settings.load().await?;
+        let written = settings.developer_profile().name().map(str::trim);
+        match written.filter(|own| !own.is_empty()) {
+            Some(own) => Ok(Some(own.to_owned())),
+            None => Ok(self.ports.git_identity.name().await),
+        }
     }
 
     async fn deliveries(&self, project_id: &ProjectId, board: &Board) -> Vec<String> {

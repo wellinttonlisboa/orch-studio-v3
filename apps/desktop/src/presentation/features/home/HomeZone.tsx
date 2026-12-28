@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { cn } from "@/presentation/lib/cn";
 
 type HomeZoneProps = {
@@ -27,15 +27,14 @@ export function HomeZone({ title, count, aside, children, ...props }: HomeZonePr
 }
 
 /** The frame of what is inside a zone. */
-export function HomeFrame({ className, children }: { className?: string; children: ReactNode }) {
+export function HomeFrame({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
         "overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated/70",
         className,
       )}
-    >
-      {children}
-    </div>
+      {...props}
+    />
   );
 }

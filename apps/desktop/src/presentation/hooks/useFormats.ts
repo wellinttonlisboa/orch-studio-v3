@@ -21,6 +21,11 @@ export function useFormats() {
     const percent = new Intl.NumberFormat(language, { style: "percent" });
     const day = new Intl.DateTimeFormat(language, { day: "2-digit", month: "2-digit" });
     const date = new Intl.DateTimeFormat(language, { dateStyle: "medium" });
+    const wholeDay = new Intl.DateTimeFormat(language, {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+    });
     const weekday = new Intl.DateTimeFormat(language, {
       weekday: "long",
       hour: "2-digit",
@@ -42,6 +47,8 @@ export function useFormats() {
       /** From 0 to 1. */
       percent: (value: number) => percent.format(value),
       day: (unixMs: number) => day.format(unixMs),
+      /** A day with the name of the week and of the month. */
+      wholeDay: (unixMs: number) => wholeDay.format(unixMs),
       /** A day with its year. */
       date: (unixMs: number) => date.format(unixMs),
       /** A day written as `YYYY-MM-DD`, that is the same in every time zone. */

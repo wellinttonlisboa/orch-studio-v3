@@ -4,6 +4,7 @@ import { mapAgentRunSummary } from "@/infrastructure/transport/mappers/agentRunM
 
 export function mapWorkOverview(dto: WorkOverviewDto): WorkOverview {
   return {
+    personName: dto.person_name ?? null,
     completedToday: dto.completed_today,
     failedToday: dto.failed_today,
     ended: dto.ended.map((own) => ({

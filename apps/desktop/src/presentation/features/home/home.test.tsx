@@ -28,6 +28,7 @@ const run = {
   finishedAtUnixMs: Date.now(),
 };
 const work: WorkOverview = {
+  personName: "Ana Lima",
   completedToday: 3,
   failedToday: 1,
   ended: [
@@ -55,6 +56,7 @@ const work: WorkOverview = {
   proposals: [{ projectId: "shop", count: 2 }],
 };
 const nothing: WorkOverview = {
+  personName: null,
   completedToday: 0,
   failedToday: 0,
   ended: [],
@@ -247,4 +249,19 @@ it("among the work, a new version takes only a line", async () => {
   fireEvent.click(within(notice).getByRole("button", { name: "Update" }));
   await within(notice).findByText("Updating Codex.");
   expect(askAgentUpdate).toHaveBeenCalledWith("codex_cli");
+});
+
+it("greets the person by the hour, with the project that is open", async () => {
+  vi.spyOn(Date.prototype, "getHours").mockReturnValue(15);
+  show();
+  await screen.findByRole("heading", { level: 1, name: "Good afternoon, Ana" });
+  expect(screen.getByTestId("home-greeting").textContent).toContain("Shop");
+});
+
+it("without a name and without a project, only the greeting", async () => {
+  vi.spyOn(Date.prototype, "getHours").mockReturnValue(2);
+  told = nothing;
+  projects = [];
+  show();
+  await screen.findByRole("heading", { level: 1, name: "Good evening" });
 });

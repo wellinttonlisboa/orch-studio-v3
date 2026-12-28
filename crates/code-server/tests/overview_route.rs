@@ -37,7 +37,15 @@ async fn the_runs_of_today_are_told_with_the_name_of_their_work() {
     let app = support::local_client_router(Arc::clone(&runtime));
     let nothing = json!({ "completed_today": 0, "failed_today": 0, "ended": [],
         "delivered_at": [], "proposals": [] });
-    assert_eq!(call(&app, "GET", "/api/overview", Value::Null).await, nothing);
+    let mut told = call(&app, "GET", "/api/overview", Value::Null).await;
+    // Without a name in the settings, it is the one of the Git of this computer.
+    told.as_object_mut().expect("overview").remove("person_name");
+    assert_eq!(told, nothing);
+    let mut settings = call(&app, "GET", "/api/settings", Value::Null).await;
+    settings["developer_name"] = json!("Ana Lima");
+    call(&app, "PUT", "/api/settings", settings).await;
+    let told = call(&app, "GET", "/api/overview", Value::Null).await;
+    assert_eq!(told["person_name"], "Ana Lima");
 
     let project = ProjectId::new("demo").expect("id");
     let place = dir.path().join("ws");

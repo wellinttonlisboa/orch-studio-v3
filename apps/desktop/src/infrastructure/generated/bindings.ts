@@ -4035,6 +4035,8 @@ export type VerificationRunDto = {
 
 /**  What was done, and what agents learned. */
 export type WorkOverviewDto = {
+	/**  How the person is called, when something here tells it. */
+	person_name?: string | null,
 	/**  Runs of today that ended well. */
 	completed_today: number,
 	/**  Runs of today that failed. */

@@ -14,6 +14,8 @@ export interface EndedWork extends AgentRunSummary {
 
 /** What was done in every project, and what agents learned. */
 export interface WorkOverview {
+  /** How the person is called, when something on this computer tells it. */
+  personName: string | null;
   completedToday: number;
   failedToday: number;
   /** The last runs that ended today, newest first. */

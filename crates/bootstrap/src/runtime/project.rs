@@ -2,7 +2,7 @@
 
 use super::Runtime;
 use super::foundation::Foundation;
-use application::git::ports::{GitRepository, GitWorkspaceInspector};
+use application::git::ports::{GitIdentity, GitRepository, GitWorkspaceInspector};
 use application::project::ports::{
     AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, NewProjectDefaultsStore,
     ProjectConfigReader, ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands,
@@ -11,7 +11,7 @@ use application::project::ports::{
 use application::project_action::ports::ProjectActionRepository;
 use application::project_files::ports::{ProjectFileFinder, ProjectFileLister, ProjectFileReader};
 use application::shared::ports::PortError;
-use infrastructure::git::{CliGitRepository, CliGitWorkspaceInspector};
+use infrastructure::git::{CliGitIdentity, CliGitRepository, CliGitWorkspaceInspector};
 use infrastructure::project::persistence::SqliteProjectRepository;
 use infrastructure::project::{
     CliGitRepositoryCloner, FileGitChoicesRepository, FileNewProjectDefaultsStore,
@@ -31,6 +31,7 @@ pub(super) struct ProjectPorts {
     pub(super) workspace_inspector: Arc<dyn WorkspaceInspector>,
     pub(super) project_initializer: Arc<dyn ProjectInitializer>,
     pub(super) git_repository_cloner: Arc<dyn GitRepositoryCloner>,
+    pub(super) git_identity: Arc<dyn GitIdentity>,
     pub(super) git_workspace_inspector: Arc<dyn GitWorkspaceInspector>,
     pub(super) project_config_reader: Arc<dyn ProjectConfigReader>,
     pub(super) git_choices: Arc<dyn GitChoicesRepository>,
@@ -81,6 +82,7 @@ impl ProjectPorts {
             workspace_inspector,
             project_initializer,
             git_repository_cloner,
+            git_identity: Arc::new(CliGitIdentity),
             git_workspace_inspector,
             project_config_reader,
             git_choices,
@@ -97,6 +99,12 @@ impl ProjectPorts {
 }
 
 impl Runtime {
+    /// Who signs the commits of this computer.
+    #[must_use]
+    pub fn git_identity(&self) -> &dyn GitIdentity {
+        self.project.git_identity.as_ref()
+    }
+
     /// What is done with new projects.
     #[must_use]
     pub fn new_project_defaults(&self) -> &dyn NewProjectDefaultsStore {

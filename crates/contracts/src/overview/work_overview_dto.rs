@@ -29,6 +29,8 @@ pub struct ProjectProposalsDto {
 /// What was done, and what agents learned.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, Type)]
 pub struct WorkOverviewDto {
+    /// How the person is called, when something here tells it.
+    pub person_name: Option<String>,
     /// Runs of today that ended well.
     pub completed_today: u32,
     /// Runs of today that failed.
@@ -50,6 +52,7 @@ impl From<WorkOverview> for WorkOverviewDto {
         };
         let proposals = value.proposals.into_iter();
         Self {
+            person_name: value.person_name,
             completed_today: value.completed_today,
             failed_today: value.failed_today,
             ended: value.ended.into_iter().map(ended).collect(),

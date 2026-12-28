@@ -16,6 +16,8 @@ impl Runtime {
             sessions: self.agent_sessions(),
             proposals: self.memory_proposals(),
             calendar: self.usage_report().calendar,
+            settings: self.app_settings(),
+            git_identity: self.git_identity(),
             clock: self.clock(),
         }
     }

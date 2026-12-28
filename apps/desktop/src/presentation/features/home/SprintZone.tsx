@@ -23,16 +23,12 @@ export function SprintZone({ projectId }: { projectId: string }) {
   });
   return (
     <HomeZone title={sprint.name} data-testid="home-sprint">
-      <HomeFrame className="space-y-2.5 p-4">
-        <p className="flex items-baseline justify-between gap-2 text-[13px] font-semibold">
-          {done}
-          {days === null ? null : (
-            <span className="text-xs font-normal text-text-muted">
-              {t("home.sprint.left", { count: days })}
-            </span>
-          )}
-        </p>
-        <Meter className="h-1.5" percent={report.completionRatio * 100} />
+      <HomeFrame className="flex flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3.5 text-[13px]">
+        <p className="font-semibold">{done}</p>
+        <Meter className="h-1.5 min-w-40 flex-1" percent={report.completionRatio * 100} />
+        {days === null ? null : (
+          <p className="text-xs text-text-muted">{t("home.sprint.left", { count: days })}</p>
+        )}
       </HomeFrame>
     </HomeZone>
   );

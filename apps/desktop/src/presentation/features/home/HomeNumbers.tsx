@@ -5,12 +5,13 @@ import { useWorkOverview } from "@/application/useCases/overview/useWorkOverview
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { costByWeek, deliveriesByWeek, type WeekByWeek } from "@/domain/overview/workOverview";
 import { sumOf } from "@/domain/usage/usageReport";
+import { HomeFrame } from "@/presentation/features/home/HomeZone";
 import { Spark } from "@/presentation/features/home/Spark";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useUiStore } from "@/stores/uiStore";
 
-const TILE =
-  "flex min-w-0 items-center gap-3 rounded-xl border border-border-hairline bg-surface-elevated/70 px-4 py-3";
+const PART =
+  "flex min-w-0 items-center gap-3 border-border-hairline px-4.5 py-3.5 not-first:border-t sm:nth-2:border-t-0 sm:even:border-l xl:not-first:border-t-0 xl:not-first:border-l";
 
 type NumberProps = { label: string; value: string | null; text: string; aside?: ReactNode };
 
@@ -59,22 +60,22 @@ export function HomeNumbers() {
   };
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" data-testid="home-numbers">
-      <div className={TILE}>
+    <HomeFrame className="grid sm:grid-cols-2 xl:grid-cols-4" data-testid="home-numbers">
+      <div className={PART}>
         <Value
           label={t("home.delivered.label")}
           value={delivered && t("home.delivered.value", { count: delivered.now })}
           text={delivered ? deliveredText(delivered) : ""}
         />
       </div>
-      <div className={TILE}>
+      <div className={PART}>
         <Value
           label={t("home.runs.label")}
           value={work ? formats.number(work.completedToday + work.failedToday) : null}
           text={t("home.runs.text", { well: work?.completedToday, failed: work?.failedToday })}
         />
       </div>
-      <Link to="/usage" className={`${TILE} hover:border-border-subtle`}>
+      <Link to="/usage" className={`${PART} hover:bg-surface-interactive/40`}>
         <Value
           label={t("home.spend.label")}
           value={cost && formats.usd(cost.now)}
@@ -88,7 +89,7 @@ export function HomeNumbers() {
       </Link>
       <Link
         to="/knowledge"
-        className={`${TILE} hover:border-border-subtle`}
+        className={`${PART} hover:bg-surface-interactive/40`}
         onClick={() => first && setActiveProjectId(first.projectId)}
       >
         <Value
@@ -97,6 +98,6 @@ export function HomeNumbers() {
           text={t(learned ? "home.learned.text" : "home.learned.none")}
         />
       </Link>
-    </div>
+    </HomeFrame>
   );
 }

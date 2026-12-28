@@ -1,4 +1,3 @@
-import { useTranslation } from "react-i18next";
 import { useHasWork } from "@/application/useCases/overview/useHasWork";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import type { Project } from "@/domain/project/project";
@@ -7,6 +6,7 @@ import { AgentsZone } from "@/presentation/features/agent-updates/AgentsZone";
 import { AgentUpdatesNotice } from "@/presentation/features/agent-updates/AgentUpdatesNotice";
 import { FirstProject } from "@/presentation/features/home/FirstProject";
 import { FirstSteps } from "@/presentation/features/home/FirstSteps";
+import { HomeGreeting } from "@/presentation/features/home/HomeGreeting";
 import { HomeNumbers } from "@/presentation/features/home/HomeNumbers";
 import { NeedsYouZone } from "@/presentation/features/home/NeedsYouZone";
 import { PlansZone } from "@/presentation/features/home/PlansZone";
@@ -19,11 +19,9 @@ import { WorkingZone } from "@/presentation/features/home/WorkingZone";
 
 /** Every project at once: what waits for the person first, then who works, and the numbers. */
 export function HomeOverview() {
-  const { t } = useTranslation();
   const { projectsQuery, activeProject } = useActiveProject();
   return (
     <div className="mx-auto w-full max-w-[90rem]" data-testid="home-overview">
-      <h1 className="sr-only">{t("nav.home")}</h1>
       {projectsQuery.error ? <RequestErrorText error={projectsQuery.error} /> : null}
       {projectsQuery.data?.length === 0 ? <FirstProject /> : null}
       {/* What was picked for one project does not go to another. */}
@@ -32,11 +30,12 @@ export function HomeOverview() {
   );
 }
 
-/** It grows with the work: a zone is there when it has something to say. */
+/** One zone below the other, in the whole width. Each is there when it has something to say. */
 function ProjectsOverview({ project }: { project: Project }) {
   const works = useHasWork(project.id);
   return (
     <div className="space-y-6">
+      <HomeGreeting project={project} />
       {works === false ? <FirstSteps /> : null}
       {works ? (
         <>
@@ -45,18 +44,12 @@ function ProjectsOverview({ project }: { project: Project }) {
         </>
       ) : null}
       <PlansZone />
-      <div className="grid items-start gap-x-7 gap-y-6 xl:grid-cols-[minmax(0,1fr)_23rem] xl:has-[>aside:empty]:grid-cols-1">
-        <div className="min-w-0 space-y-6">
-          <NeedsYouZone silent={!works} />
-          <WorkingZone silent={!works} />
-          <ProjectsZone />
-        </div>
-        <aside className="min-w-0 space-y-6 empty:hidden">
-          <SprintZone projectId={project.id} />
-          <RoutinesZone />
-        </aside>
-      </div>
+      <NeedsYouZone silent={!works} />
+      <WorkingZone silent={!works} />
+      <ProjectsZone />
       {works === false ? <AgentsZone /> : null}
+      <SprintZone projectId={project.id} />
+      <RoutinesZone />
       <SpendZone />
       <TodayZone />
     </div>
