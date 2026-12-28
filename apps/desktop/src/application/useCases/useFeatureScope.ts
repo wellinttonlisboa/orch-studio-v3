@@ -4,10 +4,11 @@ import { type FeatureScope, resolveDefaultFeatureScope } from "@/domain/scope/fe
 
 export function useFeatureScope(
   surface: "skills" | "quality" | "terminal" | "agents" | "vault" | "automations",
+  opensIn?: FeatureScope,
 ) {
   const { activeProjectId, activeProject } = useActiveProject();
-  const [scope, setScope] = useState<FeatureScope>(() =>
-    resolveDefaultFeatureScope(Boolean(activeProjectId)),
+  const [scope, setScope] = useState<FeatureScope>(
+    () => opensIn ?? resolveDefaultFeatureScope(Boolean(activeProjectId)),
   );
 
   useEffect(() => {

@@ -7,9 +7,9 @@ import {
   type UsageMetric,
   type UsagePeriod,
 } from "@/domain/usage/usageReport";
+import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { NUMBERS, Table, TableCell, TableHead } from "@/presentation/components/ui/table";
 import { byCli } from "@/presentation/features/usage/cliColor";
-import { UsageRowsEnd } from "@/presentation/features/usage/UsageRowsEnd";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useMoreRows } from "@/presentation/hooks/useMoreRows";
@@ -60,7 +60,7 @@ export function UsageByDay({ buckets, period, metric }: UsageByDayProps) {
           ))}
         </tbody>
       </Table>
-      <UsageRowsEnd {...more} />
+      <RowsEnd {...more} />
     </>
   );
 }

@@ -4,15 +4,18 @@ import { useTranslation } from "react-i18next";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
 import { useProjects } from "@/application/useCases/useProjects";
 import { CliLogo } from "@/presentation/components/CliLogo";
+import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { Button } from "@/presentation/components/ui/button";
 import { Spinner } from "@/presentation/components/ui/spinner";
 import { HomeQuiet } from "@/presentation/features/home/HomeQuiet";
 import { HomeRow } from "@/presentation/features/home/HomeRow";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
 import { ProjectMark } from "@/presentation/features/home/ProjectMark";
 import { useOpenWork } from "@/presentation/features/home/useOpenWork";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
+import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
 /** The agents at work, in every project. When `silent`, nothing is not said. */
 export function WorkingZone({ silent }: { silent: boolean }) {
@@ -23,6 +26,7 @@ export function WorkingZone({ silent }: { silent: boolean }) {
   const projects = useProjects().data;
   // It is asked often enough for the time to go on.
   const agents = useWorkingAgents(true).data;
+  const more = useMoreRows(agents?.length ?? 0, FIRST_ROWS, MORE_ROWS);
   if (!agents || (silent && agents.length === 0)) {
     return null;
   }
@@ -42,7 +46,7 @@ export function WorkingZone({ silent }: { silent: boolean }) {
       ) : (
         <HomeFrame>
           <ul>
-            {agents.map(({ run, projectId, conversationId, title }) => (
+            {agents.slice(0, more.shown).map(({ run, projectId, conversationId, title }) => (
               <HomeRow
                 key={run.id}
                 mark={<CliLogo slug={run.providerSlug} />}
@@ -67,6 +71,7 @@ export function WorkingZone({ silent }: { silent: boolean }) {
               </HomeRow>
             ))}
           </ul>
+          <RowsEnd {...more} className={ROWS_END} />
         </HomeFrame>
       )}
     </HomeZone>

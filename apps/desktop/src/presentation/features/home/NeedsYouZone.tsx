@@ -6,17 +6,19 @@ import {
   type LucideIcon,
   Rocket,
 } from "lucide-react";
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAttentionFeed } from "@/application/useCases/notifications/useAttentionFeed";
 import { useProjects } from "@/application/useCases/useProjects";
+import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { Button } from "@/presentation/components/ui/button";
 import { HomeQuiet } from "@/presentation/features/home/HomeQuiet";
 import { HomeRow } from "@/presentation/features/home/HomeRow";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
 import { ProjectMark } from "@/presentation/features/home/ProjectMark";
 import { useOpenAttentionItem } from "@/presentation/features/notifications/useOpenAttentionItem";
 import { useFormats } from "@/presentation/hooks/useFormats";
+import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
 type Look = { icon: LucideIcon; tone: string; action: "answer" | "review" | "error" | "release" };
 
@@ -48,9 +50,6 @@ const LOOKS: Record<string, Look> = {
   },
 };
 
-/** Rows before the person asks for the others. */
-const FEW = 5;
-
 /** What stands still until the person does something, in every project. When
  * `silent`, nothing is not said. */
 export function NeedsYouZone({ silent }: { silent: boolean }) {
@@ -59,10 +58,10 @@ export function NeedsYouZone({ silent }: { silent: boolean }) {
   const goTo = useOpenAttentionItem();
   const projects = useProjects().data;
   const feed = useAttentionFeed().data;
-  const [all, setAll] = useState(false);
   const items = (feed ?? [])
     .filter((own) => own.acknowledgedAtUnixMs === null)
     .toSorted((left, right) => right.createdAtUnixMs - left.createdAtUnixMs);
+  const more = useMoreRows(items.length, FIRST_ROWS, MORE_ROWS);
   if (!feed || (silent && items.length === 0)) {
     return null;
   }
@@ -78,7 +77,7 @@ export function NeedsYouZone({ silent }: { silent: boolean }) {
       ) : (
         <HomeFrame>
           <ul>
-            {items.slice(0, all ? undefined : FEW).map((item) => {
+            {items.slice(0, more.shown).map((item) => {
               const { icon: Icon, tone, action } = LOOKS[item.kind] ?? REVIEW;
               const project = projects?.find((own) => own.id === item.projectId);
               return (
@@ -110,16 +109,7 @@ export function NeedsYouZone({ silent }: { silent: boolean }) {
               );
             })}
           </ul>
-          {!all && items.length > FEW ? (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="w-full rounded-none border-t border-border-hairline text-xs"
-              onClick={() => setAll(true)}
-            >
-              {t("usage.more", { count: items.length - FEW })}
-            </Button>
-          ) : null}
+          <RowsEnd {...more} className={ROWS_END} />
         </HomeFrame>
       )}
     </HomeZone>

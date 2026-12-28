@@ -14,7 +14,13 @@ function createAppRouter() {
     typeof window !== "undefined" && window.location.protocol === "file:"
       ? createHashHistory()
       : undefined;
-  return createRouter({ routeTree, history });
+  return createRouter({
+    routeTree,
+    history,
+    // A screen opens at its top, and is where it was left when the person goes back.
+    scrollRestoration: true,
+    scrollToTopSelectors: ["main"],
+  });
 }
 
 const router = createAppRouter();

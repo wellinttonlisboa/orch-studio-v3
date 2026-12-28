@@ -1,5 +1,7 @@
 //! Wire types of the first screen.
 
+mod ended_today_dto;
 mod work_overview_dto;
 
-pub use work_overview_dto::{EndedWorkDto, ProjectProposalsDto, WorkOverviewDto};
+pub use ended_today_dto::{EndedTodayDto, EndedWorkDto};
+pub use work_overview_dto::{ProjectProposalsDto, WorkOverviewDto};

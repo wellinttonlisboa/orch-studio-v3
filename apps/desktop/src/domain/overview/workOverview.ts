@@ -12,14 +12,19 @@ export interface EndedWork extends AgentRunSummary {
   title: string;
 }
 
+/** The runs that ended today, in every project. */
+export interface EndedToday {
+  total: number;
+  /** The last ones, newest first, as many as were asked for. */
+  runs: EndedWork[];
+}
+
 /** What was done in every project, and what agents learned. */
 export interface WorkOverview {
   /** How the person is called, when something on this computer tells it. */
   personName: string | null;
   completedToday: number;
   failedToday: number;
-  /** The last runs that ended today, newest first. */
-  ended: EndedWork[];
   /** When each delivered card went to production. */
   deliveredAtUnixMs: number[];
   /** Only the projects where something waits for the person. */

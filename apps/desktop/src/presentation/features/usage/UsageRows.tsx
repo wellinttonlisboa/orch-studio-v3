@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { UsageMetric } from "@/domain/usage/usageReport";
+import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { NUMBERS, Table, TableCell, TableHead } from "@/presentation/components/ui/table";
-import { UsageRowsEnd } from "@/presentation/features/usage/UsageRowsEnd";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
@@ -87,7 +87,7 @@ export function UsageRows({ title, rows, metric, whole, none, withOutside }: Usa
           ))}
         </tbody>
       </Table>
-      <UsageRowsEnd {...more} />
+      <RowsEnd {...more} />
     </>
   );
 }

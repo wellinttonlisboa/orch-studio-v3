@@ -1,11 +1,14 @@
 import { useTranslation } from "react-i18next";
-import { useWorkOverview } from "@/application/useCases/overview/useWorkOverview";
+import { useEndedToday } from "@/application/useCases/overview/useEndedToday";
 import { useProjects } from "@/application/useCases/useProjects";
 import type { EndedWork } from "@/domain/overview/workOverview";
+import { RowsEnd } from "@/presentation/components/RowsEnd";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { FIRST_ROWS, MORE_ROWS, ROWS_END } from "@/presentation/features/home/homeRows";
 import { useOpenWork } from "@/presentation/features/home/useOpenWork";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
+import { useWantedRows } from "@/presentation/hooks/useMoreRows";
 
 const DOT: Record<string, string> = {
   completed: "bg-status-emerald",
@@ -19,10 +22,12 @@ export function TodayZone() {
   const formats = useFormats();
   const open = useOpenWork();
   const projects = useProjects().data;
-  const ended = useWorkOverview().data?.ended ?? [];
-  if (ended.length === 0) {
+  const { wanted, rowsOf } = useWantedRows(FIRST_ROWS, MORE_ROWS);
+  const ended = useEndedToday(wanted);
+  if (!ended.data || ended.data.runs.length === 0) {
     return null;
   }
+  const { runs, total } = ended.data;
   const facts = ({ run, usage, projectId }: EndedWork) => [
     projects?.find((own) => own.id === projectId)?.displayName,
     run.stage ? t(`cardStage.${run.stage}`) : t("home.conversation"),
@@ -32,10 +37,10 @@ export function TodayZone() {
     usage.costUsd === null ? null : formats.usd(usage.costUsd),
   ];
   return (
-    <HomeZone title={t("home.today.title")} data-testid="home-today">
+    <HomeZone title={t("home.today.title")} count={total} data-testid="home-today">
       <HomeFrame>
         <ul className="py-1.5">
-          {ended.map((own) => (
+          {runs.map((own) => (
             <li key={own.run.id}>
               <button
                 type="button"
@@ -67,6 +72,12 @@ export function TodayZone() {
             </li>
           ))}
         </ul>
+        <RowsEnd
+          {...rowsOf(total)}
+          shown={runs.length}
+          busy={ended.isPlaceholderData}
+          className={ROWS_END}
+        />
       </HomeFrame>
     </HomeZone>
   );

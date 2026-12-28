@@ -1179,6 +1179,14 @@ export type EffectiveAgentProfileDto = {
 	source: string,
 };
 
+/**  The runs that ended today. */
+export type EndedTodayDto = {
+	/**  How many, in every project. */
+	total: number,
+	/**  The last ones, newest first, as many as were asked for. */
+	runs: EndedWorkDto[],
+};
+
 /**  A run that ended, with the name of what it was for. */
 export type EndedWorkDto = {
 	/**  The run. */
@@ -4041,8 +4049,6 @@ export type WorkOverviewDto = {
 	completed_today: number,
 	/**  Runs of today that failed. */
 	failed_today: number,
-	/**  The last runs that ended today, newest first. */
-	ended: EndedWorkDto[],
 	/**  When each delivered card went to production, in RFC 3339. */
 	delivered_at: string[],
 	/**  Only the projects that have some. */

@@ -179,11 +179,11 @@ describe("the usage screen", () => {
     show();
     const table = within(await screen.findByTestId("usage-by-model"));
     expect(table.getAllByRole("row")).toHaveLength(21);
-    expect(table.getByTestId("usage-rows-end").textContent).toContain("20 of 45");
+    expect(table.getByTestId("rows-end").textContent).toContain("20 of 45");
     fireEvent.click(table.getByRole("button", { name: "Show 20 more" }));
     fireEvent.click(table.getByRole("button", { name: "Show 5 more" }));
     expect(table.getAllByRole("row")).toHaveLength(46);
-    expect(table.queryByTestId("usage-rows-end")).toBeNull();
+    expect(table.queryByTestId("rows-end")).toBeNull();
   });
 
   it("one filter is for the whole screen", async () => {

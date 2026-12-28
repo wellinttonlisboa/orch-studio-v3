@@ -35,7 +35,7 @@ async fn the_runs_of_today_are_told_with_the_name_of_their_work() {
     let runtime = Runtime::bootstrap_with_config_dir(dir.path().join("cfg")).await;
     let runtime = Arc::new(runtime.expect("runtime"));
     let app = support::local_client_router(Arc::clone(&runtime));
-    let nothing = json!({ "completed_today": 0, "failed_today": 0, "ended": [],
+    let nothing = json!({ "completed_today": 0, "failed_today": 0,
         "delivered_at": [], "proposals": [] });
     let mut told = call(&app, "GET", "/api/overview", Value::Null).await;
     // Without a name in the settings, it is the one of the Git of this computer.
@@ -82,7 +82,10 @@ async fn the_runs_of_today_are_told_with_the_name_of_their_work() {
     }
     let told = call(&app, "GET", "/api/overview", Value::Null).await;
     assert_eq!((&told["completed_today"], &told["failed_today"]), (&json!(1), &json!(1)));
-    let ended = told["ended"].as_array().expect("ended");
+    let last = call(&app, "GET", "/api/overview/ended?limit=1", Value::Null).await;
+    assert_eq!((&last["total"], last["runs"].as_array().map(Vec::len)), (&json!(2), Some(1)));
+    let told = call(&app, "GET", "/api/overview/ended?limit=5", Value::Null).await;
+    let ended = told["runs"].as_array().expect("ended");
     let ids: Vec<_> = ended.iter().map(|own| own["run"]["run"]["id"].clone()).collect();
     assert_eq!(ids, [json!("badly"), json!("well")]);
     assert_eq!(ended[0]["title"], "Export orders");

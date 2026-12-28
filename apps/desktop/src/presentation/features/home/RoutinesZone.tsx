@@ -1,8 +1,10 @@
+import { Link } from "@tanstack/react-router";
 import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useScheduledRoutines } from "@/application/useCases/automations/useScheduledRoutines";
 import { useProjects } from "@/application/useCases/useProjects";
 import { iconOf } from "@/domain/project/projectIcon";
+import { Button } from "@/presentation/components/ui/button";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { useFormats } from "@/presentation/hooks/useFormats";
@@ -26,7 +28,17 @@ export function RoutinesZone() {
     return null;
   }
   return (
-    <HomeZone title={t("home.routines.title")} data-testid="home-routines">
+    <HomeZone
+      title={t("home.routines.title")}
+      aside={
+        <Button asChild size="xs" variant="ghost">
+          <Link to="/automations" search={{ allRoutines: true }}>
+            {t("home.routines.all")}
+          </Link>
+        </Button>
+      }
+      data-testid="home-routines"
+    >
       <HomeFrame>
         <ul>
           {next.map(({ id, name, projectId, at }) => {

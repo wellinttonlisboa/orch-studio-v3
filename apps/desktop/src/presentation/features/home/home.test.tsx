@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import "@/i18n";
 import type { AgentStanding } from "@/domain/agent/agentUpdate";
-import type { WorkOverview } from "@/domain/overview/workOverview";
+import type { EndedWork, WorkOverview } from "@/domain/overview/workOverview";
 import type { Project } from "@/domain/project/project";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import { HomeOverview } from "@/presentation/features/home/HomeOverview";
@@ -31,35 +31,32 @@ const work: WorkOverview = {
   personName: "Ana Lima",
   completedToday: 3,
   failedToday: 1,
-  ended: [
-    {
-      run,
-      usage: {
-        inputTokens: 1,
-        cachedInputTokens: null,
-        outputTokens: 1,
-        reasoningTokens: null,
-        costUsd: 0.84,
-        coverage: "complete",
-      },
-      context: null,
-      model: null,
-      actions: 1,
-      changedFiles: 0,
-      failure: null,
-      projectId: "shop",
-      conversationId: "talk",
-      title: "Export orders",
-    },
-  ],
   deliveredAtUnixMs: [Date.now() - 1_000],
   proposals: [{ projectId: "shop", count: 2 }],
+};
+const ended: EndedWork = {
+  run,
+  usage: {
+    inputTokens: 1,
+    cachedInputTokens: null,
+    outputTokens: 1,
+    reasoningTokens: null,
+    costUsd: 0.84,
+    coverage: "complete",
+  },
+  context: null,
+  model: null,
+  actions: 1,
+  changedFiles: 0,
+  failure: null,
+  projectId: "shop",
+  conversationId: "talk",
+  title: "Export orders",
 };
 const nothing: WorkOverview = {
   personName: null,
   completedToday: 0,
   failedToday: 0,
-  ended: [],
   deliveredAtUnixMs: [],
   proposals: [],
 };
@@ -75,6 +72,14 @@ const outdated: AgentStanding = {
   atWork: 0,
   update: null,
 };
+const listEndedToday = vi.fn(async (limit: number) => {
+  const all = Array.from({ length: today }, (_, own) => ({
+    ...ended,
+    run: { ...run, id: `r${own}` },
+  }));
+  return { total: today, runs: all.slice(0, limit) };
+});
+let today = 1;
 const askAgentUpdate = vi.fn();
 let projects: Project[];
 const item = {
@@ -84,7 +89,7 @@ const item = {
   acknowledgedAtUnixMs: null,
 };
 const gateways = {
-  overview: { kind: "http", getWorkOverview: async () => told },
+  overview: { kind: "http", getWorkOverview: async () => told, listEndedToday },
   project: {
     kind: "http",
     listProjects: async () => projects,
@@ -159,6 +164,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   gateways.usage.getPlanLimits.mockResolvedValue([]);
   told = work;
+  today = 1;
   useUiStore.setState({ activeProjectId: null });
   projects = [
     {
@@ -264,4 +270,18 @@ it("without a name and without a project, only the greeting", async () => {
   projects = [];
   show();
   await screen.findByRole("heading", { level: 1, name: "Good evening" });
+});
+
+it("a busy day opens with a few rows, and brings more when asked", async () => {
+  today = 18;
+  show();
+  const zone = await screen.findByTestId("home-today");
+  expect(within(zone).getAllByRole("listitem")).toHaveLength(5);
+  expect(zone.textContent).toContain("5 of 18");
+  fireEvent.click(within(zone).getByRole("button", { name: "Show 10 more" }));
+  await vi.waitFor(() => expect(within(zone).getAllByRole("listitem")).toHaveLength(15));
+  expect(listEndedToday).toHaveBeenLastCalledWith(15);
+  fireEvent.click(await within(zone).findByRole("button", { name: "Show 3 more" }));
+  await vi.waitFor(() => expect(within(zone).getAllByRole("listitem")).toHaveLength(18));
+  expect(within(zone).queryByTestId("rows-end")).toBeNull();
 });

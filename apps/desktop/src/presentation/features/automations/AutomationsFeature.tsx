@@ -27,13 +27,22 @@ function newTriggerId(): string {
   return `trigger-${crypto.randomUUID()}`;
 }
 
-export function AutomationsFeature() {
+type AutomationsFeatureProps = {
+  /** Opens in the routines of every project. */
+  allRoutines?: boolean;
+};
+
+export function AutomationsFeature({ allRoutines = false }: AutomationsFeatureProps) {
   const { t } = useTranslation();
-  const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
-    useFeatureScope("automations");
+  const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } = useFeatureScope(
+    "automations",
+    allRoutines ? "global" : undefined,
+  );
   const listProjectId = scope === "global" ? null : activeProjectId;
   const canManage = scope === "global" || Boolean(activeProjectId);
-  const [mainTab, setMainTab] = useState<"triggers" | "routines" | "runs">("triggers");
+  const [mainTab, setMainTab] = useState<"triggers" | "routines" | "runs">(
+    allRoutines ? "routines" : "triggers",
+  );
 
   return (
     <section className="mx-auto max-w-6xl space-y-6" data-testid="automations-feature">
