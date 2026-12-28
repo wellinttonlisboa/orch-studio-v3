@@ -9,7 +9,6 @@ export interface ProjectHubEntryDtoWire {
   favorite: boolean;
   last_opened_at?: string | null;
   last_activity_label?: string | null;
-  kind: string;
   health_status: string;
   needs_attention: boolean;
   git: {
@@ -53,7 +52,6 @@ export function mapProjectHubEntry(dto: ProjectHubEntryDtoWire): ProjectHubEntry
     favorite: dto.favorite,
     lastOpenedAt: dto.last_opened_at ?? undefined,
     lastActivityLabel: dto.last_activity_label ?? undefined,
-    kind: dto.kind,
     healthStatus: dto.health_status,
     needsAttention: dto.needs_attention,
     git: {

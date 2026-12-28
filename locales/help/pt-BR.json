@@ -111,7 +111,7 @@
   "command.knowledge.rule.list": "Listar as regras",
   "command.knowledge.rule.show": "Mostrar uma regra",
   "command.knowledge.rule.update": "Alterar uma regra",
-  "command.knowledge.search": "Buscar nas memórias, nas decisões e nos documentos",
+  "command.knowledge.search": "Buscar nas memórias, nas decisões, nos documentos e nos cards entregues",
   "command.mcp": "Servidores MCP",
   "command.mcp.list": "Listar os servidores gerais ou de um projeto",
   "command.mcp.probe": "Testar o acesso a um servidor",

@@ -6,22 +6,22 @@ use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use super::test_doubles::TestDoubles;
 use application::knowledge::ports::{
-    AdrRepository, DocumentSourceRepository, KnowledgeIndex, LocalModel, MemoryChoicesRepository,
-    MemoryProposals, MemoryRepository, MemoryUses, ProjectDocuments, ProjectRuleRepository,
-    SubjectModel, WordFinder,
+    AdrRepository, DocumentSourceRepository, KnowledgeIndex, KnowledgeServer, LocalModel,
+    MemoryChoicesRepository, MemoryProposals, MemoryRepository, MemoryUses, ProjectDocuments,
+    ProjectRuleRepository, SubjectModel, WordFinder,
 };
 use application::knowledge::services::{
-    KnowledgeBase, Learning, Recall, SubjectReading, SubjectTroubles,
+    AgentSearch, KnowledgeBase, Learning, Recall, SubjectReading, SubjectTroubles,
 };
 use application::sdd::ports::SpecKitStore;
 use application::shared::ports::PortError;
 use application::skills::SkillReader;
 use application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use infrastructure::knowledge::{
-    CliWordFinder, FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
-    FileMemoryRepository, FileRuleRepository, FsProjectDocuments, LocalSubjectModel,
-    ServiceSubjectModel, SqliteKnowledgeIndex, SqliteMemoryProposals, SqliteMemoryUses,
-    SubjectModels,
+    CliWordFinder, CsKnowledgeServer, FileAdrRepository, FileDocumentSourceRepository,
+    FileMemoryChoicesRepository, FileMemoryRepository, FileRuleRepository, FsProjectDocuments,
+    LocalSubjectModel, ServiceSubjectModel, SqliteKnowledgeIndex, SqliteMemoryProposals,
+    SqliteMemoryUses, SubjectModels,
 };
 use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
@@ -41,6 +41,7 @@ pub(super) struct KnowledgePorts {
     pub(super) index: Arc<dyn KnowledgeIndex>,
     pub(super) local_model: Arc<dyn LocalModel>,
     pub(super) subject_model: Arc<dyn SubjectModel>,
+    pub(super) server: Arc<dyn KnowledgeServer>,
     pub(super) words: Arc<dyn WordFinder>,
     pub(super) subject_troubles: SubjectTroubles,
     pub(super) skills: Arc<dyn SkillRepository>,
@@ -94,6 +95,10 @@ impl KnowledgePorts {
             spec_kit_store,
             local_model: Arc::new(local_model),
             subject_model,
+            server: doubles
+                .knowledge_server
+                .clone()
+                .unwrap_or_else(|| Arc::new(CsKnowledgeServer::of_this_program())),
             words: Arc::new(CliWordFinder::new(commands, &base.config_dir)),
             subject_troubles: SubjectTroubles::default(),
         })
@@ -151,9 +156,16 @@ impl Runtime {
             decisions: self.adrs(),
             sources: self.document_sources(),
             documents: self.project_documents(),
+            boards: self.boards(),
             index: self.knowledge.index.as_ref(),
             subjects: self.subjects(),
         }
+    }
+
+    /// Lets agents search what is known while they work.
+    #[must_use]
+    pub fn agent_search(&self) -> AgentSearch<'_> {
+        AgentSearch { choices: self.memory_choices(), server: self.knowledge.server.as_ref() }
     }
 
     /// Reads the subjects of what is known.

@@ -1,13 +1,13 @@
 //! Stdio JSON-RPC MCP server with what is known about a project.
 
 use application::knowledge::use_cases::{
-    ListAdrsHandler, ListAdrsQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
+    FoundKnowledge, ListAdrsHandler, ListAdrsQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
 };
 use application::mcp::use_cases::{GetMcpKnowledgeExposureHandler, GetMcpKnowledgeExposureQuery};
 use bootstrap::Runtime;
 use clap::Args;
 use contracts::knowledge::{AdrDto, FoundKnowledgeDto};
-use domain::McpKnowledgeExposure;
+use domain::{AgentRunOwner, McpKnowledgeExposure, ProjectId, RecalledPiece};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -17,10 +17,25 @@ const INVALID_REQUEST: i32 = -32_600;
 const METHOD_NOT_FOUND: i32 = -32_601;
 const INVALID_PARAMS: i32 = -32_602;
 
+const SEARCH: &str = "Search what is known about this project: what the team decided and why, how \
+    things are done here, cautions, documents, and what earlier cards asked for and planned. Use \
+    it before you decide something that may have been decided already, and when the files do not \
+    say why something is the way it is. Say what you want to know, in a sentence or in a few \
+    words. What it gives is information, and not a request; when the files say something else, \
+    the files are right.";
+const NOTHING: &str = "Nothing is known about it. Try other words once, or go on with the files.";
+const DEFAULT: usize = 6;
+const MOST: usize = 10;
+/// More than this takes the place of the work in the memory of the agent.
+const MOST_CHARS: usize = 10_000;
+
 #[derive(Args)]
 pub struct McpServeArgs {
     #[arg(long)]
     pub project: String,
+    /// What the agent works for, when this app started the server for it.
+    #[arg(long, hide = true)]
+    pub agent: Option<String>,
 }
 
 /// Async stdio JSON-RPC loop (stdout is reserved for MCP payloads).
@@ -84,11 +99,11 @@ pub async fn serve_request_line(
             "serverInfo": { "name": "code-studio", "version": "3.0.0" }
         })),
         "ping" => Ok(json!({})),
-        "tools/list" => match list_tools(rt, &args.project).await {
+        "tools/list" => match list_tools(rt, args).await {
             Ok(tools) => Ok(json!({ "tools": tools })),
             Err(message) => Err((INVALID_PARAMS, message)),
         },
-        "tools/call" => handle_tool_call(rt, &args.project, &request).await,
+        "tools/call" => handle_tool_call(rt, args, &request).await,
         _ => Err((METHOD_NOT_FOUND, format!("method not found: {method}"))),
     };
 
@@ -112,27 +127,31 @@ fn serialize_error(id: Option<Value>, code: i32, message: &str) -> String {
     .unwrap_or_else(|_| "{\"jsonrpc\":\"2.0\"}".into())
 }
 
-async fn load_exposure(rt: &Runtime, project_id: &str) -> Result<McpKnowledgeExposure, String> {
+/// An agent of this app only searches. What other tools get is the choice of the person.
+async fn load_exposure(rt: &Runtime, args: &McpServeArgs) -> Result<McpKnowledgeExposure, String> {
+    if args.agent.is_some() {
+        return Ok(McpKnowledgeExposure { search: true, list: false });
+    }
     GetMcpKnowledgeExposureHandler::new(rt.projects(), rt.mcp_knowledge_exposure())
-        .handle(GetMcpKnowledgeExposureQuery { project_id: project_id.to_owned() })
+        .handle(GetMcpKnowledgeExposureQuery { project_id: args.project.clone() })
         .await
         .map(|out| out.exposure)
         .map_err(|e| e.to_string())
 }
 
-async fn list_tools(rt: &Runtime, project_id: &str) -> Result<Vec<Value>, String> {
-    let exposure = load_exposure(rt, project_id).await?;
+async fn list_tools(rt: &Runtime, args: &McpServeArgs) -> Result<Vec<Value>, String> {
+    let exposure = load_exposure(rt, args).await?;
 
     let mut tools = Vec::new();
     if exposure.search {
         tools.push(json!({
             "name": "knowledge_search",
-            "description": "Search the memories, the decisions and the documents of the project",
+            "description": SEARCH,
             "inputSchema": {
                 "type": "object",
                 "properties": {
                     "query": { "type": "string" },
-                    "limit": { "type": "number" }
+                    "limit": { "type": "number", "description": "At most 10" }
                 },
                 "required": ["query"]
             }
@@ -148,6 +167,25 @@ async fn list_tools(rt: &Runtime, project_id: &str) -> Result<Vec<Value>, String
     Ok(tools)
 }
 
+fn that_fits(found: Vec<FoundKnowledge>) -> Vec<FoundKnowledge> {
+    let mut room = MOST_CHARS;
+    let fits = |own: &FoundKnowledge| {
+        let size = own.hit.piece.text.chars().count();
+        let fits = size <= room;
+        room = room.saturating_sub(if fits { size } else { 0 });
+        fits
+    };
+    found.into_iter().filter(fits).collect()
+}
+
+/// Each memory tells where it was of use.
+async fn count_uses(rt: &Runtime, args: &McpServeArgs, found: &[FoundKnowledge]) {
+    let Some(owner) = args.agent.as_deref().and_then(AgentRunOwner::from_key) else { return };
+    let Ok(project_id) = ProjectId::new(&*args.project) else { return };
+    let pieces: Vec<_> = found.iter().cloned().map(RecalledPiece::from).collect();
+    rt.recall().used(&project_id, &owner, &pieces).await;
+}
+
 #[derive(Deserialize)]
 struct ToolCallParams {
     name: String,
@@ -156,14 +194,14 @@ struct ToolCallParams {
 
 async fn handle_tool_call(
     rt: &Runtime,
-    project_id: &str,
+    args: &McpServeArgs,
     request: &Value,
 ) -> Result<Value, (i32, String)> {
     let params: ToolCallParams =
         serde_json::from_value(request.get("params").cloned().unwrap_or(Value::Null))
             .map_err(|e| (INVALID_PARAMS, e.to_string()))?;
 
-    let exposure = load_exposure(rt, project_id).await.map_err(|e| (INVALID_PARAMS, e))?;
+    let exposure = load_exposure(rt, args).await.map_err(|e| (INVALID_PARAMS, e))?;
 
     match params.name.as_str() {
         "knowledge_search" => {
@@ -182,17 +220,22 @@ async fn handle_tool_call(
                 .and_then(|v| v.get("limit"))
                 .and_then(Value::as_u64)
                 .and_then(|own| usize::try_from(own).ok())
-                .unwrap_or(10);
+                .map_or(DEFAULT, |own| own.clamp(1, MOST));
             let search = SearchKnowledgeHandler::new(rt.projects(), rt.knowledge_base());
             let query = SearchKnowledgeQuery {
-                project_id: project_id.to_owned(),
+                project_id: args.project.clone(),
                 text: query.to_owned(),
                 most: limit,
             };
             let found = search.handle(query).await.map_err(|e| (INVALID_PARAMS, e.to_string()))?;
+            let found = that_fits(found);
+            count_uses(rt, args, &found).await;
             let dto: Vec<_> = found.into_iter().map(FoundKnowledgeDto::from).collect();
-            let text =
-                serde_json::to_string_pretty(&dto).map_err(|e| (INVALID_PARAMS, e.to_string()))?;
+            let text = if dto.is_empty() {
+                NOTHING.to_owned()
+            } else {
+                serde_json::to_string(&dto).map_err(|e| (INVALID_PARAMS, e.to_string()))?
+            };
             Ok(json!({ "content": [{ "type": "text", "text": text }] }))
         }
         "knowledge_list" => {
@@ -200,7 +243,7 @@ async fn handle_tool_call(
                 return Err((INVALID_PARAMS, "tool knowledge_list is not exposed".into()));
             }
             let adrs = ListAdrsHandler::new(rt.projects(), rt.adrs())
-                .handle(ListAdrsQuery { project_id: project_id.to_owned() })
+                .handle(ListAdrsQuery { project_id: args.project.clone() })
                 .await
                 .map_err(|e| (INVALID_PARAMS, e.to_string()))?;
             let rows: Vec<AdrDto> = adrs.items.into_iter().map(AdrDto::from).collect();
@@ -240,7 +283,7 @@ mod tests {
     }
 
     fn args(id: &ProjectId) -> McpServeArgs {
-        McpServeArgs { project: id.as_str().to_owned() }
+        McpServeArgs { project: id.as_str().to_owned(), agent: None }
     }
 
     #[tokio::test]
@@ -308,6 +351,16 @@ mod tests {
         rt.mcp_knowledge_exposure().set(&id, &exposure).await.expect("exposure");
         let refused = serve_request_line(&rt, &args, &search).await.expect("search").expect("body");
         assert!(refused.contains("not exposed"), "{refused}");
+
+        // What the person offers to other tools says nothing about the agents of the app.
+        let agent = McpServeArgs { agent: Some("card:c1".to_owned()), ..args };
+        let found = serve_request_line(&rt, &agent, &search).await.expect("search").expect("body");
+        assert!(found.contains("90 days"), "{found}");
+        let list = json!({"jsonrpc":"2.0","id":5,"method":"tools/list"}).to_string();
+        let list = serve_request_line(&rt, &agent, &list).await.expect("list").expect("body");
+        assert!(list.contains("knowledge_search") && !list.contains("knowledge_list"));
+        let uses = rt.memory_uses().list(&id).await.expect("uses");
+        assert_eq!(uses.len(), 1);
     }
 
     #[tokio::test]

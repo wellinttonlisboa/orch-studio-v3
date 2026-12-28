@@ -1,5 +1,6 @@
 //! What is known about the projects.
 
+mod cs_knowledge_server;
 mod fs_project_documents;
 mod learned_blocks;
 mod learning_outcome_applier;
@@ -9,6 +10,7 @@ mod sqlite_memory_proposals;
 mod sqlite_memory_uses;
 mod subjects;
 
+pub use cs_knowledge_server::CsKnowledgeServer;
 pub use fs_project_documents::FsProjectDocuments;
 pub use learning_outcome_applier::LearningOutcomeApplier;
 pub use persistence::{

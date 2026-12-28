@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Search } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +39,7 @@ export function MemoryTab(props: MemoryTabProps) {
   const { projectId, hasDocuments, writing, onWriting, onDecisions, onDocuments } = props;
   const { t } = useTranslation();
   const { data: memories, isError } = useMemories(projectId);
+  const navigate = useNavigate();
   const save = useSaveMemory(projectId);
   const [text, setText] = useState("");
   const [origin, setOrigin] = useState<MemoryOriginFilter>("all");
@@ -58,6 +60,8 @@ export function MemoryTab(props: MemoryTabProps) {
   const open = (piece: KnownPiece) => {
     if (piece.source === "decision") {
       onDecisions();
+    } else if (piece.source === "card") {
+      navigate({ to: "/board/$cardId", params: { cardId: piece.place } });
     } else {
       setPickedId(piece.place);
       setText("");

@@ -5,8 +5,7 @@ use std::path::{Path, PathBuf};
 use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
 use domain::{
-    DisplayName, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectKind,
-    ProjectPath,
+    DisplayName, Project, ProjectCatalogFields, ProjectHealthStatus, ProjectId, ProjectPath,
 };
 use tracing::warn;
 
@@ -34,7 +33,6 @@ impl SqliteProjectRepository {
             favorite: catalog.favorite(),
             last_opened_at: catalog.last_opened_at().map(str::to_owned),
             stack_tags: catalog.stack_tags().to_vec(),
-            kind: catalog.kind().as_str().to_owned(),
             health_status: catalog.health_status().as_str().to_owned(),
             icon: catalog.icon().map(Into::into),
             archived_at_unix_ms: catalog.archived_at_unix_ms(),
@@ -42,15 +40,12 @@ impl SqliteProjectRepository {
     }
 
     fn project_from_row(row: StoredProject) -> Result<Project, PortError> {
-        let kind =
-            ProjectKind::parse(&row.kind).map_err(|e| PortError::Repository(e.to_string()))?;
         let health_status = ProjectHealthStatus::parse(&row.health_status)
             .map_err(|e| PortError::Repository(e.to_string()))?;
         let catalog = ProjectCatalogFields::new(
             row.favorite,
             row.last_opened_at,
             row.stack_tags,
-            kind,
             health_status,
         )
         .with_icon(row.icon.and_then(StoredProjectIcon::read))

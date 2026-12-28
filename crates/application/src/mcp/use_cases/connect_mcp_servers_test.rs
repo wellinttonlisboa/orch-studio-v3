@@ -1,8 +1,9 @@
 //! Tests for [`super::ConnectMcpServersHandler`].
 
 use domain::{
-    AgentProfileSlug, McpCheck, McpProbeResult, McpServerConfig, McpServerId, McpServerScope,
-    McpToolAccess, McpTransport, ProjectId, SecretKey, SecretMetadata, SecretScope,
+    AgentProfileSlug, AgentRunOwner, CardId, McpCheck, McpProbeResult, McpServerConfig,
+    McpServerId, McpServerScope, McpToolAccess, McpTransport, ProjectId, SecretKey, SecretMetadata,
+    SecretScope,
 };
 
 use super::ConnectMcpServersQuery;
@@ -45,6 +46,7 @@ async fn connect(
         project_id: ProjectId::new("demo").expect("id"),
         profile: profile.map(|slug| AgentProfileSlug::new(slug).expect("slug")),
         allowed: allowed.iter().map(|id| (*id).to_owned()).collect(),
+        owner: AgentRunOwner::Card(CardId::new("c1").expect("id")),
     };
     let servers = mcp.connect().handle(query).await?;
     assert!(!format!("{servers:?}").contains("s3cret"));

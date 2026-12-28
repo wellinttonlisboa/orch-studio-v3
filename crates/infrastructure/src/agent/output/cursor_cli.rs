@@ -40,6 +40,7 @@ impl CursorCliReader {
             "mcpToolCall" => AgentItemKind::McpTool {
                 server: text(args, "/providerIdentifier").to_owned(),
                 tool: text(args, "/toolName").to_owned(),
+                query: text(args, "/args/query").to_owned(),
             },
             "deleteToolCall" => AgentItemKind::FileChange {
                 files: vec![FileChange::named(

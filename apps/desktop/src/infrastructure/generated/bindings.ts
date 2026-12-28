@@ -112,7 +112,7 @@ export type AgentItemDto = {
 };
 
 /**  What an item is. */
-export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "question"; texts: string[] } | { type: "context_compaction"; before?: number | null; after?: number | null } | { type: "error"; message: string } | { type: "unknown"; line: string };
+export type AgentItemKindDto = { type: "message"; text: string } | { type: "reasoning"; text: string } | { type: "plan"; steps: PlanStepDto[] } | { type: "command"; command: string; exit_code?: number | null } | { type: "file_change"; files: FileChangeDto[] } | { type: "file_read"; path: string } | { type: "search"; query: string } | { type: "web"; query: string } | { type: "mcp_tool"; server: string; tool: string; query: string } | { type: "subagent"; task: string } | { type: "tool"; name: string; subject: string } | { type: "question"; texts: string[] } | { type: "context_compaction"; before?: number | null; after?: number | null } | { type: "error"; message: string } | { type: "unknown"; line: string };
 
 /**  Per-agent economics roll-up on the wire. */
 export type AgentKindBreakdownDto = {
@@ -1194,7 +1194,7 @@ export type FileLayerDiffDto = {
 
 /**  A part of something that is known about a project, with words of a search. */
 export type FoundKnowledgeDto = {
-	/**  `memory`, `decision`, or `document`. */
+	/**  `memory`, `decision`, `document`, or `card`. */
 	source: string,
 	/**  An id, or the path of a document. */
 	place: string,
@@ -2483,8 +2483,6 @@ export type ProjectDto = {
 	last_opened_at?: string | null,
 	/**  Stack tags for catalog filters. */
 	stack_tags: string[],
-	/**  Catalog kind (`repository` or `standalone_rag`). */
-	kind: string,
 	/**  Lightweight readiness (`ready` or `needs_setup`). */
 	health_status: string,
 	/**  The icon that the person chose. */
@@ -2595,8 +2593,6 @@ export type ProjectHubEntryDto = {
 	last_opened_at?: string | null,
 	/**  Relative activity label. */
 	last_activity_label?: string | null,
-	/**  Catalog kind. */
-	kind: string,
 	/**  Cached health slug. */
 	health_status: string,
 	/**  Needs attention filter flag. */

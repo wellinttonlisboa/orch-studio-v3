@@ -40,10 +40,13 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - What an agent told and has a credential is left out without a notice.
 - What was kept without asking is only told apart by where it came from.
 - PDF and Word documents are not read.
+- **What agents searched and did not find** is only in the run. A list of it would tell a person what is worth to write.
+- A search of an agent was not tried with the real CLIs. Look if they use it at the right moments, and correct the description of the tool.
+- A delivered card that changes is read again at each search, with its two documents. A project with thousands of them may need a date to compare.
 - A card does not show what its agent was reminded of. The page of the memory tells that it was.
 - An automation is not reminded of anything.
 - A search does not mark the words that it found, and a document in it does not open.
-- Memories from before have a title and a content, and still read. `StoredMemory` may lose these two fields when no project has them. The old names in `rag_exposure.json` and the value `standalone_rag` of a project are there for the same reason.
+- Memories from before have a title and a content, and still read. `StoredMemory` may lose these two fields when no project has them. The old names in `rag_exposure.json` are there for the same reason.
 - A memory that nobody uses for a long time stays. Nothing offers to forget it.
 
 ## Text still written in the code

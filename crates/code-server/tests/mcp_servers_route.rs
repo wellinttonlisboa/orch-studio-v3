@@ -126,6 +126,7 @@ async fn a_checked_program_offers_its_reading_tools_until_a_person_changes_them(
             project_id: ProjectId::new("demo").expect("id"),
             profile: None,
             allowed: vec!["docs".to_owned()],
+            owner: domain::AgentRunOwner::Card(domain::CardId::new("c1").expect("id")),
         };
         api.runtime.connect_mcp_servers().handle(query).await
     };

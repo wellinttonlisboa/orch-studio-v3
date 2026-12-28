@@ -53,6 +53,8 @@ pub enum AgentItemKind {
         server: String,
         /// Tool.
         tool: String,
+        /// What it was asked for, or empty.
+        query: String,
     },
     /// Work given to another agent.
     Subagent {

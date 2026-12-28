@@ -298,6 +298,8 @@ enum StoredItemKind {
     McpTool {
         server: String,
         tool: String,
+        #[serde(default)]
+        query: String,
     },
     Subagent {
         task: String,

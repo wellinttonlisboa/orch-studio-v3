@@ -232,11 +232,15 @@ Who makes a worktree marks it as new, in the folder that git keeps for it (`GitN
 
 ### What an agent is reminded of
 
-A `Memory` says one thing about a project: of the team, in `.code/knowledge/memories`, or of the person, in `memories.json` of the configuration folder. One that `holds_credential` is refused. With the decisions in force and the documents of `.code/knowledge-sources.json`, they are what is known about a project.
+A `Memory` says one thing about a project: of the team, in `.code/knowledge/memories`, or of the person, in `memories.json` of the configuration folder. One that `holds_credential` is refused. With the decisions in force, the documents of `.code/knowledge-sources.json`, and the cards that were delivered, they are what is known about a project. Of a card there are its description, `spec.md`, and `plan.md`, and a search gives at most two parts of each one.
 
 `KnowledgeBase` gives one search over all of it. `KnowledgeIndex` only has copies, in `knowledge-index.db` beside the database of the app: it can be deleted at any time, and a new version of its tables makes it again. Each search first takes in what changed, by the content of the memories and decisions and by the date and size of the documents, so nobody has to ask for an index. The words are compared by their beginning and without accents.
 
 `Recall` picks what matters for a request: a piece needs two of its words, and enough of the rare ones, or nothing goes. It has a limit of six pieces and 8,000 characters. `ConversationTurns` puts them before the message of the person, keeps them with the message, so the screen shows exactly what the agent read, and does not repeat what the session of the CLI already has. `StartCardRunHandler` does the same with the title and the description of a card. A failure here never stops an agent. `MemoryUses` counts where each memory went, after the agent began.
+
+### What an agent searches while it works
+
+`ConnectMcpServersHandler` gives each run one more server, `code-studio`, whatever the profile chose, unless the memory is off in the project. `CsKnowledgeServer` makes it out of the program that is running: `cs mcp serve --project <id> --agent <owner>`. With `--agent` it only has `knowledge_search`, does not follow what the person offers to other tools, and counts in `MemoryUses` where each memory went. The run keeps the call as any other of an MCP server, with its question, and the screen shows what was found.
 
 ### The same subject in other words
 

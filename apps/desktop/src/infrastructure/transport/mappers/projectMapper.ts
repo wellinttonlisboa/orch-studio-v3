@@ -1,5 +1,5 @@
 import type { GitChoices, GitSettings } from "@/domain/project/gitSettings";
-import type { Project, ProjectHealthStatus, ProjectKind } from "@/domain/project/project";
+import type { Project, ProjectHealthStatus } from "@/domain/project/project";
 import type { ProjectAnalysis } from "@/domain/project/projectAnalysis";
 import type { ProjectCloneResult } from "@/domain/project/projectCloneResult";
 import type { ProjectIcon } from "@/domain/project/projectIcon";
@@ -13,10 +13,6 @@ import type {
   ProjectInitResultDto,
 } from "@/infrastructure/generated/bindings";
 
-function mapKind(raw: string): ProjectKind {
-  return raw === "standalone_rag" ? "standalone_rag" : "repository";
-}
-
 function mapHealth(raw: string): ProjectHealthStatus {
   return raw === "ready" ? "ready" : "needs_setup";
 }
@@ -29,7 +25,6 @@ export function mapProject(dto: ProjectDto): Project {
     favorite: dto.favorite ?? false,
     lastOpenedAt: dto.last_opened_at ?? undefined,
     stackTags: dto.stack_tags ?? [],
-    kind: mapKind(dto.kind ?? "repository"),
     healthStatus: mapHealth(dto.health_status ?? "needs_setup"),
     icon: (dto.icon as ProjectIcon | null | undefined) ?? null,
     archivedAtUnixMs: dto.archived_at_unix_ms ?? null,

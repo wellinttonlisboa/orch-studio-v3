@@ -1,6 +1,6 @@
 //! [`SearchKnowledgeHandler`].
 
-use domain::{KnowledgeHit, MemoryKind, ProjectId};
+use domain::{KnowledgeHit, KnowledgePiece, MemoryKind, ProjectId, RecalledPiece};
 
 use crate::knowledge::services::KnowledgeBase;
 use crate::project::ports::ProjectRepository;
@@ -27,6 +27,13 @@ pub struct FoundKnowledge {
     pub hit: KnowledgeHit,
     /// Of a memory.
     pub kind: Option<MemoryKind>,
+}
+
+impl From<FoundKnowledge> for RecalledPiece {
+    fn from(FoundKnowledge { hit, kind }: FoundKnowledge) -> Self {
+        let KnowledgePiece { source, place, heading, text } = hit.piece;
+        Self { source, place, heading, kind, text }
+    }
 }
 
 /// Looks for words in everything that is known about a project.

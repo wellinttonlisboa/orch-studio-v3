@@ -95,7 +95,6 @@ function makeHubEntry(index: number): ProjectHubEntry {
     path: `/workspaces/project-${index}`,
     shortPath: `~/project-${index}`,
     favorite: index % 5 === 0,
-    kind: "repository",
     healthStatus: index % 11 === 0 ? "needs_setup" : "ready",
     needsAttention: index % 11 === 0,
     git: {
@@ -132,7 +131,6 @@ const makeProject = (index: number, own: Partial<Project> = {}): Project => ({
   path: `/workspaces/project-${index}`,
   favorite: false,
   stackTags: [],
-  kind: "repository",
   healthStatus: "ready",
   icon: null,
   archivedAtUnixMs: null,

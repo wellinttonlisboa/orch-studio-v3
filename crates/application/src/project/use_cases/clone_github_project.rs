@@ -7,7 +7,7 @@ use crate::project::ports::{
 use crate::shared::ports::{Clock, PortError};
 use domain::{
     DisplayName, GitHubRepoRef, InitProjectRequest, Project, ProjectCatalogFields,
-    ProjectHealthStatus, ProjectId, ProjectInitResult, ProjectKind, ProjectPath, WorkspacePath,
+    ProjectHealthStatus, ProjectId, ProjectInitResult, ProjectPath, WorkspacePath,
 };
 
 /// Command to clone a GitHub repository and register it.
@@ -89,7 +89,6 @@ impl<'a> CloneGitHubProjectHandler<'a> {
         let display_name = DisplayName::new(label).map_err(PortError::rejected)?;
 
         let mut catalog = ProjectCatalogFields::default()
-            .with_kind(ProjectKind::Repository)
             .with_stack_tags(stack_tags)
             .with_last_opened_at(self.clock.now_rfc3339());
 

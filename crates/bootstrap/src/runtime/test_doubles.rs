@@ -5,7 +5,7 @@ use std::sync::Arc;
 use application::agent_run::ports::AgentRunExecutor;
 use application::board::ports::CardReviewChecksRunner;
 use application::issue::ports::IssueTracker;
-use application::knowledge::ports::SubjectModel;
+use application::knowledge::ports::{KnowledgeServer, SubjectModel};
 use application::mcp::ports::McpRegistry;
 use application::merge_request::ports::{HostCli, MergeRequestHost};
 use application::stage_hook::ports::StageHookRunnerPort;
@@ -30,6 +30,8 @@ pub struct TestDoubles {
     pub agent_commands: Option<Arc<dyn AgentCommands>>,
     /// Reads subjects instead of the models and the services.
     pub subject_model: Option<Arc<dyn SubjectModel>>,
+    /// Where agents search what is known, instead of this program.
+    pub knowledge_server: Option<Arc<dyn KnowledgeServer>>,
     /// Answers instead of the public MCP registry.
     pub mcp_registry: Option<Arc<dyn McpRegistry>>,
     /// Answers instead of the issue tracker.

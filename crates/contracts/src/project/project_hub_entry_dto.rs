@@ -85,8 +85,6 @@ pub struct ProjectHubEntryDto {
     pub last_opened_at: Option<String>,
     /// Relative activity label.
     pub last_activity_label: Option<String>,
-    /// Catalog kind.
-    pub kind: String,
     /// Cached health slug.
     pub health_status: String,
     /// Needs attention filter flag.
@@ -129,7 +127,6 @@ impl From<&ProjectHubEntry> for ProjectHubEntryDto {
             favorite: catalog.favorite(),
             last_opened_at: catalog.last_opened_at().map(str::to_owned),
             last_activity_label: value.last_activity_label().map(str::to_owned),
-            kind: catalog.kind().as_str().to_owned(),
             health_status: catalog.health_status().as_str().to_owned(),
             needs_attention: value.needs_attention(),
             git: ProjectHubGitDto {

@@ -33,10 +33,6 @@ pub enum ProjectError {
     #[error("project.icon_too_large")]
     IconTooLarge,
 
-    /// Unknown project kind slug.
-    #[error("request.invalid_value: {0}")]
-    InvalidProjectKind(String),
-
     /// Unknown catalog health slug.
     #[error("request.invalid_value: {0}")]
     InvalidHealthStatus(String),

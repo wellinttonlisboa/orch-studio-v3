@@ -47,7 +47,6 @@ export interface ProjectHubEntry {
   favorite: boolean;
   lastOpenedAt?: string;
   lastActivityLabel?: string;
-  kind: string;
   healthStatus: string;
   needsAttention: boolean;
   git: ProjectHubGit;

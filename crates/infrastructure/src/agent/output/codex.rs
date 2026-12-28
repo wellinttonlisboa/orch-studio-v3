@@ -94,6 +94,7 @@ impl CodexReader {
                 AgentItemKind::McpTool {
                     server: text(item, "/server").to_owned(),
                     tool: text(item, "/tool").to_owned(),
+                    query: text(item, "/arguments/query").to_owned(),
                 }
             }
             "collabAgentToolCall" => {

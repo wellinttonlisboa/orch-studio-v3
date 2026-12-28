@@ -141,7 +141,11 @@ function Subject({ item: { kind } }: { item: AgentItem }) {
     case "web":
       return <pre className={CODE}>{kind.query}</pre>;
     case "mcp_tool":
-      return <pre className={CODE}>{`${kind.server} · ${kind.tool}`}</pre>;
+      return (
+        <pre className={CODE}>
+          {[kind.server, kind.tool, kind.query].filter(Boolean).join(" · ")}
+        </pre>
+      );
     case "tool":
       return <pre className={CODE}>{[kind.name, kind.subject].filter(Boolean).join(" · ")}</pre>;
     case "subagent":

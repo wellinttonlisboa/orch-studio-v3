@@ -118,6 +118,7 @@ impl ConversationTurns<'_> {
             project_id: project_id.clone(),
             profile: None,
             allowed: Vec::new(),
+            owner: AgentRunOwner::Conversation(session.id().clone()),
         };
         let mcp_servers = self.mcp.handle(servers).await?;
         let ceiling = message.ceiling.unwrap_or(session.permission_ceiling());

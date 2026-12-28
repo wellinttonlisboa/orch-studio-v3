@@ -39,7 +39,9 @@ pub fn recalled_text(pieces: &[RecalledPiece]) -> String {
             KnowledgeSource::Memory => {
                 own.kind.map_or_else(String::new, |kind| format!(" kind=\"{}\"", kind.as_str()))
             }
-            KnowledgeSource::Decision => format!(" title={:?}", own.heading),
+            KnowledgeSource::Decision | KnowledgeSource::Card => {
+                format!(" title={:?}", own.heading)
+            }
             KnowledgeSource::Document => format!(" path={:?} section={:?}", own.place, own.heading),
         };
         let name = own.source.as_str();

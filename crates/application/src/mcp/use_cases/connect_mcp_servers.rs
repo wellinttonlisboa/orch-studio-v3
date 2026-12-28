@@ -1,11 +1,12 @@
 //! [`ConnectMcpServersHandler`].
 
+use crate::knowledge::services::AgentSearch;
 use crate::mcp::ports::{McpCheckRepository, McpServerRepository};
 use crate::mcp::services::{McpSecretReader, McpTransportResolver};
 use crate::shared::ports::PortError;
 use domain::{
-    AgentProfileSlug, ConnectedMcpServer, McpServerConfig, McpServerScope, ProjectId,
-    select_mcp_servers,
+    AgentProfileSlug, AgentRunOwner, ConnectedMcpServer, McpServerConfig, McpServerScope,
+    ProjectId, select_mcp_servers,
 };
 
 /// Asks for the servers of one agent run.
@@ -17,6 +18,8 @@ pub struct ConnectMcpServersQuery {
     pub profile: Option<AgentProfileSlug>,
     /// Server ids chosen in the profile; empty means every enabled server.
     pub allowed: Vec<String>,
+    /// What the agent works for.
+    pub owner: AgentRunOwner,
 }
 
 /// Code of a run stopped because a chosen server lacks its credential.
@@ -30,6 +33,7 @@ pub struct ConnectMcpServersHandler<'a> {
     servers: &'a dyn McpServerRepository,
     checks: &'a dyn McpCheckRepository,
     resolver: McpTransportResolver<'a>,
+    knowledge: Option<AgentSearch<'a>>,
 }
 
 impl<'a> ConnectMcpServersHandler<'a> {
@@ -39,7 +43,13 @@ impl<'a> ConnectMcpServersHandler<'a> {
         checks: &'a dyn McpCheckRepository,
         resolver: McpTransportResolver<'a>,
     ) -> Self {
-        Self { servers, checks, resolver }
+        Self { servers, checks, resolver, knowledge: None }
+    }
+
+    /// Also gives the agents what is known about the project, whatever their profile chose.
+    #[must_use]
+    pub const fn with_knowledge(self, knowledge: AgentSearch<'a>) -> Self {
+        Self { knowledge: Some(knowledge), ..self }
     }
 
     /// A server that is not ready stops the run when the profile chose it, and is left out when
@@ -50,7 +60,7 @@ impl<'a> ConnectMcpServersHandler<'a> {
         query: ConnectMcpServersQuery,
     ) -> Result<Vec<ConnectedMcpServer>, PortError> {
         let global = self.servers.list(&McpServerScope::Global).await?;
-        let project = self.servers.list(&McpServerScope::Project(query.project_id)).await?;
+        let project = self.servers.list(&McpServerScope::Project(query.project_id.clone())).await?;
         let reader = McpSecretReader::Agent(query.profile.as_ref());
         let mut connected = Vec::new();
         for server in select_mcp_servers(global, project, &query.allowed) {
@@ -60,6 +70,13 @@ impl<'a> ConnectMcpServersHandler<'a> {
                 Err(error) => return Err(error),
                 Ok(None) => {}
             }
+        }
+        if let Some(knowledge) = self.knowledge
+            && let Some(own) = knowledge.server_for(&query.project_id, &query.owner).await?
+        {
+            // One that the person has with this name is about something else, or is the same one.
+            connected.retain(|other| other.id != own.id);
+            connected.push(own);
         }
         Ok(connected)
     }

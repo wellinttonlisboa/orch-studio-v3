@@ -80,6 +80,7 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
+                card_id: card_id.clone(),
                 stage: CardStage::Implement,
                 profile_slug: None,
                 provider_slug: None,

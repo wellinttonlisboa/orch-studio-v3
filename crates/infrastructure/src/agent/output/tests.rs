@@ -56,7 +56,7 @@ fn show(log: &AgentOutputLog) -> Vec<String> {
                 AgentItemKind::FileRead { path } => format!("read {path}"),
                 AgentItemKind::Search { query } => format!("search {query}"),
                 AgentItemKind::Web { query } => format!("web {query}"),
-                AgentItemKind::McpTool { server, tool } => format!("mcp {server}/{tool}"),
+                AgentItemKind::McpTool { server, tool, .. } => format!("mcp {server}/{tool}"),
                 AgentItemKind::Subagent { task } => format!("agent {task}"),
                 AgentItemKind::Tool { name, subject } => format!("tool {name} {subject}"),
                 AgentItemKind::Question { texts } => format!("ask {}", texts.join(" ")),

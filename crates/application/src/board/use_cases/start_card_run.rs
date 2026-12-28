@@ -121,6 +121,7 @@ impl StartCardRunHandler<'_> {
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
+                card_id: card_id.clone(),
                 stage,
                 profile_slug: query.profile_slug,
                 provider_slug: query.provider_slug,

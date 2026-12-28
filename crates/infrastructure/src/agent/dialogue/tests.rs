@@ -282,7 +282,7 @@ fn kinds(log: &AgentOutputLog) -> Vec<(String, AgentItemState)> {
         AgentItemKind::FileRead { path } => format!("read {path}"),
         AgentItemKind::Search { query } => format!("search {query}"),
         AgentItemKind::Web { query } => format!("web {query}"),
-        AgentItemKind::McpTool { server, tool } => format!("mcp {server} {tool}"),
+        AgentItemKind::McpTool { server, tool, .. } => format!("mcp {server} {tool}"),
         AgentItemKind::Subagent { task } => format!("agent {task}"),
         AgentItemKind::Plan { steps } => format!("plan {}", steps.len()),
         other => format!("{other:?}"),

@@ -1,8 +1,5 @@
 import type { ProjectIcon } from "@/domain/project/projectIcon";
 
-/** Catalog kind for a registered project. */
-export type ProjectKind = "repository" | "standalone_rag";
-
 /** Lightweight readiness for list rendering. */
 export type ProjectHealthStatus = "ready" | "needs_setup";
 
@@ -20,8 +17,6 @@ export interface Project {
   lastOpenedAt?: string;
   /** Stack tags for filters (e.g. `rust`, `typescript`). */
   stackTags: string[];
-  /** Catalog kind. */
-  kind: ProjectKind;
   /** Cached setup readiness. */
   healthStatus: ProjectHealthStatus;
   /** The icon that the person chose. */

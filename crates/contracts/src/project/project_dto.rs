@@ -22,8 +22,6 @@ pub struct ProjectDto {
     pub last_opened_at: Option<String>,
     /// Stack tags for catalog filters.
     pub stack_tags: Vec<String>,
-    /// Catalog kind (`repository` or `standalone_rag`).
-    pub kind: String,
     /// Lightweight readiness (`ready` or `needs_setup`).
     pub health_status: String,
     /// The icon that the person chose.
@@ -49,7 +47,6 @@ impl From<&Project> for ProjectDto {
             favorite: catalog.favorite(),
             last_opened_at: catalog.last_opened_at().map(str::to_owned),
             stack_tags: catalog.stack_tags().to_vec(),
-            kind: catalog.kind().as_str().to_owned(),
             health_status: catalog.health_status().as_str().to_owned(),
             icon: catalog.icon().map(Into::into),
             archived_at_unix_ms: catalog.archived_at_unix_ms(),

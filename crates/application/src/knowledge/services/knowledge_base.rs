@@ -1,15 +1,16 @@
 //! [`KnowledgeBase`].
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::time::Duration;
 
 use domain::{
-    Adr, AdrStatus, KnowledgeHit, KnowledgePiece, KnowledgeSource, Memory, Project, SearchWords,
-    SubjectReader, holds_credential, split_document,
+    Adr, AdrStatus, Card, CardStage, KnowledgeHit, KnowledgePiece, KnowledgeSource, Memory,
+    Project, SearchWords, SubjectReader, holds_credential, split_document,
 };
 
 use super::SubjectReading;
+use crate::board::ports::BoardRepository;
 use crate::knowledge::ports::{
     AdrRepository, DocumentSourceRepository, IndexedKnowledge, KnowledgeIndex, KnowledgeKey,
     MemoryRepository, ProjectDocuments,
@@ -27,6 +28,8 @@ pub struct KnowledgeBase<'a> {
     pub sources: &'a dyn DocumentSourceRepository,
     /// The documents.
     pub documents: &'a dyn ProjectDocuments,
+    /// Cards that were delivered.
+    pub boards: &'a dyn BoardRepository,
     /// Finds them.
     pub index: &'a dyn KnowledgeIndex,
     /// Finds the same subject in other words.
@@ -53,6 +56,9 @@ fn open(mut parts: Vec<(String, String)>) -> Vec<(String, String)> {
     parts
 }
 
+const MOST_OF_CARD: usize = 2;
+/// The others say how the work was divided, and nothing about the project.
+const DOCUMENTS_OF_CARD: [&str; 2] = ["spec.md", "plan.md"];
 /// A person waits for the answer. Without it, the words are enough.
 const PATIENCE: Duration = Duration::from_secs(4);
 /// The subject of a long request is in its beginning.
@@ -87,6 +93,20 @@ fn together(
     all.into_iter().take(most).map(|(_, hit)| hit).collect()
 }
 
+/// The title of a card is in all of its parts, and would fill the list with one card.
+fn few_of_each_card(mut hits: Vec<KnowledgeHit>) -> Vec<KnowledgeHit> {
+    let mut seen: HashMap<String, usize> = HashMap::new();
+    hits.retain(|hit| {
+        if hit.piece.source != KnowledgeSource::Card {
+            return true;
+        }
+        let count = seen.entry(hit.piece.place.clone()).or_default();
+        *count += 1;
+        *count <= MOST_OF_CARD
+    });
+    hits
+}
+
 /// One that was replaced or refused would lead who reads it the wrong way.
 const fn is_in_force(adr: &Adr) -> bool {
     matches!(adr.status(), AdrStatus::Proposed | AdrStatus::Accepted)
@@ -109,7 +129,7 @@ impl KnowledgeBase<'_> {
         let others = reader == SubjectReader::Cli;
         let by_words = self.index.search(project.id(), &words, others, most).await?;
         let near = self.near(project, reader, text, (most, deviations)).await?;
-        Ok(Found { hits: together(by_words, near, most), memories })
+        Ok(Found { hits: few_of_each_card(together(by_words, near, most)), memories })
     }
 
     async fn near(
@@ -130,6 +150,21 @@ impl KnowledgeBase<'_> {
         let same =
             |(_, near): &(KnowledgePiece, f32)| reader.is_same(*near, found.among, deviations);
         Ok(found.nearest.iter().filter(|own| same(own)).map(|(piece, _)| piece.clone()).collect())
+    }
+
+    /// What was asked for in a card, and how it was planned. Each part says of which card it is.
+    async fn parts_of(&self, project: &Project, card: &Card) -> Vec<(String, String)> {
+        let mut parts = vec![(card.title().to_owned(), card.description().to_owned())];
+        for name in DOCUMENTS_OF_CARD {
+            let path = format!("{}/{name}", card.spec_dir());
+            let text = self.documents.read(project.path(), &path).await.unwrap_or_default();
+            parts.extend(split_document(&text).into_iter().map(|(heading, text)| {
+                let heading = [card.title(), &heading].map(str::trim);
+                let heading = heading.into_iter().filter(|own| !own.is_empty());
+                (heading.collect::<Vec<_>>().join(" › "), text)
+            }));
+        }
+        parts
     }
 
     /// Takes in what changed since the last time. Nobody has to ask for it: people and agents
@@ -174,6 +209,16 @@ impl KnowledgeBase<'_> {
                 }
                 there.insert(key);
             }
+        }
+        let board = self.boards.load(project.id()).await?;
+        for own in board.cards().iter().filter(|own| own.stage() == CardStage::Done) {
+            let key = (KnowledgeSource::Card, own.id().as_str().to_owned());
+            let parts = self.parts_of(project, own).await;
+            let stamp = stamp_of(&parts);
+            if is_new(&key, &stamp) {
+                new.push(IndexedKnowledge { key: key.clone(), stamp, parts: open(parts) });
+            }
+            there.insert(key);
         }
         let gone: Vec<_> = known.into_keys().filter(|key| !there.contains(key)).collect();
         if !gone.is_empty() || !new.is_empty() {

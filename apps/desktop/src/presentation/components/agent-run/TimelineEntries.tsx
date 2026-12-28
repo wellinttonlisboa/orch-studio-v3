@@ -1,5 +1,6 @@
 import type { TFunction } from "i18next";
 import {
+  BookOpen,
   Bot,
   Brain,
   CircleAlert,
@@ -22,11 +23,13 @@ import {
   waitsForPerson,
 } from "@/domain/agentRun/agentRun";
 import { runTimeline, type TimelineEntry } from "@/domain/agentRun/agentRunTimeline";
+import { KNOWLEDGE_SERVER, readFoundPieces } from "@/domain/knowledge/knownPiece";
 import { AgentAnswer } from "@/presentation/components/agent-run/AgentAnswer";
 import { AgentRequestCard } from "@/presentation/components/agent-run/AgentRequestCard";
 import { FileChanges } from "@/presentation/components/agent-run/FileChanges";
 import { LineCounts } from "@/presentation/components/agent-run/LineCounts";
 import { TimelineRow } from "@/presentation/components/agent-run/TimelineRow";
+import { FoundPieces } from "@/presentation/features/knowledge/FoundPieces";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
 /** How to answer what the agent asks. Without it, it can only be read. */
@@ -278,8 +281,23 @@ function rowOf(
         aside: duration,
         body: said,
       };
-    case "mcp_tool":
-      return { icon: Plug, label: kind.server, detail: kind.tool, aside: duration, body: said };
+    case "mcp_tool": {
+      if (kind.server === KNOWLEDGE_SERVER) {
+        const found = readFoundPieces(item.output);
+        return {
+          icon: BookOpen,
+          label: t("cardJourney.run.item.knowledge"),
+          detail: kind.query,
+          aside: facts(
+            found ? t("cardJourney.run.found", { count: found.length }) : null,
+            duration,
+          ),
+          body: found ? <FoundPieces pieces={found} /> : said,
+        };
+      }
+      const detail = facts(kind.tool, kind.query || null);
+      return { icon: Plug, label: kind.server, detail, aside: duration, body: said };
+    }
     case "subagent":
       return {
         icon: Bot,

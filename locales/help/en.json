@@ -111,7 +111,7 @@
   "command.knowledge.rule.list": "List the rules",
   "command.knowledge.rule.show": "Show a rule",
   "command.knowledge.rule.update": "Change a rule",
-  "command.knowledge.search": "Search the memories, the decisions and the documents",
+  "command.knowledge.search": "Search the memories, the decisions, the documents, and the delivered cards",
   "command.mcp": "MCP servers",
   "command.mcp.list": "List the servers of everyone, or of a project",
   "command.mcp.probe": "Try to reach a server",

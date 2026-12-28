@@ -1,9 +1,8 @@
-import type { Project, ProjectHealthStatus, ProjectKind } from "@/domain/project/project";
+import type { Project, ProjectHealthStatus } from "@/domain/project/project";
 
 export type ProjectCatalogViewMode = "cards" | "list" | "compact";
 
-export type ProjectCatalogFilterId =
-  "all" | "favorites" | "recent" | "needs_setup" | "repository" | "standalone_rag";
+export type ProjectCatalogFilterId = "all" | "favorites" | "recent" | "needs_setup";
 
 export interface ProjectCatalogFilterState {
   search: string;
@@ -44,10 +43,6 @@ function matchesFilter(
       return recentIds.has(project.id);
     case "needs_setup":
       return project.healthStatus === "needs_setup";
-    case "repository":
-      return project.kind === "repository";
-    case "standalone_rag":
-      return project.kind === "standalone_rag";
     default:
       return true;
   }
@@ -93,10 +88,4 @@ export function healthAccentClass(status: ProjectHealthStatus): string {
   return status === "ready"
     ? "border-l-project-ready-accent"
     : "border-l-project-needs-setup-accent";
-}
-
-export function kindLabelKey(kind: ProjectKind): string {
-  return kind === "standalone_rag"
-    ? "projects.catalog.kind.standaloneRag"
-    : "projects.catalog.kind.repository";
 }

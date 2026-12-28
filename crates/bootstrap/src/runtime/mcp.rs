@@ -136,6 +136,7 @@ impl Runtime {
     #[must_use]
     pub fn connect_mcp_servers(&self) -> ConnectMcpServersHandler<'_> {
         ConnectMcpServersHandler::new(self.mcp_servers(), self.mcp_checks(), self.mcp_resolver())
+            .with_knowledge(self.agent_search())
     }
 
     /// MCP knowledge exposure policy repository.

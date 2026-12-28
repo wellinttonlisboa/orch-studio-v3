@@ -2,7 +2,6 @@
 
 use super::project_health_status::ProjectHealthStatus;
 use super::project_icon::ProjectIcon;
-use super::project_kind::ProjectKind;
 
 /// Extra registry metadata for scalable project catalogs.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -10,7 +9,6 @@ pub struct ProjectCatalogFields {
     favorite: bool,
     last_opened_at: Option<String>,
     stack_tags: Vec<String>,
-    kind: ProjectKind,
     health_status: ProjectHealthStatus,
     icon: Option<ProjectIcon>,
     archived_at_unix_ms: Option<i64>,
@@ -23,14 +21,12 @@ impl ProjectCatalogFields {
         favorite: bool,
         last_opened_at: Option<String>,
         stack_tags: Vec<String>,
-        kind: ProjectKind,
         health_status: ProjectHealthStatus,
     ) -> Self {
         Self {
             favorite,
             last_opened_at,
             stack_tags,
-            kind,
             health_status,
             icon: None,
             archived_at_unix_ms: None,
@@ -53,12 +49,6 @@ impl ProjectCatalogFields {
     #[must_use]
     pub fn stack_tags(&self) -> &[String] {
         &self.stack_tags
-    }
-
-    /// Catalog kind.
-    #[must_use]
-    pub const fn kind(&self) -> ProjectKind {
-        self.kind
     }
 
     /// Lightweight health marker for list rendering.
@@ -113,12 +103,6 @@ impl ProjectCatalogFields {
     #[must_use]
     pub fn with_stack_tags(self, stack_tags: Vec<String>) -> Self {
         Self { stack_tags, ..self }
-    }
-
-    /// Returns a copy with catalog kind updated.
-    #[must_use]
-    pub fn with_kind(self, kind: ProjectKind) -> Self {
-        Self { kind, ..self }
     }
 
     /// Returns a copy with health status updated.

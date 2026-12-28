@@ -70,6 +70,21 @@ const command = (id: string, own?: Partial<AgentItem>) =>
   item(id, { type: "command", command: `do ${id}`, exitCode: null }, own);
 
 describe("RunTimeline", () => {
+  it("shows what the agent searched in the project, and what it found", () => {
+    const kind = {
+      type: "mcp_tool" as const,
+      server: "code-studio",
+      tool: "knowledge_search",
+      query: "refund deadline",
+    };
+    const piece = { source: "card", place: "c9", heading: "Refunds", kind: null, text: "90 days" };
+    show(output({ items: [item("s", kind, { output: JSON.stringify([piece]) })] }, "running"));
+    fireEvent.click(screen.getByText("Searched what is known"));
+    expect(screen.getByText("refund deadline")).toBeInTheDocument();
+    expect(screen.getByText("1 found", { exact: false })).toBeInTheDocument();
+    expect(screen.getByTestId("agent-found")).toHaveTextContent("90 days");
+  });
+
   it("folds the work of a run that went well and leaves the answer", () => {
     const items = ["1", "2", "3", "4"].map((id) => command(id));
     show(

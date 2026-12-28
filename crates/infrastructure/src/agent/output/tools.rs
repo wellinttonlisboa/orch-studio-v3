@@ -78,15 +78,16 @@ impl ToolNames {
                 texts: questions(input).into_iter().map(|own| own.text).collect(),
             },
             "todowrite" | "writetodos" => return ToolCall::Plan(plan(&input["todos"])),
-            _ => self.other(name, argument(&SUBJECTS)),
+            _ => self.other(name, argument(&SUBJECTS), argument(&["query"])),
         })
     }
 
     /// A tool of a server, whatever way the CLI puts both names together.
-    fn other(&self, name: &str, subject: String) -> AgentItemKind {
+    fn other(&self, name: &str, subject: String, query: String) -> AgentItemKind {
         let tool = |server: &str, tool: &str| AgentItemKind::McpTool {
             server: server.to_owned(),
             tool: tool.to_owned(),
+            query: query.clone(),
         };
         if let Some((server, own)) = name.strip_prefix("mcp__").and_then(|own| own.split_once("__"))
         {

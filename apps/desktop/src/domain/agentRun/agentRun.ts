@@ -65,7 +65,7 @@ export type AgentItemKind =
   | { type: "file_read"; path: string }
   | { type: "search"; query: string }
   | { type: "web"; query: string }
-  | { type: "mcp_tool"; server: string; tool: string }
+  | { type: "mcp_tool"; server: string; tool: string; query: string }
   | { type: "subagent"; task: string }
   | { type: "tool"; name: string; subject: string }
   | { type: "question"; texts: string[] }

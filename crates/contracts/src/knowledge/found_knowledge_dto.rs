@@ -7,7 +7,7 @@ use specta::Type;
 /// A part of something that is known about a project, with words of a search.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 pub struct FoundKnowledgeDto {
-    /// `memory`, `decision`, or `document`.
+    /// `memory`, `decision`, `document`, or `card`.
     pub source: String,
     /// An id, or the path of a document.
     pub place: String,

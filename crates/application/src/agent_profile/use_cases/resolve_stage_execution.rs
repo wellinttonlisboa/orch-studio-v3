@@ -7,8 +7,8 @@ use crate::mcp::use_cases::{ConnectMcpServersHandler, ConnectMcpServersQuery};
 use crate::shared::ports::PortError;
 use crate::skills::SkillReader;
 use domain::{
-    AgentExecutionSettings, AgentTask, CardStage, ConnectedMcpServer, PermissionCeiling, ProjectId,
-    StageAgentError,
+    AgentExecutionSettings, AgentRunOwner, AgentTask, CardId, CardStage, ConnectedMcpServer,
+    PermissionCeiling, ProjectId, StageAgentError,
 };
 
 /// Asks who runs a stage of a project and how.
@@ -16,6 +16,8 @@ use domain::{
 pub struct ResolveStageExecutionQuery {
     /// Project id.
     pub project_id: String,
+    /// Card of the run.
+    pub card_id: CardId,
     /// Stage to run.
     pub stage: CardStage,
     /// Agent for this run only.
@@ -110,6 +112,7 @@ impl<'a> ResolveStageExecutionHandler<'a> {
                 allowed: profile
                     .map(|profile| profile.allowed_mcp_servers().to_vec())
                     .unwrap_or_default(),
+                owner: AgentRunOwner::Card(query.card_id),
             })
             .await?;
         let provider_slug = agent.provider.as_str().to_owned();

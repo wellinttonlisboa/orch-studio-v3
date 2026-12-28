@@ -11,12 +11,15 @@ use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
 use code_server::{keep_conversation_queues, keep_reading_subjects};
-use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
+use domain::{
+    AgentTask, CardId, CardStage, DisplayName, McpTransport, Project, ProjectId, ProjectPath,
+};
 use http::Request;
 use http_body_util::BodyExt;
 use infrastructure::agent::{
     AgentCommand, AgentCommands, ClaudeCodeDialogue, HeadlessInvocation, ToolNames,
 };
+use infrastructure::knowledge::CsKnowledgeServer;
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -38,7 +41,7 @@ fn answering(words: &str, tokens: u32) -> String {
 
 /// Keeps what each agent read. One that is asked for it tells what it learned.
 #[derive(Default)]
-struct Asked(Mutex<Vec<String>>, Mutex<String>);
+struct Asked(Mutex<Vec<String>>, Mutex<String>, Mutex<Vec<String>>);
 
 #[async_trait::async_trait]
 impl AgentCommands for Asked {
@@ -48,6 +51,10 @@ impl AgentCommands for Asked {
         folder: &Path,
     ) -> Result<AgentCommand, PortError> {
         self.0.lock().expect("lock").push(task.prompt.clone());
+        for server in &task.mcp_servers {
+            let McpTransport::Stdio { args, .. } = &server.transport else { continue };
+            self.2.lock().expect("lock").push(args.join(" "));
+        }
         let ceiling = task.settings.permission_ceiling();
         let tokens = if task.prompt.ends_with("a lot") { 900 } else { 100 };
         let learned = self.1.lock().expect("lock").clone();
@@ -98,6 +105,7 @@ impl SubjectModel for Subjects {
 
 struct Bench {
     app: axum::Router,
+    runtime: Arc<Runtime>,
     asked: Arc<Asked>,
     queues: tokio::task::JoinHandle<()>,
     subjects: tokio::task::JoinHandle<()>,
@@ -132,6 +140,7 @@ impl Bench {
         let doubles = TestDoubles {
             agent_commands: Some(commands),
             subject_model: Some(Arc::new(Subjects)),
+            knowledge_server: Some(Arc::new(CsKnowledgeServer::at("/cs".into()))),
             ..TestDoubles::default()
         };
         let config = dir.path().join("config");
@@ -145,7 +154,8 @@ impl Bench {
         let runtime = Arc::new(runtime);
         let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
         let subjects = tokio::spawn(keep_reading_subjects(Arc::clone(&runtime)));
-        Self { app: support::local_client_router(runtime), asked, queues, subjects, dir }
+        let app = support::local_client_router(Arc::clone(&runtime));
+        Self { app, runtime, asked, queues, subjects, dir }
     }
 
     async fn try_to(&self, method: &str, uri: &str, body: Value) -> (u16, Value) {
@@ -467,6 +477,39 @@ impl Bench {
         }
         panic!("{}", self.call("GET", READING, Value::Null).await);
     }
+}
+
+#[tokio::test]
+async fn a_delivered_card_is_known_and_an_agent_may_search_for_more() {
+    let bench = Bench::new().await;
+    let card = json!({ "title": "Coupons", "description": "One coupon for each purchase." });
+    let card = bench.call("POST", "/api/projects/demo/cards", card).await;
+    let id = CardId::new(card["id"].as_str().expect("id")).expect("id");
+    assert!(bench.find("coupon").await.is_empty(), "it is still in the works");
+
+    let project = ProjectId::new("demo").expect("id");
+    let mut edit = bench.runtime.boards().edit(&project).await.expect("edit");
+    let own = edit.board_mut().card_mut(&id).expect("card");
+    let plan = bench.dir.path().join("ws").join(own.spec_dir()).join("plan.md");
+    std::fs::create_dir_all(plan.parent().expect("parent")).expect("folder");
+    std::fs::write(plan, "# Plan\n\nThe gateway validates the voucher.\n").expect("plan");
+    own.go_to(CardStage::Done).expect("done");
+    edit.save().await.expect("commit");
+    assert_eq!(bench.find("coupon").await, [id.as_str(); 2], "never more than two of its parts");
+    assert_eq!(bench.find("voucher").await, [id.as_str()]);
+
+    let url = bench.conversation().await;
+    let (read, recalled) = bench.say(&url, "Does the gateway take a voucher?").await;
+    assert!(read.contains("<card title=\"Coupons › Plan\">"), "{read}");
+    assert_eq!(recalled[0]["source"], "card");
+    let session = url.rsplit('/').next().expect("id");
+    let server = format!("mcp serve --project demo --agent conversation:{session}");
+    assert_eq!(*bench.asked.2.lock().expect("lock"), [server]);
+
+    let choices = "/api/memory-choices?project_id=demo";
+    bench.call("PUT", choices, json!({ "remember": false })).await;
+    bench.say(&url, "Go on").await;
+    assert_eq!(bench.asked.2.lock().expect("lock").len(), 1);
 }
 
 #[tokio::test]

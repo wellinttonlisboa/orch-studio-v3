@@ -16,8 +16,6 @@ pub(super) struct StoredProject {
     pub(super) last_opened_at: Option<String>,
     #[serde(default)]
     pub(super) stack_tags: Vec<String>,
-    #[serde(default = "default_kind")]
-    pub(super) kind: String,
     #[serde(default = "default_health")]
     pub(super) health_status: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -74,10 +72,6 @@ impl StoredProjectIcon {
             Self::Image { data } => ProjectIcon::image(BASE64_STANDARD.decode(data).ok()?).ok(),
         }
     }
-}
-
-fn default_kind() -> String {
-    domain::ProjectKind::default().as_str().to_owned()
 }
 
 fn default_health() -> String {

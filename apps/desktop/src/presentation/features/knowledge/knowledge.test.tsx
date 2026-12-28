@@ -12,6 +12,7 @@ import { Toaster } from "@/presentation/components/ui/sonner";
 import { KnowledgeFeature } from "@/presentation/features/knowledge/KnowledgeFeature";
 
 vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => vi.fn(),
   Link: ({ children }: { children: ReactNode }) => <a href="/">{children}</a>,
 }));
 

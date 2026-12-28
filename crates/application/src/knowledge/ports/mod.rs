@@ -3,6 +3,7 @@
 mod adr_repository;
 mod document_source_repository;
 mod knowledge_index;
+mod knowledge_server;
 mod memory_choices_repository;
 mod memory_proposals;
 mod memory_repository;
@@ -17,6 +18,7 @@ pub use document_source_repository::DocumentSourceRepository;
 pub use knowledge_index::{
     IndexedKnowledge, KnowledgeIndex, KnowledgeKey, NearPieces, UnreadPiece,
 };
+pub use knowledge_server::KnowledgeServer;
 pub use memory_choices_repository::MemoryChoicesRepository;
 pub use memory_proposals::MemoryProposals;
 pub use memory_repository::MemoryRepository;
