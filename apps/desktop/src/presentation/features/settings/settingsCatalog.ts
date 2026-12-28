@@ -73,6 +73,7 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
     entries: [
       { id: "memory.remember", titleKey: "settings.memory.remember" },
       { id: "memory.learn", titleKey: "settings.memory.learn" },
+      { id: "memory.subjects", titleKey: "settings.memory.subjects" },
     ],
   },
   {

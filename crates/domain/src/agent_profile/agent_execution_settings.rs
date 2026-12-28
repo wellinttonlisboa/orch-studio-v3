@@ -28,6 +28,17 @@ impl AgentExecutionSettings {
         Self { model: None, reasoning_effort: None, permission_ceiling, system_instructions: None }
     }
 
+    /// Settings for a small question that needs no tool and no deep thinking.
+    #[must_use]
+    pub const fn small_question(model: Option<ModelId>, effort: Option<ReasoningEffort>) -> Self {
+        Self {
+            model,
+            reasoning_effort: effort,
+            permission_ceiling: PermissionCeiling::ReadOnly,
+            system_instructions: None,
+        }
+    }
+
     /// Applies a profile to the provider that will run it.
     ///
     /// Ceiling and instructions always hold. Model and effort belong to one provider, so they

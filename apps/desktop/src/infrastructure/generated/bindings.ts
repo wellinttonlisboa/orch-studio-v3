@@ -1668,6 +1668,18 @@ export type ListJournalEntriesRequest = {
 	offset?: number | null,
 };
 
+/**  The model of this computer. */
+export type LocalModelDto = {
+	/**  `missing`, `coming`, `ready`, or `failed`. */
+	state: string,
+	/**  Bytes that came, while it is coming. */
+	done_bytes: number | null,
+	/**  Bytes that it has. */
+	bytes: number | null,
+	/**  Code of why it did not come. */
+	failure?: string | null,
+};
+
 /**  Adds a recommended server. */
 export type McpCatalogAddDto = {
 	/**  Id in the catalog. */
@@ -1944,6 +1956,10 @@ export type MemoryChoicesDto = {
 	remember?: boolean | null,
 	/**  What happens to what they learn: `ask`, `always`, or `never`. */
 	learn?: string | null,
+	/**  Who finds what is about the same subject: `nobody`, `cli`, `computer`, `openai`, or `voyage`. */
+	subjects?: string | null,
+	/**  Which CLI, when it is one. */
+	subjects_cli?: string | null,
 };
 
 /**  Something that is good to know about a project. */
@@ -2020,6 +2036,10 @@ export type MemorySettingsDto = {
 	remembers: boolean,
 	/**  With the general choices below. */
 	learns: string,
+	/**  With the general choices below. */
+	reads_subjects: string,
+	/**  With the general choices below. */
+	subjects_cli?: string | null,
 };
 
 /**  A place where a memory was of use. */
@@ -3322,6 +3342,22 @@ export type StageHookExecutionDto = {
 	succeeded: boolean,
 	/**  Execution timestamp (unix ms). */
 	executed_at_unix_ms: number,
+};
+
+/**  How the reading of subjects goes. */
+export type SubjectReadingDto = {
+	/**  `nobody`, `cli`, `computer`, `openai`, or `voyage`. */
+	reader: string,
+	/**  Parts of the project that were read. */
+	read: number,
+	/**  All the parts of the project. */
+	parts: number,
+	/**  Code of what keeps it from going on. */
+	trouble?: string | null,
+	/**  The model of this computer. */
+	model: LocalModelDto,
+	/**  The services that there is a key for. */
+	keys: string[],
 };
 
 export type SubmitCardVerdictBody = {

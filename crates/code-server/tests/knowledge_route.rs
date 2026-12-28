@@ -6,10 +6,11 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
+use application::knowledge::ports::{SubjectModel, SubjectTexts};
 use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
-use code_server::keep_conversation_queues;
+use code_server::{keep_conversation_queues, keep_reading_subjects};
 use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
 use http::Request;
 use http_body_util::BodyExt;
@@ -51,7 +52,21 @@ impl AgentCommands for Asked {
         let tokens = if task.prompt.ends_with("a lot") { 900 } else { 100 };
         let learned = self.1.lock().expect("lock").clone();
         let asks = task.prompt.contains("```code-memories```");
-        let script = answering(if asks { &learned } else { "Done" }, tokens);
+        // The texts come in any order.
+        let first = |own: &str| task.prompt.find(own).unwrap_or(usize::MAX);
+        let (refund, tag) = if first("refund") < first("a tag") { (1, 2) } else { (2, 1) };
+        let words = json!([{ "id": refund, "words": "money back, reversal" },
+            { "id": tag, "words": "go live" }]);
+        let words = format!("```code-words\\n{words}\\n```");
+        let says = if task.prompt.contains("```code-words```") {
+            assert_eq!(folder.read_dir().expect("folder").count(), 0);
+            &words
+        } else if asks {
+            &learned
+        } else {
+            "Done"
+        };
+        let script = answering(says, tokens);
         let tools = ToolNames::new(folder, vec![]);
         let prompt = task.prompt.clone();
         let dialogue = ClaudeCodeDialogue::new(tools, prompt, Vec::new(), ceiling, 0.0);
@@ -63,16 +78,36 @@ impl AgentCommands for Asked {
     }
 }
 
+/// Knows two subjects: money that goes back, and everything else.
+struct Subjects;
+
+#[async_trait::async_trait]
+impl SubjectModel for Subjects {
+    async fn read(&self, asked: SubjectTexts) -> Result<Vec<Vec<f32>>, PortError> {
+        let service = asked.reader.service().to_owned();
+        if asked.key.as_deref() != Some("good") {
+            return Err(PortError::Refused { code: "knowledge.key_refused", subject: service });
+        }
+        let about = |text: &String| {
+            let money = ["refund", "money", "reversal"].iter().any(|own| text.contains(own));
+            if money { vec![1.0, 0.0] } else { vec![0.0, 1.0] }
+        };
+        Ok(asked.texts.iter().map(about).collect())
+    }
+}
+
 struct Bench {
     app: axum::Router,
     asked: Arc<Asked>,
     queues: tokio::task::JoinHandle<()>,
+    subjects: tokio::task::JoinHandle<()>,
     dir: TempDir,
 }
 
 impl Drop for Bench {
     fn drop(&mut self) {
         self.queues.abort();
+        self.subjects.abort();
     }
 }
 
@@ -94,7 +129,11 @@ impl Bench {
         }
         let asked = Arc::new(Asked::default());
         let commands: Arc<dyn AgentCommands> = asked.clone();
-        let doubles = TestDoubles { agent_commands: Some(commands), ..TestDoubles::default() };
+        let doubles = TestDoubles {
+            agent_commands: Some(commands),
+            subject_model: Some(Arc::new(Subjects)),
+            ..TestDoubles::default()
+        };
         let config = dir.path().join("config");
         let runtime = Runtime::bootstrap_with_test_doubles(config, doubles).await.expect("runtime");
         let project = Project::with_default_catalog(
@@ -105,7 +144,8 @@ impl Bench {
         runtime.projects().save(&project.expect("project")).await.expect("save");
         let runtime = Arc::new(runtime);
         let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
-        Self { app: support::local_client_router(runtime), asked, queues, dir }
+        let subjects = tokio::spawn(keep_reading_subjects(Arc::clone(&runtime)));
+        Self { app: support::local_client_router(runtime), asked, queues, subjects, dir }
     }
 
     async fn try_to(&self, method: &str, uri: &str, body: Value) -> (u16, Value) {
@@ -279,7 +319,8 @@ async fn a_project_can_say_that_its_agents_are_not_reminded() {
     assert_eq!(
         choices,
         json!({
-            "own": { "remember": false, "learn": null }, "remembers": false, "learns": "ask"
+            "own": { "remember": false, "learn": null, "subjects": null, "subjects_cli": null },
+            "remembers": false, "learns": "ask", "reads_subjects": "nobody", "subjects_cli": null
         })
     );
     let general = bench.call("GET", "/api/memory-choices", Value::Null).await;
@@ -401,4 +442,81 @@ async fn the_agent_of_a_card_tells_what_it_learned_with_its_answer() {
     let id = own[0]["id"].as_str().expect("id");
     bench.call("DELETE", &format!("{PROPOSALS}/{id}"), Value::Null).await;
     assert!(bench.proposals(0).await.is_empty());
+}
+
+const READING: &str = "/api/subject-reading?project_id=demo";
+
+impl Bench {
+    async fn put_key(&self, value: &str) {
+        let secret = json!({
+            "scope": "global", "key": "OPENAI_API_KEY", "label": "OpenAI", "value": value,
+            "allowed_agent_profile_slugs": []
+        });
+        self.call("PUT", "/api/vault/secrets", secret).await;
+        self.call("POST", "/api/subject-reading/retry", Value::Null).await;
+    }
+
+    /// Waits until the reading of subjects is as expected.
+    async fn reading(&self, expected: impl Fn(&Value) -> bool) -> Value {
+        for _ in 0..500 {
+            let own = self.call("GET", READING, Value::Null).await;
+            if expected(&own) {
+                return own;
+            }
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        panic!("{}", self.call("GET", READING, Value::Null).await);
+    }
+}
+
+#[tokio::test]
+async fn a_cli_tells_once_the_other_words() {
+    let bench = Bench::new().await;
+    bench.learn("team", "The refund only works until 90 days.").await;
+    bench.learn("team", "Push a tag to deploy.").await;
+    let choose = |cli: Value| json!({ "remember": null, "learn": null, "subjects": "cli", "subjects_cli": cli });
+    let level = "/api/memory-choices?project_id=demo";
+    bench.call("PUT", level, choose(Value::Null)).await;
+    bench.reading(|own| own["trouble"] == "knowledge.no_cli").await;
+    let own = bench.call("PUT", level, choose(json!("claude_code"))).await;
+    assert_eq!(own["subjects_cli"], "claude_code");
+    let own = bench.reading(|own| own["read"] == own["parts"]).await;
+    assert_eq!((&own["parts"], &own["trouble"]), (&json!(2), &Value::Null));
+
+    assert_eq!(bench.find("money back").await, ["The refund only works until 90 days."]);
+    let url = bench.conversation().await;
+    let (read, _) = bench.say(&url, "Can a customer get money back?").await;
+    assert!(read.contains("until 90 days") && !read.contains("Push a tag"), "{read}");
+    let asked = bench.asked.0.lock().expect("lock").clone();
+    assert_eq!(asked.iter().filter(|own| own.contains("```code-words```")).count(), 1);
+}
+
+#[tokio::test]
+async fn the_same_subject_is_found_in_other_words() {
+    let bench = Bench::new().await;
+    bench.learn("team", "The refund only works until 90 days.").await;
+    bench.learn("team", "Push a tag to deploy.").await;
+    assert!(bench.find("money back").await.is_empty());
+    let own = bench.call("GET", READING, Value::Null).await;
+    assert_eq!((&own["reader"], &own["model"]["state"]), (&json!("nobody"), &json!("missing")));
+
+    let choose = json!({ "remember": null, "learn": null, "subjects": "openai" });
+    bench.call("PUT", "/api/memory-choices?project_id=demo", choose).await;
+    let own = bench.reading(|own| !own["trouble"].is_null()).await;
+    assert_eq!((&own["trouble"], &own["read"]), (&json!("knowledge.missing_key"), &json!(0)));
+    bench.put_key("bad").await;
+    bench.reading(|own| own["trouble"] == "knowledge.key_refused").await;
+    bench.put_key("good").await;
+    let own = bench.reading(|own| own["read"] == own["parts"]).await;
+    let told = (&own["parts"], &own["trouble"], &own["keys"]);
+    assert_eq!(told, (&json!(2), &Value::Null, &json!(["openai"])));
+
+    assert_eq!(bench.find("money back").await, ["The refund only works until 90 days."]);
+    let url = bench.conversation().await;
+    let (read, _) = bench.say(&url, "Can a customer get money back?").await;
+    assert!(read.contains("until 90 days") && !read.contains("Push a tag"), "{read}");
+
+    // A key in the request does not go to a service, and the words still work.
+    let secret = format!("money of the refund with ghp_{}", "a1B2c3D4e5".repeat(4));
+    assert_eq!(bench.find(&secret).await, ["The refund only works until 90 days."]);
 }

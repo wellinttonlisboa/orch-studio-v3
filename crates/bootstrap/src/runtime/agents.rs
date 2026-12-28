@@ -3,6 +3,7 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
+use super::test_doubles::TestDoubles;
 use application::agent::ports::{AgentRegistry, CanonicalRulesLoader, InstalledAgentsStore};
 use application::agent_profile::StageAgentReader;
 use application::agent_profile::ports::{
@@ -12,8 +13,8 @@ use application::agent_profile::ports::{
 use application::agent_run::ports::AgentRunRegistry;
 use infrastructure::agent::canonical_rules::FsCanonicalRulesLoader;
 use infrastructure::agent::{
-    BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache, DetectionServices,
-    SearchPathResolver,
+    AgentCommands, BuiltinAgentRegistry, CachedInstalledAgentsStore, CapabilityProbeCache,
+    DetectionServices, InstalledAgentCommands, SearchPathResolver,
 };
 use infrastructure::agent_profile::{
     FileStageAgentsRepository, RegistryProviderModelCatalog, SqliteAgentProfileRepository,
@@ -35,6 +36,18 @@ pub(super) struct AgentPorts {
 }
 
 impl AgentPorts {
+    /// How to start the CLIs that are installed.
+    pub(super) fn commands(
+        &self,
+        base: &Foundation,
+        doubles: &TestDoubles,
+    ) -> Arc<dyn AgentCommands> {
+        doubles.agent_commands.clone().unwrap_or_else(|| {
+            let run_files = base.config_dir.join("runs");
+            Arc::new(InstalledAgentCommands::new(Arc::clone(&self.agents), run_files))
+        })
+    }
+
     pub(super) async fn wire(base: &Foundation, project: &ProjectPorts) -> Self {
         let capability_cache =
             Arc::new(CapabilityProbeCache::with_config_dir(base.config_dir.clone()));

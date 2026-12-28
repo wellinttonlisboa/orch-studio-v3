@@ -2,10 +2,11 @@ use application::knowledge::use_cases::{
     CorrectProposalHandler, CreateAdrHandler, CreateAdrQuery, CreateRuleHandler, CreateRuleQuery,
     DeleteAdrHandler, DeleteAdrQuery, DeleteMemoryHandler, DeleteRuleHandler, DeleteRuleQuery,
     DiscardProposalHandler, GetDocumentSourcesHandler, GetMemoryChoicesHandler,
-    KeepProposalHandler, ListAdrsHandler, ListAdrsQuery, ListMemoriesHandler, ListProposalsHandler,
-    ListRulesHandler, ListRulesQuery, SaveDocumentSourcesHandler, SaveMemoryChoicesHandler,
-    SaveMemoryHandler, SaveMemoryQuery, SearchKnowledgeHandler, SearchKnowledgeQuery,
-    UpdateAdrHandler, UpdateAdrQuery, UpdateRuleHandler, UpdateRuleQuery,
+    GetSubjectReadingHandler, KeepProposalHandler, ListAdrsHandler, ListAdrsQuery,
+    ListMemoriesHandler, ListProposalsHandler, ListRulesHandler, ListRulesQuery,
+    SaveDocumentSourcesHandler, SaveMemoryChoicesHandler, SaveMemoryHandler, SaveMemoryQuery,
+    SearchKnowledgeHandler, SearchKnowledgeQuery, UpdateAdrHandler, UpdateAdrQuery,
+    UpdateRuleHandler, UpdateRuleQuery,
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, Query, State};
@@ -14,9 +15,9 @@ use axum::{Json, Router};
 use contracts::knowledge::{
     AdrDto, DocumentSourcesDto, DocumentSourcesInputDto, FoundKnowledgeDto, MemoryChoicesDto,
     MemoryDto, MemoryInputDto, MemoryProposalDto, MemoryProposalInputDto, MemorySettingsDto,
-    RuleDto,
+    RuleDto, SubjectReadingDto,
 };
-use domain::{LearnMode, MemoryChoices};
+use domain::{AgentKindSlug, LearnMode, MemoryChoices, SubjectReader};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -41,6 +42,9 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/knowledge/proposals/{memory_id}/keep", post(keep_proposal))
         .route("/api/projects/{id}/knowledge/documents", get(get_documents).put(save_documents))
         .route("/api/projects/{id}/knowledge/search", get(search))
+        .route("/api/subject-reading", get(get_subject_reading))
+        .route("/api/subject-reading/model", post(fetch_model).delete(remove_model))
+        .route("/api/subject-reading/retry", post(read_again))
         .route("/api/memory-choices", get(get_choices).put(save_choices))
 }
 
@@ -344,8 +348,37 @@ async fn save_choices(
 ) -> Result<Json<MemorySettingsDto>, ApiError> {
     let learn = body.learn.as_deref().map(LearnMode::parse).transpose();
     let learn = learn.map_err(PortError::rejected)?;
-    let choices = MemoryChoices { remember: body.remember, learn };
+    let subjects = body.subjects.as_deref().map(SubjectReader::parse).transpose();
+    let subjects = subjects.map_err(PortError::rejected)?;
+    let subjects_cli = body.subjects_cli.map(AgentKindSlug::new).transpose();
+    let subjects_cli = subjects_cli.map_err(PortError::rejected)?;
+    let choices = MemoryChoices { remember: body.remember, learn, subjects, subjects_cli };
     let handler = SaveMemoryChoicesHandler::new(state.runtime.memory_choices());
     handler.handle(level.project_id.clone(), choices).await?;
+    state.runtime.subjects().troubles.clear();
     get_choices(State(state), Query(level)).await
+}
+
+async fn get_subject_reading(
+    State(state): State<AppState>,
+    Query(level): Query<LevelQuery>,
+) -> Result<Json<SubjectReadingDto>, ApiError> {
+    let handler = GetSubjectReadingHandler {
+        projects: state.runtime.projects(),
+        base: state.runtime.knowledge_base(),
+    };
+    Ok(Json(handler.handle(level.project_id).await?.into()))
+}
+
+async fn fetch_model(State(state): State<AppState>) {
+    state.runtime.subjects().local.fetch();
+}
+
+async fn remove_model(State(state): State<AppState>) -> Result<(), ApiError> {
+    Ok(state.runtime.subjects().local.remove()?)
+}
+
+/// After a person changed a key, or got the network back.
+async fn read_again(State(state): State<AppState>) {
+    state.runtime.subjects().troubles.clear();
 }

@@ -24,4 +24,6 @@ pub struct KnowledgeHit {
     pub matched: usize,
     /// From 0 to 1: how much of what is rare in the search it has.
     pub relevance: f64,
+    /// Whether it is about the same subject, by who reads subjects.
+    pub same_subject: bool,
 }

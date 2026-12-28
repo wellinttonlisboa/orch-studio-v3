@@ -65,6 +65,7 @@ export function KnowledgeFeature() {
           <TabsContent value="memories" className="mt-3">
             <MemoryTab
               projectId={activeProjectId}
+              hasDocuments={(counts.documents ?? 0) > 0}
               writing={writing}
               onWriting={setWriting}
               onDecisions={() => setTab("adrs")}

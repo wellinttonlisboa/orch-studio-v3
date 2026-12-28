@@ -9,6 +9,7 @@ import type { MemoryChoices, MemorySettings } from "@/domain/knowledge/memorySet
 import type { ProjectRule } from "@/domain/knowledge/rule";
 import type { RuleScope } from "@/domain/knowledge/ruleScope";
 import type { RuleSeverity } from "@/domain/knowledge/ruleSeverity";
+import type { SubjectReading } from "@/domain/knowledge/subjectReading";
 
 export interface AdrWriteInput {
   title: string;
@@ -53,4 +54,11 @@ export interface KnowledgeGateway {
   /** Without a project, the general level. */
   memorySettings(projectId: string | null): Promise<MemorySettings>;
   saveMemorySettings(projectId: string | null, choices: MemoryChoices): Promise<MemorySettings>;
+  /** How the reading of subjects goes in a project or, with null, in general. */
+  subjectReading(projectId: string | null): Promise<SubjectReading>;
+  /** Begins to bring the model of this computer. */
+  fetchModel(): Promise<void>;
+  removeModel(): Promise<void>;
+  /** Tries again at once, after something changed. */
+  readAgain(): Promise<void>;
 }

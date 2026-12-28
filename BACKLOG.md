@@ -27,7 +27,13 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 
 ## Memory of a project
 
-- **Search by subject, and not only by the same words.** Three choices for who turns text into vectors: a model on this computer, which keeps the text of the client here, OpenAI, or Voyage. This is the next part.
+- **The limits of `SubjectReader::is_same` are not measured with real use.** They came from what is published about each model. Take some real projects, look at what is found and what is left out, for each of the three readers, and correct the numbers.
+- **The words of a CLI were not tried with a real one.** Look at what each CLI answers, at how much of the plan a project with many documents takes, and if the screen should tell that before it begins.
+- What a CLI spends to tell other words is not in the usage of the project. Claude Code keeps it in its own history, so it counts as used outside of the app.
+- An agent that proposes a memory could tell its other words in the same answer, and no CLI would be asked for them later.
+- The real download of the model and the calls to OpenAI and Voyage were only tried against a server of the tests.
+- A text that changes outside the app is read for its subject only after a search, a conversation, or a visit to the Knowledge screen.
+- The model of this computer uses only the processor. The graphics of a Mac would make a big project ready sooner.
 - **The vectors go in SQLite, in `knowledge-index.db`, and are compared in Rust.** Tried on 2026-12-27 with Turso 0.8.4 and the schema of the app: 20,000 vectors of 384 numbers take 14 ms here and 19 ms there. Turso opens a file for one process only, unless an experimental mode is on, and `cs` works beside the app; it has no FTS5, and it broke the indexes of a file that has a table of FTS5 without an error. It may be looked at again when many processes are not experimental there. `sqlite-vec` works too, for when one project grows too much for this.
 - How much an agent is reminded of is fixed, at 8,000 characters. It could be a part of its context window, chosen in the settings.
 - An agent that sums itself up in the middle of a run, before 80% was seen at the end of one, does not tell what it learned first. Cursor and Kiro never do it by themselves, because they do not tell how full they are.

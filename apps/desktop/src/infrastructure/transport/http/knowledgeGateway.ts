@@ -15,6 +15,7 @@ import type {
   MemoryProposalInputDto,
   MemorySettingsDto,
   RuleDto,
+  SubjectReadingDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -31,6 +32,7 @@ import {
   mapMemoryProposal,
   mapMemorySettings,
   mapRule,
+  mapSubjectReading,
 } from "@/infrastructure/transport/mappers/knowledgeMapper";
 
 function collectionPath(projectId: string, baseUrl: string, segment: string): string {
@@ -152,9 +154,29 @@ export function createHttpKnowledgeGateway(
     async memorySettings(projectId) {
       return mapMemorySettings(await getJson<MemorySettingsDto>(choices(projectId)));
     },
-    async saveMemorySettings(projectId, { remember, learn }) {
-      const body: MemoryChoicesDto = { remember, learn };
+    async saveMemorySettings(projectId, { remember, learn, subjects, subjectsCli }) {
+      const body: MemoryChoicesDto = {
+        remember,
+        learn,
+        subjects,
+        subjects_cli: subjectsCli,
+      };
       return mapMemorySettings(await putJson<MemorySettingsDto>(choices(projectId), body));
+    },
+    async subjectReading(projectId) {
+      const level = projectId === null ? "" : `?project_id=${encodeURIComponent(projectId)}`;
+      return mapSubjectReading(
+        await getJson<SubjectReadingDto>(apiUrl(`/api/subject-reading${level}`, baseUrl)),
+      );
+    },
+    async fetchModel() {
+      await postJson(apiUrl("/api/subject-reading/model", baseUrl), {});
+    },
+    async removeModel() {
+      await deleteJson(apiUrl("/api/subject-reading/model", baseUrl));
+    },
+    async readAgain() {
+      await postJson(apiUrl("/api/subject-reading/retry", baseUrl), {});
     },
   };
 }

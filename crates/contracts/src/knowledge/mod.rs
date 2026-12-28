@@ -10,6 +10,7 @@ mod memory_origin_dto;
 mod memory_proposal_dto;
 mod recalled_piece_dto;
 mod rule_dto;
+mod subject_reading_dto;
 mod update_adr_input_dto;
 mod update_rule_input_dto;
 
@@ -23,5 +24,6 @@ pub use memory_origin_dto::MemoryOriginDto;
 pub use memory_proposal_dto::{MemoryProposalDto, MemoryProposalInputDto, ReplacedMemoryDto};
 pub use recalled_piece_dto::RecalledPieceDto;
 pub use rule_dto::RuleDto;
+pub use subject_reading_dto::{LocalModelDto, SubjectReadingDto};
 pub use update_adr_input_dto::UpdateAdrInputDto;
 pub use update_rule_input_dto::UpdateRuleInputDto;

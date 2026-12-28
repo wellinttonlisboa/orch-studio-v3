@@ -19,11 +19,13 @@ import { MemoryDialog } from "@/presentation/features/knowledge/MemoryDialog";
 import { MemoryRow } from "@/presentation/features/knowledge/MemoryRow";
 import { NoMemories } from "@/presentation/features/knowledge/NoMemories";
 import { ProposalsReview } from "@/presentation/features/knowledge/ProposalsReview";
+import { SubjectReadingSection } from "@/presentation/features/knowledge/SubjectReadingSection";
 import { useSettledValue } from "@/presentation/hooks/useSettledValue";
 import { cn } from "@/presentation/lib/cn";
 
 type MemoryTabProps = {
   projectId: string;
+  hasDocuments: boolean;
   /** Whether the form of a new one is open. The button of the page opens it too. */
   writing: boolean;
   onWriting: (open: boolean) => void;
@@ -33,7 +35,7 @@ type MemoryTabProps = {
 
 /** What the agents of the project know, and a search in all of it. */
 export function MemoryTab(props: MemoryTabProps) {
-  const { projectId, writing, onWriting, onDecisions, onDocuments } = props;
+  const { projectId, hasDocuments, writing, onWriting, onDecisions, onDocuments } = props;
   const { t } = useTranslation();
   const { data: memories, isError } = useMemories(projectId);
   const save = useSaveMemory(projectId);
@@ -93,7 +95,15 @@ export function MemoryTab(props: MemoryTabProps) {
             />
           ) : null}
         </div>
-        {searched === "" ? <ProposalsReview projectId={projectId} /> : null}
+        {searched === "" ? (
+          <>
+            <SubjectReadingSection
+              projectId={projectId}
+              hasKnowledge={(memories?.length ?? 0) > 0 || hasDocuments}
+            />
+            <ProposalsReview projectId={projectId} />
+          </>
+        ) : null}
         {searched !== "" ? (
           <FoundKnowledge projectId={projectId} text={searched} onOpen={open} />
         ) : isError || !memories ? (

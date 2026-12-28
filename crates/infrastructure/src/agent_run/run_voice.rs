@@ -11,15 +11,15 @@ use tokio::sync::mpsc;
 use crate::agent::{AgentDialogue, WorkEnd};
 
 /// What this side of a run says to its program, and how the program said that it ended.
-pub(super) struct RunVoice(Mutex<Speaking>);
+pub struct RunVoice(Mutex<Speaking>);
 
 /// What this side already said, on its way to the program.
-pub(super) struct SpokenLines(mpsc::UnboundedReceiver<String>);
+pub struct SpokenLines(mpsc::UnboundedReceiver<String>);
 
 impl SpokenLines {
     /// Sends the lines in the background: a program that is busy writing does not read, and nobody
     /// waits for it.
-    pub(super) fn go_to(mut self, mut input: ChildStdin) {
+    pub fn go_to(mut self, mut input: ChildStdin) {
         tokio::spawn(async move {
             while let Some(line) = self.0.recv().await {
                 let sent = input.write_all(format!("{line}\n").as_bytes()).await;
@@ -40,7 +40,7 @@ struct Speaking {
 
 impl RunVoice {
     /// Begins the conversation. What it says waits until the program is there.
-    pub(super) fn begin(mut dialogue: Box<dyn AgentDialogue>) -> (Self, SpokenLines) {
+    pub fn begin(mut dialogue: Box<dyn AgentDialogue>) -> (Self, SpokenLines) {
         let opening = dialogue.open();
         let (lines, waiting) = mpsc::unbounded_channel();
         let own = Speaking { dialogue, lines: Some(lines), over: None };
@@ -49,7 +49,7 @@ impl RunVoice {
     }
 
     /// Takes a line of the program in, and answers what needs no person.
-    pub(super) fn hear(&self, raw: &str, shown: &str) -> Vec<AgentOutputChange> {
+    pub fn hear(&self, raw: &str, shown: &str) -> Vec<AgentOutputChange> {
         let mut own = self.speaking();
         let heard = own.dialogue.hear(raw, shown);
         own.say(heard.say);
@@ -62,19 +62,19 @@ impl RunVoice {
     }
 
     /// Tells the program what a person answered.
-    pub(super) fn answer(&self, item_id: &str, answer: &AgentRequestAnswer) {
+    pub fn answer(&self, item_id: &str, answer: &AgentRequestAnswer) {
         let mut own = self.speaking();
         let lines = own.dialogue.answer(item_id, answer);
         own.say(lines);
     }
 
     /// The program wrote its last line.
-    pub(super) fn end(&self) -> Vec<AgentOutputChange> {
+    pub fn end(&self) -> Vec<AgentOutputChange> {
         self.speaking().dialogue.end()
     }
 
     /// How the work ended and when, if the program told.
-    pub(super) fn over(&self) -> Option<(WorkEnd, Instant)> {
+    pub fn over(&self) -> Option<(WorkEnd, Instant)> {
         self.speaking().over
     }
 

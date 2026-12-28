@@ -1,10 +1,13 @@
 //! [`SearchKnowledgeHandler`].
 
-use domain::{KnowledgeHit, MemoryKind, ProjectId, SearchWords};
+use domain::{KnowledgeHit, MemoryKind, ProjectId};
 
 use crate::knowledge::services::KnowledgeBase;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+
+/// Who searches picks from the list, so it may have less certain ones.
+const DEVIATIONS: f32 = 1.0;
 
 /// What to look for.
 #[derive(Debug, Clone)]
@@ -47,8 +50,7 @@ impl<'a> SearchKnowledgeHandler<'a> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let project = self.projects.find_by_id(&project_id).await?;
         let project = project.ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        let words = SearchWords::of(&query.text);
-        let found = self.base.search(&project, &words, query.most).await?;
+        let found = self.base.search(&project, &query.text, (query.most, DEVIATIONS)).await?;
         let kind_of = |hit: &KnowledgeHit| {
             let place = &hit.piece.place;
             let own = found.memories.iter().find(|own| own.id().as_str() == place);

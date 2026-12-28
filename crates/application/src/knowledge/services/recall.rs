@@ -14,6 +14,9 @@ const MOST_PIECES: usize = 6;
 const MOST_CHARS: usize = 8_000;
 /// How many the index looks at to find them.
 const CANDIDATES: usize = 40;
+/// How much a piece about the same subject has to stand out. An agent does not choose what it is
+/// reminded of.
+const DEVIATIONS: f32 = 2.0;
 /// One common word in both says nothing.
 const FEWEST_WORDS: usize = 2;
 /// How much of what is rare in the request a piece needs.
@@ -33,7 +36,8 @@ pub struct Recall<'a> {
 }
 
 fn matters(hit: &KnowledgeHit, words: usize) -> bool {
-    hit.matched >= FEWEST_WORDS.min(words) && hit.relevance >= LOWEST_RELEVANCE
+    let by_words = hit.matched >= FEWEST_WORDS.min(words) && hit.relevance >= LOWEST_RELEVANCE;
+    by_words || hit.same_subject
 }
 
 impl Recall<'_> {
@@ -59,7 +63,7 @@ impl Recall<'_> {
             return Ok(Vec::new());
         }
         let words = SearchWords::of(request);
-        let found = self.base.search(project, &words, CANDIDATES).await?;
+        let found = self.base.search(project, request, (CANDIDATES, DEVIATIONS)).await?;
         let mut pieces: Vec<RecalledPiece> = Vec::new();
         let mut room = MOST_CHARS;
         for hit in found.hits.into_iter().filter(|hit| matters(hit, words.as_slice().len())) {

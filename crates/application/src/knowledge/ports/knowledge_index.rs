@@ -3,7 +3,9 @@
 use std::collections::HashMap;
 
 use async_trait::async_trait;
-use domain::{KnowledgeHit, KnowledgeSource, ProjectId, SearchWords};
+use domain::{
+    KnowledgeHit, KnowledgePiece, KnowledgeSource, ProjectId, SearchWords, Spread, SubjectReader,
+};
 
 use crate::shared::ports::PortError;
 
@@ -19,6 +21,24 @@ pub struct IndexedKnowledge {
     pub stamp: String,
     /// Title and text of each part.
     pub parts: Vec<(String, String)>,
+}
+
+/// A part whose subject nobody read yet.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct UnreadPiece {
+    /// Tells its words from others. The same words are only read once.
+    pub mark: String,
+    /// Title and text.
+    pub text: String,
+}
+
+/// The parts that are nearest to a text, and how near all of them are.
+#[derive(Debug, Clone, PartialEq)]
+pub struct NearPieces {
+    /// The nearest first.
+    pub nearest: Vec<(KnowledgePiece, f32)>,
+    /// All of them.
+    pub among: Spread,
 }
 
 /// Finds what is known about a project by its words. It only has copies, and can be made again.
@@ -38,11 +58,47 @@ pub trait KnowledgeIndex: Send + Sync {
         new: Vec<IndexedKnowledge>,
     ) -> Result<(), PortError>;
 
-    /// The parts with any of the words, the best first.
+    /// The parts with any of the words, the best first. With `others`, the words that a CLI told
+    /// about a part count as if they were in it.
     async fn search(
         &self,
         project_id: &ProjectId,
         words: &SearchWords,
+        others: bool,
         most: usize,
     ) -> Result<Vec<KnowledgeHit>, PortError>;
+
+    /// Parts of a project whose subject `reader` did not read yet.
+    async fn unread(
+        &self,
+        project_id: &ProjectId,
+        reader: SubjectReader,
+        most: usize,
+    ) -> Result<Vec<UnreadPiece>, PortError>;
+
+    /// Keeps what `reader` told about some parts, by their marks.
+    async fn keep_subjects(
+        &self,
+        reader: SubjectReader,
+        subjects: Vec<(String, Vec<f32>)>,
+    ) -> Result<(), PortError>;
+
+    /// Keeps the other words that a CLI told about some parts, by their marks.
+    async fn keep_words(&self, words: Vec<(String, String)>) -> Result<(), PortError>;
+
+    /// How many parts of a project have their subject read, and how many there are.
+    async fn progress(
+        &self,
+        project_id: &ProjectId,
+        reader: SubjectReader,
+    ) -> Result<(u32, u32), PortError>;
+
+    /// The parts that are nearest to a text that `reader` read.
+    async fn near(
+        &self,
+        project_id: &ProjectId,
+        reader: SubjectReader,
+        subject: Vec<f32>,
+        most: usize,
+    ) -> Result<NearPieces, PortError>;
 }

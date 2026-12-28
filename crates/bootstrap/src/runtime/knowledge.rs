@@ -1,20 +1,27 @@
 //! Knowledge, skills, and specs.
 
 use super::Runtime;
+use super::agents::AgentPorts;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
+use super::test_doubles::TestDoubles;
 use application::knowledge::ports::{
-    AdrRepository, DocumentSourceRepository, KnowledgeIndex, MemoryChoicesRepository,
+    AdrRepository, DocumentSourceRepository, KnowledgeIndex, LocalModel, MemoryChoicesRepository,
     MemoryProposals, MemoryRepository, MemoryUses, ProjectDocuments, ProjectRuleRepository,
+    SubjectModel, WordFinder,
 };
-use application::knowledge::services::{KnowledgeBase, Learning, Recall};
+use application::knowledge::services::{
+    KnowledgeBase, Learning, Recall, SubjectReading, SubjectTroubles,
+};
 use application::sdd::ports::SpecKitStore;
+use application::shared::ports::PortError;
 use application::skills::SkillReader;
 use application::skills::ports::{GlobalSkillRepository, SkillRepository};
 use infrastructure::knowledge::{
-    FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
-    FileMemoryRepository, FileRuleRepository, FsProjectDocuments, SqliteKnowledgeIndex,
-    SqliteMemoryProposals, SqliteMemoryUses,
+    CliWordFinder, FileAdrRepository, FileDocumentSourceRepository, FileMemoryChoicesRepository,
+    FileMemoryRepository, FileRuleRepository, FsProjectDocuments, LocalSubjectModel,
+    ServiceSubjectModel, SqliteKnowledgeIndex, SqliteMemoryProposals, SqliteMemoryUses,
+    SubjectModels,
 };
 use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
@@ -32,13 +39,31 @@ pub(super) struct KnowledgePorts {
     pub(super) document_sources: Arc<dyn DocumentSourceRepository>,
     pub(super) documents: Arc<dyn ProjectDocuments>,
     pub(super) index: Arc<dyn KnowledgeIndex>,
+    pub(super) local_model: Arc<dyn LocalModel>,
+    pub(super) subject_model: Arc<dyn SubjectModel>,
+    pub(super) words: Arc<dyn WordFinder>,
+    pub(super) subject_troubles: SubjectTroubles,
     pub(super) skills: Arc<dyn SkillRepository>,
     pub(super) global_skills: Arc<dyn GlobalSkillRepository>,
     pub(super) spec_kit_store: Arc<dyn SpecKitStore>,
 }
 
 impl KnowledgePorts {
-    pub(super) fn wire(base: &Foundation, project: &ProjectPorts) -> Self {
+    pub(super) fn wire(
+        base: &Foundation,
+        agents: &AgentPorts,
+        project: &ProjectPorts,
+        doubles: &TestDoubles,
+    ) -> Result<Self, PortError> {
+        let local_model = LocalSubjectModel::new(&base.config_dir);
+        let subject_model: Arc<dyn SubjectModel> = match &doubles.subject_model {
+            Some(double) => Arc::clone(double),
+            None => Arc::new(SubjectModels {
+                local: local_model.clone(),
+                services: ServiceSubjectModel::new()?,
+            }),
+        };
+        let commands = agents.commands(base, doubles);
         let adrs: Arc<dyn AdrRepository> =
             Arc::new(FileAdrRepository::new(Arc::clone(&project.projects)));
         let rules: Arc<dyn ProjectRuleRepository> =
@@ -54,7 +79,7 @@ impl KnowledgePorts {
             Arc::new(FileGlobalSkillRepository::new(global_skills_root(&base.config_dir)));
         let spec_kit_store: Arc<dyn SpecKitStore> =
             Arc::new(FsSpecKitStore::new(Arc::clone(&project.projects)));
-        Self {
+        Ok(Self {
             adrs,
             rules,
             memories,
@@ -67,7 +92,11 @@ impl KnowledgePorts {
             skills,
             global_skills,
             spec_kit_store,
-        }
+            local_model: Arc::new(local_model),
+            subject_model,
+            words: Arc::new(CliWordFinder::new(commands, &base.config_dir)),
+            subject_troubles: SubjectTroubles::default(),
+        })
     }
 }
 
@@ -123,6 +152,22 @@ impl Runtime {
             sources: self.document_sources(),
             documents: self.project_documents(),
             index: self.knowledge.index.as_ref(),
+            subjects: self.subjects(),
+        }
+    }
+
+    /// Reads the subjects of what is known.
+    #[must_use]
+    pub fn subjects(&self) -> SubjectReading<'_> {
+        SubjectReading {
+            choices: self.memory_choices(),
+            model: self.knowledge.subject_model.as_ref(),
+            words: self.knowledge.words.as_ref(),
+            local: self.knowledge.local_model.as_ref(),
+            index: self.knowledge.index.as_ref(),
+            metadata: self.secret_metadata(),
+            store: self.secret_store(),
+            troubles: &self.knowledge.subject_troubles,
         }
     }
 

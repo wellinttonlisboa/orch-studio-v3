@@ -238,6 +238,17 @@ A `Memory` says one thing about a project: of the team, in `.code/knowledge/memo
 
 `Recall` picks what matters for a request: a piece needs two of its words, and enough of the rare ones, or nothing goes. It has a limit of six pieces and 8,000 characters. `ConversationTurns` puts them before the message of the person, keeps them with the message, so the screen shows exactly what the agent read, and does not repeat what the session of the CLI already has. `StartCardRunHandler` does the same with the title and the description of a card. A failure here never stops an agent. `MemoryUses` counts where each memory went, after the agent began.
 
+### The same subject in other words
+
+`SubjectReader` says who reads the texts to find the same subject: `nobody`, `cli`, `computer`, `openai`, or `voyage`. It is a choice of the person, in general or in a project, and begins as `nobody`: nothing is downloaded or sent before that.
+
+- **A CLI only tells words.** `WordFinder` asks it once about each text, sixteen at a time, for what a person could also say. `CliWordFinder` starts it as the runs do, with `AgentCommands` and `RunVoice`, but it is no run: it works in an empty folder, only reads, has no MCP server, and hears no to whatever it asks. The words stay in `knowledge-index.db`, count as words of the text while the choice is `cli`, and a search never waits for the CLI. After a failure it rests for half an hour, because an answer of no use costs the plan too.
+- **For the others, a subject is a list of numbers** that `SubjectModel` makes of a text. They stay in `knowledge-index.db`, by reader and by the hash of the text, so a text that did not change is read once, and changing the reader mixes nothing. They are compared in Rust.
+- **`SubjectReading::go_on` reads what is missing**, sixteen parts at a time, called by `subject_reader` in the server while the app is open. A failure keeps its code in `SubjectTroubles`, for the screen, and that reader rests for a minute.
+- **The search joins two lists by rank**, the one of the words and the one of the subjects. `SubjectReader::is_same` says when a text is near enough: over a floor of its reader, and also apart from the rest of the project, because any two texts are a little alike. `Recall` asks for more than the page of the search. When the request of a search takes more than four seconds to be read, or has a credential, only the words count.
+- **The model of this computer** is `multilingual-e5-small`, in `models/` of the configuration folder. `ModelFiles` brings it from one revision, goes on from where it stopped, and refuses a file whose SHA-256 is not the known one. `TextEncoder` runs it in Rust, without another program, reads the big table of words from the file, and leaves the memory two minutes after the last use.
+- **The services** take the key from the vault, follow no redirect, and never get a text that `holds_credential`.
+
 ### What an agent learns
 
 An agent tells what is worth to know the next time in a block of its answer, `code-memories`, that `learning_request` asks for. It sees the memories that exist, repeats none, and names the one that is not true anymore.

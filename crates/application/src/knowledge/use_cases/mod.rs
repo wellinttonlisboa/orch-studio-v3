@@ -15,6 +15,7 @@ mod memory_choices;
 mod memory_proposals;
 mod save_memory;
 mod search_knowledge;
+mod subject_reading_status;
 mod update_adr;
 mod update_rule;
 
@@ -33,5 +34,6 @@ pub use memory_choices::*;
 pub use memory_proposals::*;
 pub use save_memory::*;
 pub use search_knowledge::*;
+pub use subject_reading_status::*;
 pub use update_adr::*;
 pub use update_rule::*;

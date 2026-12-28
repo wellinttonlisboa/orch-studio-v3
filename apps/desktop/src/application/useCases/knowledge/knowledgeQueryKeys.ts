@@ -4,5 +4,6 @@ export const knowledgeQueryKeys = {
   proposals: (projectId: string | null) => ["memoryProposals", projectId] as const,
   documents: (projectId: string | null) => ["knowledgeDocuments", projectId] as const,
   searches: (projectId: string | null) => ["knowledgeSearch", projectId] as const,
+  reading: ["subjectReading"] as const,
   settings: ["settings", "memory"] as const,
 };

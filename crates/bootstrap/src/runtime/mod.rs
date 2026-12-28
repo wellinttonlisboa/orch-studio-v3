@@ -106,7 +106,7 @@ impl Runtime {
         let worktree = WorktreePorts::wire(&base);
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
-        let knowledge = KnowledgePorts::wire(&base, &project);
+        let knowledge = KnowledgePorts::wire(&base, &agents, &project, &doubles)?;
         let mcp = McpPorts::wire(&base, &project, &vault, &doubles)?;
         let merge_request = MergeRequestPorts::wire(&doubles)?;
         let system = SystemPorts::wire(&base)?;

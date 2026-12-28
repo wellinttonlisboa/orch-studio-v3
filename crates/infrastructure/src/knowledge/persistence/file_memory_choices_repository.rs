@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 use application::knowledge::ports::MemoryChoicesRepository;
 use application::shared::ports::PortError;
-use domain::{LearnMode, MemoryChoices, ProjectId};
+use domain::{AgentKindSlug, LearnMode, MemoryChoices, ProjectId, SubjectReader};
 use serde::{Deserialize, Serialize};
 use tokio::sync::Mutex;
 
@@ -26,6 +26,10 @@ struct Stored {
     remember: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     learn: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    subjects: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    subjects_cli: Option<String>,
 }
 
 /// The choices of every project in one file of the configuration folder.
@@ -59,7 +63,9 @@ impl MemoryChoicesRepository for FileMemoryChoicesRepository {
         let own = project_id
             .map_or(all.general, |id| all.projects.get(id.as_str()).cloned().unwrap_or_default());
         let learn = own.learn.and_then(|own| LearnMode::parse(&own).ok());
-        Ok(MemoryChoices { remember: own.remember, learn })
+        let subjects = own.subjects.and_then(|own| SubjectReader::parse(&own).ok());
+        let subjects_cli = own.subjects_cli.and_then(|own| AgentKindSlug::new(own).ok());
+        Ok(MemoryChoices { remember: own.remember, learn, subjects, subjects_cli })
     }
 
     async fn save(
@@ -68,7 +74,9 @@ impl MemoryChoicesRepository for FileMemoryChoicesRepository {
         choices: MemoryChoices,
     ) -> Result<(), PortError> {
         let learn = choices.learn.map(|own| own.as_str().to_owned());
-        let own = Stored { remember: choices.remember, learn };
+        let subjects = choices.subjects.map(|own| own.as_str().to_owned());
+        let subjects_cli = choices.subjects_cli.map(|own| own.as_str().to_owned());
+        let own = Stored { remember: choices.remember, learn, subjects, subjects_cli };
         let _changing = self.changing.lock().await;
         let mut all = self.read().await?;
         match project_id {

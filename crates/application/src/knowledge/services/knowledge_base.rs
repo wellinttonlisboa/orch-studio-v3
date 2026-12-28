@@ -2,12 +2,14 @@
 
 use std::collections::HashSet;
 use std::hash::{DefaultHasher, Hash, Hasher};
+use std::time::Duration;
 
 use domain::{
-    Adr, AdrStatus, KnowledgeHit, KnowledgeSource, Memory, Project, SearchWords, holds_credential,
-    split_document,
+    Adr, AdrStatus, KnowledgeHit, KnowledgePiece, KnowledgeSource, Memory, Project, SearchWords,
+    SubjectReader, holds_credential, split_document,
 };
 
+use super::SubjectReading;
 use crate::knowledge::ports::{
     AdrRepository, DocumentSourceRepository, IndexedKnowledge, KnowledgeIndex, KnowledgeKey,
     MemoryRepository, ProjectDocuments,
@@ -27,6 +29,8 @@ pub struct KnowledgeBase<'a> {
     pub documents: &'a dyn ProjectDocuments,
     /// Finds them.
     pub index: &'a dyn KnowledgeIndex,
+    /// Finds the same subject in other words.
+    pub subjects: SubjectReading<'a>,
 }
 
 /// What a search looked at.
@@ -42,30 +46,95 @@ fn stamp_of(parts: &[(String, String)]) -> String {
     hasher.finish().to_string()
 }
 
+/// Without what has a password: it would go to a conversation, or to a service, without anyone
+/// opening the file.
+fn open(mut parts: Vec<(String, String)>) -> Vec<(String, String)> {
+    parts.retain(|(title, text)| !holds_credential(title) && !holds_credential(text));
+    parts
+}
+
+/// A person waits for the answer. Without it, the words are enough.
+const PATIENCE: Duration = Duration::from_secs(4);
+/// The subject of a long request is in its beginning.
+const MOST_SEARCHED: usize = 2_000;
+/// The first ones of a list are not much better than the next ones.
+const SAME_RANK: f64 = 20.0;
+
+/// One list out of two, by the place that each piece has in both.
+fn together(
+    by_words: Vec<KnowledgeHit>,
+    near: Vec<KnowledgePiece>,
+    most: usize,
+) -> Vec<KnowledgeHit> {
+    if near.is_empty() {
+        return by_words;
+    }
+    let points =
+        |place: usize| 1.0 / (SAME_RANK + f64::from(u32::try_from(place).unwrap_or(u32::MAX)));
+    let ranked = by_words.into_iter().enumerate();
+    let mut all: Vec<(f64, KnowledgeHit)> =
+        ranked.map(|(place, hit)| (points(place), hit)).collect();
+    for (place, piece) in near.into_iter().enumerate() {
+        if let Some((sum, hit)) = all.iter_mut().find(|(_, hit)| hit.piece == piece) {
+            *sum += points(place);
+            hit.same_subject = true;
+        } else {
+            let hit = KnowledgeHit { piece, matched: 0, relevance: 0.0, same_subject: true };
+            all.push((points(place), hit));
+        }
+    }
+    all.sort_by(|(one, _), (two, _)| two.total_cmp(one));
+    all.into_iter().take(most).map(|(_, hit)| hit).collect()
+}
+
 /// One that was replaced or refused would lead who reads it the wrong way.
 const fn is_in_force(adr: &Adr) -> bool {
     matches!(adr.status(), AdrStatus::Proposed | AdrStatus::Accepted)
 }
 
 impl KnowledgeBase<'_> {
-    /// Finds what has any of the words, as everything is now.
+    /// Finds what has any of the words or is about the same subject, as everything is now.
     pub(crate) async fn search(
         &self,
         project: &Project,
-        words: &SearchWords,
-        most: usize,
+        text: &str,
+        (most, deviations): (usize, f32),
     ) -> Result<Found, PortError> {
+        let words = SearchWords::of(text);
         if words.as_slice().is_empty() {
             return Ok(Found { hits: Vec::new(), memories: Vec::new() });
         }
         let memories = self.refresh(project).await?;
-        let hits = self.index.search(project.id(), words, most).await?;
-        Ok(Found { hits, memories })
+        let reader = self.subjects.reader(Some(project.id())).await?;
+        let others = reader == SubjectReader::Cli;
+        let by_words = self.index.search(project.id(), &words, others, most).await?;
+        let near = self.near(project, reader, text, (most, deviations)).await?;
+        Ok(Found { hits: together(by_words, near, most), memories })
+    }
+
+    async fn near(
+        &self,
+        project: &Project,
+        reader: SubjectReader,
+        text: &str,
+        (most, deviations): (usize, f32),
+    ) -> Result<Vec<KnowledgePiece>, PortError> {
+        // A password that a person wrote does not go to a service.
+        if reader.key_name().is_some() && holds_credential(text) {
+            return Ok(Vec::new());
+        }
+        let text: String = text.chars().take(MOST_SEARCHED).collect();
+        let subject = tokio::time::timeout(PATIENCE, self.subjects.subject_of(reader, &text));
+        let Ok(Some(subject)) = subject.await else { return Ok(Vec::new()) };
+        let found = self.index.near(project.id(), reader, subject, most).await?;
+        let same =
+            |(_, near): &(KnowledgePiece, f32)| reader.is_same(*near, found.among, deviations);
+        Ok(found.nearest.iter().filter(|own| same(own)).map(|(piece, _)| piece.clone()).collect())
     }
 
     /// Takes in what changed since the last time. Nobody has to ask for it: people and agents
     /// change files at any moment.
-    async fn refresh(&self, project: &Project) -> Result<Vec<Memory>, PortError> {
+    pub(crate) async fn refresh(&self, project: &Project) -> Result<Vec<Memory>, PortError> {
         let known = self.index.stamps(project.id()).await?;
         let is_new =
             |key: &KnowledgeKey, stamp: &str| known.get(key).is_none_or(|own| own != stamp);
@@ -90,7 +159,7 @@ impl KnowledgeBase<'_> {
             let parts = vec![(own.title().to_owned(), text)];
             let stamp = stamp_of(&parts);
             if is_new(&key, &stamp) {
-                new.push(IndexedKnowledge { key: key.clone(), stamp, parts });
+                new.push(IndexedKnowledge { key: key.clone(), stamp, parts: open(parts) });
             }
             there.insert(key);
         }
@@ -100,9 +169,7 @@ impl KnowledgeBase<'_> {
                 if is_new(&key, &own.stamp)
                     && let Some(text) = self.documents.read(project.path(), &key.1).await
                 {
-                    let mut parts = split_document(&text);
-                    // It would go to a conversation without anyone opening the file.
-                    parts.retain(|(_, text)| !holds_credential(text));
+                    let parts = open(split_document(&text));
                     new.push(IndexedKnowledge { key: key.clone(), stamp: own.stamp, parts });
                 }
                 there.insert(key);

@@ -6,8 +6,10 @@ import {
 import { LEARN_MODES, type LearnMode } from "@/domain/knowledge/memorySettings";
 import { Segmented } from "@/presentation/components/ui/segmented";
 import { Switch } from "@/presentation/components/ui/switch";
+import { LocalModelSetting } from "@/presentation/features/settings/LocalModelSetting";
 import { SettingGroup } from "@/presentation/features/settings/SettingGroup";
 import { SettingRow } from "@/presentation/features/settings/SettingRow";
+import { SubjectReaderSetting } from "@/presentation/features/settings/SubjectReaderSetting";
 import type { SettingsLevel } from "@/presentation/features/settings/settingsLevel";
 import { useBackToGeneral } from "@/presentation/features/settings/useBackToGeneral";
 
@@ -72,6 +74,8 @@ export function MemorySettings({ level }: { level: SettingsLevel }) {
           />
         ) : null}
       </SettingRow>
+      <SubjectReaderSetting level={level} />
+      <LocalModelSetting level={level} />
     </SettingGroup>
   );
 }

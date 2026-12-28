@@ -6,6 +6,8 @@ import "@/i18n";
 import type { KnownPiece } from "@/domain/knowledge/knownPiece";
 import type { Memory, MemoryDraft } from "@/domain/knowledge/memory";
 import type { MemoryProposal } from "@/domain/knowledge/memoryProposal";
+import type { MemoryChoices, MemorySettings } from "@/domain/knowledge/memorySettings";
+import type { SubjectReading } from "@/domain/knowledge/subjectReading";
 import { Toaster } from "@/presentation/components/ui/sonner";
 import { KnowledgeFeature } from "@/presentation/features/knowledge/KnowledgeFeature";
 
@@ -37,6 +39,34 @@ const learned = (own: Partial<MemoryProposal>): MemoryProposal => ({
   createdAtUnixMs: 1,
   ...own,
 });
+const untouched: MemorySettings = {
+  own: { remember: null, learn: null, subjects: null, subjectsCli: null },
+  remembers: true,
+  learns: "ask",
+  readsSubjects: "nobody",
+  subjectsCli: null,
+};
+const nobody: SubjectReading = {
+  reader: "nobody",
+  read: 0,
+  parts: 0,
+  trouble: null,
+  model: { state: "missing", doneBytes: 0, bytes: 1000, failure: null },
+  keys: [],
+};
+let settings = untouched;
+let reading = nobody;
+const talks = { getConversationDefaults: async () => ({ inEffect: {} }) };
+const agent = {
+  subscribeAgentsChanged: () => () => undefined,
+  detectInstalledAgents: async () => ({
+    agents: [
+      { kind: "claude_code", displayName: "Claude Code", installed: true },
+      { kind: "codex_cli", displayName: "Codex", installed: false },
+    ],
+  }),
+};
+const vault = { upsertSecret: vi.fn(async () => undefined) };
 let proposals: MemoryProposal[] = [];
 let memories: Memory[] = [];
 let paths: string[] = [];
@@ -61,6 +91,22 @@ const knowledge = {
   deleteMemory: vi.fn(async (_: string, id: string) => {
     memories = memories.filter((own) => own.id !== id);
   }),
+  memorySettings: vi.fn(async () => settings),
+  saveMemorySettings: vi.fn(async (_: string | null, own: MemoryChoices) => {
+    settings = {
+      ...settings,
+      own,
+      readsSubjects: own.subjects ?? "nobody",
+      subjectsCli: own.subjectsCli,
+    };
+    reading = { ...reading, reader: settings.readsSubjects };
+    return settings;
+  }),
+  subjectReading: vi.fn(async () => reading),
+  fetchModel: vi.fn(async () => {
+    reading = { ...reading, model: { ...reading.model, state: "coming", doneBytes: 250 } };
+  }),
+  readAgain: vi.fn(async () => undefined),
   listProposals: vi.fn(async () => proposals),
   keepProposal: vi.fn(async (_: string, id: string) => {
     proposals = proposals.filter((own) => own.id !== id);
@@ -76,7 +122,9 @@ const knowledge = {
     return documents();
   }),
 };
-vi.mock("@/application/gateways", () => ({ useGateways: () => ({ knowledge }) }));
+vi.mock("@/application/gateways", () => ({
+  useGateways: () => ({ knowledge, vault, settings: talks, agent }),
+}));
 vi.mock("@/application/useCases/useActiveProject", () => ({
   useActiveProject: () => ({ activeProjectId }),
 }));
@@ -97,6 +145,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   memories = [refund];
   proposals = [];
+  settings = untouched;
+  reading = nobody;
   paths = [];
   activeProjectId = "p";
 });
@@ -206,5 +256,41 @@ describe("KnowledgeFeature", () => {
     await waitFor(() => expect(paths).toEqual(["docs", "notes"]));
     fireEvent.click(await list.findByRole("button", { name: "Take docs out" }));
     await waitFor(() => expect(paths).toEqual(["notes"]));
+  });
+
+  it("offers first a CLI that is installed, and tells when its plan runs out", async () => {
+    show();
+    expect(await screen.findByTestId("subject-reader-which-cli")).toHaveTextContent("Claude Code");
+    reading = { ...reading, parts: 3, trouble: "knowledge.cli_limit" };
+    fireEvent.click(screen.getByTestId("subject-reader-save"));
+    const trouble = await screen.findByTestId("subject-trouble");
+    expect(trouble).toHaveTextContent("The plan of Claude Code ran out.");
+    expect(settings.own).toMatchObject({ subjects: "cli", subjectsCli: "claude_code" });
+    expect(knowledge.fetchModel).not.toHaveBeenCalled();
+  });
+
+  it("asks once how to search by subject, and brings the model", async () => {
+    show();
+    fireEvent.click(await screen.findByTestId("subject-reader-computer"));
+    fireEvent.click(await screen.findByRole("button", { name: "Download and use" }));
+    expect(await screen.findByText("Downloading the model: 250 byte of 1,000 byte")).toBeVisible();
+    expect(settings.own.subjects).toBe("computer");
+    expect(screen.queryByTestId("subject-reader-ask")).not.toBeInTheDocument();
+  });
+
+  it("keeps the key of a service in the vault, and says when it does not work", async () => {
+    show();
+    fireEvent.click(await screen.findByTestId("subject-reader-voyage"));
+    expect(screen.getByTestId("subject-reader-save")).toBeDisabled();
+    fireEvent.change(screen.getByTestId("subject-reader-key"), { target: { value: " k-1 " } });
+    reading = { ...reading, parts: 3, trouble: "knowledge.key_refused" };
+    fireEvent.click(screen.getByTestId("subject-reader-save"));
+    const trouble = await screen.findByTestId("subject-trouble");
+    expect(trouble).toHaveTextContent("Voyage did not accept the key.");
+    const kept = expect.objectContaining({ key: "VOYAGE_API_KEY", scope: "global", value: "k-1" });
+    expect(vault.upsertSecret).toHaveBeenCalledWith(kept);
+    expect(knowledge.fetchModel).not.toHaveBeenCalled();
+    click("Try again");
+    await waitFor(() => expect(knowledge.readAgain).toHaveBeenCalled());
   });
 });

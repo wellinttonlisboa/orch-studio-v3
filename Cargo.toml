@@ -84,3 +84,12 @@ keyring = "3.6.3"
 chacha20poly1305 = { version = "0.10.1", features = ["std"] }
 getrandom = "0.2.16"
 base64 = "0.22.1"
+ndarray = "0.17.2"
+libm = "0.2.16"
+tokenizers = { version = "0.22.1", default-features = false, features = ["fancy-regex"] }
+
+# The model of this computer would take minutes for each text without this.
+[profile.dev.package]
+matrixmultiply = { opt-level = 3 }
+ndarray = { opt-level = 3 }
+tokenizers = { opt-level = 3 }

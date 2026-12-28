@@ -9,6 +9,12 @@ import type { ProjectRule } from "@/domain/knowledge/rule";
 import { parseRuleScope } from "@/domain/knowledge/ruleScope";
 import { parseRuleSeverity } from "@/domain/knowledge/ruleSeverity";
 import type {
+  LocalModel,
+  SubjectReader,
+  SubjectReading,
+  SubjectService,
+} from "@/domain/knowledge/subjectReading";
+import type {
   AdrDto,
   FoundKnowledgeDto,
   MemoryDto,
@@ -17,6 +23,7 @@ import type {
   MemorySettingsDto,
   RecalledPieceDto,
   RuleDto,
+  SubjectReadingDto,
   UpdateAdrInputDto,
   UpdateRuleInputDto,
 } from "@/infrastructure/generated/bindings";
@@ -127,10 +134,34 @@ export function mapKnownPiece(dto: FoundKnowledgeDto | RecalledPieceDto): KnownP
 }
 
 export function mapMemorySettings(dto: MemorySettingsDto): MemorySettings {
-  const { remember, learn } = dto.own;
+  const { remember, learn, subjects } = dto.own;
   return {
-    own: { remember: remember ?? null, learn: (learn ?? null) as LearnMode | null },
+    own: {
+      remember: remember ?? null,
+      learn: (learn ?? null) as LearnMode | null,
+      subjects: (subjects ?? null) as SubjectReader | null,
+      subjectsCli: dto.own.subjects_cli ?? null,
+    },
     remembers: dto.remembers,
     learns: dto.learns as LearnMode,
+    readsSubjects: dto.reads_subjects as SubjectReader,
+    subjectsCli: dto.subjects_cli ?? null,
+  };
+}
+
+export function mapSubjectReading(dto: SubjectReadingDto): SubjectReading {
+  const { model } = dto;
+  return {
+    reader: dto.reader as SubjectReader,
+    read: dto.read,
+    parts: dto.parts,
+    trouble: dto.trouble ?? null,
+    model: {
+      state: model.state as LocalModel["state"],
+      doneBytes: model.done_bytes ?? 0,
+      bytes: model.bytes ?? 0,
+      failure: model.failure ?? null,
+    },
+    keys: dto.keys as SubjectService[],
   };
 }

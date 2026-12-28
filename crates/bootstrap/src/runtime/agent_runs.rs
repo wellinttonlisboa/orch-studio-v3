@@ -18,7 +18,6 @@ use application::agent_run::ports::{
     AgentRunEnds, AgentRunExecutor, AgentRunHistory, CopyPreparation, PlanReminderRepository,
 };
 use application::project_action::services::ActionCopyPreparation;
-use infrastructure::agent::InstalledAgentCommands;
 use infrastructure::agent_run::{
     AgentRunEndsChannel, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
     SqliteAgentRunHistory, SqlitePlanReminderRepository,
@@ -58,10 +57,7 @@ impl AgentRunPorts {
             Arc::new(SqliteAgentRunHistory::new(base.database.clone()));
         let ends: Arc<dyn AgentRunEnds> = Arc::new(AgentRunEndsChannel::default());
         let executor = doubles.agent_run_executor.clone().unwrap_or_else(|| {
-            let commands = doubles.agent_commands.clone().unwrap_or_else(|| {
-                let run_files = base.config_dir.join("runs");
-                Arc::new(InstalledAgentCommands::new(Arc::clone(&agents.agents), run_files))
-            });
+            let commands = agents.commands(base, doubles);
             let outcomes = OwnerOutcomeApplier {
                 cards: Arc::new(CardRunOutcomeApplier::new(
                     Arc::clone(&board.boards),

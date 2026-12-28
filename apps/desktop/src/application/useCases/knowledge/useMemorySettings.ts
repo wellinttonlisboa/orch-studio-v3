@@ -29,6 +29,7 @@ export function useSaveMemorySettings(projectId: string | null) {
       Promise.all([
         queryClient.invalidateQueries({ queryKey: knowledgeQueryKeys.settings }),
         queryClient.invalidateQueries({ queryKey: settingsQueryKeys.projectOverrides }),
+        queryClient.invalidateQueries({ queryKey: knowledgeQueryKeys.reading }),
       ]),
   });
 }
