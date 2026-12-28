@@ -11,7 +11,7 @@ import {
 import { CliMark } from "@/presentation/features/usage/CliMark";
 import { byCli } from "@/presentation/features/usage/cliColor";
 import { UsageCard } from "@/presentation/features/usage/UsageCard";
-import { UsageChartColumn } from "@/presentation/features/usage/UsageChartColumn";
+import { UsageChartLines } from "@/presentation/features/usage/UsageChartLines";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { cn } from "@/presentation/lib/cn";
@@ -28,7 +28,7 @@ type UsageChartProps = {
   bare?: boolean;
 };
 
-/** Consumption along the period, a column for each day or hour and a color for each CLI. */
+/** Consumption along the period, with a line for each CLI. */
 export function UsageChart({ buckets, period, metric, className, bare }: UsageChartProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
@@ -41,7 +41,10 @@ export function UsageChart({ buckets, period, metric, className, bare }: UsageCh
   const clis = [...new Set(buckets.flatMap((own) => own.providers.map(({ id }) => id)))];
   clis.sort(byCli);
   const totals = buckets.map((own) => measureOf(sumOf(own.providers), metric));
-  const marks = marksUntil(Math.max(0, ...totals));
+  const values = buckets.flatMap((own) =>
+    own.providers.map(({ amount }) => measureOf(amount, metric)),
+  );
+  const marks = marksUntil(Math.max(0, ...values));
   const top = marks.at(-1) ?? 1;
   const everyName = Math.max(1, Math.ceil(buckets.length / MOST_NAMES));
   const bucket = looked === null ? undefined : buckets[looked];
@@ -106,18 +109,31 @@ export function UsageChart({ buckets, period, metric, className, bare }: UsageCh
           </div>
           <div className="relative flex h-full">
             {buckets.map((own, place) => (
-              <UsageChartColumn
+              // The whole height answers to the pointer, not only the line.
+              <div
                 key={own.startsAtUnixMs}
-                bucket={own}
-                clis={clis}
-                metric={metric}
-                top={top}
-                name={(buckets.length - 1 - place) % everyName === 0 ? nameOf(own) : null}
-                looked={place === looked}
-                onLook={() => setLooked(place)}
-              />
+                className="group/column relative flex min-w-0 flex-1 flex-col items-center"
+                onPointerEnter={() => setLooked(place)}
+              >
+                <span
+                  className={cn("w-px flex-1", place === looked && "bg-border-subtle")}
+                  aria-hidden
+                />
+                <span className="h-6 w-0 pt-2">
+                  <span className="flex justify-center group-last/column:justify-end leading-4 whitespace-nowrap">
+                    {(buckets.length - 1 - place) % everyName === 0 ? nameOf(own) : null}
+                  </span>
+                </span>
+              </div>
             ))}
           </div>
+          <UsageChartLines
+            buckets={buckets}
+            clis={clis}
+            metric={metric}
+            top={top}
+            looked={looked}
+          />
           {bucket && looked !== null ? (
             <div
               role="status"

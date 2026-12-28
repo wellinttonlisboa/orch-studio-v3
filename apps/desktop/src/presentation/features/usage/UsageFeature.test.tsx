@@ -156,6 +156,8 @@ describe("the usage screen", () => {
     show();
     const chart = within(await screen.findByTestId("usage-chart")).getByRole("group");
     fireEvent.keyDown(chart, { key: "ArrowLeft" });
+    const lines = screen.getByTestId("usage-chart").querySelectorAll("path[data-cli]");
+    expect(lines).toHaveLength(2);
     const tip = screen.getByTestId("usage-chart-tip");
     // In the order of the colors, whatever the order that they come in.
     expect(tip.textContent).toMatch(/\$12\.50claude_code\$10\.00codex_cli\$2\.50$/);
