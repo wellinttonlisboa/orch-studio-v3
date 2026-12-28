@@ -85,7 +85,9 @@ export function AgentVersionRow(props: AgentVersionRowProps) {
       </span>
       <span
         className={cn(
-          "hidden w-44 shrink-0 items-center gap-1.5 text-xs font-medium sm:flex",
+          "hidden shrink-0 items-center gap-1.5 text-xs font-medium sm:flex",
+          // Without a button beside it, it takes that place too, and ends where the buttons end.
+          situation === "up_to_date" ? "justify-end lg:w-[23.75rem]" : "w-44",
           tone,
         )}
       >
@@ -94,9 +96,11 @@ export function AgentVersionRow(props: AgentVersionRowProps) {
           ? t("agentUpdates.waitsFor", { count: standing.atWork })
           : t(`agentUpdates.situation.${situation}`)}
       </span>
-      <span className="flex shrink-0 justify-end gap-1 sm:min-w-48">
-        <Actions {...props} standing={standing} busy={busy} />
-      </span>
+      {situation === "up_to_date" ? null : (
+        <span className="flex shrink-0 justify-end gap-1 sm:min-w-48">
+          <Actions {...props} standing={standing} busy={busy} />
+        </span>
+      )}
     </HomeRow>
   );
 }
