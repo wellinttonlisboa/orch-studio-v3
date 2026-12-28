@@ -150,7 +150,12 @@ async fn report(world: &World, project: Option<&str>) -> GetUsageReportOutput {
         clock: world,
     };
     let project_id = project.map(|id| ProjectId::new(id).expect("id"));
-    let query = GetUsageReportQuery { period: UsagePeriod::Days(7), project_id, fresh: false };
+    let query = GetUsageReportQuery {
+        period: UsagePeriod::Days(7),
+        project_id,
+        providers: Vec::new(),
+        fresh: false,
+    };
     GetUsageReportHandler::new(ports).handle(query).await.expect("report")
 }
 

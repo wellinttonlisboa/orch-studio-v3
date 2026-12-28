@@ -9,6 +9,8 @@ export type UsageReportInput = {
   period: UsagePeriod;
   /** None for all of them. */
   projectId: string | null;
+  /** CLIs to count. All of them without it. */
+  providers?: string[];
 };
 
 export type JournalTelemetrySummaryInput = {

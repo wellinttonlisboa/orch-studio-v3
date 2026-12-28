@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next";
 import type { usePlanLimits } from "@/application/useCases/usage/usePlanLimits";
+import type { PlanLimits } from "@/domain/usage/planLimits";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Spinner } from "@/presentation/components/ui/spinner";
 import { PlanLimitsRow } from "@/presentation/features/usage/PlanLimitsRow";
@@ -7,15 +8,21 @@ import { useSignInTerminal } from "@/presentation/features/usage/useSignInTermin
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
+type PlanLimitsSectionProps = ReturnType<typeof usePlanLimits> & {
+  /** Whether the person wants to see the ones of a CLI. */
+  isPicked: (limits: PlanLimits) => boolean;
+};
+
 /** The limits of the plans. They are of the whole computer, whatever the project. */
-export function PlanLimitsSection({ limits, askAgain, asking }: ReturnType<typeof usePlanLimits>) {
+export function PlanLimitsSection({ limits, askAgain, asking, isPicked }: PlanLimitsSectionProps) {
   const { t, i18n } = useTranslation();
   const cliName = useCliName();
   const formats = useFormats();
   const signIn = useSignInTerminal();
   const checkedAt = limits.data?.[0]?.checkedAtUnixMs;
-  const told = limits.data?.filter((own) => own.state !== "not_told") ?? [];
-  const untold = limits.data?.filter((own) => own.state === "not_told") ?? [];
+  const seen = limits.data?.filter(isPicked) ?? [];
+  const told = seen.filter((own) => own.state !== "not_told");
+  const untold = seen.filter((own) => own.state === "not_told");
   const names = new Intl.ListFormat(i18n.language).format(
     untold.map((own) => cliName(own.provider)),
   );

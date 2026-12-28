@@ -1,11 +1,11 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import type { UsageMetric } from "@/domain/usage/usageReport";
-import { Button } from "@/presentation/components/ui/button";
 import { NUMBERS, Table, TableCell, TableHead } from "@/presentation/components/ui/table";
+import { UsageRowsEnd } from "@/presentation/features/usage/UsageRowsEnd";
 import { useFormats } from "@/presentation/hooks/useFormats";
+import { useMoreOnScroll } from "@/presentation/hooks/useMoreOnScroll";
 
-const FIRST = 10;
 const WIDE = `${NUMBERS} not-first:pl-9`;
 
 export type UsageRow = {
@@ -35,7 +35,7 @@ type UsageRowsProps = {
 export function UsageRows({ title, rows, metric, whole, none, withOutside }: UsageRowsProps) {
   const { t } = useTranslation();
   const formats = useFormats();
-  const [all, setAll] = useState(false);
+  const more = useMoreOnScroll(rows.length);
   const amountOf = (own: UsageRow) => (metric === "cost" ? own.costUsd : (own.tokens ?? 0));
   const largest = Math.max(...rows.map(amountOf), Number.MIN_VALUE);
   const sorted = rows.toSorted((left, right) => amountOf(right) - amountOf(left));
@@ -61,7 +61,7 @@ export function UsageRows({ title, rows, metric, whole, none, withOutside }: Usa
           </tr>
         </thead>
         <tbody>
-          {sorted.slice(0, all ? undefined : FIRST).map((own) => (
+          {sorted.slice(0, more.shown).map((own) => (
             <tr key={own.id}>
               <TableCell className="w-full">
                 {own.name}
@@ -87,11 +87,7 @@ export function UsageRows({ title, rows, metric, whole, none, withOutside }: Usa
           ))}
         </tbody>
       </Table>
-      {rows.length > FIRST ? (
-        <Button size="xs" variant="ghost" onClick={() => setAll((own) => !own)}>
-          {t(all ? "usage.less" : "usage.all")}
-        </Button>
-      ) : null}
+      <UsageRowsEnd {...more} total={rows.length} />
     </>
   );
 }

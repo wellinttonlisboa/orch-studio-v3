@@ -6,13 +6,14 @@ import type { UsageReportInput } from "@/application/ports/usageGateway";
 const READING_MS = 2_000;
 const CALM_MS = 60_000;
 
-export function useUsageReport({ period, projectId }: UsageReportInput, ready = true) {
+export function useUsageReport(input: UsageReportInput, ready = true) {
   const { usage } = useGateways();
+  const { period, projectId, providers = [] } = input;
   return useQuery({
-    queryKey: ["usage", "report", usage.kind, projectId, period],
+    queryKey: ["usage", "report", usage.kind, projectId, period, providers],
     enabled: ready,
-    queryFn: () => usage.getReport({ period, projectId }),
-    // Another period of the same project comes in place of this one, without a jump.
+    queryFn: () => usage.getReport(input),
+    // Another period or other CLIs of the same project come in place of this one, without a jump.
     placeholderData: (last, query) =>
       query?.queryKey[3] === projectId ? keepPreviousData(last) : undefined,
     refetchInterval: (query) => (query.state.data?.history.reading ? READING_MS : CALM_MS),

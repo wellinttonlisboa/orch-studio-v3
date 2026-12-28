@@ -38,6 +38,9 @@ pub(super) fn routes() -> Router<AppState> {
 struct ReportQuery {
     period: String,
     project_id: Option<String>,
+    /// Slugs with a comma between them. All of the CLIs without it.
+    #[serde(default)]
+    providers: String,
     #[serde(default)]
     fresh: bool,
 }
@@ -67,9 +70,12 @@ async fn get_report(
     let period = UsagePeriod::parse(&query.period).ok_or_else(|| invalid(&query.period))?;
     let project_id =
         query.project_id.map(ProjectId::new).transpose().map_err(PortError::rejected)?;
+    let providers = query.providers.split(',').filter(|own| !own.is_empty());
+    let providers = providers.map(str::to_owned).collect();
     let handler = GetUsageReportHandler::new(state.runtime.usage_report());
-    let out =
-        handler.handle(GetUsageReportQuery { period, project_id, fresh: query.fresh }).await?;
+    let out = handler
+        .handle(GetUsageReportQuery { period, project_id, providers, fresh: query.fresh })
+        .await?;
     Ok(Json(UsageReportDto::from(&out)))
 }
 

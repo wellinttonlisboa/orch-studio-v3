@@ -72,6 +72,8 @@ export interface CliHistory {
 export interface UsageReport {
   total: UsageAmount;
   kinds: UsageKind[];
+  /** Every CLI with something in the period, also the ones that were left out. */
+  providers: string[];
   buckets: UsageBucket[];
   cards: NamedUsage[];
   conversations: NamedUsage[];

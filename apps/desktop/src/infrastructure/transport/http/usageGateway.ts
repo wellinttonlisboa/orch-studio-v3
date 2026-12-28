@@ -33,10 +33,11 @@ export function createHttpUsageGateway(
 ): UsageGateway {
   return {
     kind,
-    async getReport({ period, projectId }, fresh) {
+    async getReport({ period, projectId, providers }, fresh) {
       const query = queryParams({
         period,
         project_id: projectId ?? undefined,
+        providers: providers?.join(","),
         fresh: fresh ? "true" : undefined,
       });
       return mapUsageReport(await getJson<UsageReportDto>(apiUrl(`/api/usage${query}`, baseUrl)));

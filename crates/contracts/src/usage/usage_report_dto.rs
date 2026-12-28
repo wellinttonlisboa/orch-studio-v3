@@ -55,6 +55,8 @@ pub struct UsageReportDto {
     pub total: UsageAmountDto,
     /// By what the tokens were for.
     pub kinds: Vec<UsageKindDto>,
+    /// Slugs of every CLI with something in the period, also of the ones that were left out.
+    pub providers: Vec<String>,
     /// By day or by hour, in order.
     pub buckets: Vec<UsageBucketDto>,
     /// By card.
@@ -99,6 +101,7 @@ impl From<&GetUsageReportOutput> for UsageReportDto {
         Self {
             total: total.into(),
             kinds: UsageKindDto::all(&total.tokens, kinds),
+            providers: value.providers.clone(),
             buckets: buckets
                 .iter()
                 .map(|bucket| UsageBucketDto {

@@ -2,6 +2,8 @@
 
 use std::path::Path;
 
+use std::collections::BTreeSet;
+
 use domain::{CliHistoryPermission, Project, ProjectId, UsagePeriod, UsageReport};
 
 use crate::project::ports::ProjectRepository;
@@ -21,6 +23,8 @@ pub struct GetUsageReportQuery {
     pub period: UsagePeriod,
     /// None for all of them.
     pub project_id: Option<ProjectId>,
+    /// Slugs of the CLIs to count. Empty for all of them.
+    pub providers: Vec<String>,
     /// Whether what was read some minutes ago is not enough.
     pub fresh: bool,
 }
@@ -30,6 +34,8 @@ pub struct GetUsageReportQuery {
 pub struct GetUsageReportOutput {
     /// The sums.
     pub report: UsageReport,
+    /// Slugs of every CLI with something in the period, also of the ones that were left out.
+    pub providers: Vec<String>,
     /// Known projects, for their names.
     pub projects: Vec<Project>,
     /// Day of the prices of the estimate.
@@ -87,18 +93,25 @@ impl<'a> GetUsageReportHandler<'a> {
         let projects = ports.projects.list().await?;
         let starts = ports.calendar.starts(query.period, now);
         let mut records = Vec::new();
+        let mut providers = BTreeSet::new();
         for entry in ports.ledger.since(starts.first().copied().unwrap_or_default()).await? {
             let mut record = entry.record;
             if let (None, Some(folder)) = (&record.project_id, &entry.folder) {
                 record.project_id = owner_of(folder, &projects);
             }
             if query.project_id.is_none() || record.project_id == query.project_id {
-                records.push(record);
+                let is_counted =
+                    query.providers.is_empty() || query.providers.contains(&record.provider);
+                providers.insert(record.provider.clone());
+                if is_counted {
+                    records.push(record);
+                }
             }
         }
         let price_of = |model: &str| ports.prices.price_of(model);
         Ok(GetUsageReportOutput {
             report: UsageReport::new(&records, &starts, price_of),
+            providers: providers.into_iter().collect(),
             projects,
             prices_taken_on: ports.prices.taken_on().to_owned(),
             history,

@@ -1,15 +1,7 @@
 import { useTranslation } from "react-i18next";
-import type { UsageKind, UsageKindName, UsageMetric } from "@/domain/usage/usageReport";
+import type { UsageKind, UsageMetric } from "@/domain/usage/usageReport";
+import { UsageKindHint } from "@/presentation/features/usage/UsageKindHint";
 import { useFormats } from "@/presentation/hooks/useFormats";
-
-/** Shades of one color: the other ones are of the agents. */
-const SHADES: Record<UsageKindName, string> = {
-  input: "color-mix(in oklab, var(--accent-brand) 100%, transparent)",
-  cached: "color-mix(in oklab, var(--accent-brand) 38%, transparent)",
-  written: "color-mix(in oklab, var(--accent-brand) 65%, transparent)",
-  output: "var(--accent-brand-bright)",
-  untold: "var(--border-subtle)",
-};
 
 /** What the tokens were for, as parts of the whole. */
 export function UsageByKind({ kinds, metric }: { kinds: UsageKind[]; metric: UsageMetric }) {
@@ -18,31 +10,48 @@ export function UsageByKind({ kinds, metric }: { kinds: UsageKind[]; metric: Usa
   const amountOf = (own: UsageKind) => (metric === "cost" ? own.costUsd : own.tokens);
   const write = metric === "cost" ? formats.usd : formats.compact;
   const seen = kinds.filter((own) => amountOf(own) > 0);
+  const whole = seen.reduce((sum, own) => sum + amountOf(own), 0);
   if (seen.length === 0) {
     return null;
   }
+  const colorOf = (own: UsageKind) => `var(--usage-kind-${own.kind})`;
   return (
-    <section className="space-y-2.5" data-testid="usage-by-kind">
+    <section className="space-y-2" data-testid="usage-by-kind">
       <h2 className="text-sm font-semibold">{t(`usage.kinds.${metric}`)}</h2>
-      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+      {/* The names below say the same: here it is only for the pointer. */}
+      <div className="flex gap-0.5" aria-hidden>
         {seen.map((own) => (
-          <span
-            key={own.kind}
-            className="min-w-1"
-            style={{ flex: `${amountOf(own)} 1 0`, background: SHADES[own.kind] }}
-          />
+          <UsageKindHint key={own.kind} own={own} share={amountOf(own) / whole}>
+            <span
+              className="group/kind min-w-1.5 py-1.5"
+              style={{ flex: `${amountOf(own)} 1 0` }}
+              data-kind={own.kind}
+            >
+              <span
+                className="block h-2.5 rounded-[3px] transition-[filter] group-hover/kind:brightness-125"
+                style={{ background: colorOf(own) }}
+              />
+            </span>
+          </UsageKindHint>
         ))}
       </div>
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-[13px]">
         {seen.map((own) => (
-          <li key={own.kind} className="flex items-center gap-1.5 text-text-secondary">
-            <span
-              className="size-2.5 rounded-[3px]"
-              style={{ background: SHADES[own.kind] }}
-              aria-hidden
-            />
-            {t(`usage.kind.${own.kind}`)}
-            <span className="text-text-primary tabular-nums">{write(amountOf(own))}</span>
+          <li key={own.kind}>
+            <UsageKindHint own={own} share={amountOf(own) / whole}>
+              <button
+                type="button"
+                className="flex cursor-default items-center gap-1.5 rounded-sm text-text-secondary"
+              >
+                <span
+                  className="size-2.5 rounded-[3px]"
+                  style={{ background: colorOf(own) }}
+                  aria-hidden
+                />
+                {t(`usage.kind.${own.kind}`)}
+                <span className="text-text-primary tabular-nums">{write(amountOf(own))}</span>
+              </button>
+            </UsageKindHint>
           </li>
         ))}
       </ul>

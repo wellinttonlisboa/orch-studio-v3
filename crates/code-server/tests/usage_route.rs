@@ -92,6 +92,13 @@ async fn the_history_of_the_clis_counts_only_after_a_yes_and_goes_with_a_no() {
     assert_eq!(report["projects"][0]["outside_usd"], 4.0);
     assert_eq!(report["buckets"].as_array().map(Vec::len), Some(24));
 
+    let only = |slug: &str| format!("/api/usage?period=24h&providers={slug}");
+    let (_, report) = call(&app, "GET", &only("codex_cli,kiro"), None).await;
+    assert_eq!(report["total"]["cost_usd"], 0.0);
+    assert_eq!(report["providers"], json!(["claude_code"]));
+    let (_, report) = call(&app, "GET", &only("claude_code"), None).await;
+    assert_eq!(report["total"]["cost_usd"], 4.0);
+
     // The other settings do not touch the answer.
     let settings = json!({ "redact_vault_secrets": true, "quota_polling_enabled": false, "quota_polling_interval_secs": 60 });
     call(&app, "PUT", "/api/usage/privacy", Some(settings)).await;

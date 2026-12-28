@@ -6,6 +6,7 @@ import "@/i18n";
 import type { UsageReportInput } from "@/application/ports/usageGateway";
 import type { PlanLimits } from "@/domain/usage/planLimits";
 import type { CliHistoryPermission, UsageAmount, UsageReport } from "@/domain/usage/usageReport";
+import { TooltipProvider } from "@/presentation/components/ui/tooltip";
 import { UsageFeature } from "@/presentation/features/usage/UsageFeature";
 import { UsagePopover } from "@/presentation/features/usage/UsagePopover";
 import { useUiStore } from "@/stores/uiStore";
@@ -65,7 +66,11 @@ function week(provider: string, usedPercent: number): PlanLimits {
 
 function show(children: ReactNode = <UsageFeature />) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(<QueryClientProvider client={client}>{children}</QueryClientProvider>);
+  render(
+    <QueryClientProvider client={client}>
+      <TooltipProvider>{children}</TooltipProvider>
+    </QueryClientProvider>,
+  );
 }
 
 beforeEach(() => {
@@ -78,6 +83,7 @@ beforeEach(() => {
       { kind: "input", tokens: 100, costUsd: 9.5 },
       { kind: "untold", tokens: 0, costUsd: 3 },
     ],
+    providers: ["claude_code", "codex_cli"],
     buckets: [
       { startsAtUnixMs: Date.now() - DAY, providers: [] },
       {
@@ -145,11 +151,54 @@ describe("the usage screen", () => {
     const days = within(screen.getByTestId("usage-by-day")).getAllByRole("row");
     expect(days).toHaveLength(2);
     expect(days[1]?.textContent).toMatch(/\$10\.00\$2\.50\$12\.50$/);
-    expect(usage.getReport).toHaveBeenCalledWith({ period: "30d", projectId: "demo" });
+    expect(usage.getReport).toHaveBeenCalledWith({
+      period: "30d",
+      projectId: "demo",
+      providers: [],
+    });
     fireEvent.click(screen.getByTestId("usage-period-7d"));
     await waitFor(() =>
-      expect(usage.getReport).toHaveBeenCalledWith({ period: "7d", projectId: "demo" }),
+      expect(usage.getReport).toHaveBeenCalledWith({
+        period: "7d",
+        projectId: "demo",
+        providers: [],
+      }),
     );
+  });
+
+  it("draws a long list little by little", async () => {
+    report.models = Array.from({ length: 45 }, (_, place) => ({
+      provider: "claude_code",
+      model: `model-${place}`,
+      amount: amount(place),
+    }));
+    show();
+    const table = within(await screen.findByTestId("usage-by-model"));
+    expect(table.getAllByRole("row")).toHaveLength(21);
+    expect(table.getByTestId("usage-rows-end").textContent).toContain("20 of 45");
+    fireEvent.click(table.getByRole("button", { name: "Show more" }));
+    fireEvent.click(table.getByRole("button", { name: "Show more" }));
+    expect(table.getAllByRole("row")).toHaveLength(46);
+    expect(table.queryByTestId("usage-rows-end")).toBeNull();
+  });
+
+  it("one filter is for the whole screen", async () => {
+    limits.push(week("codex_cli", 20));
+    show();
+    await screen.findByTestId("usage-headline");
+    fireEvent.keyDown(screen.getByTestId("usage-filter"), { key: "Enter" });
+    fireEvent.click(await screen.findByTestId("usage-filter-codex_cli"));
+    await waitFor(() =>
+      expect(usage.getReport).toHaveBeenLastCalledWith({
+        period: "30d",
+        projectId: "demo",
+        providers: ["codex_cli"],
+      }),
+    );
+    expect(screen.getByTestId("usage-filter").textContent).toBe("codex_cli");
+    fireEvent.click(screen.getByTestId("usage-view-limits"));
+    await screen.findByTestId("plan-limits-codex_cli");
+    expect(screen.queryByTestId("plan-limits-claude_code")).toBeNull();
   });
 
   it("the arrows tell each column of the chart", async () => {
@@ -203,7 +252,11 @@ describe("the usage screen", () => {
     expect(rows[2]?.textContent).toMatch(/^Other folders\$2\.50\$2\.5020%450$/);
     fireEvent.click(within(table).getByRole("button", { name: "Demo" }));
     await screen.findByTestId("usage-by-model");
-    expect(usage.getReport).toHaveBeenLastCalledWith({ period: "30d", projectId: "demo" });
+    expect(usage.getReport).toHaveBeenLastCalledWith({
+      period: "30d",
+      projectId: "demo",
+      providers: [],
+    });
   });
 
   it("warns of a plan that ends too early, and helps to sign in", async () => {

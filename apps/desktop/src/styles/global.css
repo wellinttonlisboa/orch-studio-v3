@@ -74,6 +74,13 @@
   --chart-5: #ee7fac;
   --chart-6: #008a17;
 
+  /* What tokens were for. None is the color of an agent. */
+  --usage-kind-input: #6c4dff;
+  --usage-kind-cached: #0e93a8;
+  --usage-kind-written: #8a9a12;
+  --usage-kind-output: #d63d8a;
+  --usage-kind-untold: #a3abc4;
+
   --destructive: #dc2626;
   --destructive-muted: rgba(220, 38, 38, 0.1);
   --destructive-foreground: #ffffff;
@@ -133,6 +140,12 @@
   --chart-4: #d28e05;
   --chart-5: #e24d8b;
   --chart-6: #0aac23;
+
+  --usage-kind-input: #8b7bff;
+  --usage-kind-cached: #17a2b8;
+  --usage-kind-written: #8f9c1f;
+  --usage-kind-output: #e0559f;
+  --usage-kind-untold: #56618a;
 
   --destructive: #f87171;
   --destructive-muted: rgba(248, 113, 113, 0.14);

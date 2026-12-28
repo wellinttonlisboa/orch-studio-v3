@@ -3877,6 +3877,8 @@ export type UsageReportDto = {
 	total: UsageAmountDto,
 	/**  By what the tokens were for. */
 	kinds: UsageKindDto[],
+	/**  Slugs of every CLI with something in the period, also of the ones that were left out. */
+	providers: string[],
 	/**  By day or by hour, in order. */
 	buckets: UsageBucketDto[],
 	/**  By card. */

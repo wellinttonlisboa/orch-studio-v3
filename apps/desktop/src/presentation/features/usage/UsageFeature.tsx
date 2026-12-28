@@ -19,6 +19,7 @@ import { Spinner } from "@/presentation/components/ui/spinner";
 import { CliHistoryNotice } from "@/presentation/features/usage/CliHistoryNotice";
 import { NoUsage } from "@/presentation/features/usage/NoUsage";
 import { PlanLimitsSection } from "@/presentation/features/usage/PlanLimitsSection";
+import { UsageAgentFilter } from "@/presentation/features/usage/UsageAgentFilter";
 import { UsageOverview } from "@/presentation/features/usage/UsageOverview";
 import { cn } from "@/presentation/lib/cn";
 
@@ -32,12 +33,24 @@ export function UsageFeature() {
   const [period, setPeriod] = useState<UsagePeriod>("30d");
   const [view, setView] = useState<UsageView>("cost");
   const projectId = (all ? null : activeProject?.id) ?? null;
-  const input = { period, projectId };
+  const [picked, setPicked] = useState<string[]>([]);
+  const input = { period, projectId, providers: picked };
   // Until the projects come, it is not known which one is open.
-  const { data: report, error } = useUsageReport(input, !projectsQuery.isPending);
+  const { data, error } = useUsageReport(input, !projectsQuery.isPending);
   const readAgain = useReadUsageAgain(input);
   const plans = usePlanLimits(view === "limits");
-  const history = report?.history;
+  const isPicked = ({ provider }: { provider: string }) =>
+    picked.length === 0 || picked.includes(provider);
+  const history = data?.history;
+  const report = data && {
+    ...data,
+    history: { ...data.history, accounts: data.history.accounts.filter(isPicked) },
+  };
+  const known = [
+    ...(data?.providers ?? []),
+    ...(history?.accounts ?? []).map((own) => own.provider),
+    ...(plans.limits.data ?? []).map((own) => own.provider),
+  ];
   const showsLimits = view === "limits";
   const busy = showsLimits
     ? plans.asking || plans.limits.isFetching
@@ -62,6 +75,7 @@ export function UsageFeature() {
               data-testid="usage-scope"
             />
           ) : null}
+          <UsageAgentFilter known={known} picked={picked} onPick={setPicked} />
           {history?.reading && !showsLimits ? (
             <p
               className="flex items-center gap-1.5 text-[13px] text-text-muted"
@@ -105,7 +119,7 @@ export function UsageFeature() {
           </div>
         </header>
         {showsLimits ? (
-          <PlanLimitsSection {...plans} />
+          <PlanLimitsSection {...plans} isPicked={isPicked} />
         ) : (
           <>
             {history?.permission === "not_asked" ? <CliHistoryNotice /> : null}
