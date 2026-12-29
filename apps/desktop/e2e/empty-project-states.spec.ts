@@ -106,6 +106,9 @@ test.describe("Empty project states", () => {
       "home-first-clone",
       "home-first-new",
     ]);
+    const rowCard = await page.getByTestId("home-first-open").boundingBox();
+    expect(rowCard?.height).toBeGreaterThan(112);
+    expect(rowCard?.height).toBeLessThan(132);
     await expectCentered("home-first-project", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-light.png", fullPage: true });
     await page.getByTestId("home-first-open").hover();
@@ -116,6 +119,12 @@ test.describe("Empty project states", () => {
 
     await page.goto("/projects");
     await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });
+    const rings = await page.getByTestId("projects-empty-hero-rings").boundingBox();
+    const heroIcon = await page.getByTestId("projects-empty-hero-icon").boundingBox();
+    expect(rings?.width).toBeGreaterThan(218);
+    expect(rings?.width).toBeLessThan(232);
+    expect(heroIcon?.width).toBeGreaterThan(106);
+    expect(heroIcon?.width).toBeLessThan(118);
     await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
     await expect(page.getByTestId("project-start-action-cards")).toHaveAttribute(
       "data-layout",
