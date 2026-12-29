@@ -61,7 +61,8 @@ impl FileSkillRepository {
 #[async_trait::async_trait]
 impl SkillRepository for FileSkillRepository {
     async fn list(&self, project_id: &ProjectId) -> Result<SkillCatalog, PortError> {
-        list_skills(self.folders(project_id).await?).await
+        let folders = self.folders(project_id).await?;
+        list_skills(move || folders).await
     }
 
     async fn find_by_slug(
@@ -69,7 +70,8 @@ impl SkillRepository for FileSkillRepository {
         project_id: &ProjectId,
         slug: &SkillSlug,
     ) -> Result<Option<Skill>, PortError> {
-        find_skill(self.folders(project_id).await?, slug.clone()).await
+        let folders = self.folders(project_id).await?;
+        find_skill(move || folders, slug.clone()).await
     }
 
     async fn save(&self, project_id: &ProjectId, skill: &Skill) -> Result<(), PortError> {

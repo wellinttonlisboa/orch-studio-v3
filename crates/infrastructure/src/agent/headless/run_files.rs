@@ -53,17 +53,12 @@ impl RunFiles {
 
     /// Writes `value` at `relative` and returns its full path.
     pub fn write_json(&self, relative: &str, value: &Value) -> Result<PathBuf, PortError> {
-        self.write_text(relative, &value.to_string())
-    }
-
-    /// Writes `text` at `relative` and returns its full path.
-    pub fn write_text(&self, relative: &str, text: &str) -> Result<PathBuf, PortError> {
         let path = self.dir.path().join(relative);
         let io = |e: std::io::Error| PortError::Io(format!("{}: {e}", path.display()));
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent).map_err(io)?;
         }
-        std::fs::write(&path, text).map_err(io)?;
+        std::fs::write(&path, value.to_string()).map_err(io)?;
         Ok(path)
     }
 }

@@ -15,7 +15,6 @@ mod kiro;
 mod mcp_entry;
 mod open_code;
 mod run_files;
-mod skill_files;
 
 pub use agent_commands::{AgentCommand, AgentCommands};
 pub use headless_cli::{Conversation, HeadlessCli, Workplace};

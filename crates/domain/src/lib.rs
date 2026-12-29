@@ -191,7 +191,8 @@ pub use settings::{
     UsagePrivacySettings,
 };
 pub use skills::{
-    Skill, SkillCatalog, SkillError, SkillOrigin, SkillProblem, SkillSlug, UnreadableSkill,
+    Skill, SkillCatalog, SkillError, SkillOrigin, SkillPlace, SkillProblem, SkillSlug,
+    UnreadableSkill,
 };
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,

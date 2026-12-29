@@ -82,9 +82,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## Agents and runs
 
 - Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.
-- Claude Code and Codex read a skill when they need it, and this was tried with the real CLIs against a model that answers from a script. Look if real models read the right ones, and correct the words that tell them (`ON_DEMAND`).
-- Only the `SKILL.md` of a skill reaches the agent. The files beside it, as scripts and references, do not.
-- The skills that plugins of Claude Code and Codex bring are not found.
+- The words that tell of the skills (`ON_DEMAND`) were tried with real models in Claude Code: Sonnet read the right ones, and Haiku did 23 times in 24. Codex was only tried against a model that answers from a script.
+- Saving a skill of another tool copies its `SKILL.md` and not the files beside it, so a copy that mentions scripts or references does not find them.
+- The plugins that Claude Code has on for one project only are not looked at, just the ones of the person.
 
 ## Panels around the page
 

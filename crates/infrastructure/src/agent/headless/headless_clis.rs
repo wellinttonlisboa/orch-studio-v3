@@ -94,7 +94,7 @@ mod tests {
         AgentExecutionSettings, AgentKindSlug, AgentMemory, AgentProfile, AgentProfileId,
         AgentProfileParams, AgentProfileSlug, AgentTask, CardStage, ConnectedMcpServer,
         McpServerId, McpTransport, ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog,
-        ReasoningEffort, Skill, SkillSlug,
+        ReasoningEffort, Skill, SkillOrigin, SkillPlace, SkillSlug,
     };
 
     use tempfile::TempDir;
@@ -278,18 +278,19 @@ mod tests {
     fn a_skill_is_read_on_demand_where_the_cli_can_and_whole_elsewhere() {
         let skill = |body: &str| {
             let slug = SkillSlug::new("style").expect("slug");
-            Skill::new(slug, "Style", "How we write", body, vec![], 0).expect("skill")
+            let place = SkillPlace { folder: "/skills/style".to_owned(), has_more: false };
+            let skill = Skill::new(slug, "Style", "How we write", body, vec![], 0);
+            skill.expect("skill").found_in(SkillOrigin::Codex, place)
         };
         for provider in ["claude_code", "codex_cli"] {
             let mut task = with_mcp(provider);
             let long = "Short names. ".repeat(9_000);
             task.settings = task.settings.with_skills(vec![skill(&long)]);
-            let (invocation, said, root) = prepared(provider, "cli", &task);
+            let (invocation, said, _root) = prepared(provider, "cli", &task);
             let told = format!("{}\n{said}", invocation.args.join("\n"));
             assert!(told.contains("- style: How we write") && !told.contains("Short names"));
-            assert!(visible_configuration(&invocation, root.path()).contains(&long));
             if provider == "claude_code" {
-                assert!(told.contains(",Read(//") && told.contains("/skills/**)"), "{told}");
+                assert!(told.contains(",Read(//skills/style/**)"), "{told}");
             }
         }
         let (reads, asks) = (PermissionCeiling::ReadOnly, PermissionCeiling::ApprovalRequired);

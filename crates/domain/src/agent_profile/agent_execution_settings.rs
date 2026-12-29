@@ -11,8 +11,11 @@ use crate::skills::Skill;
 /// Some CLIs take the instructions as an argument, and Linux caps one at 128 KiB.
 const MAX_SKILLS_BYTES: usize = 60_000;
 /// Comes before the names of the skills.
-const ON_DEMAND: &str = "These skills say how a kind of work is done here. When your task has to \
-     do with one, read its whole file before you begin, and follow it. Leave the others unread.";
+const ON_DEMAND: &str = "These skills say how a kind of work is done here, and you cannot know \
+     what they say from their names. Before you answer or change anything, look if one has to do \
+     with your task, also when the task is small. If so, read its whole file first, and follow \
+     it. Leave the others unread. The other files that a skill mentions are in the folder of its \
+     file.";
 
 /// What one agent execution may do and which model it uses.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -118,22 +121,22 @@ impl AgentExecutionSettings {
         self.instructions_with(self.skills.iter().map(whole).collect())
     }
 
-    /// The same instructions for an agent that reads a skill only when it needs it, in the file
-    /// that `place` gives. A skill that does not say when to use it goes whole.
-    pub fn instructions_on_demand(
-        &self,
-        place: impl Fn(&Skill) -> String,
-    ) -> Result<Option<String>, SkillsTooLong> {
-        let (named, others): (Vec<_>, Vec<_>) =
-            self.skills.iter().partition(|skill| is_on_demand(skill));
-        let mut told: Vec<_> = others.into_iter().map(whole).collect();
+    /// The same instructions for an agent that reads a skill only when it needs it, where it is.
+    /// A skill that does not say when to use it goes whole.
+    pub fn instructions_on_demand(&self) -> Result<Option<String>, SkillsTooLong> {
+        let (mut told, mut named) = (Vec::new(), Vec::new());
+        for skill in &self.skills {
+            let about = skill.description().split_whitespace().collect::<Vec<_>>().join(" ");
+            match skill.place().filter(|_| !about.is_empty()) {
+                Some(place) => {
+                    let (name, folder) = (skill.slug().as_str(), &place.folder);
+                    named.push(format!("- {name}: {about}\n  File: {folder}/SKILL.md"));
+                }
+                None => told.push(whole(skill)),
+            }
+        }
         if !named.is_empty() {
-            let lines = named.into_iter().map(|skill| {
-                let about = skill.description().split_whitespace().collect::<Vec<_>>().join(" ");
-                format!("- {}: {about}\n  File: {}", skill.slug().as_str(), place(skill))
-            });
-            let lines = lines.collect::<Vec<_>>().join("\n");
-            told.push(format!("<skills>\n{ON_DEMAND}\n\n{lines}\n</skills>"));
+            told.push(format!("<skills>\n{ON_DEMAND}\n\n{}\n</skills>", named.join("\n")));
         }
         self.instructions_with(told)
     }
@@ -150,14 +153,8 @@ impl AgentExecutionSettings {
     }
 }
 
-/// Whether a skill says when to use it, so that an agent can decide by itself.
-fn is_on_demand(skill: &Skill) -> bool {
-    !skill.description().trim().is_empty()
-}
-
 fn whole(skill: &Skill) -> String {
-    let (name, body) = (skill.slug().as_str(), skill.body_markdown().trim());
-    format!("<skill name=\"{name}\">\n{body}\n</skill>")
+    skill.told(skill.body_markdown().trim())
 }
 
 #[cfg(test)]
@@ -165,7 +162,7 @@ mod tests {
     use super::AgentExecutionSettings;
     use crate::{
         AgentKindSlug, AgentProfile, ModelEntry, ModelId, PermissionCeiling, ProviderModelCatalog,
-        ReasoningEffort, Skill, SkillSlug, builtin_agent_profiles,
+        ReasoningEffort, Skill, SkillOrigin, SkillPlace, SkillSlug, builtin_agent_profiles,
     };
 
     fn implementer() -> AgentProfile {
@@ -214,17 +211,23 @@ mod tests {
     #[test]
     fn an_agent_that_reads_skills_gets_their_names_and_no_text() {
         let ceiling = PermissionCeiling::ReadOnly;
+        let at = |skill: Skill, has_more| {
+            let folder = format!("/skills/{}", skill.slug().as_str());
+            skill.found_in(SkillOrigin::Agents, SkillPlace { folder, has_more })
+        };
         let settings = AgentExecutionSettings::without_profile(ceiling).with_skills(vec![
-            skill("long", "When\n  it is long", &"x".repeat(70_000)),
-            skill("plain", " ", "No description."),
+            at(skill("long", "When\n  it is long", &"x".repeat(70_000)), true),
+            at(skill("plain", " ", "No description."), true),
+            at(skill("alone", " ", "Nothing else."), false),
         ]);
-        let place = |skill: &Skill| format!("/run/{}", skill.slug().as_str());
-        let told = settings.instructions_on_demand(place).expect("fits").expect("told");
-        assert!(told.contains("- long: When it is long\n  File: /run/long"), "{told}");
-        assert!(told.contains("<skill name=\"plain\">\nNo description."), "{told}");
-        assert!(!told.contains("xxx") && !told.contains("/run/plain"), "{told}");
+        let told = settings.instructions_on_demand().expect("fits").expect("told");
+        assert!(told.contains("- long: When it is long\n  File: /skills/long/SKILL.md"), "{told}");
+        let more =
+            "No description.\n\nThe other files of this skill are in /skills/plain\n</skill>";
+        assert!(told.contains(more), "{told}");
+        assert!(!told.contains("xxx") && !told.contains("/skills/alone"), "{told}");
         let none = AgentExecutionSettings::without_profile(ceiling);
-        assert_eq!(none.instructions_on_demand(place), Ok(None));
+        assert_eq!(none.instructions_on_demand(), Ok(None));
     }
 
     #[test]

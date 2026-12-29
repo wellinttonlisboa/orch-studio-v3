@@ -5,8 +5,7 @@ use domain::{AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, Rea
 use serde_json::{Value, json};
 
 use super::headless_invocation::args;
-use super::skill_files::SkillFiles;
-use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
+use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
 use crate::agent::dialogue::{CodexAppServerDialogue, CodexThread};
 
 pub(super) struct CodexCliHeadless;
@@ -27,7 +26,7 @@ impl HeadlessCli for CodexCliHeadless {
             prompt: task.prompt.clone(),
             images: task.images.iter().map(|own| own.path.clone()).collect(),
             model: task.settings.model().map(|model| model.as_str().to_owned()),
-            instructions: instructions(task, at.files)?,
+            instructions: instructions(task)?,
             ceiling: task.settings.permission_ceiling(),
             memory: task.memory.clone(),
         };
@@ -35,12 +34,14 @@ impl HeadlessCli for CodexCliHeadless {
     }
 }
 
-/// With this ceiling Codex asks the person before any read, so the skills go whole.
-fn instructions(task: &AgentTask, files: &RunFiles) -> Result<Option<String>, PortError> {
-    if task.settings.permission_ceiling() == PermissionCeiling::ApprovalRequired {
-        return task.settings.instructions().map_err(PortError::rejected);
-    }
-    Ok(SkillFiles::write(task, files)?.instructions)
+/// When Codex asks the person before any read, the skills go whole.
+fn instructions(task: &AgentTask) -> Result<Option<String>, PortError> {
+    let settings = &task.settings;
+    let told = match settings.permission_ceiling() {
+        PermissionCeiling::ApprovalRequired => settings.instructions(),
+        _ => settings.instructions_on_demand(),
+    };
+    told.map_err(PortError::rejected)
 }
 
 fn push_effort(args: &mut Vec<String>, task: &AgentTask) {

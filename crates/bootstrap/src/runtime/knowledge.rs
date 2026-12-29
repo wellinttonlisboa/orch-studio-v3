@@ -25,9 +25,7 @@ use infrastructure::knowledge::{
 };
 use infrastructure::project::ProjectFiles;
 use infrastructure::sdd::FsSpecKitStore;
-use infrastructure::skills::{
-    FileGlobalSkillRepository, FileSkillRepository, person_skill_folders,
-};
+use infrastructure::skills::{FileGlobalSkillRepository, FileSkillRepository, PersonSkills};
 use std::sync::Arc;
 
 /// Knowledge, skills, and specs.
@@ -80,7 +78,8 @@ impl KnowledgePorts {
         );
         let skills: Arc<dyn SkillRepository> =
             Arc::new(FileSkillRepository::new(Arc::clone(&project.projects)));
-        let others = if base.isolated { vec![] } else { person_skill_folders() };
+        let others =
+            if base.isolated { PersonSkills::default() } else { PersonSkills::of_this_computer() };
         let global_skills: Arc<dyn GlobalSkillRepository> =
             Arc::new(FileGlobalSkillRepository::new(&base.config_dir, others));
         let spec_kit_store: Arc<dyn SpecKitStore> =

@@ -326,11 +326,13 @@ Electron holds the quit (`quitGuard.ts`) and asks the page, which reads `GET /ap
 
 `SkillReader` reads the skills picked in the profile, the one of the project before the one of the computer. A missing skill stops the run (`409 agent.skill_not_found`), and so do one that cannot be read (`skill.unreadable`) and more text than a command line takes (`agent.skills_too_long`).
 
-- **On demand.** Claude Code and Codex get the name and the description of each skill, and the file where the rest is, in `runs/` (`SkillFiles`). The agent reads it when its task has to do with it. Claude Code gets a rule to read that folder and nothing else of the run, which may have credentials. A skill without a description goes whole, because nothing says when to use it.
+- **On demand.** Claude Code and Codex get the name and the description of each skill, and its file, where it is on the computer (`SkillPlace`). The agent reads it when its task has to do with it, and the scripts and references beside it when it mentions them. Claude Code gets a rule to read the folders of the picked skills, and no other. A skill without a description goes whole, because nothing says when to use it.
 - **Why not the skills of the CLIs.** Claude Code runs the commands written in a skill when it loads one, and changes `$1` in its text; the method of Codex for more folders is not in every version. A file that is read is the same text for both.
-- **Whole.** The other CLIs get every skill whole after the instructions. So does Codex with `approval_required`, because there it asks the person before any read.
+- **Whole.** The other CLIs get every skill whole after the instructions. So does Codex with `approval_required`, because there it asks the person before any read. A skill that has more files says in which folder they are; if the agent may read them there is for its CLI to say.
 
 Skills are looked for in `.code/skills`, `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and then of the computer (`SkillFolder`). The first folder that has a name keeps it. The app only writes in its own: saving a skill of another tool makes a copy, which comes first. A link in a project may not lead out of it. What was found and cannot be used is told apart in the list (`SkillCatalog::unreadable`) with a code and its place.
+
+Plugins of Claude Code and Codex bring skills too. `claude_plugins.rs` and `codex_plugins.rs` read what each CLI wrote about its plugins every time the skills are listed, because a plugin may come or go while the app is open, and take only the ones that are on. Their skills are called `plugin-skill`, come after all the others, and may not lead out of the folder of the plugin.
 
 ### Servers of the public registry
 

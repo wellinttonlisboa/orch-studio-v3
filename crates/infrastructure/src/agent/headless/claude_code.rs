@@ -1,15 +1,14 @@
 //! Claude Code: `claude -p`. Permissions and questions come through it too.
 
-use std::path::Path;
-
 use application::shared::ports::PortError;
-use domain::{AgentMemory, AgentTask, McpTransport, PermissionCeiling, ResumedSession, SessionAsk};
+use domain::{
+    AgentMemory, AgentTask, McpTransport, PermissionCeiling, ResumedSession, SessionAsk, Skill,
+};
 use serde_json::json;
 
 use super::claude_sessions::is_kept;
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
-use super::skill_files::SkillFiles;
 use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
 use crate::agent::dialogue::{ClaudeCodeDialogue, SeenImage, cost_usd};
 
@@ -62,7 +61,6 @@ fn push_settings(
     files: &RunFiles,
 ) -> Result<(), PortError> {
     let mut refused: Vec<String> = Vec::new();
-    let skills = SkillFiles::write(task, files)?;
     // `default` asks for whatever the user's own rules do not already allow.
     match task.settings.permission_ceiling() {
         // Read-only also overrides those rules.
@@ -99,9 +97,8 @@ fn push_settings(
         }
         args.extend(["--mcp-config".to_owned(), config.display().to_string()]);
     }
-    if let Some(folder) = &skills.folder {
-        allowed.push(may_read(folder));
-    }
+    let places = task.settings.skills().iter().filter_map(Skill::place);
+    allowed.extend(places.map(|place| may_read(&place.folder)));
     if !allowed.is_empty() {
         args.extend(["--allowedTools".to_owned(), allowed.join(",")]);
     }
@@ -111,7 +108,9 @@ fn push_settings(
     if let Some(effort) = task.settings.reasoning_effort() {
         args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);
     }
-    if let Some(instructions) = skills.instructions {
+    if let Some(instructions) =
+        task.settings.instructions_on_demand().map_err(PortError::rejected)?
+    {
         args.extend(["--append-system-prompt".to_owned(), instructions]);
     }
     Ok(())
@@ -119,8 +118,8 @@ fn push_settings(
 
 /// Rule that lets the agent read a folder outside the project without asking. The CLI wants an
 /// absolute path after two slashes, and a drive of Windows as a folder (`//c/Users`).
-fn may_read(folder: &Path) -> String {
-    let folder = folder.display().to_string().replace('\\', "/");
+fn may_read(folder: &str) -> String {
+    let folder = folder.replace('\\', "/");
     let folder = match folder.split_once(":/") {
         Some((drive, rest)) => format!("{}/{rest}", drive.to_lowercase()),
         None => folder.trim_start_matches('/').to_owned(),
@@ -130,13 +129,11 @@ fn may_read(folder: &Path) -> String {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::may_read;
 
     #[test]
     fn a_folder_is_told_as_the_cli_wants_it() {
-        assert_eq!(may_read(Path::new("/a b/skills")), "Read(//a b/skills/**)");
-        assert_eq!(may_read(Path::new(r"C:\runs\skills")), "Read(//c/runs/skills/**)");
+        assert_eq!(may_read("/a b/skills"), "Read(//a b/skills/**)");
+        assert_eq!(may_read(r"C:\runs\skills"), "Read(//c/runs/skills/**)");
     }
 }

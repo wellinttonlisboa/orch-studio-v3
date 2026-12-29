@@ -2,6 +2,7 @@
 
 use super::error::SkillError;
 use super::skill_origin::SkillOrigin;
+use super::skill_place::SkillPlace;
 use super::skill_slug::SkillSlug;
 
 /// Markdown skill in a `<slug>/SKILL.md`.
@@ -14,6 +15,7 @@ pub struct Skill {
     tags: Vec<String>,
     updated_at_unix_ms: i64,
     origin: SkillOrigin,
+    place: Option<SkillPlace>,
 }
 
 impl Skill {
@@ -38,13 +40,31 @@ impl Skill {
             tags,
             updated_at_unix_ms,
             origin: SkillOrigin::default(),
+            place: None,
         })
     }
 
-    /// The same skill, found in the folder of `origin`.
+    /// The same skill, found at `place`, in a folder of `origin`.
     #[must_use]
-    pub fn found_in(self, origin: SkillOrigin) -> Self {
-        Self { origin, ..self }
+    pub fn found_in(self, origin: SkillOrigin, place: SkillPlace) -> Self {
+        Self { origin, place: Some(place), ..self }
+    }
+
+    /// Where it is. Nothing before it was kept.
+    #[must_use]
+    pub const fn place(&self) -> Option<&SkillPlace> {
+        self.place.as_ref()
+    }
+
+    /// `body`, which is of this skill, as an agent gets it: with its name, and where the files
+    /// that it mentions are.
+    #[must_use]
+    pub fn told(&self, body: &str) -> String {
+        let name = self.slug.as_str();
+        let more = self.place.as_ref().filter(|place| place.has_more).map_or_default(|place| {
+            format!("\n\nThe other files of this skill are in {}", place.folder)
+        });
+        format!("<skill name=\"{name}\">\n{body}{more}\n</skill>")
     }
 
     /// Whose folder it is in.
