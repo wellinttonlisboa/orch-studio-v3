@@ -34,7 +34,10 @@ export function AddProjectForm(props: AddProjectFormProps) {
     <form onSubmit={submit} noValidate>
       <div className="space-y-4 p-5">
         <header className="flex items-center gap-3">
-          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-muted text-accent-brand-bright">
+          <span
+            className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-muted text-accent-brand-bright"
+            data-testid="add-project-dialog-icon"
+          >
             <Icon className="size-4" aria-hidden />
           </span>
           <div className="min-w-0">

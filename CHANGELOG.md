@@ -4,6 +4,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ## [Unreleased]
 
+### Changed
+
+- **Projects and Overview when you have no project yet.** The three ways to start — open a folder, clone from GitHub, and prepare a folder — share the same compact horizontal cards on both screens, with a centered empty state on Projects and a refined page header. The add-project menu stays hidden until at least one project is registered.
+
 ### Security
 
 - **OpenCode asks before it runs a command.** Its commands have no sandbox, so an agent that may change the project now asks you first, and one that only reads cannot run any. Before this both ran whatever they wanted, also an agent limited to reading.
