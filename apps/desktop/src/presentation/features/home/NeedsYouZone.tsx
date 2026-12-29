@@ -14,9 +14,9 @@ import { useOpenAttentionItem } from "@/presentation/features/notifications/useO
 import { useFormats } from "@/presentation/hooks/useFormats";
 import { useMoreRows } from "@/presentation/hooks/useMoreRows";
 
-/** What stands still until the person does something, in every project. When
- * `silent`, nothing is not said. */
-export function NeedsYouZone({ silent }: { silent: boolean }) {
+/** What stands still until the person does something. `projectId` keeps only that
+ * project. When `silent`, nothing is not said. */
+export function NeedsYouZone({ silent, projectId }: { silent: boolean; projectId?: string }) {
   const { t } = useTranslation();
   const { ago } = useFormats();
   const goTo = useOpenAttentionItem();
@@ -24,6 +24,7 @@ export function NeedsYouZone({ silent }: { silent: boolean }) {
   const feed = useAttentionFeed().data;
   const items = (feed ?? [])
     .filter((own) => own.acknowledgedAtUnixMs === null)
+    .filter((own) => !projectId || own.projectId === projectId)
     .toSorted((left, right) => right.createdAtUnixMs - left.createdAtUnixMs);
   const more = useMoreRows(items.length, FIRST_ROWS, MORE_ROWS);
   if (!feed || (silent && items.length === 0)) {

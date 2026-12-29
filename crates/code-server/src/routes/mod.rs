@@ -2,6 +2,7 @@
 
 pub mod api_error;
 
+mod activity;
 mod agent_profiles;
 mod agent_runs;
 mod agent_sessions;
@@ -36,6 +37,7 @@ mod project_init;
 mod projects;
 mod provider_models;
 mod quality;
+mod request_queue;
 mod sdd;
 mod session_durable;
 mod settings;
@@ -95,6 +97,7 @@ pub fn router(state: AppState) -> Router {
         .merge(global_skills::routes())
         .merge(quality::routes())
         .merge(closing::routes())
+        .merge(activity::routes())
         .merge(terminal_command::routes())
         .merge(terminals::routes())
         .merge(journal::routes())
@@ -102,6 +105,7 @@ pub fn router(state: AppState) -> Router {
         .merge(devices::routes())
         .merge(notifications::routes())
         .merge(overview::routes())
+        .merge(request_queue::routes())
         .merge(permissions::routes())
         .merge(vault::routes())
         .merge(worktree_policy::routes())

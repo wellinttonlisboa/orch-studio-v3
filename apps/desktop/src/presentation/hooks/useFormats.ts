@@ -60,6 +60,17 @@ export function useFormats() {
         }
         return (unixMs - Date.now() < 6 * 24 * HOUR ? weekday : dateTime).format(unixMs);
       },
+      /** Compact age of a waiting item: 3m ago. */
+      shortAgo: (unixMs: number) => {
+        const minutes = Math.max(0, Math.round((Date.now() - unixMs) / MINUTE));
+        if (minutes < 60) {
+          return t("time.shortMinutes", { count: minutes });
+        }
+        const hours = Math.round(minutes / 60);
+        return hours < 24
+          ? t("time.shortHours", { count: hours })
+          : t("time.shortDays", { count: Math.round(hours / 24) });
+      },
       /** How long ago, in its largest unit. */
       ago: (unixMs: number) => {
         const minutes = Math.max(0, Math.round((Date.now() - unixMs) / MINUTE));
@@ -72,7 +83,53 @@ export function useFormats() {
           : relative.format(-Math.round(hours / 24), "day");
       },
       time: (unixMs: number) => time.format(unixMs),
+      /** Hour, minute, and second, as a live log writes it. */
+      clock: (unixMs: number) =>
+        new Intl.DateTimeFormat(language, {
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+          hour12: false,
+        }).format(unixMs),
       usd: (value: number) => money.format(value),
+      /** Tokens as the Overview writes them: 142k. */
+      shortCount: (value: number) => {
+        if (value >= 1_000_000) {
+          const millions = value / 1_000_000;
+          const text = Number.isInteger(millions)
+            ? String(millions)
+            : millions.toFixed(1).replace(/\.0$/, "");
+          return `${text}M`;
+        }
+        if (value >= 1_000) {
+          const thousands = value / 1_000;
+          const text = Number.isInteger(thousands)
+            ? String(thousands)
+            : thousands.toFixed(1).replace(/\.0$/, "");
+          return `${text}k`;
+        }
+        return number.format(value);
+      },
+      /** Weekday and time of a reset, as `Wed 03:00`. */
+      shortReset: (unixMs: number) => {
+        const weekday = new Intl.DateTimeFormat(language, { weekday: "short" }).format(unixMs);
+        const clock = new Intl.DateTimeFormat(language, {
+          hour: "2-digit",
+          minute: "2-digit",
+          hour12: false,
+        }).format(unixMs);
+        return `${weekday} ${clock}`;
+      },
+      /** Compact elapsed time of a run: 6m 05s. */
+      elapsed: (ms: number) => {
+        const whole = Math.max(0, Math.round(ms / 1_000));
+        if (whole < 60) {
+          return t("time.elapsedSeconds", { seconds: whole });
+        }
+        const minutes = Math.floor(whole / 60);
+        const seconds = String(whole % 60).padStart(2, "0");
+        return t("time.elapsed", { minutes, seconds });
+      },
       /** Day and time; today is only named. */
       dateTime: (unixMs: number) =>
         new Date(unixMs).toDateString() === new Date().toDateString()

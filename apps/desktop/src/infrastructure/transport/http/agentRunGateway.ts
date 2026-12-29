@@ -42,6 +42,27 @@ export function createHttpAgentRunGateway(
       const url = apiUrl("/api/working-agents", baseUrl);
       return (await getJson<WorkingAgentDto[]>(url)).map(mapWorkingAgent);
     },
+    subscribeActivity(onAgents) {
+      const source = new EventSource(apiUrl("/api/events/activity", baseUrl));
+      source.addEventListener("activity", (event) => {
+        const message = event as MessageEvent<string>;
+        if (typeof message.data !== "string") {
+          return;
+        }
+        try {
+          const rows = JSON.parse(message.data) as WorkingAgentDto[];
+          onAgents(rows.map(mapWorkingAgent));
+        } catch {
+          // ignore malformed frames
+        }
+      });
+      return () => {
+        source.close();
+      };
+    },
+    async stopRun(projectId, runId) {
+      await postJson(`${runBase(projectId, runId, baseUrl)}/stop`, {});
+    },
     async listPlanReminders(projectId) {
       const path = `/api/projects/${encodeURIComponent(projectId)}/plan-reminders`;
       const reminders = await getJson<PlanReminderDto[]>(apiUrl(path, baseUrl));

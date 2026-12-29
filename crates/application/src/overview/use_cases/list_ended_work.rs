@@ -44,8 +44,16 @@ impl<'a> ListEndedWorkHandler<'a> {
     }
 
     /// Runs the use case. Names are only looked for in the runs that are given back.
-    pub async fn handle(&self, limit: usize) -> Result<EndedToday, PortError> {
-        let projects = self.ports.projects_in_use().await?;
+    /// `project_id` keeps only that project; none is every project in use.
+    pub async fn handle(
+        &self,
+        limit: usize,
+        project_id: Option<ProjectId>,
+    ) -> Result<EndedToday, PortError> {
+        let mut projects = self.ports.projects_in_use().await?;
+        if let Some(wanted) = &project_id {
+            projects.retain(|own| own.id() == wanted);
+        }
         let mut ended = self.ports.history.ended_since(self.ports.start_of_today()).await?;
         ended.retain(|(id, _)| projects.iter().any(|own| own.id() == id));
         let mut told = EndedToday { total: ended.len(), runs: Vec::new() };

@@ -15,8 +15,8 @@ import { projectState } from "@/presentation/features/projects/projectState";
 /** The page of the projects has the others. */
 const MOST = 6;
 
-/** Where each project stands, the pinned ones first. */
-export function ProjectsZone() {
+/** Where each project stands. `projectId` keeps only the open project. */
+export function ProjectsZone({ projectId }: { projectId?: string } = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const projects = useProjects().data ?? [];
@@ -39,12 +39,17 @@ export function ProjectsZone() {
     >
       <HomeFrame>
         <ul>
-          {projects.slice(0, MOST).map((project) => {
+          {(projectId
+            ? projects.filter((own) => own.id === projectId)
+            : projects.slice(0, MOST)
+          ).map((project) => {
             const entry = hub?.find((own) => own.id === project.id);
             const git = entry?.git;
             const branch = git?.hasGit ? git.currentBranch : t("projects.hub.git.absent");
             const changes = git?.dirtyChangeCount ?? 0;
-            const text = [branch, changes > 0 && t("projects.changes", { count: changes })];
+            const text = projectId
+              ? [changes > 0 ? t("projects.changes", { count: changes }) : null]
+              : [branch, changes > 0 && t("projects.changes", { count: changes })];
             return (
               <HomeRow
                 key={project.id}
@@ -54,8 +59,20 @@ export function ProjectsZone() {
               >
                 {entry ? (
                   <>
-                    <span className="hidden w-48 shrink-0 md:block">
-                      <ProjectStateLine state={projectState(entry, standingOf(project.id))} />
+                    <span className="hidden w-44 shrink-0 md:block">
+                      <ProjectStateLine
+                        state={
+                          projectId
+                            ? {
+                                kind:
+                                  entry.doctor.failCount + entry.doctor.warnCount > 0
+                                    ? "problems"
+                                    : "fine",
+                                count: entry.doctor.failCount + entry.doctor.warnCount,
+                              }
+                            : projectState(entry, standingOf(project.id))
+                        }
+                      />
                     </span>
                     <span className="hidden w-40 shrink-0 text-xs text-text-secondary lg:block">
                       {t("projects.cardsInProgress", { count: entry.counts.activeCards })}

@@ -93,7 +93,7 @@ export interface UsageReport {
 }
 
 export const USAGE_PERIODS = ["24h", "7d", "30d", "90d"] as const;
-export type UsagePeriod = (typeof USAGE_PERIODS)[number];
+export type UsagePeriod = (typeof USAGE_PERIODS)[number] | "today";
 
 /** What the screen shows. */
 export type UsageView = UsageMetric | "limits";

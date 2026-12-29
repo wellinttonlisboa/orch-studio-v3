@@ -31,6 +31,7 @@ pub mod project_action;
 pub mod project_files;
 pub mod quality;
 pub mod read_model;
+pub mod request_queue;
 pub mod sdd;
 pub mod settings;
 pub mod skills;
@@ -181,6 +182,10 @@ pub use quality::{
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
 };
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
+pub use request_queue::{
+    InvalidRequestQueueId, InvalidRequestWorkType, PLAN_QUEUE_PERCENT, QueuedRequest,
+    RequestQueueId, RequestWorkType, plan_is_above_queue,
+};
 pub use sdd::{
     CHECKLIST_PATH, ChecklistItem, SddError, SpecAnalyzeFinding, SpecAnalyzeReport,
     SpecAnalyzeSeverity, SpecArtifactEntry, SpecArtifactPath, SpecCheck, SpecCheckItem,

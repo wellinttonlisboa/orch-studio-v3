@@ -22,6 +22,7 @@ const agent = (id: string, waitsForPerson = false): WorkingAgent => ({
   projectName: "Portal",
   title: `Work ${id}`,
   inProjectFolder: true,
+  doing: null,
 });
 
 let working: WorkingAgent[] = [];

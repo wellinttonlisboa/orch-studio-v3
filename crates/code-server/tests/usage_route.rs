@@ -144,3 +144,16 @@ async fn a_period_that_does_not_exist_is_refused() {
     assert_eq!(status, StatusCode::BAD_REQUEST);
     assert_eq!(body["code"], "request.invalid_value");
 }
+
+#[tokio::test]
+async fn today_is_counted_by_the_hour_from_midnight() {
+    let dir = TempDir::new().expect("temp");
+    let runtime = Runtime::bootstrap_with_config_dir(dir.path().join("cfg")).await;
+    let app = support::local_client_router(Arc::new(runtime.expect("runtime")));
+    let (status, report) = call(&app, "GET", "/api/usage?period=today", None).await;
+    assert_eq!(status, StatusCode::OK);
+    let buckets = report["buckets"].as_array().expect("buckets");
+    assert!(!buckets.is_empty());
+    assert!(buckets.len() <= 24);
+    assert!(report["projects"].is_array());
+}

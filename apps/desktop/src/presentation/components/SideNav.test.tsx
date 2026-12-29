@@ -29,7 +29,16 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const project = { id: "p", displayName: "Demo", favorite: false, archivedAtUnixMs: null };
-const WITHOUT = ["Overview", "Projects", "Agents", "MCP", "Automations", "Health", "Settings"];
+const WITHOUT = [
+  "Overview",
+  "Mission Control",
+  "Projects",
+  "Agents",
+  "MCP",
+  "Automations",
+  "Health",
+  "Settings",
+];
 
 function Shell() {
   useLeaveProjectPages();

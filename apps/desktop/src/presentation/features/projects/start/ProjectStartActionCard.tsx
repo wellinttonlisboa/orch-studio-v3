@@ -62,9 +62,11 @@ const arrowMotion = {
 };
 
 type ProjectStartActionCardProps = VariantProps<typeof actionCardVariants> & {
-  way: ProjectStartWay;
+  way?: ProjectStartWay;
   icon: LucideIcon;
   onSelect: () => void;
+  title?: string;
+  text?: string;
   "data-testid"?: string;
 };
 
@@ -74,10 +76,13 @@ export function ProjectStartActionCard({
   icon: Icon,
   variant = "row",
   onSelect,
+  title: givenTitle,
+  text: givenText,
   "data-testid": testId,
 }: ProjectStartActionCardProps) {
   const { t } = useTranslation();
-  const title = t(projectStartLabelKey(way));
+  const title = givenTitle ?? (way ? t(projectStartLabelKey(way)) : "");
+  const text = givenText ?? (way ? t(projectStartTextKey(way)) : "");
   return (
     <motion.button
       type="button"
@@ -100,9 +105,7 @@ export function ProjectStartActionCard({
           <span className="block text-base font-semibold leading-snug text-foreground">
             {title}
           </span>
-          <span className="block text-sm leading-5 text-pretty text-muted-foreground">
-            {t(projectStartTextKey(way))}
-          </span>
+          <span className="block text-sm leading-5 text-pretty text-muted-foreground">{text}</span>
         </span>
       ) : (
         <span className={cn("whitespace-nowrap text-xs font-medium leading-tight text-foreground")}>

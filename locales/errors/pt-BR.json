@@ -218,6 +218,7 @@
   "request.invalid_name": "Escreva um nome válido.",
   "request.invalid_value": "“{{subject}}” não é um valor aceito.",
   "request.mismatch": "O projeto e o endereço não combinam.",
+  "request_queue.not_found": "Este pedido não está mais na fila.",
   "request.missing_field": "O pedido chegou sem tudo o que precisa.",
   "review.dismissal_without_reason": "Diga por que isto não é um problema.",
   "review.finding_not_found": "Este achado não está mais na revisão.",

@@ -4,7 +4,7 @@ import type { EndedToday, WorkOverview } from "@/domain/overview/workOverview";
 /** Port for what happens in every project. */
 export interface OverviewGateway {
   readonly kind: TransportKind;
-  getWorkOverview(): Promise<WorkOverview>;
+  getWorkOverview(projectId?: string | null): Promise<WorkOverview>;
   /** The last runs that ended today, at most `limit`. */
-  listEndedToday(limit: number): Promise<EndedToday>;
+  listEndedToday(limit: number, projectId?: string | null): Promise<EndedToday>;
 }

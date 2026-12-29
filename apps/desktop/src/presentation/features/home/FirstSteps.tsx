@@ -1,41 +1,34 @@
-import { Link } from "@tanstack/react-router";
-import { BookOpen, Columns3, type LucideIcon, MessageSquare } from "lucide-react";
+import { useNavigate } from "@tanstack/react-router";
+import { BookOpen, Columns3, MessageSquare } from "lucide-react";
 import { useTranslation } from "react-i18next";
-import { Button } from "@/presentation/components/ui/button";
-import { HomeRow } from "@/presentation/features/home/HomeRow";
-import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { HomeZone } from "@/presentation/features/home/HomeZone";
+import { ProjectStartActionCard } from "@/presentation/features/projects/start/ProjectStartActionCard";
 
-const STEPS: { id: string; icon: LucideIcon; to: "/sessions" | "/board" | "/knowledge" }[] = [
-  { id: "talk", icon: MessageSquare, to: "/sessions" },
-  { id: "card", icon: Columns3, to: "/board" },
-  { id: "tell", icon: BookOpen, to: "/knowledge" },
+const STEPS = [
+  { id: "talk", icon: MessageSquare, to: "/sessions" as const },
+  { id: "card", icon: Columns3, to: "/board" as const },
+  { id: "tell", icon: BookOpen, to: "/knowledge" as const },
 ];
 
-/** What to do in a project where nothing was done yet. */
+/** What to do in a project: talk, create a card, or tell what matters. */
 export function FirstSteps() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   return (
-    <HomeZone title={t("home.steps.title")} data-testid="home-first-steps">
-      <HomeFrame>
-        <ul>
-          {STEPS.map(({ id, icon: Icon, to }) => (
-            <HomeRow
-              key={id}
-              mark={
-                <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-accent-muted text-accent-brand-bright">
-                  <Icon className="size-4" aria-hidden />
-                </span>
-              }
-              title={t(`home.steps.${id}.title`)}
-              text={t(`home.steps.${id}.text`)}
-            >
-              <Button asChild size="sm" variant="docked" className="shrink-0 text-xs">
-                <Link to={to}>{t(`home.steps.${id}.action`)}</Link>
-              </Button>
-            </HomeRow>
-          ))}
-        </ul>
-      </HomeFrame>
+    <HomeZone title={t("home.getStarted")} data-testid="home-first-steps">
+      <div className="grid w-full grid-cols-3 gap-4">
+        {STEPS.map(({ id, icon, to }) => (
+          <ProjectStartActionCard
+            key={id}
+            icon={icon}
+            variant="row"
+            title={t(`home.steps.${id}.title`)}
+            text={t(`home.steps.${id}.text`)}
+            onSelect={() => void navigate({ to })}
+            data-testid={`home-step-${id}`}
+          />
+        ))}
+      </div>
     </HomeZone>
   );
 }

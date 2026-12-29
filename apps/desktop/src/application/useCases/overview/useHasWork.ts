@@ -5,7 +5,7 @@ import { hasWork } from "@/domain/overview/projectBeginning";
 
 /** Whether something was already done with the app. Undefined while it is not known. */
 export function useHasWork(projectId: string): boolean | undefined {
-  const work = useWorkOverview();
+  const work = useWorkOverview(projectId);
   const projects = useProjectsHub();
   const conversations = useAgentSessions(projectId);
   if (work.isError || projects.isError || conversations.isError) {

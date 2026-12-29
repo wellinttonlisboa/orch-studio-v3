@@ -10,11 +10,18 @@ export function createHttpOverviewGateway(
 ): OverviewGateway {
   return {
     kind,
-    async getWorkOverview() {
-      return mapWorkOverview(await getJson<WorkOverviewDto>(apiUrl("/api/overview", baseUrl)));
+    async getWorkOverview(projectId) {
+      const query = projectId ? `?project_id=${encodeURIComponent(projectId)}` : "";
+      return mapWorkOverview(
+        await getJson<WorkOverviewDto>(apiUrl(`/api/overview${query}`, baseUrl)),
+      );
     },
-    async listEndedToday(limit) {
-      const url = apiUrl(`/api/overview/ended?limit=${limit}`, baseUrl);
+    async listEndedToday(limit, projectId) {
+      const params = new URLSearchParams({ limit: String(limit) });
+      if (projectId) {
+        params.set("project_id", projectId);
+      }
+      const url = apiUrl(`/api/overview/ended?${params}`, baseUrl);
       return mapEndedToday(await getJson<EndedTodayDto>(url));
     },
   };

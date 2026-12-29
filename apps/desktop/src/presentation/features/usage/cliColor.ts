@@ -4,6 +4,8 @@ const COLORS: Record<string, string> = {
   codex_cli: "var(--chart-2)",
   gemini_cli: "var(--chart-3)",
   cursor_cli: "var(--chart-4)",
+  grok_build: "var(--chart-4)",
+  grok: "var(--chart-4)",
   kiro: "var(--chart-5)",
   opencode: "var(--chart-6)",
 };

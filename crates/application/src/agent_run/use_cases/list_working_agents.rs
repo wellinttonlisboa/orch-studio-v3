@@ -1,8 +1,11 @@
 //! Agents that work now, in every project.
 
-use domain::{AgentRunOwner, AgentRunSnapshot, AgentRunStatus, Card, PermissionCeiling, Project};
+use domain::{
+    AgentItemKind, AgentRunOwner, AgentRunSnapshot, AgentRunStatus, Card, PermissionCeiling,
+    Project,
+};
 
-use crate::agent_run::ports::AgentRunRegistry;
+use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry};
 use crate::agent_session::ports::AgentSessionRepository;
 use crate::board::ports::BoardRepository;
 use crate::project::ports::ProjectRepository;
@@ -22,6 +25,8 @@ pub struct WorkingAgent {
     pub title: String,
     /// Whether it may change the files in the folder of the project itself.
     pub in_project_folder: bool,
+    /// What it is doing now, as a stable code, when the last item tells it.
+    pub doing: Option<String>,
 }
 
 /// Lists the agents that would stop with the app.
@@ -31,6 +36,7 @@ pub struct ListWorkingAgentsHandler<'a> {
     boards: &'a dyn BoardRepository,
     sessions: &'a dyn AgentSessionRepository,
     worktrees: &'a dyn WorktreeMetadataRepository,
+    executor: &'a dyn AgentRunExecutor,
 }
 
 impl<'a> ListWorkingAgentsHandler<'a> {
@@ -41,8 +47,9 @@ impl<'a> ListWorkingAgentsHandler<'a> {
         boards: &'a dyn BoardRepository,
         sessions: &'a dyn AgentSessionRepository,
         worktrees: &'a dyn WorktreeMetadataRepository,
+        executor: &'a dyn AgentRunExecutor,
     ) -> Self {
-        Self { projects, runs, boards, sessions, worktrees }
+        Self { projects, runs, boards, sessions, worktrees, executor }
     }
 
     /// Oldest first.
@@ -54,9 +61,11 @@ impl<'a> ListWorkingAgentsHandler<'a> {
                     // The work counts even when its name cannot be read.
                     let (title, in_project_folder) =
                         self.work(&project, &run).await.unwrap_or_default();
+                    let doing = self.doing(&run).await;
                     working.push(WorkingAgent {
                         title,
                         in_project_folder,
+                        doing,
                         project_id: project.id().as_str().to_owned(),
                         project_name: project.display_name().as_str().to_owned(),
                         run,
@@ -88,5 +97,15 @@ impl<'a> ListWorkingAgentsHandler<'a> {
                 })
             }
         })
+    }
+
+    /// Code of the last thing the agent did, when it is a file read.
+    async fn doing(&self, run: &AgentRunSnapshot) -> Option<String> {
+        let live = self.executor.subscribe(run.id()).await.ok().flatten()?;
+        let last = live.record.log.items.last()?;
+        match last.kind {
+            AgentItemKind::FileRead { .. } => Some("reading_files".to_owned()),
+            _ => None,
+        }
     }
 }

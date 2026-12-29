@@ -78,9 +78,13 @@ impl<'a> GetWorkOverviewHandler<'a> {
     }
 
     /// Runs the use case. A project whose folder is gone does not hide the others.
-    pub async fn handle(&self) -> Result<WorkOverview, PortError> {
+    /// `project_id` keeps only that project; none is every project in use.
+    pub async fn handle(&self, project_id: Option<ProjectId>) -> Result<WorkOverview, PortError> {
         let ports = &self.ports;
-        let projects = ports.projects_in_use().await?;
+        let mut projects = ports.projects_in_use().await?;
+        if let Some(wanted) = &project_id {
+            projects.retain(|own| own.id() == wanted);
+        }
         let mut overview =
             WorkOverview { person_name: self.person_name().await?, ..WorkOverview::default() };
         for project in &projects {
@@ -94,8 +98,8 @@ impl<'a> GetWorkOverviewHandler<'a> {
                 overview.delivered_at.extend(self.deliveries(id, &board).await);
             }
         }
-        for (project_id, run) in ports.history.ended_since(ports.start_of_today()).await? {
-            if projects.iter().all(|own| *own.id() != project_id) {
+        for (ended_in, run) in ports.history.ended_since(ports.start_of_today()).await? {
+            if projects.iter().all(|own| *own.id() != ended_in) {
                 continue;
             }
             match run.snapshot.status() {

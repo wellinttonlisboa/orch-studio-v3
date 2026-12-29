@@ -5,14 +5,15 @@ use std::convert::Infallible;
 use application::agent_run::use_cases::{
     AnswerAgentRunHandler, AnswerAgentRunQuery, ChangePlanReminderHandler, ChangePlanReminderQuery,
     GetAgentRunOutputHandler, GetAgentRunOutputQuery, ListPlanRemindersHandler,
-    SubscribeAgentRunHandler, SubscribeAgentRunQuery,
+    StopAgentRunHandler, StopAgentRunQuery, SubscribeAgentRunHandler, SubscribeAgentRunQuery,
 };
 use axum::extract::{Path, State};
 use axum::response::sse::{Event, Sse};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::agent_run::{
-    AgentRequestAnswerDto, AgentRunEventDto, AgentRunOutputDto, PlanReminderDto,
+    AgentRequestAnswerDto, AgentRunEventDto, AgentRunOutputDto, AgentRunSnapshotDto,
+    PlanReminderDto,
 };
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -24,12 +25,29 @@ pub(super) fn routes() -> Router<AppState> {
     Router::new()
         .route("/api/projects/{id}/runs/{run_id}/stream", get(stream_run))
         .route("/api/projects/{id}/runs/{run_id}/output", get(run_output))
+        .route("/api/projects/{id}/runs/{run_id}/stop", post(stop_run))
         .route("/api/projects/{id}/runs/{run_id}/items/{item_id}/answer", post(answer_run))
         .route("/api/projects/{id}/plan-reminders", get(list_plan_reminders))
         .route(
             "/api/projects/{id}/runs/{run_id}/plan-reminder",
             put(keep_plan_reminder).delete(forget_plan_reminder),
         )
+}
+
+async fn stop_run(
+    State(state): State<AppState>,
+    Path((project_id, run_id)): Path<(String, String)>,
+) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = StopAgentRunHandler::new(
+        runtime.projects(),
+        runtime.agent_sessions(),
+        runtime.agent_run_executor(),
+        runtime.agent_run_registry(),
+        runtime.clock(),
+    );
+    let out = handler.handle(StopAgentRunQuery { project_id, run_id }).await?;
+    Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))
 }
 
 async fn run_output(

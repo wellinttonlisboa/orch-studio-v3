@@ -5,6 +5,7 @@ describe("navigation without a project", () => {
   it("has only what works without one", () => {
     expect(navItemsFor(false).map((own) => own.id)).toEqual([
       "home",
+      "missionControl",
       "projects",
       "agents",
       "mcp",
@@ -17,6 +18,8 @@ describe("navigation without a project", () => {
 
   it("knows the pages of a project", () => {
     expect(["/board", "/board/c1", "/knowledge"].every(pageNeedsProject)).toBe(true);
-    expect(["/", "/projects", "/settings", "/boards"].some(pageNeedsProject)).toBe(false);
+    expect(
+      ["/", "/mission-control", "/projects", "/settings", "/boards"].some(pageNeedsProject),
+    ).toBe(false);
   });
 });

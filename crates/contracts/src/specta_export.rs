@@ -26,6 +26,7 @@ use crate::project_action::*;
 use crate::project_files::*;
 use crate::quality::*;
 use crate::read_model::*;
+use crate::request_queue::*;
 use crate::sdd::*;
 use crate::settings::*;
 use crate::skills::*;

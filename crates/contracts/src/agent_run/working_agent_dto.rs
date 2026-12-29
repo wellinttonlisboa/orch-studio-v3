@@ -19,6 +19,9 @@ pub struct WorkingAgentDto {
     pub title: String,
     /// Whether it may change the files in the folder of the project itself.
     pub in_project_folder: bool,
+    /// What it is doing now, as a stable code, when the last item tells it.
+    #[serde(default)]
+    pub doing: Option<String>,
 }
 
 impl From<WorkingAgent> for WorkingAgentDto {
@@ -29,6 +32,7 @@ impl From<WorkingAgent> for WorkingAgentDto {
             project_name: value.project_name,
             title: value.title,
             in_project_folder: value.in_project_folder,
+            doing: value.doing,
         }
     }
 }

@@ -189,7 +189,8 @@ test.describe("Code Studio core journeys", () => {
       });
       await page.goto("/");
       await expect(page.getByTestId("home-overview")).toBeVisible();
-      await expect(page.getByRole("main").getByText("Gasto em 7 dias")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Uso de hoje")).toBeVisible();
+      await expect(page.getByRole("main").getByText("Começar")).toBeVisible();
       const bodyText = await page.locator("body").innerText();
       expect(bodyText).not.toMatch(/settings\.[a-z0-9_.-]+/);
       expect(bodyText).not.toMatch(/nav\.[a-z0-9_.-]+/);

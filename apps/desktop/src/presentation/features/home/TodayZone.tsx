@@ -15,15 +15,15 @@ const DOT: Record<string, string> = {
   failed: "bg-status-rose",
 };
 
-/** What agents ended today. Without anything the zone is not there. */
-export function TodayZone() {
+/** What agents ended today. `projectId` keeps only that project. Without anything the zone is not there. */
+export function TodayZone({ projectId }: { projectId?: string } = {}) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const formats = useFormats();
   const open = useOpenWork();
   const projects = useProjects().data;
   const { wanted, rowsOf } = useWantedRows(FIRST_ROWS, MORE_ROWS);
-  const ended = useEndedToday(wanted);
+  const ended = useEndedToday(wanted, projectId);
   if (!ended.data || ended.data.runs.length === 0) {
     return null;
   }
