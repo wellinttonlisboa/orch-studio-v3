@@ -7,6 +7,7 @@ use std::sync::Arc;
 use application::shared::ports::PortError;
 use application::skills::ports::SkillRepository;
 use domain::{PROJECT_DIR, ProjectId, Skill, SkillSlug};
+use tracing::warn;
 
 use super::skill_markdown::{SKILLS_RELATIVE_DIR, parse_skill_markdown, render_skill_markdown};
 use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
@@ -77,8 +78,9 @@ impl SkillRepository for FileSkillRepository {
             let Ok(slug) = SkillSlug::new(slug_token) else {
                 continue;
             };
-            if let Some(skill) = self.find_by_slug(project_id, &slug).await? {
-                out.push(skill);
+            match self.find_by_slug(project_id, &slug).await {
+                Ok(skill) => out.extend(skill),
+                Err(error) => warn!(skill = slug.as_str(), %error, "skip unreadable skill"),
             }
         }
         Ok(out)
@@ -174,6 +176,19 @@ mod tests {
         let list = repo.list(project.id()).await.expect("list");
         assert_eq!(list.len(), 1);
         assert_eq!(list[0].slug().as_str(), "valid-skill");
+    }
+
+    #[tokio::test]
+    async fn a_skill_that_cannot_be_read_does_not_hide_the_others() {
+        let dir = tempfile::tempdir().expect("temp");
+        let (projects, project) = demo_project(&dir).await;
+        let root = dir.path().join("ws").join(PROJECT_DIR).join(SKILLS_DIR);
+        for (name, content) in [("binary", &b"\xff\xfe"[..]), ("plain", b"Body")] {
+            tokio::fs::create_dir_all(root.join(name)).await.expect("dir");
+            tokio::fs::write(root.join(name).join(SKILL_FILE), content).await.expect("write");
+        }
+        let list = FileSkillRepository::new(projects).list(project.id()).await.expect("list");
+        assert_eq!(list.iter().map(|s| s.slug().as_str()).collect::<Vec<_>>(), ["plain"]);
     }
 
     #[cfg(unix)]

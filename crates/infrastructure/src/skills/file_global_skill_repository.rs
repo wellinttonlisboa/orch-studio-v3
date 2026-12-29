@@ -6,6 +6,7 @@ use std::path::PathBuf;
 use application::shared::ports::PortError;
 use application::skills::ports::GlobalSkillRepository;
 use domain::{Skill, SkillSlug};
+use tracing::warn;
 
 use super::skill_markdown::{parse_skill_markdown, render_skill_markdown};
 use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
@@ -51,8 +52,9 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
             let Ok(slug) = SkillSlug::new(slug_token) else {
                 continue;
             };
-            if let Some(skill) = self.find_by_slug(&slug).await? {
-                out.push(skill);
+            match self.find_by_slug(&slug).await {
+                Ok(skill) => out.extend(skill),
+                Err(error) => warn!(skill = slug.as_str(), %error, "skip unreadable skill"),
             }
         }
         Ok(out)
@@ -95,5 +97,22 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
             let _ = tokio::fs::remove_dir(parent).await;
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn a_skill_that_cannot_be_read_does_not_hide_the_others() {
+        let dir = tempfile::tempdir().expect("temp");
+        for (name, content) in [("binary", &b"\xff\xfe"[..]), ("plain", b"Body")] {
+            tokio::fs::create_dir_all(dir.path().join(name)).await.expect("dir");
+            tokio::fs::write(dir.path().join(name).join(SKILL_FILE), content).await.expect("write");
+        }
+        let repository = FileGlobalSkillRepository::new(dir.path().to_path_buf());
+        let list = repository.list().await.expect("list");
+        assert_eq!(list.iter().map(|s| s.slug().as_str()).collect::<Vec<_>>(), ["plain"]);
     }
 }

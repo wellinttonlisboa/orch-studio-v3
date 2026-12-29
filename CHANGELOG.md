@@ -134,6 +134,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- A skill whose file has no header is read, with the name of its folder, and one that cannot be read no longer hides the others.
 - A project with an error in its `project.toml` no longer hides every project of the page.
 - A folder with a repository that has no commits yet is not told that its base branch is gone.
 - **The constitution of the project reaches the agents of the cards.** It was looked for in the folder of the card, where it never is.

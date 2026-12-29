@@ -27,13 +27,20 @@ pub fn parse_skill_markdown(
     text: &str,
     updated_at_unix_ms: i64,
 ) -> Result<Skill, PortError> {
-    let (frontmatter_raw, body) = split_frontmatter(text)?;
-    let mut meta = parse_frontmatter(&frontmatter_raw);
+    let (header, body) = split_frontmatter(text);
+    let mut meta = parse_frontmatter(header);
     if meta.name.trim().is_empty() {
         slug.as_str().clone_into(&mut meta.name);
     }
-    Skill::restore(slug.clone(), meta.name, meta.description, body, meta.tags, updated_at_unix_ms)
-        .map_err(|e| PortError::Repository(e.to_string()))
+    Skill::restore(
+        slug.clone(),
+        meta.name,
+        meta.description,
+        body.to_owned(),
+        meta.tags,
+        updated_at_unix_ms,
+    )
+    .map_err(|e| PortError::Repository(e.to_string()))
 }
 
 /// Serializes a skill to SKILL.md contents.
@@ -52,17 +59,12 @@ fn json_yaml_scalar(value: &str) -> String {
     serde_json::to_string(value).expect("string encodes as json")
 }
 
-fn split_frontmatter(text: &str) -> Result<(String, String), PortError> {
-    let trimmed = text
-        .strip_prefix("---")
-        .ok_or_else(|| PortError::Repository("skill markdown missing frontmatter".into()))?;
-    let rest = trimmed.trim_start_matches(['\r', '\n']);
-    let end = rest
-        .find("\n---")
-        .ok_or_else(|| PortError::Repository("skill markdown frontmatter not terminated".into()))?;
-    let frontmatter_raw = rest[..end].to_owned();
-    let body = rest[end + 4..].trim_start_matches(['\r', '\n']).to_owned();
-    Ok((frontmatter_raw, body))
+/// The header and the body. A text without a whole header is all body.
+fn split_frontmatter(text: &str) -> (&str, &str) {
+    let text = text.strip_prefix('\u{feff}').unwrap_or(text);
+    text.strip_prefix("---")
+        .and_then(|rest| rest.trim_start_matches(['\r', '\n']).split_once("\n---"))
+        .map_or(("", text), |(header, body)| (header, body.trim_start_matches(['\r', '\n'])))
 }
 
 /// Skills written by hand or for other tools often have text that is not valid YAML, such as a
@@ -134,5 +136,22 @@ mod tests {
         assert_eq!((plain.name(), plain.description().trim()), ("Review", "Two lines"));
         let not_yaml = read("---\ndescription: Use when: asked\n---\nBody");
         assert_eq!((not_yaml.name(), not_yaml.description()), ("review", "Use when: asked"));
+    }
+
+    #[test]
+    fn a_skill_without_a_whole_header_is_all_text() {
+        let slug = SkillSlug::new("notes").expect("slug");
+        for text in ["# Notes\nBody", "---\nname: Notes\nBody", ""] {
+            let skill = parse_skill_markdown(&slug, text, 0).expect("parse");
+            assert_eq!((skill.name(), skill.body_markdown()), ("notes", text));
+        }
+    }
+
+    #[test]
+    fn a_mark_of_the_encoding_does_not_hide_the_header() {
+        let slug = SkillSlug::new("notes").expect("slug");
+        let text = "\u{feff}---\nname: Notes\n---\nBody";
+        let skill = parse_skill_markdown(&slug, text, 0).expect("parse");
+        assert_eq!((skill.name(), skill.body_markdown()), ("Notes", "Body"));
     }
 }
