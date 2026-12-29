@@ -44,3 +44,8 @@ export function problemsOf(checks: DoctorCheck[]): DoctorCheck[] {
     checks.filter((own) => own.severity === severity),
   );
 }
+
+/** What did not pass, in the order the checks were reported. */
+export function waitingChecks(checks: DoctorCheck[]): DoctorCheck[] {
+  return checks.filter((own) => own.severity === "fail" || own.severity === "warn");
+}

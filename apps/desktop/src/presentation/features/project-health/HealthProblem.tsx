@@ -1,4 +1,4 @@
-import { Check, CircleX, TriangleAlert } from "lucide-react";
+import { Check, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { DoctorCheck } from "@/domain/doctor/doctorCheck";
 import { Spinner } from "@/presentation/components/ui/spinner";
@@ -12,12 +12,19 @@ type HealthProblemProps = {
   place: HealthPlace | null;
   repairs: HealthRepairs;
   onLeave: () => void;
+  highlighted?: boolean;
 };
 
 /** Something to solve: what it is, what the button does, and the button. */
-export function HealthProblem({ check, place, repairs, onLeave }: HealthProblemProps) {
+export function HealthProblem({
+  check,
+  place,
+  repairs,
+  onLeave,
+  highlighted = false,
+}: HealthProblemProps) {
   const { t } = useTranslation();
-  const { id, remedy, severity } = check;
+  const { id, remedy } = check;
   const { running } = repairs;
   const fixed = remedy !== undefined && Boolean(running?.done.includes(remedy));
   const next = running?.remedies.find((own) => !running.done.includes(own));
@@ -29,14 +36,21 @@ export function HealthProblem({ check, place, repairs, onLeave }: HealthProblemP
       ? t("health.check.project_config.helpAt", { line: check.detail })
       : t(`health.check.${id}.help`, { detail: detail ?? "" });
   return (
-    <li className="flex items-center gap-3 px-3.5 py-3" data-testid={`health-problem-${id}`}>
+    <li
+      className={cn(
+        "flex items-center gap-3 px-3.5 py-3",
+        "rounded-xl border border-border-hairline bg-surface-elevated",
+        highlighted && "border-l-[3px] border-l-accent-brand bg-accent-muted",
+      )}
+      data-testid={`health-problem-${id}`}
+      data-health-problem=""
+      data-highlighted={highlighted ? "true" : undefined}
+    >
       <span className="self-start pt-0.5" aria-hidden>
         {fixed ? (
           <Check className="size-[17px] text-status-emerald" />
         ) : fixing ? (
           <Spinner className="size-4 text-status-blue" />
-        ) : severity === "fail" ? (
-          <CircleX className="size-[17px] text-status-rose" />
         ) : (
           <TriangleAlert className="size-[17px] text-status-amber" />
         )}

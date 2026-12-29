@@ -97,6 +97,7 @@ export function ApprovalsBanner() {
     <div
       className="mb-4 rounded-lg border border-amber-500/25 bg-amber-500/5"
       data-testid="approvals-banner"
+      tabIndex={-1}
     >
       <button
         type="button"
