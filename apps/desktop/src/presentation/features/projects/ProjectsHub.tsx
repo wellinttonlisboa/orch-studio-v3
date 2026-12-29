@@ -14,11 +14,10 @@ import { placeOf } from "@/presentation/features/project-health/healthPlace";
 import { ProjectHealthDialog } from "@/presentation/features/project-health/ProjectHealthDialog";
 import { ArchivedProjects } from "@/presentation/features/projects/ArchivedProjects";
 import { ProjectHubCard } from "@/presentation/features/projects/ProjectHubCard";
+import { ProjectsEmptyState } from "@/presentation/features/projects/ProjectsEmptyState";
+import { ProjectsHubHeader } from "@/presentation/features/projects/ProjectsHubHeader";
 import { ProjectTable } from "@/presentation/features/projects/ProjectTable";
-import {
-  AddProjectMenu,
-  type AddProjectWay,
-} from "@/presentation/features/projects/toolbar/AddProjectMenu";
+import type { AddProjectWay } from "@/presentation/features/projects/toolbar/AddProjectMenu";
 import { ProjectOrderMenu } from "@/presentation/features/projects/toolbar/ProjectOrderMenu";
 import { ProjectSearch } from "@/presentation/features/projects/toolbar/ProjectSearch";
 import { ProjectSituations } from "@/presentation/features/projects/toolbar/ProjectSituations";
@@ -83,19 +82,24 @@ export function ProjectsHub({ activeProjectId, onAdd }: ProjectsHubProps) {
     </div>
   );
 
+  const showCount = typeof count === "string" || (typeof count === "number" && count > 0);
+  const showAddMenu = showsArchived || rows.length > 0;
+
   return (
-    <section className="min-w-0 space-y-4">
-      <header className="flex flex-wrap items-center gap-2.5">
-        <h1 className="text-xl leading-7 font-bold tracking-tight">
-          {t(showsArchived ? "projects.archived.title" : "projects.hub.title")}
-        </h1>
-        <span className="text-sm text-text-muted tabular-nums" data-testid="projects-catalog-count">
-          {count}
-        </span>
-        <span className="ml-auto">
-          <AddProjectMenu onPick={onAdd} />
-        </span>
-      </header>
+    <section
+      className={
+        rows.length === 0 && !showsArchived && isSuccess
+          ? "flex min-h-[min(72vh,640px)] min-w-0 flex-col gap-4"
+          : "min-w-0 space-y-4"
+      }
+    >
+      <ProjectsHubHeader
+        showsArchived={showsArchived}
+        showAddMenu={showAddMenu}
+        showCount={showCount}
+        countLabel={count}
+        onAdd={onAdd}
+      />
       {filters ? (
         <div className="flex flex-wrap items-start gap-2.5">
           <ProjectSearch
@@ -150,20 +154,20 @@ export function ProjectsHub({ activeProjectId, onAdd }: ProjectsHubProps) {
       {isLoading ? <p className="text-sm">{t("state.loading")}</p> : null}
       {isError ? <p className="text-sm text-destructive">{t("state.error")}</p> : null}
       {!showsArchived && isSuccess && shown.length === 0 ? (
-        <Empty className="border border-dashed">
-          <EmptyHeader>
-            <EmptyTitle>
-              {t(rows.length === 0 ? "projects.empty" : "projects.filter.none")}
-            </EmptyTitle>
-          </EmptyHeader>
-          {rows.length > 0 ? (
+        rows.length === 0 ? (
+          <ProjectsEmptyState onSelect={onAdd} />
+        ) : (
+          <Empty className="border border-dashed">
+            <EmptyHeader>
+              <EmptyTitle>{t("projects.filter.none")}</EmptyTitle>
+            </EmptyHeader>
             <EmptyContent>
               <Button size="sm" variant="docked" onClick={() => setFilter(NO_FILTER)}>
                 {t("projects.filter.clear")}
               </Button>
             </EmptyContent>
-          ) : null}
-        </Empty>
+          </Empty>
+        )
       ) : null}
       {showsArchived || shown.length === 0 ? null : (
         <div className="space-y-4" data-testid="projects-catalog-window">

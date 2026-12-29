@@ -1,0 +1,102 @@
+import { expect, test } from "@playwright/test";
+import { loadE2EEnv, type E2EEnv } from "./env";
+import { seedEnglishUi } from "./helpers";
+
+let env: E2EEnv;
+let savedProjects: { id: string; path: string; display_name: string }[] = [];
+
+async function listProjects(request: import("@playwright/test").APIRequestContext) {
+  const response = await request.get(`${env.apiUrl}/api/projects`);
+  expect(response.ok()).toBeTruthy();
+  return (await response.json()) as { id: string; path: string; display_name: string }[];
+}
+
+test.beforeAll(async ({ request }) => {
+  test.setTimeout(180_000);
+  env = loadE2EEnv();
+  for (let attempt = 0; attempt < 240; attempt += 1) {
+    const health = await request.get(`${env.apiUrl}/api/health`);
+    const projects = await request.get(`${env.apiUrl}/api/projects`);
+    if (health.ok() && projects.ok()) {
+      savedProjects = (await projects.json()) as {
+        id: string;
+        path: string;
+        display_name: string;
+      }[];
+      for (const project of savedProjects) {
+        await request.delete(`${env.apiUrl}/api/projects/${project.id}`);
+      }
+      return;
+    }
+    await new Promise((resolve) => {
+      setTimeout(resolve, 250);
+    });
+  }
+  throw new Error("code-server E2E seed did not become ready in time");
+});
+
+test.afterAll(async ({ request }) => {
+  const current = await listProjects(request);
+  for (const project of current) {
+    await request.delete(`${env.apiUrl}/api/projects/${project.id}`);
+  }
+  for (const project of savedProjects) {
+    await request.post(`${env.apiUrl}/api/projects`, {
+      data: { id: project.id, path: project.path, display_name: project.display_name },
+    });
+  }
+});
+
+async function expectCentered(testId: string, page: import("@playwright/test").Page) {
+  const box = await page.getByTestId(testId).boundingBox();
+  const viewport = page.viewportSize();
+  expect(box).not.toBeNull();
+  expect(viewport).not.toBeNull();
+  if (!box || !viewport) {
+    return;
+  }
+  const centerX = box.x + box.width / 2;
+  const viewportCenterX = viewport.width / 2;
+  expect(Math.abs(centerX - viewportCenterX)).toBeLessThan(viewport.width * 0.12);
+}
+
+test.describe("Empty project states", () => {
+  test.describe.configure({ timeout: 60_000 });
+
+  test.beforeEach(async ({ page }) => {
+    await seedEnglishUi(page, null);
+  });
+
+  test("overview and projects hubs show centered empty states", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByTestId("home-first-project")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
+    await expectCentered("home-first-project", page);
+    await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-light.png", fullPage: true });
+
+    await page.goto("/projects");
+    await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
+    await expect(page.getByTestId("projects-add")).toHaveCount(0);
+    await expectCentered("projects-empty-state", page);
+    await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-light.png", fullPage: true });
+  });
+
+  test("empty states in dark theme", async ({ page }) => {
+    await page.addInitScript(() => {
+      const raw = window.localStorage.getItem("code-studio-ui");
+      const prev = raw ? (JSON.parse(raw) as { state?: Record<string, unknown> }) : { state: {} };
+      window.localStorage.setItem(
+        "code-studio-ui",
+        JSON.stringify({ state: { ...prev.state, themePreference: "dark" }, version: 4 }),
+      );
+      document.documentElement.classList.add("dark");
+    });
+    await page.goto("/projects");
+    await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-dark.png", fullPage: true });
+    await page.goto("/");
+    await expect(page.getByTestId("home-first-project")).toBeVisible({ timeout: 20_000 });
+    await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-dark.png", fullPage: true });
+  });
+});
