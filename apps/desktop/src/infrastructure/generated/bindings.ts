@@ -3392,6 +3392,8 @@ export type SkillDto = {
 	updated_at_unix_ms: number | null,
 	/**  Whose folder it is in. */
 	origin: SkillOriginDto,
+	/**  Whether it is of this computer, and not of the project. */
+	of_computer: boolean,
 };
 
 /**  Whose folder a skill is in. */

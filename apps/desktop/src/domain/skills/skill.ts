@@ -10,4 +10,6 @@ export interface Skill {
   tags: string[];
   updatedAtUnixMs: number;
   origin: SkillOrigin;
+  /** Whether it is of this computer, and not of the project. */
+  ofComputer: boolean;
 }

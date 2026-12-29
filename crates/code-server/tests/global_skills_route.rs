@@ -63,5 +63,23 @@ async fn a_project_gets_its_own_copy_of_a_skill_of_the_computer() {
     }
     let copy = project.join(".code/skills/notes");
     assert_eq!(std::fs::read(copy.join("references/a.md")).expect("copy"), b"More");
+    // The copy goes away once. The one of the computer still shows, and stays.
+    for (method, status) in
+        [("DELETE", StatusCode::OK), ("DELETE", StatusCode::NOT_FOUND), ("GET", StatusCode::OK)]
+    {
+        let request = Request::builder().method(method).uri("/api/projects/p/skills/notes");
+        let request = request.body(Body::empty()).expect("request");
+        let response = app.clone().oneshot(request).await.expect("response");
+        assert_eq!(response.status(), status, "{method}");
+        let bytes = response.into_body().collect().await.expect("body").to_bytes();
+        let body: serde_json::Value = serde_json::from_slice(&bytes).unwrap_or_default();
+        if status == StatusCode::NOT_FOUND {
+            assert_eq!(body["code"], "skill.not_here");
+        }
+        if method == "GET" {
+            assert_eq!(body["of_computer"], true);
+        }
+    }
+    assert!(!copy.exists());
     assert_eq!(std::fs::read(theirs.join("SKILL.md")).expect("kept"), b"Read references/a.md");
 }

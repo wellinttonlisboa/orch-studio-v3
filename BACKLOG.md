@@ -82,7 +82,7 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## Agents and runs
 
 - Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.
-- In a project the screen also shows the skills of the computer, and does not tell them from its own: deleting one there does nothing. It also shows the plugins that the person has on everywhere, when the project turns them off.
+- The skills of a plugin that the person has on everywhere show in a project that turns it off.
 - The words that tell of the skills (`ON_DEMAND`) were tried with real models in Claude Code: Sonnet read the right ones, and Haiku did 23 times in 24. Codex was only tried against a model that answers from a script.
 
 ## Panels around the page

@@ -24,6 +24,8 @@ pub struct SkillDto {
     pub updated_at_unix_ms: i64,
     /// Whose folder it is in.
     pub origin: SkillOriginDto,
+    /// Whether it is of this computer, and not of the project.
+    pub of_computer: bool,
 }
 
 impl From<Skill> for SkillDto {
@@ -36,6 +38,7 @@ impl From<Skill> for SkillDto {
             tags: value.tags().to_vec(),
             updated_at_unix_ms: value.updated_at_unix_ms(),
             origin: value.origin().into(),
+            of_computer: value.is_of_computer(),
         }
     }
 }

@@ -11,6 +11,7 @@ export function mapSkill(dto: SkillDto): Skill {
     tags: dto.tags,
     updatedAtUnixMs: dto.updated_at_unix_ms ?? 0,
     origin: dto.origin,
+    ofComputer: dto.of_computer,
   };
 }
 
@@ -27,5 +28,6 @@ export function toSkillDto(skill: Skill): SkillDto {
     tags: skill.tags,
     updated_at_unix_ms: skill.updatedAtUnixMs,
     origin: skill.origin,
+    of_computer: skill.ofComputer,
   };
 }

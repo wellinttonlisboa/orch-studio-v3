@@ -14,6 +14,7 @@ const skill = (slug: string, origin: Skill["origin"]): Skill => ({
   tags: [],
   updatedAtUnixMs: 0,
   origin,
+  ofComputer: true,
 });
 
 const catalog: SkillCatalog = {
@@ -21,6 +22,7 @@ const catalog: SkillCatalog = {
   unreadable: [{ place: ".claude/skills/binary", code: "skill.unreadable" }],
 };
 
+const view = vi.hoisted(() => ({ scope: "global" }));
 const deleteGlobalSkill = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 
 vi.mock("@/application/gateways", () => ({
@@ -28,6 +30,10 @@ vi.mock("@/application/gateways", () => ({
     skills: {
       kind: "test",
       listGlobalSkills: vi.fn().mockResolvedValue(catalog),
+      listSkills: vi.fn().mockResolvedValue({
+        skills: [{ ...catalog.skills[0], ofComputer: false }, skill("shared", "code_studio")],
+        unreadable: [],
+      }),
       deleteGlobalSkill,
     },
   }),
@@ -35,11 +41,11 @@ vi.mock("@/application/gateways", () => ({
 
 vi.mock("@/application/useCases/useFeatureScope", () => ({
   useFeatureScope: () => ({
-    scope: "global",
+    scope: view.scope,
     setScope: vi.fn(),
-    activeProjectId: null,
+    activeProjectId: "p",
     projectLabel: "",
-    canUseProjectScope: false,
+    canUseProjectScope: true,
   }),
 }));
 
@@ -77,5 +83,16 @@ describe("SkillsFeature", () => {
     expect(deleteGlobalSkill).not.toHaveBeenCalled();
     fireEvent.click(within(dialog).getByRole("button", { name: "Delete skill" }));
     await waitFor(() => expect(deleteGlobalSkill).toHaveBeenCalledWith("ours"));
+  });
+
+  it("does not offer to delete in a project what is of the computer", async () => {
+    view.scope = "project";
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /^shared.*This computer/ }));
+    expect(screen.queryByRole("button", { name: "Delete skill" })).toBeNull();
+    expect(screen.getByText(/every project sees it/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /^ours/ }));
+    expect(screen.getByRole("button", { name: "Delete skill" })).toBeInTheDocument();
+    view.scope = "global";
   });
 });

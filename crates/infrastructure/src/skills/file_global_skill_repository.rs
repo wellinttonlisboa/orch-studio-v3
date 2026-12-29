@@ -39,11 +39,13 @@ impl FileGlobalSkillRepository {
 #[async_trait::async_trait]
 impl GlobalSkillRepository for FileGlobalSkillRepository {
     async fn list(&self) -> Result<SkillCatalog, PortError> {
-        list_skills(self.folders()).await
+        let mut found = list_skills(self.folders()).await?;
+        found.skills = found.skills.into_iter().map(Skill::of_computer).collect();
+        Ok(found)
     }
 
     async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError> {
-        find_skill(self.folders(), slug.clone()).await
+        Ok(find_skill(self.folders(), slug.clone()).await?.map(Skill::of_computer))
     }
 
     async fn save(&self, skill: &Skill, replaces: Option<&SkillPlace>) -> Result<(), PortError> {
@@ -51,7 +53,7 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
         save_own_skill(&path, skill, replaces).await
     }
 
-    async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError> {
+    async fn delete(&self, slug: &SkillSlug) -> Result<bool, PortError> {
         let path = self.skill_path(slug);
         guard_persistence_file_path(&path, "global skill")?;
         delete_own_skill(&path).await

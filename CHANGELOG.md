@@ -23,6 +23,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project.
 - An agent finds the scripts and references that come in the folder of a skill.
 - Deleting a skill takes its whole folder away, and the screen asks before.
+- In a project, the Skills screen tells which skills are of the computer. Deleting one there said nothing and did nothing: now it is done in Global, and `cs skills delete` says when there was nothing to delete.
 - The Skills screen and `cs skills list` tell which skills cannot be used, where they are, and what to correct.
 - The agents of a project can pick the skills of the project too. Only the ones of the computer showed.
 - **The three checks of spec-kit.** `checklist` asks whether the requirements are complete and clear, and only a person ticks each one. `analyze` compares the spec, the plan, the tasks, and the constitution, and leads each conflict to the document where it is solved. `converge` compares the code with the documents, and what is missing becomes a new task, up to three rounds. A large card asks for the three, a medium one for the last, and you can run any of them in any card. The agent that checks cannot change anything else.

@@ -2276,6 +2276,8 @@
   "skills.origin.codex": "Codex",
   "skills.origin.agents": "Otros agentes",
   "skills.origin.hint": "Esta skill está en la carpeta de otra herramienta, que la app nunca cambia. Al guardarla, una copia tuya ocupa su lugar aquí.",
+  "skills.ofComputer": "De este ordenador",
+  "skills.ofComputerHint": "Esta skill es del ordenador, y todos los proyectos la ven. Al guardarla aquí, el proyecto recibe su propia copia. Para eliminarla, elige Global arriba.",
   "skills.search.label": "Buscar skills",
   "skills.search.placeholder": "Filtrar por nombre o slug",
   "skills.new": "Nueva skill",

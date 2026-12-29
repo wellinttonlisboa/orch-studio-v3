@@ -31,12 +31,13 @@ pub(super) async fn save_own_skill(
     atomic_write(file, render_skill_markdown(skill).as_bytes()).await
 }
 
-/// Takes the skill of `file` away, with everything in its folder.
-pub(super) async fn delete_own_skill(file: &Path) -> Result<(), PortError> {
-    let Some(folder) = file.parent().filter(|_| file.exists()) else { return Ok(()) };
+/// Takes the skill of `file` away, with everything in its folder. `false` when there is none.
+pub(super) async fn delete_own_skill(file: &Path) -> Result<bool, PortError> {
+    let Some(folder) = file.parent().filter(|_| file.exists()) else { return Ok(false) };
     tokio::fs::remove_dir_all(folder)
         .await
-        .map_err(|error| PortError::Repository(error.to_string()))
+        .map_err(|error| PortError::Repository(error.to_string()))?;
+    Ok(true)
 }
 
 /// Everything of a skill but its `SKILL.md`. Links stay behind: they may lead anywhere.

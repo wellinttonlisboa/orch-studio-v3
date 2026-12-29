@@ -23,6 +23,7 @@ const emptySkill = (): Skill => ({
   tags: [],
   updatedAtUnixMs: 0,
   origin: "code_studio",
+  ofComputer: false,
 });
 
 export function SkillsFeature() {
@@ -39,6 +40,13 @@ export function SkillsFeature() {
 
   const isGlobal = scope === "global";
   const isOfOtherTool = editor.origin !== "code_studio";
+  /** In a project, the skills of the computer show too, and are changed only in their own place. */
+  const isFromComputer = !isGlobal && editor.ofComputer;
+  const hint = isFromComputer
+    ? "skills.ofComputerHint"
+    : isOfOtherTool
+      ? "skills.origin.hint"
+      : null;
 
   const listQuery = useQuery({
     queryKey: ["skills", scope, activeProjectId, skills.kind],
@@ -150,9 +158,14 @@ export function SkillsFeature() {
                   >
                     <span className="flex items-center justify-between gap-2">
                       <span className="font-medium text-text-primary">{skill.name}</span>
-                      {skill.origin === "code_studio" ? null : (
-                        <Badge variant="outline">{t(`skills.origin.${skill.origin}`)}</Badge>
-                      )}
+                      <span className="flex shrink-0 gap-1">
+                        {!isGlobal && skill.ofComputer ? (
+                          <Badge variant="secondary">{t("skills.ofComputer")}</Badge>
+                        ) : null}
+                        {skill.origin === "code_studio" ? null : (
+                          <Badge variant="outline">{t(`skills.origin.${skill.origin}`)}</Badge>
+                        )}
+                      </span>
                     </span>
                     <span className="block text-xs text-text-secondary">{skill.slug}</span>
                   </button>
@@ -197,9 +210,7 @@ export function SkillsFeature() {
               placeholder={t("skills.editor.body.placeholder")}
               aria-label={t("skills.editor.body.label")}
             />
-            {isOfOtherTool ? (
-              <p className="text-sm text-text-secondary">{t("skills.origin.hint")}</p>
-            ) : null}
+            {hint ? <p className="text-sm text-text-secondary">{t(hint)}</p> : null}
             <div className="flex gap-2">
               <Button
                 animatedIcon="check"
@@ -208,7 +219,7 @@ export function SkillsFeature() {
               >
                 {t("skills.save")}
               </Button>
-              {selectedSlug && !isOfOtherTool ? (
+              {selectedSlug && !isOfOtherTool && !isFromComputer ? (
                 <Button
                   variant="outline"
                   animatedIcon="refresh"

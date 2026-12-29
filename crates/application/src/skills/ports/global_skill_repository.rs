@@ -18,6 +18,6 @@ pub trait GlobalSkillRepository: Send + Sync {
     /// brings the scripts and references of the one at `replaces`.
     async fn save(&self, skill: &Skill, replaces: Option<&SkillPlace>) -> Result<(), PortError>;
 
-    /// Deletes a skill of the app when present.
-    async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError>;
+    /// Deletes a skill of the app. `false` when it has none with this name.
+    async fn delete(&self, slug: &SkillSlug) -> Result<bool, PortError>;
 }

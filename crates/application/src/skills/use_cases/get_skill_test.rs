@@ -54,8 +54,8 @@ impl GlobalSkillRepository for EmptyGlobalSkills {
         Ok(())
     }
 
-    async fn delete(&self, _slug: &domain::SkillSlug) -> Result<(), PortError> {
-        Ok(())
+    async fn delete(&self, _slug: &domain::SkillSlug) -> Result<bool, PortError> {
+        Ok(false)
     }
 }
 
@@ -86,8 +86,8 @@ impl SkillRepository for EmptySkills {
         &self,
         _project_id: &ProjectId,
         _slug: &domain::SkillSlug,
-    ) -> Result<(), PortError> {
-        Ok(())
+    ) -> Result<bool, PortError> {
+        Ok(false)
     }
 }
 

@@ -97,7 +97,7 @@ impl SkillRepository for FileSkillRepository {
         save_own_skill(&path, skill, replaces).await
     }
 
-    async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<(), PortError> {
+    async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<bool, PortError> {
         let path = self.resolve_skill_path(project_id, slug).await?;
         delete_own_skill(&path).await
     }

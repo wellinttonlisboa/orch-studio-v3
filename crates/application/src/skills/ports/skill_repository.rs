@@ -27,6 +27,6 @@ pub trait SkillRepository: Send + Sync {
         replaces: Option<&SkillPlace>,
     ) -> Result<(), PortError>;
 
-    /// Deletes a skill of the app when present.
-    async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<(), PortError>;
+    /// Deletes a skill of the app. `false` when it has none with this name.
+    async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<bool, PortError>;
 }

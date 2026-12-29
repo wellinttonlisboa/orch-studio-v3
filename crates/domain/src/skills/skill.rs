@@ -16,6 +16,7 @@ pub struct Skill {
     updated_at_unix_ms: i64,
     origin: SkillOrigin,
     place: Option<SkillPlace>,
+    of_computer: bool,
 }
 
 impl Skill {
@@ -41,6 +42,7 @@ impl Skill {
             updated_at_unix_ms,
             origin: SkillOrigin::default(),
             place: None,
+            of_computer: false,
         })
     }
 
@@ -48,6 +50,18 @@ impl Skill {
     #[must_use]
     pub fn found_in(self, origin: SkillOrigin, place: SkillPlace) -> Self {
         Self { origin, place: Some(place), ..self }
+    }
+
+    /// The same skill, as one of this computer, which every project sees.
+    #[must_use]
+    pub fn of_computer(self) -> Self {
+        Self { of_computer: true, ..self }
+    }
+
+    /// Whether it is of this computer, and not of one project.
+    #[must_use]
+    pub const fn is_of_computer(&self) -> bool {
+        self.of_computer
     }
 
     /// Where it is. Nothing before it was kept.

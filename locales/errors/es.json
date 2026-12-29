@@ -250,6 +250,7 @@
   "settings.invalid_shortcut_chord": "Esta combinación de teclas no se puede usar.",
   "skill.invalid_folder": "La carpeta de la skill “{{subject}}” tiene un nombre que no funciona aquí. Usa solo letras minúsculas sin acento, números y guiones.",
   "skill.not_found": "Esta skill ya no existe.",
+  "skill.not_here": "No hay una skill “{{subject}}” de la app aquí, así que no se eliminó nada. Puede ser del ordenador o de otra herramienta.",
   "skill.unreadable": "No se pudo leer la skill “{{subject}}”. Su SKILL.md tiene que ser un archivo de texto en UTF-8 y no puede ser un enlace que sale del proyecto.",
   "spec.not_analyzed": "No se pudo analizar la spec.",
   "spec.not_found": "Esta tarjeta todavía no tiene spec.",
