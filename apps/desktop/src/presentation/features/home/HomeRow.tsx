@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cn } from "@/presentation/lib/cn";
 
 type HomeRowProps = {
   mark: ReactNode;
@@ -6,14 +7,18 @@ type HomeRowProps = {
   /** What helps to tell it from the others. */
   text: ReactNode;
   children?: ReactNode;
+  className?: string;
   "data-testid"?: string;
 };
 
 /** One thing of a list of the first screen. */
-export function HomeRow({ mark, title, text, children, ...props }: HomeRowProps) {
+export function HomeRow({ mark, title, text, children, className, ...props }: HomeRowProps) {
   return (
     <li
-      className="flex items-center gap-3 border-t border-border-hairline px-3.5 py-2.5 first:border-t-0"
+      className={cn(
+        "flex items-center gap-3 border-t border-border-hairline px-3.5 py-2.5 first:border-t-0",
+        className,
+      )}
       {...props}
     >
       {mark}

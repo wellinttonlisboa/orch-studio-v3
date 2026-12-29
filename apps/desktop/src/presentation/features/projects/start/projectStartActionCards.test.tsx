@@ -101,7 +101,9 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
       name: /^(Open folder|Clone repository|New project)$/,
     });
     for (const button of buttons) {
-      expect(button).toHaveClass("bg-surface-elevated/70");
+      expect(button).toHaveClass(
+        variant === "row" ? "bg-surface-elevated" : "bg-surface-elevated/70",
+      );
       if (variant === "row") {
         expect(button).toHaveClass("min-h-[120px]", "hover:border-accent-brand/60");
       } else {

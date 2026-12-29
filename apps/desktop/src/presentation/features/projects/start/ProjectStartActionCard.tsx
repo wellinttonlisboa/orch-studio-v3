@@ -18,7 +18,7 @@ const actionCardVariants = cva(
     variants: {
       variant: {
         row: cn(
-          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-2.5 rounded-xl border border-border-hairline bg-surface-elevated/70 px-3.5 py-4 text-left hover:border-accent-brand/60",
+          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-3 rounded-xl border border-border-hairline bg-surface-elevated px-4 py-4 text-left hover:border-accent-brand/60",
         ),
         tile: cn(
           "flex h-[72px] w-40 flex-col items-center justify-center gap-1 rounded-xl border border-border-hairline bg-surface-elevated/70 px-4 py-2 text-center",
@@ -35,7 +35,7 @@ const actionCardVariants = cva(
 const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand-bright", {
   variants: {
     variant: {
-      row: "size-14 rounded-xl bg-accent-muted min-[1100px]:size-[72px]",
+      row: "size-[72px] rounded-xl bg-accent-muted",
       tile: "size-auto bg-transparent",
     },
   },
@@ -47,7 +47,7 @@ const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand
 const iconVariants = cva("stroke-[1.75]", {
   variants: {
     variant: {
-      row: "size-6 min-[1100px]:size-8",
+      row: "size-8",
       tile: "size-5",
     },
   },

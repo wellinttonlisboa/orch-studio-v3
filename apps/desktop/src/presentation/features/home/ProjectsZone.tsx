@@ -53,6 +53,7 @@ export function ProjectsZone({ projectId }: { projectId?: string } = {}) {
             return (
               <HomeRow
                 key={project.id}
+                className="px-4 py-3"
                 mark={<ProjectTile icon={iconOf(project)} />}
                 title={project.displayName}
                 text={entry ? text.filter(Boolean).join(" · ") : project.path}

@@ -12,6 +12,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Overview is the project that is open.** The greeting, what needs you, what is running, how to begin, the project, the agents and their plan limits, today's usage, and what ended today replace the old numbers and the 7-day spend chart. Today's usage is counted by the hour from local midnight, and Overview and the ended list can keep one project.
 
+- **Overview and Mission Control follow the approved screens.** Grok Build shows its mark, an approval that waits uses the shield, today's usage is a smooth hourly curve, and the 7-day cost sparkline ends in a dot.
+
 - **Needs you uses an Inbox, and goes to the place that waits.** The rail and the expanded sidebar share one destination: health findings open Project health with the problem rows highlighted, board items open the card or the Needs you column, and mixed sources open a chooser. The expanded sidebar is 256px wide.
 - **Projects and Overview when you have no project yet.** The three ways to start — open a folder, clone from GitHub, and prepare a folder — share the same compact horizontal cards on both screens, with a centered empty state on Projects and a refined page header. The add-project menu stays hidden until at least one project is registered.
 

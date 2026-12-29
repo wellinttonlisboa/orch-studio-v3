@@ -1,4 +1,11 @@
-import { CircleAlert, CircleHelp, ClipboardCheck, type LucideIcon, Rocket } from "lucide-react";
+import {
+  CircleAlert,
+  CircleHelp,
+  ClipboardCheck,
+  type LucideIcon,
+  Rocket,
+  ShieldCheck,
+} from "lucide-react";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
 
 type Look = { icon: LucideIcon; tone: string; action: "answer" | "review" | "error" | "release" };
@@ -22,6 +29,11 @@ const FAILED: Look = {
 const LOOKS: Record<string, Look> = {
   blocking_question: ASKS,
   agent_request: ASKS,
+  pending_approval: {
+    icon: ShieldCheck,
+    tone: "text-status-amber bg-status-amber/12",
+    action: "review",
+  },
   failed_run: FAILED,
   failed_automation: FAILED,
   ready_to_release: {

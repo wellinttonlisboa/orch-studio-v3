@@ -6,6 +6,7 @@ import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { byProvider, measureOf, tokensOf, type UsageMetric } from "@/domain/usage/usageReport";
 import { CliLogo } from "@/presentation/components/CliLogo";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { monotonePath } from "@/presentation/features/home/monotonePath";
 import { cliColor } from "@/presentation/features/usage/cliColor";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
@@ -18,17 +19,22 @@ const RIGHT = 1133;
 const TOP = 22;
 const BASE = 105;
 
-function spark(values: number[], width: number, height: number): string {
+function sparkPoints(values: number[], width: number, height: number): { x: number; y: number }[] {
   if (values.length === 0) {
-    return "";
+    return [];
   }
   const max = Math.max(...values, 0.0001);
-  return values
-    .map((value, index) => {
-      const x = values.length === 1 ? width / 2 : (index / (values.length - 1)) * width;
-      const y = height - (value / max) * (height - 4) - 2;
-      return `${index === 0 ? "M" : "L"} ${x.toFixed(1)} ${y.toFixed(1)}`;
-    })
+  const inset = 3;
+  const span = width - inset * 2;
+  return values.map((value, index) => ({
+    x: values.length === 1 ? width / 2 : inset + (index / (values.length - 1)) * span,
+    y: height - (value / max) * (height - 4) - 2,
+  }));
+}
+
+function spark(values: number[], width: number, height: number): string {
+  return sparkPoints(values, width, height)
+    .map((point, index) => `${index === 0 ? "M" : "L"} ${point.x.toFixed(1)} ${point.y.toFixed(1)}`)
     .join(" ");
 }
 
@@ -77,6 +83,7 @@ export function UsageTodayZone({ projectId }: { projectId: string | null }) {
   const weekCosts = (week?.buckets ?? []).map((bucket) =>
     bucket.providers.reduce((sum, own) => sum + own.amount.costUsd, 0),
   );
+  const weekEnd = sparkPoints(weekCosts, 100, 22).at(-1);
   const hours = today.buckets;
   const series = agents.map((agent) => {
     let sum = 0;
@@ -113,7 +120,15 @@ export function UsageTodayZone({ projectId }: { projectId: string | null }) {
               viewBox="0 0 100 22"
               aria-label={t("home.usageToday.weekAria")}
             >
-              <path d={spark(weekCosts, 100, 22)} stroke="#6c57ff" strokeWidth="1.5" fill="none" />
+              <path
+                d={spark(weekCosts, 100, 22)}
+                stroke="#6c57ff"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+              {weekEnd ? <circle cx={weekEnd.x} cy={weekEnd.y} r="2.5" fill="#6c57ff" /> : null}
             </svg>
           </div>
           <Link
@@ -200,14 +215,12 @@ export function UsageTodayZone({ projectId }: { projectId: string | null }) {
               {axis(ceiling)}
             </text>
             {series.map((own) => {
-              const line = own.points
-                .map((value, index) => {
+              const line = monotonePath(
+                own.points.map((value, index) => {
                   const hour = index === own.points.length - 1 ? nowHour : index;
-                  const x = xOfHour(hour);
-                  const y = yOf(value, ceiling);
-                  return `${index === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
-                })
-                .join(" ");
+                  return { x: xOfHour(hour), y: yOf(value, ceiling) };
+                }),
+              );
               const area =
                 own.points.length === 0
                   ? ""

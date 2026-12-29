@@ -50,7 +50,7 @@ export function HomeFrame({ className, ...props }: ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated/70",
+        "overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated",
         className,
       )}
       {...props}
