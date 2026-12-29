@@ -228,7 +228,7 @@ it("without a project shows the ways to have one", async () => {
     expect(screen.queryByTestId(later)).toBeNull();
   }
   fireEvent.click(screen.getByTestId("home-first-open"));
-  await screen.findByRole("dialog", { name: "Open a folder" });
+  await screen.findByRole("dialog", { name: "Open folder" });
 });
 
 it("a project where nothing was done shows how to begin, and the agents", async () => {
