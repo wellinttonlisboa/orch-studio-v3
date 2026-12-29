@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -38,6 +38,8 @@ const columnI18nKey: Record<BoardColumnId, string> = {
 export function BoardKanban() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const { focus } = useSearch({ strict: false }) as { focus?: "you" };
+  const focusYou = focus === "you";
   const { settings } = useGateways();
   const { activeProjectId } = useActiveProject();
   const settingsQuery = useQuery({
@@ -60,6 +62,7 @@ export function BoardKanban() {
   const defaultRemote = hubEntry?.git.defaultRemote ?? "origin";
   const searchRef = useRef<HTMLInputElement>(null);
   const newTitleRef = useRef<HTMLInputElement>(null);
+  const youColumnRef = useRef<HTMLDivElement>(null);
 
   const projectionFilters: BoardProjectionFilters = useMemo(
     () => ({
@@ -116,6 +119,17 @@ export function BoardKanban() {
       cards: cards.filter((card) => (card.boardColumn ?? "waiting") === column),
     }));
   }, [cards, groupBy, t]);
+
+  useEffect(() => {
+    if (!focusYou) {
+      return;
+    }
+    setGroupBy("status");
+    setOwnership("all");
+    setSearch("");
+    setLabelFilter(null);
+    youColumnRef.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [focusYou]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -288,7 +302,16 @@ export function BoardKanban() {
         {columns.map((column) => {
           const boardColumnKey = groupBy === "status" ? (column.key as BoardColumnId) : undefined;
           return (
-            <BoardColumn key={column.key} column={boardColumnKey ?? "waiting"}>
+            <BoardColumn
+              key={column.key}
+              column={boardColumnKey ?? "waiting"}
+              ref={boardColumnKey === "you" ? youColumnRef : undefined}
+              className={
+                focusYou && boardColumnKey === "you"
+                  ? "bg-accent-muted ring-2 ring-accent-brand"
+                  : undefined
+              }
+            >
               <div className="flex items-baseline justify-between gap-2">
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-text-secondary">
                   {column.title}

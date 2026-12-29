@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DoctorCheck } from "@/domain/doctor/doctorCheck";
-import { agentsFound, healthFacts, problemsOf } from "@/domain/doctor/healthFacts";
+import { agentsFound, healthFacts, problemsOf, waitingChecks } from "@/domain/doctor/healthFacts";
 
 const check = (id: string, own: Partial<DoctorCheck> = {}): DoctorCheck => ({
   id,
@@ -33,5 +33,6 @@ describe("health of a project", () => {
     ];
     expect(agentsFound(checks)).toEqual([{ slug: "codex", version: "1.0", path: "/bin/codex" }]);
     expect(problemsOf(checks).map((own) => own.id)).toEqual(["agents_md", "project_git"]);
+    expect(waitingChecks(checks).map((own) => own.id)).toEqual(["project_git", "agents_md"]);
   });
 });

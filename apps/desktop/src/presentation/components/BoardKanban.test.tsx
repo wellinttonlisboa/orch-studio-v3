@@ -53,6 +53,7 @@ vi.mock("@/application/useCases/useProjectsHub", () => ({
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => vi.fn(),
+  useSearch: () => ({}),
 }));
 
 function renderBoard() {

@@ -12,7 +12,7 @@ export function CheckAgainButton({ projectId, className }: CheckAgainButtonProps
   return (
     <Button
       variant="ghost"
-      size="icon-sm"
+      size="sm"
       className={className}
       animatedIcon={again.isPending ? undefined : "refresh"}
       disabled={again.isPending}
@@ -21,7 +21,7 @@ export function CheckAgainButton({ projectId, className }: CheckAgainButtonProps
       data-testid="health-again"
       onClick={() => again.mutate()}
     >
-      {again.isPending ? <Spinner className="size-4" /> : null}
+      {again.isPending ? <Spinner className="size-4" /> : t("health.again")}
     </Button>
   );
 }

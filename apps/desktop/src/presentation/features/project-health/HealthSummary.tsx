@@ -1,4 +1,4 @@
-import { Stethoscope, Wrench } from "lucide-react";
+import { Check, Stethoscope, Wrench } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { isAutomatic } from "@/domain/doctor/checkRemedy";
 import type { DoctorCheck } from "@/domain/doctor/doctorCheck";
@@ -12,16 +12,16 @@ import { cn } from "@/presentation/lib/cn";
 
 const LOOK = {
   fine: {
-    box: "border-status-emerald/25 bg-status-emerald/8",
+    box: "border-border-hairline bg-surface-elevated",
     mark: "bg-status-emerald/15 text-status-emerald",
   },
   warning: {
-    box: "border-status-amber/25 bg-status-amber/8",
-    mark: "bg-status-amber/15 text-status-amber",
+    box: "border-border-hairline bg-surface-elevated",
+    mark: "bg-accent-muted text-accent-brand",
   },
   error: {
-    box: "border-status-rose/25 bg-status-rose/8",
-    mark: "bg-status-rose/15 text-status-rose",
+    box: "border-border-hairline bg-surface-elevated",
+    mark: "bg-accent-muted text-accent-brand",
   },
   fixing: {
     box: "border-status-blue/25 bg-status-blue/8",
@@ -42,6 +42,7 @@ export function HealthSummary({ report, problems, repairs }: HealthSummaryProps)
   const fixable = problems.filter((own) => own.remedy && isAutomatic(own.remedy));
   const { running } = repairs;
   const look = LOOK[running ? "fixing" : healthTone(report)];
+  const fine = !running && problems.length === 0;
   const text = () => {
     if (running) {
       return t("health.fixing.text");
@@ -67,6 +68,8 @@ export function HealthSummary({ report, problems, repairs }: HealthSummaryProps)
       >
         {running ? (
           <Spinner className="size-[18px]" />
+        ) : fine ? (
+          <Check className="size-[18px]" aria-hidden />
         ) : (
           <Stethoscope className="size-[18px]" aria-hidden />
         )}
@@ -78,7 +81,9 @@ export function HealthSummary({ report, problems, repairs }: HealthSummaryProps)
                 current: Math.min(running.done.length + 1, running.remedies.length),
                 total: running.remedies.length,
               })
-            : words(report)}
+            : problems.length > 0
+              ? t("health.problems", { count: problems.length })
+              : words(report)}
         </p>
         <p className="text-[12.5px] text-text-secondary">{text()}</p>
       </div>
