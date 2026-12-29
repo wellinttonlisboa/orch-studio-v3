@@ -1,21 +1,20 @@
 //! File-backed [`SkillRepository`].
 
-use std::io::ErrorKind;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 
 use application::shared::ports::PortError;
 use application::skills::ports::SkillRepository;
-use domain::{PROJECT_DIR, ProjectId, Skill, SkillSlug};
-use tracing::warn;
+use domain::{PROJECT_DIR, ProjectId, Skill, SkillCatalog, SkillOrigin, SkillSlug};
 
-use super::skill_markdown::{SKILLS_RELATIVE_DIR, parse_skill_markdown, render_skill_markdown};
+use super::skill_folder::{SkillFolder, find_skill, list_skills};
+use super::skill_markdown::render_skill_markdown;
 use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
 
 const SKILLS_DIR: &str = "skills";
 const SKILL_FILE: &str = "SKILL.md";
 
-/// Markdown skill store under `.code/skills/<slug>/SKILL.md`.
+/// Skills in `.code/skills/<slug>/SKILL.md`, and the ones of other tools, only to read.
 pub struct FileSkillRepository {
     projects: Arc<dyn application::project::ports::ProjectRepository>,
 }
@@ -31,59 +30,38 @@ impl FileSkillRepository {
         format!("{PROJECT_DIR}/{SKILLS_DIR}/{}/{SKILL_FILE}", slug.as_str())
     }
 
+    async fn project_root(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
+        let project = self.projects.find_by_id(project_id).await?;
+        let project = project.ok_or_else(|| PortError::missing("project.not_found", ""))?;
+        Ok(PathBuf::from(project.path().as_str()))
+    }
+
     async fn resolve_skill_path(
         &self,
         project_id: &ProjectId,
         slug: &SkillSlug,
     ) -> Result<PathBuf, PortError> {
-        let project = self
-            .projects
-            .find_by_id(project_id)
-            .await?
-            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        resolve_safe_relative_path(
-            Path::new(project.path().as_str()),
-            &Self::skill_relative_path(slug),
-        )
+        let root = self.project_root(project_id).await?;
+        resolve_safe_relative_path(&root, &Self::skill_relative_path(slug))
     }
 
-    async fn resolve_skills_root(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
-        let project = self
-            .projects
-            .find_by_id(project_id)
-            .await?
-            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        resolve_safe_relative_path(Path::new(project.path().as_str()), SKILLS_RELATIVE_DIR)
+    async fn folders(&self, project_id: &ProjectId) -> Result<Vec<SkillFolder>, PortError> {
+        let root = self.project_root(project_id).await?;
+        let own = format!("{PROJECT_DIR}/{SKILLS_DIR}");
+        let folder = |relative: &str, origin| SkillFolder::of_project(&root, relative, origin);
+        Ok(vec![
+            folder(&own, SkillOrigin::CodeStudio),
+            folder(".claude/skills", SkillOrigin::ClaudeCode),
+            folder(".agents/skills", SkillOrigin::Agents),
+            folder(".codex/skills", SkillOrigin::Codex),
+        ])
     }
 }
 
 #[async_trait::async_trait]
 impl SkillRepository for FileSkillRepository {
-    async fn list(&self, project_id: &ProjectId) -> Result<Vec<Skill>, PortError> {
-        let root = self.resolve_skills_root(project_id).await?;
-        let mut entries = match tokio::fs::read_dir(&root).await {
-            Ok(entries) => entries,
-            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
-            Err(err) => return Err(PortError::Repository(err.to_string())),
-        };
-        let mut out = Vec::new();
-        while let Some(entry) =
-            entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
-        {
-            if !entry.file_type().await.map_err(|e| PortError::Repository(e.to_string()))?.is_dir()
-            {
-                continue;
-            }
-            let slug_token = entry.file_name().to_string_lossy().into_owned();
-            let Ok(slug) = SkillSlug::new(slug_token) else {
-                continue;
-            };
-            match self.find_by_slug(project_id, &slug).await {
-                Ok(skill) => out.extend(skill),
-                Err(error) => warn!(skill = slug.as_str(), %error, "skip unreadable skill"),
-            }
-        }
-        Ok(out)
+    async fn list(&self, project_id: &ProjectId) -> Result<SkillCatalog, PortError> {
+        list_skills(self.folders(project_id).await?).await
     }
 
     async fn find_by_slug(
@@ -91,22 +69,7 @@ impl SkillRepository for FileSkillRepository {
         project_id: &ProjectId,
         slug: &SkillSlug,
     ) -> Result<Option<Skill>, PortError> {
-        let path = self.resolve_skill_path(project_id, slug).await?;
-        if !path.exists() {
-            return Ok(None);
-        }
-        let text = tokio::fs::read_to_string(&path)
-            .await
-            .map_err(|e| PortError::Repository(format!("read {}: {e}", path.display())))?;
-        let meta =
-            tokio::fs::metadata(&path).await.map_err(|e| PortError::Repository(e.to_string()))?;
-        let updated_at_unix_ms = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .and_then(|d| i64::try_from(d.as_millis()).ok())
-            .unwrap_or(0);
-        parse_skill_markdown(slug, &text, updated_at_unix_ms).map(Some)
+        find_skill(self.folders(project_id).await?, slug.clone()).await
     }
 
     async fn save(&self, project_id: &ProjectId, skill: &Skill) -> Result<(), PortError> {
@@ -132,12 +95,11 @@ impl SkillRepository for FileSkillRepository {
 #[cfg(test)]
 mod tests {
     use application::project::ports::ProjectRepository;
-    use domain::{DisplayName, Project, ProjectId, ProjectPath, Skill};
+    use domain::{DisplayName, Project, ProjectId, ProjectPath};
 
     use super::*;
     use crate::project::persistence::SqliteProjectRepository;
     use crate::shared::database::Database;
-    use crate::skills::skill_markdown::render_skill_markdown;
 
     async fn demo_project(dir: &tempfile::TempDir) -> (Arc<SqliteProjectRepository>, Project) {
         let config = dir.path().join("cfg");
@@ -154,58 +116,60 @@ mod tests {
         (projects, project)
     }
 
-    #[tokio::test]
-    async fn list_skips_directories_with_invalid_slug_names() {
-        let dir = tempfile::tempdir().expect("temp");
-        let (projects, project) = demo_project(&dir).await;
-        let root = dir.path().join("ws").join(PROJECT_DIR).join(SKILLS_DIR);
-        tokio::fs::create_dir_all(root.join("valid-skill")).await.expect("valid dir");
-        tokio::fs::create_dir_all(root.join("INVALID_SLUG")).await.expect("bad dir");
-        let skill = Skill::new(
-            SkillSlug::new("valid-skill").expect("slug"),
-            String::from("Valid"),
-            String::new(),
-            String::from("body"),
-            vec![],
-            0,
-        )
-        .expect("skill");
-        let skill_path = root.join("valid-skill").join(SKILL_FILE);
-        tokio::fs::write(&skill_path, render_skill_markdown(&skill)).await.expect("write");
-        let repo = FileSkillRepository::new(projects);
-        let list = repo.list(project.id()).await.expect("list");
-        assert_eq!(list.len(), 1);
-        assert_eq!(list[0].slug().as_str(), "valid-skill");
+    async fn write(folder: PathBuf, content: &[u8]) {
+        tokio::fs::create_dir_all(&folder).await.expect("dir");
+        tokio::fs::write(folder.join(SKILL_FILE), content).await.expect("write");
     }
 
     #[tokio::test]
-    async fn a_skill_that_cannot_be_read_does_not_hide_the_others() {
+    async fn the_folders_of_other_tools_are_read_after_ours() {
         let dir = tempfile::tempdir().expect("temp");
         let (projects, project) = demo_project(&dir).await;
-        let root = dir.path().join("ws").join(PROJECT_DIR).join(SKILLS_DIR);
-        for (name, content) in [("binary", &b"\xff\xfe"[..]), ("plain", b"Body")] {
-            tokio::fs::create_dir_all(root.join(name)).await.expect("dir");
-            tokio::fs::write(root.join(name).join(SKILL_FILE), content).await.expect("write");
+        let root = dir.path().join("ws");
+        for (folder, body) in [
+            (".code/skills/one", "ours"),
+            (".claude/skills/one", "claude"),
+            (".claude/skills/two", "claude"),
+            (".agents/skills/two", "agents"),
+            (".agents/skills/three", "agents"),
+            (".codex/skills/four", "codex"),
+        ] {
+            write(root.join(folder), body.as_bytes()).await;
         }
-        let list = FileSkillRepository::new(projects).list(project.id()).await.expect("list");
-        assert_eq!(list.iter().map(|s| s.slug().as_str()).collect::<Vec<_>>(), ["plain"]);
+        write(root.join(".codex/skills/binary"), b"\xff\xfe").await;
+        let found = FileSkillRepository::new(projects).list(project.id()).await.expect("list");
+        let told: Vec<_> =
+            found.skills.iter().map(|own| (own.slug().as_str(), own.body_markdown())).collect();
+        assert_eq!(
+            told,
+            [("one", "ours"), ("two", "claude"), ("three", "agents"), ("four", "codex")]
+        );
+        assert_eq!(found.unreadable.len(), 1);
+        assert_eq!(found.unreadable[0].place, ".codex/skills/binary");
     }
 
     #[cfg(unix)]
     #[tokio::test]
-    async fn list_rejects_symlinked_skills_root() {
+    async fn a_link_may_not_lead_out_of_the_project() {
         use std::os::unix::fs::symlink;
 
         let dir = tempfile::tempdir().expect("temp");
         let (projects, project) = demo_project(&dir).await;
-        let ws = dir.path().join("ws");
-        let own_dir = ws.join(PROJECT_DIR);
-        tokio::fs::create_dir_all(&own_dir).await.expect("folder");
-        let outside = dir.path().join("outside-skills");
-        tokio::fs::create_dir_all(&outside).await.expect("outside");
-        symlink(&outside, own_dir.join(SKILLS_DIR)).expect("symlink");
-        let repo = FileSkillRepository::new(projects);
-        let err = repo.list(project.id()).await.expect_err("symlink");
-        assert!(matches!(err, PortError::Validation(_)));
+        let root = dir.path().join("ws");
+        let outside = dir.path().join("outside");
+        write(outside.join("stolen"), b"Not of the project").await;
+        write(root.join(".agents/skills/shared"), b"Of the project").await;
+        for (folder, target) in [(".code", &outside), (".claude", &root.join(".agents/skills"))] {
+            tokio::fs::create_dir_all(root.join(folder)).await.expect("folder");
+            symlink(target, root.join(folder).join(SKILLS_DIR)).expect("symlink");
+        }
+        let repository = FileSkillRepository::new(projects);
+        let found = repository.list(project.id()).await.expect("list");
+        let names: Vec<_> = found.skills.iter().map(|own| own.slug().as_str()).collect();
+        assert_eq!(names, ["shared"]);
+        assert_eq!(found.unreadable[0].place, ".code/skills/stolen");
+        let slug = SkillSlug::new("stolen").expect("slug");
+        repository.find_by_slug(project.id(), &slug).await.expect_err("outside");
+        repository.delete(project.id(), &slug).await.expect_err("outside");
     }
 }

@@ -3368,6 +3368,14 @@ export type SideChatMessageDto = {
 	created_at_unix_ms: number,
 };
 
+/**  Skills in reach, and what was found and cannot be used. */
+export type SkillCatalogDto = {
+	/**  Skills sorted by slug. */
+	skills: SkillDto[],
+	/**  What a person has to correct. */
+	unreadable: UnreadableSkillDto[],
+};
+
 /**  Project skill on the wire. */
 export type SkillDto = {
 	/**  Skill slug. */
@@ -3382,7 +3390,20 @@ export type SkillDto = {
 	tags: string[],
 	/**  Updated at unix ms. */
 	updated_at_unix_ms: number | null,
+	/**  Whose folder it is in. */
+	origin: SkillOriginDto,
 };
+
+/**  Whose folder a skill is in. */
+export type SkillOriginDto = 
+/**  Of the app. */
+"code_studio" | 
+/**  Of Claude Code. */
+"claude_code" | 
+/**  Shared by many tools. */
+"agents" | 
+/**  Of Codex. */
+"codex";
 
 /**  One analyze gate finding. */
 export type SpecAnalyzeFindingDto = {
@@ -3824,6 +3845,14 @@ export type UnansweredSearchDto = {
 	times: number,
 	/**  The last time (Unix ms). */
 	last_at_unix_ms: number | null,
+};
+
+/**  A skill that was found and cannot be used. */
+export type UnreadableSkillDto = {
+	/**  Where it is. */
+	place: string,
+	/**  Code of the reason, whose message mentions the place. */
+	code: string,
 };
 
 /**  Fields accepted when updating an existing ADR. */

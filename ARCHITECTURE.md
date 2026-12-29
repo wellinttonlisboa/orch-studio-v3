@@ -324,7 +324,13 @@ Electron holds the quit (`quitGuard.ts`) and asks the page, which reads `GET /ap
 
 ### Skills in a run
 
-`SkillReader` reads the skills picked in the profile, the one of the project before the one of the computer. They go whole after the instructions of the agent, because only some CLIs load skills by themselves. A missing skill stops the run (`409 agent.skill_not_found`), and so does more text than a command line takes (`agent.skills_too_long`).
+`SkillReader` reads the skills picked in the profile, the one of the project before the one of the computer. A missing skill stops the run (`409 agent.skill_not_found`), and so do one that cannot be read (`skill.unreadable`) and more text than a command line takes (`agent.skills_too_long`).
+
+- **On demand.** Claude Code and Codex get the name and the description of each skill, and the file where the rest is, in `runs/` (`SkillFiles`). The agent reads it when its task has to do with it. Claude Code gets a rule to read that folder and nothing else of the run, which may have credentials. A skill without a description goes whole, because nothing says when to use it.
+- **Why not the skills of the CLIs.** Claude Code runs the commands written in a skill when it loads one, and changes `$1` in its text; the method of Codex for more folders is not in every version. A file that is read is the same text for both.
+- **Whole.** The other CLIs get every skill whole after the instructions. So does Codex with `approval_required`, because there it asks the person before any read.
+
+Skills are looked for in `.code/skills`, `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and then of the computer (`SkillFolder`). The first folder that has a name keeps it. The app only writes in its own: saving a skill of another tool makes a copy, which comes first. A link in a project may not lead out of it. What was found and cannot be used is told apart in the list (`SkillCatalog::unreadable`) with a code and its place.
 
 ### Servers of the public registry
 

@@ -5,12 +5,14 @@ import { useGateways } from "@/application/gateways";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { Skill } from "@/domain/skills/skill";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
+import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { UnreadableSkillsNotice } from "@/presentation/features/skills/UnreadableSkillsNotice";
 
 const emptySkill = (): Skill => ({
   slug: "",
@@ -19,6 +21,7 @@ const emptySkill = (): Skill => ({
   bodyMarkdown: "",
   tags: [],
   updatedAtUnixMs: 0,
+  origin: "code_studio",
 });
 
 export function SkillsFeature() {
@@ -33,6 +36,7 @@ export function SkillsFeature() {
   const [tagsText, setTagsText] = useState("");
 
   const isGlobal = scope === "global";
+  const isOfOtherTool = editor.origin !== "code_studio";
 
   const listQuery = useQuery({
     queryKey: ["skills", scope, activeProjectId, skills.kind],
@@ -42,7 +46,7 @@ export function SkillsFeature() {
   });
 
   const filtered = useMemo(() => {
-    const items = listQuery.data ?? [];
+    const items = listQuery.data?.skills ?? [];
     const q = filter.trim().toLowerCase();
     if (!q) return items;
     return items.filter(
@@ -111,6 +115,7 @@ export function SkillsFeature() {
           data-testid="skills-scope-switcher"
         />
       </div>
+      <UnreadableSkillsNotice skills={listQuery.data?.unreadable ?? []} />
       {!isGlobal && !canUseProjectScope ? null : (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div className="space-y-3 rounded-lg border border-border-hairline bg-surface-2 p-4">
@@ -141,7 +146,12 @@ export function SkillsFeature() {
                     className="w-full rounded-md px-2 py-2 text-left text-sm hover:bg-accent-muted"
                     onClick={() => openSkill(skill)}
                   >
-                    <span className="font-medium text-text-primary">{skill.name}</span>
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-medium text-text-primary">{skill.name}</span>
+                      {skill.origin === "code_studio" ? null : (
+                        <Badge variant="outline">{t(`skills.origin.${skill.origin}`)}</Badge>
+                      )}
+                    </span>
                     <span className="block text-xs text-text-secondary">{skill.slug}</span>
                   </button>
                 </li>
@@ -185,6 +195,9 @@ export function SkillsFeature() {
               placeholder={t("skills.editor.body.placeholder")}
               aria-label={t("skills.editor.body.label")}
             />
+            {isOfOtherTool ? (
+              <p className="text-sm text-text-secondary">{t("skills.origin.hint")}</p>
+            ) : null}
             <div className="flex gap-2">
               <Button
                 animatedIcon="check"
@@ -193,7 +206,7 @@ export function SkillsFeature() {
               >
                 {t("skills.save")}
               </Button>
-              {selectedSlug ? (
+              {selectedSlug && !isOfOtherTool ? (
                 <Button
                   variant="outline"
                   animatedIcon="refresh"

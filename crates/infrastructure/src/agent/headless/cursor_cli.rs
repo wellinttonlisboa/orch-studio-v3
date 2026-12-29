@@ -53,7 +53,7 @@ impl HeadlessCli for CursorCliHeadless {
                 "--approve-mcps".to_owned(),
             ]);
         }
-        args.push(prompt_with_instructions(task));
+        args.push(prompt_with_instructions(task)?);
         Ok(monologue(HeadlessInvocation::with_args(args), CursorCliReader::new(tools)))
     }
 }

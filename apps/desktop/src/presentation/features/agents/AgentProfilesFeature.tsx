@@ -10,6 +10,7 @@ import { useListProjectAgentProfiles } from "@/application/useCases/agentProfile
 import { useProviderModelCatalog } from "@/application/useCases/agentProfile/useProviderModelCatalog";
 import { useSaveProjectAgentOverride } from "@/application/useCases/agentProfile/useSaveProjectAgentOverride";
 import { useUpdateAgentProfile } from "@/application/useCases/agentProfile/useUpdateAgentProfile";
+import { useSkillsInReach } from "@/application/useCases/skills/useSkillsInReach";
 import { useFeatureScope } from "@/application/useCases/useFeatureScope";
 import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
 import { pickModelForProvider } from "@/domain/agentProfile/pickModelForProvider";
@@ -48,7 +49,7 @@ const emptyProfile = (role: string): AgentProfile => ({
 
 export function AgentProfilesFeature() {
   const { t } = useTranslation();
-  const { skills, mcp } = useGateways();
+  const { mcp } = useGateways();
   const { scope, setScope, activeProjectId, projectLabel, canUseProjectScope } =
     useFeatureScope("agents");
   const isGlobal = scope === "global";
@@ -72,10 +73,7 @@ export function AgentProfilesFeature() {
   const saveOverride = useSaveProjectAgentOverride();
   const clearOverride = useClearProjectAgentOverride();
 
-  const skillsQuery = useQuery({
-    queryKey: ["skills", "global", skills.kind],
-    queryFn: () => skills.listGlobalSkills(),
-  });
+  const skillsQuery = useSkillsInReach(isGlobal ? null : activeProjectId, true);
 
   const mcpQuery = useQuery({
     queryKey: ["mcp", "global", mcp.kind],

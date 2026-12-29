@@ -5,7 +5,7 @@ use application::skills::use_cases::{
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use contracts::skills::SkillDto;
+use contracts::skills::{SkillCatalogDto, SkillDto};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -28,10 +28,10 @@ struct SaveGlobalSkillBody {
 
 async fn list_global_skills(
     State(state): State<AppState>,
-) -> Result<Json<Vec<SkillDto>>, ApiError> {
+) -> Result<Json<SkillCatalogDto>, ApiError> {
     let handler = ListGlobalSkillsHandler::new(state.runtime.global_skills());
     let out = handler.handle(ListGlobalSkillsQuery).await?;
-    Ok(Json(out.items.into_iter().map(SkillDto::from).collect()))
+    Ok(Json(out.into()))
 }
 
 async fn get_global_skill(

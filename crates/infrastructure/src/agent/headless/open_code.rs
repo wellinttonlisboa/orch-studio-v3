@@ -23,7 +23,7 @@ impl HeadlessCli for OpenCodeHeadless {
     fn conversation(&self, task: &AgentTask, at: Workplace<'_>) -> Result<Conversation, PortError> {
         let Workplace { folder, tools, .. } = at;
         let ceiling = task.settings.permission_ceiling();
-        let prompt = prompt_with_instructions(task);
+        let prompt = prompt_with_instructions(task)?;
         // The last rule that matches wins. A command has no sandbox here, so even an agent that
         // may change the project asks before it runs one.
         let mut rules = Map::new();

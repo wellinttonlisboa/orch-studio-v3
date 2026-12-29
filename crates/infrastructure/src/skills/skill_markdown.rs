@@ -16,11 +16,6 @@ pub struct SkillFrontmatter {
     pub tags: Vec<String>,
 }
 
-const SKILLS_RELATIVE_ROOT: &str = ".code/skills";
-
-/// Relative skills root inside a project (for safe path resolution).
-pub const SKILLS_RELATIVE_DIR: &str = SKILLS_RELATIVE_ROOT;
-
 /// Splits YAML frontmatter and markdown body.
 pub fn parse_skill_markdown(
     slug: &SkillSlug,

@@ -1,9 +1,10 @@
 //! [`Skill`] project skill document.
 
 use super::error::SkillError;
+use super::skill_origin::SkillOrigin;
 use super::skill_slug::SkillSlug;
 
-/// Markdown skill stored under `.code/skills/<slug>/SKILL.md`.
+/// Markdown skill in a `<slug>/SKILL.md`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Skill {
     slug: SkillSlug,
@@ -12,6 +13,7 @@ pub struct Skill {
     body_markdown: String,
     tags: Vec<String>,
     updated_at_unix_ms: i64,
+    origin: SkillOrigin,
 }
 
 impl Skill {
@@ -35,7 +37,20 @@ impl Skill {
             body_markdown: body_markdown.into(),
             tags,
             updated_at_unix_ms,
+            origin: SkillOrigin::default(),
         })
+    }
+
+    /// The same skill, found in the folder of `origin`.
+    #[must_use]
+    pub fn found_in(self, origin: SkillOrigin) -> Self {
+        Self { origin, ..self }
+    }
+
+    /// Whose folder it is in.
+    #[must_use]
+    pub const fn origin(&self) -> SkillOrigin {
+        self.origin
     }
 
     /// Restores a persisted skill.

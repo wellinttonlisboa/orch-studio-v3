@@ -1,11 +1,12 @@
 //! Codex: `codex app-server`.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, ConnectedMcpServer, McpTransport, ReasoningEffort};
+use domain::{AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, ReasoningEffort};
 use serde_json::{Value, json};
 
 use super::headless_invocation::args;
-use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
+use super::skill_files::SkillFiles;
+use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
 use crate::agent::dialogue::{CodexAppServerDialogue, CodexThread};
 
 pub(super) struct CodexCliHeadless;
@@ -26,12 +27,20 @@ impl HeadlessCli for CodexCliHeadless {
             prompt: task.prompt.clone(),
             images: task.images.iter().map(|own| own.path.clone()).collect(),
             model: task.settings.model().map(|model| model.as_str().to_owned()),
-            instructions: task.settings.system_instructions().map(str::to_owned),
+            instructions: instructions(task, at.files)?,
             ceiling: task.settings.permission_ceiling(),
             memory: task.memory.clone(),
         };
         Ok((invocation, Box::new(CodexAppServerDialogue::new(at.tools, thread))))
     }
+}
+
+/// With this ceiling Codex asks the person before any read, so the skills go whole.
+fn instructions(task: &AgentTask, files: &RunFiles) -> Result<Option<String>, PortError> {
+    if task.settings.permission_ceiling() == PermissionCeiling::ApprovalRequired {
+        return task.settings.instructions().map_err(PortError::rejected);
+    }
+    Ok(SkillFiles::write(task, files)?.instructions)
 }
 
 fn push_effort(args: &mut Vec<String>, task: &AgentTask) {

@@ -1,29 +1,34 @@
 //! File-backed [`GlobalSkillRepository`].
 
-use std::io::ErrorKind;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use application::shared::ports::PortError;
 use application::skills::ports::GlobalSkillRepository;
-use domain::{Skill, SkillSlug};
-use tracing::warn;
+use domain::{Skill, SkillCatalog, SkillOrigin, SkillSlug};
 
-use super::skill_markdown::{parse_skill_markdown, render_skill_markdown};
+use super::skill_folder::{SkillFolder, find_skill, list_skills};
+use super::skill_markdown::render_skill_markdown;
 use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
 
 const SKILL_FILE: &str = "SKILL.md";
 
-/// Markdown skill store under `<config_dir>/skills/<slug>/SKILL.md`.
+/// Skills in `<config_dir>/skills/<slug>/SKILL.md`, and the ones of other tools, only to read.
 #[derive(Debug)]
 pub struct FileGlobalSkillRepository {
     root: PathBuf,
+    others: Vec<SkillFolder>,
 }
 
 impl FileGlobalSkillRepository {
-    /// Creates the repository rooted at `root` (typically `config_dir.join("skills")`).
+    /// Creates the repository in the configuration folder.
     #[must_use]
-    pub fn new(root: PathBuf) -> Self {
-        Self { root }
+    pub fn new(config_dir: &Path, others: Vec<SkillFolder>) -> Self {
+        Self { root: config_dir.join("skills"), others }
+    }
+
+    fn folders(&self) -> Vec<SkillFolder> {
+        let own = SkillFolder::of_person(self.root.clone(), SkillOrigin::CodeStudio);
+        std::iter::once(own).chain(self.others.iter().cloned()).collect()
     }
 
     fn skill_path(&self, slug: &SkillSlug) -> PathBuf {
@@ -33,51 +38,12 @@ impl FileGlobalSkillRepository {
 
 #[async_trait::async_trait]
 impl GlobalSkillRepository for FileGlobalSkillRepository {
-    async fn list(&self) -> Result<Vec<Skill>, PortError> {
-        let root = self.root.clone();
-        let mut entries = match tokio::fs::read_dir(&root).await {
-            Ok(entries) => entries,
-            Err(err) if err.kind() == ErrorKind::NotFound => return Ok(vec![]),
-            Err(err) => return Err(PortError::Repository(err.to_string())),
-        };
-        let mut out = Vec::new();
-        while let Some(entry) =
-            entries.next_entry().await.map_err(|e| PortError::Repository(e.to_string()))?
-        {
-            if !entry.file_type().await.map_err(|e| PortError::Repository(e.to_string()))?.is_dir()
-            {
-                continue;
-            }
-            let slug_token = entry.file_name().to_string_lossy().into_owned();
-            let Ok(slug) = SkillSlug::new(slug_token) else {
-                continue;
-            };
-            match self.find_by_slug(&slug).await {
-                Ok(skill) => out.extend(skill),
-                Err(error) => warn!(skill = slug.as_str(), %error, "skip unreadable skill"),
-            }
-        }
-        Ok(out)
+    async fn list(&self) -> Result<SkillCatalog, PortError> {
+        list_skills(self.folders()).await
     }
 
     async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError> {
-        let path = self.skill_path(slug);
-        if !path.exists() {
-            return Ok(None);
-        }
-        guard_persistence_file_path(&path, "global skill")?;
-        let text = tokio::fs::read_to_string(&path)
-            .await
-            .map_err(|e| PortError::Repository(format!("read {}: {e}", path.display())))?;
-        let meta =
-            tokio::fs::metadata(&path).await.map_err(|e| PortError::Repository(e.to_string()))?;
-        let updated_at_unix_ms = meta
-            .modified()
-            .ok()
-            .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
-            .and_then(|d| i64::try_from(d.as_millis()).ok())
-            .unwrap_or(0);
-        parse_skill_markdown(slug, &text, updated_at_unix_ms).map(Some)
+        find_skill(self.folders(), slug.clone()).await
     }
 
     async fn save(&self, skill: &Skill) -> Result<(), PortError> {
@@ -88,6 +54,7 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
 
     async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError> {
         let path = self.skill_path(slug);
+        guard_persistence_file_path(&path, "global skill")?;
         if path.exists() {
             tokio::fs::remove_file(&path)
                 .await
@@ -102,17 +69,76 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
 
 #[cfg(test)]
 mod tests {
+    use domain::SkillProblem;
+
     use super::*;
 
+    fn write(folder: &Path, name: &str, content: &[u8]) {
+        std::fs::create_dir_all(folder.join(name)).expect("dir");
+        std::fs::write(folder.join(name).join(SKILL_FILE), content).expect("write");
+    }
+
     #[tokio::test]
-    async fn a_skill_that_cannot_be_read_does_not_hide_the_others() {
+    async fn the_first_folder_wins_and_what_cannot_be_read_is_told() {
         let dir = tempfile::tempdir().expect("temp");
-        for (name, content) in [("binary", &b"\xff\xfe"[..]), ("plain", b"Body")] {
-            tokio::fs::create_dir_all(dir.path().join(name)).await.expect("dir");
-            tokio::fs::write(dir.path().join(name).join(SKILL_FILE), content).await.expect("write");
-        }
-        let repository = FileGlobalSkillRepository::new(dir.path().to_path_buf());
-        let list = repository.list().await.expect("list");
-        assert_eq!(list.iter().map(|s| s.slug().as_str()).collect::<Vec<_>>(), ["plain"]);
+        let (own, claude) = (dir.path().join("skills"), dir.path().join("claude"));
+        write(&own, "both", b"Ours");
+        write(&own, "binary", b"\xff\xfe");
+        write(&claude, "both", b"Theirs");
+        write(&claude, "binary", b"Readable, but not the one in use");
+        write(&claude, "alone", b"Theirs");
+        write(&claude, "Bad_Name", b"Theirs");
+        write(&claude, ".system", b"Of the tool");
+        std::fs::create_dir_all(claude.join("Not_A_Skill")).expect("dir");
+        let others = vec![SkillFolder::of_person(claude.clone(), SkillOrigin::ClaudeCode)];
+        let repository = FileGlobalSkillRepository::new(dir.path(), others);
+
+        let found = repository.list().await.expect("list");
+        let told: Vec<_> = found
+            .skills
+            .iter()
+            .map(|own| (own.slug().as_str(), own.body_markdown(), own.origin()))
+            .collect();
+        assert_eq!(
+            told,
+            [
+                ("both", "Ours", SkillOrigin::CodeStudio),
+                ("alone", "Theirs", SkillOrigin::ClaudeCode)
+            ]
+        );
+        let place = |folder: &Path, name: &str| format!("{}/{name}", folder.display());
+        let told: Vec<_> =
+            found.unreadable.into_iter().map(|own| (own.place, own.problem)).collect();
+        assert_eq!(
+            told,
+            [
+                (place(&own, "binary"), SkillProblem::Unreadable),
+                (place(&claude, "Bad_Name"), SkillProblem::InvalidFolder)
+            ]
+        );
+        let binary = SkillSlug::new("binary").expect("slug");
+        let error = repository.find_by_slug(&binary).await.expect_err("unreadable");
+        assert_eq!(error.message().0, "skill.unreadable");
+    }
+
+    #[tokio::test]
+    async fn a_skill_of_another_tool_is_never_written() {
+        let dir = tempfile::tempdir().expect("temp");
+        let claude = dir.path().join("claude");
+        write(&claude, "style", b"Theirs");
+        let others = vec![SkillFolder::of_person(claude.clone(), SkillOrigin::ClaudeCode)];
+        let repository = FileGlobalSkillRepository::new(dir.path(), others);
+        let slug = SkillSlug::new("style").expect("slug");
+        let changed = Skill::new(slug.clone(), "Style", "", "Changed", vec![], 0).expect("skill");
+
+        repository.save(&changed).await.expect("save");
+        let body = async || {
+            let found = repository.find_by_slug(&slug).await.expect("find");
+            found.expect("skill").body_markdown().to_owned()
+        };
+        assert_eq!(body().await, "Changed");
+        repository.delete(&slug).await.expect("delete");
+        repository.delete(&slug).await.expect("nothing of ours is left");
+        assert_eq!(body().await, "Theirs");
     }
 }

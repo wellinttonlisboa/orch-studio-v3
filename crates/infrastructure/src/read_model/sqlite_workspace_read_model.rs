@@ -127,7 +127,7 @@ async fn collect_project_bundle(
     let board = deps.boards.load(project_id).await?;
     let sprint_scope = SprintScope::Project(project_id.clone());
     let sprints = deps.sprints.list_by_scope(&sprint_scope).await?;
-    let skills = deps.skills.list(project_id).await?;
+    let skills = deps.skills.list(project_id).await?.skills;
     let adrs = deps.adrs.list(project_id).await?;
     let memories = deps.memories.list(project_id).await?;
     let rules = deps.rules.list(project_id).await?;

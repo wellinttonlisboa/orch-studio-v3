@@ -1,5 +1,6 @@
 import type { Skill } from "@/domain/skills/skill";
-import type { SkillDto } from "@/infrastructure/generated/bindings";
+import type { SkillCatalog } from "@/domain/skills/skillCatalog";
+import type { SkillCatalogDto, SkillDto } from "@/infrastructure/generated/bindings";
 
 export function mapSkill(dto: SkillDto): Skill {
   return {
@@ -9,7 +10,12 @@ export function mapSkill(dto: SkillDto): Skill {
     bodyMarkdown: dto.body_markdown,
     tags: dto.tags,
     updatedAtUnixMs: dto.updated_at_unix_ms ?? 0,
+    origin: dto.origin,
   };
+}
+
+export function mapSkillCatalog(dto: SkillCatalogDto): SkillCatalog {
+  return { skills: dto.skills.map(mapSkill), unreadable: dto.unreadable };
 }
 
 export function toSkillDto(skill: Skill): SkillDto {
@@ -20,5 +26,6 @@ export function toSkillDto(skill: Skill): SkillDto {
     body_markdown: skill.bodyMarkdown,
     tags: skill.tags,
     updated_at_unix_ms: skill.updatedAtUnixMs,
+    origin: skill.origin,
   };
 }

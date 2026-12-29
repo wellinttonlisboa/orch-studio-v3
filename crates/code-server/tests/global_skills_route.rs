@@ -35,5 +35,5 @@ async fn list_global_skills_returns_empty_array() {
     assert_eq!(response.status(), StatusCode::OK);
     let bytes = response.into_body().collect().await.expect("body").to_bytes();
     let body: serde_json::Value = serde_json::from_slice(&bytes).expect("json");
-    assert_eq!(body, json!([]));
+    assert_eq!(body, json!({ "skills": [], "unreadable": [] }));
 }

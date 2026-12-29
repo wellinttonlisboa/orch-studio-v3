@@ -98,9 +98,7 @@ impl<'a> ResolveStageExecutionHandler<'a> {
                 let catalog =
                     catalogs.iter().find(|catalog| catalog.provider_id() == &agent.provider);
                 let skills = self.skills.picked(&project_id, profile.skill_ids()).await?;
-                AgentExecutionSettings::for_profile(profile, catalog)
-                    .with_skills(&skills)
-                    .map_err(PortError::rejected)?
+                AgentExecutionSettings::for_profile(profile, catalog).with_skills(skills)
             }
             None => AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
         };

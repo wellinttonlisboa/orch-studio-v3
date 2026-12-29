@@ -1,22 +1,22 @@
-//! Outbound port for global skills under `~/.code/skills`.
+//! Outbound port for the skills of this computer.
 
 use async_trait::async_trait;
-use domain::{Skill, SkillSlug};
+use domain::{Skill, SkillCatalog, SkillSlug};
 
 use crate::shared::ports::PortError;
 
-/// File-backed skill store in the user home Code Studio directory.
+/// Skills in the configuration folder of the app, and in the folders of other tools.
 #[async_trait]
 pub trait GlobalSkillRepository: Send + Sync {
-    /// Lists all global skills (empty when store missing).
-    async fn list(&self) -> Result<Vec<Skill>, PortError>;
+    /// Every skill, the ones of other tools too. One that cannot be read is told apart.
+    async fn list(&self) -> Result<SkillCatalog, PortError>;
 
-    /// Loads one skill by slug.
+    /// Loads one skill by slug: the one of the app before the ones of other tools.
     async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError>;
 
-    /// Creates or updates a skill.
+    /// Creates or updates a skill of the app. The folders of other tools never change.
     async fn save(&self, skill: &Skill) -> Result<(), PortError>;
 
-    /// Deletes a skill when present.
+    /// Deletes a skill of the app when present.
     async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError>;
 }

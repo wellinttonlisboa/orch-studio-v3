@@ -17,7 +17,7 @@ impl HeadlessCli for GenericHeadless {
 
     fn conversation(&self, task: &AgentTask, _: Workplace<'_>) -> Result<Conversation, PortError> {
         Ok(monologue(
-            HeadlessInvocation::with_stdin(Vec::new(), prompt_with_instructions(task)),
+            HeadlessInvocation::with_stdin(Vec::new(), prompt_with_instructions(task)?),
             PlainTextReader::default(),
         ))
     }

@@ -36,7 +36,7 @@ impl HeadlessCli for GeminiCliHeadless {
             },
         ]));
         push_model(&mut args, task);
-        let prompt = prompt_with_instructions(task);
+        let prompt = prompt_with_instructions(task)?;
         let (mut invocation, dialogue): Conversation = if reads {
             let invocation = HeadlessInvocation::with_stdin(args, prompt);
             monologue(invocation, GeminiCliReader::new(tools))

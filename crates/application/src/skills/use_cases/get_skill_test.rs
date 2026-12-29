@@ -35,8 +35,8 @@ struct EmptyGlobalSkills;
 
 #[async_trait::async_trait]
 impl GlobalSkillRepository for EmptyGlobalSkills {
-    async fn list(&self) -> Result<Vec<domain::Skill>, PortError> {
-        Ok(vec![])
+    async fn list(&self) -> Result<domain::SkillCatalog, PortError> {
+        Ok(domain::SkillCatalog::default())
     }
 
     async fn find_by_slug(
@@ -57,8 +57,8 @@ impl GlobalSkillRepository for EmptyGlobalSkills {
 
 #[async_trait::async_trait]
 impl SkillRepository for EmptySkills {
-    async fn list(&self, _project_id: &ProjectId) -> Result<Vec<domain::Skill>, PortError> {
-        Ok(vec![])
+    async fn list(&self, _project_id: &ProjectId) -> Result<domain::SkillCatalog, PortError> {
+        Ok(domain::SkillCatalog::default())
     }
 
     async fn find_by_slug(
