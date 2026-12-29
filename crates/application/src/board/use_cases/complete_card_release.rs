@@ -6,7 +6,7 @@ use crate::flow::use_cases::evaluate_card_gates::{
     EvaluateCardGatesHandler, EvaluateCardGatesQuery,
 };
 use crate::shared::ports::PortError;
-use domain::{Card, CardId, CardRolloutRecord, CardType, FlowGate, ProjectId};
+use domain::{Card, CardId, CardRolloutRecord, FlowGate, ProjectId};
 
 /// Completes production release and closes the card.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -15,7 +15,7 @@ pub struct CompleteCardReleaseQuery {
     pub project_id: String,
     /// Card id.
     pub card_id: String,
-    /// Optional hotfix postmortem summary body.
+    /// What went wrong and what was learned, when someone writes it.
     pub postmortem_summary: Option<String>,
 }
 
@@ -84,16 +84,11 @@ impl<'a> CompleteCardReleaseHandler<'a> {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: COMPLETION_BLOCKED, subject });
         }
-        let needs_postmortem = card.card_type() == CardType::Hotfix;
-        record.mark_release_generated(needs_postmortem);
+        let postmortem = query.postmortem_summary.filter(|own| !own.trim().is_empty());
+        record.mark_release_generated(postmortem.is_some());
         record.mark_production_verified();
         self.rollouts
-            .write_release_artifacts(
-                &project_id,
-                card,
-                &record,
-                query.postmortem_summary.as_deref(),
-            )
+            .write_release_artifacts(&project_id, card, &record, postmortem.as_deref())
             .await?;
         self.rollouts.save(&project_id, card, &record).await?;
         let saved = card.clone();

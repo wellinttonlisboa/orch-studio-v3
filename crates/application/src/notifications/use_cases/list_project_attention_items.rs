@@ -431,7 +431,7 @@ fn human_gate_tab(gate: HumanGate) -> &'static str {
     match gate {
         HumanGate::Spec => "refine",
         HumanGate::Plan => "plan",
-        HumanGate::Prompts => "prompts",
+        HumanGate::Prompts => "tasks",
         HumanGate::Verdict => "review",
         HumanGate::HomologDeployValidate | HumanGate::ProductionDeploy => "rollout",
     }

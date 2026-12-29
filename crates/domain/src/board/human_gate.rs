@@ -5,11 +5,11 @@ use super::card_stage::CardStage;
 /// Human approval gate before automation may proceed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum HumanGate {
-    /// Spec sign-off after `spec.md`.
+    /// Spec sign-off after `spec.md`. A small card takes it with the plan.
     Spec,
-    /// Plan sign-off after analysis / planning artifacts.
+    /// Plan sign-off, before the tasks are written.
     Plan,
-    /// Prompt pack approval.
+    /// What the agent receives for each task, in large cards.
     Prompts,
     /// Ship / no-ship verdict.
     Verdict,

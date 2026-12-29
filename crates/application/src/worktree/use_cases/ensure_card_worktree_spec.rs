@@ -80,11 +80,9 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
             None => None,
         };
         let (base_branch, from_policy) =
-            resolve_card_base_branch(policy, card.card_type(), explicit.as_ref())
-                .map_err(PortError::rejected)?;
-        let branch_name =
-            format_card_branch_name(policy, card.card_type(), card.id(), card.title())
-                .map_err(PortError::rejected)?;
+            resolve_card_base_branch(policy, explicit.as_ref()).map_err(PortError::rejected)?;
+        let branch_name = format_card_branch_name(policy, card.id(), card.title())
+            .map_err(PortError::rejected)?;
         let worktree_path = format!(".code/worktrees/{}", card_id.as_str());
         let spec = LazyCardWorktreeSpecInput {
             card_id,

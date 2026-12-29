@@ -14,7 +14,7 @@ pub struct GetCardReviewReportQuery {
 pub struct GetCardReviewReportOutput {
     pub report: CardReviewReport,
     pub has_review_markdown: bool,
-    pub gate4_approved: bool,
+    pub verdict_approved: bool,
 }
 
 /// Returns the guided review aggregate for a card.
@@ -44,11 +44,11 @@ impl<'a> GetCardReviewReportHandler<'a> {
         let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
         let presence = self.artifacts.presence(&project_id, card).await?;
         let report = self.reports.load(&project_id, card).await?;
-        let gate4_approved = card.approved_gates().is_approved(HumanGate::Verdict);
+        let verdict_approved = card.approved_gates().is_approved(HumanGate::Verdict);
         Ok(GetCardReviewReportOutput {
             report,
             has_review_markdown: presence.review_md,
-            gate4_approved,
+            verdict_approved,
         })
     }
 }

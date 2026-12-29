@@ -1,32 +1,35 @@
 import { Check } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
-import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
+import type { CardSize } from "@/domain/board/cardSize";
+import { gateNameKey, journeyGates } from "@/domain/board/humanGate";
 import { Button } from "@/presentation/components/ui/button";
 import { Pane } from "@/presentation/components/ui/pane";
 
 type CardGatesPaneProps = {
   projectId: string;
   cardId: string;
+  size: CardSize;
   approved: readonly string[];
   pending: string | null;
 };
 
 /** Documents that wait for the approval of a person. */
-export function CardGatesPane({ projectId, cardId, approved, pending }: CardGatesPaneProps) {
+export function CardGatesPane({ projectId, cardId, size, approved, pending }: CardGatesPaneProps) {
   const { t } = useTranslation();
   const approve = useApproveCardGate(projectId, cardId);
-  const done = JOURNEY_HUMAN_GATES.filter((gate) => approved.includes(gate)).length;
+  const gates = journeyGates(size);
+  const done = gates.filter((gate) => approved.includes(gate)).length;
   return (
     <Pane
       title={t("cardJourney.pane.gates")}
-      aside={t("cardJourney.pane.doneOf", { done, total: JOURNEY_HUMAN_GATES.length })}
+      aside={t("cardJourney.pane.doneOf", { done, total: gates.length })}
       data-testid="card-journey-gates"
     >
       <ul className="space-y-1">
-        {JOURNEY_HUMAN_GATES.map((gate, index) => (
+        {gates.map((gate, index) => (
           <li key={gate} className="flex h-7 items-center gap-2 text-[13px]">
-            <span className="flex-1 truncate">{t(`cardJourney.gate.${gate}`)}</span>
+            <span className="flex-1 truncate">{t(gateNameKey(gate, size))}</span>
             {approved.includes(gate) ? (
               <span
                 className="flex items-center gap-1 text-xs text-status-emerald"
@@ -42,7 +45,7 @@ export function CardGatesPane({ projectId, cardId, approved, pending }: CardGate
                 disabled={approve.isPending}
                 data-testid={`card-gate-${index + 1}`}
                 aria-label={t("cardJourney.gate.approveNamed", {
-                  gate: t(`cardJourney.gate.${gate}`),
+                  gate: t(gateNameKey(gate, size)),
                 })}
                 onClick={() => approve.mutate(gate)}
               >

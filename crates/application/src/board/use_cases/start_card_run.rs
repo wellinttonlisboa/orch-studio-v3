@@ -98,7 +98,7 @@ impl StartCardRunHandler<'_> {
             .card_mut(&card_id)
             .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
-        card.go_to(stage).map_err(PortError::rejected)?;
+        card.go_to(stage);
         let prompt = if let Some(prompt) = query.prompt {
             prompt
         } else {

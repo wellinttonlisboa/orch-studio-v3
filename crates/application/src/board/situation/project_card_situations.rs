@@ -37,7 +37,7 @@ impl ProjectCardSituations<'_> {
             card,
             artifacts,
             last_run,
-            CardReviewPlannerSnapshot::from_report(&report, artifacts.review_md),
+            CardReviewPlannerSnapshot::from_report(&report),
             rollout,
         ));
         let pending_gate = match next_activity {

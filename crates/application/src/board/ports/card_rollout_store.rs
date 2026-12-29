@@ -38,7 +38,7 @@ pub trait CardRolloutStore: Send + Sync {
         card: &Card,
     ) -> Result<bool, PortError>;
 
-    /// Writes `release.md` and optional hotfix `postmortem.md`.
+    /// Writes `release.md` and the `postmortem.md` when there is one.
     async fn write_release_artifacts(
         &self,
         project_id: &ProjectId,

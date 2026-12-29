@@ -61,8 +61,6 @@ pub struct CardRolloutDto {
     pub has_release_markdown: bool,
     /// Whether `postmortem.md` exists.
     pub has_postmortem_markdown: bool,
-    /// Hotfix cards require postmortem on completion.
-    pub requires_postmortem: bool,
 }
 
 /// Parts for mapping application output to [`CardRolloutDto`].
@@ -74,8 +72,6 @@ pub struct CardRolloutParts {
     pub has_release_markdown: bool,
     /// `postmortem.md` presence.
     pub has_postmortem_markdown: bool,
-    /// Hotfix flag.
-    pub requires_postmortem: bool,
 }
 
 impl From<CardRolloutParts> for CardRolloutDto {
@@ -94,7 +90,6 @@ impl From<CardRolloutParts> for CardRolloutDto {
             postmortem_generated: record.postmortem_generated(),
             has_release_markdown: parts.has_release_markdown,
             has_postmortem_markdown: parts.has_postmortem_markdown,
-            requires_postmortem: parts.requires_postmortem,
         }
     }
 }
@@ -172,7 +167,7 @@ pub struct UpdateCardRolloutValidationBody {
 /// Request body for completing a release.
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, Type)]
 pub struct CompleteCardReleaseBody {
-    /// Hotfix postmortem summary (optional).
+    /// What went wrong and what was learned, when someone writes it.
     pub postmortem_summary: Option<String>,
 }
 
@@ -192,7 +187,6 @@ impl CardRolloutRecordDto {
                 record,
                 has_release_markdown: false,
                 has_postmortem_markdown: false,
-                requires_postmortem: false,
             }),
         }
     }

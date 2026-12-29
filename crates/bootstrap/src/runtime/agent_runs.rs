@@ -59,15 +59,16 @@ impl AgentRunPorts {
         let executor = doubles.agent_run_executor.clone().unwrap_or_else(|| {
             let commands = agents.commands(base, doubles);
             let outcomes = OwnerOutcomeApplier {
-                cards: Arc::new(CardRunOutcomeApplier::new(
-                    Arc::clone(&board.boards),
-                    Arc::clone(&board.card_artifacts),
-                    Arc::clone(&flow.agent_questions),
-                    Arc::clone(&records.journal_entries),
-                    Arc::clone(&settings.usage_privacy),
-                    Arc::clone(&vault.vault_secret_redaction),
-                    Arc::clone(&base.clock),
-                )),
+                cards: Arc::new(CardRunOutcomeApplier {
+                    boards: Arc::clone(&board.boards),
+                    artifacts: Arc::clone(&board.card_artifacts),
+                    reports: Arc::clone(&board.card_review_reports),
+                    questions: Arc::clone(&flow.agent_questions),
+                    journal: Arc::clone(&records.journal_entries),
+                    usage_privacy: Arc::clone(&settings.usage_privacy),
+                    vault_redaction: Arc::clone(&vault.vault_secret_redaction),
+                    clock: Arc::clone(&base.clock),
+                }),
                 conversations: Arc::new(ConversationRunOutcomeApplier::new(
                     Arc::clone(&session.agent_sessions),
                     Arc::clone(&base.clock),

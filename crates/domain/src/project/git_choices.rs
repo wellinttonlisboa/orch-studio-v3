@@ -12,11 +12,9 @@ pub struct GitChoices {
     pub remote: Option<String>,
     /// Branch where the work begins and ends.
     pub base_branch: Option<String>,
-    /// Another base for some types of card.
-    pub card_base_branches: Vec<(String, String)>,
     /// Goes before the name of each branch.
     pub branch_prefix: Option<String>,
-    /// Shape of the name of a branch, with `{type}`, `{card_id}`, and `{slug}`.
+    /// Shape of the name of a branch, with `{card_id}` and `{slug}`.
     pub branch_naming: Option<String>,
 }
 
@@ -30,7 +28,6 @@ impl GitChoices {
         let own = Self {
             remote: written(self.remote),
             base_branch: written(self.base_branch),
-            card_base_branches: self.card_base_branches,
             branch_prefix: written(self.branch_prefix),
             branch_naming: written(self.branch_naming),
         };
@@ -47,8 +44,8 @@ impl GitChoices {
         }
         // Two cards of the same title must not fall in the same branch.
         if own.branch_naming.as_ref().is_some_and(|name| {
-            let filled = name.replace("{type}", "x").replace("{card_id}", "x");
-            !can_be(&filled.replace("{slug}", "x")) || !name.contains("{card_id}")
+            let filled = name.replace("{card_id}", "x").replace("{slug}", "x");
+            !can_be(&filled) || filled.contains('{') || !name.contains("{card_id}")
         }) {
             return Err(invalid("branch_naming"));
         }
@@ -78,23 +75,11 @@ pub fn resolve_git_policy(
             .unwrap_or("main")
             .to_owned()
     };
-    let mut card_bases = project.card_base_branches.clone();
-    if chosen.is_none() && card_bases.is_empty() {
-        if has("develop") {
-            for kind in ["feature", "bug"] {
-                card_bases.push((kind.to_owned(), "develop".to_owned()));
-            }
-        }
-        if has("main") {
-            card_bases.push(("hotfix".to_owned(), "main".to_owned()));
-        }
-    }
     ProjectGitPolicy::new(
         pick(&project.remote, &general.remote)
             .or_else(|| repository.default_remote().map(str::to_owned))
             .unwrap_or_else(|| "origin".to_owned()),
         chosen.unwrap_or_else(found),
-        card_bases,
         pick(&project.branch_prefix, &general.branch_prefix),
         pick(&project.branch_naming, &general.branch_naming),
     )
@@ -148,11 +133,6 @@ mod tests {
         let policy = resolve_git_policy(&none, &base("trunk"), &repository).expect("policy");
         assert_eq!(policy.default_remote(), "upstream");
         assert_eq!(policy.default_base_branch(), "develop");
-        let hotfix = ("hotfix".to_owned(), "main".to_owned());
-        assert!(policy.card_base_branches().contains(&hotfix));
-        // One that was chosen is for every type of card.
-        let policy = resolve_git_policy(&base("main"), &none, &repository).expect("policy");
-        assert!(policy.card_base_branches().is_empty());
     }
 
     #[test]
@@ -162,9 +142,10 @@ mod tests {
             GitChoices { branch_prefix, branch_naming, ..GitChoices::default() }.checked()
         };
         assert_eq!(with(" ", ""), Ok(GitChoices::default()));
-        assert!(with("feat/", "{type}/{card_id}-{slug}").is_ok());
+        assert!(with("feat/", "{card_id}-{slug}").is_ok());
         assert!(with("a b/", "").is_err());
         assert!(with("", "{slug}").is_err());
+        assert!(with("", "{type}/{card_id}").is_err(), "nothing fills it");
         assert!(base("a..b").checked().is_err());
     }
 }

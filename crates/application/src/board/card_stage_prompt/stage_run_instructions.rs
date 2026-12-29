@@ -1,50 +1,49 @@
-//! Stage-specific agent instructions for card stage runs.
+//! What the agent is asked to do in each stage.
 
-use domain::CardStage;
+use domain::{CardSize, CardStage};
 
-/// Narrative instructions telling the agent which artifacts or Q&A blocks to produce.
-pub fn stage_run_instructions(stage: CardStage, has_unanswered_context: bool) -> &'static str {
-    match stage {
-        CardStage::Specify => {
-            if has_unanswered_context {
-                "Produce an updated spec.md draft in a fenced ```code-artifact:spec.md``` block \
-                 incorporating all answered clarifications. If requirements remain ambiguous, you \
-                 may emit additional clarifying questions in ```code-questions``` JSON."
-            } else {
-                "Analyze the card, repository context, and existing artifacts. Emit clarifying \
-                 questions for the user inside a fenced ```code-questions``` block as JSON array: \
-                 [{\"question\":\"...\",\"options\":[\"...\"],\"allow_custom\":true}]. Put the \
-                 option you recommend first. When no \
-                 clarifications are needed, emit an updated spec.md in ```code-artifact:spec.md```."
-            }
-        }
-        CardStage::Analysis | CardStage::TestDesign => {
-            "Produce or update plan.md in a fenced ```code-artifact:plan.md``` block with \
-             architecture / technical analysis appropriate to this stage."
-        }
-        CardStage::Tasks => {
-            "Produce or update tasks.md in a fenced ```code-artifact:tasks.md``` block with an \
-             actionable breakdown."
-        }
-        CardStage::Prompts => {
-            "Produce or update prompts/phase.md in a fenced ```code-artifact:prompts/phase.md``` \
-             block with stage prompts for implementation agents."
-        }
-        CardStage::Implement => {
-            "Implement the planned change in the workspace. You may edit files directly. Summarize \
-             work in prose; optional artifact fences are not required when code changes are \
-             sufficient."
-        }
-        CardStage::Review => {
-            "Produce or update review.md in a fenced ```code-artifact:review.md``` block with \
-             findings and recommendations."
-        }
-        CardStage::Verdict => {
-            "Summarize review outcome and list any blocking issues. Use ```code-artifact:review.md``` \
-             when an updated review artifact is appropriate."
-        }
-        CardStage::Release | CardStage::Done => {
-            "Produce rollout notes in ```code-artifact:release.md``` when applicable."
+/// Instructions of a stage, after the commands of `github/spec-kit`. A small card asks for short
+/// documents and no questions.
+#[must_use]
+pub fn stage_run_instructions(stage: CardStage, size: CardSize) -> String {
+    let small = size == CardSize::Small;
+    let texts: &[&str] = match stage {
+        CardStage::Specify if small => &[include_str!("instructions/specify_small.md"), DEFECT],
+        CardStage::Specify => &[
+            include_str!("instructions/clarify.md"),
+            include_str!("instructions/specify.md"),
+            DEFECT,
+        ],
+        CardStage::Plan if small => &[include_str!("instructions/plan_small.md")],
+        CardStage::Plan => &[include_str!("instructions/plan.md")],
+        CardStage::Tasks => &[include_str!("instructions/tasks.md")],
+        CardStage::Implement => &[include_str!("instructions/implement.md")],
+        CardStage::Review => &[include_str!("instructions/review.md")],
+        CardStage::Release | CardStage::Done => &[include_str!("instructions/release.md")],
+    };
+    texts.iter().map(|own| own.trim()).collect::<Vec<_>>().join("\n\n")
+}
+
+const DEFECT: &str = include_str!("instructions/specify_defect.md");
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_cards_that_are_not_small_are_asked_about() {
+        let asks = |size| {
+            stage_run_instructions(CardStage::Specify, size).contains("```code-questions```")
+        };
+        assert!(!asks(CardSize::Small));
+        assert!(asks(CardSize::Medium) && asks(CardSize::Large));
+    }
+
+    #[test]
+    fn a_defect_is_understood_before_it_is_fixed_in_every_size() {
+        for size in [CardSize::Small, CardSize::Medium, CardSize::Large] {
+            let text = stage_run_instructions(CardStage::Specify, size);
+            assert!(text.contains("## Test that proves it"), "{size:?}");
         }
     }
 }

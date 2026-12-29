@@ -20,7 +20,7 @@ pub struct CreateCardFromIssueCommand {
     pub owner_handle: Option<String>,
 }
 
-/// Creates a card with the title, the description, and the type of an issue, and ties them.
+/// Creates a card with the title, the description, and the label of an issue, and ties them.
 pub struct CreateCardFromIssueHandler<'a> {
     keys: TrackerKeys<'a>,
     tracker: &'a dyn IssueTracker,
@@ -62,10 +62,14 @@ impl<'a> CreateCardFromIssueHandler<'a> {
                 project_id: project_id.as_str().to_owned(),
                 title: text.title.clone(),
                 description: Some(text.description.clone()),
-                card_type: Some(source.card_type_of(&issue.summary.kind).as_str().to_owned()),
                 card_size: None,
                 sprint_id: None,
                 owner_handle: command.owner_handle,
+                label_ids: source
+                    .label_of(&issue.summary.kind)
+                    .map(|own| own.as_str().to_owned())
+                    .into_iter()
+                    .collect(),
             })
             .await?
             .card;

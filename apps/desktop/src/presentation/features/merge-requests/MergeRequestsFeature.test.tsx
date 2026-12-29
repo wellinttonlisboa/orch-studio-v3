@@ -168,7 +168,9 @@ describe("MergeRequestReview", () => {
     expect(within(file).getByText("const b = 1;")).toBeInTheDocument();
     const thread = within(file).getByTestId("review-thread-t1");
     expect(within(thread).getByText("Why this?")).toBeInTheDocument();
-    expect(screen.getByText("Asking the agent takes the card back to Build.")).toBeInTheDocument();
+    expect(
+      screen.getByText("Asking the agent takes the card back to Implement."),
+    ).toBeInTheDocument();
     fireEvent.click(await within(thread).findByRole("button", { name: "Ask the agent" }));
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(mergeRequest.askAgent).toHaveBeenCalledWith("p", 87, { about: "threads", ids: ["t1"] });

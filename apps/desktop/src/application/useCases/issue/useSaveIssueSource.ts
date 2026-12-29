@@ -3,7 +3,7 @@ import { useGateways } from "@/application/gateways";
 import { issueQueryKeys } from "@/application/useCases/issue/issueQueryKeys";
 import type { IssueSourceChoice } from "@/domain/issue/issueSource";
 
-const NONE: IssueSourceChoice = { address: "", project: null, cardTypes: {} };
+const NONE: IssueSourceChoice = { address: "", project: null, cardLabels: {} };
 
 /** Changes one thing of what is on file, so two changes in a row do not undo each other. */
 export function useSaveIssueSource(projectId: string) {

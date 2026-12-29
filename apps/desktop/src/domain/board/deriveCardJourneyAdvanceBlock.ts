@@ -57,9 +57,7 @@ export function deriveCardJourneyAdvanceBlock(
       gate: input.pendingGate,
     });
   }
-  const workMissing =
-    nextActivity?.kind === "scaffold_spec" ||
-    (nextActivity?.kind === "run_stage" && nextActivity.stage === stage);
+  const workMissing = nextActivity?.kind === "run_stage" && nextActivity.stage === stage;
   if (workMissing && stageProducesDocument(stage)) {
     return blocked({ key: "cardJourney.transition.blocked.missingDocument" });
   }

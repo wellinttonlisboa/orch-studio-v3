@@ -7,6 +7,9 @@ use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHand
 use application::board::use_cases::complete_card_release::{
     CompleteCardReleaseHandler, CompleteCardReleaseQuery,
 };
+use application::board::use_cases::dismiss_review_finding::{
+    DismissReviewFindingCommand, DismissReviewFindingHandler,
+};
 use application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
@@ -14,6 +17,9 @@ use application::board::use_cases::get_card_review_report::{
     GetCardReviewReportHandler, GetCardReviewReportQuery,
 };
 use application::board::use_cases::get_card_rollout::{GetCardRolloutHandler, GetCardRolloutQuery};
+use application::board::use_cases::list_card_task_prompts::{
+    ListCardTaskPromptsHandler, ListCardTaskPromptsQuery,
+};
 use application::board::use_cases::promote_card_to_production::{
     PromoteCardToProductionHandler, PromoteCardToProductionQuery,
 };
@@ -30,6 +36,9 @@ use application::board::use_cases::run_card_review_checks::{
 use application::board::use_cases::save_card_artifact::{
     SaveCardArtifactHandler, SaveCardArtifactQuery,
 };
+use application::board::use_cases::save_task_guidance::{
+    SaveTaskGuidanceCommand, SaveTaskGuidanceHandler,
+};
 use application::board::use_cases::start_card_run::{StartCardRunHandler, StartCardRunQuery};
 use application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
@@ -45,14 +54,15 @@ use application::board::use_cases::update_card_rollout_validation::{
 };
 use application::shared::ports::PortError;
 use axum::extract::{Path, State};
-use axum::routing::{get, post};
+use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::agent_run::{AgentRunSnapshotDto, AgentRunSummaryDto};
 use contracts::board::{
     ApproveGateBody, CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts,
     CardReviewReportDto, CardReviewReportParts, CardRolloutDto, CardRolloutParts,
     CardRolloutRecordDto, CompleteCardReleaseBody, CompleteCardReleaseDto,
-    PromoteCardToProductionDto, RecordCardDeploymentBody, SubmitCardVerdictBody,
+    DismissReviewFindingBody, FixReviewFindingsBody, PromoteCardToProductionDto,
+    RecordCardDeploymentBody, SaveTaskGuidanceBody, SubmitCardVerdictBody, TaskPromptDto,
     UpdateCardRolloutValidationBody,
 };
 use domain::{AgentRunOwner, CardId};
@@ -75,6 +85,15 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}/review", get(review_report))
         .route("/api/projects/{id}/cards/{card_id}/review/checks", post(run_review_checks))
         .route("/api/projects/{id}/cards/{card_id}/review/auto-fix", post(trigger_auto_fix))
+        .route(
+            "/api/projects/{id}/cards/{card_id}/review/findings/{finding_id}/dismissal",
+            put(dismiss_finding),
+        )
+        .route("/api/projects/{id}/cards/{card_id}/tasks", get(task_prompts))
+        .route(
+            "/api/projects/{id}/cards/{card_id}/tasks/{task_id}/guidance",
+            put(save_task_guidance),
+        )
         .route("/api/projects/{id}/cards/{card_id}/review/verdict", post(submit_verdict))
         .route("/api/projects/{id}/cards/{card_id}/rollout", get(get_rollout))
         .route("/api/projects/{id}/cards/{card_id}/rollout/deployment", post(record_deployment))
@@ -104,12 +123,9 @@ async fn reconcile(
     let out = handler.handle(ReconcileCardQuery { project_id, card_id }).await?;
     Ok(Json(CardReconcileDto::from(CardReconcileParts {
         stage: out.stage,
-        active_stages: out.active_stages,
-        skipped_stages: out.skipped_stages,
         has_spec: out.has_spec,
         has_plan: out.has_plan,
         has_tasks: out.has_tasks,
-        has_prompts: out.has_prompts,
         pending_gate: out.pending_gate,
         next_activity: out.next_activity,
     })))
@@ -176,12 +192,14 @@ async fn start_run(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<StartRunBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
-    let prompts = BuildCardRunPromptHandler::new(
-        state.runtime.boards(),
-        state.runtime.card_artifacts(),
-        state.runtime.agent_questions(),
-        state.runtime.card_issues(),
-    );
+    let prompts = BuildCardRunPromptHandler {
+        boards: state.runtime.boards(),
+        artifacts: state.runtime.card_artifacts(),
+        specs: state.runtime.spec_kit_store(),
+        questions: state.runtime.agent_questions(),
+        card_issues: state.runtime.card_issues(),
+        worktree_specs: state.runtime.worktree_specs(),
+    };
     let handler = StartCardRunHandler {
         projects: state.runtime.projects(),
         boards: state.runtime.boards(),
@@ -250,7 +268,7 @@ async fn review_report(
     Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
         report: out.report,
         has_review_markdown: out.has_review_markdown,
-        gate4_approved: out.gate4_approved,
+        verdict_approved: out.verdict_approved,
     })))
 }
 
@@ -273,13 +291,14 @@ async fn run_review_checks(
     Ok(Json(CardReviewReportDto::from(CardReviewReportParts {
         report: out.report,
         has_review_markdown: out.has_review_markdown,
-        gate4_approved: out.gate4_approved,
+        verdict_approved: out.verdict_approved,
     })))
 }
 
 async fn trigger_auto_fix(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
+    Json(body): Json<FixReviewFindingsBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
     let handler = TriggerCardAutoFixHandler::new(
         state.runtime.projects(),
@@ -290,8 +309,45 @@ async fn trigger_auto_fix(
         stage_execution(&state),
         state.runtime.card_folders(),
     );
-    let out = handler.handle(TriggerCardAutoFixQuery { project_id, card_id }).await?;
+    let out = handler
+        .handle(TriggerCardAutoFixQuery { project_id, card_id, finding_ids: body.finding_ids })
+        .await?;
     Ok(Json(AgentRunSnapshotDto::from(out.run)))
+}
+
+async fn dismiss_finding(
+    State(state): State<AppState>,
+    Path((project_id, card_id, finding_id)): Path<(String, String, String)>,
+    Json(body): Json<DismissReviewFindingBody>,
+) -> Result<(), ApiError> {
+    let handler = DismissReviewFindingHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_review_reports(),
+    );
+    let reason = body.reason;
+    let command = DismissReviewFindingCommand { project_id, card_id, finding_id, reason };
+    Ok(handler.handle(command).await?)
+}
+
+async fn task_prompts(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<Vec<TaskPromptDto>>, ApiError> {
+    let handler =
+        ListCardTaskPromptsHandler::new(state.runtime.boards(), state.runtime.card_artifacts());
+    let all = handler.handle(ListCardTaskPromptsQuery { project_id, card_id }).await?;
+    Ok(Json(all.into_iter().map(Into::into).collect()))
+}
+
+async fn save_task_guidance(
+    State(state): State<AppState>,
+    Path((project_id, card_id, task_id)): Path<(String, String, String)>,
+    Json(body): Json<SaveTaskGuidanceBody>,
+) -> Result<(), ApiError> {
+    let handler =
+        SaveTaskGuidanceHandler::new(state.runtime.boards(), state.runtime.card_artifacts());
+    let command = SaveTaskGuidanceCommand { project_id, card_id, task_id, text: body.text };
+    Ok(handler.handle(command).await?)
 }
 
 async fn submit_verdict(
@@ -329,7 +385,6 @@ async fn get_rollout(
         record: out.record,
         has_release_markdown: out.has_release_markdown,
         has_postmortem_markdown: out.has_postmortem_markdown,
-        requires_postmortem: out.requires_postmortem,
     })))
 }
 

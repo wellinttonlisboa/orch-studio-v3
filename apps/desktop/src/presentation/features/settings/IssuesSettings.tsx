@@ -3,7 +3,7 @@ import { useIssueSource } from "@/application/useCases/issue/useIssueSource";
 import { useSaveIssueSource } from "@/application/useCases/issue/useSaveIssueSource";
 import { useTrackerAccount } from "@/application/useCases/issue/useTrackerAccount";
 import { CommitInput } from "@/presentation/components/ui/commit-input";
-import { IssueCardTypesGroup } from "@/presentation/features/settings/IssueCardTypesGroup";
+import { IssueCardLabelsGroup } from "@/presentation/features/settings/IssueCardLabelsGroup";
 import { IssueKeyRow } from "@/presentation/features/settings/IssueKeyRow";
 import { SettingGroup } from "@/presentation/features/settings/SettingGroup";
 import { SettingRow } from "@/presentation/features/settings/SettingRow";
@@ -14,7 +14,7 @@ const NONE = "__none__";
 
 type IssuesSettingsProps = { level: SettingsLevel; projectId: string };
 
-/** Where the issues come from, the key of the person, and which type of card they become. */
+/** Where the issues come from, the key of the person, and which label their cards get. */
 export function IssuesSettings({ level, projectId }: IssuesSettingsProps) {
   const { t } = useTranslation();
   const query = useIssueSource(projectId);
@@ -93,11 +93,11 @@ export function IssuesSettings({ level, projectId }: IssuesSettingsProps) {
         </SettingGroup>
       ) : null}
       {source?.project && kept ? (
-        <IssueCardTypesGroup
+        <IssueCardLabelsGroup
           projectId={projectId}
-          chosen={source.cardTypes}
+          chosen={source.cardLabels}
           disabled={disabled}
-          onChange={(cardTypes) => save.mutate({ cardTypes })}
+          onChange={(cardLabels) => save.mutate({ cardLabels })}
         />
       ) : null}
     </div>

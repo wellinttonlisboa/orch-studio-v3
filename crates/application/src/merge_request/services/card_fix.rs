@@ -50,7 +50,7 @@ impl CardFix<'_> {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: "card.already_delivered", subject });
         }
-        card.go_to(stage).map_err(PortError::rejected)?;
+        card.go_to(stage);
         start_run_in_edit(
             edit,
             self.executor,

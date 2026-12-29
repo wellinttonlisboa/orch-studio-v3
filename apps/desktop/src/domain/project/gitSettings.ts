@@ -3,7 +3,7 @@ export interface GitChoices {
   remote: string | null;
   baseBranch: string | null;
   branchPrefix: string | null;
-  /** With `{type}`, `{card_id}`, and `{slug}`. */
+  /** With `{card_id}` and `{slug}`. */
   branchNaming: string | null;
 }
 

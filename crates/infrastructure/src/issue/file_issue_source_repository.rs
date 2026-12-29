@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use application::issue::ports::IssueSourceRepository;
 use application::shared::ports::PortError;
-use domain::{CardType, IssueSource, ProjectId, TrackedProject, TrackerAddress};
+use domain::{CardLabelId, IssueSource, ProjectId, TrackedProject, TrackerAddress};
 use serde::{Deserialize, Serialize};
 
 use crate::project::ProjectFiles;
@@ -31,7 +31,7 @@ struct StoredSource {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     project: Option<StoredProject>,
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    card_types: BTreeMap<String, String>,
+    labels: BTreeMap<String, String>,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -42,24 +42,23 @@ struct StoredProject {
 
 impl StoredSource {
     fn new(source: &IssueSource) -> Self {
-        let types = source.card_types.iter();
+        let labels = source.labels.iter();
         Self {
             address: source.address.as_str().to_owned(),
             project: source
                 .project
                 .as_ref()
                 .map(|own| StoredProject { id: own.id, name: own.name.clone() }),
-            card_types: types.map(|(kind, own)| (kind.clone(), own.as_str().to_owned())).collect(),
+            labels: labels.map(|(kind, own)| (kind.clone(), own.as_str().to_owned())).collect(),
         }
     }
 
     fn restore(self) -> Result<IssueSource, PortError> {
-        let known =
-            |(kind, token): (String, String)| Some((kind, CardType::from_str_token(&token)?));
+        let known = |(kind, label): (String, String)| Some((kind, CardLabelId::new(label).ok()?));
         Ok(IssueSource {
             address: TrackerAddress::new(&self.address).map_err(PortError::rejected)?,
             project: self.project.map(|own| TrackedProject { id: own.id, name: own.name }),
-            card_types: self.card_types.into_iter().filter_map(known).collect(),
+            labels: self.labels.into_iter().filter_map(known).collect(),
         })
     }
 }

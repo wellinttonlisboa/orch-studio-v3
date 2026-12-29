@@ -6,7 +6,7 @@ use std::sync::Arc;
 use application::board::ports::CardArtifactStore;
 use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
-use domain::{Card, CardArtifactPresence, CardId, ProjectId};
+use domain::{Card, CardArtifactPresence, ProjectId};
 
 use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
 
@@ -61,34 +61,11 @@ impl CardArtifactStore for FsCardArtifactStore {
         let plan = Self::join_spec(&root, card, "plan.md")?;
         let tasks = Self::join_spec(&root, card, "tasks.md")?;
         let review = Self::join_spec(&root, card, "review.md")?;
-        let prompts_dir = {
-            let path = Self::join_spec(&root, card, "prompts")?;
-            if path.is_dir() {
-                let mut entries = tokio::fs::read_dir(&path)
-                    .await
-                    .map_err(|e| PortError::Io(format!("read_dir {}: {e}", path.display())))?;
-                let mut any = false;
-                while let Some(entry) = entries
-                    .next_entry()
-                    .await
-                    .map_err(|e| PortError::Io(format!("read_dir {}: {e}", path.display())))?
-                {
-                    if matches!(entry.file_type().await, Ok(meta) if meta.is_file()) {
-                        any = true;
-                        break;
-                    }
-                }
-                any
-            } else {
-                false
-            }
-        };
         let release = Self::join_spec(&root, card, "release.md")?;
         Ok(CardArtifactPresence {
             spec_md: Self::file_nonempty(&spec).await?,
             plan_md: Self::file_nonempty(&plan).await?,
             tasks_md: Self::file_nonempty(&tasks).await?,
-            prompts_dir,
             review_md: Self::file_nonempty(&review).await?,
             release_md: Self::file_nonempty(&release).await?,
         })
@@ -123,41 +100,12 @@ impl CardArtifactStore for FsCardArtifactStore {
         let path = Self::join_spec(&root, card, relative_path)?;
         atomic_write(&path, content.as_bytes()).await
     }
-
-    async fn list_prompts(
-        &self,
-        project_id: &ProjectId,
-        _card_id: &CardId,
-        spec_dir: &str,
-    ) -> Result<Vec<String>, PortError> {
-        let root = self.project_root(project_id).await?;
-        let path = resolve_safe_relative_path(&root, &format!("{spec_dir}/prompts"))?;
-        if !path.is_dir() {
-            return Ok(Vec::new());
-        }
-        let mut names = Vec::new();
-        let mut entries = tokio::fs::read_dir(&path)
-            .await
-            .map_err(|e| PortError::Io(format!("read_dir {}: {e}", path.display())))?;
-        while let Some(entry) = entries
-            .next_entry()
-            .await
-            .map_err(|e| PortError::Io(format!("read_dir {}: {e}", path.display())))?
-        {
-            if matches!(entry.file_type().await, Ok(meta) if meta.is_file()) {
-                names.push(entry.file_name().to_string_lossy().into_owned());
-            }
-        }
-        names.sort();
-        Ok(names)
-    }
 }
 
 #[cfg(test)]
 mod tests {
     use domain::{
-        Card, CardId, CardSize, CardType, CreateCardParams, DisplayName, Project, ProjectId,
-        ProjectPath,
+        Card, CardId, CardSize, CreateCardParams, DisplayName, Project, ProjectId, ProjectPath,
     };
 
     use super::*;
@@ -180,7 +128,6 @@ mod tests {
             id: CardId::new("c1").expect("id"),
             title: "T".to_owned(),
             description: None,
-            card_type: CardType::Feature,
             card_size: CardSize::Medium,
             sprint_id: None,
             owner_handle: None,

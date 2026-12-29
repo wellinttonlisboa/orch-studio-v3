@@ -34,10 +34,12 @@ fn decode_stages(raw: &str) -> Result<Vec<CardStage>, PortError> {
         .map_err(|e| PortError::Repository(format!("decode stages: {e}")))?;
     let mut out = Vec::with_capacity(tokens.len());
     for token in tokens {
-        out.push(
-            CardStage::from_work_token(&token)
-                .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?,
-        );
+        let stage = CardStage::from_work_token(&token)
+            .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?;
+        // Two stages that became one leave its name twice.
+        if !out.contains(&stage) {
+            out.push(stage);
+        }
     }
     Ok(out)
 }

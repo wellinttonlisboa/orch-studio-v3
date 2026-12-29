@@ -13,7 +13,7 @@ import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { BOARD_COLUMN_ORDER, type BoardColumn as BoardColumnId } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
 import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
-import { CARD_TYPE_ORDER, type CardType } from "@/domain/board/cardType";
+import { CARD_WORK_STAGES } from "@/domain/board/cardStage";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
@@ -24,7 +24,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/emp
 import { Input } from "@/presentation/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 
-type BoardGroupBy = "status" | "type";
+type BoardGroupBy = "status" | "stage";
 type OwnershipFilter = "mine" | "all";
 
 const columnI18nKey: Record<BoardColumnId, string> = {
@@ -50,7 +50,6 @@ export function BoardKanban() {
   const [search, setSearch] = useState("");
   const [labelFilter, setLabelFilter] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
-  const [newCardType, setNewCardType] = useState<CardType>("feature");
   const [newCardSize, setNewCardSize] = useState<CardSize>("medium");
   const [newBaseBranch, setNewBaseBranch] = useState<string | null>(null);
   const hubQuery = useProjectsHub();
@@ -64,27 +63,17 @@ export function BoardKanban() {
 
   const projectionFilters: BoardProjectionFilters = useMemo(
     () => ({
-      groupBy,
       ownership,
       search: search.trim() || undefined,
       labelId: labelFilter,
       viewerHandle: settingsQuery.data?.developerHandle ?? null,
     }),
-    [groupBy, ownership, search, labelFilter, settingsQuery.data?.developerHandle],
+    [ownership, search, labelFilter, settingsQuery.data?.developerHandle],
   );
 
   const projectionQuery = useBoardProjection(activeProjectId, projectionFilters);
   const labelGroupsQuery = useLabelGroups(activeProjectId);
   const createCard = useCreateCard(activeProjectId);
-
-  const typePickerItems: EntityPickerItem[] = useMemo(
-    () =>
-      CARD_TYPE_ORDER.map((cardType) => ({
-        id: cardType,
-        label: t(`board.card.type.${cardType}`),
-      })),
-    [t],
-  );
 
   const sizePickerItems: EntityPickerItem[] = useMemo(
     () =>
@@ -114,11 +103,11 @@ export function BoardKanban() {
   const cards = projectionQuery.data?.cards ?? [];
 
   const columns = useMemo(() => {
-    if (groupBy === "type") {
-      return CARD_TYPE_ORDER.map((type) => ({
-        key: type,
-        title: t(`board.card.type.${type}`),
-        cards: cards.filter((card) => card.cardType === type),
+    if (groupBy === "stage") {
+      return CARD_WORK_STAGES.map((stage) => ({
+        key: stage,
+        title: t(`cardStage.${stage}`),
+        cards: cards.filter((card) => card.stage === stage),
       }));
     }
     return BOARD_COLUMN_ORDER.map((column) => ({
@@ -172,7 +161,6 @@ export function BoardKanban() {
     const baseOverride = branchNameFromPickerValue(defaultRemote, newBaseBranch);
     await createCard.mutateAsync({
       title,
-      cardType: newCardType,
       cardSize: newCardSize,
       baseBranchOverride: baseOverride,
     });
@@ -197,8 +185,8 @@ export function BoardKanban() {
               <TabsTrigger value="status" data-testid="board-toolbar-status">
                 {t("board.toolbar.groupStatus")}
               </TabsTrigger>
-              <TabsTrigger value="type" data-testid="board-toolbar-type">
-                {t("board.toolbar.groupType")}
+              <TabsTrigger value="stage" data-testid="board-toolbar-stage">
+                {t("board.toolbar.groupStage")}
               </TabsTrigger>
             </TabsList>
           </Tabs>
@@ -261,18 +249,6 @@ export function BoardKanban() {
         <div className="min-w-[7rem]">
           <EntityPicker
             mode="single"
-            value={newCardType}
-            onValueChange={(value) => setNewCardType((value ?? "feature") as CardType)}
-            items={typePickerItems}
-            placeholder={t("board.card.type.label")}
-            searchPlaceholder={t("board.toolbar.typeSearch")}
-            emptyLabel={t("board.toolbar.pickerEmpty")}
-            data-testid="board-new-card-type"
-          />
-        </div>
-        <div className="min-w-[7rem]">
-          <EntityPicker
-            mode="single"
             value={newCardSize}
             onValueChange={(value) => setNewCardSize((value ?? "medium") as CardSize)}
             items={sizePickerItems}
@@ -307,7 +283,7 @@ export function BoardKanban() {
       ) : null}
 
       <div
-        className={`grid gap-3 md:grid-cols-2 ${groupBy === "type" ? "xl:grid-cols-4" : "xl:grid-cols-5"}`}
+        className={`grid gap-3 md:grid-cols-2 ${groupBy === "stage" ? "xl:grid-cols-6" : "xl:grid-cols-5"}`}
       >
         {columns.map((column) => {
           const boardColumnKey = groupBy === "status" ? (column.key as BoardColumnId) : undefined;

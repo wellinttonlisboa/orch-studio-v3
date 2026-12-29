@@ -145,10 +145,7 @@ async fn reconcile_and_approve_spec_gate() {
     let plan: Value =
         serde_json::from_slice(&reconcile.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
-    assert_eq!(
-        plan.get("next_activity").and_then(|v| v.get("kind")).and_then(|v| v.as_str()),
-        Some("await_human_gate")
-    );
+    assert_eq!(plan["next_activity"], json!({ "kind": "run_stage", "stage": "specify" }));
 
     let approve = app
         .clone()
@@ -445,7 +442,7 @@ async fn rollout_homolog_to_production_flow() {
 }
 
 #[tokio::test]
-async fn rollout_hotfix_writes_postmortem_markdown() {
+async fn a_postmortem_is_written_when_someone_tells_it() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
@@ -463,9 +460,7 @@ async fn rollout_hotfix_writes_postmortem_markdown() {
                 .method("POST")
                 .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
-                .body(Body::from(
-                    r#"{"title":"Hotfix rollout","card_type":"hotfix","card_size":"small"}"#,
-                ))
+                .body(Body::from(r#"{"title":"Urgent rollout","card_size":"small"}"#))
                 .expect("request"),
         )
         .await

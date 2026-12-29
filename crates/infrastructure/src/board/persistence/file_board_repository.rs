@@ -1,5 +1,6 @@
 //! File-backed [`BoardRepository`].
 
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,14 +9,17 @@ use application::board::ports::{BoardEdit, BoardRepository};
 use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
 use domain::{
-    ApprovedHumanGates, Board, Card, CardId, CardSize, CardStage, CardType, PROJECT_DIR, ProjectId,
+    ApprovedHumanGates, Board, Card, CardId, CardSize, HumanGate, PROJECT_DIR, ProjectId,
     RestoreCardParams, canonical_spec_dir,
 };
 use tracing::warn;
 
 use super::board_file_schema::{BoardFile, StoredCard};
 use super::board_lock::BoardLock;
+use super::labels_of_types::{keep_labels_of_types, label_of_type};
+use crate::board::shared_label_group_repository::LABELS_FILE;
 use crate::shared::safe_project_path::atomic_write;
+use crate::shared::stored_stage::stored_stage;
 
 const BOARD_FILE: &str = "board.json";
 const UNREADABLE_CARD: &str = "board.unreadable_card";
@@ -54,28 +58,30 @@ impl FileBoardRepository {
 #[async_trait::async_trait]
 impl BoardRepository for FileBoardRepository {
     async fn load(&self, project_id: &ProjectId) -> Result<Board, PortError> {
-        let (board, unreadable) = read_board(&self.file_of(project_id).await?, project_id).await?;
-        for card in unreadable {
+        let read = read_board(&self.file_of(project_id).await?, project_id).await?;
+        for card in read.unreadable {
             warn!(card, "skip invalid stored card");
         }
-        Ok(board)
+        Ok(read.board)
     }
 
     async fn edit(&self, project_id: &ProjectId) -> Result<Box<dyn BoardEdit>, PortError> {
         let path = self.file_of(project_id).await?;
         let lock = BoardLock::acquire(&self.locks_dir, &path, project_id, self.lock_wait).await?;
-        let (board, unreadable) = read_board(&path, project_id).await?;
+        let read = read_board(&path, project_id).await?;
         // Saving would drop what could not be read.
-        if let Some(card) = unreadable.into_iter().next() {
+        if let Some(card) = read.unreadable.into_iter().next() {
             return Err(PortError::Refused { code: UNREADABLE_CARD, subject: card });
         }
-        Ok(Box::new(FileBoardEdit { path, board, _lock: lock }))
+        Ok(Box::new(FileBoardEdit { path, board: read.board, types: read.types, _lock: lock }))
     }
 }
 
 struct FileBoardEdit {
     path: PathBuf,
     board: Board,
+    /// Types that the cards had until now.
+    types: BTreeSet<String>,
     _lock: BoardLock,
 }
 
@@ -86,6 +92,8 @@ impl BoardEdit for FileBoardEdit {
     }
 
     async fn save(self: Box<Self>) -> Result<(), PortError> {
+        // Before the board forgets them.
+        keep_labels_of_types(&self.path.with_file_name(LABELS_FILE), &self.types).await?;
         let file = BoardFile {
             project_id: self.board.project_id().as_str().to_owned(),
             cards: self.board.cards().iter().map(stored_card).collect(),
@@ -96,45 +104,67 @@ impl BoardEdit for FileBoardEdit {
     }
 }
 
-/// Reads the board and the ids of stored cards that do not form a valid one.
-async fn read_board(
-    path: &Path,
-    project_id: &ProjectId,
-) -> Result<(Board, Vec<String>), PortError> {
-    let mut board = Board::new(project_id.clone());
+/// What a file has.
+struct ReadBoard {
+    board: Board,
+    /// Ids of stored cards that do not form a valid one.
+    unreadable: Vec<String>,
+    /// Types that the cards have, when it was written with them.
+    types: BTreeSet<String>,
+}
+
+async fn read_board(path: &Path, project_id: &ProjectId) -> Result<ReadBoard, PortError> {
+    let mut read = ReadBoard {
+        board: Board::new(project_id.clone()),
+        unreadable: Vec::new(),
+        types: BTreeSet::new(),
+    };
     let bytes = match tokio::fs::read(path).await {
         Ok(bytes) => bytes,
-        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok((board, Vec::new())),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(read),
         Err(e) => return Err(PortError::Repository(format!("read {}: {e}", path.display()))),
     };
     let file: BoardFile = serde_json::from_slice(&bytes)
         .map_err(|e| PortError::Repository(format!("parse {}: {e}", path.display())))?;
-    let mut unreadable = Vec::new();
     for row in file.cards {
         let id = row.id.clone();
-        let added = restore_card(row).is_some_and(|card| board.add_card(card).is_ok());
+        read.types.extend(row.card_type.clone().filter(|own| label_of_type(own).is_some()));
+        let added = restore_card(row).is_some_and(|card| read.board.add_card(card).is_ok());
         if !added {
-            unreadable.push(id);
+            read.unreadable.push(id);
         }
     }
-    Ok((board, unreadable))
+    Ok(read)
 }
 
 fn restore_card(row: StoredCard) -> Option<Card> {
     let id = CardId::new(row.id).ok()?;
     let spec_dir = row.spec_dir.unwrap_or_else(|| canonical_spec_dir(&id));
+    let stage = stored_stage(&row.stage)?;
+    let mut label_ids = row.label_ids;
+    let mut approved_gates = ApprovedHumanGates::from_tokens(&row.approved_gates);
+    if let Some(card_type) = row.card_type {
+        label_ids.extend(label_of_type(&card_type).filter(|own| !label_ids.contains(own)));
+        // Some types and sizes went by without a plan or prompts to approve.
+        if approved_gates.is_approved(HumanGate::Spec) {
+            for gate in [HumanGate::Plan, HumanGate::Prompts] {
+                if gate.stage().is_some_and(|closed| closed < stage) {
+                    approved_gates.approve(gate);
+                }
+            }
+        }
+    }
     Card::restore(RestoreCardParams {
         id,
         title: row.title,
         description: row.description,
-        card_type: CardType::from_str_token(&row.card_type).unwrap_or_default(),
         card_size: CardSize::from_str_token(&row.card_size).unwrap_or_default(),
-        stage: CardStage::from_str_token(&row.stage)?,
+        stage,
         sprint_id: row.sprint_id,
         spec_dir,
-        approved_gates: ApprovedHumanGates::from_tokens(&row.approved_gates),
+        approved_gates,
         owner_handle: row.owner_handle,
-        label_ids: row.label_ids,
+        label_ids,
     })
     .ok()
 }
@@ -144,7 +174,7 @@ fn stored_card(card: &Card) -> StoredCard {
         id: card.id().as_str().to_owned(),
         title: card.title().to_owned(),
         description: card.description().to_owned(),
-        card_type: card.card_type().as_str().to_owned(),
+        card_type: None,
         card_size: card.card_size().as_str().to_owned(),
         stage: card.stage().as_str().to_owned(),
         sprint_id: card.sprint_id().map(str::to_owned),
@@ -157,7 +187,7 @@ fn stored_card(card: &Card) -> StoredCard {
 
 #[cfg(test)]
 mod tests {
-    use domain::{DisplayName, Project, ProjectId, ProjectPath};
+    use domain::{CardStage, DisplayName, Project, ProjectId, ProjectPath};
 
     use super::*;
     use crate::project::persistence::SqliteProjectRepository;
@@ -195,7 +225,7 @@ mod tests {
         let boards = FileBoardRepository::new(Arc::new(projects), dir.path().join("locks"));
 
         let board = boards.load(project.id()).await.expect("load");
-        assert_eq!(board.cards().len(), 10);
+        assert_eq!(board.cards().len(), 7);
         assert!(board.cards().iter().all(|card| card.id().as_str() == card.stage().as_str()));
     }
 
@@ -290,5 +320,41 @@ mod tests {
         assert_eq!(boards.load(&id).await.expect("load").cards().len(), 1);
         let error = boards.edit(&id).await.err().expect("refused");
         assert!(matches!(error, PortError::Refused { subject, .. } if subject == "broken"));
+    }
+
+    #[tokio::test]
+    async fn a_board_with_types_and_nine_stages_becomes_one_with_labels_and_six() {
+        let dir = tempfile::tempdir().expect("temp");
+        let (id, projects) = demo(&dir).await;
+        let own_dir = dir.path().join("ws").join(PROJECT_DIR);
+        tokio::fs::create_dir_all(&own_dir).await.expect("folder");
+        let stored = br#"{"project_id":"demo","cards":[
+            {"id":"a","title":"A","card_type":"feature","stage":"test_design",
+             "approved_gates":["spec","plan"]},
+            {"id":"b","title":"B","card_type":"hotfix","card_size":"large","stage":"verdict",
+             "approved_gates":["spec"],"label_ids":["mine"]},
+            {"id":"c","title":"C","card_type":"bug","stage":"prompts"}]}"#;
+        tokio::fs::write(own_dir.join(BOARD_FILE), stored).await.expect("write");
+        let boards = repository(&dir, &projects);
+
+        for saved in [false, true] {
+            let board = boards.load(&id).await.expect("load");
+            let card = |name: &str| board.card(&CardId::new(name).expect("id")).expect("card");
+            assert_eq!(card("a").stage(), CardStage::Plan);
+            assert!(card("a").label_ids().is_empty());
+            assert_eq!(card("b").stage(), CardStage::Review);
+            assert_eq!(card("b").label_ids(), ["mine", "card-type-hotfix"]);
+            assert_eq!(card("b").overdue_gate(), None, "a hotfix had no plan to approve");
+            assert_eq!(card("c").stage(), CardStage::Tasks);
+            assert_eq!(card("c").overdue_gate(), Some(HumanGate::Spec), "nobody decided it");
+            if !saved {
+                boards.edit(&id).await.expect("edit").save().await.expect("save");
+            }
+        }
+        let board = std::fs::read_to_string(own_dir.join(BOARD_FILE)).expect("board");
+        assert!(!board.contains("card_type") && !board.contains("verdict"), "{board}");
+        let labels = std::fs::read_to_string(own_dir.join(LABELS_FILE)).expect("labels");
+        assert!(labels.contains("card-type-bug") && labels.contains("card-type-hotfix"));
+        assert!(!labels.contains("feature"));
     }
 }

@@ -4,11 +4,8 @@ use super::approved_human_gates::ApprovedHumanGates;
 use super::card_id::CardId;
 use super::card_size::CardSize;
 use super::card_stage::CardStage;
-use super::card_type::CardType;
 use super::create_card_params::CreateCardParams;
 use super::error::BoardError;
-use super::flow_definition::FlowDefinition;
-use super::flow_track::FlowTrack;
 use super::human_gate::HumanGate;
 use super::restore_card_params::RestoreCardParams;
 use super::spec_dir::canonical_spec_dir;
@@ -19,7 +16,6 @@ pub struct Card {
     id: CardId,
     title: String,
     description: String,
-    kind: CardType,
     scope: CardSize,
     stage: CardStage,
     sprint_id: Option<String>,
@@ -30,14 +26,13 @@ pub struct Card {
 }
 
 impl Card {
-    /// Creates a backlog card with default type/size (`feature` / `medium`).
+    /// Creates a backlog card with the default size.
     pub fn new(id: CardId, title: impl Into<String>) -> Result<Self, BoardError> {
         let title = title.into();
         Self::create(CreateCardParams {
             id,
             title,
             description: None,
-            card_type: CardType::default(),
             card_size: CardSize::default(),
             sprint_id: None,
             owner_handle: None,
@@ -54,7 +49,6 @@ impl Card {
             id: params.id,
             title: params.title,
             description: params.description.unwrap_or_default(),
-            kind: params.card_type,
             scope: params.card_size,
             stage: CardStage::Specify,
             sprint_id: params.sprint_id,
@@ -74,7 +68,6 @@ impl Card {
             id: params.id,
             title: params.title,
             description: params.description,
-            kind: params.card_type,
             scope: params.card_size,
             stage: params.stage,
             sprint_id: params.sprint_id,
@@ -103,13 +96,7 @@ impl Card {
         &self.description
     }
 
-    /// Delivery category.
-    #[must_use]
-    pub const fn card_type(&self) -> CardType {
-        self.kind
-    }
-
-    /// Scope controlling active stages.
+    /// How much care the card asks for.
     #[must_use]
     pub const fn card_size(&self) -> CardSize {
         self.scope
@@ -133,16 +120,29 @@ impl Card {
         &self.spec_dir
     }
 
-    /// Flow track for this card's type and size.
+    /// Decision a person takes before this card leaves `stage`.
     #[must_use]
-    pub fn flow_track(&self) -> FlowTrack {
-        FlowDefinition::track_for(self.kind, self.scope)
+    pub fn gate_of(&self, stage: CardStage) -> Option<HumanGate> {
+        stage.human_gate().filter(|gate| self.scope.asks_for(*gate))
     }
 
-    /// Stages for this card.
+    /// First decision the card passed by without anyone taking it.
     #[must_use]
-    pub fn active_stages(&self) -> Vec<CardStage> {
-        self.flow_track().active_stages()
+    pub fn overdue_gate(&self) -> Option<HumanGate> {
+        CardStage::WORK
+            .into_iter()
+            .take_while(|stage| *stage < self.stage)
+            .filter_map(|stage| self.gate_of(stage))
+            .find(|gate| !self.is_gate_approved(*gate))
+    }
+
+    /// Changes the size. Once the work began, the decisions that depend on it are in the past.
+    pub fn resize(&mut self, size: CardSize) -> Result<(), BoardError> {
+        if size != self.scope && self.stage >= CardStage::Implement {
+            return Err(BoardError::CardSizeSettled(self.title.clone()));
+        }
+        self.scope = size;
+        Ok(())
     }
 
     /// Renames the card title.
@@ -160,32 +160,25 @@ impl Card {
         self.description = description.into();
     }
 
-    /// Moves the card to a stage of its track. Going back takes back the approvals from there on,
-    /// since what they approved is about to change.
-    pub fn go_to(&mut self, stage: CardStage) -> Result<(), BoardError> {
-        if !self.flow_track().is_stage_active(stage) {
-            return Err(BoardError::InactiveCardStage {
-                stage: stage.as_str(),
-                card_type: self.card_type().as_str(),
-                card_size: self.card_size().as_str(),
-            });
-        }
+    /// Moves the card to a stage. Going back takes back the approvals from there on, since what they
+    /// approved is about to change.
+    pub fn go_to(&mut self, stage: CardStage) {
         if stage < self.stage {
             self.approved_gates.revoke_from(stage);
         }
         self.stage = stage;
-        Ok(())
     }
 
     /// Moves the card by hand: one stage ahead, or back to any earlier one.
     pub fn step_to(&mut self, stage: CardStage) -> Result<(), BoardError> {
-        if stage > self.stage && self.flow_track().next_stage(self.stage) != Some(stage) {
+        if stage > self.stage && self.stage.next() != Some(stage) {
             return Err(BoardError::InvalidCardStageTransition {
                 from: self.stage.as_str(),
                 to: stage.as_str(),
             });
         }
-        self.go_to(stage)
+        self.go_to(stage);
+        Ok(())
     }
 
     /// Human gate approvals recorded on this card.
@@ -212,12 +205,16 @@ impl Card {
     }
 
     /// Records a decision. The card leaves the stage the decision closes; an approval given ahead
-    /// of time takes it there, and one given late moves nothing.
+    /// of time takes it there, and one given late moves nothing. The plan of a card that does not
+    /// ask for its spec alone answers for both.
     pub fn approve_gate(&mut self, gate: HumanGate) {
+        if gate == HumanGate::Plan && !self.scope.asks_for(HumanGate::Spec) {
+            self.approved_gates.approve(HumanGate::Spec);
+        }
         self.approved_gates.approve(gate);
         if let Some(closed) = gate.stage()
             && self.stage <= closed
-            && let Some(next) = self.flow_track().next_stage(closed)
+            && let Some(next) = closed.next()
         {
             self.stage = next;
         }
@@ -261,14 +258,13 @@ impl Card {
 #[cfg(test)]
 mod tests {
     use super::{Card, CardStage};
-    use crate::board::{CardId, CardSize, CardType, CreateCardParams, HumanGate};
+    use crate::board::{CardId, CardSize, CreateCardParams, HumanGate};
 
-    fn card(card_type: CardType, card_size: CardSize) -> Card {
+    fn card(card_size: CardSize) -> Card {
         Card::create(CreateCardParams {
             id: CardId::new("c").expect("id"),
             title: "Slice".to_owned(),
             description: None,
-            card_type,
             card_size,
             sprint_id: None,
             owner_handle: None,
@@ -276,38 +272,65 @@ mod tests {
         .expect("create")
     }
 
+    fn asked(size: CardSize) -> Vec<HumanGate> {
+        let card = card(size);
+        CardStage::WORK.into_iter().filter_map(|stage| card.gate_of(stage)).collect()
+    }
+
     #[test]
-    fn each_approval_leads_to_the_next_stage_of_the_track() {
-        for (size, stages) in [
-            (CardSize::Small, vec![CardStage::Tasks, CardStage::Tasks, CardStage::Implement]),
-            (
-                CardSize::Large,
-                vec![CardStage::Analysis, CardStage::TestDesign, CardStage::Implement],
-            ),
+    fn the_size_tells_which_decisions_are_asked_for() {
+        use HumanGate::{Plan, Prompts, Spec, Verdict};
+        assert_eq!(asked(CardSize::Small), [Plan, Verdict]);
+        assert_eq!(asked(CardSize::Medium), [Spec, Plan, Verdict]);
+        assert_eq!(asked(CardSize::Large), [Spec, Plan, Prompts, Verdict]);
+    }
+
+    #[test]
+    fn each_approval_leads_to_the_next_stage() {
+        let mut card = card(CardSize::Large);
+        for (gate, stage) in [
+            (HumanGate::Spec, CardStage::Plan),
+            (HumanGate::Plan, CardStage::Tasks),
+            (HumanGate::Prompts, CardStage::Implement),
+            (HumanGate::Verdict, CardStage::Release),
         ] {
-            let mut card = card(CardType::Feature, size);
-            for (gate, stage) in
-                [HumanGate::Spec, HumanGate::Plan, HumanGate::Prompts].into_iter().zip(stages)
-            {
-                card.approve_gate(gate);
-                assert_eq!(card.stage(), stage, "{size:?} {gate:?}");
-            }
-            card.approve_gate(HumanGate::Verdict);
-            assert_eq!(card.stage(), CardStage::Release);
+            card.approve_gate(gate);
+            assert_eq!(card.stage(), stage, "{gate:?}");
         }
     }
 
     #[test]
+    fn the_plan_of_a_small_card_is_approved_with_its_spec() {
+        let mut small = card(CardSize::Small);
+        small.step_to(CardStage::Plan).expect("plan");
+        assert_eq!(small.overdue_gate(), None);
+        small.approve_gate(HumanGate::Plan);
+        assert!(small.is_gate_approved(HumanGate::Spec));
+        let mut medium = card(CardSize::Medium);
+        medium.approve_gate(HumanGate::Plan);
+        assert_eq!(medium.overdue_gate(), Some(HumanGate::Spec));
+    }
+
+    #[test]
+    fn the_size_stays_once_the_work_began() {
+        let mut card = card(CardSize::Small);
+        card.resize(CardSize::Large).expect("resize");
+        card.go_to(CardStage::Implement);
+        assert!(card.resize(CardSize::Small).is_err());
+        assert!(card.resize(CardSize::Large).is_ok(), "nothing changes");
+    }
+
+    #[test]
     fn a_late_approval_does_not_move_the_card_back() {
-        let mut card = card(CardType::Feature, CardSize::Medium);
-        card.go_to(CardStage::Implement).expect("implement");
+        let mut card = card(CardSize::Medium);
+        card.go_to(CardStage::Implement);
         card.approve_gate(HumanGate::Spec);
         assert_eq!(card.stage(), CardStage::Implement);
     }
 
     #[test]
     fn going_back_takes_back_the_approvals_from_there_on() {
-        let mut card = card(CardType::Feature, CardSize::Large);
+        let mut card = card(CardSize::Large);
         for gate in [HumanGate::Spec, HumanGate::Plan, HumanGate::Prompts, HumanGate::Verdict] {
             card.approve_gate(gate);
         }
@@ -320,11 +343,18 @@ mod tests {
     }
 
     #[test]
-    fn by_hand_a_card_moves_one_stage_ahead_and_skips_what_its_track_skips() {
-        let mut card = card(CardType::Feature, CardSize::Small);
-        assert!(card.step_to(CardStage::Analysis).is_err());
-        assert!(card.step_to(CardStage::Prompts).is_err());
-        card.step_to(CardStage::Tasks).expect("next");
-        assert_eq!(card.stage(), CardStage::Tasks);
+    fn by_hand_a_card_moves_one_stage_ahead() {
+        let mut card = card(CardSize::Small);
+        assert!(card.step_to(CardStage::Tasks).is_err());
+        card.step_to(CardStage::Plan).expect("next");
+        assert_eq!(card.stage(), CardStage::Plan);
+    }
+
+    #[test]
+    fn gates_belong_to_a_stage_or_to_the_rollout() {
+        let stages: Vec<_> = HumanGate::all_ordered().iter().map(|gate| gate.stage()).collect();
+        let own = [CardStage::Specify, CardStage::Plan, CardStage::Tasks, CardStage::Review];
+        assert_eq!(stages[..4], own.map(Some));
+        assert_eq!(stages[4..], [None, None]);
     }
 }

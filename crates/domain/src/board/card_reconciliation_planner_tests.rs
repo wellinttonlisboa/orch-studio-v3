@@ -3,8 +3,9 @@
 use super::{
     Card, CardArtifactPresence, CardId, CardReconciliationInput, CardReconciliationPlanner,
     CardReviewPlannerSnapshot, CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord,
-    CardSize, CardStage, CardType, CreateCardParams, DeploymentStatus, HumanGate, NextCardActivity,
-    RolloutDeployment, RolloutDeploymentPatch, RolloutEnvironment, ValidationCheckStatus,
+    CardSize, CardStage, CodeReview, CreateCardParams, DeploymentStatus, HumanGate,
+    NextCardActivity, ReviewFinding, ReviewFindingSeverity, RolloutDeployment,
+    RolloutDeploymentPatch, RolloutEnvironment, ValidationCheckStatus,
 };
 use crate::agent_run::AgentRunStatus;
 
@@ -17,12 +18,11 @@ struct Scene {
 }
 
 impl Scene {
-    fn new(card_type: CardType, card_size: CardSize) -> Self {
+    fn new(card_size: CardSize) -> Self {
         let card = Card::create(CreateCardParams {
             id: CardId::new("c").expect("id"),
             title: "Test".to_owned(),
             description: None,
-            card_type,
             card_size,
             sprint_id: None,
             owner_handle: None,
@@ -30,9 +30,9 @@ impl Scene {
         .expect("card");
         Self {
             card,
-            artifacts: CardArtifactPresence { spec_md: true, ..CardArtifactPresence::default() },
+            artifacts: CardArtifactPresence::default(),
             last_run: None,
-            review: CardReviewPlannerSnapshot::default_missing(false),
+            review: CardReviewPlannerSnapshot::from_report(&CardReviewReport::empty()),
             rollout: CardRolloutPlannerSnapshot::default(),
         }
     }
@@ -77,35 +77,18 @@ fn deployed(environment: RolloutEnvironment) -> RolloutDeployment {
 }
 
 #[test]
-fn every_track_starts_with_the_spec_and_its_approval() {
-    for card_type in [CardType::Feature, CardType::Bug, CardType::Hotfix, CardType::Chore] {
-        for card_size in [CardSize::Small, CardSize::Medium, CardSize::Large] {
-            let mut scene = Scene::new(card_type, card_size);
-            assert_eq!(scene.next(), gate(HumanGate::Spec), "{card_type:?} {card_size:?}");
-            scene.artifacts.spec_md = false;
-            assert_eq!(scene.next(), NextCardActivity::ScaffoldSpec);
-        }
-    }
-}
-
-#[test]
 fn a_large_card_goes_through_every_stage_in_order() {
-    let mut scene = Scene::new(CardType::Feature, CardSize::Large);
+    let mut scene = Scene::new(CardSize::Large);
+    assert_eq!(scene.next(), run(CardStage::Specify));
+    scene.artifacts.spec_md = true;
+    assert_eq!(scene.next(), gate(HumanGate::Spec));
     scene.approve(&[HumanGate::Spec]);
-    assert_eq!(scene.next(), run(CardStage::Analysis));
+    assert_eq!(scene.next(), run(CardStage::Plan));
     scene.artifacts.plan_md = true;
     assert_eq!(scene.next(), gate(HumanGate::Plan));
     scene.approve(&[HumanGate::Plan]);
-    assert_eq!(scene.next(), run(CardStage::TestDesign), "the plan alone is not the test design");
-    scene.last_run = Some(AgentRunStatus::Completed);
-    assert_eq!(scene.next(), run(CardStage::Tasks));
-    scene.last_run = None;
-    scene.card.step_to(CardStage::Tasks).expect("tasks");
     assert_eq!(scene.next(), run(CardStage::Tasks));
     scene.artifacts.tasks_md = true;
-    assert_eq!(scene.next(), run(CardStage::Prompts));
-    scene.card.step_to(CardStage::Prompts).expect("prompts");
-    scene.artifacts.prompts_dir = true;
     assert_eq!(scene.next(), gate(HumanGate::Prompts));
     scene.approve(&[HumanGate::Prompts]);
     assert_eq!(scene.next(), run(CardStage::Implement));
@@ -116,38 +99,58 @@ fn a_large_card_goes_through_every_stage_in_order() {
 }
 
 #[test]
-fn a_hotfix_is_implemented_right_after_its_spec() {
-    let mut scene = Scene::new(CardType::Hotfix, CardSize::Small);
-    scene.approve(&[HumanGate::Spec]);
+fn a_small_card_waits_for_a_person_only_with_its_plan() {
+    let mut scene = Scene::new(CardSize::Small);
+    scene.artifacts.spec_md = true;
+    assert_eq!(scene.next(), run(CardStage::Plan));
+    scene.card.step_to(CardStage::Plan).expect("plan");
+    scene.artifacts.plan_md = true;
+    assert_eq!(scene.next(), gate(HumanGate::Plan));
+    scene.approve(&[HumanGate::Plan]);
+    scene.artifacts.tasks_md = true;
     assert_eq!(scene.next(), run(CardStage::Implement));
 }
 
 #[test]
 fn a_decision_passed_by_is_asked_for_before_anything_else() {
-    let mut scene = Scene::new(CardType::Feature, CardSize::Medium);
-    scene.card.go_to(CardStage::Implement).expect("implement");
+    let mut scene = Scene::new(CardSize::Medium);
+    scene.card.go_to(CardStage::Implement);
     assert_eq!(scene.next(), gate(HumanGate::Spec));
     scene.approve(&[HumanGate::Spec]);
     assert_eq!(scene.next(), gate(HumanGate::Plan));
 }
 
 #[test]
-fn a_review_with_its_evidence_waits_for_the_verdict() {
-    let mut scene = Scene::new(CardType::Hotfix, CardSize::Small);
-    scene.approve(&[HumanGate::Spec]);
-    scene.card.go_to(CardStage::Review).expect("review");
+fn the_changes_are_tested_then_read_by_an_agent_then_judged_by_a_person() {
+    let mut scene = Scene::new(CardSize::Small);
+    scene.approve(&[HumanGate::Plan]);
+    scene.card.go_to(CardStage::Review);
+    let mut next = |report: &CardReviewReport| {
+        scene.review = CardReviewPlannerSnapshot::from_report(report);
+        scene.next()
+    };
     let report = CardReviewReport::empty().with_tests_collected(true);
-    scene.review = CardReviewPlannerSnapshot::from_report(&report, true);
-    assert_eq!(scene.next(), NextCardActivity::CodeScan);
+    assert_eq!(next(&report), NextCardActivity::CodeScan);
     let report = report.with_scan_collected(true);
-    scene.review = CardReviewPlannerSnapshot::from_report(&report, true);
-    assert_eq!(scene.next(), gate(HumanGate::Verdict));
+    assert_eq!(next(&report), run(CardStage::Review));
+    let problem = ReviewFinding::new("review-1", ReviewFindingSeverity::Major, "No limit");
+    let mut failed = report.clone();
+    failed = failed.with_findings(vec![ReviewFinding::new(
+        "test-unit",
+        ReviewFindingSeverity::Blocker,
+        "failed",
+    )]);
+    assert_eq!(next(&failed), NextCardActivity::TriggerAutoFix, "before anyone reads it");
+    let found = report.clone().reviewed("One problem", vec![problem]);
+    assert_eq!(next(&found), NextCardActivity::TriggerAutoFix);
+    assert_eq!(next(&found.with_code_review(CodeReview::default())), run(CardStage::Review));
+    assert_eq!(next(&report.reviewed("Fine", Vec::new())), gate(HumanGate::Verdict));
 }
 
 #[test]
 fn a_release_goes_from_homologation_to_production() {
-    let mut scene = Scene::new(CardType::Hotfix, CardSize::Small);
-    scene.approve(&[HumanGate::Spec, HumanGate::Verdict]);
+    let mut scene = Scene::new(CardSize::Small);
+    scene.approve(&[HumanGate::Plan, HumanGate::Verdict]);
     let mut record = CardRolloutRecord::bootstrap(scene.card.id().clone(), None);
     assert_eq!(scene.next(), NextCardActivity::RecordHomologDeployment);
 
@@ -172,7 +175,7 @@ fn a_release_goes_from_homologation_to_production() {
 
 #[test]
 fn a_running_agent_is_waited_for() {
-    let mut scene = Scene::new(CardType::Bug, CardSize::Large);
+    let mut scene = Scene::new(CardSize::Large);
     scene.last_run = Some(AgentRunStatus::Running);
     assert_eq!(scene.next(), NextCardActivity::WaitForAgentSlot);
 }

@@ -1,19 +1,19 @@
 //! [`CreateCardHandler`].
 
-use crate::board::ports::{BoardRepository, CardSpecScaffolder};
+use crate::board::ports::BoardRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
-use domain::{Board, Card, CardId, CardSize, CardType, CreateCardParams, ProjectId};
+use domain::{Board, Card, CardId, CardSize, CreateCardParams, ProjectId};
 
 /// Creates a backlog card.
 pub struct CreateCardQuery {
     pub project_id: String,
     pub title: String,
     pub description: Option<String>,
-    pub card_type: Option<String>,
     pub card_size: Option<String>,
     pub sprint_id: Option<String>,
     pub owner_handle: Option<String>,
+    pub label_ids: Vec<String>,
 }
 
 /// Newly created card.
@@ -26,7 +26,6 @@ pub struct CreateCardOutput {
 pub struct CreateCardHandler<'a> {
     projects: &'a dyn ProjectRepository,
     boards: &'a dyn BoardRepository,
-    spec_scaffolder: &'a dyn CardSpecScaffolder,
     clock: &'a dyn Clock,
 }
 
@@ -35,10 +34,9 @@ impl<'a> CreateCardHandler<'a> {
     pub const fn new(
         projects: &'a dyn ProjectRepository,
         boards: &'a dyn BoardRepository,
-        spec_scaffolder: &'a dyn CardSpecScaffolder,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { projects, boards, spec_scaffolder, clock }
+        Self { projects, boards, clock }
     }
 
     pub async fn handle(&self, query: CreateCardQuery) -> Result<CreateCardOutput, PortError> {
@@ -46,21 +44,19 @@ impl<'a> CreateCardHandler<'a> {
         if self.projects.find_by_id(&id).await?.is_none() {
             return Err(PortError::missing("project.not_found", ""));
         }
-        let card_type = parse_card_type(query.card_type.as_deref())?;
         let card_size = parse_card_size(query.card_size.as_deref())?;
         let mut edit = self.boards.edit(&id).await?;
         let card_id = free_card_id(edit.board_mut(), self.clock.unix_millis())?;
-        let card = Card::create(CreateCardParams {
+        let mut card = Card::create(CreateCardParams {
             id: card_id,
             title: query.title,
             description: query.description,
-            card_type,
             card_size,
             sprint_id: query.sprint_id,
             owner_handle: query.owner_handle,
         })
         .map_err(PortError::rejected)?;
-        self.spec_scaffolder.scaffold_new_card(&id, &card).await?;
+        card.set_label_ids(query.label_ids);
         edit.board_mut().add_card(card.clone()).map_err(PortError::rejected)?;
         edit.save().await?;
         Ok(CreateCardOutput { card })
@@ -78,15 +74,7 @@ fn free_card_id(board: &Board, unix_millis: u64) -> Result<CardId, PortError> {
     Err(PortError::Repository("card ids exhausted".to_owned()))
 }
 
-fn parse_card_type(raw: Option<&str>) -> Result<CardType, PortError> {
-    let Some(token) = raw else {
-        return Ok(CardType::default());
-    };
-    CardType::from_str_token(token)
-        .ok_or_else(|| PortError::invalid("request.invalid_value", token.to_string()))
-}
-
-fn parse_card_size(raw: Option<&str>) -> Result<CardSize, PortError> {
+pub(super) fn parse_card_size(raw: Option<&str>) -> Result<CardSize, PortError> {
     let Some(token) = raw else {
         return Ok(CardSize::default());
     };

@@ -3,7 +3,7 @@
 use super::spec_analyze_finding::{SpecAnalyzeFinding, SpecAnalyzeSeverity};
 use super::spec_analyze_report::SpecAnalyzeReport;
 
-const CLARIFICATION_MARKER: &str = "[NEEDS CLARIFICATION]";
+const CLARIFICATION_MARKER: &str = "[NEEDS CLARIFICATION";
 
 /// Counts unresolved `[NEEDS CLARIFICATION]` markers in `spec.md`.
 #[must_use]

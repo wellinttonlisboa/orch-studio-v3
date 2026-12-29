@@ -8,6 +8,7 @@ import type {
   RecordCardDeploymentInput,
   UpdateRolloutValidationInput,
 } from "@/domain/board/cardRollout";
+import type { TaskPrompt } from "@/domain/board/taskPrompt";
 
 export type StartCardRunInput = {
   /** Agent for this run only. */
@@ -41,7 +42,21 @@ export interface CardOrchestrationGateway {
   listRuns(projectId: string, cardId: string): Promise<AgentRunSummary[]>;
   getReviewReport(projectId: string, cardId: string): Promise<CardReviewReport>;
   runReviewChecks(projectId: string, cardId: string): Promise<CardReviewReport>;
-  triggerAutoFix(projectId: string, cardId: string): Promise<AgentRunSnapshot>;
+  /** Without ids, everything that holds the verdict. */
+  triggerAutoFix(
+    projectId: string,
+    cardId: string,
+    findingIds: readonly string[],
+  ): Promise<AgentRunSnapshot>;
+  /** Without a reason the finding comes back. */
+  dismissFinding(
+    projectId: string,
+    cardId: string,
+    findingId: string,
+    reason: string | null,
+  ): Promise<void>;
+  listTaskPrompts(projectId: string, cardId: string): Promise<TaskPrompt[]>;
+  saveTaskGuidance(projectId: string, cardId: string, taskId: string, text: string): Promise<void>;
   submitVerdict(
     projectId: string,
     cardId: string,

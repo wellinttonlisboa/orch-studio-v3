@@ -8,7 +8,7 @@ use application::automations::use_cases::DispatchAutomationEventHandler;
 use application::board::CardStageChange;
 use application::board::ports::{
     BoardRepository, CardArtifactStore, CardReviewChecksRunner, CardReviewGitDiff,
-    CardReviewReportStore, CardRolloutStore, CardSpecScaffolder, LabelGroupRepository,
+    CardReviewReportStore, CardRolloutStore, LabelGroupRepository,
 };
 use application::board::situation::CardSituationReader;
 use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
@@ -17,8 +17,8 @@ use application::sprints::ports::SprintRepository;
 use application::stage_hook::use_cases::ExecuteStageHooksHandler;
 use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::board::{
-    CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FileCardSpecScaffolder,
-    FsCardArtifactStore, FsCardReviewReportStore, FsCardRolloutStore, SharedLabelGroupRepository,
+    CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FsCardArtifactStore,
+    FsCardReviewReportStore, FsCardRolloutStore, SharedLabelGroupRepository,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -27,7 +27,6 @@ use std::sync::Arc;
 pub(super) struct BoardPorts {
     pub(super) boards: Arc<dyn BoardRepository>,
     pub(super) label_groups: Arc<dyn LabelGroupRepository>,
-    pub(super) card_spec_scaffolder: Arc<dyn CardSpecScaffolder>,
     pub(super) card_artifacts: Arc<dyn CardArtifactStore>,
     pub(super) card_review_reports: Arc<dyn CardReviewReportStore>,
     pub(super) card_review_checks: Arc<dyn CardReviewChecksRunner>,
@@ -42,8 +41,6 @@ impl BoardPorts {
             Arc::clone(&project.projects),
             base.config_dir.join("locks"),
         ));
-        let card_spec_scaffolder: Arc<dyn CardSpecScaffolder> =
-            Arc::new(FileCardSpecScaffolder::new(Arc::clone(&project.projects)));
         let card_artifacts: Arc<dyn CardArtifactStore> =
             Arc::new(FsCardArtifactStore::new(Arc::clone(&project.projects)));
         let card_review_reports: Arc<dyn CardReviewReportStore> =
@@ -62,7 +59,6 @@ impl BoardPorts {
         Self {
             boards,
             label_groups,
-            card_spec_scaffolder,
             card_artifacts,
             card_review_reports,
             card_review_checks,
@@ -90,12 +86,6 @@ impl Runtime {
     #[must_use]
     pub fn boards_arc(&self) -> Arc<dyn BoardRepository> {
         Arc::clone(&self.board.boards)
-    }
-
-    /// Card spec scaffolding port.
-    #[must_use]
-    pub fn card_spec_scaffolder(&self) -> &dyn CardSpecScaffolder {
-        self.board.card_spec_scaffolder.as_ref()
     }
 
     /// Card artifact read/write port.

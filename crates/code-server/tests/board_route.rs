@@ -68,7 +68,7 @@ async fn board_get_succeeds_when_persisted_card_is_already_done() {
 }
 
 #[tokio::test]
-async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
+async fn a_card_keeps_its_size_and_its_labels() {
     let dir = TempDir::new().expect("tempdir");
     let config = dir.path().join("cfg");
     let workspace = dir.path().join("ws");
@@ -86,7 +86,7 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
                 .uri("/api/projects/demo/cards")
                 .header("content-type", "application/json")
                 .body(Body::from(
-                    r#"{"title":"Hotfix path","card_type":"hotfix","card_size":"large"}"#,
+                    r#"{"title":"Slow list","card_size":"large","label_ids":["bug"]}"#,
                 ))
                 .expect("request"),
         )
@@ -96,11 +96,23 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
     let created: Value =
         serde_json::from_slice(&create.into_body().collect().await.expect("collect").to_bytes())
             .expect("json");
-    assert_eq!(created.get("card_type").and_then(|v| v.as_str()), Some("hotfix"));
+    assert_eq!(created["card_size"], "large");
+    assert_eq!(created["label_ids"], serde_json::json!(["bug"]));
     assert_eq!(created.get("stage").and_then(|v| v.as_str()), Some("specify"));
     let card_id = created.get("id").and_then(|v| v.as_str()).expect("id");
-    let spec_path = workspace.join(".code/specs").join(card_id).join("spec.md");
-    assert!(spec_path.exists(), "spec.md should exist at {}", spec_path.display());
+    let change = |body: &'static str| {
+        let request = Request::builder()
+            .method("PUT")
+            .uri(format!("/api/projects/demo/cards/{card_id}"))
+            .header("content-type", "application/json")
+            .body(Body::from(body))
+            .expect("request");
+        app.clone().oneshot(request)
+    };
+    let changed = change(r#"{"title":"Slow list","card_size":"small","label_ids":[]}"#).await;
+    assert_eq!(changed.expect("response").status(), StatusCode::OK);
+    let kept = change(r#"{"title":"Slow page"}"#).await;
+    assert_eq!(kept.expect("response").status(), StatusCode::OK);
 
     let board = app
         .oneshot(
@@ -113,4 +125,9 @@ async fn create_typed_card_scaffolds_spec_and_persists_metadata() {
         .await
         .expect("response");
     assert_eq!(board.status(), StatusCode::OK);
+    let board: Value =
+        serde_json::from_slice(&board.into_body().collect().await.expect("collect").to_bytes())
+            .expect("json");
+    let card = &board["cards"][0];
+    assert_eq!((&card["title"], &card["card_size"]), (&"Slow page".into(), &"small".into()));
 }

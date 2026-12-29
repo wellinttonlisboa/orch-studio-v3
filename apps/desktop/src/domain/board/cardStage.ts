@@ -1,13 +1,10 @@
 /** Stages with work to do, in order. */
 export const CARD_WORK_STAGES = [
   "specify",
-  "analysis",
-  "test_design",
+  "plan",
   "tasks",
-  "prompts",
   "implement",
   "review",
-  "verdict",
   "release",
 ] as const;
 
@@ -25,19 +22,16 @@ export type CardStageView = {
 };
 
 /** Card detail tab selected when the user clicks a stage. */
-export type CardJourneyTab = "refine" | "plan" | "prompts" | "live" | "review" | "rollout";
+export type CardJourneyTab = "refine" | "plan" | "tasks" | "live" | "review" | "rollout";
 
 const PROGRESS: readonly string[] = ["completed", "active", "blocked", "pending"];
 
 const STAGE_TAB: Record<CardStage, CardJourneyTab> = {
   specify: "refine",
-  analysis: "plan",
-  test_design: "plan",
-  tasks: "plan",
-  prompts: "prompts",
+  plan: "plan",
+  tasks: "tasks",
   implement: "live",
   review: "review",
-  verdict: "review",
   release: "rollout",
   done: "rollout",
 };
@@ -54,36 +48,19 @@ export function parseCardStageProgress(raw: string): CardStageProgress | null {
   return PROGRESS.includes(raw) ? (raw as CardStageProgress) : null;
 }
 
-function position(stage: CardStage): number {
-  return stage === "done" ? CARD_WORK_STAGES.length : CARD_WORK_STAGES.indexOf(stage);
+/** The stage ahead by hand; delivering is up to the rollout. */
+export function nextCardStage(stage: CardStage): CardWorkStage | null {
+  return stage === "done" ? null : (CARD_WORK_STAGES[CARD_WORK_STAGES.indexOf(stage) + 1] ?? null);
 }
 
-/** Next stage of the track by hand; delivering is up to the rollout. */
-export function nextCardStage(
-  stage: CardStage,
-  activeStages: readonly CardStage[],
-): CardWorkStage | null {
-  return (
-    CARD_WORK_STAGES.find(
-      (candidate) => position(candidate) > position(stage) && activeStages.includes(candidate),
-    ) ?? null
-  );
-}
-
-export function previousCardStage(
-  stage: CardStage,
-  activeStages: readonly CardStage[],
-): CardWorkStage | null {
-  return (
-    CARD_WORK_STAGES.filter(
-      (candidate) => position(candidate) < position(stage) && activeStages.includes(candidate),
-    ).at(-1) ?? null
-  );
+export function previousCardStage(stage: CardStage): CardWorkStage | null {
+  const place = stage === "done" ? CARD_WORK_STAGES.length : CARD_WORK_STAGES.indexOf(stage);
+  return CARD_WORK_STAGES[place - 1] ?? null;
 }
 
 /** Whether leaving the stage without its document would leave a hole behind. */
 export function stageProducesDocument(stage: CardStage): boolean {
-  return ["specify", "analysis", "tasks", "prompts", "review"].includes(stage);
+  return ["specify", "plan", "tasks", "review"].includes(stage);
 }
 
 export function stageToTab(stage: CardStage): CardJourneyTab {

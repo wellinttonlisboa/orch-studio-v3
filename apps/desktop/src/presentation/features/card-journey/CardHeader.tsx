@@ -6,8 +6,8 @@ import type { AgentRunOutput } from "@/domain/agentRun/agentRun";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardWorkStage } from "@/domain/board/cardStage";
 import { RunStatus } from "@/presentation/components/agent-run/RunStatus";
-import { TypeChip } from "@/presentation/components/common/TypeChip";
 import { Alert, AlertDescription } from "@/presentation/components/ui/alert";
+import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { StatusPill } from "@/presentation/components/ui/status-pill";
 import {
@@ -31,6 +31,8 @@ type CardHeaderProps = {
   /** Leads to what the agent asks, when that is not on screen. */
   onAnswer?: () => void;
   onStageClick: (stage: CardWorkStage) => void;
+  /** The document that waits for this person. */
+  approval?: { label: string; pending: boolean; onApprove: () => void };
   transition: {
     pending: boolean;
     canReopen: boolean;
@@ -55,6 +57,7 @@ export function CardHeader({
   onStop,
   onAnswer,
   onStageClick,
+  approval,
   transition,
 }: CardHeaderProps) {
   const { t } = useTranslation();
@@ -71,7 +74,9 @@ export function CardHeader({
         <h1 className="min-w-0 truncate text-lg font-bold tracking-tight" title={card.id}>
           {card.title}
         </h1>
-        <TypeChip cardType={card.cardType} />
+        <Badge variant="secondary" className="shrink-0">
+          {t(`board.card.size.${card.cardSize}`)}
+        </Badge>
         {card.boardColumn ? (
           <StatusPill column={card.boardColumn} density="compact" className="shrink-0">
             {t(`board.column.${card.boardColumn}`)}
@@ -105,7 +110,7 @@ export function CardHeader({
         ) : card.stage === "done" ? null : (
           <Button
             size="sm"
-            variant={ranBefore ? "outline" : "default"}
+            variant={ranBefore || approval ? "outline" : "default"}
             data-testid="live-run-start"
             disabled={busy}
             onClick={onRun}
@@ -114,6 +119,16 @@ export function CardHeader({
             {t(ranBefore ? "cardJourney.run.again" : "cardJourney.run.start")}
           </Button>
         )}
+        {approval ? (
+          <Button
+            size="sm"
+            data-testid="card-journey-approve"
+            disabled={approval.pending}
+            onClick={approval.onApprove}
+          >
+            {approval.label}
+          </Button>
+        ) : null}
       </div>
       <div className="flex items-center gap-3">
         <StageStepper

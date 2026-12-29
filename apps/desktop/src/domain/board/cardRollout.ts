@@ -30,7 +30,6 @@ export type CardRollout = {
   postmortemGenerated: boolean;
   hasReleaseMarkdown: boolean;
   hasPostmortemMarkdown: boolean;
-  requiresPostmortem: boolean;
 };
 
 export type RecordCardDeploymentInput = {

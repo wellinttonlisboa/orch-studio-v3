@@ -13,6 +13,7 @@ mod card_stage_dto;
 mod label_group_dto;
 mod next_card_activity_dto;
 mod submit_card_verdict_body;
+mod task_prompt_dto;
 
 pub use approve_gate_body::ApproveGateBody;
 pub use board_dto::BoardDto;
@@ -23,8 +24,8 @@ pub use card_journey_dto::{CardJourneyDto, TransitionCardStageBody};
 pub use card_reconcile_dto::CardReconcileDto;
 pub use card_reconcile_parts::CardReconcileParts;
 pub use card_review_report_dto::{
-    AutoFixLoopDto, CardReviewReportDto, CardReviewReportParts, FileLayerDiffDto, ReviewFindingDto,
-    TestLevelResultDto, TraceabilityRowDto,
+    AutoFixLoopDto, CardReviewReportDto, CardReviewReportParts, DismissReviewFindingBody,
+    FileLayerDiffDto, FixReviewFindingsBody, ReviewFindingDto, TestLevelResultDto,
 };
 pub use card_rollout_dto::{
     CardRolloutDto, CardRolloutParts, CardRolloutRecordDto, CompleteCardReleaseBody,
@@ -34,3 +35,4 @@ pub use card_rollout_dto::{
 pub use label_group_dto::{CardLabelDto, LabelGroupDto, UpsertLabelGroupBody};
 pub use next_card_activity_dto::NextCardActivityDto;
 pub use submit_card_verdict_body::SubmitCardVerdictBody;
+pub use task_prompt_dto::{SaveTaskGuidanceBody, TaskPromptDto, TaskPromptPartDto};

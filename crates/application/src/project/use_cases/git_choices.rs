@@ -1,8 +1,8 @@
 //! What was chosen about Git: [`GetGitChoicesHandler`] and [`SaveGitChoicesHandler`].
 
 use domain::{
-    CardId, CardType, GitChoices, ProjectGitPolicy, ProjectId, ProjectPath,
-    format_card_branch_name, resolve_git_policy,
+    CardId, GitChoices, ProjectGitPolicy, ProjectId, ProjectPath, format_card_branch_name,
+    resolve_git_policy,
 };
 
 use crate::git::ports::GitWorkspaceInspector;
@@ -76,11 +76,10 @@ impl<'a> GetGitChoicesHandler<'a> {
         let policy =
             resolve_git_policy(&own, &general, &repository).map_err(PortError::rejected)?;
         let card = CardId::new("card-12").map_err(PortError::rejected)?;
-        let example_branch =
-            format_card_branch_name(&policy, CardType::Feature, &card, "filter by label")
-                .map_err(PortError::rejected)?
-                .as_str()
-                .to_owned();
+        let example_branch = format_card_branch_name(&policy, &card, "filter by label")
+            .map_err(PortError::rejected)?
+            .as_str()
+            .to_owned();
         Ok(GetGitChoicesOutput { own, in_effect: Some(GitInEffect { policy, example_branch }) })
     }
 }
@@ -119,16 +118,9 @@ impl<'a> SaveGitChoicesHandler<'a> {
     /// Runs the use case.
     pub async fn handle(&self, command: SaveGitChoicesCommand) -> Result<(), PortError> {
         let path = path_of(self.projects, command.project_id).await?;
-        let before = self.choices.load(path.as_ref()).await?;
-        // The base of a type of card that was the general one goes with it.
-        let moved = before.base_branch.is_some() && before.base_branch != command.base_branch;
-        let stays = |base: &String| !moved || Some(base) != before.base_branch.as_ref();
-        let card_base_branches =
-            before.card_base_branches.iter().filter(|(_, base)| stays(base)).cloned().collect();
         let choices = GitChoices {
             remote: command.remote,
             base_branch: command.base_branch,
-            card_base_branches,
             branch_prefix: command.branch_prefix,
             branch_naming: command.branch_naming,
         };

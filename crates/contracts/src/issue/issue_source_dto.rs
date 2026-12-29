@@ -5,13 +5,13 @@ use specta::Type;
 
 use super::issue_filters_dto::IssueOptionDto;
 
-/// Type of the card for a type of issue.
+/// Label of the card for a type of issue.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub struct IssueCardTypeDto {
+pub struct IssueCardLabelDto {
     /// Name of the type in the tracker.
     pub kind: String,
-    /// Token of the type of the card.
-    pub card_type: String,
+    /// Id of the label.
+    pub label_id: String,
 }
 
 /// Where the issues of a project come from.
@@ -23,8 +23,8 @@ pub struct IssueSourceDto {
     pub encrypted: bool,
     /// Project of the tracker.
     pub project: Option<IssueOptionDto>,
-    /// Types that somebody chose.
-    pub card_types: Vec<IssueCardTypeDto>,
+    /// Labels that somebody chose.
+    pub card_labels: Vec<IssueCardLabelDto>,
     /// `kept`, `missing`, or `address_changed`.
     pub key: String,
     /// The address that the key was given for, when it is another one now.
@@ -38,8 +38,8 @@ pub struct SaveIssueSourceBody {
     pub address: String,
     /// Project of the tracker.
     pub project: Option<IssueOptionDto>,
-    /// Types that somebody chose.
-    pub card_types: Vec<IssueCardTypeDto>,
+    /// Labels that somebody chose.
+    pub card_labels: Vec<IssueCardLabelDto>,
 }
 
 /// Gives the key of the person.
@@ -73,13 +73,13 @@ impl From<IssueSourceView> for IssueSourceDto {
             KeyState::Missing => ("missing", None),
             KeyState::AddressChanged { from } => ("address_changed", Some(from.to_string())),
         };
-        let types = own.source.card_types.into_iter();
+        let labels = own.source.labels.into_iter();
         Self {
             encrypted: own.source.address.is_encrypted(),
             address: own.source.address.to_string(),
             project: own.source.project.map(Into::into),
-            card_types: types
-                .map(|(kind, own)| IssueCardTypeDto { kind, card_type: own.as_str().to_owned() })
+            card_labels: labels
+                .map(|(kind, own)| IssueCardLabelDto { kind, label_id: own.as_str().to_owned() })
                 .collect(),
             key: key.to_owned(),
             previous_address,

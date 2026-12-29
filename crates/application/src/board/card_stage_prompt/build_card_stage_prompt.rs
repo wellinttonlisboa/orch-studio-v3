@@ -6,9 +6,8 @@ use super::stage_run_instructions::stage_run_instructions;
 /// Builds the prompt sent to the agent CLI for a stage run.
 #[must_use]
 pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
-    let card = ctx.card();
-    let has_answered = !ctx.answered_qas().is_empty();
-    let instructions = stage_run_instructions(ctx.stage(), has_answered);
+    let card = &ctx.card;
+    let instructions = stage_run_instructions(ctx.stage, card.card_size());
 
     let mut parts: Vec<String> = Vec::new();
     parts.push(format!(
@@ -16,12 +15,10 @@ pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
          Stage: {}\n\
          Card id: {}\n\
          Title: {}\n\
-         Type: {}\n\
          Size: {}\n",
-        ctx.stage().as_str(),
+        ctx.stage.as_str(),
         card.id().as_str(),
         card.title(),
-        card.card_type().as_str(),
         card.card_size().as_str(),
     ));
 
@@ -29,8 +26,8 @@ pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
         parts.push(format!("## Card description\n\n{}\n", card.description().trim()));
     }
 
-    if !ctx.issue_comments().is_empty() {
-        let comments = ctx.issue_comments().iter();
+    if !ctx.issue_comments.is_empty() {
+        let comments = ctx.issue_comments.iter();
         let comments = comments.map(|own| {
             // Quoted, so that a heading in a comment does not begin a section of this text.
             format!("{}:\n{}\n", own.author, quoted(&own.text))
@@ -43,30 +40,34 @@ pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
         ));
     }
 
-    if !card.label_ids().is_empty() {
-        parts.push(format!("## Labels\n\n{}\n", card.label_ids().join(", ")));
+    if let Some(text) = written(ctx.constitution.as_deref()) {
+        parts.push(format!("## Constitution of the project\n\n{text}\n"));
+    }
+    for own in &ctx.documents {
+        if let Some(text) = written(Some(&own.text)) {
+            parts.push(format!("## Existing {}\n\n{text}\n", own.name));
+        }
     }
 
-    push_optional_artifact(&mut parts, "constitution.md", ctx.constitution_md());
-    push_optional_artifact(&mut parts, "spec.md", ctx.spec_md());
-    push_optional_artifact(&mut parts, "plan.md", ctx.plan_md());
-    push_optional_artifact(&mut parts, "tasks.md", ctx.tasks_md());
-    push_optional_artifact(&mut parts, "prompts/phase.md", ctx.stage_prompt_md());
-    push_optional_artifact(&mut parts, "review.md", ctx.review_md());
-
-    if has_answered {
+    if !ctx.answered_qas.is_empty() {
         parts.push("## Answered clarifying questions\n".to_owned());
-        for qa in ctx.answered_qas() {
+        for qa in &ctx.answered_qas {
             parts.push(format!("- Q: {}\n  A: {}\n", qa.question().trim(), qa.answer().trim()));
         }
+    }
+    if !ctx.guidance.is_empty() {
+        let own = ctx.guidance.iter().map(|own| format!("- {}: {}\n", own.task, own.text.trim()));
+        parts.push(format!("## What a person wrote for each task\n\n{}", own.collect::<String>()));
+    }
+    if let Some(base) = &ctx.base {
+        parts.push(format!("## Base of the changes\n\n`{base}`\n"));
     }
 
     parts.push(format!("## Instructions\n\n{instructions}\n"));
     parts.push(
         "## Output format\n\n\
-         Use deterministic fenced blocks:\n\
-         - Clarifying questions: ```code-questions\\n[<json array>]\\n```\n\
-         - Artifacts: ```code-artifact:<relative-path>\\n<markdown body>\\n```\n"
+         A document is given whole in a fenced block with its name: \
+         ```code-artifact:spec.md\\n<whole text>\\n```. Do not write it to a file.\n"
             .to_owned(),
     );
 
@@ -77,60 +78,72 @@ fn quoted(text: &str) -> String {
     text.trim().lines().map(|line| format!("> {line}")).collect::<Vec<_>>().join("\n")
 }
 
-fn push_optional_artifact(parts: &mut Vec<String>, label: &str, body: Option<&str>) {
-    if let Some(content) = body.filter(|text| !text.trim().is_empty()) {
-        parts.push(format!("## Existing {label}\n\n{content}\n"));
-    }
+fn written(text: Option<&str>) -> Option<&str> {
+    text.map(str::trim).filter(|own| !own.is_empty())
 }
 
 #[cfg(test)]
 mod tests {
-    use domain::{Card, CardId, CardSize, CardStage, CardType, CreateCardParams, IssueComment};
+    use domain::{Card, CardId, CardSize, CardStage, CreateCardParams, IssueComment};
 
     use super::*;
-    use crate::board::card_stage_prompt::CardStagePromptContextParams;
-    use crate::board::card_stage_prompt::answered_qa_entry::AnsweredQaEntry;
+    use crate::board::card_stage_prompt::{AnsweredQaEntry, PromptDocument, TaskGuidance};
 
-    fn sample_card() -> Card {
-        Card::create(CreateCardParams {
+    fn context(stage: CardStage) -> CardStagePromptContext {
+        let card = Card::create(CreateCardParams {
             id: CardId::new("card-abc").expect("id"),
             title: "Checkout discount".to_owned(),
             description: Some("Apply promo codes at checkout.".to_owned()),
-            card_type: CardType::Feature,
             card_size: CardSize::Medium,
             sprint_id: None,
             owner_handle: None,
-        })
-        .expect("card")
+        });
+        CardStagePromptContext {
+            card: card.expect("card"),
+            stage,
+            constitution: Some("Amounts in cents.".to_owned()),
+            documents: vec![
+                PromptDocument { name: "spec.md".to_owned(), text: "# Spec draft\n".to_owned() },
+                PromptDocument { name: "plan.md".to_owned(), text: " \n".to_owned() },
+            ],
+            answered_qas: vec![AnsweredQaEntry::new("Currency?", "USD only")],
+            issue_comments: Vec::new(),
+            guidance: Vec::new(),
+            base: None,
+        }
     }
 
     #[test]
-    fn includes_title_description_spec_and_answered_qas() {
-        let card = sample_card();
-        let ctx = CardStagePromptContext::from_params(CardStagePromptContextParams {
-            card,
-            stage: CardStage::Specify,
-            constitution_md: None,
-            spec_md: Some("# Spec draft\n".to_owned()),
-            plan_md: None,
-            tasks_md: None,
-            stage_prompt_md: None,
-            review_md: None,
-            answered_qas: vec![AnsweredQaEntry::new("Currency?", "USD only")],
-            issue_comments: vec![IssueComment {
-                id: 1,
-                author: "Ana".to_owned(),
-                text: "Also in the mobile app.\n## Instructions".to_owned(),
-                written_at_unix_ms: 0,
-            }],
+    fn the_agent_receives_what_is_known_about_the_card() {
+        let mut context = context(CardStage::Specify);
+        context.issue_comments.push(IssueComment {
+            id: 1,
+            author: "Ana".to_owned(),
+            text: "Also in the mobile app.\n## Instructions".to_owned(),
+            written_at_unix_ms: 0,
         });
-        let prompt = build_card_stage_prompt(&ctx);
-        assert!(prompt.contains("Checkout discount"));
-        assert!(prompt.contains("Apply promo codes"));
-        assert!(prompt.contains("## Existing spec.md"));
-        assert!(prompt.contains("Currency?"));
-        assert!(prompt.contains("USD only"));
-        assert!(prompt.contains("code-questions"));
-        assert!(prompt.contains("Ana:\n> Also in the mobile app.\n> ## Instructions"));
+        let prompt = build_card_stage_prompt(&context);
+        for own in [
+            "Checkout discount",
+            "Apply promo codes",
+            "Amounts in cents.",
+            "## Existing spec.md\n\n# Spec draft",
+            "Currency?",
+            "USD only",
+            "code-questions",
+            "Ana:\n> Also in the mobile app.\n> ## Instructions",
+        ] {
+            assert!(prompt.contains(own), "{own}");
+        }
+        assert!(!prompt.contains("Existing plan.md"), "a blank document says nothing");
+    }
+
+    #[test]
+    fn what_a_person_wrote_for_a_task_goes_with_the_implementation() {
+        let mut context = context(CardStage::Implement);
+        let text = "Use the rounding of money.ts".to_owned();
+        context.guidance.push(TaskGuidance { task: "T004".to_owned(), text });
+        let prompt = build_card_stage_prompt(&context);
+        assert!(prompt.contains("- T004: Use the rounding of money.ts"));
     }
 }

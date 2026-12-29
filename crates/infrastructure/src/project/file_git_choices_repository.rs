@@ -1,6 +1,5 @@
 //! [`FileGitChoicesRepository`].
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use application::project::ports::GitChoicesRepository;
@@ -30,12 +29,15 @@ struct StoredGit {
     branch_prefix: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     branch_naming: Option<String>,
-    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
-    card_base_branches: BTreeMap<String, String>,
 }
 
 fn invalid(error: impl std::fmt::Display) -> PortError {
     PortError::unreadable("project.invalid_config", error)
+}
+
+/// Cards had types, and the name of a branch could tell it.
+fn without_type(name: &str) -> String {
+    ["{type}/", "{type}-", "{type}"].iter().fold(name.to_owned(), |name, own| name.replace(own, ""))
 }
 
 impl FileGitChoicesRepository {
@@ -72,9 +74,8 @@ impl GitChoicesRepository for FileGitChoicesRepository {
         Ok(GitChoices {
             remote: own.default_remote,
             base_branch: own.default_base_branch,
-            card_base_branches: own.card_base_branches.into_iter().collect(),
             branch_prefix: own.branch_prefix,
-            branch_naming: own.branch_naming,
+            branch_naming: own.branch_naming.map(|name| without_type(&name)),
         })
     }
 
@@ -97,7 +98,6 @@ impl GitChoicesRepository for FileGitChoicesRepository {
             default_base_branch: choices.base_branch.clone(),
             branch_prefix: choices.branch_prefix.clone(),
             branch_naming: choices.branch_naming.clone(),
-            card_base_branches: choices.card_base_branches.iter().cloned().collect(),
         };
         let own = Value::try_from(own).map_err(invalid)?;
         if own.as_table().is_some_and(toml::Table::is_empty) {
@@ -119,11 +119,8 @@ mod tests {
         let dir = tempfile::tempdir().expect("temp");
         let root = ProjectPath::new(dir.path().display().to_string()).expect("path");
         let repository = FileGitChoicesRepository::new(dir.path().join("config"));
-        let choices = GitChoices {
-            base_branch: Some("release".to_owned()),
-            card_base_branches: vec![("hotfix".to_owned(), "main".to_owned())],
-            ..GitChoices::default()
-        };
+        let choices =
+            GitChoices { base_branch: Some("release".to_owned()), ..GitChoices::default() };
         let refused = repository.save(Some(&root), &choices).await.expect_err("not prepared");
         assert!(matches!(refused, PortError::Refused { code: "project.not_prepared", .. }));
 
@@ -138,5 +135,15 @@ mod tests {
         assert!(text.contains("project_id = \"demo\"") && !text.contains("git"), "{text}");
         repository.save(None, &choices).await.expect("general");
         assert_eq!(repository.load(None).await.expect("general"), choices);
+    }
+
+    #[tokio::test]
+    async fn what_told_the_type_of_a_card_is_left_out() {
+        let dir = tempfile::tempdir().expect("temp");
+        let text = "[git]\nbranch_naming = \"{type}/{card_id}-{slug}\"\n\
+            [git.card_base_branches]\nhotfix = \"main\"\n";
+        std::fs::write(dir.path().join(GENERAL), text).expect("write");
+        let choices = FileGitChoicesRepository::new(dir.path().to_path_buf()).load(None).await;
+        assert_eq!(choices.expect("load").branch_naming.as_deref(), Some("{card_id}-{slug}"));
     }
 }

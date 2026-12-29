@@ -4,53 +4,8 @@ import type {
   FileLayerDiff,
   ReviewFinding,
   TestLevelResult,
-  TraceabilityRow,
 } from "@/domain/board/cardReview";
-
-export type CardReviewReportDto = {
-  verdict: string;
-  verdict_notes: string;
-  findings: Array<{
-    id: string;
-    severity: string;
-    message: string;
-    file_path: string | null;
-    line: number | null;
-    resolved: boolean;
-  }>;
-  test_results: Array<{
-    level: string;
-    passed: number;
-    failed: number;
-    skipped: number;
-    output_excerpt: string;
-  }>;
-  traceability: Array<{
-    criterion_id: string;
-    test_case_id: string | null;
-    task_id: string | null;
-    finding_id: string | null;
-  }>;
-  file_diffs: Array<{
-    path: string;
-    layer: string;
-    additions: number;
-    deletions: number;
-    diff_excerpt: string;
-  }>;
-  auto_fix: {
-    iteration: number;
-    max_iterations: number;
-    last_trigger_reason: string | null;
-  };
-  tests_collected: boolean;
-  scan_collected: boolean;
-  gate4_approved: boolean;
-  has_review_markdown: boolean;
-  test_pass_rate: number | null;
-  open_blockers: number;
-  open_majors: number;
-};
+import type { CardReviewReportDto } from "@/infrastructure/generated/bindings";
 
 export function mapCardReviewReport(dto: CardReviewReportDto): CardReviewReport {
   return {
@@ -58,12 +13,13 @@ export function mapCardReviewReport(dto: CardReviewReportDto): CardReviewReport 
     verdictNotes: dto.verdict_notes,
     findings: dto.findings.map(mapFinding),
     testResults: dto.test_results.map(mapTestLevel),
-    traceability: dto.traceability.map(mapTraceability),
+    codeReviewed: dto.code_reviewed,
+    codeReviewSummary: dto.code_review_summary,
     fileDiffs: dto.file_diffs.map(mapFileDiff),
     autoFix: mapAutoFix(dto.auto_fix),
     testsCollected: dto.tests_collected,
     scanCollected: dto.scan_collected,
-    gate4Approved: dto.gate4_approved,
+    verdictApproved: dto.verdict_approved,
     hasReviewMarkdown: dto.has_review_markdown,
     testPassRate: dto.test_pass_rate == null ? 0 : dto.test_pass_rate,
     openBlockers: dto.open_blockers,
@@ -78,7 +34,11 @@ function mapFinding(row: CardReviewReportDto["findings"][number]): ReviewFinding
     message: row.message,
     filePath: row.file_path ?? undefined,
     line: row.line ?? undefined,
+    explanation: row.explanation,
+    suggestion: row.suggestion,
+    reference: row.reference,
     resolved: row.resolved,
+    dismissal: row.dismissal ?? undefined,
   };
 }
 
@@ -89,15 +49,6 @@ function mapTestLevel(row: CardReviewReportDto["test_results"][number]): TestLev
     failed: row.failed,
     skipped: row.skipped,
     outputExcerpt: row.output_excerpt,
-  };
-}
-
-function mapTraceability(row: CardReviewReportDto["traceability"][number]): TraceabilityRow {
-  return {
-    criterionId: row.criterion_id,
-    testCaseId: row.test_case_id ?? undefined,
-    taskId: row.task_id ?? undefined,
-    findingId: row.finding_id ?? undefined,
   };
 }
 

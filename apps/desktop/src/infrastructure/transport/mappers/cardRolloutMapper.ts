@@ -49,7 +49,6 @@ export function mapCardRollout(dto: CardRolloutDto): CardRollout {
     postmortemGenerated: dto.postmortem_generated,
     hasReleaseMarkdown: dto.has_release_markdown,
     hasPostmortemMarkdown: dto.has_postmortem_markdown,
-    requiresPostmortem: dto.requires_postmortem,
   };
 }
 

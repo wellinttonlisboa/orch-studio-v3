@@ -1,8 +1,8 @@
 //! Persistence schema for [`CardReviewReport`].
 
 use domain::{
-    ArchitecturalLayer, AutoFixLoopState, CardReviewReport, FileLayerDiffSummary, ReviewFinding,
-    ReviewFindingSeverity, ReviewVerdict, TestLevel, TestLevelResult, TraceabilityRow,
+    ArchitecturalLayer, AutoFixLoopState, CardReviewReport, CodeReview, FileLayerDiffSummary,
+    ReviewFinding, ReviewFindingSeverity, ReviewVerdict, TestLevel, TestLevelResult,
 };
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -11,7 +11,8 @@ pub struct StoredReviewReport {
     verdict_notes: String,
     findings: Vec<StoredFinding>,
     test_results: Vec<StoredTestLevelResult>,
-    traceability: Vec<StoredTraceabilityRow>,
+    #[serde(default)]
+    code_review: Option<StoredCodeReview>,
     file_diffs: Vec<StoredFileDiff>,
     auto_fix: StoredAutoFixLoop,
     tests_collected: bool,
@@ -25,7 +26,21 @@ struct StoredFinding {
     message: String,
     file_path: Option<String>,
     line: Option<u32>,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    explanation: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    suggestion: String,
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    reference: String,
     resolved: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    dismissal: Option<String>,
+}
+
+#[derive(serde::Serialize, serde::Deserialize)]
+struct StoredCodeReview {
+    done: bool,
+    summary: String,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -35,17 +50,6 @@ struct StoredTestLevelResult {
     failed: u32,
     skipped: u32,
     output_excerpt: String,
-}
-
-#[derive(serde::Serialize, serde::Deserialize)]
-struct StoredTraceabilityRow {
-    criterion_id: String,
-    #[serde(rename = "test_case_id")]
-    test_case_ref: Option<String>,
-    #[serde(rename = "task_id")]
-    task_ref: Option<String>,
-    #[serde(rename = "finding_id")]
-    finding_ref: Option<String>,
 }
 
 #[derive(serde::Serialize, serde::Deserialize)]
@@ -75,11 +79,10 @@ impl StoredReviewReport {
                 .iter()
                 .map(StoredTestLevelResult::from_domain)
                 .collect(),
-            traceability: report
-                .traceability()
-                .iter()
-                .map(StoredTraceabilityRow::from_domain)
-                .collect(),
+            code_review: Some(StoredCodeReview {
+                done: report.code_review().done(),
+                summary: report.code_review().summary().to_owned(),
+            }),
             file_diffs: report.file_diffs().iter().map(StoredFileDiff::from_domain).collect(),
             auto_fix: StoredAutoFixLoop::from_domain(report.auto_fix()),
             tests_collected: report.tests_collected(),
@@ -94,15 +97,16 @@ impl StoredReviewReport {
             self.findings.into_iter().map(StoredFinding::into_domain).collect();
         let test_results: Result<Vec<_>, _> =
             self.test_results.into_iter().map(StoredTestLevelResult::into_domain).collect();
-        let traceability: Vec<_> =
-            self.traceability.into_iter().map(StoredTraceabilityRow::into_domain).collect();
         let file_diffs: Result<Vec<_>, _> =
             self.file_diffs.into_iter().map(StoredFileDiff::into_domain).collect();
         Ok(CardReviewReport::empty()
             .apply_verdict(verdict, self.verdict_notes)
             .with_findings(findings?)
             .with_test_results(test_results?)
-            .with_traceability(traceability)
+            .with_code_review(
+                self.code_review
+                    .map_or_else(CodeReview::default, |own| CodeReview::new(own.done, own.summary)),
+            )
             .with_file_diffs(file_diffs?)
             .with_auto_fix(self.auto_fix.into_domain())
             .with_tests_collected(self.tests_collected)
@@ -118,7 +122,11 @@ impl StoredFinding {
             message: finding.message().to_owned(),
             file_path: finding.file_path().map(str::to_owned),
             line: finding.line(),
-            resolved: finding.is_resolved(),
+            explanation: finding.explanation().to_owned(),
+            suggestion: finding.suggestion().to_owned(),
+            reference: finding.reference().to_owned(),
+            resolved: finding.is_resolved() && finding.dismissal().is_none(),
+            dismissal: finding.dismissal().map(str::to_owned),
         }
     }
 
@@ -129,6 +137,9 @@ impl StoredFinding {
         if let Some(path) = self.file_path {
             finding = finding.with_location(path, self.line);
         }
+        finding = finding
+            .explained(self.explanation, self.suggestion, self.reference)
+            .with_dismissal(self.dismissal);
         if self.resolved {
             finding = finding.mark_resolved();
         }
@@ -151,31 +162,6 @@ impl StoredTestLevelResult {
         let level = TestLevel::from_str_token(&self.level)
             .ok_or_else(|| format!("invalid test level {}", self.level))?;
         Ok(TestLevelResult::new(level, self.passed, self.failed, self.skipped, self.output_excerpt))
-    }
-}
-
-impl StoredTraceabilityRow {
-    fn from_domain(row: &TraceabilityRow) -> Self {
-        Self {
-            criterion_id: row.criterion_id().to_owned(),
-            test_case_ref: row.test_case_id().map(str::to_owned),
-            task_ref: row.task_id().map(str::to_owned),
-            finding_ref: row.finding_id().map(str::to_owned),
-        }
-    }
-
-    fn into_domain(self) -> TraceabilityRow {
-        let mut row = TraceabilityRow::new(self.criterion_id);
-        if let Some(tc) = self.test_case_ref {
-            row = row.with_test_case(tc);
-        }
-        if let Some(task) = self.task_ref {
-            row = row.with_task(task);
-        }
-        if let Some(finding) = self.finding_ref {
-            row = row.with_finding(finding);
-        }
-        row
     }
 }
 

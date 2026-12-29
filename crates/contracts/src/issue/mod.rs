@@ -10,5 +10,5 @@ pub use issue_dto::{
 };
 pub use issue_filters_dto::{IssueFiltersDto, IssueOptionDto};
 pub use issue_source_dto::{
-    IssueCardTypeDto, IssueSourceDto, SaveIssueKeyBody, SaveIssueSourceBody, TrackerAccountDto,
+    IssueCardLabelDto, IssueSourceDto, SaveIssueKeyBody, SaveIssueSourceBody, TrackerAccountDto,
 };

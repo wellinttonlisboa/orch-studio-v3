@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::tracker_address::TrackerAddress;
-use crate::board::CardType;
+use crate::board::CardLabelId;
 
 /// Project of the tracker.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -21,14 +21,14 @@ pub struct IssueSource {
     pub address: TrackerAddress,
     /// Without one, there is nothing to list yet.
     pub project: Option<TrackedProject>,
-    /// Type of the card by the name of the type of the issue.
-    pub card_types: BTreeMap<String, CardType>,
+    /// Label of the card by the name of the type of the issue.
+    pub labels: BTreeMap<String, CardLabelId>,
 }
 
 impl IssueSource {
-    /// Type of the card of an issue. A type that nobody chose for becomes a feature.
+    /// Label for the card of an issue, when somebody chose one for its type.
     #[must_use]
-    pub fn card_type_of(&self, kind: &str) -> CardType {
-        self.card_types.get(kind).copied().unwrap_or_default()
+    pub fn label_of(&self, kind: &str) -> Option<&CardLabelId> {
+        self.labels.get(kind)
     }
 }

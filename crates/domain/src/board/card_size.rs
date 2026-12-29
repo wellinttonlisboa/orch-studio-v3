@@ -1,18 +1,34 @@
-//! [`CardSize`] — delivery scope for flow tracks.
+//! [`CardSize`] — how much care a card asks for.
 
-/// Relative size of a card; controls which stages are active.
+use super::human_gate::HumanGate;
+
+/// Relative size of a card. Every card goes through every stage; the size tells which decisions a
+/// person takes on the way and how long the documents are.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub enum CardSize {
-    /// Minimal path (skips analysis and test design).
+    /// Short documents, with one approval for the spec and the plan.
     Small,
-    /// Standard path (default).
+    /// The usual one (default).
     #[default]
     Medium,
-    /// Full ten-stage pipeline.
+    /// Public contracts, security, data, or money: the prompts are approved too.
     Large,
 }
 
 impl CardSize {
+    /// Whether a card of this size waits for `gate`.
+    #[must_use]
+    pub const fn asks_for(self, gate: HumanGate) -> bool {
+        match gate {
+            HumanGate::Spec => !matches!(self, Self::Small),
+            HumanGate::Prompts => matches!(self, Self::Large),
+            HumanGate::Plan
+            | HumanGate::Verdict
+            | HumanGate::HomologDeployValidate
+            | HumanGate::ProductionDeploy => true,
+        }
+    }
+
     /// Stable API token.
     #[must_use]
     pub const fn as_str(self) -> &'static str {

@@ -71,25 +71,6 @@ async fn unread_card_artifacts_return_empty_content_instead_of_errors() {
         assert_eq!(body.get("content").and_then(Value::as_str), Some(""));
     }
 
-    let scaffolded_spec = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .method("GET")
-                .uri(format!("/api/projects/demo/cards/{card_id}/artifacts?path=spec.md"))
-                .body(Body::empty())
-                .expect("req"),
-        )
-        .await
-        .expect("resp");
-    assert_eq!(scaffolded_spec.status(), StatusCode::OK);
-    let spec_body: Value = serde_json::from_slice(
-        &scaffolded_spec.into_body().collect().await.expect("collect").to_bytes(),
-    )
-    .expect("json");
-    let spec_content = spec_body.get("content").and_then(Value::as_str).unwrap_or_default();
-    assert!(spec_content.contains("Fresh card"));
-
     for path in ["plan.md", "tasks.md", "review.md"] {
         let uri = format!("/api/projects/demo/cards/{card_id}/specs/artifact?path={path}");
         let response = app

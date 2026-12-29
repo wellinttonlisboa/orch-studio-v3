@@ -82,7 +82,7 @@ mod tests {
     fn the_stage_decides_when_nothing_happens() {
         let quiet = CardSignals::default();
         assert_eq!(column(CardStage::Specify, quiet), BoardColumn::ReadyToContinue);
-        assert_eq!(column(CardStage::Verdict, quiet), BoardColumn::ReadyToContinue);
+        assert_eq!(column(CardStage::Review, quiet), BoardColumn::ReadyToContinue);
         assert_eq!(column(CardStage::Release, quiet), BoardColumn::InHomologation);
         assert_eq!(column(CardStage::Done, quiet), BoardColumn::Delivered);
     }

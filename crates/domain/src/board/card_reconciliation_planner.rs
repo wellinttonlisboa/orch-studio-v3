@@ -23,28 +23,15 @@ impl CardReconciliationPlanner {
         if stage == CardStage::Done {
             return NextCardActivity::Complete;
         }
-        if !input.artifacts().spec_md {
-            return NextCardActivity::ScaffoldSpec;
-        }
-        if let Some(gate) = overdue_gate(&input) {
+        if let Some(gate) = input.card().overdue_gate() {
             return NextCardActivity::AwaitHumanGate { gate };
         }
         match stage {
-            CardStage::Review | CardStage::Verdict => plan_review(input.review()),
+            CardStage::Review => plan_review(input.review()),
             CardStage::Release => plan_release(&input),
             _ => plan_work(&input),
         }
     }
-}
-
-/// First decision a card passed by without anyone taking it.
-fn overdue_gate(input: &CardReconciliationInput<'_>) -> Option<HumanGate> {
-    let card = input.card();
-    card.active_stages()
-        .into_iter()
-        .take_while(|stage| *stage < card.stage())
-        .filter_map(CardStage::human_gate)
-        .find(|gate| !card.is_gate_approved(*gate))
 }
 
 /// Stages an agent works on: do the work, decide on it, go to the next one.
@@ -54,12 +41,12 @@ fn plan_work(input: &CardReconciliationInput<'_>) -> NextCardActivity {
     if !is_worked_on(input, stage) {
         return NextCardActivity::RunStage { stage };
     }
-    if let Some(gate) = stage.human_gate()
+    if let Some(gate) = card.gate_of(stage)
         && !card.is_gate_approved(gate)
     {
         return NextCardActivity::AwaitHumanGate { gate };
     }
-    match card.flow_track().next_stage(stage) {
+    match stage.next() {
         Some(CardStage::Review) | None => plan_review(input.review()),
         Some(next) => NextCardActivity::RunStage { stage: next },
     }
@@ -69,9 +56,9 @@ fn plan_work(input: &CardReconciliationInput<'_>) -> NextCardActivity {
 /// implementation also once its tests ran, since a person may have written it.
 fn is_worked_on(input: &CardReconciliationInput<'_>, stage: CardStage) -> bool {
     input.artifacts().has_document_of(stage)
-        || (matches!(stage, CardStage::TestDesign | CardStage::Implement)
-            && input.last_run() == Some(AgentRunStatus::Completed))
-        || (stage == CardStage::Implement && input.review().tests_collected())
+        || (stage == CardStage::Implement
+            && (input.last_run() == Some(AgentRunStatus::Completed)
+                || input.review().tests_collected()))
 }
 
 fn plan_release(input: &CardReconciliationInput<'_>) -> NextCardActivity {
@@ -99,11 +86,13 @@ fn plan_review(review: &CardReviewPlannerSnapshot) -> NextCardActivity {
     if !review.scan_collected() {
         return NextCardActivity::CodeScan;
     }
+    // What the last code review found may be solved already: only another one tells.
+    let fixes_the_checks_first = review.checks_failed() && review.auto_fix().can_iterate();
+    if !review.reviewed() && !fixes_the_checks_first {
+        return NextCardActivity::RunStage { stage: CardStage::Review };
+    }
     if (review.open_blockers() > 0 || review.open_majors() > 0) && review.auto_fix().can_iterate() {
         return NextCardActivity::TriggerAutoFix;
-    }
-    if !review.review_md() {
-        return NextCardActivity::RunStage { stage: CardStage::Review };
     }
     if review.review_verdict() == ReviewVerdict::ChangesRequested {
         return NextCardActivity::RunStage { stage: CardStage::Implement };

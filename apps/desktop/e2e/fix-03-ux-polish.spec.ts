@@ -45,7 +45,9 @@ test.describe("Fix-03 UX polish", () => {
     await page.getByTestId("card-journey-tab-spec").click();
     await expect(page.getByTestId("card-journey-refine-spec")).toBeVisible();
     await page.getByTestId("card-journey-tab-plan").click();
-    await expect(page.getByTestId("card-journey-plan-workbench")).toBeVisible();
+    await expect(page.getByTestId("card-journey-plan-documents")).toBeVisible();
+    await page.getByTestId("card-journey-tab-tasks").click();
+    await expect(page.getByTestId("card-tasks")).toBeVisible();
 
     const advance = page.getByTestId("card-journey-advance");
     await expect(advance).toBeDisabled();

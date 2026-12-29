@@ -4,7 +4,6 @@ import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardStage } from "@/domain/board/cardStage";
-import { TypeChip } from "@/presentation/components/common/TypeChip";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Card } from "@/presentation/components/ui/card";
 import { StageBar } from "@/presentation/components/ui/stage-bar";
@@ -60,7 +59,6 @@ export function KanbanCard({ card, onOpen, className, ...props }: KanbanCardProp
               <span className="shrink-0 font-mono text-[10px] text-text-muted">{card.id}</span>
             </div>
             <motion.div layout className="flex flex-wrap items-center gap-1">
-              <TypeChip cardType={card.cardType} />
               <Badge variant="secondary" className="text-[10px]">
                 {t(`board.card.size.${card.cardSize}`)}
               </Badge>

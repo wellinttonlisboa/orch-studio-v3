@@ -49,7 +49,7 @@ async fn save_source(
     Path(id): Path<String>,
     Json(body): Json<SaveIssueSourceBody>,
 ) -> Result<Json<Option<IssueSourceDto>>, ApiError> {
-    let types = body.card_types.into_iter();
+    let labels = body.card_labels.into_iter();
     SaveIssueSourceHandler::new(state.runtime.issue_sources())
         .handle(SaveIssueSourceCommand {
             project_id: id.clone(),
@@ -57,7 +57,7 @@ async fn save_source(
             project: body
                 .project
                 .map(|own| TrackedProject { id: u64::from(own.id), name: own.name }),
-            card_types: types.map(|own| (own.kind, own.card_type)).collect(),
+            labels: labels.map(|own| (own.kind, own.label_id)).collect(),
         })
         .await?;
     source(State(state), Path(id)).await
@@ -165,12 +165,7 @@ async fn create_card(
         runtime.issue_tracker(),
         runtime.boards(),
         runtime.card_issues(),
-        CreateCardHandler::new(
-            runtime.projects(),
-            runtime.boards(),
-            runtime.card_spec_scaffolder(),
-            runtime.clock(),
-        ),
+        CreateCardHandler::new(runtime.projects(), runtime.boards(), runtime.clock()),
     );
     let command = CreateCardFromIssueCommand {
         project_id: project_id.clone(),

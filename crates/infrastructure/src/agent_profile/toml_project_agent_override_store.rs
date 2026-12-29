@@ -15,6 +15,7 @@ use domain::{
 
 use super::agent_override_toml_schema::StoredAgentOverride;
 use crate::shared::safe_project_path::{atomic_write, path_is_symlink, resolve_safe_relative_path};
+use crate::shared::stored_stage::stored_work_stage;
 
 const AGENTS_DIR: &str = "agents";
 
@@ -179,10 +180,11 @@ fn optional_stages(raw: Option<Vec<String>>) -> Result<Option<Vec<CardStage>>, P
         Some(tokens) => {
             let mut out = Vec::with_capacity(tokens.len());
             for token in tokens {
-                out.push(
-                    CardStage::from_work_token(&token)
-                        .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?,
-                );
+                let stage = stored_work_stage(&token)
+                    .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?;
+                if !out.contains(&stage) {
+                    out.push(stage);
+                }
             }
             Ok(Some(out))
         }

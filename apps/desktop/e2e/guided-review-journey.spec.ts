@@ -21,15 +21,12 @@ async function openFirstCardJourney(page: import("@playwright/test").Page) {
 }
 
 test.describe("Guided review journey", () => {
-  test("runs checks, shows traceability, and approves Gate 4", async ({ page }) => {
+  test("runs the checks and approves the verdict", async ({ page }) => {
     await openFirstCardJourney(page);
     await page.getByRole("tab", { name: "Review" }).click();
     await expect(page.getByTestId("card-review-panel")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("card-review-run-checks").click();
-    await expect(page.getByTestId("card-review-tab-traceability")).toBeVisible();
-    await page.getByTestId("card-review-tab-traceability").click();
-    await expect(page.getByText("AC-1")).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("tab", { name: "Gate 4" }).click();
+    await expect(page.getByTestId("card-review-approve-verdict")).toBeEnabled({ timeout: 15_000 });
     await page.getByTestId("card-review-approve-verdict").click();
     await expect(
       page.getByTestId("card-review-panel").getByText("Approved", { exact: true }).first(),

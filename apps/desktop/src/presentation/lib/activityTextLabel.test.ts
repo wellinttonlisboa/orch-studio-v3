@@ -16,7 +16,7 @@ describe("activityTextLabel", () => {
       code: "activity.card_run",
       values: { stage: "review" },
     } as const;
-    expect(activityTextLabel(text, i18n.t)).toBe("Execução do agente em Revisão");
+    expect(activityTextLabel(text, i18n.t)).toBe("Execução do agente em Revisar");
   });
 
   it("explains why a run failed with the message of its code", () => {

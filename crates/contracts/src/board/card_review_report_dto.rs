@@ -10,12 +10,15 @@ pub struct CardReviewReportDto {
     pub verdict_notes: String,
     pub findings: Vec<ReviewFindingDto>,
     pub test_results: Vec<TestLevelResultDto>,
-    pub traceability: Vec<TraceabilityRowDto>,
+    /// Whether an agent told what it found in the changes.
+    pub code_reviewed: bool,
+    /// What it concluded or, when it did not tell its findings as asked, what it said.
+    pub code_review_summary: String,
     pub file_diffs: Vec<FileLayerDiffDto>,
     pub auto_fix: AutoFixLoopDto,
     pub tests_collected: bool,
     pub scan_collected: bool,
-    pub gate4_approved: bool,
+    pub verdict_approved: bool,
     pub has_review_markdown: bool,
     pub test_pass_rate: f32,
     pub open_blockers: u32,
@@ -29,7 +32,15 @@ pub struct ReviewFindingDto {
     pub message: String,
     pub file_path: Option<String>,
     pub line: Option<u32>,
+    /// Why it matters.
+    pub explanation: String,
+    /// How to fix it.
+    pub suggestion: String,
+    /// Requirement or area it is about.
+    pub reference: String,
     pub resolved: bool,
+    /// Why a person left it out.
+    pub dismissal: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -39,14 +50,6 @@ pub struct TestLevelResultDto {
     pub failed: u32,
     pub skipped: u32,
     pub output_excerpt: String,
-}
-
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
-pub struct TraceabilityRowDto {
-    pub criterion_id: String,
-    pub test_case_id: Option<String>,
-    pub task_id: Option<String>,
-    pub finding_id: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -68,7 +71,7 @@ pub struct AutoFixLoopDto {
 pub struct CardReviewReportParts {
     pub report: CardReviewReport,
     pub has_review_markdown: bool,
-    pub gate4_approved: bool,
+    pub verdict_approved: bool,
 }
 
 impl From<CardReviewReportParts> for CardReviewReportDto {
@@ -86,7 +89,11 @@ impl From<CardReviewReportParts> for CardReviewReportDto {
                     message: f.message().to_owned(),
                     file_path: f.file_path().map(str::to_owned),
                     line: f.line(),
+                    explanation: f.explanation().to_owned(),
+                    suggestion: f.suggestion().to_owned(),
+                    reference: f.reference().to_owned(),
                     resolved: f.is_resolved(),
+                    dismissal: f.dismissal().map(str::to_owned),
                 })
                 .collect(),
             test_results: report
@@ -100,16 +107,8 @@ impl From<CardReviewReportParts> for CardReviewReportDto {
                     output_excerpt: r.output_excerpt().to_owned(),
                 })
                 .collect(),
-            traceability: report
-                .traceability()
-                .iter()
-                .map(|row| TraceabilityRowDto {
-                    criterion_id: row.criterion_id().to_owned(),
-                    test_case_id: row.test_case_id().map(str::to_owned),
-                    task_id: row.task_id().map(str::to_owned),
-                    finding_id: row.finding_id().map(str::to_owned),
-                })
-                .collect(),
+            code_reviewed: report.code_review().done(),
+            code_review_summary: report.code_review().summary().to_owned(),
             file_diffs: report
                 .file_diffs()
                 .iter()
@@ -128,11 +127,26 @@ impl From<CardReviewReportParts> for CardReviewReportDto {
             },
             tests_collected: report.tests_collected(),
             scan_collected: report.scan_collected(),
-            gate4_approved: parts.gate4_approved,
+            verdict_approved: parts.verdict_approved,
             has_review_markdown: parts.has_review_markdown,
             test_pass_rate: report.test_pass_rate(),
             open_blockers: report.open_blockers(),
             open_majors: report.open_majors(),
         }
     }
+}
+
+/// Findings for an agent to fix.
+#[derive(Debug, Clone, Default, Deserialize, Type)]
+pub struct FixReviewFindingsBody {
+    /// The ones a person picked. Empty for every one that blocks the verdict.
+    #[serde(default)]
+    pub finding_ids: Vec<String>,
+}
+
+/// Leaves a finding out of the verdict, or brings it back.
+#[derive(Debug, Clone, Deserialize, Type)]
+pub struct DismissReviewFindingBody {
+    /// Why. None brings it back.
+    pub reason: Option<String>,
 }

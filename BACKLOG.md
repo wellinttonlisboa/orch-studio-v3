@@ -65,6 +65,13 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 
 Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents read them, not people. So do the files that the app writes in the project, such as `release.md`, and the details of the log.
 
+## The flow of a card
+
+- **What is missing from spec-kit:** `checklist`, that looks at the quality of the spec, `analyze` made by an agent, that compares the spec, the plan, and the tasks (the app does only a fixed check), and `converge`, that compares the code with the spec and adds the tasks that are missing.
+- The six stages, the prompt of each task, and the findings of the review were not tried with the real CLIs. Look if each one tells its findings as asked, and what it does when a card has many tasks.
+- The agent of the implementation takes every open task in one run. One run for each task, or for each group that can go in parallel, is not there.
+- `file_board_repository.rs`, `labels_of_types.rs`, and `stored_stage.rs` read the types and the nine stages of the files from before. They may go when no project has them.
+
 ## Agents and runs
 
 - Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.

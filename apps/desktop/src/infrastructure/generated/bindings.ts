@@ -672,14 +672,6 @@ export type CardArtifactDto = {
 	content: string,
 };
 
-/**  One card-type base branch mapping. */
-export type CardBaseBranchRuleDto = {
-	/**  Card type key. */
-	card_type: string,
-	/**  Branch name for that card type. */
-	base_branch: string,
-};
-
 /**  What a card has that the server does not. */
 export type CardChangesDto = {
 	/**  Branch of the card. */
@@ -704,14 +696,10 @@ export type CardDto = {
 	title: string,
 	/**  Optional description for guardrails and detail UI. */
 	description: string,
-	/**  Delivery type token (`feature`, `bug`, `hotfix`). */
-	card_type: string,
 	/**  Scope token (`small`, `medium`, `large`). */
 	card_size: string,
 	/**  Where the card stands. */
 	stage: string,
-	/**  Active stage tokens for this card's track. */
-	active_stages: string[],
 	/**  Linked sprint id when assigned. */
 	sprint_id?: string | null,
 	/**  Relative spec directory (`.code/specs/<id>`). */
@@ -784,12 +772,9 @@ export type CardQualitySummaryDto = {
 
 export type CardReconcileDto = {
 	stage: string,
-	active_stages: string[],
-	skipped_stages: string[],
 	has_spec: boolean,
 	has_plan: boolean,
 	has_tasks: boolean,
-	has_prompts: boolean,
 	pending_gate?: string | null,
 	next_activity: NextCardActivityDto,
 };
@@ -799,12 +784,15 @@ export type CardReviewReportDto = {
 	verdict_notes: string,
 	findings: ReviewFindingDto[],
 	test_results: TestLevelResultDto[],
-	traceability: TraceabilityRowDto[],
+	/**  Whether an agent told what it found in the changes. */
+	code_reviewed: boolean,
+	/**  What it concluded or, when it did not tell its findings as asked, what it said. */
+	code_review_summary: string,
 	file_diffs: FileLayerDiffDto[],
 	auto_fix: AutoFixLoopDto,
 	tests_collected: boolean,
 	scan_collected: boolean,
-	gate4_approved: boolean,
+	verdict_approved: boolean,
 	has_review_markdown: boolean,
 	test_pass_rate: number | null,
 	open_blockers: number,
@@ -829,8 +817,6 @@ export type CardRolloutDto = {
 	has_release_markdown: boolean,
 	/**  Whether `postmortem.md` exists. */
 	has_postmortem_markdown: boolean,
-	/**  Hotfix cards require postmortem on completion. */
-	requires_postmortem: boolean,
 };
 
 /**  Rollout mutation response (record only). */
@@ -949,7 +935,7 @@ export type ClosingDto = {
 
 /**  Request body for completing a release. */
 export type CompleteCardReleaseBody = {
-	/**  Hotfix postmortem summary (optional). */
+	/**  What went wrong and what was learned, when someone writes it. */
 	postmortem_summary?: string | null,
 };
 
@@ -1100,6 +1086,12 @@ export type DiffLineDto = {
 	kind: string,
 	number?: number | null,
 	text: string,
+};
+
+/**  Leaves a finding out of the verdict, or brings it back. */
+export type DismissReviewFindingBody = {
+	/**  Why. None brings it back. */
+	reason?: string | null,
 };
 
 /**  Single doctor check on the wire. */
@@ -1283,6 +1275,12 @@ export type FileLayerDiffDto = {
 	diff_excerpt: string,
 };
 
+/**  Findings for an agent to fix. */
+export type FixReviewFindingsBody = {
+	/**  The ones a person picked. Empty for every one that blocks the verdict. */
+	finding_ids?: string[],
+};
+
 /**  A search to take off the list. */
 export type ForgetUnansweredSearchDto = {
 	/**  Its text. */
@@ -1351,7 +1349,7 @@ export type GitChoicesDto = {
 	base_branch?: string | null,
 	/**  Goes before the name of each branch. */
 	branch_prefix?: string | null,
-	/**  Shape of the name of a branch, with `{type}`, `{card_id}`, and `{slug}`. */
+	/**  Shape of the name of a branch, with `{card_id}` and `{slug}`. */
 	branch_naming?: string | null,
 };
 
@@ -1502,12 +1500,12 @@ export type IssueCardDto = {
 	stage: string,
 };
 
-/**  Type of the card for a type of issue. */
-export type IssueCardTypeDto = {
+/**  Label of the card for a type of issue. */
+export type IssueCardLabelDto = {
 	/**  Name of the type in the tracker. */
 	kind: string,
-	/**  Token of the type of the card. */
-	card_type: string,
+	/**  Id of the label. */
+	label_id: string,
 };
 
 /**  What changed in an issue since its card took it. */
@@ -1594,8 +1592,8 @@ export type IssueSourceDto = {
 	encrypted: boolean,
 	/**  Project of the tracker. */
 	project?: IssueOptionDto | null,
-	/**  Types that somebody chose. */
-	card_types: IssueCardTypeDto[],
+	/**  Labels that somebody chose. */
+	card_labels: IssueCardLabelDto[],
 	/**  `kept`, `missing`, or `address_changed`. */
 	key: string,
 	/**  The address that the key was given for, when it is another one now. */
@@ -2389,8 +2387,6 @@ export type NewProjectDefaultsDto = {
 
 /**  Recommended next orchestration activity. */
 export type NextCardActivityDto = 
-/**  Scaffold `spec.md`. */
-{ kind: "scaffold_spec" } | 
 /**  Run an agent on a stage. */
 { kind: "run_stage"; stage: string } | 
 /**  Await human gate approval. */
@@ -2630,8 +2626,6 @@ export type ProjectGitPolicyDto = {
 	default_remote: string,
 	/**  Integration base branch. */
 	default_base_branch: string,
-	/**  Per card-type base branch overrides. */
-	card_base_branches: CardBaseBranchRuleDto[],
 	/**  Optional branch prefix. */
 	branch_prefix?: string | null,
 	/**  Branch naming template. */
@@ -2972,7 +2966,15 @@ export type ReviewFindingDto = {
 	message: string,
 	file_path?: string | null,
 	line?: number | null,
+	/**  Why it matters. */
+	explanation: string,
+	/**  How to fix it. */
+	suggestion: string,
+	/**  Requirement or area it is about. */
+	reference: string,
 	resolved: boolean,
+	/**  Why a person left it out. */
+	dismissal?: string | null,
 };
 
 /**  Something that a person wrote in a review. */
@@ -3148,8 +3150,8 @@ export type SaveIssueSourceBody = {
 	address: string,
 	/**  Project of the tracker. */
 	project?: IssueOptionDto | null,
-	/**  Types that somebody chose. */
-	card_types: IssueCardTypeDto[],
+	/**  Labels that somebody chose. */
+	card_labels: IssueCardLabelDto[],
 };
 
 /**  An action to create or to change. */
@@ -3169,6 +3171,12 @@ export type SaveStageAgentsBody = {
 	default_provider?: string | null,
 	/**  Picks; stages left out go back to the next level. */
 	stages: StageAgentPickBody[],
+};
+
+/**  Writes something for the agent to have in mind in a task. */
+export type SaveTaskGuidanceBody = {
+	/**  Blank for nothing. */
+	text: string,
 };
 
 /**  When a schedule would run. */
@@ -3568,6 +3576,38 @@ export type SystemHealthDto = {
 	checked_at: string,
 };
 
+/**  A task and what goes with it. */
+export type TaskPromptDto = {
+	/**  Such as `T004`. */
+	id: string,
+	/**  What to do. */
+	title: string,
+	/**  Phase it belongs to. */
+	phase?: string | null,
+	/**  Whether it may be done along with others. */
+	parallel: boolean,
+	/**  Whether it is done. */
+	checked: boolean,
+	/**  Its line in `tasks.md`, from zero. */
+	line_index: number,
+	/**  Excerpts of the documents. */
+	parts: TaskPromptPartDto[],
+	/**  What a person wrote for it. */
+	guidance: string,
+};
+
+/**  Excerpt of a document that matters for a task. */
+export type TaskPromptPartDto = {
+	/**  `task`, `requirements`, `approach`, or `done_when`. */
+	kind: string,
+	/**  Document it comes from. */
+	document: string,
+	/**  Where in the document. */
+	references: string[],
+	/**  The excerpt. */
+	text: string,
+};
+
 /**  Task checklist aggregate. */
 export type TasksMdSummaryDto = {
 	/**  Total tasks. */
@@ -3665,13 +3705,6 @@ export type ToggleSpecTaskResponseDto = {
 	content: string,
 	/**  Summary counts. */
 	summary: TasksMdSummaryDto,
-};
-
-export type TraceabilityRowDto = {
-	criterion_id: string,
-	test_case_id?: string | null,
-	task_id?: string | null,
-	finding_id?: string | null,
 };
 
 /**  Whose key it is, and what it opens. */

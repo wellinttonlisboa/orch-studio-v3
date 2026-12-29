@@ -15,8 +15,9 @@ pub(super) struct StoredCard {
     pub(super) title: String,
     #[serde(default)]
     pub(super) description: String,
-    #[serde(default = "default_card_type")]
-    pub(super) card_type: String,
+    /// Written when cards had types. It becomes a label.
+    #[serde(default, skip_serializing)]
+    pub(super) card_type: Option<String>,
     #[serde(default = "default_card_size")]
     pub(super) card_size: String,
     /// Missing in a card this version cannot read.
@@ -32,10 +33,6 @@ pub(super) struct StoredCard {
     pub(super) owner_handle: Option<String>,
     #[serde(default)]
     pub(super) label_ids: Vec<String>,
-}
-
-fn default_card_type() -> String {
-    "feature".to_owned()
 }
 
 fn default_card_size() -> String {

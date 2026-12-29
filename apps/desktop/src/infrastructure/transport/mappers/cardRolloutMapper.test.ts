@@ -30,7 +30,6 @@ describe("mapCardRollout", () => {
       postmortem_generated: false,
       has_release_markdown: false,
       has_postmortem_markdown: false,
-      requires_postmortem: true,
     });
 
     expect(rollout).toMatchObject({
@@ -43,7 +42,6 @@ describe("mapCardRollout", () => {
         pipelineUrl: "https://ci.example.com/1",
       },
       production: null,
-      requiresPostmortem: true,
     });
     expect(rollout.validations[0]?.evidenceNote).toBe("green");
   });

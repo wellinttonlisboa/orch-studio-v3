@@ -21,16 +21,9 @@ pub enum BoardError {
     #[error("card.not_found: {0}")]
     CardNotFound(String),
 
-    /// Target stage is skipped for this card's type and size.
-    #[error("card.stage_not_in_track: {stage}")]
-    InactiveCardStage {
-        /// Requested stage token.
-        stage: &'static str,
-        /// Card type token.
-        card_type: &'static str,
-        /// Card size token.
-        card_size: &'static str,
-    },
+    /// The size of a card stays once the work on it began.
+    #[error("card.size_settled: {0}")]
+    CardSizeSettled(String),
 
     /// Rollout percentage outside `0..=100`.
     #[error("request.invalid_value: {0}")]

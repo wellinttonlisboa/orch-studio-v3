@@ -226,6 +226,43 @@ mod tests {
     }
 
     #[test]
+    fn what_was_recorded_in_nine_stages_is_told_in_six() {
+        let dir = tempfile::tempdir().expect("temp");
+        let before = rusqlite::Connection::open(dir.path().join("code-studio.db")).expect("open");
+        for sql in VERSIONS.iter().take(15).flat_map(|tables| *tables) {
+            before.execute_batch(sql).expect("tables");
+        }
+        before.pragma_update(None, "user_version", 15).expect("version");
+        let summary = r#"{"stage":"verdict","provider":"codex","status":"completed"}"#;
+        for (id, summary) in [("run", summary), ("broken", "not json")] {
+            let row = "INSERT INTO agent_runs (id, project_id, owner, started_at_unix_ms, summary,
+                body, keeper) VALUES (?1, 'p', 'card:c', 1, ?2, '{}', 'x')";
+            before.execute(row, rusqlite::params![id, summary]).expect("run");
+        }
+        before.execute_batch(
+            "INSERT INTO usage_records (id, source, provider, stage, began_at_unix_ms, at_unix_ms)
+                VALUES ('run', 'app', 'codex', 'verdict', 1, 1)",
+        )
+        .expect("usage");
+        let profile = "INSERT INTO agent_profiles VALUES ('qa', 'qa', 'n', '', 'p', 'm', 'high',
+            'read_only', '[\"test_design\",\"review\"]', '[]', '[]', NULL, 1)";
+        before.execute(profile, []).expect("profile");
+        let trigger =
+            "INSERT INTO event_triggers VALUES ('t', NULL, 'n', 'e', 'prompts', 'a', NULL,
+            1, 1, 1)";
+        before.execute(trigger, []).expect("trigger");
+        drop(before);
+        let now = Database::in_dir(dir.path()).open().expect("upgrade");
+        let text = |sql: &str| -> String { now.query_row(sql, [], |row| row.get(0)).expect(sql) };
+        let run = "SELECT json_extract(summary, '$.stage') FROM agent_runs WHERE id = 'run'";
+        assert_eq!(text(run), "review");
+        assert_eq!(text("SELECT stage FROM usage_records WHERE id = 'run'"), "review");
+        assert_eq!(text("SELECT stage_filter FROM event_triggers"), "tasks");
+        let bindings = "SELECT stage_bindings_json FROM agent_profiles";
+        assert_eq!(text(bindings), r#"["plan","review"]"#);
+    }
+
+    #[test]
     fn a_new_database_needs_no_copy_and_connections_are_used_again() {
         let dir = tempfile::tempdir().expect("temp");
         let database = Database::in_dir(dir.path());

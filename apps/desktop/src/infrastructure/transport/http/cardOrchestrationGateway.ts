@@ -9,10 +9,12 @@ import type {
   CardArtifactDto,
   CardDto,
   CardReconcileDto,
+  CardReviewReportDto,
   CardRolloutDto,
   CardRolloutRecordDto,
   CompleteCardReleaseDto,
   PromoteCardToProductionDto,
+  TaskPromptDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -29,16 +31,14 @@ import {
   mapApprovedCard,
   mapCardReconcile,
 } from "@/infrastructure/transport/mappers/cardOrchestrationMapper";
-import {
-  type CardReviewReportDto,
-  mapCardReviewReport,
-} from "@/infrastructure/transport/mappers/cardReviewMapper";
+import { mapCardReviewReport } from "@/infrastructure/transport/mappers/cardReviewMapper";
 import {
   mapCardRollout,
   mapCardRolloutRecord,
   mapCompleteRelease,
   mapPromoteRollout,
 } from "@/infrastructure/transport/mappers/cardRolloutMapper";
+import { mapTaskPrompt } from "@/infrastructure/transport/mappers/taskPromptMapper";
 
 function cardBase(projectId: string, cardId: string, baseUrl: string): string {
   return apiUrl(
@@ -118,12 +118,24 @@ export function createHttpCardOrchestrationGateway(
       );
       return mapCardReviewReport(dto);
     },
-    async triggerAutoFix(projectId, cardId) {
+    async triggerAutoFix(projectId, cardId, findingIds) {
       const dto = await postJson<AgentRunSnapshotDto>(
         `${cardBase(projectId, cardId, baseUrl)}/review/auto-fix`,
-        {},
+        { finding_ids: findingIds },
       );
       return mapAgentRunSnapshot(dto);
+    },
+    async dismissFinding(projectId, cardId, findingId, reason) {
+      const finding = `review/findings/${encodeURIComponent(findingId)}/dismissal`;
+      await putJson(`${cardBase(projectId, cardId, baseUrl)}/${finding}`, { reason });
+    },
+    async listTaskPrompts(projectId, cardId) {
+      const url = `${cardBase(projectId, cardId, baseUrl)}/tasks`;
+      return (await getJson<TaskPromptDto[]>(url)).map(mapTaskPrompt);
+    },
+    async saveTaskGuidance(projectId, cardId, taskId, text) {
+      const task = `tasks/${encodeURIComponent(taskId)}/guidance`;
+      await putJson(`${cardBase(projectId, cardId, baseUrl)}/${task}`, { text });
     },
     async submitVerdict(projectId, cardId, verdict, notes) {
       const dto = await postJson<CardDto>(

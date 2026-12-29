@@ -10,7 +10,6 @@ import {
   parseCardStageProgress,
   parseCardWorkStage,
 } from "@/domain/board/cardStage";
-import { parseCardType } from "@/domain/board/cardType";
 import { parseNeedsYouReason } from "@/domain/board/needsYouReason";
 import type {
   BoardDto,
@@ -40,21 +39,17 @@ const EMPTY_PROJECTION_FIELDS = {
 >;
 
 export function mapBoardCard(dto: CardDto): BoardCard {
-  const cardType = parseCardType(dto.card_type);
   const cardSize = parseCardSize(dto.card_size);
   const stage = parseCardStage(dto.stage);
-  if (!cardType || !cardSize || !stage) {
+  if (!cardSize || !stage) {
     throw new Error("Invalid card orchestration fields on wire DTO");
   }
-  const activeStages = dto.active_stages.map(parseCardStage).filter((value) => value !== null);
   return {
     id: dto.id,
     title: dto.title,
     description: dto.description ?? "",
-    cardType,
     cardSize,
     stage,
-    activeStages,
     sprintId: dto.sprint_id ?? null,
     specDir: dto.spec_dir,
     approvedGates: dto.approved_gates ?? [],

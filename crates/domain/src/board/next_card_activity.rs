@@ -6,8 +6,6 @@ use super::human_gate::HumanGate;
 /// Deterministic next step from the reconciliation planner.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum NextCardActivity {
-    /// Scaffold initial `spec.md`.
-    ScaffoldSpec,
     /// Run an agent on a stage.
     RunStage {
         /// Stage to work on.
@@ -32,7 +30,7 @@ pub enum NextCardActivity {
     PromoteToProduction,
     /// Record or update the production deployment.
     RecordProductionDeployment,
-    /// Generate `release.md` (and hotfix `postmortem.md`) and close the card.
+    /// Generate `release.md` (and `postmortem.md`, when someone writes one) and close the card.
     CompleteRelease,
     /// Card delivered.
     Complete,

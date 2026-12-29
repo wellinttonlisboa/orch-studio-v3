@@ -11,7 +11,7 @@ use crate::worktree::ports::{CardWorktreeSpecRepository, WorktreeMetadataReposit
 use crate::worktree::resolve_card_command_working_directory;
 use domain::{
     CardId, CardReviewReport, CardStage, CardWorktreeSpec, GateOutcome, HumanGate, ProjectId,
-    ReviewFinding, ReviewFindingSeverity, TestLevel, TestLevelResult, TraceabilityRow,
+    ReviewFinding, ReviewFindingSeverity, ReviewVerdict, TestLevelResult,
 };
 
 /// Triggers test and scan collection for guided review.
@@ -23,7 +23,7 @@ pub struct RunCardReviewChecksQuery {
 /// Updated report after checks complete.
 pub struct RunCardReviewChecksOutput {
     pub report: CardReviewReport,
-    pub gate4_approved: bool,
+    pub verdict_approved: bool,
     pub has_review_markdown: bool,
 }
 
@@ -70,7 +70,6 @@ impl RunCardReviewChecksHandler<'_> {
 
         let test_results = self.checks.run_test_run(&working_directory).await?;
         let test_fail_findings = finding_from_failed_tests(&test_results);
-        let test_results_for_trace = test_results.clone();
         report = report.with_test_results(test_results).with_tests_collected(true);
         report = merge_test_fail_findings(report, test_fail_findings);
 
@@ -85,13 +84,14 @@ impl RunCardReviewChecksHandler<'_> {
         let file_diffs = self.diffs.collect_file_diffs(&working_directory, base).await?;
         report = report.with_file_diffs(file_diffs);
 
-        if report.traceability().is_empty() {
-            report = report.with_traceability(default_traceability(&test_results_for_trace));
+        if report.verdict() == ReviewVerdict::ChangesRequested {
+            // The code is another one now.
+            report = report.apply_verdict(ReviewVerdict::Pending, "");
         }
 
         self.reports.save(&project_id, card, &report).await?;
-        let gate4_approved = card.approved_gates().is_approved(HumanGate::Verdict);
-        Ok(RunCardReviewChecksOutput { report, gate4_approved, has_review_markdown: true })
+        let verdict_approved = card.approved_gates().is_approved(HumanGate::Verdict);
+        Ok(RunCardReviewChecksOutput { report, verdict_approved, has_review_markdown: true })
     }
 
     /// Runs the checks that the project itself asks for in the review.
@@ -143,14 +143,6 @@ fn replace_scan_findings(
         report.findings().iter().filter(|f| !f.id().starts_with("scan-")).cloned().collect();
     kept.extend(scan_findings);
     report.with_findings(kept)
-}
-
-fn default_traceability(test_results: &[TestLevelResult]) -> Vec<TraceabilityRow> {
-    let unit_id = test_results.iter().find(|r| r.level() == TestLevel::Unit).map_or_else(
-        || "unit-pending".to_owned(),
-        |r| format!("unit-{}-{}", r.passed(), r.failed()),
-    );
-    vec![TraceabilityRow::new("AC-1").with_test_case(unit_id).with_task("TASK-1")]
 }
 
 fn finding_from_failed_tests(results: &[TestLevelResult]) -> Vec<ReviewFinding> {

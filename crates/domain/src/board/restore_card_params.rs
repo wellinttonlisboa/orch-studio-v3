@@ -4,7 +4,6 @@ use super::approved_human_gates::ApprovedHumanGates;
 use super::card_id::CardId;
 use super::card_size::CardSize;
 use super::card_stage::CardStage;
-use super::card_type::CardType;
 /// Input for [`super::card::Card::restore`].
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct RestoreCardParams {
@@ -14,8 +13,6 @@ pub struct RestoreCardParams {
     pub title: String,
     /// Description.
     pub description: String,
-    /// Delivery category.
-    pub card_type: CardType,
     /// Scope controlling active stages.
     pub card_size: CardSize,
     /// Where the card stands.

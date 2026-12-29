@@ -1,4 +1,4 @@
-/** Scope controlling which pipeline phases are active. */
+/** How much care a card asks for: how long its documents are and what a person approves. */
 export type CardSize = "small" | "medium" | "large";
 
 export const CARD_SIZE_ORDER: CardSize[] = ["small", "medium", "large"];

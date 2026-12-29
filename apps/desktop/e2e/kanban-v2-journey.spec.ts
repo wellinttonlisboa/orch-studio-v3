@@ -16,11 +16,11 @@ test.describe("Kanban v2 journey", () => {
     await expect(page.getByTestId("board-column-agent")).toBeVisible();
     await expect(page.getByTestId("board-column-agent")).toBeVisible();
     await expect(page.getByTestId("board-toolbar-status")).toBeVisible();
-    await expect(page.getByTestId("board-toolbar-type")).toBeVisible();
+    await expect(page.getByTestId("board-toolbar-stage")).toBeVisible();
     await expect(page.getByTestId("board-filter-mine")).toBeVisible();
     await expect(page.getByTestId("board-search")).toBeVisible();
 
-    await page.getByTestId("board-toolbar-type").click();
+    await page.getByTestId("board-toolbar-stage").click();
     await page.getByTestId("board-filter-mine").click();
 
     const title = `E2E v2 ${Date.now()}`;

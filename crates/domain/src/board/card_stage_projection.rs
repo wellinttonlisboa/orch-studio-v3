@@ -14,7 +14,7 @@ pub struct CardStageView {
     pub progress: CardStageProgress,
 }
 
-/// Every stage with work to do, those the card skips included. A later stage counts as completed
+/// Every stage with work to do. A later stage counts as completed
 /// when its document is already written.
 #[must_use]
 pub fn project_card_stages(
@@ -49,18 +49,17 @@ mod tests {
     #[test]
     fn stages_before_are_completed_and_later_ones_only_with_their_document() {
         let mut card = Card::new(CardId::new("c").expect("id"), "C").expect("card");
-        card.go_to(CardStage::Tasks).expect("tasks");
-        let presence =
-            CardArtifactPresence { prompts_dir: true, ..CardArtifactPresence::default() };
+        card.go_to(CardStage::Tasks);
+        let presence = CardArtifactPresence { review_md: true, ..CardArtifactPresence::default() };
         let of = |waits, stage| {
             let views = project_card_stages(&card, presence, waits);
-            assert_eq!(views.len(), 9);
+            assert_eq!(views.len(), CardStage::WORK.len());
             views.into_iter().find(|view| view.stage == stage).expect("stage").progress
         };
         assert_eq!(of(false, CardStage::Specify), CardStageProgress::Completed);
         assert_eq!(of(false, CardStage::Tasks), CardStageProgress::Active);
         assert_eq!(of(true, CardStage::Tasks), CardStageProgress::Blocked);
-        assert_eq!(of(false, CardStage::Prompts), CardStageProgress::Completed);
-        assert_eq!(of(false, CardStage::Verdict), CardStageProgress::Pending);
+        assert_eq!(of(false, CardStage::Review), CardStageProgress::Completed);
+        assert_eq!(of(false, CardStage::Implement), CardStageProgress::Pending);
     }
 }

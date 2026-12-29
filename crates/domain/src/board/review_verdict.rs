@@ -1,6 +1,6 @@
-//! [`ReviewVerdict`] — Gate 4 human outcome.
+//! [`ReviewVerdict`] — what a person decided.
 
-/// Gate 4 verdict state for guided review.
+/// Verdict of the review.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ReviewVerdict {
     /// Checks running or awaiting human decision.

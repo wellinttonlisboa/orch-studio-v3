@@ -8,8 +8,6 @@ use specta::Type;
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
 #[serde(tag = "kind", rename_all = "snake_case")]
 pub enum NextCardActivityDto {
-    /// Scaffold `spec.md`.
-    ScaffoldSpec,
     /// Run an agent on a stage.
     RunStage { stage: String },
     /// Await human gate approval.
@@ -39,7 +37,6 @@ pub enum NextCardActivityDto {
 impl From<NextCardActivity> for NextCardActivityDto {
     fn from(value: NextCardActivity) -> Self {
         match value {
-            NextCardActivity::ScaffoldSpec => Self::ScaffoldSpec,
             NextCardActivity::RunStage { stage } => {
                 Self::RunStage { stage: stage.as_str().to_owned() }
             }

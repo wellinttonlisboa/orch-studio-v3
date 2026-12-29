@@ -12,24 +12,24 @@ use crate::shared::database::Database;
 pub const LABELS_FILE: &str = "labels.json";
 
 #[derive(Debug, Default, Serialize, Deserialize)]
-struct LabelsFile {
+pub(super) struct LabelsFile {
     #[serde(default)]
-    groups: Vec<StoredGroup>,
+    pub(super) groups: Vec<StoredGroup>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct StoredGroup {
-    id: String,
-    name: String,
-    ordinal: u32,
-    labels: Vec<StoredLabel>,
+pub(super) struct StoredGroup {
+    pub(super) id: String,
+    pub(super) name: String,
+    pub(super) ordinal: u32,
+    pub(super) labels: Vec<StoredLabel>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct StoredLabel {
-    id: String,
-    name: String,
-    swatch: String,
+pub(super) struct StoredLabel {
+    pub(super) id: String,
+    pub(super) name: String,
+    pub(super) swatch: String,
 }
 
 impl StoredGroup {

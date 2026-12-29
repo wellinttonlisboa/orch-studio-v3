@@ -15,6 +15,7 @@ import type { AgentProfile } from "@/domain/agentProfile/agentProfile";
 import { pickModelForProvider } from "@/domain/agentProfile/pickModelForProvider";
 import type { ProviderModelCatalog } from "@/domain/agentProfile/providerModelCatalog";
 import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
+import { CARD_WORK_STAGES } from "@/domain/board/cardStage";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
@@ -26,18 +27,6 @@ import { Textarea } from "@/presentation/components/ui/textarea";
 import { modelLabel } from "@/presentation/features/agents/modelLabel";
 import { agentProfileName, agentProfileRole } from "@/presentation/lib/agentProfileTexts";
 import { cn } from "@/presentation/lib/cn";
-
-const STAGES = [
-  "specify",
-  "analysis",
-  "test_design",
-  "tasks",
-  "prompts",
-  "implement",
-  "review",
-  "verdict",
-  "release",
-] as const;
 
 const PERMISSION_CEILINGS = ["read_only", "workspace_write", "approval_required"] as const;
 
@@ -155,7 +144,7 @@ export function AgentProfilesFeature() {
     [t],
   );
 
-  const stageItems: EntityPickerItem[] = STAGES.map((stage) => ({
+  const stageItems: EntityPickerItem[] = CARD_WORK_STAGES.map((stage) => ({
     id: stage,
     label: t(`cardStage.${stage}`),
   }));

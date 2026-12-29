@@ -1,4 +1,4 @@
-//! Request body for Gate 4 verdict submission.
+//! Request body of the verdict.
 
 use serde::{Deserialize, Serialize};
 use specta::Type;

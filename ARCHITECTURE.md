@@ -115,6 +115,14 @@ Do not begin a second edit while holding one, and keep long work outside it. Sta
 
 A board held for more than 30 seconds answers `409 board.busy`. A stored card that cannot be read answers `409 board.unreadable_card`, because saving would drop it.
 
+### The flow of a card
+
+A card goes through six stages (`CardStage`): specify, plan, tasks, implement, review, and release. All cards take the same way; `CardSize` only decides which approvals (`HumanGate`) it asks for.
+
+- `card_stage_prompt` builds the prompt of each stage, with its instructions in `instructions/*.md` and the models of spec-kit for the documents. `compose_task_prompts`, in the domain, takes from the documents what each task needs, and the guidance of a person goes along.
+- `CardReconciliationPlanner` says what comes next. In the review: tests, checks, code review, fixes, and the verdict of a person. The code review comes from a `code-findings` block, and `review.md` is written from the findings, never by the agent.
+- Fixes go on by themselves up to a limit. The ones that a person picks do not count.
+
 ### Changing the stage of a card
 
 A card goes on in four ways: the advance button, an approved gate, a verdict, and a delivery. Each has its own rules, and all of them share `CardStageChange`:
@@ -139,11 +147,11 @@ A command that comes in these files is somebody else's until a person reads it. 
 
 `IssueTracker` reads a tracker and has no method that writes there. `RedmineTracker` is the only adapter. It follows no redirect, because the key would go along, and leaves out the comments that Redmine marks as private.
 
-- `.code/issues.json` has the address, the project, and the type of card of each type of issue. `.code/card-issues.json` tells which issue each card came from. Both go to the team.
+- `.code/issues.json` has the address, the project, and the label for each type of issue. `.code/card-issues.json` tells which issue each card came from. Both go to the team.
 - The words of the issue that a card took stay in the database of the computer, because comments may have what must not go to a repository. A computer that has none begins from the first text it reads.
 - The key is in the vault, in a place made from the address (`TrackerAddress::key_place`). An address that came by Git has no key, so nothing is sent there until a person confirms it.
 
-`CardIssue` decides what counts as a change: what is different from the text that the card took, or from the last one that the person left out. Only the prompt of the refinement has the comments, quoted and marked as information.
+`CardIssue` decides what counts as a change: what is different from the text that the card took, or from the last one that the person left out. Only the prompt of the first stage has the comments, quoted and marked as information.
 
 ## Merge requests
 

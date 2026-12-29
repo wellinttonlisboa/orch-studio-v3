@@ -1,0 +1,258 @@
+//! A card from its spec to its review, with a program in the place of the agent.
+
+#![allow(unused_crate_dependencies)]
+
+mod support;
+
+use std::os::unix::fs::PermissionsExt;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+use application::board::ports::CardReviewChecksRunner;
+use application::shared::ports::PortError;
+use axum::Router;
+use axum::body::Body;
+use bootstrap::{Runtime, TestDoubles};
+use domain::{
+    AgentTask, DisplayName, Project, ProjectId, ProjectPath, ReviewFinding, TestLevel,
+    TestLevelResult,
+};
+use http::{Request, StatusCode};
+use http_body_util::BodyExt;
+use infrastructure::agent::{
+    AgentCommand, AgentCommands, HeadlessInvocation, Monologue, PlainTextReader,
+};
+use serde_json::{Value, json};
+use tempfile::TempDir;
+use tower::ServiceExt;
+
+/// Answers what the file `answer` has, and leaves what it was asked in the file `asked`.
+struct Agent(PathBuf);
+
+#[async_trait::async_trait]
+impl AgentCommands for Agent {
+    async fn command_for(
+        &self,
+        task: &AgentTask,
+        _: &std::path::Path,
+    ) -> Result<AgentCommand, PortError> {
+        std::fs::write(self.0.join("asked"), &task.prompt).expect("asked");
+        let dialogue = Box::new(Monologue(Box::new(PlainTextReader::default())));
+        let invocation = HeadlessInvocation::with_args(Vec::new());
+        Ok(AgentCommand { program: self.0.join("agent.sh"), invocation, dialogue })
+    }
+}
+
+struct PassingChecks;
+
+#[async_trait::async_trait]
+impl CardReviewChecksRunner for PassingChecks {
+    async fn run_test_run(&self, _directory: &str) -> Result<Vec<TestLevelResult>, PortError> {
+        Ok(vec![TestLevelResult::new(TestLevel::Unit, 1, 0, 0, "passed")])
+    }
+
+    async fn run_code_scan(&self, _directory: &str) -> Result<Vec<ReviewFinding>, PortError> {
+        Ok(Vec::new())
+    }
+}
+
+struct Studio {
+    app: Router,
+    dir: TempDir,
+    card: String,
+}
+
+impl Studio {
+    async fn new(card_size: &str) -> Self {
+        let dir = TempDir::new().expect("tempdir");
+        let workspace = dir.path().join("ws");
+        std::fs::create_dir_all(workspace.join(".code")).expect("workspace");
+        std::fs::write(workspace.join(".code/constitution.md"), "Amounts in cents.").expect("own");
+        let script = dir.path().join("agent.sh");
+        let answer = dir.path().join("answer");
+        std::fs::write(&script, format!("#!/bin/sh\ncat '{}'\n", answer.display())).expect("sh");
+        std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).expect("chmod");
+        let doubles = TestDoubles {
+            agent_commands: Some(Arc::new(Agent(dir.path().to_path_buf()))),
+            review_checks: Some(Arc::new(PassingChecks)),
+            ..TestDoubles::default()
+        };
+        let runtime = Runtime::bootstrap_with_test_doubles(dir.path().join("cfg"), doubles).await;
+        let runtime = Arc::new(runtime.expect("bootstrap"));
+        let project = Project::with_default_catalog(
+            ProjectId::new("demo").expect("id"),
+            DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(workspace.to_string_lossy().into_owned()).expect("path"),
+        );
+        runtime.projects().save(&project.expect("project")).await.expect("save");
+        let mut studio =
+            Self { app: support::local_client_router(runtime), dir, card: String::new() };
+        let body = json!({ "title": "Discount", "card_size": card_size });
+        let (_, card) = studio.send("POST", "/api/projects/demo/cards", body).await;
+        card["id"].as_str().expect("id").clone_into(&mut studio.card);
+        studio
+    }
+
+    async fn send(&self, method: &str, uri: &str, body: Value) -> (StatusCode, Value) {
+        let request = Request::builder()
+            .method(method)
+            .uri(uri)
+            .header("content-type", "application/json")
+            .body(Body::from(body.to_string()))
+            .expect("request");
+        let response = self.app.clone().oneshot(request).await.expect("response");
+        let status = response.status();
+        let bytes = response.into_body().collect().await.expect("collect").to_bytes();
+        (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null))
+    }
+
+    async fn card(&self, method: &str, path: &str, body: Value) -> (StatusCode, Value) {
+        self.send(method, &format!("/api/projects/demo/cards/{}/{path}", self.card), body).await
+    }
+
+    /// Runs a stage and tells what the agent was asked.
+    async fn run(&self, stage: &str, answer: &str) -> String {
+        self.answer(answer);
+        let body = json!({ "provider_slug": "mock", "stage": stage });
+        let (status, said) = self.card("POST", "runs", body).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        self.idle().await
+    }
+
+    fn answer(&self, answer: &str) {
+        std::fs::write(self.dir.path().join("answer"), answer).expect("answer");
+    }
+
+    async fn idle(&self) -> String {
+        for _ in 0..100 {
+            if self.card("GET", "runs", Value::Null).await.1.is_null() {
+                return std::fs::read_to_string(self.dir.path().join("asked")).expect("asked");
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        panic!("the run did not finish");
+    }
+
+    async fn next(&self) -> Value {
+        self.card("GET", "reconcile", Value::Null).await.1["next_activity"].clone()
+    }
+}
+
+const TASKS: &str = "```code-artifact:tasks.md\n## Phase 1: Discount\n\
+    - [ ] T001 [US1] Calculate the discount in src/discount.ts (FR-001)\n```";
+
+#[tokio::test]
+async fn each_stage_receives_what_the_ones_before_it_wrote() {
+    let studio = Studio::new("large").await;
+    let asked =
+        studio.run("specify", "```code-artifact:spec.md\n- **FR-001**: Up to 15%\n```").await;
+    assert!(asked.contains("Amounts in cents."), "the constitution of the project");
+    assert_eq!(studio.next().await, json!({ "kind": "await_human_gate", "gate": "spec" }));
+    studio.card("POST", "gates/approve", json!({ "gate": "spec" })).await;
+
+    let plan = "```code-artifact:plan.md\n## Summary\n\nIn the domain.\n```\n\
+        ```code-artifact:contracts/invoice.md\nThe discount field\n```";
+    assert!(studio.run("plan", plan).await.contains("- **FR-001**: Up to 15%"));
+    studio.card("POST", "gates/approve", json!({ "gate": "plan" })).await;
+    let asked = studio.run("tasks", TASKS).await;
+    assert!(asked.contains("In the domain.") && asked.contains("The discount field"));
+    assert_eq!(studio.next().await, json!({ "kind": "await_human_gate", "gate": "prompts" }));
+
+    let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
+    assert_eq!(tasks[0]["id"], "T001");
+    assert_eq!(tasks[0]["parts"][1]["text"], "- **FR-001**: Up to 15%");
+    let words = json!({ "text": "Round half up" });
+    let (status, _) = studio.card("PUT", "tasks/T001/guidance", words.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, refused) = studio.card("PUT", "tasks/T009/guidance", words).await;
+    assert_eq!((status, &refused["code"]), (StatusCode::NOT_FOUND, &json!("task.not_found")));
+    let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
+    assert_eq!(tasks[0]["guidance"], "Round half up");
+
+    studio.card("POST", "gates/approve", json!({ "gate": "prompts" })).await;
+    let asked = studio.run("implement", "Done.").await;
+    assert!(asked.contains("- T001: Round half up"), "{asked}");
+    assert_eq!(studio.next().await, json!({ "kind": "test_run" }));
+}
+
+#[tokio::test]
+async fn what_the_agent_finds_in_the_changes_holds_the_verdict() {
+    let studio = Studio::new("small").await;
+    studio.card("POST", "gates/approve", json!({ "gate": "plan" })).await;
+    studio.card("POST", "review/checks", json!({})).await;
+    let findings = "```code-findings\n{\"summary\":\"Almost\",\"findings\":[\
+        {\"severity\":\"major\",\"title\":\"No limit\",\"file\":\"src/discount.ts\",\"line\":42},\
+        {\"severity\":\"minor\",\"title\":\"Slow\"}]}\n```";
+    let asked = studio.run("review", findings).await;
+    assert!(asked.contains("## Base of the changes"));
+
+    let (_, report) = studio.card("GET", "review", Value::Null).await;
+    assert_eq!((&report["code_reviewed"], &report["open_majors"]), (&json!(true), &json!(1)));
+    assert_eq!(
+        (&report["findings"][0]["id"], &report["findings"][0]["line"]),
+        (&json!("review-1"), &json!(42))
+    );
+    let approve = json!({ "verdict": "approved", "notes": "" });
+    let (_, refused) = studio.card("POST", "review/verdict", approve.clone()).await;
+    assert_eq!(refused["code"], "review.not_ready");
+
+    // The checks run again and what the agent said stays.
+    let (_, report) = studio.card("POST", "review/checks", json!({})).await;
+    assert_eq!(report["open_majors"], 1);
+    let review = std::fs::read_to_string(
+        studio.dir.path().join("ws/.code/specs").join(&studio.card).join("review.md"),
+    );
+    assert!(review.expect("review").contains("No limit (`src/discount.ts:42`)"));
+
+    let dismissal = "review/findings/review-1/dismissal";
+    let (status, _) = studio.card("PUT", dismissal, json!({ "reason": " " })).await;
+    assert_eq!(status, StatusCode::BAD_REQUEST, "a person says why");
+    let (status, _) = studio.card("PUT", dismissal, json!({ "reason": "The API does it" })).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, card) = studio.card("POST", "review/verdict", approve).await;
+    assert_eq!((status, &card["stage"]), (StatusCode::OK, &json!("release")));
+}
+
+#[tokio::test]
+async fn a_fix_asks_for_everything_again() {
+    let studio = Studio::new("small").await;
+    studio.card("POST", "gates/approve", json!({ "gate": "plan" })).await;
+    studio.card("POST", "review/checks", json!({})).await;
+    let findings = "```code-findings\n{\"findings\":[\
+        {\"severity\":\"major\",\"title\":\"No limit\"},{\"severity\":\"minor\",\"title\":\"Slow\",\
+        \"suggestion\":\"Ask once\"}]}\n```";
+    studio.run("review", findings).await;
+    assert_eq!(studio.next().await, json!({ "kind": "trigger_auto_fix" }));
+
+    studio.answer("Fixed.");
+    let picked = json!({ "finding_ids": ["review-2"] });
+    let (status, said) = studio.card("POST", "review/auto-fix", picked).await;
+    assert_eq!(status, StatusCode::OK, "{said}");
+    let asked = studio.idle().await;
+    assert!(asked.contains("Slow") && asked.contains("Ask once") && !asked.contains("No limit"));
+    let (_, report) = studio.card("GET", "review", Value::Null).await;
+    assert_eq!(
+        (&report["tests_collected"], &report["code_reviewed"]),
+        (&json!(false), &json!(false))
+    );
+    assert_eq!(report["auto_fix"]["iteration"], 0, "a person asked for it");
+    assert_eq!(studio.next().await, json!({ "kind": "test_run" }));
+
+    studio.card("POST", "review/checks", json!({})).await;
+    let again = json!({ "kind": "run_stage", "stage": "review" });
+    assert_eq!(studio.next().await, again, "only another review tells what is left");
+    studio.run("review", "```code-findings\n{\"findings\":[]}\n```").await;
+    assert_eq!(studio.next().await, json!({ "kind": "await_human_gate", "gate": "verdict" }));
+}
+
+#[tokio::test]
+async fn a_review_that_does_not_tell_its_findings_is_still_to_do() {
+    let studio = Studio::new("small").await;
+    studio.card("POST", "gates/approve", json!({ "gate": "plan" })).await;
+    studio.card("POST", "review/checks", json!({})).await;
+    studio.run("review", "It looks good.").await;
+    let (_, report) = studio.card("GET", "review", Value::Null).await;
+    assert_eq!(report["code_reviewed"], false);
+    assert_eq!(report["code_review_summary"], "It looks good.");
+    assert_eq!(studio.next().await, json!({ "kind": "run_stage", "stage": "review" }));
+}

@@ -1,6 +1,5 @@
 /** Planner recommendation for the next orchestration step. */
 export type NextCardActivity =
-  | { kind: "scaffold_spec" }
   | { kind: "run_stage"; stage: string }
   | { kind: "await_human_gate"; gate: string }
   | { kind: "test_run" }
@@ -17,12 +16,9 @@ export type NextCardActivity =
 /** Reconciliation snapshot for the card journey UI. */
 export interface CardReconcile {
   stage: string;
-  activeStages: string[];
-  skippedStages: string[];
   hasSpec: boolean;
   hasPlan: boolean;
   hasTasks: boolean;
-  hasPrompts: boolean;
   pendingGate: string | null;
   nextActivity: NextCardActivity;
 }

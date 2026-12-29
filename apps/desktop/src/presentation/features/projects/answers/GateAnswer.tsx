@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
+import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
-import { JOURNEY_HUMAN_GATES } from "@/domain/board/humanGate";
+import { documentGate, gateNameKey } from "@/domain/board/humanGate";
 import { Button } from "@/presentation/components/ui/button";
 import type { AnswerProps } from "@/presentation/features/projects/answers/answerProps";
 import { GoThere } from "@/presentation/features/projects/answers/GoThere";
@@ -9,15 +10,17 @@ import { GoThere } from "@/presentation/features/projects/answers/GoThere";
 export function GateAnswer({ item, projectId, cardId, subjectId }: AnswerProps) {
   const { t } = useTranslation();
   const approve = useApproveCardGate(projectId, cardId);
-  if (!JOURNEY_HUMAN_GATES.some((gate) => gate === subjectId)) {
+  const size = useCardJourney(projectId, cardId).data?.card.cardSize ?? "medium";
+  const document = documentGate(subjectId);
+  if (!document) {
     return <GoThere item={item} main />;
   }
-  const gate = t(`cardJourney.gate.${subjectId}`);
+  const gate = t(gateNameKey(document, size));
   return (
     <>
       <p className="text-[13px] text-text-secondary">{t("projects.answers.gate", { gate })}</p>
       <GoThere item={item}>
-        <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(subjectId)}>
+        <Button size="sm" disabled={approve.isPending} onClick={() => approve.mutate(document)}>
           {t("cardJourney.gate.approveNamed", { gate })}
         </Button>
       </GoThere>

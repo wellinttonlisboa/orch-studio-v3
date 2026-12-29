@@ -498,7 +498,7 @@ async fn a_delivered_card_is_known_and_an_agent_may_search_for_more() {
     let plan = bench.dir.path().join("ws").join(own.spec_dir()).join("plan.md");
     std::fs::create_dir_all(plan.parent().expect("parent")).expect("folder");
     std::fs::write(plan, "# Plan\n\nThe gateway validates the voucher.\n").expect("plan");
-    own.go_to(CardStage::Done).expect("done");
+    own.go_to(CardStage::Done);
     edit.save().await.expect("commit");
     assert_eq!(bench.find("coupon").await, [id.as_str(); 2], "never more than two of its parts");
     assert_eq!(bench.find("voucher").await, [id.as_str()]);

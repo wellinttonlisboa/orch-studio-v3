@@ -47,7 +47,7 @@ impl<'a> CardReconciliationInput<'a> {
         self.last_run
     }
 
-    /// Guided review snapshot for Gate 4 planning.
+    /// Guided review snapshot that the planner reads.
     #[must_use]
     pub fn review(&self) -> &CardReviewPlannerSnapshot {
         &self.review

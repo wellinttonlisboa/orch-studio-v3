@@ -6,22 +6,16 @@ use super::human_gate::HumanGate;
 /// are computed from it and from what happens around the card.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum CardStage {
-    /// Write `spec.md` and scope the card.
+    /// Say what is wanted and why, in `spec.md`.
     Specify,
-    /// Architecture and plan.
-    Analysis,
-    /// Test strategy.
-    TestDesign,
-    /// Break the plan down into `tasks.md`.
+    /// Decide how, in `plan.md` and the documents beside it.
+    Plan,
+    /// Break the plan down into `tasks.md`; each task has its own prompt.
     Tasks,
-    /// Author agent prompts.
-    Prompts,
     /// Make the change.
     Implement,
-    /// Review and tests.
+    /// Tests, checks, code review, and the verdict of a person.
     Review,
-    /// Human decision to ship.
-    Verdict,
     /// Homologation, then production; the rollout record tells them apart.
     Release,
     /// Delivered.
@@ -30,30 +24,18 @@ pub enum CardStage {
 
 impl CardStage {
     /// Stages with work to do, in order; [`Self::Done`] comes after them.
-    pub const WORK: [Self; 9] = [
-        Self::Specify,
-        Self::Analysis,
-        Self::TestDesign,
-        Self::Tasks,
-        Self::Prompts,
-        Self::Implement,
-        Self::Review,
-        Self::Verdict,
-        Self::Release,
-    ];
+    pub const WORK: [Self; 6] =
+        [Self::Specify, Self::Plan, Self::Tasks, Self::Implement, Self::Review, Self::Release];
 
     /// Stable API token.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
             Self::Specify => "specify",
-            Self::Analysis => "analysis",
-            Self::TestDesign => "test_design",
+            Self::Plan => "plan",
             Self::Tasks => "tasks",
-            Self::Prompts => "prompts",
             Self::Implement => "implement",
             Self::Review => "review",
-            Self::Verdict => "verdict",
             Self::Release => "release",
             Self::Done => "done",
         }
@@ -71,22 +53,23 @@ impl CardStage {
         Self::from_str_token(raw).filter(|stage| *stage != Self::Done)
     }
 
-    /// Decision a person takes before the card leaves this stage. Those of the release belong to
-    /// the rollout, which checks the environments first.
+    /// Decision that closes this stage. The size of a card tells whether it is asked for, and those
+    /// of the release belong to the rollout, which checks the environments first.
     #[must_use]
     pub const fn human_gate(self) -> Option<HumanGate> {
         match self {
             Self::Specify => Some(HumanGate::Spec),
-            Self::Analysis => Some(HumanGate::Plan),
-            Self::Prompts => Some(HumanGate::Prompts),
-            Self::Verdict => Some(HumanGate::Verdict),
-            Self::TestDesign
-            | Self::Tasks
-            | Self::Implement
-            | Self::Review
-            | Self::Release
-            | Self::Done => None,
+            Self::Plan => Some(HumanGate::Plan),
+            Self::Tasks => Some(HumanGate::Prompts),
+            Self::Review => Some(HumanGate::Verdict),
+            Self::Implement | Self::Release | Self::Done => None,
         }
+    }
+
+    /// Stage that comes after this one; `None` once done.
+    #[must_use]
+    pub fn next(self) -> Option<Self> {
+        Self::WORK.into_iter().chain([Self::Done]).find(|stage| *stage > self)
     }
 }
 
@@ -101,8 +84,18 @@ mod tests {
         }
         assert_eq!(CardStage::from_work_token("done"), None);
         assert_eq!(CardStage::from_work_token("release"), Some(CardStage::Release));
-        for raw in ["refinement", "homolog", "production", "with_agent", ""] {
+        for raw in ["analysis", "homolog", "production", "with_agent", ""] {
             assert_eq!(CardStage::from_str_token(raw), None, "{raw}");
         }
+    }
+
+    #[test]
+    fn a_card_goes_from_the_spec_to_the_delivery() {
+        let mut stage = CardStage::Specify;
+        for expected in CardStage::WORK.into_iter().skip(1).chain([CardStage::Done]) {
+            stage = stage.next().expect("next");
+            assert_eq!(stage, expected);
+        }
+        assert_eq!(stage.next(), None);
     }
 }

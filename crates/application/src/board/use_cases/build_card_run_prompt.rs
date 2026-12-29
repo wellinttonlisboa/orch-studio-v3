@@ -1,13 +1,19 @@
 //! Build card stage run prompt use case.
 
 use crate::board::card_stage_prompt::{
-    AnsweredQaEntry, CardStagePromptContext, CardStagePromptContextParams, build_card_stage_prompt,
+    AnsweredQaEntry, CONTRACTS, CardStagePromptContext, PromptDocument, TaskGuidance,
+    build_card_stage_prompt, reads_contracts, stage_documents,
 };
 use crate::board::ports::{BoardRepository, CardArtifactStore};
 use crate::flow::ports::AgentQuestionRepository;
 use crate::issue::ports::CardIssueRepository;
+use crate::sdd::ports::SpecKitStore;
 use crate::shared::ports::PortError;
-use domain::{AgentQuestionStatus, CardId, CardStage, ProjectId};
+use crate::worktree::ports::CardWorktreeSpecRepository;
+use domain::{
+    AgentQuestionStatus, Card, CardId, CardStage, CardWorktreeSpec, IssueComment, ProjectId,
+    TaskPromptDocuments, compose_task_prompts,
+};
 
 /// Builds the agent prompt for a card stage run.
 pub struct BuildCardRunPromptQuery {
@@ -27,23 +33,21 @@ pub struct BuildCardRunPromptOutput {
 
 /// Assembles the default prompt for starting a card stage agent run.
 pub struct BuildCardRunPromptHandler<'a> {
-    boards: &'a dyn BoardRepository,
-    artifacts: &'a dyn CardArtifactStore,
-    questions: &'a dyn AgentQuestionRepository,
-    card_issues: &'a dyn CardIssueRepository,
+    /// Where the card is.
+    pub boards: &'a dyn BoardRepository,
+    /// Its documents.
+    pub artifacts: &'a dyn CardArtifactStore,
+    /// What the project keeps beside them.
+    pub specs: &'a dyn SpecKitStore,
+    /// What agents asked and people answered.
+    pub questions: &'a dyn AgentQuestionRepository,
+    /// Issues of the cards.
+    pub card_issues: &'a dyn CardIssueRepository,
+    /// Where the branch of the card began.
+    pub worktree_specs: &'a dyn CardWorktreeSpecRepository,
 }
 
-impl<'a> BuildCardRunPromptHandler<'a> {
-    #[must_use]
-    pub const fn new(
-        boards: &'a dyn BoardRepository,
-        artifacts: &'a dyn CardArtifactStore,
-        questions: &'a dyn AgentQuestionRepository,
-        card_issues: &'a dyn CardIssueRepository,
-    ) -> Self {
-        Self { boards, artifacts, questions, card_issues }
-    }
-
+impl BuildCardRunPromptHandler<'_> {
     pub async fn handle(
         &self,
         query: BuildCardRunPromptQuery,
@@ -58,47 +62,98 @@ impl<'a> BuildCardRunPromptHandler<'a> {
                 .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
             None => card.stage(),
         };
-        let constitution_md =
-            read_optional(self.artifacts, &project_id, &card, "constitution.md").await;
-        let spec_md = read_optional(self.artifacts, &project_id, &card, "spec.md").await;
-        let plan_md = read_optional(self.artifacts, &project_id, &card, "plan.md").await;
-        let tasks_md = read_optional(self.artifacts, &project_id, &card, "tasks.md").await;
-        let stage_prompt_md =
-            read_optional(self.artifacts, &project_id, &card, "prompts/phase.md").await;
-        let review_md = read_optional(self.artifacts, &project_id, &card, "review.md").await;
-        let answered_qas = load_answered_qas(self.questions, &project_id, &card_id).await?;
-        // The spec takes what matters in them; later stages read the spec.
-        let issue = if stage == CardStage::Specify {
-            self.card_issues.find(&project_id, &card_id).await?
+        let documents = self.documents(&project_id, &card, stage).await?;
+        let guidance = if stage == CardStage::Implement {
+            self.guidance(&project_id, &card, &documents).await?
         } else {
-            None
+            Vec::new()
         };
-        let issue_comments =
-            issue.and_then(|own| own.used).map_or_else(Vec::new, |own| own.comments);
-        let context = CardStagePromptContext::from_params(CardStagePromptContextParams {
-            card,
+        let context = CardStagePromptContext {
             stage,
-            constitution_md,
-            spec_md,
-            plan_md,
-            tasks_md,
-            stage_prompt_md,
-            review_md,
-            answered_qas,
-            issue_comments,
-        });
-        let prompt = build_card_stage_prompt(&context);
-        Ok(BuildCardRunPromptOutput { prompt })
+            constitution: self.specs.read_constitution(&project_id).await?,
+            answered_qas: load_answered_qas(self.questions, &project_id, &card_id).await?,
+            issue_comments: self.issue_comments(&project_id, &card_id, stage).await?,
+            base: self.base(&project_id, &card_id, stage).await?,
+            documents,
+            guidance,
+            card,
+        };
+        Ok(BuildCardRunPromptOutput { prompt: build_card_stage_prompt(&context) })
     }
-}
 
-async fn read_optional(
-    artifacts: &dyn CardArtifactStore,
-    project_id: &ProjectId,
-    card: &domain::Card,
-    path: &str,
-) -> Option<String> {
-    artifacts.read(project_id, card, path).await.ok()
+    async fn documents(
+        &self,
+        project_id: &ProjectId,
+        card: &Card,
+        stage: CardStage,
+    ) -> Result<Vec<PromptDocument>, PortError> {
+        let mut names: Vec<String> =
+            stage_documents(stage).iter().map(|own| (*own).to_owned()).collect();
+        if reads_contracts(stage) {
+            let all = self.specs.list_artifacts(project_id, card).await?;
+            let paths = all.into_iter().map(|own| own.relative_path);
+            names.extend(paths.filter(|path| path.starts_with(CONTRACTS)));
+        }
+        let mut documents = Vec::new();
+        for name in names {
+            // One that is not text says nothing to an agent.
+            let text = self.artifacts.read(project_id, card, &name).await.unwrap_or_default();
+            documents.push(PromptDocument { name, text });
+        }
+        Ok(documents)
+    }
+
+    /// What people wrote for the tasks that are open.
+    async fn guidance(
+        &self,
+        project_id: &ProjectId,
+        card: &Card,
+        documents: &[PromptDocument],
+    ) -> Result<Vec<TaskGuidance>, PortError> {
+        let tasks = documents.iter().find(|own| own.name == "tasks.md");
+        let tasks = tasks.map_or("", |own| own.text.as_str());
+        let documents = TaskPromptDocuments { tasks, ..TaskPromptDocuments::default() };
+        let mut guidance = Vec::new();
+        for task in compose_task_prompts(documents).map_err(PortError::rejected)? {
+            if task.checked {
+                continue;
+            }
+            let text = self.artifacts.read(project_id, card, &task.guidance_path()).await?;
+            if !text.trim().is_empty() {
+                guidance.push(TaskGuidance { task: task.id, text });
+            }
+        }
+        Ok(guidance)
+    }
+
+    /// The spec takes what matters in them; later stages read the spec.
+    async fn issue_comments(
+        &self,
+        project_id: &ProjectId,
+        card_id: &CardId,
+        stage: CardStage,
+    ) -> Result<Vec<IssueComment>, PortError> {
+        if stage != CardStage::Specify {
+            return Ok(Vec::new());
+        }
+        let issue = self.card_issues.find(project_id, card_id).await?;
+        Ok(issue.and_then(|own| own.used).map_or_else(Vec::new, |own| own.comments))
+    }
+
+    /// A card without a branch of its own changed what is not committed yet.
+    async fn base(
+        &self,
+        project_id: &ProjectId,
+        card_id: &CardId,
+        stage: CardStage,
+    ) -> Result<Option<String>, PortError> {
+        if stage != CardStage::Review {
+            return Ok(None);
+        }
+        let spec = self.worktree_specs.find_by_card(project_id, card_id).await?;
+        let own = spec.as_ref().filter(|own| own.materialized()).map(CardWorktreeSpec::base_sha);
+        Ok(Some(own.filter(|own| !own.is_empty()).unwrap_or("HEAD").to_owned()))
+    }
 }
 
 async fn load_answered_qas(

@@ -3,6 +3,7 @@ import {
   Bot,
   CircleHelp,
   Clock3,
+  DraftingCompass,
   FileDiff,
   FileText,
   Flag,
@@ -10,15 +11,16 @@ import {
   Info,
   Link2,
   ListChecks,
-  MessageSquareText,
   Rocket,
   ScanSearch,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { StartCardRunInput } from "@/application/ports/cardOrchestrationGateway";
 import { useAnswerAgentRequest } from "@/application/useCases/agentRun/useAnswerAgentRequest";
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
+import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
 import { useCardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
 import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
@@ -31,6 +33,7 @@ import { type AgentRequestAnswer, waitsForPerson } from "@/domain/agentRun/agent
 import { changedFiles, planSteps } from "@/domain/agentRun/agentRunTimeline";
 import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
+import { documentGate, gateNameKey } from "@/domain/board/humanGate";
 import { RunPlanPane } from "@/presentation/components/agent-run/RunPlanPane";
 import { RunTimeline } from "@/presentation/components/agent-run/RunTimeline";
 import { ChangesTab } from "@/presentation/components/side-panel/ChangesTab";
@@ -42,20 +45,20 @@ import { Button } from "@/presentation/components/ui/button";
 import { Notice } from "@/presentation/components/ui/notice";
 import { Spinner } from "@/presentation/components/ui/spinner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
-import { CardArtifactEditor } from "@/presentation/features/card-journey/CardArtifactEditor";
 import { CardBottomTabs } from "@/presentation/features/card-journey/CardBottomTabs";
 import { CardGatesPane } from "@/presentation/features/card-journey/CardGatesPane";
 import { CardHeader } from "@/presentation/features/card-journey/CardHeader";
 import { CardInspector } from "@/presentation/features/card-journey/CardInspector";
 import { CardIssueChange } from "@/presentation/features/card-journey/CardIssueChange";
-import { CardJourneyPlanWorkbench } from "@/presentation/features/card-journey/CardJourneyPlanWorkbench";
-import { CardJourneyRefineSpecSection } from "@/presentation/features/card-journey/CardJourneyRefineSpecSection";
 import { CardLinks } from "@/presentation/features/card-journey/CardLinks";
-import { CardReviewPanel } from "@/presentation/features/card-journey/CardReviewPanel";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
+import { PlanDocuments } from "@/presentation/features/card-journey/documents/PlanDocuments";
+import { SpecDocuments } from "@/presentation/features/card-journey/documents/SpecDocuments";
 import { QuestionsPane } from "@/presentation/features/card-journey/refinement/QuestionsPane";
 import { RefinementPanel } from "@/presentation/features/card-journey/refinement/RefinementPanel";
+import { ReviewPanel } from "@/presentation/features/card-journey/review/ReviewPanel";
+import { TasksPanel } from "@/presentation/features/card-journey/tasks/TasksPanel";
 import { useCardLinkCount } from "@/presentation/features/card-journey/useCardLinkCount";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
@@ -64,8 +67,8 @@ import { useWorkbenchStore } from "@/stores/workbenchStore";
 const TABS = [
   { id: "refine", icon: CircleHelp },
   { id: "spec", icon: FileText },
-  { id: "plan", icon: ListChecks },
-  { id: "prompts", icon: MessageSquareText },
+  { id: "plan", icon: DraftingCompass },
+  { id: "tasks", icon: ListChecks },
   { id: "live", icon: Bot },
   { id: "review", icon: ScanSearch },
   { id: "rollout", icon: Rocket },
@@ -96,6 +99,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const stopRun = useStopCardRun(projectId, cardId);
   const answerRequest = useAnswerAgentRequest(projectId, cardId);
   const transitionStage = useTransitionCardStage(projectId, cardId);
+  const approveGate = useApproveCardGate(projectId, cardId);
 
   const showBottom = useWorkbenchStore((s) => s.showBottom);
   const showSide = useShowInSidePanel("card");
@@ -149,9 +153,10 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       : (open[0]?.id ?? null);
 
   const tab: TabId = pickedTab ?? stageToTab(card.stage);
-  const nextStage = nextCardStage(card.stage, card.activeStages);
-  const previousStage = previousCardStage(card.stage, card.activeStages);
+  const nextStage = nextCardStage(card.stage);
+  const previousStage = previousCardStage(card.stage);
   const pendingGate = reconcile?.pendingGate ?? journeyQuery.data?.pendingGate ?? null;
+  const waitingGate = running ? null : documentGate(pendingGate);
   const guard = deriveCardJourneyAdvanceBlock({
     stage: card.stage,
     nextStage,
@@ -159,7 +164,9 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     nextActivity: reconcile?.nextActivity ?? journeyQuery.data?.nextActivity ?? null,
     openBlockingQuestionCount: open.filter((question) => question.blocking).length,
   });
-  const advanceHint = guard.blocked ? formatCardJourneyAdvanceBlockHint(t, guard.reason) : null;
+  const advanceHint = guard.blocked
+    ? formatCardJourneyAdvanceBlockHint(t, guard.reason, card.cardSize)
+    : null;
 
   const goTo = (stage: typeof nextStage) => {
     if (!stage) {
@@ -173,7 +180,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         setTransitionError(errorText(error, "cardJourney.transition.error"));
       });
   };
-  const run = (choice = once) =>
+  const run = (choice: StartCardRunInput = once) =>
     startRun.mutate(choice, {
       onSuccess: () => setPickedTab("live"),
     });
@@ -253,6 +260,18 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         onStop={() => stopRun.mutate()}
         onAnswer={waits && tab !== "live" ? () => setPickedTab("live") : undefined}
         onStageClick={(stage) => setPickedTab(stageToTab(stage))}
+        approval={
+          waitingGate
+            ? {
+                label: t("cardJourney.gate.approveNamed", {
+                  gate: t(gateNameKey(waitingGate, card.cardSize)),
+                }),
+                pending: approveGate.isPending,
+                onApprove: () =>
+                  approveGate.mutate(waitingGate, { onSuccess: () => setPickedTab(null) }),
+              }
+            : undefined
+        }
         transition={{
           pending: transitionStage.isPending,
           canReopen: previousStage !== null,
@@ -283,6 +302,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           <CardGatesPane
             projectId={projectId}
             cardId={cardId}
+            size={card.cardSize}
             approved={card.approvedGates}
             pending={pendingGate}
           />
@@ -323,18 +343,18 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   />
                 </TabsContent>
                 <TabsContent value="spec" className={page}>
-                  <CardJourneyRefineSpecSection projectId={projectId} cardId={cardId} />
-                </TabsContent>
-                <TabsContent value="plan" className={page}>
-                  <CardJourneyPlanWorkbench projectId={projectId} cardId={cardId} />
-                </TabsContent>
-                <TabsContent value="prompts" className={page}>
-                  <CardArtifactEditor
+                  <SpecDocuments
                     projectId={projectId}
                     cardId={cardId}
-                    relativePath="prompts/phase.md"
-                    testId="card-artifact-prompts"
+                    title={card.title}
+                    description={card.description}
                   />
+                </TabsContent>
+                <TabsContent value="plan" className={page}>
+                  <PlanDocuments projectId={projectId} cardId={cardId} size={card.cardSize} />
+                </TabsContent>
+                <TabsContent value="tasks" className={page}>
+                  <TasksPanel projectId={projectId} cardId={cardId} />
                 </TabsContent>
                 <TabsContent
                   value="live"
@@ -366,7 +386,16 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   />
                 </TabsContent>
                 <TabsContent value="review" className={page}>
-                  <CardReviewPanel projectId={projectId} cardId={cardId} />
+                  <ReviewPanel
+                    projectId={projectId}
+                    cardId={cardId}
+                    runs={view.runs}
+                    running={running || startRun.isPending}
+                    once={once}
+                    onOnceChange={setOnce}
+                    onReview={() => run({ ...once, stage: "review" })}
+                    onFixing={() => setPickedTab("live")}
+                  />
                 </TabsContent>
                 <TabsContent value="rollout" className={page}>
                   <CardRolloutPanel projectId={projectId} cardId={cardId} />
@@ -382,8 +411,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                     content: () => (
                       <CardInspector
                         projectId={projectId}
-                        cardId={cardId}
-                        stage={card.stage}
+                        card={card}
                         output={output}
                         running={running}
                         cliName={cliName}

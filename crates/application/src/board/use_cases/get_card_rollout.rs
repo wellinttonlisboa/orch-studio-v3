@@ -2,7 +2,7 @@
 
 use crate::board::ports::{BoardRepository, CardArtifactStore, CardRolloutStore};
 use crate::shared::ports::PortError;
-use domain::{CardId, CardRolloutRecord, CardType, ProjectId};
+use domain::{CardId, CardRolloutRecord, ProjectId};
 
 /// Loads rollout state for a card.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,8 +22,6 @@ pub struct GetCardRolloutOutput {
     pub has_release_markdown: bool,
     /// Whether `postmortem.md` exists.
     pub has_postmortem_markdown: bool,
-    /// Whether this card is a hotfix (needs postmortem).
-    pub requires_postmortem: bool,
 }
 
 pub struct GetCardRolloutHandler<'a> {
@@ -61,12 +59,6 @@ impl<'a> GetCardRolloutHandler<'a> {
             self.rollouts.release_markdown_present(&project_id, card).await?;
         let has_postmortem_markdown =
             self.rollouts.postmortem_markdown_present(&project_id, card).await?;
-        let requires_postmortem = card.card_type() == CardType::Hotfix;
-        Ok(GetCardRolloutOutput {
-            record,
-            has_release_markdown,
-            has_postmortem_markdown,
-            requires_postmortem,
-        })
+        Ok(GetCardRolloutOutput { record, has_release_markdown, has_postmortem_markdown })
     }
 }

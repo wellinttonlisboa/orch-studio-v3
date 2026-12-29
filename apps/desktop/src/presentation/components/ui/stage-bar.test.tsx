@@ -8,13 +8,13 @@ describe("StageBar", () => {
       <StageBar
         stages={[
           { stage: "specify", progress: "completed" },
-          { stage: "analysis", progress: "active" },
+          { stage: "plan", progress: "active" },
         ]}
         stageLabel={(stage) => stage}
-        currentStage="analysis"
+        currentStage="plan"
       />,
     );
-    const bar = screen.getByRole("list", { name: "analysis" });
-    expect(bar.querySelectorAll("span")).toHaveLength(9);
+    const bar = screen.getByRole("list", { name: "plan" });
+    expect(bar.querySelectorAll("span")).toHaveLength(6);
   });
 });

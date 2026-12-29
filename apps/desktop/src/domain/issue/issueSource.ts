@@ -1,4 +1,3 @@
-import type { CardType } from "@/domain/board/cardType";
 import type { IssueOption } from "@/domain/issue/issueFilters";
 
 /** What the team chose about where the issues come from. */
@@ -6,8 +5,8 @@ export interface IssueSourceChoice {
   /** Empty for none. */
   address: string;
   project: IssueOption | null;
-  /** Type of the card by the name of the type of the issue. */
-  cardTypes: Record<string, CardType>;
+  /** Id of the label of the card by the name of the type of the issue. */
+  cardLabels: Record<string, string>;
 }
 
 export interface IssueSource extends IssueSourceChoice {

@@ -69,7 +69,7 @@ describe("BoardKanban", () => {
     renderBoard();
     expect(screen.getByTestId("board-kanban")).toBeInTheDocument();
     expect(screen.getByTestId("board-toolbar-status")).toBeInTheDocument();
-    expect(screen.getByTestId("board-toolbar-type")).toBeInTheDocument();
+    expect(screen.getByTestId("board-toolbar-stage")).toBeInTheDocument();
     expect(screen.getByTestId("board-filter-mine")).toBeInTheDocument();
     expect(screen.getByTestId("board-search")).toBeInTheDocument();
   });

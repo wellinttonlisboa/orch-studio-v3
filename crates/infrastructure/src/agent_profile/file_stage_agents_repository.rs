@@ -15,6 +15,7 @@ use super::stage_agents_file_schema::{StageAgentsFile, StoredStageAgent};
 use crate::shared::safe_project_path::{
     atomic_write, guard_persistence_file_path, resolve_safe_relative_path,
 };
+use crate::shared::stored_stage::stored_work_stage;
 
 const FILE_NAME: &str = "stage-agents.json";
 const PROJECT_FILE: &str = ".code/stage-agents.json";
@@ -77,12 +78,16 @@ fn restore(file: StageAgentsFile) -> Result<StageAgents, PortError> {
         raw.map(AgentKindSlug::new).transpose().map_err(|e| PortError::Repository(e.to_string()))
     };
     let mut choices = BTreeMap::new();
-    for (token, row) in file.stages {
-        let stage = CardStage::from_work_token(&token)
+    // A new name wins over the old one of the same stage.
+    let mut stages: Vec<_> = file.stages.into_iter().collect();
+    stages.sort_by_key(|(token, _)| CardStage::from_work_token(token).is_none());
+    for (token, row) in stages {
+        let stage = stored_work_stage(&token)
             .ok_or_else(|| PortError::Repository(format!("invalid stage: {token}")))?;
         let profile = row.profile.map(AgentProfileSlug::new).transpose();
         let profile = profile.map_err(|e| PortError::Repository(e.to_string()))?;
-        choices.insert(stage, StageAgentChoice { profile, provider: cli(row.provider)? });
+        let choice = StageAgentChoice { profile, provider: cli(row.provider)? };
+        choices.entry(stage).or_insert(choice);
     }
     Ok(StageAgents::new(cli(file.default_provider)?, choices))
 }

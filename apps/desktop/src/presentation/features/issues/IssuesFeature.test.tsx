@@ -23,7 +23,7 @@ const source: IssueSource = {
   address: "https://redmine.example.com",
   encrypted: true,
   project: { id: 3, name: "Portal" },
-  cardTypes: {},
+  cardLabels: {},
   key: "kept",
   previousAddress: null,
 };

@@ -12,6 +12,7 @@ use domain::{
 use serde::{Deserialize, Serialize};
 
 use crate::project::ProjectFiles;
+use crate::shared::stored_stage::stored_work_stage;
 
 pub const VERIFICATION_GATES_FILE: &str = "verification-gates.json";
 
@@ -58,7 +59,7 @@ impl StoredGate {
         project_id: &ProjectId,
         confirmed: bool,
     ) -> Result<VerificationGate, PortError> {
-        let stage = CardStage::from_work_token(&self.stage)
+        let stage = stored_work_stage(&self.stage)
             .ok_or_else(|| PortError::Repository("verification: invalid stage".to_owned()))?;
         let limits = StopLimits::new(self.max_attempts, self.no_progress_window, self.timeout_secs);
         VerificationGate::new(VerificationGateCreateParams {

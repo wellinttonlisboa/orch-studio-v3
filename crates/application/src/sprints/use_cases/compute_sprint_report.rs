@@ -141,7 +141,7 @@ mod tests {
         let missing = CardId::new("card-gone").expect("cid");
         let mut board = Board::new(pid.clone());
         let mut card = Card::new(present.clone(), "Present").expect("card");
-        card.go_to(CardStage::Done).expect("done");
+        card.go_to(CardStage::Done);
         board.add_card(card).expect("add");
 
         let mut sprint = Sprint::new(

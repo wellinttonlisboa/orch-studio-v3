@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use application::agent_run::ports::{AgentRunOutcome, AgentRunOutcomeApplier};
-use application::board::ports::{BoardRepository, CardArtifactStore};
+use application::board::ports::{BoardRepository, CardArtifactStore, CardReviewReportStore};
 use application::flow::ports::AgentQuestionRepository;
 use application::journal::ports::JournalEntryRepository;
 use application::journal::use_cases::record_journal_entry::{
@@ -16,36 +16,46 @@ use application::vault::ports::VaultSecretRedactionSourcePort;
 use async_trait::async_trait;
 use domain::{
     ActivityText, AgentItemKind, AgentQuestion, AgentQuestionId, AgentRunOwner, AgentRunRecord,
-    AgentRunStatus, CardStage, JournalActorKind, JournalEntryId, JournalEntryRecord,
-    JournalEntryStatus, JournalSource,
+    AgentRunStatus, Card, CardStage, CodeReview, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId,
 };
 
-use super::agent_run_response::{parse_artifact_blocks, parse_questions_blocks};
+use super::agent_run_response::{
+    parse_artifact_blocks, parse_findings_block, parse_questions_blocks,
+};
 
 /// Persists agent run side effects through application ports.
 pub struct CardRunOutcomeApplier {
-    boards: Arc<dyn BoardRepository>,
-    artifacts: Arc<dyn CardArtifactStore>,
-    questions: Arc<dyn AgentQuestionRepository>,
-    journal: Arc<dyn JournalEntryRepository>,
-    usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
-    vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-    clock: Arc<dyn Clock>,
+    pub boards: Arc<dyn BoardRepository>,
+    pub artifacts: Arc<dyn CardArtifactStore>,
+    pub reports: Arc<dyn CardReviewReportStore>,
+    pub questions: Arc<dyn AgentQuestionRepository>,
+    pub journal: Arc<dyn JournalEntryRepository>,
+    pub usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
+    pub vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    pub clock: Arc<dyn Clock>,
 }
 
+/// Document that shows the review.
+const REVIEW: &str = "review.md";
+
 impl CardRunOutcomeApplier {
-    /// Wires repositories used when a run completes.
-    #[must_use]
-    pub fn new(
-        boards: Arc<dyn BoardRepository>,
-        artifacts: Arc<dyn CardArtifactStore>,
-        questions: Arc<dyn AgentQuestionRepository>,
-        journal: Arc<dyn JournalEntryRepository>,
-        usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
-        vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
-        clock: Arc<dyn Clock>,
-    ) -> Self {
-        Self { boards, artifacts, questions, journal, usage_privacy, vault_redaction, clock }
+    /// Takes the findings of the agent. One that did not tell them as asked left only words, and
+    /// the review still has to be done.
+    async fn keep_review(
+        &self,
+        project_id: &ProjectId,
+        card: &Card,
+        agent_text: &str,
+    ) -> Result<(), PortError> {
+        // Held while the report changes, as the other changes of a review do.
+        let _edit = self.boards.edit(project_id).await?;
+        let report = self.reports.load(project_id, card).await?;
+        let report = match parse_findings_block(agent_text) {
+            Some(review) => report.reviewed(review.summary, review.findings),
+            None => report.with_code_review(CodeReview::new(false, agent_text.trim())),
+        };
+        self.reports.save(project_id, card, &report).await
     }
 }
 
@@ -112,10 +122,19 @@ impl AgentRunOutcomeApplier for CardRunOutcomeApplier {
 
         let board = self.boards.load(project_id).await?;
         let card = board.card(card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        let reviewed = run.stage() == Some(CardStage::Review);
         for artifact in artifacts {
+            // The app writes the review from the findings.
+            if reviewed && artifact.relative_path == REVIEW {
+                continue;
+            }
             self.artifacts
                 .write(project_id, card, &artifact.relative_path, &artifact.content)
                 .await?;
+        }
+
+        if reviewed && run.status() == AgentRunStatus::Completed {
+            self.keep_review(project_id, card, &agent_text).await?;
         }
 
         let failed = run.status() == AgentRunStatus::Failed;

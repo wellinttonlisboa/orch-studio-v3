@@ -1,8 +1,10 @@
 //! What a stage hook is in the files and in the database.
 
 use application::shared::ports::PortError;
-use domain::{CardStage, HookTiming, ProjectId, StageHook, StageHookCreateParams, StageHookId};
+use domain::{HookTiming, ProjectId, StageHook, StageHookCreateParams, StageHookId};
 use serde::{Deserialize, Serialize};
+
+use crate::shared::stored_stage::stored_work_stage;
 
 /// `.code/stage-hooks.json`.
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -46,7 +48,7 @@ impl StoredStageHook {
         StageHook::new(StageHookCreateParams {
             id: StageHookId::new(self.id).map_err(PortError::rejected)?,
             project_id: project_id.map(|id| id.as_str().to_owned()),
-            stage: CardStage::from_work_token(&self.stage).ok_or_else(|| invalid("stage"))?,
+            stage: stored_work_stage(&self.stage).ok_or_else(|| invalid("stage"))?,
             timing: HookTiming::from_str_token(&self.timing).ok_or_else(|| invalid("timing"))?,
             name: self.name,
             command: self.command,

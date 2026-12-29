@@ -52,7 +52,7 @@ test.describe("PR-06 verification gates & stage hooks UI", () => {
     await page.goto("/settings?section=verifications");
     await page.getByTestId("settings-verification-add").click();
     await page.getByTestId("settings-verification-stage").click();
-    await page.getByRole("option", { name: "Refine", exact: true }).click();
+    await page.getByRole("option", { name: "Specify", exact: true }).click();
     const runGateName = `Run Gate ${Date.now()}`;
     await page.getByTestId("settings-verification-name").fill(runGateName);
     await page.getByTestId("settings-verification-command").fill("echo run");

@@ -13,7 +13,7 @@ pub struct GitChoicesDto {
     pub base_branch: Option<String>,
     /// Goes before the name of each branch.
     pub branch_prefix: Option<String>,
-    /// Shape of the name of a branch, with `{type}`, `{card_id}`, and `{slug}`.
+    /// Shape of the name of a branch, with `{card_id}` and `{slug}`.
     pub branch_naming: Option<String>,
 }
 

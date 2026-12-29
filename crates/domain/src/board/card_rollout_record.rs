@@ -75,7 +75,7 @@ impl CardRolloutRecord {
         self.release_notes_generated
     }
 
-    /// Whether `postmortem.md` was generated (hotfix cards).
+    /// Whether `postmortem.md` was written.
     #[must_use]
     pub const fn postmortem_generated(&self) -> bool {
         self.postmortem_generated

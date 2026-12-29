@@ -1,7 +1,7 @@
 //! Outbound port for card spec artifacts under `.code/specs/<card>/`.
 
 use async_trait::async_trait;
-use domain::{Card, CardArtifactPresence, CardId, ProjectId};
+use domain::{Card, CardArtifactPresence, ProjectId};
 
 use crate::shared::ports::PortError;
 
@@ -31,12 +31,4 @@ pub trait CardArtifactStore: Send + Sync {
         relative_path: &str,
         content: &str,
     ) -> Result<(), PortError>;
-
-    /// Lists relative file paths directly under `prompts/` when present.
-    async fn list_prompts(
-        &self,
-        project_id: &ProjectId,
-        card_id: &CardId,
-        spec_dir: &str,
-    ) -> Result<Vec<String>, PortError>;
 }

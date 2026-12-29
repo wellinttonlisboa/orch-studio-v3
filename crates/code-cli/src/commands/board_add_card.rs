@@ -5,21 +5,16 @@ use contracts::board::CardDto;
 use crate::texts::fail;
 
 pub async fn run(runtime: &Runtime, project_id: String, title: String) {
-    let handler = CreateCardHandler::new(
-        runtime.projects(),
-        runtime.boards(),
-        runtime.card_spec_scaffolder(),
-        runtime.clock(),
-    );
+    let handler = CreateCardHandler::new(runtime.projects(), runtime.boards(), runtime.clock());
     match handler
         .handle(CreateCardQuery {
             project_id,
             title,
             description: None,
-            card_type: None,
             card_size: None,
             sprint_id: None,
             owner_handle: None,
+            label_ids: Vec::new(),
         })
         .await
     {

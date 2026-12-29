@@ -1,5 +1,4 @@
 import type { CardStage } from "@/domain/board/cardStage";
-import type { CardType } from "@/domain/board/cardType";
 import type { CardIssue } from "@/domain/issue/cardIssue";
 import type { Issue, IssueComment, IssuePage, IssueSummary } from "@/domain/issue/issue";
 import type { IssueSource, IssueSourceChoice } from "@/domain/issue/issueSource";
@@ -57,9 +56,7 @@ export function mapIssueSource(dto: IssueSourceDto): IssueSource {
     address: dto.address,
     encrypted: dto.encrypted,
     project: dto.project ?? null,
-    cardTypes: Object.fromEntries(
-      dto.card_types.map((own) => [own.kind, own.card_type as CardType]),
-    ),
+    cardLabels: Object.fromEntries(dto.card_labels.map((own) => [own.kind, own.label_id])),
     key: dto.key as IssueSource["key"],
     previousAddress: dto.previous_address ?? null,
   };
@@ -69,7 +66,7 @@ export function toSaveIssueSourceBody(choice: IssueSourceChoice): SaveIssueSourc
   return {
     address: choice.address,
     project: choice.project,
-    card_types: Object.entries(choice.cardTypes).map(([kind, card_type]) => ({ kind, card_type })),
+    card_labels: Object.entries(choice.cardLabels).map(([kind, label_id]) => ({ kind, label_id })),
   };
 }
 

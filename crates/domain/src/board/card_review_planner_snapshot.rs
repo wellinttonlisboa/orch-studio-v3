@@ -9,7 +9,8 @@ use super::review_verdict::ReviewVerdict;
 pub struct CardReviewPlannerSnapshot {
     tests_collected: bool,
     scan_collected: bool,
-    review_md: bool,
+    reviewed: bool,
+    checks_failed: bool,
     open_blockers: u32,
     open_majors: u32,
     auto_fix: AutoFixLoopState,
@@ -17,31 +18,18 @@ pub struct CardReviewPlannerSnapshot {
 }
 
 impl CardReviewPlannerSnapshot {
-    /// Builds a snapshot from a report and `review.md` presence.
+    /// Builds a snapshot from a report.
     #[must_use]
-    pub fn from_report(report: &CardReviewReport, review_md: bool) -> Self {
+    pub fn from_report(report: &CardReviewReport) -> Self {
         Self {
             tests_collected: report.tests_collected(),
             scan_collected: report.scan_collected(),
-            review_md,
+            reviewed: report.code_review().done(),
+            checks_failed: report.checks_failed(),
             open_blockers: report.open_blockers(),
             open_majors: report.open_majors(),
             auto_fix: report.auto_fix().clone(),
             review_verdict: report.verdict(),
-        }
-    }
-
-    /// Default when no report has been persisted yet.
-    #[must_use]
-    pub fn default_missing(review_md: bool) -> Self {
-        Self {
-            tests_collected: false,
-            scan_collected: false,
-            review_md,
-            open_blockers: 0,
-            open_majors: 0,
-            auto_fix: AutoFixLoopState::new(),
-            review_verdict: ReviewVerdict::Pending,
         }
     }
 
@@ -57,10 +45,16 @@ impl CardReviewPlannerSnapshot {
         self.scan_collected
     }
 
-    /// Whether `review.md` exists for planner input.
+    /// Whether an agent read the changes.
     #[must_use]
-    pub const fn review_md(&self) -> bool {
-        self.review_md
+    pub const fn reviewed(&self) -> bool {
+        self.reviewed
+    }
+
+    /// Whether the tests or the checks found something to fix.
+    #[must_use]
+    pub const fn checks_failed(&self) -> bool {
+        self.checks_failed
     }
 
     /// Open blocker findings count.

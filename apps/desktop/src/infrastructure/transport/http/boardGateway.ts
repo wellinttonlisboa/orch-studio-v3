@@ -31,9 +31,6 @@ function projectPath(projectId: string, baseUrl: string, suffix: string): string
 
 function projectionQuery(filters: BoardProjectionFilters): string {
   const params = new URLSearchParams();
-  if (filters.groupBy) {
-    params.set("group_by", filters.groupBy);
-  }
   if (filters.ownership) {
     params.set("ownership", filters.ownership);
   }
@@ -63,17 +60,18 @@ export function createHttpBoardGateway(
     async createCard(projectId, input: CreateBoardCardInput) {
       const dto = await postJson<CardDto>(projectPath(projectId, baseUrl, "/cards"), {
         title: input.title,
-        card_type: input.cardType ?? null,
         card_size: input.cardSize ?? null,
         sprint_id: input.sprintId ?? null,
         base_branch_override: input.baseBranchOverride ?? null,
       });
       return mapBoardCard(dto);
     },
-    async updateCard(projectId, cardId, title, description) {
+    async updateCard(projectId, cardId, input) {
       await putJson(projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}`), {
-        title,
-        description: description ?? null,
+        title: input.title,
+        description: input.description ?? null,
+        card_size: input.cardSize ?? null,
+        label_ids: input.labelIds ?? null,
       });
     },
     async deleteCard(projectId, cardId) {

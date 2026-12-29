@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use domain::{CardType, IssueSource, ProjectId, TrackedProject, TrackerAddress};
+use domain::{CardLabelId, IssueSource, ProjectId, TrackedProject, TrackerAddress};
 
 use crate::issue::ports::IssueSourceRepository;
 use crate::shared::ports::PortError;
@@ -16,8 +16,8 @@ pub struct SaveIssueSourceCommand {
     pub address: String,
     /// Project of the tracker.
     pub project: Option<TrackedProject>,
-    /// Token of the type of the card by the name of the type of the issue.
-    pub card_types: Vec<(String, String)>,
+    /// Id of the label of the card by the name of the type of the issue.
+    pub labels: Vec<(String, String)>,
 }
 
 /// Keeps where the issues of a project come from.
@@ -42,16 +42,14 @@ impl<'a> SaveIssueSourceHandler<'a> {
         let before = self.sources.load(&project_id).await?;
         // The projects and types of a tracker mean nothing in another one.
         let same = before.is_none_or(|own| own.address == address);
-        let mut card_types = BTreeMap::new();
-        for (kind, token) in command.card_types {
-            let own = CardType::from_str_token(&token)
-                .ok_or_else(|| PortError::invalid("request.invalid_value", token))?;
-            card_types.insert(kind, own);
+        let mut labels = BTreeMap::new();
+        for (kind, label) in command.labels {
+            labels.insert(kind, CardLabelId::new(label).map_err(PortError::rejected)?);
         }
         let source = IssueSource {
             address,
             project: command.project.filter(|_| same),
-            card_types: if same { card_types } else { BTreeMap::new() },
+            labels: if same { labels } else { BTreeMap::new() },
         };
         self.sources.save(&project_id, Some(&source)).await
     }

@@ -12,6 +12,7 @@ import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/presentation/components/ui/card";
 import { Input } from "@/presentation/components/ui/input";
+import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
 import { Textarea } from "@/presentation/components/ui/textarea";
@@ -186,6 +187,7 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
   const rolloutQuery = useCardRollout(projectId, cardId);
   const recordDeployment = useRecordCardDeployment(projectId, cardId);
   const updateValidation = useUpdateCardRolloutValidation(projectId, cardId);
+  const [postmortem, setPostmortem] = useState("");
   const promote = usePromoteCardToProduction(projectId, cardId);
   const completeRelease = useCompleteCardRelease(projectId, cardId);
 
@@ -373,10 +375,8 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
                 >
                   {t("cardRollout.production.releaseBadge")}
                 </Badge>
-                {rollout.requiresPostmortem ? (
-                  <Badge variant={rollout.hasPostmortemMarkdown ? "default" : "outline"}>
-                    {t("cardRollout.production.postmortemBadge")}
-                  </Badge>
+                {rollout.hasPostmortemMarkdown ? (
+                  <Badge>{t("cardRollout.production.postmortemBadge")}</Badge>
                 ) : null}
               </div>
               {releaseMd.data?.content ? (
@@ -389,18 +389,31 @@ export function CardRolloutPanel({ projectId, cardId }: CardRolloutPanelProps) {
               ) : (
                 <p className="text-text-secondary">{t("cardRollout.production.releaseEmpty")}</p>
               )}
-              {rollout.requiresPostmortem && postmortemMd.data?.content ? (
+              {postmortemMd.data?.content ? (
                 <pre className="max-h-40 overflow-auto rounded-md bg-muted p-3 text-xs whitespace-pre-wrap">
                   {postmortemMd.data.content}
                 </pre>
               ) : null}
             </CardContent>
           </Card>
+          {releaseCompleted ? null : (
+            <div className="space-y-1.5">
+              <Label htmlFor="rollout-postmortem">{t("cardRollout.postmortem.label")}</Label>
+              <Textarea
+                id="rollout-postmortem"
+                rows={3}
+                value={postmortem}
+                placeholder={t("cardRollout.postmortem.placeholder")}
+                data-testid="rollout-postmortem"
+                onChange={(event) => setPostmortem(event.target.value)}
+              />
+            </div>
+          )}
           <Button
             type="button"
             data-testid="rollout-complete-release"
             disabled={!productionReady || releaseCompleted || completeRelease.isPending}
-            onClick={() => completeRelease.mutate()}
+            onClick={() => completeRelease.mutate(postmortem.trim() || undefined)}
           >
             {t("cardRollout.production.complete")}
           </Button>

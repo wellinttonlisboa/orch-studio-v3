@@ -101,8 +101,10 @@ async fn board(
 #[derive(Deserialize)]
 struct CreateCardBody {
     title: String,
-    card_type: Option<String>,
+    description: Option<String>,
     card_size: Option<String>,
+    #[serde(default)]
+    label_ids: Vec<String>,
     sprint_id: Option<String>,
     owner_handle: Option<String>,
     base_branch_override: Option<String>,
@@ -117,18 +119,17 @@ async fn create_card(
     let handler = CreateCardHandler::new(
         state.runtime.projects(),
         state.runtime.boards(),
-        state.runtime.card_spec_scaffolder(),
         state.runtime.clock(),
     );
     let out = handler
         .handle(CreateCardQuery {
             project_id: id.clone(),
             title: body.title,
-            description: None,
-            card_type: body.card_type,
+            description: body.description,
             card_size: body.card_size,
             sprint_id: body.sprint_id,
             owner_handle: body.owner_handle,
+            label_ids: body.label_ids,
         })
         .await?;
     let base = (body.base_branch_override, body.base_override_reason);
@@ -166,6 +167,8 @@ pub(super) async fn ensure_worktree_spec(
 struct UpdateCardBody {
     title: String,
     description: Option<String>,
+    card_size: Option<String>,
+    label_ids: Option<Vec<String>>,
 }
 
 async fn update_card(
@@ -180,6 +183,8 @@ async fn update_card(
             card_id,
             title: body.title,
             description: body.description,
+            card_size: body.card_size,
+            label_ids: body.label_ids,
         })
         .await?;
     Ok(())

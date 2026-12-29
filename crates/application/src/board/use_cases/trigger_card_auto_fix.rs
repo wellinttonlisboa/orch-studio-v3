@@ -8,13 +8,14 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
 use domain::{
-    AgentRunOwner, AgentRunSnapshot, CardId, CardReviewReport, CardStage, ProjectId,
-    ReviewFindingSeverity,
+    AgentRunOwner, AgentRunSnapshot, CardId, CardReviewReport, CardStage, ProjectId, ReviewFinding,
 };
 
 pub struct TriggerCardAutoFixQuery {
     pub project_id: String,
     pub card_id: String,
+    /// The findings a person picked. Without any, every one that blocks the verdict.
+    pub finding_ids: Vec<String>,
 }
 
 pub struct TriggerCardAutoFixOutput {
@@ -70,10 +71,25 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
             .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
         let mut report = self.reports.load(&project_id, card).await?;
-        if report.open_blockers() == 0 && report.open_majors() == 0 {
+        let picked = !query.finding_ids.is_empty();
+        let to_fix: Vec<ReviewFinding> = report
+            .findings()
+            .iter()
+            .filter(|own| !own.is_resolved())
+            .filter(|own| {
+                if picked {
+                    query.finding_ids.iter().any(|id| id == own.id())
+                } else {
+                    own.blocks_verdict()
+                }
+            })
+            .cloned()
+            .collect();
+        if to_fix.is_empty() {
             return Err(PortError::invalid("review.nothing_to_fix", ""));
         }
-        if !report.auto_fix().can_iterate() {
+        // The limit is for what goes on by itself.
+        if !picked && !report.auto_fix().can_iterate() {
             return Err(PortError::invalid("review.fix_limit", ""));
         }
         let execution = self
@@ -86,18 +102,16 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
                 provider_slug: None,
             })
             .await?;
-        let reason = format!(
-            "auto-fix iteration {} targeting {} blocker(s) and {} major(s)",
-            report.auto_fix().iteration().saturating_add(1),
-            report.open_blockers(),
-            report.open_majors()
-        );
-        let auto_fix = report.auto_fix().clone().record_iteration(reason.clone());
-        report = report.with_auto_fix(auto_fix);
-        card.go_to(CardStage::Implement).map_err(PortError::rejected)?;
+        if !picked {
+            let reason = to_fix.iter().map(ReviewFinding::id).collect::<Vec<_>>().join(", ");
+            let auto_fix = report.auto_fix().clone().record_iteration(reason);
+            report = report.with_auto_fix(auto_fix);
+        }
+        report = report.outdated();
+        card.go_to(CardStage::Implement);
         let card_snapshot = card.clone();
 
-        let task = execution.into_task(build_auto_fix_prompt(&report));
+        let task = execution.into_task(build_auto_fix_prompt(&to_fix));
         let snapshot = start_run_in_edit(
             edit,
             self.executor,
@@ -116,25 +130,31 @@ impl<'a> TriggerCardAutoFixHandler<'a> {
     }
 }
 
-fn build_auto_fix_prompt(report: &domain::CardReviewReport) -> String {
-    let mut lines = vec!["Fix the following guided review findings:".to_owned()];
-    for finding in report.findings() {
-        if finding.is_resolved() {
-            continue;
+fn build_auto_fix_prompt(findings: &[ReviewFinding]) -> String {
+    let mut text =
+        "Fix what the review of this card found, and only that. Edit the files directly, \
+                    add or correct the test that proves each fix, and run the tests of what you \
+                    touch. When one is not a problem, do not change the code: say why.\n"
+            .to_owned();
+    for finding in findings {
+        let place = match (finding.file_path(), finding.line()) {
+            (Some(path), Some(line)) => format!(" ({path}:{line})"),
+            (Some(path), None) => format!(" ({path})"),
+            _ => String::new(),
+        };
+        text += "\n- [";
+        text += finding.severity().as_str();
+        text += "] ";
+        text += finding.message();
+        text += &place;
+        text += "\n";
+        for more in [finding.explanation(), finding.suggestion()] {
+            if !more.is_empty() {
+                text += "  ";
+                text += more;
+                text += "\n";
+            }
         }
-        if !matches!(
-            finding.severity(),
-            ReviewFindingSeverity::Blocker | ReviewFindingSeverity::Major
-        ) {
-            continue;
-        }
-        let location = finding.file_path().map_or_else(String::new, |p| format!(" ({p})"));
-        lines.push(format!(
-            "- [{}] {}{}",
-            finding.severity().as_str(),
-            finding.message(),
-            location
-        ));
     }
-    lines.join("\n")
+    text
 }

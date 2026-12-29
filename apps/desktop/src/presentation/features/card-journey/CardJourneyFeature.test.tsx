@@ -11,10 +11,8 @@ const card: BoardCard = {
   id: "c1",
   title: "Journey card",
   description: "",
-  cardType: "feature",
   cardSize: "small",
   stage: "specify",
-  activeStages: ["specify", "tasks"],
   sprintId: null,
   specDir: ".code/specs/c1",
   approvedGates: ["spec"],
@@ -32,6 +30,7 @@ const card: BoardCard = {
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     sprint: { kind: "http", listSprints: async () => [] },
+    labelGroups: { kind: "test", listLabelGroups: async () => [] },
     board: { kind: "test" },
     issue: { kind: "test", getCardIssue: async () => null },
     mergeRequest: {
@@ -86,12 +85,9 @@ vi.mock("@/application/useCases/cardOrchestration/useCardReconcile", () => ({
   useCardReconcile: () => ({
     data: {
       stage: "specify",
-      activeStages: ["specify"],
-      skippedStages: [],
       hasSpec: true,
       hasPlan: false,
       hasTasks: false,
-      hasPrompts: false,
       pendingGate: null,
       nextActivity: { kind: "test_run" },
     },
@@ -137,14 +133,6 @@ const startRun = vi.fn();
 
 vi.mock("@/application/useCases/cardOrchestration/useStartCardRun", () => ({
   useStartCardRun: () => ({ mutate: startRun, isPending: false }),
-}));
-
-vi.mock("@/presentation/features/card-journey/CardJourneyRefineSpecSection", () => ({
-  CardJourneyRefineSpecSection: () => <div data-testid="card-journey-refine-spec-stub" />,
-}));
-
-vi.mock("@/presentation/features/card-journey/CardJourneyPlanWorkbench", () => ({
-  CardJourneyPlanWorkbench: () => <div data-testid="card-journey-plan-workbench-stub" />,
 }));
 
 vi.mock("@/application/useCases/worktree/useCardWorktreeSpec", () => ({
@@ -235,13 +223,13 @@ describe("CardJourneyFeature", () => {
     expect(screen.getByTestId("card-refinement-qa")).toBeInTheDocument();
   });
 
-  it("advances to the next stage of the track", () => {
+  it("advances to the next stage", () => {
     mutateTransition.mockClear();
     renderJourney();
     const transition = screen.getAllByTestId("card-journey-transition")[0];
     expect(transition).toBeDefined();
     fireEvent.click(within(transition as HTMLElement).getByTestId("card-journey-advance"));
-    expect(mutateTransition).toHaveBeenCalledWith("tasks");
+    expect(mutateTransition).toHaveBeenCalledWith("plan");
   });
 
   it("runs the agent of the stage and shows its work", () => {

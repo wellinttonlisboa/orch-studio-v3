@@ -18,6 +18,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **A card follows spec-kit in six stages:** Specify, Plan, Tasks, Implement, Review, and Release. The agent writes the documents of [spec-kit](https://github.com/github/spec-kit), each one with its own model: `spec.md`, then `plan.md` with `research.md`, `data-model.md`, `contracts/`, and `quickstart.md`, then `tasks.md`. A problem to solve goes the same way: the spec says how it happens, why, and the test that proves it.
+- **You read what the agent gets for each task**, put together from the documents, and add guidance of your own to it. What you add stays beside the tasks and goes to every agent that works on them.
+- **A code review with findings that you can answer.** Another agent reads the changes and tells each problem with its severity, file, line, and a suggestion. Fix one, fix all that stop the approval, or leave one out and say why. Agents correct on their own three times at most, and the verdict is always of a person.
+- **The labels and the size of a card change in its panel at the right.** The size says what you approve: a small card has its spec and plan approved together, a medium one apart, and a large one also what the agent gets for each task. It cannot change after the last of these approvals.
 - **One window to open, clone, or prepare a project.** The three look the same: the folder with its button inside, what was found or will be created, and the name of the folder, that you can change. The folder is looked at by itself, and each problem shows in its field.
 - **What is done with new projects is in the settings.** Preparing after a clone, and creating the Git repository when there is none, are chosen once for every project in Settings › General › New projects. Opening a folder never changes what is in it.
 - **New versions of the agents, and a button to update them.** The overview and the Agents screen say the version of each CLI, how it was installed, and if there is a newer one. The update uses the same way: Homebrew, npm, pnpm, Bun, or the updater of the CLI itself. It waits for the agents that work with that CLI to finish, shows what the command writes, and says why when it does not work. When it is not known how a CLI was installed, the app only gives the command. The versions are asked from Homebrew, npm, Anthropic, or the CLI, at most once an hour or when you ask.
@@ -96,6 +100,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **Cards have no type anymore.** Feature, bug, hotfix, and chore followed different ways, and now all follow the same one. The cards that exist go to the stage that does the same work, and their type becomes a label the next time that their board is saved. The types of issues give a label now, and have to be chosen again in the settings of the project.
+- The nine stages became six: the analysis and the test design are part of the plan, the prompts are part of the tasks, and the verdict is part of the review. Profiles, hooks, automations, and what was recorded follow the new names by themselves.
+- A new card begins without a `spec.md`: the agent writes it. A postmortem can be written for any card, and none has to.
+- The name of a branch has no `{type}`. A project that used it gets the name without it.
 - The buttons that show the names of the menu and the terminal are at the top right, and the version is at the end of the status bar.
 - The screen that opens the app has the same name as the top bar, with the painted Studio.
 - **The usage screen begins with the total**, who made it, and when. Cost, tokens, and limits are views of their own, the cost is also split by what the tokens were for, each kind with a color of its own and an explanation under the pointer, the chart has a line for each agent, a menu with the logo, the cost, and the last use of each agent keeps the whole screen to the ones that you pick, and one table shows the details by model, card, stage, project, or day, 20 rows at a time.
@@ -120,6 +128,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- **The constitution of the project reaches the agents of the cards.** It was looked for in the folder of the card, where it never is.
+- A review that asks for changes is done again after them, instead of going on with the old findings.
 - A clone goes to a folder of its own inside of the one that you choose. Before, choosing a folder that exists always failed.
 - On macOS the name of the app no longer sits under the buttons of the window. In full screen, where they hide, the name goes back to the edge.
 - A conversation no longer shows as stopped for a moment when its agent ends.

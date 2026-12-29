@@ -1,9 +1,9 @@
-//! Submit Gate 4 verdict use case.
+//! Submit the verdict of a card use case.
 
 use crate::board::CardStageChange;
 use crate::board::ports::{BoardRepository, CardReviewReportStore};
 use crate::shared::ports::PortError;
-use domain::{Card, CardId, CardStage, HumanGate, ProjectId, ReviewVerdict};
+use domain::{AutoFixLoopState, Card, CardId, CardStage, HumanGate, ProjectId, ReviewVerdict};
 
 pub struct SubmitCardVerdictQuery {
     pub project_id: String,
@@ -47,7 +47,7 @@ impl<'a> SubmitCardVerdictHandler<'a> {
                 .cloned()
                 .ok_or_else(|| PortError::missing("card.not_found", ""))?;
             // Hooks of a card that cannot be approved yet would run for nothing.
-            if !self.reports.load(&project_id, &trial).await?.gate4_ready() {
+            if !self.reports.load(&project_id, &trial).await?.ready_for_verdict() {
                 return Err(PortError::invalid("review.not_ready", ""));
             }
             let now = trial.stage();
@@ -64,16 +64,20 @@ impl<'a> SubmitCardVerdictHandler<'a> {
         let from = card.stage();
         let mut report = self.reports.load(&project_id, card).await?;
         let notes = query.notes.unwrap_or_default();
-        if verdict == ReviewVerdict::Approved && !report.gate4_ready() {
+        if verdict == ReviewVerdict::Approved && !report.ready_for_verdict() {
             return Err(PortError::invalid("review.not_ready", ""));
         }
         report = report.apply_verdict(verdict, notes);
+        if verdict == ReviewVerdict::ChangesRequested {
+            // What a person asks for begins another count of fixes.
+            report = report.outdated().with_auto_fix(AutoFixLoopState::new());
+        }
         self.reports.save(&project_id, card, &report).await?;
 
         if verdict == ReviewVerdict::Approved {
             card.approve_gate(HumanGate::Verdict);
         } else if verdict == ReviewVerdict::ChangesRequested {
-            card.go_to(CardStage::Implement).map_err(PortError::rejected)?;
+            card.go_to(CardStage::Implement);
         }
         let saved = card.clone();
         edit.save().await?;

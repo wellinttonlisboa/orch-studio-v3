@@ -155,28 +155,26 @@ test.describe("Code Studio core journeys", () => {
     await expect(page.getByText("Unable to reach the Code Studio backend")).toHaveCount(0);
   });
 
-  test("typed board card renders orchestration metadata", async ({ page, request }) => {
+  test("a board card shows its size and its stages", async ({ page, request }) => {
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
-    const uniqueTitle = `E2E typed ${Date.now()}`;
+    const uniqueTitle = `E2E sized ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
-    await pickEntityPickerOption(page, "board-new-card-type", "Hotfix");
     await pickEntityPickerOption(page, "board-new-card-size", "Small");
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
     await expect(card).toBeVisible();
-    await expect(card.getByText("Hotfix")).toBeVisible();
     await expect(card.getByText("Small")).toBeVisible();
     await expect(card.getByTestId("card-stage-bar")).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);
     const body = (await board.json()) as {
-      cards: { title: string; card_type: string; spec_dir: string; id: string }[];
+      cards: { title: string; card_size: string; spec_dir: string; id: string }[];
     };
     const saved = body.cards.find((card) => card.title === uniqueTitle);
-    expect(saved?.card_type).toBe("hotfix");
+    expect(saved?.card_size).toBe("small");
     expect(saved?.spec_dir).toContain(saved?.id ?? "");
   });
 

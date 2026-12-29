@@ -27,7 +27,7 @@ pub use init_project_request_dto::InitProjectRequestDto;
 pub use new_project_defaults_dto::NewProjectDefaultsDto;
 pub use project_analysis_dto::ProjectAnalysisDto;
 pub use project_dto::ProjectDto;
-pub use project_git_policy_dto::{CardBaseBranchRuleDto, ProjectGitPolicyDto};
+pub use project_git_policy_dto::ProjectGitPolicyDto;
 pub use project_hub_entry_dto::ProjectHubEntryDto;
 pub use project_icon_dto::ProjectIconDto;
 pub use project_init_result_dto::ProjectInitResultDto;

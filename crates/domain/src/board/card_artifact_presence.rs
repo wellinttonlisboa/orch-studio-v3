@@ -11,8 +11,6 @@ pub struct CardArtifactPresence {
     pub plan_md: bool,
     /// `tasks.md` exists and is non-empty.
     pub tasks_md: bool,
-    /// `prompts/` exists with at least one entry.
-    pub prompts_dir: bool,
     /// `review.md` exists and is non-empty.
     pub review_md: bool,
     /// `release.md` exists and is non-empty.
@@ -20,20 +18,16 @@ pub struct CardArtifactPresence {
 }
 
 impl CardArtifactPresence {
-    /// Whether the document `stage` produces exists. Test design writes into the plan of the
-    /// analysis, so it has none of its own to look for.
+    /// Whether the document `stage` produces exists.
     #[must_use]
     pub const fn has_document_of(self, stage: CardStage) -> bool {
         match stage {
             CardStage::Specify => self.spec_md,
-            CardStage::Analysis => self.plan_md,
+            CardStage::Plan => self.plan_md,
             CardStage::Tasks => self.tasks_md,
-            CardStage::Prompts => self.prompts_dir,
             CardStage::Review => self.review_md,
             CardStage::Release => self.release_md,
-            CardStage::TestDesign | CardStage::Implement | CardStage::Verdict | CardStage::Done => {
-                false
-            }
+            CardStage::Implement | CardStage::Done => false,
         }
     }
 }

@@ -131,7 +131,7 @@ fn source(address: &str) -> Value {
     json!({
         "address": address,
         "project": { "id": 3, "name": "Portal" },
-        "card_types": [{ "kind": "Defeito", "card_type": "bug" }],
+        "card_labels": [{ "kind": "Defeito", "label_id": "bug" }],
     })
 }
 
@@ -154,7 +154,7 @@ async fn an_issue_becomes_one_card_that_knows_when_the_issue_changes() {
 
     let (status, card) = call(&app, "POST", "issues/4190/card", json!({})).await;
     assert_eq!(status, StatusCode::OK, "{card}");
-    assert_eq!((&card["card_type"], &card["stage"]), (&json!("bug"), &json!("specify")));
+    assert_eq!((&card["label_ids"], &card["stage"]), (&json!(["bug"]), &json!("specify")));
     assert_eq!(card["description"], "It is cut");
     let (status, again) = call(&app, "POST", "issues/4190/card", json!({})).await;
     assert_eq!((status, &again["code"]), (StatusCode::CONFLICT, &json!("issue.already_card")));

@@ -3,8 +3,6 @@ import type { NextCardActivityDto } from "@/infrastructure/generated/bindings";
 
 export function mapNextCardActivity(dto: NextCardActivityDto): NextCardActivity {
   switch (dto.kind) {
-    case "scaffold_spec":
-      return { kind: "scaffold_spec" };
     case "run_stage":
       return { kind: "run_stage", stage: dto.stage };
     case "await_human_gate":

@@ -5,10 +5,8 @@ import type { BoardCard } from "@/domain/board/card";
 import type { CardJourney } from "@/domain/board/cardJourney";
 import type { CardSize } from "@/domain/board/cardSize";
 import type { CardWorkStage } from "@/domain/board/cardStage";
-import type { CardType } from "@/domain/board/cardType";
 
 export type BoardProjectionFilters = {
-  groupBy?: "status" | "type";
   ownership?: "mine" | "all";
   search?: string;
   labelId?: string | null;
@@ -17,10 +15,17 @@ export type BoardProjectionFilters = {
 
 export type CreateBoardCardInput = {
   title: string;
-  cardType?: CardType;
   cardSize?: CardSize;
   sprintId?: string | null;
   baseBranchOverride?: string | null;
+};
+
+export type UpdateBoardCardInput = {
+  title: string;
+  /** What is missing stays as it is. */
+  description?: string;
+  cardSize?: CardSize;
+  labelIds?: string[];
 };
 
 /** Port for project Kanban boards. */
@@ -28,7 +33,7 @@ export interface BoardGateway {
   readonly kind: TransportKind;
   getBoard(projectId: string): Promise<Board>;
   createCard(projectId: string, input: CreateBoardCardInput): Promise<BoardCard>;
-  updateCard(projectId: string, cardId: string, title: string, description?: string): Promise<void>;
+  updateCard(projectId: string, cardId: string, input: UpdateBoardCardInput): Promise<void>;
   deleteCard(projectId: string, cardId: string): Promise<void>;
   getBoardProjection(projectId: string, filters: BoardProjectionFilters): Promise<BoardProjection>;
   getCardJourney(projectId: string, cardId: string): Promise<CardJourney>;

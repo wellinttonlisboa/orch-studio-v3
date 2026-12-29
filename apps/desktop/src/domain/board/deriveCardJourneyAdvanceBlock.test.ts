@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
 
 const READY = {
-  stage: "analysis",
+  stage: "plan",
   nextStage: "tasks",
   pendingGate: null,
   nextActivity: { kind: "run_stage", stage: "tasks" },
@@ -37,7 +37,7 @@ describe("deriveCardJourneyAdvanceBlock", () => {
   });
 
   it("asks for the document of the stage, but trusts code written by hand", () => {
-    expect(reasonFor({ nextActivity: { kind: "run_stage", stage: "analysis" } })).toEqual({
+    expect(reasonFor({ nextActivity: { kind: "run_stage", stage: "plan" } })).toEqual({
       key: "cardJourney.transition.blocked.missingDocument",
     });
     expect(

@@ -151,7 +151,10 @@ mod tests {
         let branch = |own: &str| GitBranchName::new(own).expect("branch");
         let (own, main) = (branch("feat/a"), branch("main"));
         let address = CliBranchGit.remote_address(folder, "origin").await.expect("remote");
-        assert_eq!(address.as_deref(), server.to_str());
+        // The folder of macOS for temporary files is a link.
+        let server_folder = std::fs::canonicalize(&server).expect("server");
+        let told = std::fs::canonicalize(address.expect("address")).expect("told");
+        assert_eq!(told, server_folder);
         assert_eq!(CliBranchGit.remote_address(folder, "other").await.expect("remote"), None);
 
         let outgoing = |own: GitBranchName| {

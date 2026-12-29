@@ -34,13 +34,13 @@ pub fn render_release_markdown(card: &Card, record: &CardRolloutRecord) -> Strin
     format!(
         "# Release — {title}\n\n\
          - **Card:** `{id}`\n\
-         - **Type:** {card_type}\n\n\
+         - **Size:** {card_size}\n\n\
          ## Homolog deployment\n\n{homolog}\n\
          ## Production deployment\n\n{production}\n\
          ## Validation summary\n\n{validations}\n",
         title = card.title(),
         id = card.id().as_str(),
-        card_type = card.card_type().as_str(),
+        card_size = card.card_size().as_str(),
         homolog = homolog,
         production = production,
         validations =
@@ -48,7 +48,7 @@ pub fn render_release_markdown(card: &Card, record: &CardRolloutRecord) -> Strin
     )
 }
 
-/// Renders `postmortem.md` for hotfix cards.
+/// Renders `postmortem.md`.
 #[must_use]
 pub fn render_postmortem_markdown(
     card: &Card,
@@ -61,7 +61,7 @@ pub fn render_postmortem_markdown(
         .production()
         .map_or_else(|| "Unknown version".to_owned(), |dep| format!("Version `{}`", dep.version()));
     format!(
-        "# Hotfix postmortem — {title}\n\n\
+        "# Postmortem — {title}\n\n\
          - **Card:** `{id}`\n\
          - **Production:** {production}\n\n\
          ## Summary\n\n{excerpt}\n\n\
