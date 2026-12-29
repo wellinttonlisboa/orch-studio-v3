@@ -35,7 +35,7 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
       <Empty className="w-full max-w-6xl border-0 bg-transparent p-0">
         <EmptyHeader className="max-w-lg gap-0">
           <div
-            className="relative mx-auto grid size-[225px] place-items-center"
+            className="relative isolate mx-auto grid size-[225px] place-items-center"
             data-testid="projects-empty-hero-rings"
           >
             <span
@@ -49,7 +49,7 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
             <EmptyMedia
               variant="default"
               data-testid="projects-empty-hero-icon"
-              className="relative z-10 mb-0 grid size-28 place-items-center rounded-3xl border border-border-hairline bg-card shadow-sm"
+              className="relative mb-0 grid size-28 place-items-center rounded-3xl border border-border-hairline bg-card shadow-sm"
             >
               <FolderPlus className="size-14 stroke-[1.75] text-accent-brand-bright" aria-hidden />
             </EmptyMedia>

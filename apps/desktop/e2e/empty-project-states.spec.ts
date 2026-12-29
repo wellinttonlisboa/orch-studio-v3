@@ -81,6 +81,35 @@ async function expectSameRowY(page: import("@playwright/test").Page, testIds: st
   expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
 }
 
+async function waitForDialogSettled(
+  page: import("@playwright/test").Page,
+  dialogTitle: string,
+) {
+  const dialog = page.getByRole("dialog", { name: dialogTitle });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveAttribute("data-state", "open");
+  await expect(dialog).toHaveCSS("opacity", "1", { timeout: 5_000 });
+  await dialog.evaluate((el) => {
+    const animations = el.getAnimations();
+    return Promise.all(animations.map((a) => a.finished)).catch(() => undefined);
+  });
+}
+
+async function expectDialogObscuresBackground(
+  page: import("@playwright/test").Page,
+  dialogTitle: string,
+) {
+  const dialog = page.getByRole("dialog", { name: dialogTitle });
+  const hitsDialog = await dialog.evaluate((node) => {
+    const rect = node.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const top = document.elementFromPoint(x, y);
+    return top !== null && node.contains(top);
+  });
+  expect(hitsDialog).toBe(true);
+}
+
 async function expectCentered(testId: string, page: import("@playwright/test").Page) {
   const box = await page.getByTestId(testId).boundingBox();
   const viewport = page.viewportSize();
@@ -214,9 +243,11 @@ test.describe("Empty project states", () => {
       ["projects-empty-new", "New project", "projects-dialog-new-light.png"],
     ] as const) {
       await page.getByTestId(tileId).click();
-      await expect(page.getByRole("dialog", { name: dialogTitle })).toBeVisible();
+      await waitForDialogSettled(page, dialogTitle);
+      await expectDialogObscuresBackground(page, dialogTitle);
       await page.screenshot({ path: `/opt/cursor/artifacts/${shot}` });
       await page.getByTestId("add-project-cancel").click();
+      await expect(page.getByRole("dialog", { name: dialogTitle })).toHaveCount(0);
     }
   });
 
