@@ -12,11 +12,13 @@ import { BottomPanel } from "@/presentation/features/bottom-panel/BottomPanel";
 import { BottomPanelProvider } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { LeaveApp } from "@/presentation/features/closing/LeaveApp";
 import { AttentionNotices } from "@/presentation/features/notifications/AttentionNotices";
+import { useLeaveProjectPages } from "@/presentation/hooks/useLeaveProjectPages";
 import { cn } from "@/presentation/lib/cn";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 export function AppShell({ children }: { children: ReactNode }) {
   const { settings } = useGateways();
+  useLeaveProjectPages();
   const themePreference = useUiStore((s) => s.themePreference);
   const locale = useUiStore((s) => s.locale);
   const setThemePreference = useUiStore((s) => s.setThemePreference);

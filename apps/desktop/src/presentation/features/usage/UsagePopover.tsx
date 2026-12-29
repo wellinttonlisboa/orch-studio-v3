@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { usePlanLimits } from "@/application/useCases/usage/usePlanLimits";
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { useHasProject } from "@/application/useCases/useHasProject";
 import { isNearTheEnd, needsAttention, weekOf } from "@/domain/usage/planLimits";
 import { Button } from "@/presentation/components/ui/button";
 import { Meter } from "@/presentation/components/ui/meter";
@@ -37,6 +38,7 @@ export function UsagePopover() {
   const formats = useFormats();
   const [open, setOpen] = useState(false);
   const { limits } = usePlanLimits(open);
+  const hasProject = useHasProject();
   const plans = (limits.data ?? []).flatMap((own) => {
     const week = weekOf(own);
     return week ? [{ provider: own.provider, week }] : [];
@@ -93,11 +95,13 @@ export function UsagePopover() {
           </p>
         )}
         <RecentSpend />
-        <Button asChild size="sm" variant="outline" className="w-full">
-          <Link to="/usage" onClick={() => setOpen(false)}>
-            {t("usage.popover.open")}
-          </Link>
-        </Button>
+        {hasProject ? (
+          <Button asChild size="sm" variant="outline" className="w-full">
+            <Link to="/usage" onClick={() => setOpen(false)}>
+              {t("usage.popover.open")}
+            </Link>
+          </Button>
+        ) : null}
       </PopoverContent>
     </Popover>
   );

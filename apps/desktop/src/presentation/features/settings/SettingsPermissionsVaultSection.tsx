@@ -1,11 +1,13 @@
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useHasProject } from "@/application/useCases/useHasProject";
 import { useVaultStatus } from "@/application/useCases/vault/useVaultStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
 
 export function SettingsPermissionsVaultSection() {
   const { t } = useTranslation();
+  const hasProject = useHasProject();
   const statusQuery = useVaultStatus();
   const backend = statusQuery.data
     ? t(`vault.backend.${statusQuery.data.backend}`)
@@ -26,9 +28,11 @@ export function SettingsPermissionsVaultSection() {
       </ul>
       <div className="flex flex-wrap items-center gap-2">
         <Badge variant="outline">{t("vault.backend.badge", { backend })}</Badge>
-        <Button asChild variant="outline" size="sm">
-          <Link to="/vault">{t("settings.permissionsVault.link.vault")}</Link>
-        </Button>
+        {hasProject ? (
+          <Button asChild variant="outline" size="sm">
+            <Link to="/vault">{t("settings.permissionsVault.link.vault")}</Link>
+          </Button>
+        ) : null}
         <Button asChild variant="outline" size="sm">
           <Link to="/agents">{t("settings.permissionsVault.link.profiles")}</Link>
         </Button>

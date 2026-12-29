@@ -8,8 +8,9 @@ import { useAttentionSettings } from "@/application/useCases/settings/useAttenti
 import { useExportSupportBundle } from "@/application/useCases/settings/useExportSupportBundle";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useRescanAgents } from "@/application/useCases/useDetectedAgents";
+import { useHasProject } from "@/application/useCases/useHasProject";
 import { useSyncAgentRules } from "@/application/useCases/useSyncAgentRules";
-import { SIDEBAR_NAV_ITEMS } from "@/domain/navigation/sidebarNavConfig";
+import { navItemsFor } from "@/domain/navigation/sidebarNavConfig";
 import { iconOf, type ProjectIcon } from "@/domain/project/projectIcon";
 import type { WorkspaceSearchHit } from "@/domain/read_model/workspaceSearchHit";
 import {
@@ -95,6 +96,7 @@ export function CommandPalette() {
   const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const setThemePreference = useUiStore((s) => s.setThemePreference);
   const { projectsQuery } = useActiveProject();
+  const hasProject = useHasProject();
   const rescan = useRescanAgents();
   const syncRules = useSyncAgentRules();
   const exportBundle = useExportSupportBundle();
@@ -140,13 +142,13 @@ export function CommandPalette() {
   );
 
   const defaultActions = useMemo((): PaletteRow[] => {
-    const nav: PaletteRow[] = SIDEBAR_NAV_ITEMS.map((item) => ({
+    const nav: PaletteRow[] = navItemsFor(hasProject).map((item) => ({
       kind: "action",
       id: `nav-${item.id}`,
       label: t(item.labelKey),
       run: () => navigate({ to: item.to }),
     }));
-    const actions: PaletteRow[] = [
+    const ofProject: PaletteRow[] = [
       {
         kind: "action",
         id: "switch-project",
@@ -168,6 +170,9 @@ export function CommandPalette() {
           }, 100);
         },
       },
+    ];
+    const actions: PaletteRow[] = [
+      ...(hasProject ? ofProject : []),
       {
         kind: "action",
         id: "new-terminal",
@@ -228,6 +233,7 @@ export function CommandPalette() {
     activeProjectId,
     bindings,
     exportBundle,
+    hasProject,
     navigate,
     rescan,
     setThemePreference,
@@ -323,7 +329,7 @@ export function CommandPalette() {
       };
       tryToggle("command_palette", "default");
       tryToggle("project_switcher", "projectSwitcher");
-      if (keyboardEventMatchesChord(event, chordForAction("new_card", bindings))) {
+      if (hasProject && keyboardEventMatchesChord(event, chordForAction("new_card", bindings))) {
         event.preventDefault();
         navigate({ to: "/board" });
       }
@@ -334,7 +340,7 @@ export function CommandPalette() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [bindings, navigate, openTerminal, togglePalette]);
+  }, [bindings, hasProject, navigate, openTerminal, togglePalette]);
 
   const actionRows = paletteRows.filter(
     (row): row is Extract<PaletteRow, { kind: "action" }> => row.kind === "action",

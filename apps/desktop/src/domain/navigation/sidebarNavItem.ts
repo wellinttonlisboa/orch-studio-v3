@@ -30,4 +30,6 @@ export type SidebarNavItemDef = {
   icon: LucideIcon;
   group: SidebarNavGroupId;
   canHide: boolean;
+  /** Whether it is about the open project. Without one it has nothing to show. */
+  needsProject: boolean;
 };

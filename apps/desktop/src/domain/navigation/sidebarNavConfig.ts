@@ -32,6 +32,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: LayoutDashboard,
     group: "delivery",
     canHide: false,
+    needsProject: false,
   },
   {
     id: "board",
@@ -40,6 +41,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Kanban,
     group: "delivery",
     canHide: false,
+    needsProject: true,
   },
   {
     id: "issues",
@@ -48,6 +50,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Ticket,
     group: "delivery",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "changes",
@@ -56,6 +59,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: GitBranch,
     group: "delivery",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "mergeRequests",
@@ -64,6 +68,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: GitPullRequest,
     group: "delivery",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "journal",
@@ -72,6 +77,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: NotebookText,
     group: "delivery",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "usage",
@@ -80,6 +86,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: ChartColumn,
     group: "delivery",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "knowledge",
@@ -88,6 +95,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: BookOpen,
     group: "engineering",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "skills",
@@ -96,6 +104,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Sparkles,
     group: "engineering",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "quality",
@@ -104,6 +113,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: ShieldCheck,
     group: "engineering",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "projects",
@@ -112,6 +122,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: FolderKanban,
     group: "workspace",
     canHide: false,
+    needsProject: false,
   },
   {
     id: "sprints",
@@ -120,6 +131,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: CalendarRange,
     group: "workspace",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "agents",
@@ -128,6 +140,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Bot,
     group: "workspace",
     canHide: true,
+    needsProject: false,
   },
   {
     id: "sessions",
@@ -136,6 +149,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: MessageSquare,
     group: "workspace",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "mcp",
@@ -144,6 +158,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Plug,
     group: "workspace",
     canHide: true,
+    needsProject: false,
   },
   {
     id: "vault",
@@ -152,6 +167,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Lock,
     group: "workspace",
     canHide: true,
+    needsProject: true,
   },
   {
     id: "automations",
@@ -160,6 +176,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Zap,
     group: "workspace",
     canHide: true,
+    needsProject: false,
   },
   {
     id: "doctor",
@@ -168,6 +185,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Stethoscope,
     group: "workspace",
     canHide: true,
+    needsProject: false,
   },
   {
     id: "settings",
@@ -176,6 +194,7 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
     icon: Settings,
     group: "workspace",
     canHide: false,
+    needsProject: false,
   },
 ];
 
@@ -183,6 +202,18 @@ const navById = new Map(SIDEBAR_NAV_ITEMS.map((item) => [item.id, item]));
 
 export function sidebarNavItemById(id: SidebarNavItemId): SidebarNavItemDef | undefined {
   return navById.get(id);
+}
+
+/** What the navigation has: the project is the context of most of it. */
+export function navItemsFor(hasProject: boolean): SidebarNavItemDef[] {
+  return SIDEBAR_NAV_ITEMS.filter((item) => hasProject || !item.needsProject);
+}
+
+/** Whether a page is about the open project. */
+export function pageNeedsProject(pathname: string): boolean {
+  return SIDEBAR_NAV_ITEMS.some(
+    ({ needsProject, to }) => needsProject && (pathname === to || pathname.startsWith(`${to}/`)),
+  );
 }
 
 export function defaultSidebarGroupCollapsed(): Record<SidebarNavGroupId, boolean> {

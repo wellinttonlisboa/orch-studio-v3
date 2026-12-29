@@ -3,10 +3,11 @@ import { ChevronDown, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useHasProject } from "@/application/useCases/useHasProject";
 import {
   defaultSidebarGroupCollapsed,
+  navItemsFor,
   SIDEBAR_NAV_GROUPS,
-  SIDEBAR_NAV_ITEMS,
 } from "@/domain/navigation/sidebarNavConfig";
 import type { SidebarNavGroupId, SidebarNavItemDef } from "@/domain/navigation/sidebarNavItem";
 import { NeedsYouNavSection } from "@/presentation/components/NeedsYouNavSection";
@@ -133,18 +134,20 @@ export function SideNav() {
     [storedGroupCollapsed],
   );
   const toggleSidebarGroup = useUiStore((s) => s.toggleSidebarGroup);
+  const hasProject = useHasProject();
   const collapsed = sidebarMode === "rail";
   const [customizeOpen, setCustomizeOpen] = useState(false);
 
   const { visibleByGroup, hiddenItems } = useMemo(() => {
     const hidden = new Set(hiddenIds);
-    const visible = SIDEBAR_NAV_ITEMS.filter((item) => !hidden.has(item.id));
-    const hiddenItems = SIDEBAR_NAV_ITEMS.filter((item) => hidden.has(item.id));
+    const items = navItemsFor(hasProject);
+    const visible = items.filter((item) => !hidden.has(item.id));
+    const hiddenItems = items.filter((item) => hidden.has(item.id));
     const visibleByGroup = Object.fromEntries(
       SIDEBAR_NAV_GROUPS.map((group) => [group, visible.filter((item) => item.group === group)]),
     ) as Record<SidebarNavGroupId, SidebarNavItemDef[]>;
     return { visibleByGroup, hiddenItems };
-  }, [hiddenIds]);
+  }, [hiddenIds, hasProject]);
 
   return (
     <motion.nav
