@@ -1,6 +1,5 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { seedEnglishUi } from "./helpers";
 
 let env: E2EEnv;
 let savedProjects: { id: string; path: string; display_name: string }[] = [];
@@ -72,6 +71,16 @@ async function expectEqualWidthCardRow(
   expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(4);
 }
 
+async function computedBackground(page: import("@playwright/test").Page, testId: string) {
+  return page.getByTestId(testId).evaluate((el) => getComputedStyle(el).backgroundColor);
+}
+
+async function expectSameRowY(page: import("@playwright/test").Page, testIds: string[]) {
+  const boxes = await Promise.all(testIds.map((id) => page.getByTestId(id).boundingBox()));
+  const tops = boxes.map((box) => box?.y ?? 0);
+  expect(Math.max(...tops) - Math.min(...tops)).toBeLessThan(4);
+}
+
 async function expectCentered(testId: string, page: import("@playwright/test").Page) {
   const box = await page.getByTestId(testId).boundingBox();
   const viewport = page.viewportSize();
@@ -90,7 +99,27 @@ test.describe("Empty project states", () => {
 
   test.beforeEach(async ({ page }) => {
     await page.setViewportSize({ width: 1024, height: 768 });
-    await seedEnglishUi(page, null);
+    await page.addInitScript(() => {
+      window.localStorage.setItem(
+        "code-studio-ui",
+        JSON.stringify({
+          state: {
+            themePreference: "light",
+            locale: "en",
+            navCollapsed: true,
+            sidebarMode: "rail",
+            sidebarGroupsCollapsed: { delivery: false, engineering: false, workspace: false },
+            hiddenSidebarNavItemIds: [],
+            activeProjectId: null,
+            projectsViewMode: "cards",
+            projectsPageSize: 60,
+          },
+          version: 4,
+        }),
+      );
+      document.documentElement.classList.remove("dark");
+      document.documentElement.lang = "en";
+    });
   });
 
   test("overview and projects hubs show centered empty states", async ({ page }) => {
@@ -109,6 +138,19 @@ test.describe("Empty project states", () => {
     const rowCard = await page.getByTestId("home-first-open").boundingBox();
     expect(rowCard?.height).toBeGreaterThan(112);
     expect(rowCard?.height).toBeLessThan(132);
+    const cardBg = await computedBackground(page, "home-first-open");
+    const agentsBg = await computedBackground(page, "agents-home-frame");
+    expect(cardBg).toBe(agentsBg);
+    const descriptionHeight = await page.getByTestId("home-first-open").evaluate((card) => {
+      const desc = card.querySelector("span.text-muted-foreground") as HTMLElement | null;
+      if (!desc) {
+        return 0;
+      }
+      const style = getComputedStyle(desc);
+      const lineHeight = Number.parseFloat(style.lineHeight);
+      return { height: desc.getBoundingClientRect().height, lineHeight };
+    });
+    expect(descriptionHeight.height).toBeLessThanOrEqual(descriptionHeight.lineHeight * 2 + 2);
     await expectCentered("home-first-project", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-light.png", fullPage: true });
     await page.getByTestId("home-first-open").hover();
@@ -130,12 +172,18 @@ test.describe("Empty project states", () => {
       "data-layout",
       "tile",
     );
+    await expectSameRowY(page, [
+      "projects-empty-open",
+      "projects-empty-clone",
+      "projects-empty-new",
+    ]);
     for (const id of ["projects-empty-open", "projects-empty-clone", "projects-empty-new"]) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box).not.toBeNull();
       if (box) {
         expect(box.height).toBeGreaterThan(65);
         expect(box.height).toBeLessThan(80);
+        expect(box.y).toBeLessThan(700);
       }
     }
     await expect(page.getByTestId("projects-add")).toHaveCount(0);

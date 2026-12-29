@@ -6,11 +6,11 @@ import {
   type ProjectStartWay,
 } from "@/presentation/features/projects/start/projectStartWays";
 
-const layoutVariants = cva("grid w-full", {
+const layoutVariants = cva("w-full", {
   variants: {
     variant: {
-      row: "grid-cols-1 gap-4 min-[900px]:grid-cols-3",
-      tile: "mx-auto flex flex-wrap justify-center gap-3",
+      row: "grid grid-cols-1 gap-4 min-[640px]:grid-cols-3",
+      tile: "mx-auto flex min-w-0 flex-row flex-nowrap items-stretch justify-center gap-3 max-[639px]:flex-col max-[639px]:items-center",
     },
   },
   defaultVariants: {

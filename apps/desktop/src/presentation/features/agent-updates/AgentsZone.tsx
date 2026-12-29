@@ -76,7 +76,7 @@ export function AgentsZone() {
       data-testid="agents-zone"
     >
       {error ? <RequestErrorText error={error} /> : null}
-      <HomeFrame>
+      <HomeFrame data-testid="agents-home-frame">
         <ul>
           {installed.map((own) => (
             <AgentVersionRow

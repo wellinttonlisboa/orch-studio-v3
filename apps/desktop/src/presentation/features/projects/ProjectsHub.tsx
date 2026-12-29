@@ -89,7 +89,7 @@ export function ProjectsHub({ activeProjectId, onAdd }: ProjectsHubProps) {
     <section
       className={
         rows.length === 0 && !showsArchived && isSuccess
-          ? "flex min-h-[min(72vh,640px)] min-w-0 flex-col gap-4"
+          ? "flex min-w-0 flex-col gap-2"
           : "min-w-0 space-y-4"
       }
     >

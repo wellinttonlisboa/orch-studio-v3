@@ -18,10 +18,10 @@ const actionCardVariants = cva(
     variants: {
       variant: {
         row: cn(
-          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-4 rounded-xl border border-border-hairline bg-card px-5 py-4 text-left hover:border-accent-brand/60",
+          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-2.5 rounded-xl border border-border-hairline bg-surface-elevated/70 px-3.5 py-4 text-left hover:border-accent-brand/60",
         ),
         tile: cn(
-          "flex h-[72px] w-auto min-w-[5.375rem] max-w-[6.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-card px-2.5 py-2 text-center",
+          "flex h-[72px] w-auto min-w-[5.375rem] max-w-[6.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-elevated/70 px-2.5 py-2 text-center",
           "hover:border-accent-brand/60 hover:bg-accent-muted focus-visible:border-accent-brand/60 focus-visible:bg-accent-muted",
         ),
       },
@@ -35,7 +35,7 @@ const actionCardVariants = cva(
 const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand-bright", {
   variants: {
     variant: {
-      row: "size-[72px] rounded-xl bg-accent-muted",
+      row: "size-14 rounded-xl bg-accent-muted min-[1100px]:size-[72px]",
       tile: "size-auto bg-transparent",
     },
   },
@@ -47,7 +47,7 @@ const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand
 const iconVariants = cva("stroke-[1.75]", {
   variants: {
     variant: {
-      row: "size-8",
+      row: "size-6 min-[1100px]:size-8",
       tile: "size-5",
     },
   },
@@ -96,11 +96,11 @@ export function ProjectStartActionCard({
         <Icon className={iconVariants({ variant })} aria-hidden />
       </span>
       {variant === "row" ? (
-        <span className="min-w-0 flex-1 space-y-1 pr-8">
+        <span className="min-w-0 flex-1 space-y-0.5 pr-5">
           <span className="block text-base font-semibold leading-snug text-foreground">
             {title}
           </span>
-          <span className="block text-sm leading-snug text-muted-foreground">
+          <span className="block text-sm leading-5 text-pretty text-muted-foreground">
             {t(projectStartTextKey(way))}
           </span>
         </span>
