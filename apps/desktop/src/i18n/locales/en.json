@@ -2281,6 +2281,8 @@
   "skills.new": "New skill",
   "skills.save": "Save skill",
   "skills.delete": "Delete skill",
+  "skills.deleteTitle": "Delete the skill “{{name}}”?",
+  "skills.deleteText": "Its folder goes away with everything in it, also the scripts and references. This cannot be undone.",
   "skills.error.save": "Could not save skill.",
   "skills.error.delete": "Could not delete skill.",
   "skills.editor.slug.label": "Skill slug",

@@ -77,7 +77,7 @@ pub async fn run_save(rt: &Runtime, args: SkillsSaveArgs) {
         std::fs::read_to_string(Path::new(path))
             .unwrap_or_else(|err| fail(PortError::Io(format!("{path}: {err}"))))
     });
-    let handler = SaveSkillHandler::new(rt.projects(), rt.skills(), rt.clock());
+    let handler = SaveSkillHandler::new(rt.projects(), rt.skill_reader(), rt.clock());
     match handler
         .handle(SaveSkillQuery {
             project_id: args.project,

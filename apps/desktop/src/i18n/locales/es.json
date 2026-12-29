@@ -2281,6 +2281,8 @@
   "skills.new": "Nueva skill",
   "skills.save": "Guardar skill",
   "skills.delete": "Eliminar skill",
+  "skills.deleteTitle": "¿Eliminar la skill “{{name}}”?",
+  "skills.deleteText": "Su carpeta se elimina con todo lo que contiene, también los scripts y las referencias. Esto no se puede deshacer.",
   "skills.error.save": "No se pudo guardar la skill.",
   "skills.error.delete": "No se pudo eliminar la skill.",
   "skills.editor.slug.label": "Slug de la skill",

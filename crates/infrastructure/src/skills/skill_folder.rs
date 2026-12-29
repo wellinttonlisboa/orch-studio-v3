@@ -13,7 +13,7 @@ use tracing::warn;
 
 use super::skill_markdown::parse_skill_markdown;
 
-const SKILL_FILE: &str = "SKILL.md";
+pub(super) const SKILL_FILE: &str = "SKILL.md";
 
 /// A folder with a `<slug>/SKILL.md` for each skill.
 #[derive(Debug, Clone)]
@@ -197,7 +197,7 @@ pub(super) async fn find_skill(
     .await
 }
 
-async fn in_background<T: Send + 'static>(
+pub(super) async fn in_background<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, PortError> + Send + 'static,
 ) -> Result<T, PortError> {
     tokio::task::spawn_blocking(work)

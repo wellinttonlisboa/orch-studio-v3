@@ -1,7 +1,7 @@
 //! Outbound port for project skills.
 
 use async_trait::async_trait;
-use domain::{ProjectId, Skill, SkillCatalog, SkillSlug};
+use domain::{ProjectId, Skill, SkillCatalog, SkillPlace, SkillSlug};
 
 use crate::shared::ports::PortError;
 
@@ -18,8 +18,14 @@ pub trait SkillRepository: Send + Sync {
         slug: &SkillSlug,
     ) -> Result<Option<Skill>, PortError>;
 
-    /// Creates or updates a skill of the app. The folders of other tools never change.
-    async fn save(&self, project_id: &ProjectId, skill: &Skill) -> Result<(), PortError>;
+    /// Creates or updates a skill of the app. The folders of other tools never change. A new one
+    /// brings the scripts and references of the one at `replaces`.
+    async fn save(
+        &self,
+        project_id: &ProjectId,
+        skill: &Skill,
+        replaces: Option<&SkillPlace>,
+    ) -> Result<(), PortError>;
 
     /// Deletes a skill of the app when present.
     async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<(), PortError>;

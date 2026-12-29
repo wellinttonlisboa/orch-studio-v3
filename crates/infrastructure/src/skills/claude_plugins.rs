@@ -10,6 +10,9 @@ use serde::de::DeserializeOwned;
 use super::plugin_manifest::{Paths, PluginManifest, plugin_name};
 use super::skill_folder::SkillFolder;
 
+/// Scope of what is installed for every project.
+const USER: &str = "user";
+
 /// `plugins/installed_plugins.json`.
 #[derive(Debug, Default, Deserialize)]
 struct Installed {
@@ -21,6 +24,8 @@ struct Installed {
 #[serde(rename_all = "camelCase")]
 struct Installation {
     scope: String,
+    /// Of the ones that are not for every project.
+    project_path: Option<PathBuf>,
     install_path: PathBuf,
     #[serde(default)]
     entry_declarations: Declarations,
@@ -44,11 +49,35 @@ struct Settings {
 /// What cannot be read counts as nothing: the files belong to the CLI, which may change them.
 pub(super) fn claude_plugins(claude: &Path) -> Vec<SkillFolder> {
     let settings: Settings = read(&claude.join("settings.json"));
+    folders(claude, &settings, |own| u8::from(own.scope == USER))
+}
+
+/// Skills of the plugins that the settings of a project turn on. A project only names them: one
+/// counts when the person installed it, for this project or for all of them.
+pub(super) fn project_claude_plugins(claude: &Path, project: &Path) -> Vec<SkillFolder> {
+    let mut settings: Settings = read(&project.join(".claude/settings.json"));
+    // What the person says of the project comes before what the team says.
+    let local: Settings = read(&project.join(".claude/settings.local.json"));
+    settings.enabled_plugins.extend(local.enabled_plugins);
+    let project = project.canonicalize().ok();
+    folders(claude, &settings, |own| match &own.project_path {
+        Some(path) if project.is_some() && path.canonicalize().ok() == project => 2,
+        None if own.scope == USER => 1,
+        _ => 0,
+    })
+}
+
+/// `fits` says which installation of a plugin counts: the highest one, and none with zero.
+fn folders(
+    claude: &Path,
+    settings: &Settings,
+    fits: impl Fn(&Installation) -> u8,
+) -> Vec<SkillFolder> {
     let installed: Installed = read(&claude.join("plugins/installed_plugins.json"));
     let is_on = |id: &String| settings.enabled_plugins.get(id) == Some(&true.into());
     let mut folders = Vec::new();
     for (id, installations) in installed.plugins.into_iter().filter(|(id, _)| is_on(id)) {
-        let own = installations.into_iter().find(|own| own.scope == "user");
+        let own = installations.into_iter().filter(|own| fits(own) > 0).max_by_key(&fits);
         let Some(Installation { install_path: root, entry_declarations: told, .. }) = own else {
             continue;
         };

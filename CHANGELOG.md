@@ -19,9 +19,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 ### Added
 
 - **Agents read a skill only when they need it.** Claude Code and Codex get the name and the description of each skill, and open the ones that have to do with the task, so many or long skills no longer fill their memory or stop the run. A skill without a description still goes whole, and so does every skill in the other CLIs, and in Codex when it asks for each permission.
-- **Skills of Claude Code, Codex, and other agents.** The ones in `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and of the computer, show in the app and can be picked. The app never changes them: saving one makes a copy of yours.
-- **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on.
+- **Skills of Claude Code, Codex, and other agents.** The ones in `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and of the computer, show in the app and can be picked. The app never changes them: saving one makes a copy of yours, with its scripts and references.
+- **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project.
 - An agent finds the scripts and references that come in the folder of a skill.
+- Deleting a skill takes its whole folder away, and the screen asks before.
 - The Skills screen and `cs skills list` tell which skills cannot be used, where they are, and what to correct.
 - The agents of a project can pick the skills of the project too. Only the ones of the computer showed.
 - **The three checks of spec-kit.** `checklist` asks whether the requirements are complete and clear, and only a person ticks each one. `analyze` compares the spec, the plan, the tasks, and the constitution, and leads each conflict to the document where it is solved. `converge` compares the code with the documents, and what is missing becomes a new task, up to three rounds. A large card asks for the three, a medium one for the last, and you can run any of them in any card. The agent that checks cannot change anything else.

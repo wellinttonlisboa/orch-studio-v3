@@ -4,14 +4,12 @@ use std::path::{Path, PathBuf};
 
 use application::shared::ports::PortError;
 use application::skills::ports::GlobalSkillRepository;
-use domain::{Skill, SkillCatalog, SkillOrigin, SkillSlug};
+use domain::{Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug};
 
+use super::own_skill::{delete_own_skill, save_own_skill};
 use super::person_skills::PersonSkills;
-use super::skill_folder::{SkillFolder, find_skill, list_skills};
-use super::skill_markdown::render_skill_markdown;
-use crate::shared::safe_project_path::{atomic_write, guard_persistence_file_path};
-
-const SKILL_FILE: &str = "SKILL.md";
+use super::skill_folder::{SKILL_FILE, SkillFolder, find_skill, list_skills};
+use crate::shared::safe_project_path::guard_persistence_file_path;
 
 /// Skills in `<config_dir>/skills/<slug>/SKILL.md`, and the ones of other tools, only to read.
 #[derive(Debug)]
@@ -48,24 +46,15 @@ impl GlobalSkillRepository for FileGlobalSkillRepository {
         find_skill(self.folders(), slug.clone()).await
     }
 
-    async fn save(&self, skill: &Skill) -> Result<(), PortError> {
+    async fn save(&self, skill: &Skill, replaces: Option<&SkillPlace>) -> Result<(), PortError> {
         let path = self.skill_path(skill.slug());
-        let rendered = render_skill_markdown(skill);
-        atomic_write(&path, rendered.as_bytes()).await
+        save_own_skill(&path, skill, replaces).await
     }
 
     async fn delete(&self, slug: &SkillSlug) -> Result<(), PortError> {
         let path = self.skill_path(slug);
         guard_persistence_file_path(&path, "global skill")?;
-        if path.exists() {
-            tokio::fs::remove_file(&path)
-                .await
-                .map_err(|e| PortError::Repository(e.to_string()))?;
-        }
-        if let Some(parent) = path.parent() {
-            let _ = tokio::fs::remove_dir(parent).await;
-        }
-        Ok(())
+        delete_own_skill(&path).await
     }
 }
 
@@ -139,7 +128,7 @@ mod tests {
         let slug = SkillSlug::new("style").expect("slug");
         let changed = Skill::new(slug.clone(), "Style", "", "Changed", vec![], 0).expect("skill");
 
-        repository.save(&changed).await.expect("save");
+        repository.save(&changed, None).await.expect("save");
         let body = async || {
             let found = repository.find_by_slug(&slug).await.expect("find");
             found.expect("skill").body_markdown().to_owned()
@@ -196,5 +185,37 @@ mod tests {
         let place = find("pdf-open").await.expect("skill").place().cloned().expect("place");
         assert!(place.has_more && place.folder.ends_with("open"), "{place:?}");
         assert!(find("docs-art").await.is_none() && find("off-hidden").await.is_none());
+    }
+
+    #[tokio::test]
+    async fn a_copy_brings_the_other_files_and_goes_away_whole() {
+        let dir = tempfile::tempdir().expect("temp");
+        let theirs = dir.path().join("claude/skills/notes");
+        write(&dir.path().join("claude/skills"), "notes", b"Read references/a.md");
+        write(&theirs, "references", b"Of a folder inside");
+        std::fs::write(theirs.join("references/a.md"), "More").expect("file");
+        #[cfg(unix)]
+        std::os::unix::fs::symlink(dir.path(), theirs.join("link")).expect("link");
+        let others = PersonSkills {
+            claude_code: Some(dir.path().join("claude")),
+            ..PersonSkills::default()
+        };
+        let repository = FileGlobalSkillRepository::new(dir.path(), others);
+        let slug = SkillSlug::new("notes").expect("slug");
+        let find = async || repository.find_by_slug(&slug).await.expect("find").expect("skill");
+        let theirs_now = find().await;
+        repository.save(&theirs_now, theirs_now.place()).await.expect("save");
+        let own = dir.path().join("skills/notes");
+        assert_eq!(find().await.origin(), SkillOrigin::CodeStudio);
+        assert_eq!(std::fs::read(own.join("references/a.md")).expect("copy"), b"More");
+        assert!(own.join("references").join(SKILL_FILE).is_file() && !own.join("link").exists());
+
+        // Once it is ours, what the person changed in it stays.
+        std::fs::write(own.join("references/a.md"), "Mine").expect("file");
+        repository.save(&theirs_now, theirs_now.place()).await.expect("save");
+        assert_eq!(std::fs::read(own.join("references/a.md")).expect("copy"), b"Mine");
+        repository.delete(&slug).await.expect("delete");
+        assert!(!own.exists() && theirs.join("references/a.md").is_file());
+        assert_eq!(find().await.origin(), SkillOrigin::ClaudeCode);
     }
 }

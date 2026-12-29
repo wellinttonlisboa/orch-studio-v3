@@ -46,7 +46,11 @@ impl GlobalSkillRepository for EmptyGlobalSkills {
         Ok(None)
     }
 
-    async fn save(&self, _skill: &domain::Skill) -> Result<(), PortError> {
+    async fn save(
+        &self,
+        _skill: &domain::Skill,
+        _replaces: Option<&domain::SkillPlace>,
+    ) -> Result<(), PortError> {
         Ok(())
     }
 
@@ -69,7 +73,12 @@ impl SkillRepository for EmptySkills {
         Ok(None)
     }
 
-    async fn save(&self, _project_id: &ProjectId, _skill: &domain::Skill) -> Result<(), PortError> {
+    async fn save(
+        &self,
+        _project_id: &ProjectId,
+        _skill: &domain::Skill,
+        _replaces: Option<&domain::SkillPlace>,
+    ) -> Result<(), PortError> {
         Ok(())
     }
 

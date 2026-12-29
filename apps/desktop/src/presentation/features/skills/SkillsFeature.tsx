@@ -12,6 +12,7 @@ import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { DeleteSkillDialog } from "@/presentation/features/skills/DeleteSkillDialog";
 import { UnreadableSkillsNotice } from "@/presentation/features/skills/UnreadableSkillsNotice";
 
 const emptySkill = (): Skill => ({
@@ -34,6 +35,7 @@ export function SkillsFeature() {
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [editor, setEditor] = useState<Skill>(emptySkill);
   const [tagsText, setTagsText] = useState("");
+  const [asksToDelete, setAsksToDelete] = useState(false);
 
   const isGlobal = scope === "global";
   const isOfOtherTool = editor.origin !== "code_studio";
@@ -210,7 +212,7 @@ export function SkillsFeature() {
                 <Button
                   variant="outline"
                   animatedIcon="refresh"
-                  onClick={() => deleteMutation.mutate(selectedSlug)}
+                  onClick={() => setAsksToDelete(true)}
                   disabled={deleteMutation.isPending}
                 >
                   {t("skills.delete")}
@@ -235,6 +237,14 @@ export function SkillsFeature() {
           </div>
         </div>
       )}
+      <DeleteSkillDialog
+        name={asksToDelete ? selectedSlug : null}
+        onClose={() => setAsksToDelete(false)}
+        onDelete={() => {
+          setAsksToDelete(false);
+          if (selectedSlug) deleteMutation.mutate(selectedSlug);
+        }}
+      />
     </section>
   );
 }

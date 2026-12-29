@@ -59,7 +59,7 @@ async fn save_skill(
 ) -> Result<Json<SkillDto>, ApiError> {
     let handler = SaveSkillHandler::new(
         state.runtime.projects(),
-        state.runtime.skills(),
+        state.runtime.skill_reader(),
         state.runtime.clock(),
     );
     let out = handler

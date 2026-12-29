@@ -5,25 +5,30 @@ use std::sync::Arc;
 
 use application::shared::ports::PortError;
 use application::skills::ports::SkillRepository;
-use domain::{PROJECT_DIR, ProjectId, Skill, SkillCatalog, SkillOrigin, SkillSlug};
+use domain::{PROJECT_DIR, ProjectId, Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug};
 
-use super::skill_folder::{SkillFolder, find_skill, list_skills};
-use super::skill_markdown::render_skill_markdown;
-use crate::shared::safe_project_path::{atomic_write, resolve_safe_relative_path};
+use super::claude_plugins::project_claude_plugins;
+use super::own_skill::{delete_own_skill, save_own_skill};
+use super::skill_folder::{SKILL_FILE, SkillFolder, find_skill, list_skills};
+use crate::shared::safe_project_path::resolve_safe_relative_path;
 
 const SKILLS_DIR: &str = "skills";
-const SKILL_FILE: &str = "SKILL.md";
 
 /// Skills in `.code/skills/<slug>/SKILL.md`, and the ones of other tools, only to read.
 pub struct FileSkillRepository {
     projects: Arc<dyn application::project::ports::ProjectRepository>,
+    /// Folder of Claude Code of the person, where the plugins of every project are.
+    claude_code: Option<PathBuf>,
 }
 
 impl FileSkillRepository {
     /// Creates the repository.
     #[must_use]
-    pub fn new(projects: Arc<dyn application::project::ports::ProjectRepository>) -> Self {
-        Self { projects }
+    pub fn new(
+        projects: Arc<dyn application::project::ports::ProjectRepository>,
+        claude_code: Option<PathBuf>,
+    ) -> Self {
+        Self { projects, claude_code }
     }
 
     fn skill_relative_path(slug: &SkillSlug) -> String {
@@ -45,16 +50,24 @@ impl FileSkillRepository {
         resolve_safe_relative_path(&root, &Self::skill_relative_path(slug))
     }
 
-    async fn folders(&self, project_id: &ProjectId) -> Result<Vec<SkillFolder>, PortError> {
+    async fn folders(
+        &self,
+        project_id: &ProjectId,
+    ) -> Result<impl FnOnce() -> Vec<SkillFolder> + Send + 'static, PortError> {
         let root = self.project_root(project_id).await?;
-        let own = format!("{PROJECT_DIR}/{SKILLS_DIR}");
-        let folder = |relative: &str, origin| SkillFolder::of_project(&root, relative, origin);
-        Ok(vec![
-            folder(&own, SkillOrigin::CodeStudio),
-            folder(".claude/skills", SkillOrigin::ClaudeCode),
-            folder(".agents/skills", SkillOrigin::Agents),
-            folder(".codex/skills", SkillOrigin::Codex),
-        ])
+        let claude = self.claude_code.clone();
+        Ok(move || {
+            let own = format!("{PROJECT_DIR}/{SKILLS_DIR}");
+            let folder = |relative: &str, origin| SkillFolder::of_project(&root, relative, origin);
+            let mut folders = vec![
+                folder(&own, SkillOrigin::CodeStudio),
+                folder(".claude/skills", SkillOrigin::ClaudeCode),
+                folder(".agents/skills", SkillOrigin::Agents),
+                folder(".codex/skills", SkillOrigin::Codex),
+            ];
+            folders.extend(claude.map_or_default(|claude| project_claude_plugins(&claude, &root)));
+            folders
+        })
     }
 }
 
@@ -62,7 +75,7 @@ impl FileSkillRepository {
 impl SkillRepository for FileSkillRepository {
     async fn list(&self, project_id: &ProjectId) -> Result<SkillCatalog, PortError> {
         let folders = self.folders(project_id).await?;
-        list_skills(move || folders).await
+        list_skills(folders).await
     }
 
     async fn find_by_slug(
@@ -71,26 +84,22 @@ impl SkillRepository for FileSkillRepository {
         slug: &SkillSlug,
     ) -> Result<Option<Skill>, PortError> {
         let folders = self.folders(project_id).await?;
-        find_skill(move || folders, slug.clone()).await
+        find_skill(folders, slug.clone()).await
     }
 
-    async fn save(&self, project_id: &ProjectId, skill: &Skill) -> Result<(), PortError> {
+    async fn save(
+        &self,
+        project_id: &ProjectId,
+        skill: &Skill,
+        replaces: Option<&SkillPlace>,
+    ) -> Result<(), PortError> {
         let path = self.resolve_skill_path(project_id, skill.slug()).await?;
-        let rendered = render_skill_markdown(skill);
-        atomic_write(&path, rendered.as_bytes()).await
+        save_own_skill(&path, skill, replaces).await
     }
 
     async fn delete(&self, project_id: &ProjectId, slug: &SkillSlug) -> Result<(), PortError> {
         let path = self.resolve_skill_path(project_id, slug).await?;
-        if path.exists() {
-            tokio::fs::remove_file(&path)
-                .await
-                .map_err(|e| PortError::Repository(e.to_string()))?;
-        }
-        if let Some(parent) = path.parent() {
-            let _ = tokio::fs::remove_dir(parent).await;
-        }
-        Ok(())
+        delete_own_skill(&path).await
     }
 }
 
@@ -139,7 +148,8 @@ mod tests {
             write(root.join(folder), body.as_bytes()).await;
         }
         write(root.join(".codex/skills/binary"), b"\xff\xfe").await;
-        let found = FileSkillRepository::new(projects).list(project.id()).await.expect("list");
+        let found =
+            FileSkillRepository::new(projects, None).list(project.id()).await.expect("list");
         let told: Vec<_> =
             found.skills.iter().map(|own| (own.slug().as_str(), own.body_markdown())).collect();
         assert_eq!(
@@ -165,7 +175,7 @@ mod tests {
             tokio::fs::create_dir_all(root.join(folder)).await.expect("folder");
             symlink(target, root.join(folder).join(SKILLS_DIR)).expect("symlink");
         }
-        let repository = FileSkillRepository::new(projects);
+        let repository = FileSkillRepository::new(projects, None);
         let found = repository.list(project.id()).await.expect("list");
         let names: Vec<_> = found.skills.iter().map(|own| own.slug().as_str()).collect();
         assert_eq!(names, ["shared"]);
@@ -173,5 +183,40 @@ mod tests {
         let slug = SkillSlug::new("stolen").expect("slug");
         repository.find_by_slug(project.id(), &slug).await.expect_err("outside");
         repository.delete(project.id(), &slug).await.expect_err("outside");
+    }
+
+    #[tokio::test]
+    async fn plugins_that_are_on_for_the_project_bring_their_skills() {
+        let dir = tempfile::tempdir().expect("temp");
+        let (projects, project) = demo_project(&dir).await;
+        let (root, claude) = (dir.path().join("ws"), dir.path().join("claude"));
+        let mut plugins = serde_json::Map::new();
+        for (name, scope, path) in [
+            ("here", "project", Some(root.clone())),
+            ("everywhere", "user", None),
+            ("elsewhere", "project", Some(dir.path().join("other"))),
+            ("off", "local", Some(root.clone())),
+            ("unnamed", "user", None),
+        ] {
+            let folder = claude.join("plugins/cache").join(name);
+            write(folder.join("skills/open"), b"Body").await;
+            let told = serde_json::json!([
+                { "scope": scope, "projectPath": path, "installPath": folder }
+            ]);
+            plugins.insert(format!("{name}@mk"), told);
+        }
+        let installed = serde_json::json!({ "plugins": plugins }).to_string();
+        std::fs::write(claude.join("plugins/installed_plugins.json"), installed).expect("file");
+        std::fs::create_dir_all(root.join(".claude")).expect("dir");
+        let shared = r#"{ "enabledPlugins": {
+            "here@mk": true, "everywhere@mk": true, "elsewhere@mk": true, "off@mk": true } }"#;
+        std::fs::write(root.join(".claude/settings.json"), shared).expect("file");
+        let local = r#"{ "enabledPlugins": { "off@mk": false } }"#;
+        std::fs::write(root.join(".claude/settings.local.json"), local).expect("file");
+
+        let repository = FileSkillRepository::new(projects, Some(claude));
+        let found = repository.list(project.id()).await.expect("list");
+        let names: Vec<_> = found.skills.iter().map(|own| own.slug().as_str()).collect();
+        assert_eq!(names, ["everywhere-open", "here-open"]);
     }
 }

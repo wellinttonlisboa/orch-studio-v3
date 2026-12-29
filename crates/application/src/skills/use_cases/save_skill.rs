@@ -2,7 +2,7 @@
 
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
-use crate::skills::ports::SkillRepository;
+use crate::skills::SkillReader;
 use domain::{ProjectId, Skill, SkillSlug};
 
 /// Creates or updates a project skill.
@@ -30,7 +30,7 @@ pub struct SaveSkillOutput {
 /// Persists a skill document.
 pub struct SaveSkillHandler<'a> {
     projects: &'a dyn ProjectRepository,
-    repo: &'a dyn SkillRepository,
+    skills: SkillReader<'a>,
     clock: &'a dyn Clock,
 }
 
@@ -38,10 +38,10 @@ impl<'a> SaveSkillHandler<'a> {
     /// Creates the handler.
     pub const fn new(
         projects: &'a dyn ProjectRepository,
-        repo: &'a dyn SkillRepository,
+        skills: SkillReader<'a>,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { projects, repo, clock }
+        Self { projects, skills, clock }
     }
 
     /// Validates and saves the skill.
@@ -56,7 +56,12 @@ impl<'a> SaveSkillHandler<'a> {
         let item =
             Skill::new(slug, query.name, query.description, query.body_markdown, query.tags, now)
                 .map_err(PortError::rejected)?;
-        self.repo.save(&project_id, &item).await?;
+        // The one that shows now may be of another tool, or of the computer. What cannot be read
+        // has nothing to bring.
+        let name = [item.slug().as_str().to_owned()];
+        let now = self.skills.picked(&project_id, &name).await.unwrap_or_default();
+        let replaces = now.first().and_then(Skill::place);
+        self.skills.project.save(&project_id, &item, replaces).await?;
         Ok(SaveSkillOutput { item })
     }
 }

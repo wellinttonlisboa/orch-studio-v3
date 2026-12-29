@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { Skill } from "@/domain/skills/skill";
 import type { SkillCatalog } from "@/domain/skills/skillCatalog";
@@ -21,9 +21,15 @@ const catalog: SkillCatalog = {
   unreadable: [{ place: ".claude/skills/binary", code: "skill.unreadable" }],
 };
 
+const deleteGlobalSkill = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
-    skills: { kind: "test", listGlobalSkills: vi.fn().mockResolvedValue(catalog) },
+    skills: {
+      kind: "test",
+      listGlobalSkills: vi.fn().mockResolvedValue(catalog),
+      deleteGlobalSkill,
+    },
   }),
 }));
 
@@ -60,5 +66,16 @@ describe("SkillsFeature", () => {
     fireEvent.click(screen.getByRole("button", { name: /^theirs.*Claude Code/ }));
     expect(screen.queryByRole("button", { name: "Delete skill" })).toBeNull();
     expect(screen.getByText(/folder of another tool/)).toBeInTheDocument();
+  });
+
+  it("asks before a skill goes away with its files", async () => {
+    show();
+    fireEvent.click(await screen.findByRole("button", { name: /^ours/ }));
+    fireEvent.click(screen.getByRole("button", { name: "Delete skill" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(dialog).toHaveTextContent("scripts and references");
+    expect(deleteGlobalSkill).not.toHaveBeenCalled();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Delete skill" }));
+    await waitFor(() => expect(deleteGlobalSkill).toHaveBeenCalledWith("ours"));
   });
 });
