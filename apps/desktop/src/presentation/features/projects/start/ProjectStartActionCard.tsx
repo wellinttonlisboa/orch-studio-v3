@@ -18,6 +18,9 @@ const actionCardVariants = cva(
     variants: {
       variant: {
         row: cn(
+          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-2.5 rounded-xl border border-border-hairline bg-surface-elevated px-3.5 py-4 text-left hover:border-accent-brand/60",
+        ),
+        step: cn(
           "flex h-full w-full min-h-[120px] min-w-0 items-center gap-3 rounded-xl border border-border-hairline bg-surface-elevated px-4 py-4 text-left hover:border-accent-brand/60",
         ),
         tile: cn(
@@ -35,7 +38,8 @@ const actionCardVariants = cva(
 const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand-bright", {
   variants: {
     variant: {
-      row: "size-[72px] rounded-xl bg-accent-muted",
+      row: "size-14 rounded-xl bg-accent-muted min-[1100px]:size-[72px]",
+      step: "size-[72px] rounded-xl bg-accent-muted",
       tile: "size-auto bg-transparent",
     },
   },
@@ -47,7 +51,8 @@ const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand
 const iconVariants = cva("stroke-[1.75]", {
   variants: {
     variant: {
-      row: "size-8",
+      row: "size-6 min-[1100px]:size-8",
+      step: "size-8",
       tile: "size-5",
     },
   },
@@ -70,7 +75,7 @@ type ProjectStartActionCardProps = VariantProps<typeof actionCardVariants> & {
   "data-testid"?: string;
 };
 
-/** One way to add a project — row (Overview) or tile (Projects empty state). */
+/** One way to add a project — row (empty Overview), step (Get started), or tile (Projects empty state). */
 export function ProjectStartActionCard({
   way,
   icon: Icon,
@@ -100,19 +105,19 @@ export function ProjectStartActionCard({
       <span className={iconTileVariants({ variant })}>
         <Icon className={iconVariants({ variant })} aria-hidden />
       </span>
-      {variant === "row" ? (
+      {variant === "tile" ? (
+        <span className={cn("whitespace-nowrap text-xs font-medium leading-tight text-foreground")}>
+          {title}
+        </span>
+      ) : (
         <span className="min-w-0 flex-1 space-y-0.5 pr-5">
           <span className="block text-base font-semibold leading-snug text-foreground">
             {title}
           </span>
           <span className="block text-sm leading-5 text-pretty text-muted-foreground">{text}</span>
         </span>
-      ) : (
-        <span className={cn("whitespace-nowrap text-xs font-medium leading-tight text-foreground")}>
-          {title}
-        </span>
       )}
-      {variant === "row" ? (
+      {variant !== "tile" ? (
         <motion.span
           className="pointer-events-none absolute right-4 top-4 text-foreground transition-colors group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright"
           variants={arrowMotion}

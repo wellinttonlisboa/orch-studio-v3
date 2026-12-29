@@ -102,7 +102,7 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
     });
     for (const button of buttons) {
       expect(button).toHaveClass(
-        variant === "row" ? "bg-surface-elevated" : "bg-surface-elevated/70",
+        variant === "tile" ? "bg-surface-elevated/70" : "bg-surface-elevated",
       );
       if (variant === "row") {
         expect(button).toHaveClass("min-h-[120px]", "hover:border-accent-brand/60");

@@ -21,7 +21,7 @@ export function FirstSteps() {
           <ProjectStartActionCard
             key={id}
             icon={icon}
-            variant="row"
+            variant="step"
             title={t(`home.steps.${id}.title`)}
             text={t(`home.steps.${id}.text`)}
             onSelect={() => void navigate({ to })}
