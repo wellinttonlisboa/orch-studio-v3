@@ -135,9 +135,8 @@ impl AttachmentReader<'_> {
                     }
                     other => other,
                 })?;
-                let body = own.first().map(|skill| skill.body_markdown().trim().to_owned());
-                let body = cut(&body.unwrap_or_default(), room);
-                format!("<skill name=\"{slug}\">\n{body}\n</skill>")
+                own.first()
+                    .map_or_default(|skill| skill.told(&cut(skill.body_markdown().trim(), room)))
             }
         })
     }

@@ -1,6 +1,6 @@
 import type { SkillsGateway } from "@/application/ports/skillsGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
-import type { SkillDto } from "@/infrastructure/generated/bindings";
+import type { SkillCatalogDto, SkillDto } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
   deleteJson,
@@ -8,7 +8,11 @@ import {
   putJson,
   resolveApiBaseUrl,
 } from "@/infrastructure/transport/http/client";
-import { mapSkill, toSkillDto } from "@/infrastructure/transport/mappers/skillsMapper";
+import {
+  mapSkill,
+  mapSkillCatalog,
+  toSkillDto,
+} from "@/infrastructure/transport/mappers/skillsMapper";
 
 function base(projectId: string, baseUrl: string) {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}/skills`, baseUrl);
@@ -21,8 +25,7 @@ export function createHttpSkillsGateway(
   return {
     kind,
     async listSkills(projectId) {
-      const dtos = await getJson<SkillDto[]>(base(projectId, baseUrl));
-      return dtos.map(mapSkill);
+      return mapSkillCatalog(await getJson<SkillCatalogDto>(base(projectId, baseUrl)));
     },
     async getSkill(projectId, slug) {
       const dto = await getJson<SkillDto>(
@@ -47,8 +50,7 @@ export function createHttpSkillsGateway(
       );
     },
     async listGlobalSkills() {
-      const dtos = await getJson<SkillDto[]>(apiUrl("/api/global/skills", baseUrl));
-      return dtos.map(mapSkill);
+      return mapSkillCatalog(await getJson<SkillCatalogDto>(apiUrl("/api/global/skills", baseUrl)));
     },
     async getGlobalSkill(slug) {
       const dto = await getJson<SkillDto>(

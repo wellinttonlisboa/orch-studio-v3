@@ -1,9 +1,11 @@
 //! [`Skill`] project skill document.
 
 use super::error::SkillError;
+use super::skill_origin::SkillOrigin;
+use super::skill_place::SkillPlace;
 use super::skill_slug::SkillSlug;
 
-/// Markdown skill stored under `.code/skills/<slug>/SKILL.md`.
+/// Markdown skill in a `<slug>/SKILL.md`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Skill {
     slug: SkillSlug,
@@ -12,6 +14,9 @@ pub struct Skill {
     body_markdown: String,
     tags: Vec<String>,
     updated_at_unix_ms: i64,
+    origin: SkillOrigin,
+    place: Option<SkillPlace>,
+    of_computer: bool,
 }
 
 impl Skill {
@@ -35,7 +40,51 @@ impl Skill {
             body_markdown: body_markdown.into(),
             tags,
             updated_at_unix_ms,
+            origin: SkillOrigin::default(),
+            place: None,
+            of_computer: false,
         })
+    }
+
+    /// The same skill, found at `place`, in a folder of `origin`.
+    #[must_use]
+    pub fn found_in(self, origin: SkillOrigin, place: SkillPlace) -> Self {
+        Self { origin, place: Some(place), ..self }
+    }
+
+    /// The same skill, as one of this computer, which every project sees.
+    #[must_use]
+    pub fn of_computer(self) -> Self {
+        Self { of_computer: true, ..self }
+    }
+
+    /// Whether it is of this computer, and not of one project.
+    #[must_use]
+    pub const fn is_of_computer(&self) -> bool {
+        self.of_computer
+    }
+
+    /// Where it is. Nothing before it was kept.
+    #[must_use]
+    pub const fn place(&self) -> Option<&SkillPlace> {
+        self.place.as_ref()
+    }
+
+    /// `body`, which is of this skill, as an agent gets it: with its name, and where the files
+    /// that it mentions are.
+    #[must_use]
+    pub fn told(&self, body: &str) -> String {
+        let name = self.slug.as_str();
+        let more = self.place.as_ref().filter(|place| place.has_more).map_or_default(|place| {
+            format!("\n\nThe other files of this skill are in {}", place.folder)
+        });
+        format!("<skill name=\"{name}\">\n{body}{more}\n</skill>")
+    }
+
+    /// Whose folder it is in.
+    #[must_use]
+    pub const fn origin(&self) -> SkillOrigin {
+        self.origin
     }
 
     /// Restores a persisted skill.

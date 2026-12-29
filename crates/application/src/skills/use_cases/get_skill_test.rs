@@ -35,30 +35,39 @@ struct EmptyGlobalSkills;
 
 #[async_trait::async_trait]
 impl GlobalSkillRepository for EmptyGlobalSkills {
-    async fn list(&self) -> Result<Vec<domain::Skill>, PortError> {
-        Ok(vec![])
+    async fn list(&self, _off: &domain::PluginsOff) -> Result<domain::SkillCatalog, PortError> {
+        Ok(domain::SkillCatalog::default())
     }
 
     async fn find_by_slug(
         &self,
         _slug: &domain::SkillSlug,
+        _off: &domain::PluginsOff,
     ) -> Result<Option<domain::Skill>, PortError> {
         Ok(None)
     }
 
-    async fn save(&self, _skill: &domain::Skill) -> Result<(), PortError> {
+    async fn save(
+        &self,
+        _skill: &domain::Skill,
+        _replaces: Option<&domain::SkillPlace>,
+    ) -> Result<(), PortError> {
         Ok(())
     }
 
-    async fn delete(&self, _slug: &domain::SkillSlug) -> Result<(), PortError> {
-        Ok(())
+    async fn delete(&self, _slug: &domain::SkillSlug) -> Result<bool, PortError> {
+        Ok(false)
     }
 }
 
 #[async_trait::async_trait]
 impl SkillRepository for EmptySkills {
-    async fn list(&self, _project_id: &ProjectId) -> Result<Vec<domain::Skill>, PortError> {
-        Ok(vec![])
+    async fn plugins_off(&self, _project_id: &ProjectId) -> Result<domain::PluginsOff, PortError> {
+        Ok(domain::PluginsOff::default())
+    }
+
+    async fn list(&self, _project_id: &ProjectId) -> Result<domain::SkillCatalog, PortError> {
+        Ok(domain::SkillCatalog::default())
     }
 
     async fn find_by_slug(
@@ -69,7 +78,12 @@ impl SkillRepository for EmptySkills {
         Ok(None)
     }
 
-    async fn save(&self, _project_id: &ProjectId, _skill: &domain::Skill) -> Result<(), PortError> {
+    async fn save(
+        &self,
+        _project_id: &ProjectId,
+        _skill: &domain::Skill,
+        _replaces: Option<&domain::SkillPlace>,
+    ) -> Result<(), PortError> {
         Ok(())
     }
 
@@ -77,8 +91,8 @@ impl SkillRepository for EmptySkills {
         &self,
         _project_id: &ProjectId,
         _slug: &domain::SkillSlug,
-    ) -> Result<(), PortError> {
-        Ok(())
+    ) -> Result<bool, PortError> {
+        Ok(false)
     }
 }
 

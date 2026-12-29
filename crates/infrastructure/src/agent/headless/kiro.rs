@@ -54,7 +54,7 @@ impl HeadlessCli for KiroHeadless {
             args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);
         }
         Ok(monologue(
-            HeadlessInvocation::with_stdin(args, prompt_with_instructions(task)),
+            HeadlessInvocation::with_stdin(args, prompt_with_instructions(task)?),
             PlainTextReader::default(),
         ))
     }

@@ -5,7 +5,7 @@ use application::skills::use_cases::{
 use axum::extract::{Path, State};
 use axum::routing::get;
 use axum::{Json, Router};
-use contracts::skills::SkillDto;
+use contracts::skills::{SkillCatalogDto, SkillDto};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
@@ -29,14 +29,14 @@ struct SaveSkillBody {
 async fn list_skills(
     State(state): State<AppState>,
     Path(id): Path<String>,
-) -> Result<Json<Vec<SkillDto>>, ApiError> {
+) -> Result<Json<SkillCatalogDto>, ApiError> {
     let handler = ListSkillsHandler::new(
         state.runtime.projects(),
         state.runtime.skills(),
         state.runtime.global_skills(),
     );
     let out = handler.handle(ListSkillsQuery { project_id: id }).await?;
-    Ok(Json(out.items.into_iter().map(SkillDto::from).collect()))
+    Ok(Json(out.into()))
 }
 
 async fn get_skill(
@@ -59,7 +59,7 @@ async fn save_skill(
 ) -> Result<Json<SkillDto>, ApiError> {
     let handler = SaveSkillHandler::new(
         state.runtime.projects(),
-        state.runtime.skills(),
+        state.runtime.skill_reader(),
         state.runtime.clock(),
     );
     let out = handler

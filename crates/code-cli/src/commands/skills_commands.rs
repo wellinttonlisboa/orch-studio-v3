@@ -10,7 +10,7 @@ use application::skills::use_cases::{
 use bootstrap::Runtime;
 use contracts::skills::SkillDto;
 
-use crate::texts::{fail, text};
+use crate::texts::{fail, tell, text};
 
 /// Payload for `cs skills save`.
 pub struct SkillsSaveArgs {
@@ -36,7 +36,11 @@ pub async fn run_list(rt: &Runtime, project: String, json: bool) {
     let handler = ListSkillsHandler::new(rt.projects(), rt.skills(), rt.global_skills());
     match handler.handle(ListSkillsQuery { project_id: project }).await {
         Ok(out) => {
-            let dtos: Vec<SkillDto> = out.items.into_iter().map(SkillDto::from).collect();
+            // Apart from the list, which programs read.
+            for own in &out.unreadable {
+                tell(PortError::rejected(format!("{}: {}", own.problem, own.place)));
+            }
+            let dtos: Vec<SkillDto> = out.skills.into_iter().map(SkillDto::from).collect();
             if json {
                 println!("{}", serde_json::to_string_pretty(&dtos).unwrap_or_default());
             } else {
@@ -73,7 +77,7 @@ pub async fn run_save(rt: &Runtime, args: SkillsSaveArgs) {
         std::fs::read_to_string(Path::new(path))
             .unwrap_or_else(|err| fail(PortError::Io(format!("{path}: {err}"))))
     });
-    let handler = SaveSkillHandler::new(rt.projects(), rt.skills(), rt.clock());
+    let handler = SaveSkillHandler::new(rt.projects(), rt.skill_reader(), rt.clock());
     match handler
         .handle(SaveSkillQuery {
             project_id: args.project,

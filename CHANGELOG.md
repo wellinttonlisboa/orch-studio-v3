@@ -18,6 +18,14 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Agents read a skill only when they need it.** Claude Code and Codex get the name and the description of each skill, and open the ones that have to do with the task, so many or long skills no longer fill their memory or stop the run. A skill without a description still goes whole, and so does every skill in the other CLIs, and in Codex when it asks for each permission.
+- **Skills of Claude Code, Codex, and other agents.** The ones in `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and of the computer, show in the app and can be picked. The app never changes them: saving one makes a copy of yours, with its scripts and references.
+- **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project, and the ones that a project turns off do not. An agent with a skill of one that is off does not start there, and says why.
+- An agent finds the scripts and references that come in the folder of a skill.
+- Deleting a skill takes its whole folder away, and the screen asks before.
+- In a project, the Skills screen tells which skills are of the computer. Deleting one there said nothing and did nothing: now it is done in Global, and `cs skills delete` says when there was nothing to delete.
+- The Skills screen and `cs skills list` tell which skills cannot be used, where they are, and what to correct.
+- The agents of a project can pick the skills of the project too. Only the ones of the computer showed.
 - **The three checks of spec-kit.** `checklist` asks whether the requirements are complete and clear, and only a person ticks each one. `analyze` compares the spec, the plan, the tasks, and the constitution, and leads each conflict to the document where it is solved. `converge` compares the code with the documents, and what is missing becomes a new task, up to three rounds. A large card asks for the three, a medium one for the last, and you can run any of them in any card. The agent that checks cannot change anything else.
 - The code asks before it begins when a requirement of the checklist has no answer.
 - A project that keeps its parts in folders, as `apps/web`, tells what each one is written with.
@@ -134,6 +142,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- A skill whose file has no header is read, with the name of its folder, and one that cannot be read no longer hides the others.
 - A project with an error in its `project.toml` no longer hides every project of the page.
 - A folder with a repository that has no commits yet is not told that its base branch is gone.
 - **The constitution of the project reaches the agents of the cards.** It was looked for in the folder of the card, where it never is.

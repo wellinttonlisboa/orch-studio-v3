@@ -211,6 +211,6 @@ async fn an_agent_gets_the_skills_picked_for_it() {
 
     run(&app, "implement", json!({ "provider_slug": "codex_cli" })).await;
     let tasks = executor.tasks.lock().expect("tasks").clone();
-    let told = tasks[0].settings.system_instructions().expect("instructions");
+    let told = tasks[0].settings.instructions().expect("fits").expect("instructions");
     assert!(told.contains("<skill name=\"house-style\">\nPrefer short names."), "{told}");
 }

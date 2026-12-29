@@ -190,7 +190,10 @@ pub use settings::{
     SHORTCUT_ACTION_IDS, SeparateCopy, SettingsError, ShortcutOverrides, ThemePreference,
     UsagePrivacySettings,
 };
-pub use skills::{Skill, SkillError, SkillSlug};
+pub use skills::{
+    PluginsOff, Skill, SkillCatalog, SkillError, SkillOrigin, SkillPlace, SkillProblem, SkillSlug,
+    UnreadableSkill,
+};
 pub use sprints::{
     Sprint, SprintCardLink, SprintError, SprintId, SprintReport, SprintScope, SprintStatus,
 };

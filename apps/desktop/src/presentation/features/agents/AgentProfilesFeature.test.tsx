@@ -81,7 +81,10 @@ vi.mock("@/application/useCases/agentProfile/useClearProjectAgentOverride", () =
 
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
-    skills: { kind: "test", listGlobalSkills: vi.fn().mockResolvedValue([]) },
+    skills: {
+      kind: "test",
+      listGlobalSkills: vi.fn().mockResolvedValue({ skills: [], unreadable: [] }),
+    },
     mcp: { kind: "test", listMcpServers: vi.fn().mockResolvedValue([]) },
   }),
 }));

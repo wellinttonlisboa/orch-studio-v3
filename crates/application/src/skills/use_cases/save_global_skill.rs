@@ -2,7 +2,7 @@
 
 use crate::shared::ports::{Clock, PortError};
 use crate::skills::ports::GlobalSkillRepository;
-use domain::{Skill, SkillSlug};
+use domain::{PluginsOff, Skill, SkillSlug};
 
 /// Creates or updates a machine-wide skill.
 pub struct SaveGlobalSkillQuery {
@@ -46,8 +46,11 @@ impl<'a> SaveGlobalSkillHandler<'a> {
             .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let item =
             Skill::new(slug, query.name, query.description, query.body_markdown, query.tags, now)
-                .map_err(PortError::rejected)?;
-        self.repo.save(&item).await?;
+                .map_err(PortError::rejected)?
+                .of_computer();
+        // What cannot be read has nothing to bring.
+        let now = self.repo.find_by_slug(item.slug(), &PluginsOff::default()).await.ok().flatten();
+        self.repo.save(&item, now.as_ref().and_then(Skill::place)).await?;
         Ok(SaveGlobalSkillOutput { item })
     }
 }

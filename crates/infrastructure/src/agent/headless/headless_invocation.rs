@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::process::Stdio;
 
+use application::shared::ports::PortError;
 use domain::AgentTask;
 use tokio::io::AsyncWriteExt;
 use tokio::process::{Child, Command};
@@ -87,11 +88,11 @@ pub(super) fn push_model(args: &mut Vec<String>, task: &AgentTask) {
 }
 
 /// Prompt with the profile instructions on top, for CLIs without a flag for them.
-pub(super) fn prompt_with_instructions(task: &AgentTask) -> String {
-    task.settings.system_instructions().map_or_else(
+pub(super) fn prompt_with_instructions(task: &AgentTask) -> Result<String, PortError> {
+    Ok(task.settings.instructions().map_err(PortError::rejected)?.map_or_else(
         || task.prompt.clone(),
         |instructions| {
             format!("<instructions>\n{instructions}\n</instructions>\n\n{}", task.prompt)
         },
-    )
+    ))
 }

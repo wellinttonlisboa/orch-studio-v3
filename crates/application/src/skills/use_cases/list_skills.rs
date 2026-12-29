@@ -3,19 +3,13 @@
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::skills::ports::{GlobalSkillRepository, SkillRepository};
-use domain::{ProjectId, Skill};
+use domain::{ProjectId, Skill, SkillCatalog};
 use std::collections::BTreeMap;
 
 /// Lists project skills.
 pub struct ListSkillsQuery {
     /// Registered project id.
     pub project_id: String,
-}
-
-/// Skill list result.
-pub struct ListSkillsOutput {
-    /// Skills sorted by slug.
-    pub items: Vec<Skill>,
 }
 
 /// Lists skills for a project.
@@ -35,21 +29,21 @@ impl<'a> ListSkillsHandler<'a> {
         Self { projects, repo, global_repo }
     }
 
-    /// Returns merged global and project skills (project wins on slug collision).
-    pub async fn handle(&self, query: ListSkillsQuery) -> Result<ListSkillsOutput, PortError> {
+    /// Returns merged global and project skills, sorted by slug (project wins on slug collision).
+    pub async fn handle(&self, query: ListSkillsQuery) -> Result<SkillCatalog, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         if self.projects.find_by_id(&project_id).await?.is_none() {
             return Err(PortError::missing("project.not_found", ""));
         }
-        let mut by_slug: BTreeMap<String, Skill> = BTreeMap::new();
-        for skill in self.global_repo.list().await? {
-            by_slug.insert(skill.slug().as_str().to_owned(), skill);
-        }
-        for skill in self.repo.list(&project_id).await? {
-            by_slug.insert(skill.slug().as_str().to_owned(), skill);
-        }
-        let mut items: Vec<Skill> = by_slug.into_values().collect();
-        items.sort_by(|a, b| a.slug().as_str().cmp(b.slug().as_str()));
-        Ok(ListSkillsOutput { items })
+        let off = self.repo.plugins_off(&project_id).await?;
+        let global = self.global_repo.list(&off).await?;
+        let own = self.repo.list(&project_id).await?;
+        let both = global.skills.into_iter().chain(own.skills);
+        let by_slug: BTreeMap<String, Skill> =
+            both.map(|skill| (skill.slug().as_str().to_owned(), skill)).collect();
+        Ok(SkillCatalog {
+            skills: by_slug.into_values().collect(),
+            unreadable: own.unreadable.into_iter().chain(global.unreadable).collect(),
+        })
     }
 }

@@ -1,7 +1,7 @@
 //! Codex: `codex app-server`.
 
 use application::shared::ports::PortError;
-use domain::{AgentTask, ConnectedMcpServer, McpTransport, ReasoningEffort};
+use domain::{AgentTask, ConnectedMcpServer, McpTransport, PermissionCeiling, ReasoningEffort};
 use serde_json::{Value, json};
 
 use super::headless_invocation::args;
@@ -26,12 +26,22 @@ impl HeadlessCli for CodexCliHeadless {
             prompt: task.prompt.clone(),
             images: task.images.iter().map(|own| own.path.clone()).collect(),
             model: task.settings.model().map(|model| model.as_str().to_owned()),
-            instructions: task.settings.system_instructions().map(str::to_owned),
+            instructions: instructions(task)?,
             ceiling: task.settings.permission_ceiling(),
             memory: task.memory.clone(),
         };
         Ok((invocation, Box::new(CodexAppServerDialogue::new(at.tools, thread))))
     }
+}
+
+/// When Codex asks the person before any read, the skills go whole.
+fn instructions(task: &AgentTask) -> Result<Option<String>, PortError> {
+    let settings = &task.settings;
+    let told = match settings.permission_ceiling() {
+        PermissionCeiling::ApprovalRequired => settings.instructions(),
+        _ => settings.instructions_on_demand(),
+    };
+    told.map_err(PortError::rejected)
 }
 
 fn push_effort(args: &mut Vec<String>, task: &AgentTask) {

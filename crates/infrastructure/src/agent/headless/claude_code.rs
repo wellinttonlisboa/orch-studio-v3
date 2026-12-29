@@ -1,7 +1,9 @@
 //! Claude Code: `claude -p`. Permissions and questions come through it too.
 
 use application::shared::ports::PortError;
-use domain::{AgentMemory, AgentTask, McpTransport, PermissionCeiling, ResumedSession, SessionAsk};
+use domain::{
+    AgentMemory, AgentTask, McpTransport, PermissionCeiling, ResumedSession, SessionAsk, Skill,
+};
 use serde_json::json;
 
 use super::claude_sessions::is_kept;
@@ -77,6 +79,7 @@ fn push_settings(
         }
     }
     push_model(args, task);
+    let mut allowed = Vec::new();
     if !task.mcp_servers.is_empty() {
         let servers = mcp_entry::entries(&task.mcp_servers, |transport| {
             let mut entry = mcp_entry::common(transport);
@@ -87,18 +90,17 @@ fn push_settings(
             entry
         });
         let config = files.write_json("mcp.json", &json!({ "mcpServers": servers }))?;
-        let mut allowed = Vec::new();
         for server in &task.mcp_servers {
             let name = |tool: &String| format!("mcp__{}__{}", server.id.as_str(), plain_name(tool));
             allowed.extend(server.allowed_tools.iter().map(name));
             refused.extend(server.refused_tools.iter().map(name));
         }
-        args.extend([
-            "--mcp-config".to_owned(),
-            config.display().to_string(),
-            "--allowedTools".to_owned(),
-            allowed.join(","),
-        ]);
+        args.extend(["--mcp-config".to_owned(), config.display().to_string()]);
+    }
+    let places = task.settings.skills().iter().filter_map(Skill::place);
+    allowed.extend(places.map(|place| may_read(&place.folder)));
+    if !allowed.is_empty() {
+        args.extend(["--allowedTools".to_owned(), allowed.join(",")]);
     }
     if !refused.is_empty() {
         args.extend(["--disallowedTools".to_owned(), refused.join(",")]);
@@ -106,8 +108,32 @@ fn push_settings(
     if let Some(effort) = task.settings.reasoning_effort() {
         args.extend(["--effort".to_owned(), effort.as_str().to_owned()]);
     }
-    if let Some(instructions) = task.settings.system_instructions() {
-        args.extend(["--append-system-prompt".to_owned(), instructions.to_owned()]);
+    if let Some(instructions) =
+        task.settings.instructions_on_demand().map_err(PortError::rejected)?
+    {
+        args.extend(["--append-system-prompt".to_owned(), instructions]);
     }
     Ok(())
+}
+
+/// Rule that lets the agent read a folder outside the project without asking. The CLI wants an
+/// absolute path after two slashes, and a drive of Windows as a folder (`//c/Users`).
+fn may_read(folder: &str) -> String {
+    let folder = folder.replace('\\', "/");
+    let folder = match folder.split_once(":/") {
+        Some((drive, rest)) => format!("{}/{rest}", drive.to_lowercase()),
+        None => folder.trim_start_matches('/').to_owned(),
+    };
+    format!("Read(//{folder}/**)")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::may_read;
+
+    #[test]
+    fn a_folder_is_told_as_the_cli_wants_it() {
+        assert_eq!(may_read("/a b/skills"), "Read(//a b/skills/**)");
+        assert_eq!(may_read(r"C:\runs\skills"), "Read(//c/runs/skills/**)");
+    }
 }

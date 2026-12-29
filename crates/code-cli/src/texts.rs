@@ -56,8 +56,13 @@ pub fn help(key: &str) -> Option<&'static str> {
 
 /// Says why the command failed and ends the process.
 pub fn fail(error: impl Into<Box<dyn Error + Send + Sync>>) -> ! {
-    eprintln!("{}", describe(error.into().as_ref(), language()));
+    tell(error);
     std::process::exit(1);
+}
+
+/// Says what went wrong, apart from what the command answers.
+pub fn tell(error: impl Into<Box<dyn Error + Send + Sync>>) {
+    eprintln!("{}", describe(error.into().as_ref(), language()));
 }
 
 /// The message of the error code. The technical detail goes below it: the terminal is the log.

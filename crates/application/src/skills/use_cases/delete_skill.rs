@@ -27,6 +27,10 @@ impl<'a> DeleteSkillHandler<'a> {
     pub async fn handle(&self, query: DeleteSkillQuery) -> Result<(), PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
         let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
-        self.repo.delete(&project_id, &slug).await
+        // The one that shows may be of the computer or of another tool, which stay as they are.
+        if !self.repo.delete(&project_id, &slug).await? {
+            return Err(PortError::missing("skill.not_here", slug.as_str()));
+        }
+        Ok(())
     }
 }
