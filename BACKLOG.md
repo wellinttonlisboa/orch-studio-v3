@@ -19,7 +19,7 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - The queue of a conversation goes on only while the app is open. After it opens again, a person sends the next message.
 - Grok Build and Kiro do not tell how much of the context window is taken.
 - A separate copy is offered only when a conversation begins. One that already works in the folder of the project is told about the other agent and stays there.
-- When a separate copy does not fit in the project, nothing is brought and the screen names the file. There is no screen to solve the conflict: the person does it with git, in the branch of the copy.
+- Joining a copy with the project does not run the tests on the result before it goes: the agent only reads while it proposes, and the changes arrive without a commit for the person to try. A conflict in a picture shows its size, and not the picture.
 - Agents work only while the app is open. It asks before it closes, but none goes on in the background.
 - A reminder that the plan is back needs the app open, and the time that the CLI told. A limit without a time offers only another CLI.
 - Claude Code and Gemini tell what a command printed only when it ends.

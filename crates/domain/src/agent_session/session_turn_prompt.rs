@@ -14,16 +14,16 @@ pub fn session_turn_prompt(messages: &[AgentSessionMessage], max_chars: usize) -
         return String::new();
     };
     // What the app asked for is not a part of what was said.
-    let mut learning = false;
+    let mut aside = false;
     let said = |message: &&AgentSessionMessage| match message.role() {
         AgentSessionMessageRole::SumUp | AgentSessionMessageRole::HandOff => false,
-        AgentSessionMessageRole::Learn => {
-            learning = true;
+        AgentSessionMessageRole::Learn | AgentSessionMessageRole::Merge => {
+            aside = true;
             false
         }
-        AgentSessionMessageRole::Assistant => !std::mem::take(&mut learning),
+        AgentSessionMessageRole::Assistant => !std::mem::take(&mut aside),
         AgentSessionMessageRole::User | AgentSessionMessageRole::System => {
-            learning = false;
+            aside = false;
             true
         }
     };

@@ -136,6 +136,7 @@ async fn copy_changes(
         runtime.projects(),
         runtime.agent_sessions(),
         runtime.session_copies(),
+        runtime.merge_works(),
     );
     Ok(Json(handler.handle(session_id).await?.into()))
 }
@@ -151,6 +152,7 @@ async fn close_copy(
         runtime.agent_sessions(),
         runtime.session_checkpoints(),
         runtime.session_copies(),
+        runtime.merge_works(),
         runtime.agent_run_registry(),
     );
     handler.handle(CloseSessionCopyQuery { session_id, bring: body.bring }).await?;

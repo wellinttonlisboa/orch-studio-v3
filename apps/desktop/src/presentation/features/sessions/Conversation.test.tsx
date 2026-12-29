@@ -148,6 +148,7 @@ const agentRun = {
   }),
 };
 const nothing: ConversationChoices = { provider: null, permission: null, separateCopy: null };
+const copyMerge = { read: vi.fn(), choose: vi.fn(), startOver: vi.fn(), ask: vi.fn() };
 const settings = { kind: "test", getConversationDefaults: vi.fn() };
 const defaults = (own: Partial<ConversationChoices>) =>
   settings.getConversationDefaults.mockResolvedValue({
@@ -185,6 +186,7 @@ const gateways = {
   projectAction,
   project,
   agentSession,
+  copyMerge,
   messageQueue,
   projectFiles,
   attachedFiles,
@@ -615,8 +617,11 @@ describe("Conversation in a copy", () => {
     agentSession.getCopyChanges.mockResolvedValue({
       files: [{ path: "a.ts", kind: "changed", added: 1, removed: 0, lines: "+a" }],
       commits: 2,
+      isMerging: false,
     });
     agentSession.closeCopy.mockResolvedValue(undefined);
+    const nothingDecided = { asked: [], proposals: [], choices: [] };
+    copyMerge.read.mockResolvedValue({ alone: [], conflicts: [], work: nothingDecided });
     show(<Conversation projectId="p" sessionId="s1" />);
     expect(
       await screen.findByText("Separate copy · 1 file changed · 2 commits"),
@@ -625,6 +630,52 @@ describe("Conversation in a copy", () => {
     expect(agentSession.closeCopy).not.toHaveBeenCalled();
     const dialog = within(await screen.findByRole("dialog"));
     fireEvent.click(dialog.getByRole("button", { name: "Bring to the project" }));
+    await waitFor(() => expect(agentSession.closeCopy).toHaveBeenCalledWith("s1", true));
+  });
+
+  it("lets the person decide what both sides changed", async () => {
+    agentSession.getAgentSession.mockResolvedValue(session({ copyBranch: "chat/dates-1a2b3c" }));
+    const file = { path: "src/a.ts", kind: "modified", added: 1, removed: 1, lines: [] };
+    const changes = { files: [file, { ...file, path: "src/b.ts" }], commits: 0, isMerging: false };
+    agentSession.getCopyChanges.mockResolvedValue(changes);
+    agentSession.closeCopy.mockResolvedValue(undefined);
+    const lines = { above: "one\n", below: "three\n", before: "two\n", line: 2 };
+    const conflict = { id: "c1", project: "TWO\n", conversation: "2\n", ...lines };
+    const asked = { asked: ["c1"], choices: [] };
+    const proposal = { id: "c1", answer: { type: "text", text: "Two\n" }, why: "Fits both" };
+    copyMerge.read.mockResolvedValue({
+      alone: [{ ...file, path: "src/b.ts" }],
+      conflicts: [{ path: "src/a.ts", lines: [conflict], whole: null }],
+      work: { ...asked, proposals: [proposal] },
+    });
+    copyMerge.choose.mockImplementation((_: string, choices: unknown[]) =>
+      Promise.resolve({ ...asked, proposals: [proposal], choices }),
+    );
+    show(<Conversation projectId="p" sessionId="s1" />);
+    await screen.findByText("Separate copy · 2 files changed");
+    fireEvent.click(screen.getByRole("button", { name: "Bring to the project" }));
+    const dialog = within(await screen.findByRole("dialog"));
+    expect(dialog.getByText("1 file changed on both sides")).toBeInTheDocument();
+    fireEvent.click(dialog.getByRole("radio", { name: /Decide myself/ }));
+    fireEvent.click(dialog.getByRole("button", { name: "Continue" }));
+
+    const view = within(await screen.findByTestId("copy-merge"));
+    expect(copyMerge.ask).not.toHaveBeenCalled();
+    const bring = view.getByRole("button", { name: "Bring to the project" });
+    expect(bring).toBeDisabled();
+    expect(view.getByText("Fits both")).toBeInTheDocument();
+    fireEvent.click(view.getByRole("button", { name: "Accept" }));
+    await waitFor(() => expect(bring).toBeEnabled());
+    fireEvent.click(view.getByRole("button", { name: "Undo" }));
+    await waitFor(() => expect(bring).toBeDisabled());
+    const project = within(view.getByRole("region", { name: "In the project" }));
+    fireEvent.click(project.getByRole("button", { name: "Use this one" }));
+    const answer = { type: "project" };
+    await waitFor(() =>
+      expect(copyMerge.choose).toHaveBeenLastCalledWith("s1", [{ id: "c1", answer }]),
+    );
+    await waitFor(() => expect(bring).toBeEnabled());
+    fireEvent.click(bring);
     await waitFor(() => expect(agentSession.closeCopy).toHaveBeenCalledWith("s1", true));
   });
 

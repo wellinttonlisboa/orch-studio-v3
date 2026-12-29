@@ -22,7 +22,7 @@ use infrastructure::agent_run::{
     AgentRunEndsChannel, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
     SqliteAgentRunHistory, SqlitePlanReminderRepository,
 };
-use infrastructure::agent_session::ConversationRunOutcomeApplier;
+use infrastructure::agent_session::{ConversationRunOutcomeApplier, MergeOutcomeApplier};
 use infrastructure::board::CardRunOutcomeApplier;
 use infrastructure::knowledge::LearningOutcomeApplier;
 use infrastructure::worktree::GitNewCopies;
@@ -70,10 +70,15 @@ impl AgentRunPorts {
                     vault_redaction: Arc::clone(&vault.vault_secret_redaction),
                     clock: Arc::clone(&base.clock),
                 }),
-                conversations: Arc::new(ConversationRunOutcomeApplier::new(
-                    Arc::clone(&session.agent_sessions),
-                    Arc::clone(&base.clock),
-                )),
+                conversations: Arc::new(MergeOutcomeApplier {
+                    inner: Arc::new(ConversationRunOutcomeApplier::new(
+                        Arc::clone(&session.agent_sessions),
+                        Arc::clone(&base.clock),
+                    )),
+                    projects: Arc::clone(&project.projects),
+                    sessions: Arc::clone(&session.agent_sessions),
+                    works: Arc::clone(&session.merge_works),
+                }),
             };
             let outcomes = LearningOutcomeApplier {
                 inner: Arc::new(outcomes),

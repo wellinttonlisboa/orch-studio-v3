@@ -2,15 +2,16 @@
 
 use std::path::{Path, PathBuf};
 
-use application::agent_session::ports::{SessionCopies, SessionCopyChanges};
+use application::agent_session::ports::{CopyMerge, SessionCopies, SessionCopyChanges};
 use application::shared::ports::PortError;
 use async_trait::async_trait;
-use domain::{AgentSessionId, FileChange, FileChangeKind, ProjectPath, SessionCopy};
+use domain::{AgentSessionId, FileChange, FileChangeKind, MergeWork, ProjectPath, SessionCopy};
 use tokio::io::AsyncWriteExt;
 use tokio::process::Command;
 use tracing::warn;
 
 use super::cli_session_git_snapshot::CliSessionGitSnapshot;
+use super::copy_merge::CopyMerging;
 use crate::agent::output::diff::unified;
 use crate::worktree::{WORKTREES, hide_worktrees, mark_new_copy};
 
@@ -38,7 +39,7 @@ async fn git(folder: &Path, args: &[&str]) -> Result<Vec<u8>, PortError> {
     Err(PortError::Git(String::from_utf8_lossy(&output.stderr).trim().to_owned()))
 }
 
-async fn git_line(folder: &Path, args: &[&str]) -> Result<String, PortError> {
+pub(super) async fn git_line(folder: &Path, args: &[&str]) -> Result<String, PortError> {
     Ok(String::from_utf8_lossy(&git(folder, args).await?).trim().to_owned())
 }
 
@@ -50,7 +51,7 @@ async fn diff(folder: &Path, copy: &SessionCopy, extra: &[&str]) -> Result<Vec<u
     git(folder, &args).await
 }
 
-fn folder_of(project: &ProjectPath, copy: &SessionCopy) -> Result<PathBuf, PortError> {
+pub(super) fn folder_of(project: &ProjectPath, copy: &SessionCopy) -> Result<PathBuf, PortError> {
     let folder = Path::new(project.as_str()).join(&copy.folder);
     if folder.is_dir() { Ok(folder) } else { Err(PortError::missing("session.copy_not_found", "")) }
 }
@@ -97,12 +98,32 @@ impl SessionCopies for CliSessionCopies {
         })
     }
 
-    async fn bring(&self, project: &ProjectPath, copy: &SessionCopy) -> Result<(), PortError> {
-        let patch = diff(&folder_of(project, copy)?, copy, &["--binary"]).await?;
+    async fn merge(
+        &self,
+        project: &ProjectPath,
+        copy: &SessionCopy,
+    ) -> Result<CopyMerge, PortError> {
+        let root = top_folder(project).await?;
+        let conflicts = merging(&root, project, copy).await?.conflicts();
+        let mut alone = self.changes(project, copy).await?.files;
+        alone.retain(|own| conflicts.iter().all(|other| other.path != own.path));
+        Ok(CopyMerge { alone, conflicts })
+    }
+
+    async fn bring(
+        &self,
+        project: &ProjectPath,
+        copy: &SessionCopy,
+        work: &MergeWork,
+    ) -> Result<(), PortError> {
+        let root = top_folder(project).await?;
+        let index = CliSessionGitSnapshot::temp_index_path();
+        let patch = merging(&root, project, copy).await?.patch(work, &index).await;
+        let _ = tokio::fs::remove_file(&index).await;
+        let patch = patch?;
         if patch.is_empty() {
             return Ok(());
         }
-        let root = git_line(Path::new(project.as_str()), &["rev-parse", "--show-toplevel"]).await?;
         // Without `--reject` git writes every file or none.
         let mut apply = Command::new("git")
             .args(["apply", "--whitespace=nowarn", "-"])
@@ -139,6 +160,26 @@ impl SessionCopies for CliSessionCopies {
         }
         Ok(())
     }
+}
+
+/// Top folder of the repository: a project may be a folder inside of it.
+async fn top_folder(project: &ProjectPath) -> Result<PathBuf, PortError> {
+    let top = git_line(Path::new(project.as_str()), &["rev-parse", "--show-toplevel"]).await?;
+    Ok(PathBuf::from(top))
+}
+
+/// The project as it is now with the work of the copy.
+async fn merging<'a>(
+    root: &'a Path,
+    project: &ProjectPath,
+    copy: &SessionCopy,
+) -> Result<CopyMerging<'a>, PortError> {
+    let no_tree = || PortError::Git("the folder has no tree".to_owned());
+    let folder = folder_of(project, copy)?;
+    let theirs = CliSessionGitSnapshot::capture_working_tree_sha(&folder).await?;
+    let ours = CliSessionGitSnapshot::capture_working_tree_sha(root).await?;
+    let (ours, theirs) = (ours.ok_or_else(no_tree)?, theirs.ok_or_else(no_tree)?);
+    CopyMerging::of(root, &copy.base_sha, ours, &theirs).await
 }
 
 /// The first file that git could not change, from `error: patch failed: src/a.rs:3`.
@@ -185,8 +226,13 @@ mod tests {
 
     use tempfile::TempDir;
 
+    use application::agent_session::ports::MergeWorks as _;
+    use domain::{FileConflict, MergeAnswer, MergeChoice, MergeProposal, MergeSide, merged_text};
+
+    use super::super::git_merge_works::GitMergeWorks;
     use super::{
-        AgentSessionId, CliSessionCopies, FileChangeKind, ProjectPath, SessionCopies, git, git_line,
+        AgentSessionId, CliSessionCopies, FileChangeKind, MergeWork, ProjectPath, SessionCopies,
+        git, git_line,
     };
 
     async fn repository() -> (TempDir, ProjectPath) {
@@ -247,7 +293,7 @@ mod tests {
         );
 
         write(dir.path(), "mine.txt", "of the person\n");
-        CliSessionCopies.bring(&project, &copy).await.expect("bring");
+        CliSessionCopies.bring(&project, &copy, &MergeWork::default()).await.expect("bring");
         CliSessionCopies.discard(&project, &copy).await.expect("discard");
         assert_eq!(read(dir.path(), "kept.txt"), "one\n2\nthree\n");
         assert_eq!(read(dir.path(), "mine.txt"), "of the person\n");
@@ -266,7 +312,10 @@ mod tests {
         write(&folder, "a new one.txt", "hi\n");
         write(&folder, "kept.txt", "one\n2\nthree\n");
         write(dir.path(), "kept.txt", "one\nTWO\nthree\n");
-        let error = CliSessionCopies.bring(&project, &copy).await.expect_err("conflict");
+        let error = CliSessionCopies
+            .bring(&project, &copy, &MergeWork::default())
+            .await
+            .expect_err("conflict");
         assert_eq!(error.message(), ("session.copy_conflict", "kept.txt"));
         assert_eq!(read(dir.path(), "kept.txt"), "one\nTWO\nthree\n");
         assert!(!dir.path().join("a new one.txt").exists() && folder.exists());
@@ -282,7 +331,7 @@ mod tests {
         let folder = app.join(&copy.folder);
         assert!(folder.ends_with("conversation-session-1/apps/web"), "{}", copy.folder);
         write(&folder, "page.txt", "hi\n");
-        CliSessionCopies.bring(&project, &copy).await.expect("bring");
+        CliSessionCopies.bring(&project, &copy, &MergeWork::default()).await.expect("bring");
         assert_eq!(read(&app, "page.txt"), "hi\n");
 
         // Somebody removed the folder by hand.
@@ -297,5 +346,107 @@ mod tests {
         let project = ProjectPath::new(dir.path().to_str().expect("utf8")).expect("path");
         let error = CliSessionCopies.create(&project, &id(), "x").await.expect_err("refused");
         assert_eq!(error.message().0, "session.copy_needs_commit");
+    }
+
+    fn kept(id: &str, answer: MergeAnswer) -> (String, MergeChoice) {
+        (id.to_owned(), MergeChoice::Own(answer))
+    }
+
+    #[tokio::test]
+    async fn what_a_person_decided_goes_to_the_project_with_the_rest() {
+        let (dir, project) = repository().await;
+        let ten = "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n".to_owned();
+        write(dir.path(), "far.txt", &ten);
+        write(dir.path(), "image.bin", "a\0a");
+        git(dir.path(), &["add", "-A"]).await.expect("add");
+        git(dir.path(), &["commit", "-q", "-m", "more"]).await.expect("commit");
+        let copy = CliSessionCopies.create(&project, &id(), "x").await.expect("copy");
+        let folder = dir.path().join(&copy.folder);
+        // The same file in two far places comes together by itself.
+        write(&folder, "far.txt", &ten.replace("9\n", "nine\n"));
+        write(dir.path(), "far.txt", &ten.replace("2\n", "two\n"));
+        write(&folder, "kept.txt", "one\n2\nthree\n");
+        write(dir.path(), "kept.txt", "one\nTWO\nthree\n");
+        write(&folder, "image.bin", "a\0copy");
+        write(dir.path(), "image.bin", "a\0project");
+        std::fs::remove_file(folder.join("gone.txt")).expect("remove");
+        write(dir.path(), "gone.txt", "still here\n");
+
+        let merge = async || CliSessionCopies.merge(&project, &copy).await.expect("merge");
+        let found = merge().await;
+        let alone: Vec<_> = found.alone.iter().map(|own| own.path.as_str()).collect();
+        assert_eq!(alone, ["far.txt"]);
+        let paths: Vec<_> = found.conflicts.iter().map(|own| own.path.as_str()).collect();
+        assert_eq!(paths, ["gone.txt", "image.bin", "kept.txt"]);
+        let whole = |at: usize| match &found.conflicts[at].conflict {
+            FileConflict::Whole { project, conversation, .. } => (*project, *conversation),
+            FileConflict::Lines(_) => panic!("lines"),
+        };
+        assert_eq!((whole(0), whole(1)), ((Some(11), None), (Some(9), Some(6))));
+        let lines: Vec<_> = found.conflicts[2].line_conflicts().cloned().collect();
+        let sides = (lines[0].line, lines[0].before.as_str(), lines[0].project.as_str());
+        assert_eq!((sides, lines[0].conversation.as_str()), ((2, "two\n", "TWO\n"), "2\n"));
+
+        let ids: Vec<_> = found.conflicts.iter().flat_map(|own| own.conflict_ids()).collect();
+        let conversation = MergeAnswer::Side(MergeSide::Conversation);
+        let mut work = MergeWork::default();
+        work.choices.extend([kept(ids[0], conversation.clone()), kept(ids[1], conversation)]);
+        let error = CliSessionCopies.bring(&project, &copy, &work).await.expect_err("open");
+        assert_eq!(error.message(), ("session.copy_conflict", "kept.txt"));
+        assert!(dir.path().join("gone.txt").exists(), "all of them or none");
+
+        // A side that changes makes another conflict of it, and the others stay as they were.
+        write(dir.path(), "kept.txt", "one\nTwo!\nthree\n");
+        let again = merge().await;
+        let now: Vec<_> = again.conflicts.iter().flat_map(|own| own.conflict_ids()).collect();
+        assert_eq!((&now[..2], now[2] == ids[2]), (&ids[..2], false));
+        work.choices.extend([kept(now[2], MergeAnswer::Text("both".to_owned()))]);
+        CliSessionCopies.bring(&project, &copy, &work).await.expect("bring");
+        assert_eq!(read(dir.path(), "kept.txt"), "one\nboth\nthree\n");
+        assert_eq!(read(dir.path(), "far.txt"), "1\ntwo\n3\n4\n5\n6\n7\n8\nnine\n10\n");
+        assert_eq!(read(dir.path(), "image.bin"), "a\0copy");
+        assert!(!dir.path().join("gone.txt").exists());
+    }
+
+    #[tokio::test]
+    async fn lines_that_look_like_the_ones_of_git_are_lines_of_the_file() {
+        let (dir, project) = repository().await;
+        let copy = CliSessionCopies.create(&project, &id(), "x").await.expect("copy");
+        let folder = dir.path().join(&copy.folder);
+        write(&folder, "new.md", "Title\n=======\ncopy\n");
+        write(dir.path(), "new.md", "Title\n=======\nproject\n");
+        let found = CliSessionCopies.merge(&project, &copy).await.expect("merge");
+        let FileConflict::Lines(pieces) = &found.conflicts[0].conflict else { panic!("whole") };
+        let mut work = MergeWork::default();
+        let id = found.conflicts[0].conflict_ids()[0].to_owned();
+        work.choices.extend([kept(&id, MergeAnswer::Both)]);
+        let text = merged_text(pieces, &work).expect("decided");
+        assert!(text.ends_with("project\n") || text.ends_with("copy\n"), "{text}");
+        assert!(!text.contains("code-studio"), "{text}");
+    }
+
+    #[tokio::test]
+    async fn what_was_decided_goes_away_with_the_copy() {
+        let (_dir, project) = repository().await;
+        let copy = CliSessionCopies.create(&project, &id(), "x").await.expect("copy");
+        let works = GitMergeWorks::default();
+        let load = async || works.load(&project, &copy).await;
+        assert!(load().await.expect("load").is_empty());
+        let change = |work: &mut MergeWork| {
+            work.ask(vec!["a".to_owned()]);
+            let why = "keeps both".to_owned();
+            let answer = MergeAnswer::Text("x\n".to_owned());
+            work.propose([("a".to_owned(), MergeProposal { answer, why })]);
+            work.choices.extend([kept("b", MergeAnswer::Both)]);
+            work.choices.insert("a".to_owned(), MergeChoice::Proposed);
+        };
+        let changed = works.change(&project, &copy, Box::new(change)).await.expect("change");
+        assert_eq!((load().await.expect("load"), changed.choices.len()), (changed, 2));
+        // It is not a change of the conversation.
+        let changes = CliSessionCopies.changes(&project, &copy).await.expect("changes");
+        assert!(changes.files.is_empty());
+        CliSessionCopies.discard(&project, &copy).await.expect("discard");
+        let again = CliSessionCopies.create(&project, &id(), "x").await.expect("copy");
+        assert!(works.load(&project, &again).await.expect("load").is_empty());
     }
 }

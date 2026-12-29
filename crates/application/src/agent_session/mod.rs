@@ -8,6 +8,7 @@ mod new_attachment;
 /// Outbound ports for agent session persistence and turns.
 pub mod ports;
 mod project_of_session;
+mod session_with_copy;
 /// Use cases for agent session lifecycle.
 pub mod use_cases;
 

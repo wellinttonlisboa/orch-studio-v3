@@ -47,7 +47,8 @@ impl<'a> SendQueuedMessageHandler<'a> {
         let conversation = self.turns.quiet(project_id, session_id, WhileWorking::Refuse).await?;
         let asked = conversation.session.messages().iter().map(AgentSessionMessage::role);
         let mut asked = asked.filter(|role| {
-            ![AgentSessionMessageRole::Assistant, AgentSessionMessageRole::Learn].contains(role)
+            use AgentSessionMessageRole::{Assistant, Learn, Merge};
+            ![Assistant, Learn, Merge].contains(role)
         });
         // The work goes on in another conversation, so nothing more happens here by itself.
         let hands_off = asked.next_back() == Some(AgentSessionMessageRole::HandOff);

@@ -1,9 +1,14 @@
 import { GitBranch } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "sonner";
+import { useAskCopyMerge } from "@/application/useCases/agentSession/useAskCopyMerge";
 import { useCloseSessionCopy } from "@/application/useCases/agentSession/useCloseSessionCopy";
+import { useCopyMerge } from "@/application/useCases/agentSession/useCopyMerge";
+import { useDecideCopyMerge } from "@/application/useCases/agentSession/useDecideCopyMerge";
 import { useSessionCopyChanges } from "@/application/useCases/agentSession/useSessionCopyChanges";
 import type { AgentSession } from "@/domain/agentSession/agentSession";
+import type { CopyMerge } from "@/domain/agentSession/copyMerge";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -14,22 +19,50 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
+import { ConflictDialog } from "@/presentation/features/sessions/merge/ConflictDialog";
+import { useCliName } from "@/presentation/hooks/useCliName";
+import { useErrorText } from "@/presentation/hooks/useErrorText";
 
 type ConversationCopyProps = {
   session: AgentSession;
   branch: string;
   onSeeChanges: () => void;
+  /** Opens the place where conflicts are decided. */
+  onMerge: () => void;
 };
 
 /** The copy of the project where a conversation works, and what to do with it in the end. */
-export function ConversationCopy({ session, branch, onSeeChanges }: ConversationCopyProps) {
+export function ConversationCopy({
+  session,
+  branch,
+  onSeeChanges,
+  onMerge,
+}: ConversationCopyProps) {
   const { t } = useTranslation();
+  const errorText = useErrorText();
   const changes = useSessionCopyChanges(session);
   const close = useCloseSessionCopy(session.projectId, session.id);
   const [open, setOpen] = useState<"bring" | "discard" | null>(null);
+  const cliName = useCliName()(session.providerSlug);
+  const merge = useCopyMerge(session, false);
+  const decide = useDecideCopyMerge(session.id);
+  const ask = useAskCopyMerge(session.projectId, session.id);
+  const [conflicts, setConflicts] = useState<CopyMerge | null>(null);
   const files = changes.data?.files ?? [];
   const commits = changes.data?.commits ?? 0;
-  const busy = session.run !== null || close.isPending;
+  const busy = session.run !== null || close.isPending || merge.isFetching || ask.isPending;
+  const isMerging = changes.data?.isMerging ?? false;
+  // The project may have changed since the copy was made: only trying tells.
+  const bring = async () => {
+    const { data, error } = await merge.refetch();
+    if (error) {
+      toast.error(errorText(error));
+    } else if (data?.conflicts.length) {
+      setConflicts(data);
+    } else {
+      setOpen("bring");
+    }
+  };
   const end = (bring: boolean) => close.mutate(bring, { onSettled: () => setOpen(null) });
 
   return (
@@ -47,7 +80,7 @@ export function ConversationCopy({ session, branch, onSeeChanges }: Conversation
             <RequestErrorText error={changes.error} />
           ) : (
             [
-              t("sessions.copy.title"),
+              t(isMerging ? "sessions.merge.begun" : "sessions.copy.title"),
               t("sessions.copy.files", { count: files.length }),
               ...(commits > 0 ? [t("sessions.copy.commits", { count: commits })] : []),
             ].join(" · ")
@@ -60,9 +93,39 @@ export function ConversationCopy({ session, branch, onSeeChanges }: Conversation
       <Button size="sm" variant="ghost" disabled={busy} onClick={() => setOpen("discard")}>
         {t("sessions.copy.discard")}
       </Button>
-      <Button size="sm" disabled={busy || files.length === 0} onClick={() => setOpen("bring")}>
-        {t("sessions.copy.bring")}
-      </Button>
+      {isMerging ? (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={busy || decide.isPending}
+            onClick={() => decide.mutate("start_over")}
+          >
+            {t("sessions.merge.startOver")}
+          </Button>
+          <Button size="sm" onClick={onMerge}>
+            {t(session.run ? "sessions.merge.see" : "sessions.merge.resume")}
+          </Button>
+        </>
+      ) : (
+        <Button size="sm" disabled={busy || files.length === 0} onClick={() => void bring()}>
+          {t("sessions.copy.bring")}
+        </Button>
+      )}
+      {conflicts ? (
+        <ConflictDialog
+          merge={conflicts}
+          cliName={cliName}
+          onClose={() => setConflicts(null)}
+          onGoOn={(asksAgent) => {
+            setConflicts(null);
+            onMerge();
+            if (asksAgent) {
+              ask.mutate([]);
+            }
+          }}
+        />
+      ) : null}
 
       <Dialog open={open !== null} onOpenChange={() => setOpen(null)}>
         <DialogContent>

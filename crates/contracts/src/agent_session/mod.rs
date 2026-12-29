@@ -2,6 +2,7 @@
 
 mod agent_session_dto;
 mod agent_session_message_dto;
+mod copy_merge_dto;
 mod create_session_checkpoint_body;
 mod message_attachment_dto;
 mod new_attachment_body;
@@ -15,6 +16,10 @@ mod side_chat_message_dto;
 
 pub use agent_session_dto::AgentSessionDto;
 pub use agent_session_message_dto::AgentSessionMessageDto;
+pub use copy_merge_dto::{
+    AskMergeBody, ChooseMergeBody, ConflictedFileDto, CopyMergeDto, MergeAnswerDto, MergeChoiceDto,
+    MergeConflictDto, MergeProposalDto, MergeWorkDto, WholeConflictDto,
+};
 pub use create_session_checkpoint_body::CreateSessionCheckpointBody;
 pub use message_attachment_dto::MessageAttachmentDto;
 pub use new_attachment_body::NewAttachmentBody;

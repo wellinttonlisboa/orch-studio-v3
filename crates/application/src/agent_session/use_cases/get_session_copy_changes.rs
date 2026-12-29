@@ -1,17 +1,26 @@
 //! What a conversation did in its copy of the project.
 
-use domain::AgentSessionId;
-
-use crate::agent_session::ports::{AgentSessionRepository, SessionCopies, SessionCopyChanges};
-use crate::agent_session::project_of_session::project_path_of;
+use crate::agent_session::ports::{
+    AgentSessionRepository, MergeWorks, SessionCopies, SessionCopyChanges,
+};
+use crate::agent_session::session_with_copy::SessionWithCopy;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+
+/// What a copy has.
+pub struct GetSessionCopyChangesOutput {
+    /// What the conversation did in it.
+    pub changes: SessionCopyChanges,
+    /// Whether a person began to decide its conflicts.
+    pub is_merging: bool,
+}
 
 /// Reads the changes of a copy.
 pub struct GetSessionCopyChangesHandler<'a> {
     projects: &'a dyn ProjectRepository,
     sessions: &'a dyn AgentSessionRepository,
     copies: &'a dyn SessionCopies,
+    works: &'a dyn MergeWorks,
 }
 
 impl<'a> GetSessionCopyChangesHandler<'a> {
@@ -21,18 +30,19 @@ impl<'a> GetSessionCopyChangesHandler<'a> {
         projects: &'a dyn ProjectRepository,
         sessions: &'a dyn AgentSessionRepository,
         copies: &'a dyn SessionCopies,
+        works: &'a dyn MergeWorks,
     ) -> Self {
-        Self { projects, sessions, copies }
+        Self { projects, sessions, copies, works }
     }
 
     /// Refused for a conversation that works in the project itself.
-    pub async fn handle(&self, session_id: String) -> Result<SessionCopyChanges, PortError> {
-        let id = AgentSessionId::new(session_id).map_err(PortError::rejected)?;
-        let session = self.sessions.find_by_id(&id).await?;
-        let session = session.ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        let project = project_path_of(self.projects, &session).await?;
-        let copy =
-            session.copy().ok_or_else(|| PortError::missing("session.copy_not_found", ""))?;
-        self.copies.changes(&project, copy).await
+    pub async fn handle(
+        &self,
+        session_id: String,
+    ) -> Result<GetSessionCopyChangesOutput, PortError> {
+        let own = SessionWithCopy::find(self.projects, self.sessions, session_id).await?;
+        let changes = self.copies.changes(&own.project, &own.copy).await?;
+        let work = self.works.load(&own.project, &own.copy).await?;
+        Ok(GetSessionCopyChangesOutput { changes, is_merging: !work.is_empty() })
     }
 }

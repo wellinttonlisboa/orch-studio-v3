@@ -1,6 +1,6 @@
 //! Copy of the project where a conversation works.
 
-use application::agent_session::ports::SessionCopyChanges;
+use application::agent_session::use_cases::GetSessionCopyChangesOutput;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
@@ -13,11 +13,15 @@ pub struct SessionCopyChangesDto {
     pub files: Vec<FileChangeDto>,
     /// Commits that the agent made.
     pub commits: u32,
+    /// Whether a person began to decide its conflicts.
+    pub is_merging: bool,
 }
 
-impl From<SessionCopyChanges> for SessionCopyChangesDto {
-    fn from(value: SessionCopyChanges) -> Self {
-        Self { files: value.files.into_iter().map(Into::into).collect(), commits: value.commits }
+impl From<GetSessionCopyChangesOutput> for SessionCopyChangesDto {
+    fn from(value: GetSessionCopyChangesOutput) -> Self {
+        let GetSessionCopyChangesOutput { changes, is_merging } = value;
+        let files = changes.files.into_iter().map(Into::into).collect();
+        Self { files, commits: changes.commits, is_merging }
     }
 }
 

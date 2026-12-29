@@ -12,6 +12,7 @@ mod automations;
 mod board;
 mod card_orchestration;
 mod closing;
+mod copy_merge;
 mod devices;
 mod doctor;
 mod flow;
@@ -84,6 +85,7 @@ pub fn router(state: AppState) -> Router {
         .merge(card_orchestration::routes())
         .merge(sdd::routes())
         .merge(session_durable::routes())
+        .merge(copy_merge::routes())
         .merge(sprints::routes())
         .merge(stage_agents::routes())
         .merge(knowledge::routes())

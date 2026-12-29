@@ -1,11 +1,14 @@
+mod ask_copy_merge;
 mod close_session_copy;
 mod continue_elsewhere;
 mod create_agent_session;
 mod create_session_checkpoint;
+mod decide_copy_merge;
 mod delete_agent_session;
 mod edit_message_queue;
 mod execute_session_rewind;
 mod get_agent_session;
+mod get_copy_merge;
 mod get_session_copy_changes;
 mod learn_from_conversation;
 mod list_agent_sessions;
@@ -21,6 +24,7 @@ mod stop_agent_session;
 mod sum_up_agent_session;
 mod write_hand_off;
 
+pub use ask_copy_merge::{AskCopyMergeHandler, AskCopyMergeQuery};
 pub use close_session_copy::{CloseSessionCopyHandler, CloseSessionCopyQuery};
 pub use continue_elsewhere::{ContinueElsewhereHandler, ContinueElsewhereQuery};
 pub use create_agent_session::{
@@ -29,13 +33,15 @@ pub use create_agent_session::{
 pub use create_session_checkpoint::{
     CreateSessionCheckpointHandler, CreateSessionCheckpointOutput, CreateSessionCheckpointQuery,
 };
+pub use decide_copy_merge::{DecideCopyMergeHandler, MergeDecision};
 pub use delete_agent_session::{DeleteAgentSessionHandler, DeleteAgentSessionQuery};
 pub use edit_message_queue::{EditMessageQueueHandler, MessageQueueEdit};
 pub use execute_session_rewind::{
     ExecuteSessionRewindHandler, ExecuteSessionRewindOutput, ExecuteSessionRewindQuery,
 };
 pub use get_agent_session::{GetAgentSessionHandler, GetAgentSessionOutput, GetAgentSessionQuery};
-pub use get_session_copy_changes::GetSessionCopyChangesHandler;
+pub use get_copy_merge::{GetCopyMergeHandler, GetCopyMergeOutput};
+pub use get_session_copy_changes::{GetSessionCopyChangesHandler, GetSessionCopyChangesOutput};
 pub use learn_from_conversation::LearnFromConversationHandler;
 pub use list_agent_sessions::{
     ListAgentSessionsHandler, ListAgentSessionsOutput, ListAgentSessionsQuery,

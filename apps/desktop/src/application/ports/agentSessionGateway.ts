@@ -11,6 +11,8 @@ export type SessionCopyChanges = {
   files: FileChange[];
   /** Commits that the agent made. */
   commits: number;
+  /** Whether the person began to decide its conflicts. */
+  isMerging: boolean;
 };
 
 /** Port for conversations with an agent about a project. */

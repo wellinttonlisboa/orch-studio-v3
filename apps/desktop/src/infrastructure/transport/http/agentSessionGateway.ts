@@ -104,7 +104,8 @@ export function createHttpAgentSessionGateway(
     },
     async getCopyChanges(sessionId) {
       const dto = await getJson<SessionCopyChangesDto>(copyUrl(sessionId, baseUrl));
-      return { files: dto.files.map(mapFileChange), commits: dto.commits };
+      const files = dto.files.map(mapFileChange);
+      return { files, commits: dto.commits, isMerging: dto.is_merging };
     },
     async closeCopy(sessionId, bring) {
       const body: CloseSessionCopyBody = { bring };

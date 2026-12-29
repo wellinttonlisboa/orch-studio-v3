@@ -4,6 +4,7 @@ import {
   Brain,
   FileDiff,
   FolderTree,
+  GitMerge,
   Info,
   MessageSquareShare,
   NotebookPen,
@@ -54,6 +55,7 @@ import { HandOffDialog } from "@/presentation/features/sessions/HandOffDialog";
 import { LearnedNotice } from "@/presentation/features/sessions/LearnedNotice";
 import { MemoryPane } from "@/presentation/features/sessions/MemoryPane";
 import { MessageQueue } from "@/presentation/features/sessions/MessageQueue";
+import { CopyMergeView } from "@/presentation/features/sessions/merge/CopyMergeView";
 import { RecalledKnowledge } from "@/presentation/features/sessions/RecalledKnowledge";
 import { SentAttachments } from "@/presentation/features/sessions/SentAttachments";
 import { SharedFolderNotice } from "@/presentation/features/sessions/SharedFolderNotice";
@@ -81,6 +83,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
   const proposals = useMemoryProposals(projectId).data;
   // Told later, they come back with the next thing that the agent learns.
   const [laterCount, setLaterCount] = useState(0);
+  const [merging, setMerging] = useState(false);
   const [handingOff, setHandingOff] = useState(false);
   const queue = useChangeMessageQueue(projectId, sessionId);
   const answerRequest = useAnswerAgentRequest(projectId);
@@ -153,6 +156,11 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
     );
   }
 
+  if (merging && session.copyBranch) {
+    const back = () => setMerging(false);
+    return <CopyMergeView session={session} branch={session.copyBranch} onBack={back} />;
+  }
+
   const working = liveId !== null;
   const waits = live?.items.some(waitsForPerson) ?? session.run?.waitsForPerson ?? false;
   const agent = picked ?? {
@@ -221,6 +229,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
             session={session}
             branch={session.copyBranch}
             onSeeChanges={() => showSide("changes")}
+            onMerge={() => setMerging(true)}
           />
         ) : null}
         <div
@@ -244,7 +253,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                 {turn.recalled.length > 0 ? (
                   <RecalledKnowledge
                     pieces={turn.recalled}
-                    last={turn === turns.findLast((own) => !own.learns)}
+                    last={turn === turns.findLast((own) => !own.learns && !own.merges)}
                   />
                 ) : null}
                 {turn.handsOff ? (
@@ -257,6 +266,12 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
                   <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">
                     <Brain className="size-3.5 shrink-0" aria-hidden />
                     {t("sessions.learned.mark")}
+                  </p>
+                ) : null}
+                {turn.merges ? (
+                  <p className="flex items-center gap-2 px-2.5 text-[13px] text-text-secondary">
+                    <GitMerge className="size-3.5 shrink-0" aria-hidden />
+                    {t("sessions.merge.mark")}
                   </p>
                 ) : null}
                 {turn.runId !== null && turn.runId === followedId ? (

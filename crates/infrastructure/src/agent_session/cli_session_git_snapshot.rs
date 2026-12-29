@@ -34,7 +34,7 @@ impl CliSessionGitSnapshot {
     }
 
     /// Outside of the repository: in a worktree `.git` is a file.
-    fn temp_index_path() -> PathBuf {
+    pub(super) fn temp_index_path() -> PathBuf {
         static NEXT: AtomicU64 = AtomicU64::new(0);
         let next = NEXT.fetch_add(1, Ordering::Relaxed);
         std::env::temp_dir().join(format!("code-studio-index-{}-{next}", std::process::id()))

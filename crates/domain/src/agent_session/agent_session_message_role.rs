@@ -19,6 +19,9 @@ pub enum AgentSessionMessageRole {
     /// Where the agent was asked what is worth to know the next time. Later turns repeat neither it
     /// nor its answer.
     Learn,
+    /// Where the agent was asked how the conflicts of its copy could end. Later turns repeat neither
+    /// it nor its answer.
+    Merge,
 }
 
 impl AgentSessionMessageRole {
@@ -32,6 +35,7 @@ impl AgentSessionMessageRole {
             Self::SumUp => "sum_up",
             Self::HandOff => "hand_off",
             Self::Learn => "learn",
+            Self::Merge => "merge",
         }
     }
 
@@ -44,6 +48,7 @@ impl AgentSessionMessageRole {
             "sum_up" => Ok(Self::SumUp),
             "hand_off" => Ok(Self::HandOff),
             "learn" => Ok(Self::Learn),
+            "merge" => Ok(Self::Merge),
             other => Err(AgentSessionError::InvalidMessageRole(other.to_owned())),
         }
     }

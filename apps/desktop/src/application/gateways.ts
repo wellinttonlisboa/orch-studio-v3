@@ -11,6 +11,7 @@ import type { AttentionSettingsGateway } from "@/application/ports/attentionSett
 import type { AutomationsGateway } from "@/application/ports/automationsGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
+import type { CopyMergeGateway } from "@/application/ports/copyMergeGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
 import type { ExternalLinks } from "@/application/ports/externalLinks";
@@ -55,6 +56,7 @@ export type Gateways = {
   agentProfile: AgentProfileGateway;
   agentRun: AgentRunGateway;
   agentSession: AgentSessionGateway;
+  copyMerge: CopyMergeGateway;
   messageQueue: MessageQueueGateway;
   project: ProjectGateway;
   projectAction: ProjectActionGateway;

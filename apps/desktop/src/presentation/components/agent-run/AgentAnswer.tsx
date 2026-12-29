@@ -1,15 +1,23 @@
-import { Brain, FileText, MessageCircleQuestion } from "lucide-react";
+import { Brain, FileText, GitMerge, MessageCircleQuestion } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { type AnswerPart, answerParts } from "@/domain/agentRun/agentRunTimeline";
 import { MarkdownText } from "@/presentation/components/common/MarkdownText";
 import { Badge } from "@/presentation/components/ui/badge";
 import { cn } from "@/presentation/lib/cn";
 
-const ICONS = { questions: MessageCircleQuestion, memories: Brain, document: FileText } as const;
+const ICONS = {
+  questions: MessageCircleQuestion,
+  memories: Brain,
+  merge: GitMerge,
+  document: FileText,
+} as const;
 
 function labelOf(part: Exclude<AnswerPart, { type: "text" | "document" }>): string {
   if (part.type === "questions") {
     return "cardJourney.run.askedQuestions";
+  }
+  if (part.type === "merge") {
+    return "cardJourney.run.proposedMerge";
   }
   return part.none ? "cardJourney.run.learnedNothing" : "cardJourney.run.toldLearned";
 }

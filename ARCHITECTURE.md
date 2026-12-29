@@ -302,7 +302,7 @@ A message keeps a list of `MessageAttachment`: what it is about, and never its c
 
 ### The copy of a conversation
 
-`SessionCopies` gives a conversation a worktree of its own in `.code/worktrees`, which `.git/info/exclude` hides on this computer only. `AgentSession::working_folder` says where it works, and runs and checkpoints ask it instead of the project. Bringing the copy applies its whole diff since the commit where it began, committed or not, all or nothing and without a commit; then the copy and its branch are removed. Deleting the conversation discards them too. The screen offers a copy only when `GET /api/working-agents` has an agent that may write `in_project_folder`.
+`SessionCopies` gives a conversation a worktree of its own in `.code/worktrees`, which `.git/info/exclude` hides on this computer only. `AgentSession::working_folder` says where it works, and runs and checkpoints ask it instead of the project. Bringing the copy applies its whole diff since the commit where it began, committed or not, all or nothing and without a commit (see *Joining a copy with a project that changed*); then the copy and its branch are removed. Deleting the conversation discards them too. The screen offers a copy only when `GET /api/working-agents` has an agent that may write `in_project_folder`.
 
 ### One run for each task
 
@@ -311,6 +311,15 @@ With `each_task`, a run of the implementation takes only what `next_task_group` 
 ### What a guided review runs
 
 `review_commands` looks at the root and at the folders of the apps, the same ones where the stacks of the project are found (`project_parts`). Each command runs in the folder where its file is. One that the root already covers, as a workspace does, is not run again in an app; a module of Go inside another is, because `./...` stops where it begins.
+
+### Joining a copy with a project that changed
+
+`SessionCopies::merge` compares three trees of git: the commit where the copy began, the folder of the project as it is now, and the copy. No file of a person changes for it. A file that only the conversation changed comes by itself; one that both changed goes through `git merge-file`, and what does not fit becomes a `ConflictedFile`. A file that is not text, or that one side deleted, has one conflict for all of it.
+
+- **The id of a conflict comes from what the sides have.** When the project or the copy changes that place again, it is another conflict, and what was decided about it does not count anymore. The other decisions stay.
+- **What was decided** (`MergeWork`) is in a file beside what git knows about the worktree, so no commit has it and it goes away with the copy.
+- **The agent only proposes.** `AskCopyMergeHandler` begins a turn that can only read, and `MergeOutcomeApplier` takes the ```` ```code-merge ```` block out of the answer. A proposal counts when the person takes it. Later turns repeat neither the question nor the answer, as with what an agent learned.
+- **All or nothing.** `bring` builds the tree of the result first, refuses while something is open, and applies the difference with one `git apply`.
 
 ### When a plan runs out
 

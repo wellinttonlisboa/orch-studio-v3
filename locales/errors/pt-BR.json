@@ -239,6 +239,7 @@
   "session.copy_not_found": "A cópia separada desta conversa não existe mais.",
   "session.empty_message": "Escreva uma mensagem.",
   "session.not_found": "Esta conversa não existe mais.",
+  "session.nothing_to_ask": "O agente não tem o que responder sobre estes conflitos. Decida você mesmo.",
   "session.nothing_to_learn": "Nada foi dito nesta conversa ainda.",
   "session.nothing_to_sum_up": "O agente não tem nada desta conversa para resumir. Envie uma mensagem antes.",
   "session.queued_message_gone": "Esta mensagem já foi enviada ao agente.",

@@ -179,6 +179,13 @@ describe("followAgentRun", () => {
   });
 });
 
+describe("what an agent proposed for a conflict", () => {
+  it("is not for reading, also with a fence in the lines", () => {
+    const answer = 'Kept both.\n\n```code-merge\n[{"id":"a","text":"```sh\\nls\\n```"}]\n```';
+    expect(answerParts(answer)).toEqual([{ type: "text", text: "Kept both." }, { type: "merge" }]);
+  });
+});
+
 describe("what an agent learned", () => {
   it("is not for reading, and says when there is nothing", () => {
     const block = (list: string) => `Done.\n\n\`\`\`code-memories\n${list}\n\`\`\``;

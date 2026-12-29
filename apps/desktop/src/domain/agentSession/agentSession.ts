@@ -74,6 +74,8 @@ export type SessionTurn = {
   handsOff: boolean;
   /** Whether the answer is what is worth to know the next time. */
   learns: boolean;
+  /** Whether the answer is how the conflicts of the copy could end. */
+  merges: boolean;
 };
 
 /** Pairs each message of the person with its answer. */
@@ -84,8 +86,8 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
     if (message.role === "user") {
       const { content: question, runId, attachments, recalled } = message;
       const own = { id: `${place}`, question, attachments, recalled, runId };
-      turns.push({ ...own, answer: null, handsOff: false, learns: false });
-    } else if (["sum_up", "hand_off", "learn"].includes(message.role)) {
+      turns.push({ ...own, answer: null, handsOff: false, learns: false, merges: false });
+    } else if (["sum_up", "hand_off", "learn", "merge"].includes(message.role)) {
       turns.push({
         id: `${place}`,
         question: null,
@@ -95,6 +97,7 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
         answer: null,
         handsOff: message.role === "hand_off",
         learns: message.role === "learn",
+        merges: message.role === "merge",
       });
     } else if (last && last.answer === null) {
       last.answer = message.content;
@@ -108,15 +111,21 @@ export function sessionTurns(messages: AgentSessionMessage[]): SessionTurn[] {
         answer: message.content,
         handsOff: false,
         learns: false,
+        merges: false,
       });
     }
   });
   return turns;
 }
 
+/** Whether the agent looks at the conflicts of the copy now. */
+export function isAskedToMerge({ run, messages }: AgentSession): boolean {
+  return run !== null && messages.findLast((own) => own.role !== "assistant")?.role === "merge";
+}
+
 /** The summary that the agent just wrote for another conversation. */
 export function handOffSummary(turns: SessionTurn[]): string | null {
-  const last = turns.findLast((turn) => !turn.learns);
+  const last = turns.findLast((turn) => !turn.learns && !turn.merges);
   return last?.handsOff ? last.answer : null;
 }
 

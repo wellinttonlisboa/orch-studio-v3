@@ -36,9 +36,16 @@ struct Listening(PathBuf);
 impl AgentCommands for Listening {
     async fn command_for(&self, task: &AgentTask, _: &Path) -> Result<AgentCommand, PortError> {
         std::fs::write(&self.0, &task.prompt).expect("asked");
+        // Asked about a conflict, it proposes something for the first one.
+        let id = task.prompt.split("\n## ").nth(1).and_then(|own| own.split('\n').next());
+        let item = json!([{ "id": id, "text": "medium", "why": "Between the two" }]);
+        let answer = self.0.with_extension("answer");
+        let said = id.map_or_else(String::new, |_| format!("```code-merge\n{item}\n```\n"));
+        std::fs::write(&answer, said).expect("answer");
         let dialogue = Box::new(Monologue(Box::new(PlainTextReader::default())));
-        let invocation = HeadlessInvocation::with_args(Vec::new());
-        Ok(AgentCommand { program: "true".into(), invocation, dialogue })
+        let args = vec![answer.to_string_lossy().into_owned()];
+        let invocation = HeadlessInvocation::with_args(args);
+        Ok(AgentCommand { program: "cat".into(), invocation, dialogue })
     }
 }
 
@@ -179,4 +186,55 @@ async fn a_file_mentioned_in_a_copy_is_the_one_of_the_copy() {
     assert!(asked.contains("<file path=\"theme.css\">\ndark\n"), "{asked}");
     let notes = "<file path=\"theme-notes.md\" missing-in-your-folder=\"true\">\nOnly the header";
     assert!(asked.contains(notes), "{asked}");
+}
+
+#[tokio::test]
+async fn a_conflict_ends_as_the_person_decides() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = demo(&dir).await;
+    let project = dir.path().join("ws");
+    std::fs::write(project.join("theme.css"), "light\n").expect("write");
+    git(&project, &["init", "-q"]);
+    git(&project, &["add", "."]);
+    git(&project, &["commit", "-qm", "first"]);
+    let (_, session) = with_copy(&app).await;
+    std::fs::write(copy_of(&project).join("theme.css"), "dark\n").expect("write");
+    std::fs::write(project.join("theme.css"), "grey\n").expect("write");
+
+    let copy = format!("/api/agent-sessions/{}/copy", session["id"].as_str().expect("id"));
+    let merge = format!("{copy}/merge");
+    let (close, bring) = (format!("{copy}/close"), json!({ "bring": true }));
+    let (_, refused) = call(&app, "POST", &close, bring.clone()).await;
+    assert_eq!(refused["code"], "session.copy_conflict");
+    let (_, found) = call(&app, "GET", &merge, Value::Null).await;
+    let conflict = &found["conflicts"][0]["lines"][0];
+    let sides = [&conflict["before"], &conflict["project"], &conflict["conversation"]];
+    assert_eq!(sides, ["light\n", "grey\n", "dark\n"]);
+
+    let (status, told) =
+        call(&app, "POST", &format!("{merge}/ask"), json!({ "conflicts": [] })).await;
+    assert_eq!(status, StatusCode::OK, "{told}");
+    let own = format!("{SESSIONS}/{}", session["id"].as_str().expect("id"));
+    let mut work = Value::Null;
+    for _ in 0..200 {
+        if call(&app, "GET", &own, Value::Null).await.1["run"].is_null() {
+            work = call(&app, "GET", &merge, Value::Null).await.1["work"].clone();
+            break;
+        }
+        tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+    }
+    assert_eq!(work["asked"], json!([conflict["id"]]));
+    let answer = json!({ "type": "text", "text": "medium" });
+    let proposal = json!({ "id": conflict["id"], "answer": answer, "why": "Between the two" });
+    assert_eq!((&work["proposals"][0], &work["choices"]), (&proposal, &json!([])));
+    let (_, refused) = call(&app, "POST", &close, bring.clone()).await;
+    assert_eq!(refused["code"], "session.copy_conflict", "nobody took it yet");
+    assert_eq!(call(&app, "GET", &copy, Value::Null).await.1["is_merging"], true);
+
+    let take = json!({ "choices": [{ "id": conflict["id"], "answer": { "type": "proposed" } }] });
+    call(&app, "PUT", &format!("{merge}/choices"), take).await;
+    let ask = call(&app, "POST", &format!("{merge}/ask"), json!({ "conflicts": [] })).await;
+    assert_eq!(ask.1["code"], "session.nothing_to_ask");
+    assert_eq!(call(&app, "POST", &close, bring).await.0, StatusCode::OK);
+    assert_eq!(std::fs::read_to_string(project.join("theme.css")).expect("css"), "medium\n");
 }

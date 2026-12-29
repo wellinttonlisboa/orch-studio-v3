@@ -18,6 +18,7 @@ import { createHttpAutomationsGateway } from "@/infrastructure/transport/http/au
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
 import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
+import { createHttpCopyMergeGateway } from "@/infrastructure/transport/http/copyMergeGateway";
 import { createHttpDevicesGateway } from "@/infrastructure/transport/http/devicesGateway";
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
@@ -79,6 +80,7 @@ export function createGateways(
     agentProfile: createHttpAgentProfileGateway(kind, baseUrl),
     agentRun: createHttpAgentRunGateway(kind, baseUrl),
     agentSession: createHttpAgentSessionGateway(kind, baseUrl),
+    copyMerge: createHttpCopyMergeGateway(baseUrl),
     messageQueue: createHttpMessageQueueGateway(kind, baseUrl),
     project: createHttpProjectGateway(kind, baseUrl),
     usage: createHttpUsageGateway(kind, baseUrl),

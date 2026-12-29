@@ -3,15 +3,15 @@
 use super::Runtime;
 use super::foundation::Foundation;
 use application::agent_session::ports::{
-    AgentSessionRepository, AttachmentStore, QueuedMessages, SessionCheckpointRepository,
-    SessionCopies, SessionGitSnapshot, SideChatRepository,
+    AgentSessionRepository, AttachmentStore, MergeWorks, QueuedMessages,
+    SessionCheckpointRepository, SessionCopies, SessionGitSnapshot, SideChatRepository,
 };
 use application::agent_session::{AttachmentReader, ConversationLocks, ConversationTurns};
 use application::issue::use_cases::ReadIssueHandler;
 use application::terminal::ports::Terminals;
 use infrastructure::agent_session::{
-    CliSessionCopies, CliSessionGitSnapshot, FsAttachmentStore, SqliteAgentSessionRepository,
-    SqliteQueuedMessages, SqliteSessionDurableRepository,
+    CliSessionCopies, CliSessionGitSnapshot, FsAttachmentStore, GitMergeWorks,
+    SqliteAgentSessionRepository, SqliteQueuedMessages, SqliteSessionDurableRepository,
 };
 use infrastructure::terminal::PtyTerminals;
 use std::sync::Arc;
@@ -26,6 +26,7 @@ pub(super) struct SessionPorts {
     pub(super) side_chat: Arc<dyn SideChatRepository>,
     pub(super) session_git_snapshot: Arc<dyn SessionGitSnapshot>,
     pub(super) session_copies: Arc<dyn SessionCopies>,
+    pub(super) merge_works: Arc<dyn MergeWorks>,
     pub(super) terminals: Arc<dyn Terminals>,
 }
 
@@ -47,6 +48,7 @@ impl SessionPorts {
             side_chat,
             session_git_snapshot,
             session_copies: Arc::new(CliSessionCopies),
+            merge_works: Arc::new(GitMergeWorks::default()),
             terminals: Arc::new(PtyTerminals::new()),
         }
     }
@@ -116,6 +118,12 @@ impl Runtime {
     #[must_use]
     pub fn side_chat(&self) -> &dyn SideChatRepository {
         self.session.side_chat.as_ref()
+    }
+
+    /// What was decided about the conflicts of the copies.
+    #[must_use]
+    pub fn merge_works(&self) -> &dyn MergeWorks {
+        self.session.merge_works.as_ref()
     }
 
     /// Copies of a project for conversations to work in.

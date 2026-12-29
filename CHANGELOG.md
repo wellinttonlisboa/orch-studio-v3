@@ -18,6 +18,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Conflicts of a separate copy are solved in the app.** When the project changed after the copy was made, *Bring to the project* used to stop with an error. Now it says which files changed on both sides, and you ask the agent of the conversation or decide yourself, place by place: one side, both, or your own text. The agent only proposes, and nothing goes to the project before you accept it. The project changes once, in the end, with every file or none. If you leave in the middle, your choices wait for you, and a place that changes again in the project asks for a new one.
 - **One run for each task.** In the implementation, *One run for each task* gives each task an agent of its own, with a clean memory. The next one begins when a task is done, tasks marked `[P]` that touch different files go together, and it stops at the first one that is not done, for you to look.
 - **The guided review looks at each app.** In a repository with one app per folder, the tests, the linters, and the types of each one run in its folder. Before this only the root counted, and nothing ran.
 - `@` finds the files of the separate copy where a conversation works. A file that is only in the folder of the project no longer stops the message: the agent gets it and is told where it is.

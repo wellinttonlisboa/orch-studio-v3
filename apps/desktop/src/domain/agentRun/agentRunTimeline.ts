@@ -145,10 +145,11 @@ export type AnswerPart =
   | { type: "text"; text: string }
   | { type: "questions" }
   | { type: "memories"; none: boolean }
+  | { type: "merge" }
   | { type: "document"; path: string };
 
 const APP_BLOCK =
-  /^```code-(questions|memories|artifact:(\S+))[^\n]*\n[\s\S]*?(?:^```[ \t]*$|$(?![\s\S]))/gm;
+  /^```code-(questions|memories|merge|artifact:(\S+))[^\n]*\n[\s\S]*?(?:^```[ \t]*$|$(?![\s\S]))/gm;
 
 /** Splits an answer in what a person reads and what the app took from it. */
 export function answerParts(answer: string): AnswerPart[] {
@@ -166,7 +167,7 @@ export function answerParts(answer: string): AnswerPart[] {
     } else if (block[1] === "memories") {
       parts.push({ type: "memories", none: /\n\s*\[\s*\]\s*(```)?\s*$/.test(block[0]) });
     } else {
-      parts.push({ type: "questions" });
+      parts.push({ type: block[1] === "merge" ? "merge" : "questions" });
     }
     end = block.index + block[0].length;
   }

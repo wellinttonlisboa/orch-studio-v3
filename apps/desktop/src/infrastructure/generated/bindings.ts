@@ -494,6 +494,12 @@ export type AskAgentQuestionBody = {
 	blocking: boolean,
 };
 
+/**  What to ask the agent. */
+export type AskMergeBody = {
+	/**  Ids of the conflicts. Empty for every one that is open. */
+	conflicts: string[],
+};
+
 /**  A commit that the person asked for. */
 export type AskedCommitBody = {
 	/**  Files that go in it. */
@@ -936,6 +942,12 @@ export type ChecklistItemDto = {
 	checked: boolean,
 };
 
+/**  What a person decides about some conflicts. */
+export type ChooseMergeBody = {
+	/**  One for each conflict. */
+	choices: MergeChoiceDto[],
+};
+
 /**  What was read of the history of the CLIs. */
 export type CliHistoryDto = {
 	/**  `not_asked`, `allowed` or `refused`. */
@@ -1012,6 +1024,16 @@ export type CompleteDevicePairingResultDto = {
 	bearer_token: string,
 };
 
+/**  A file that does not come together by itself. */
+export type ConflictedFileDto = {
+	/**  Its path from the root of the repository. */
+	path: string,
+	/**  Places to decide. Empty when one of the sides stays whole. */
+	lines: MergeConflictDto[],
+	/**  Set when one of the sides stays whole. */
+	whole?: WholeConflictDto | null,
+};
+
 /**  How much of the memory of the model is taken. */
 export type ContextWindowDto = {
 	/**  When the run first told. */
@@ -1037,6 +1059,16 @@ export type ConversationDefaultsDto = {
 	own: ConversationChoicesDto,
 	/**  With the general choices below. */
 	in_effect: ConversationChoicesDto,
+};
+
+/**  What comes to the project by itself, what does not, and what was decided about it. */
+export type CopyMergeDto = {
+	/**  Files that need nobody. */
+	alone: FileChangeDto[],
+	/**  Files that both sides changed. */
+	conflicts: ConflictedFileDto[],
+	/**  What was decided until now. */
+	work: MergeWorkDto,
 };
 
 /**  Turns an issue into a card. */
@@ -2198,6 +2230,57 @@ export type MemoryUseDto = {
 	last_at_unix_ms: number | null,
 };
 
+/**  How a conflict ends. */
+export type MergeAnswerDto = 
+/**  As the project has it. */
+{ type: "project" } | 
+/**  As the copy has it. */
+{ type: "conversation" } | 
+/**  First the lines of the project, then the ones of the copy. */
+{ type: "both" } | 
+/**  With other lines. */
+{ type: "text"; 
+/**  The lines. */
+text: string } | 
+/**  As the agent proposed. */
+{ type: "proposed" };
+
+/**  What a person decides about a conflict. */
+export type MergeChoiceDto = {
+	/**  Id of the conflict. */
+	id: string,
+	/**  None when it is open again. */
+	answer?: MergeAnswerDto | null,
+};
+
+/**  Lines that both sides changed. */
+export type MergeConflictDto = {
+	/**  Another one when a side changes. */
+	id: string,
+	/**  The first of its lines in the project. */
+	line: number,
+	/**  Settled lines right above. */
+	above: string,
+	/**  How they were when the copy was made. */
+	before: string,
+	/**  How they are in the project. */
+	project: string,
+	/**  How they are in the copy. */
+	conversation: string,
+	/**  Settled lines right below. */
+	below: string,
+};
+
+/**  What the agent proposed for a conflict. */
+export type MergeProposalDto = {
+	/**  Id of the conflict. */
+	id: string,
+	/**  Its answer. */
+	answer: MergeAnswerDto,
+	/**  Its reason. */
+	why: string,
+};
+
 /**  Something that happened, in the words of the server. */
 export type MergeRequestActivityDto = {
 	/**  Who. */
@@ -2306,6 +2389,16 @@ export type MergeRequestSummaryDto = {
 	page: string,
 	/**  Its card, while it is on the board. */
 	card?: MergeRequestCardDto | null,
+};
+
+/**  What was decided and proposed until now. */
+export type MergeWorkDto = {
+	/**  What the agent was asked about. */
+	asked: string[],
+	/**  What it answered. */
+	proposals: MergeProposalDto[],
+	/**  What the person decided. */
+	choices: MergeChoiceDto[],
 };
 
 /**  Something that came with a message. */
@@ -3332,6 +3425,8 @@ export type SessionCopyChangesDto = {
 	files: FileChangeDto[],
 	/**  Commits that the agent made. */
 	commits: number,
+	/**  Whether a person began to decide its conflicts. */
+	is_merging: boolean,
 };
 
 /**  Session economics row on the wire. */
@@ -4206,6 +4301,16 @@ export type VerificationRunDto = {
 	started_at_unix_ms: number,
 	/**  Run end timestamp (unix ms). */
 	finished_at_unix_ms: number,
+};
+
+/**  A file where one of the sides stays whole. */
+export type WholeConflictDto = {
+	/**  Another one when a side changes. */
+	id: string,
+	/**  Bytes in the project. None when it was deleted there. */
+	project_bytes?: number | null,
+	/**  Bytes in the copy. None when it was deleted there. */
+	conversation_bytes?: number | null,
 };
 
 /**  What was done, and what agents learned. */

@@ -1,12 +1,12 @@
 //! Ends the copy of the project where a conversation works.
 
-use domain::{AgentRunOwner, AgentSession, AgentSessionId};
+use domain::{AgentRunOwner, AgentSession};
 
 use crate::agent_run::ports::AgentRunRegistry;
 use crate::agent_session::ports::{
-    AgentSessionRepository, SessionCheckpointRepository, SessionCopies,
+    AgentSessionRepository, MergeWorks, SessionCheckpointRepository, SessionCopies,
 };
-use crate::agent_session::project_of_session::project_path_of;
+use crate::agent_session::session_with_copy::SessionWithCopy;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 
@@ -24,6 +24,7 @@ pub struct CloseSessionCopyHandler<'a> {
     sessions: &'a dyn AgentSessionRepository,
     checkpoints: &'a dyn SessionCheckpointRepository,
     copies: &'a dyn SessionCopies,
+    works: &'a dyn MergeWorks,
     runs: &'a dyn AgentRunRegistry,
 }
 
@@ -35,25 +36,23 @@ impl<'a> CloseSessionCopyHandler<'a> {
         sessions: &'a dyn AgentSessionRepository,
         checkpoints: &'a dyn SessionCheckpointRepository,
         copies: &'a dyn SessionCopies,
+        works: &'a dyn MergeWorks,
         runs: &'a dyn AgentRunRegistry,
     ) -> Self {
-        Self { projects, sessions, checkpoints, copies, runs }
+        Self { projects, sessions, checkpoints, copies, works, runs }
     }
 
     /// Refused while the agent works there.
     pub async fn handle(&self, query: CloseSessionCopyQuery) -> Result<AgentSession, PortError> {
-        let id = AgentSessionId::new(query.session_id).map_err(PortError::rejected)?;
-        let session = self.sessions.find_by_id(&id).await?;
-        let mut session = session.ok_or_else(|| PortError::missing("session.not_found", ""))?;
-        let owner = AgentRunOwner::Conversation(id.clone());
+        let own = SessionWithCopy::find(self.projects, self.sessions, query.session_id).await?;
+        let SessionWithCopy { mut session, project, copy } = own;
+        let owner = AgentRunOwner::Conversation(session.id().clone());
         if self.runs.active(session.project_id(), &owner).await?.is_some() {
             return Err(PortError::Refused { code: "session.busy", subject: String::new() });
         }
-        let project = project_path_of(self.projects, &session).await?;
-        let copy = session.copy().cloned();
-        let copy = copy.ok_or_else(|| PortError::missing("session.copy_not_found", ""))?;
         if query.bring {
-            self.copies.bring(&project, &copy).await?;
+            let work = self.works.load(&project, &copy).await?;
+            self.copies.bring(&project, &copy, &work).await?;
             // The changes are in the project now: they must not be brought twice, whatever happens
             // to the copy.
             self.leave(&mut session).await?;

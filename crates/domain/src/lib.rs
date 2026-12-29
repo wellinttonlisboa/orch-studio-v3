@@ -13,6 +13,7 @@ pub mod agent_update;
 pub mod api_access;
 pub mod automations;
 pub mod board;
+pub mod copy_merge;
 pub mod devices;
 pub mod doctor;
 pub mod flow;
@@ -99,6 +100,10 @@ pub use board::{
     RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel, TestLevelResult,
     ValidationCheckKind, ValidationCheckStatus, bootstrap_rollout_validation_items,
     canonical_spec_dir, project_board_column, project_card_stages,
+};
+pub use copy_merge::{
+    ConflictedFile, FileConflict, MERGE_BLOCK, MergeAnswer, MergeChoice, MergeConflict,
+    MergeProposal, MergeQuestion, MergeSide, MergeWork, TextPiece, merge_question, merged_text,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
