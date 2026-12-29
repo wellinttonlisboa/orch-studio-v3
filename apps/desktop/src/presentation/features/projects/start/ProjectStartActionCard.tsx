@@ -17,10 +17,12 @@ const textKey: Record<ProjectStartWay, string> = {
   new: "home.first.new.text",
 };
 
+const cardSurface =
+  "border border-border-hairline bg-surface-elevated hover:border-accent-brand/60";
+
 type ProjectStartActionCardProps = {
   way: ProjectStartWay;
   icon: LucideIcon;
-  primary?: boolean;
   onSelect: () => void;
   "data-testid"?: string;
 };
@@ -34,7 +36,6 @@ const arrowMotion = {
 export function ProjectStartActionCard({
   way,
   icon: Icon,
-  primary = false,
   onSelect,
   "data-testid": testId,
 }: ProjectStartActionCardProps) {
@@ -50,18 +51,16 @@ export function ProjectStartActionCard({
       whileHover="hover"
       whileFocus="hover"
       className={cn(
-        "group relative flex h-full w-full min-w-0 items-start gap-4 rounded-xl border p-4 text-left shadow-sm transition-[border-color,box-shadow]",
+        "group relative flex h-full w-full min-h-[104px] min-w-0 items-center gap-4 rounded-xl px-5 py-5 text-left shadow-sm transition-colors duration-motion-fast",
+        cardSurface,
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        primary
-          ? "border-accent-brand/25 bg-accent-muted/35 hover:border-accent-brand/40 hover:shadow-md"
-          : "border-border-hairline bg-surface-elevated hover:border-accent-brand/20 hover:shadow-md",
       )}
       aria-label={t(labelKey[way])}
     >
-      <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-accent-muted text-accent-brand-bright">
-        <Icon className="size-5" aria-hidden />
+      <span className="grid size-14 shrink-0 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
+        <Icon className="size-6" aria-hidden />
       </span>
-      <span className="min-w-0 flex-1 space-y-1 pr-7">
+      <span className="min-w-0 flex-1 space-y-1 pr-8">
         <span className="block text-sm font-semibold leading-snug text-foreground">
           {t(labelKey[way])}
         </span>
@@ -70,7 +69,7 @@ export function ProjectStartActionCard({
         </span>
       </span>
       <motion.span
-        className="pointer-events-none absolute right-4 top-4 text-muted-foreground transition-colors group-hover:text-accent-brand-bright"
+        className="pointer-events-none absolute right-4 top-4 text-muted-foreground transition-colors group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright"
         variants={arrowMotion}
         transition={{ duration: 0.15 }}
         aria-hidden

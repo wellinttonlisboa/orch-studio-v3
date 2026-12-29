@@ -20,12 +20,11 @@ export function ProjectStartActionCards({ onSelect, testIdFor }: ProjectStartAct
       className="grid w-full grid-cols-1 gap-4 min-[900px]:grid-cols-3"
       data-testid="project-start-action-cards"
     >
-      {WAYS.map(({ id, icon }, index) => (
+      {WAYS.map(({ id, icon }) => (
         <ProjectStartActionCard
           key={id}
           way={id}
           icon={icon}
-          primary={index === 0}
           onSelect={() => onSelect(id)}
           data-testid={testIdFor?.(id)}
         />

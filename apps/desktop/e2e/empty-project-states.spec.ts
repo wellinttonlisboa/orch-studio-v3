@@ -99,6 +99,11 @@ test.describe("Empty project states", () => {
     ]);
     await expectCentered("home-first-project", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-light.png", fullPage: true });
+    await page.getByTestId("home-first-open").hover();
+    await page.screenshot({
+      path: "/opt/cursor/artifacts/overview-card-hover-light.png",
+      fullPage: true,
+    });
 
     await page.goto("/projects");
     await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });

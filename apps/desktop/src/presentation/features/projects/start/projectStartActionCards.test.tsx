@@ -83,22 +83,18 @@ describe("ProjectStartActionCards", () => {
     expect(screen.getByRole("button", { name: "Prepare folder" })).toBeInTheDocument();
   });
 
-  it("uses a full-width equal three-column grid from 900px", () => {
+  it("uses a full-width equal three-column grid with matching resting surfaces", () => {
     render(<Harness />);
     const row = screen.getByTestId("project-start-action-cards");
     expect(row).toHaveClass("w-full", "min-[900px]:grid-cols-3");
-    for (const button of screen.getAllByRole("button", {
+    const buttons = screen.getAllByRole("button", {
       name: /^(Open folder|Clone from GitHub|Prepare folder)$/,
-    })) {
-      expect(button).toHaveClass("w-full");
+    });
+    expect(buttons).toHaveLength(3);
+    for (const button of buttons) {
+      expect(button).toHaveClass("w-full", "bg-surface-elevated", "hover:border-accent-brand/60");
+      expect(button.className).not.toMatch(/accent-muted\/3|bg-accent-brand/);
     }
-    expect(screen.getByRole("button", { name: "Open folder" })).toHaveClass("bg-accent-muted/35");
-    expect(screen.getByRole("button", { name: "Clone from GitHub" })).toHaveClass(
-      "bg-surface-elevated",
-    );
-    expect(screen.getByRole("button", { name: "Prepare folder" })).toHaveClass(
-      "bg-surface-elevated",
-    );
   });
 
   it.each([
