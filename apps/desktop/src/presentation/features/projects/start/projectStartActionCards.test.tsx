@@ -96,7 +96,9 @@ describe("ProjectStartActionCards", () => {
     expect(screen.getByRole("button", { name: "Clone from GitHub" })).toHaveClass(
       "bg-surface-elevated",
     );
-    expect(screen.getByRole("button", { name: "Prepare folder" })).toHaveClass("bg-surface-elevated");
+    expect(screen.getByRole("button", { name: "Prepare folder" })).toHaveClass(
+      "bg-surface-elevated",
+    );
   });
 
   it.each([
