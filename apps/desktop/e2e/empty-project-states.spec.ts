@@ -123,7 +123,7 @@ test.describe("Empty project states", () => {
     await expectEqualWidthCardRow(
       page,
       "projects-empty-cards-row",
-      ["projects-empty-open", "projects-empty-clone", "projects-empty-prepare"],
+      ["projects-empty-open", "projects-empty-clone", "projects-empty-new"],
       { spanContainer: false },
     );
     await expect(page.getByTestId("projects-add")).toHaveCount(0);

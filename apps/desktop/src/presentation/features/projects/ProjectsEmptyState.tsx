@@ -44,10 +44,10 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
               aria-hidden
             />
             <EmptyMedia
-              variant="icon"
-              className="relative z-10 mb-0 size-14 rounded-xl border border-border-hairline bg-surface-elevated shadow-sm"
+              variant="default"
+              className="relative z-10 mb-0 grid size-16 place-items-center rounded-xl border border-border-hairline bg-surface-elevated shadow-sm"
             >
-              <FolderPlus className="size-6 text-accent-brand-bright" aria-hidden />
+              <FolderPlus className="size-8 stroke-[1.75] text-accent-brand-bright" aria-hidden />
             </EmptyMedia>
           </div>
           <EmptyTitle className="text-base font-semibold">{t("projects.empty.title")}</EmptyTitle>
@@ -62,7 +62,7 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
           <ProjectStartActionCards
             variant="tile"
             onSelect={(way) => onSelect(toAddWay(way))}
-            testIdFor={(way) => `projects-empty-${way === "new" ? "prepare" : way}`}
+            testIdFor={(way) => `projects-empty-${way}`}
           />
         </EmptyContent>
       </Empty>

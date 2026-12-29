@@ -1,4 +1,4 @@
-import { FolderOpen, FolderPlus, GitBranch, type LucideIcon } from "lucide-react";
+import { Folder, GitBranch, type LucideIcon, Sparkles } from "lucide-react";
 
 export type ProjectStartWay = "open" | "clone" | "new";
 
@@ -9,9 +9,9 @@ export const PROJECT_START_WAYS: ReadonlyArray<{
   id: ProjectStartWay;
   icon: LucideIcon;
 }> = [
-  { id: "open", icon: FolderOpen },
+  { id: "open", icon: Folder },
   { id: "clone", icon: GitBranch },
-  { id: "new", icon: FolderPlus },
+  { id: "new", icon: Sparkles },
 ] as const;
 
 export function projectStartLabelKey(way: ProjectStartWay): string {

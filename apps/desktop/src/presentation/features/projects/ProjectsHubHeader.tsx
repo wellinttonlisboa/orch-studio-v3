@@ -26,14 +26,17 @@ export function ProjectsHubHeader({
   const { t } = useTranslation();
 
   return (
-    <header className="space-y-4" data-testid="projects-hub-header">
-      <div className="flex flex-wrap items-start gap-3">
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg border border-border-hairline bg-surface-elevated text-accent-brand-bright shadow-sm">
-          <FolderPlus className="size-4" aria-hidden />
+    <header className="w-full space-y-4" data-testid="projects-hub-header">
+      <div className="flex w-full flex-wrap items-center gap-4">
+        <span
+          className="grid size-14 shrink-0 place-items-center rounded-xl border border-border-hairline bg-surface-elevated text-accent-brand-bright shadow-sm"
+          data-testid="projects-hub-header-icon"
+        >
+          <FolderPlus className="size-7 stroke-[1.75]" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-xl font-bold leading-7 tracking-tight">
+            <h1 className="text-2xl font-semibold leading-tight tracking-tight">
               {t(showsArchived ? "projects.archived.title" : "projects.hub.title")}
             </h1>
             {showCount ? (

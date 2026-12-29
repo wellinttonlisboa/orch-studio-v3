@@ -91,17 +91,22 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
     const row = screen.getByTestId("project-start-action-cards");
     expect(row).toHaveAttribute("data-layout", variant);
     expect(screen.getByRole("button", { name: "Open folder" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Clone from GitHub" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Prepare folder" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Clone repository" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "New project" })).toBeInTheDocument();
   });
 
   it("uses identical resting surfaces on every card", () => {
     render(<Harness variant={variant} />);
     const buttons = screen.getAllByRole("button", {
-      name: /^(Open folder|Clone from GitHub|Prepare folder)$/,
+      name: /^(Open folder|Clone repository|New project)$/,
     });
     for (const button of buttons) {
-      expect(button).toHaveClass("bg-surface-elevated", "hover:border-accent-brand/60");
+      expect(button).toHaveClass("bg-surface-elevated");
+      if (variant === "row") {
+        expect(button).toHaveClass("hover:border-accent-brand/60");
+      } else {
+        expect(button).toHaveClass("border-dashed", "hover:bg-accent-muted");
+      }
       expect(button).toHaveAttribute("data-variant", variant);
     }
   });

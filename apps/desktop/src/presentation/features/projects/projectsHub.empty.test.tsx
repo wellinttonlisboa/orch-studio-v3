@@ -157,6 +157,11 @@ describe("ProjectsHub empty catalog", () => {
     expect(screen.queryByTestId("projects-catalog-count")).toBeNull();
     expect(screen.queryByTestId("projects-add")).toBeNull();
     expect(screen.getByTestId("projects-hub-header")).toBeInTheDocument();
+    expect(screen.getByTestId("projects-hub-header-icon")).toHaveClass("size-14");
+    expect(screen.getByRole("heading", { level: 1, name: "Projects" })).toHaveClass("text-2xl");
+    expect(screen.getByText("Your local folders and repositories, all in one place.")).toHaveClass(
+      "text-muted-foreground",
+    );
   });
 });
 
