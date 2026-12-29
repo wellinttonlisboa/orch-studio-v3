@@ -14,7 +14,7 @@ export function HealthPassedStrip({ checks }: { checks: DoctorCheck[] }) {
     return null;
   }
   return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 px-3.5 text-[12px] text-text-muted">
+    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border-hairline px-3.5 py-2 text-[12px] text-text-muted">
       {shown.map((check) => (
         <span key={check.id} className="inline-flex items-center gap-1">
           {check.category === "agents"

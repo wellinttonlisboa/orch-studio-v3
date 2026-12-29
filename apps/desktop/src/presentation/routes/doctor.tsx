@@ -27,7 +27,7 @@ function DoctorPage() {
   const entry = useProjectsHub().data?.find((own) => own.id === activeProjectId);
   const projectId = entry?.id ?? null;
   return (
-    <section className="mx-auto max-w-3xl space-y-5">
+    <section className="mx-auto w-full max-w-3xl space-y-5">
       <header className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <h2 className="text-lg font-semibold leading-tight tracking-tight">

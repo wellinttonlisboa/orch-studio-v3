@@ -79,11 +79,11 @@ export function HealthReport({
       {problems.length === 0 ? (
         facts
       ) : (
-        <>
+        <div className="overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated">
           <button
             type="button"
             aria-expanded={open}
-            className="flex h-10 w-full items-center gap-2.5 rounded-xl border border-border-hairline px-3.5 text-left text-[13px] text-text-secondary hover:border-border-subtle"
+            className="flex h-10 w-full items-center gap-2.5 px-3.5 text-left text-[13px] text-text-secondary hover:bg-surface-interactive/40"
             data-testid="health-passed"
             onClick={() => setOpen(!open)}
           >
@@ -94,9 +94,10 @@ export function HealthReport({
               aria-hidden
             />
           </button>
-          {open ? facts : <HealthPassedStrip checks={report.checks} />}
-        </>
+          {open ? null : <HealthPassedStrip checks={report.checks} />}
+        </div>
       )}
+      {problems.length > 0 && open ? facts : null}
     </div>
   );
 }

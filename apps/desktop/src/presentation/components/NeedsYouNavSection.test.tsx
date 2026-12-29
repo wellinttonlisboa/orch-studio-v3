@@ -63,6 +63,14 @@ describe("NeedsYouNavSection", () => {
     expect(screen.queryByText("3")).toBeNull();
   });
 
+  it("shows the waiting count on the rail badge", () => {
+    snapshot.items = [health("project_git"), health("agents_md"), health("project_folder")];
+    snapshot.destination = { type: "healthProblems" };
+    snapshot.total = 3;
+    show(true);
+    expect(screen.getByTestId("needs-you-rail")).toHaveTextContent("3");
+  });
+
   it("opens health problems when only doctor findings wait", () => {
     snapshot.items = [health("project_git"), health("agents_md")];
     snapshot.destination = { type: "healthProblems" };
@@ -117,5 +125,13 @@ describe("NeedsYouNavSection", () => {
       to: "/doctor",
       search: { highlight: "problems" },
     });
+  });
+
+  it("caps a large rail count at 9+", () => {
+    snapshot.items = Array.from({ length: 12 }, (_, index) => health(`check_${index}`));
+    snapshot.destination = { type: "healthProblems" };
+    snapshot.total = 12;
+    show(true);
+    expect(screen.getByTestId("needs-you-rail")).toHaveTextContent("9+");
   });
 });
