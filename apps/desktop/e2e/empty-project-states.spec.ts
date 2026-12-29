@@ -177,7 +177,17 @@ test.describe("Empty project states", () => {
       "projects-empty-clone",
       "projects-empty-new",
     ]);
-    for (const id of ["projects-empty-open", "projects-empty-clone", "projects-empty-new"]) {
+    const tileIds = ["projects-empty-open", "projects-empty-clone", "projects-empty-new"];
+    const tileBoxes = await Promise.all(tileIds.map((id) => page.getByTestId(id).boundingBox()));
+    const tileWidths = tileBoxes.map((box) => box?.width ?? 0);
+    const tileHeights = tileBoxes.map((box) => box?.height ?? 0);
+    expect(Math.max(...tileWidths) - Math.min(...tileWidths)).toBeLessThan(2);
+    expect(Math.max(...tileHeights) - Math.min(...tileHeights)).toBeLessThan(2);
+    const borderStyle = await page.getByTestId("projects-empty-open").evaluate((btn) => {
+      return getComputedStyle(btn).borderTopStyle;
+    });
+    expect(borderStyle).toBe("solid");
+    for (const id of tileIds) {
       const box = await page.getByTestId(id).boundingBox();
       expect(box).not.toBeNull();
       if (box) {
