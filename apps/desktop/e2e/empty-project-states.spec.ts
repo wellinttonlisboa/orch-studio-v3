@@ -51,7 +51,9 @@ async function expectEqualWidthCardRow(
   page: import("@playwright/test").Page,
   containerTestId: string,
   cardTestIds: string[],
+  options?: { spanContainer?: boolean },
 ) {
+  const spanContainer = options?.spanContainer ?? true;
   const container = page.getByTestId(containerTestId);
   const row = page.getByTestId("project-start-action-cards");
   const [containerBox, rowBox] = await Promise.all([container.boundingBox(), row.boundingBox()]);
@@ -60,7 +62,9 @@ async function expectEqualWidthCardRow(
   if (!containerBox || !rowBox) {
     return;
   }
-  expect(Math.abs(rowBox.width - containerBox.width)).toBeLessThan(12);
+  if (spanContainer) {
+    expect(Math.abs(rowBox.width - containerBox.width)).toBeLessThan(12);
+  }
   const cardBoxes = await Promise.all(
     cardTestIds.map((id) => page.getByTestId(id).boundingBox()),
   );
@@ -92,6 +96,10 @@ test.describe("Empty project states", () => {
     await page.goto("/");
     await expect(page.getByTestId("home-first-project")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
+    await expect(page.getByTestId("project-start-action-cards")).toHaveAttribute(
+      "data-layout",
+      "row",
+    );
     await expectEqualWidthCardRow(page, "home-first-project", [
       "home-first-open",
       "home-first-clone",
@@ -108,11 +116,16 @@ test.describe("Empty project states", () => {
     await page.goto("/projects");
     await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
-    await expectEqualWidthCardRow(page, "projects-empty-cards-row", [
-      "projects-empty-open",
-      "projects-empty-clone",
-      "projects-empty-prepare",
-    ]);
+    await expect(page.getByTestId("project-start-action-cards")).toHaveAttribute(
+      "data-layout",
+      "tile",
+    );
+    await expectEqualWidthCardRow(
+      page,
+      "projects-empty-cards-row",
+      ["projects-empty-open", "projects-empty-clone", "projects-empty-prepare"],
+      { spanContainer: false },
+    );
     await expect(page.getByTestId("projects-add")).toHaveCount(0);
     await expectCentered("projects-empty-state", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-light.png", fullPage: true });

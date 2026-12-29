@@ -1,30 +1,47 @@
-import { FolderOpen, FolderPlus, GitBranch } from "lucide-react";
-import type { ProjectStartWay } from "@/presentation/features/projects/start/ProjectStartActionCard";
+import { cva } from "class-variance-authority";
 import { ProjectStartActionCard } from "@/presentation/features/projects/start/ProjectStartActionCard";
+import {
+  PROJECT_START_WAYS,
+  type ProjectStartActionVariant,
+  type ProjectStartWay,
+} from "@/presentation/features/projects/start/projectStartWays";
 
-const WAYS: { id: ProjectStartWay; icon: typeof FolderOpen }[] = [
-  { id: "open", icon: FolderOpen },
-  { id: "clone", icon: GitBranch },
-  { id: "new", icon: FolderPlus },
-];
+const layoutVariants = cva("grid w-full", {
+  variants: {
+    variant: {
+      row: "grid-cols-1 gap-4 min-[900px]:grid-cols-3",
+      tile: "mx-auto max-w-[34rem] grid-cols-3 gap-3",
+    },
+  },
+  defaultVariants: {
+    variant: "row",
+  },
+});
 
 type ProjectStartActionCardsProps = {
+  variant?: ProjectStartActionVariant;
   onSelect: (way: ProjectStartWay) => void;
   testIdFor?: (way: ProjectStartWay) => string;
 };
 
-/** The three shared ways to start a project, in a responsive row. */
-export function ProjectStartActionCards({ onSelect, testIdFor }: ProjectStartActionCardsProps) {
+/** The three shared ways to start a project, in row or tile layout. */
+export function ProjectStartActionCards({
+  variant = "row",
+  onSelect,
+  testIdFor,
+}: ProjectStartActionCardsProps) {
   return (
     <div
-      className="grid w-full grid-cols-1 gap-4 min-[900px]:grid-cols-3"
+      className={layoutVariants({ variant })}
       data-testid="project-start-action-cards"
+      data-layout={variant}
     >
-      {WAYS.map(({ id, icon }) => (
+      {PROJECT_START_WAYS.map(({ id, icon }) => (
         <ProjectStartActionCard
           key={id}
           way={id}
           icon={icon}
+          variant={variant}
           onSelect={() => onSelect(id)}
           data-testid={testIdFor?.(id)}
         />

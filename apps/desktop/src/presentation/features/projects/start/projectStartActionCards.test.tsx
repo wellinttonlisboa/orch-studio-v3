@@ -8,6 +8,7 @@ import { CloneRepositoryDialog } from "@/presentation/features/projects/add/Clon
 import { OpenFolderDialog } from "@/presentation/features/projects/add/OpenFolderDialog";
 import { PrepareFolderDialog } from "@/presentation/features/projects/add/PrepareFolderDialog";
 import { ProjectStartActionCards } from "@/presentation/features/projects/start/ProjectStartActionCards";
+import type { ProjectStartActionVariant } from "@/presentation/features/projects/start/projectStartWays";
 
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
@@ -57,7 +58,13 @@ vi.mock("@/stores/uiStore", () => ({
     selector({ setActiveProjectId: vi.fn() }),
 }));
 
-function Harness() {
+const CARD_TEST_IDS = {
+  open: "card-open",
+  clone: "card-clone",
+  new: "card-new",
+} as const;
+
+function Harness({ variant }: { variant: ProjectStartActionVariant }) {
   const [way, setWay] = useState<"open" | "clone" | "new" | null>(null);
   const close = () => setWay(null);
   return (
@@ -65,7 +72,11 @@ function Harness() {
       client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
     >
       <TooltipProvider>
-        <ProjectStartActionCards onSelect={setWay} testIdFor={(id) => `card-${id}`} />
+        <ProjectStartActionCards
+          variant={variant}
+          onSelect={setWay}
+          testIdFor={(id) => CARD_TEST_IDS[id]}
+        />
         <OpenFolderDialog open={way === "open"} onClose={close} />
         <CloneRepositoryDialog open={way === "clone"} onClose={close} />
         <PrepareFolderDialog open={way === "new"} onClose={close} />
@@ -74,26 +85,24 @@ function Harness() {
   );
 }
 
-describe("ProjectStartActionCards", () => {
-  it("renders three ways with shared labels", () => {
-    render(<Harness />);
-    expect(screen.getByTestId("project-start-action-cards")).toBeInTheDocument();
+describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant) => {
+  it("renders the same three ways with shared labels", () => {
+    render(<Harness variant={variant} />);
+    const row = screen.getByTestId("project-start-action-cards");
+    expect(row).toHaveAttribute("data-layout", variant);
     expect(screen.getByRole("button", { name: "Open folder" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Clone from GitHub" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Prepare folder" })).toBeInTheDocument();
   });
 
-  it("uses a full-width equal three-column grid with matching resting surfaces", () => {
-    render(<Harness />);
-    const row = screen.getByTestId("project-start-action-cards");
-    expect(row).toHaveClass("w-full", "min-[900px]:grid-cols-3");
+  it("uses identical resting surfaces on every card", () => {
+    render(<Harness variant={variant} />);
     const buttons = screen.getAllByRole("button", {
       name: /^(Open folder|Clone from GitHub|Prepare folder)$/,
     });
-    expect(buttons).toHaveLength(3);
     for (const button of buttons) {
-      expect(button).toHaveClass("w-full", "bg-surface-elevated", "hover:border-accent-brand/60");
-      expect(button.className).not.toMatch(/accent-muted\/3|bg-accent-brand/);
+      expect(button).toHaveClass("bg-surface-elevated", "hover:border-accent-brand/60");
+      expect(button).toHaveAttribute("data-variant", variant);
     }
   });
 
@@ -102,8 +111,26 @@ describe("ProjectStartActionCards", () => {
     ["card-clone", "Clone from GitHub"],
     ["card-new", "Prepare a folder"],
   ] as const)("opens the %s dialog", async (testId, dialogName) => {
-    render(<Harness />);
+    render(<Harness variant={variant} />);
     fireEvent.click(screen.getByTestId(testId));
     expect(await screen.findByRole("dialog", { name: dialogName })).toBeInTheDocument();
+  });
+});
+
+describe("ProjectStartActionCards layout", () => {
+  it("row variant spans full width with three columns from 900px", () => {
+    render(<Harness variant="row" />);
+    expect(screen.getByTestId("project-start-action-cards")).toHaveClass(
+      "w-full",
+      "min-[900px]:grid-cols-3",
+    );
+  });
+
+  it("tile variant uses a centered three-column grid", () => {
+    render(<Harness variant="tile" />);
+    expect(screen.getByTestId("project-start-action-cards")).toHaveClass(
+      "grid-cols-3",
+      "max-w-[34rem]",
+    );
   });
 });

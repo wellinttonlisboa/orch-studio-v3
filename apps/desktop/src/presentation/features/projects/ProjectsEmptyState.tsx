@@ -9,8 +9,8 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from "@/presentation/components/ui/empty";
-import type { ProjectStartWay } from "@/presentation/features/projects/start/ProjectStartActionCard";
 import { ProjectStartActionCards } from "@/presentation/features/projects/start/ProjectStartActionCards";
+import type { ProjectStartWay } from "@/presentation/features/projects/start/projectStartWays";
 import type { AddProjectWay } from "@/presentation/features/projects/toolbar/AddProjectMenu";
 
 type ProjectsEmptyStateProps = {
@@ -60,6 +60,7 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
           data-testid="projects-empty-cards-row"
         >
           <ProjectStartActionCards
+            variant="tile"
             onSelect={(way) => onSelect(toAddWay(way))}
             testIdFor={(way) => `projects-empty-${way === "new" ? "prepare" : way}`}
           />

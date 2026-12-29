@@ -5,8 +5,8 @@ import { HomeGreeting } from "@/presentation/features/home/HomeGreeting";
 import { CloneRepositoryDialog } from "@/presentation/features/projects/add/CloneRepositoryDialog";
 import { OpenFolderDialog } from "@/presentation/features/projects/add/OpenFolderDialog";
 import { PrepareFolderDialog } from "@/presentation/features/projects/add/PrepareFolderDialog";
-import type { ProjectStartWay } from "@/presentation/features/projects/start/ProjectStartActionCard";
 import { ProjectStartActionCards } from "@/presentation/features/projects/start/ProjectStartActionCards";
+import type { ProjectStartWay } from "@/presentation/features/projects/start/projectStartWays";
 
 /** Without a project nothing else can be done: the ways to have one, and what is here already. */
 export function FirstProject() {
@@ -20,7 +20,11 @@ export function FirstProject() {
         <h2 className="text-base font-semibold">{t("home.first.title")}</h2>
         <p className="text-[13px] text-text-secondary">{t("home.first.text")}</p>
       </header>
-      <ProjectStartActionCards onSelect={setWay} testIdFor={(id) => `home-first-${id}`} />
+      <ProjectStartActionCards
+        variant="row"
+        onSelect={setWay}
+        testIdFor={(id) => `home-first-${id}`}
+      />
       <AgentsZone />
       <OpenFolderDialog open={way === "open"} onClose={close} />
       <CloneRepositoryDialog open={way === "clone"} onClose={close} />
