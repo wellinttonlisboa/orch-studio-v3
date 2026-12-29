@@ -9,6 +9,7 @@ mod card_review_report_store;
 mod card_rollout_store;
 mod label_group_repository;
 mod spec_checks_store;
+mod task_line;
 
 pub use board_edit::BoardEdit;
 pub use board_repository::BoardRepository;
@@ -19,3 +20,4 @@ pub use card_review_report_store::CardReviewReportStore;
 pub use card_rollout_store::CardRolloutStore;
 pub use label_group_repository::LabelGroupRepository;
 pub use spec_checks_store::SpecChecksStore;
+pub use task_line::{TaskLine, TasksInLine};

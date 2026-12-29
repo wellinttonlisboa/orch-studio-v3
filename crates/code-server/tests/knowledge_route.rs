@@ -12,7 +12,7 @@ use application::knowledge::ports::{SubjectModel, SubjectTexts};
 use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
-use code_server::{keep_conversation_queues, keep_reading_subjects};
+use code_server::{keep_after_agents, keep_reading_subjects};
 use domain::{
     AgentTask, CardId, CardStage, DisplayName, McpTransport, Project, ProjectId, ProjectPath,
 };
@@ -154,7 +154,7 @@ impl Bench {
         );
         runtime.projects().save(&project.expect("project")).await.expect("save");
         let runtime = Arc::new(runtime);
-        let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
+        let queues = tokio::spawn(keep_after_agents(Arc::clone(&runtime)));
         let subjects = tokio::spawn(keep_reading_subjects(Arc::clone(&runtime)));
         let app = support::local_client_router(Arc::clone(&runtime));
         Self { app, runtime, asked, queues, subjects, dir }

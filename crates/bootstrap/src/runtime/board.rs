@@ -4,13 +4,16 @@ use super::Runtime;
 use super::foundation::Foundation;
 use super::project::ProjectPorts;
 use super::test_doubles::TestDoubles;
+use application::agent_profile::use_cases::ResolveStageExecutionHandler;
 use application::automations::use_cases::DispatchAutomationEventHandler;
 use application::board::CardStageChange;
 use application::board::ports::{
     BoardRepository, CardArtifactStore, CardReviewChecksRunner, CardReviewGitDiff,
-    CardReviewReportStore, CardRolloutStore, LabelGroupRepository, SpecChecksStore,
+    CardReviewReportStore, CardRolloutStore, LabelGroupRepository, SpecChecksStore, TaskLine,
 };
 use application::board::situation::CardSituationReader;
+use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHandler;
+use application::board::use_cases::start_card_run::StartCardRunHandler;
 use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use application::journal::use_cases::record_journal_entry::JournalWriteDeps;
 use application::sprints::ports::SprintRepository;
@@ -18,7 +21,8 @@ use application::stage_hook::use_cases::ExecuteStageHooksHandler;
 use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FsCardArtifactStore,
-    FsCardReviewReportStore, FsCardRolloutStore, FsSpecChecksStore, SharedLabelGroupRepository,
+    FsCardReviewReportStore, FsCardRolloutStore, FsSpecChecksStore, InMemoryTaskLine,
+    SharedLabelGroupRepository,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -34,6 +38,7 @@ pub(super) struct BoardPorts {
     pub(super) card_review_git_diff: Arc<dyn CardReviewGitDiff>,
     pub(super) card_rollouts: Arc<dyn CardRolloutStore>,
     pub(super) sprints: Arc<dyn SprintRepository>,
+    pub(super) task_line: Arc<dyn TaskLine>,
 }
 
 impl BoardPorts {
@@ -69,6 +74,7 @@ impl BoardPorts {
             card_review_git_diff,
             card_rollouts,
             sprints,
+            task_line: Arc::new(InMemoryTaskLine::default()),
         }
     }
 }
@@ -176,6 +182,41 @@ impl Runtime {
                 self.event_triggers(),
                 self.execute_automation_action_handler(),
             ),
+        }
+    }
+
+    /// Decides which agent does a stage, and what it may do.
+    #[must_use]
+    pub fn stage_execution(&self) -> ResolveStageExecutionHandler<'_> {
+        ResolveStageExecutionHandler::new(
+            self.stage_agent_reader(),
+            self.provider_model_catalog(),
+            self.connect_mcp_servers(),
+            self.skill_reader(),
+        )
+    }
+
+    /// Starts agents for the cards.
+    #[must_use]
+    pub fn start_card_run(&self) -> StartCardRunHandler<'_> {
+        StartCardRunHandler {
+            projects: self.projects(),
+            boards: self.boards(),
+            prompts: BuildCardRunPromptHandler {
+                boards: self.boards(),
+                artifacts: self.card_artifacts(),
+                specs: self.spec_kit_store(),
+                questions: self.agent_questions(),
+                card_issues: self.card_issues(),
+                worktree_specs: self.worktree_specs(),
+            },
+            executor: self.agent_run_executor(),
+            runs: self.agent_run_registry(),
+            execution: self.stage_execution(),
+            folders: self.card_folders(),
+            recall: self.recall(),
+            line: self.board.task_line.as_ref(),
+            learning: self.learning(),
         }
     }
 

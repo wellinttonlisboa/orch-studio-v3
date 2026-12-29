@@ -1,11 +1,13 @@
 //! Filesystem [`WorkspaceInspector`] adapter.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use application::project::ports::WorkspaceInspector;
 use application::shared::ports::PortError;
 use domain::{DetectedStack, PROJECT_DIR, ProjectAnalysis};
 use tokio::process::Command;
+
+use super::project_parts::project_parts;
 
 /// Stack markers scanned at the workspace root.
 const STACK_MARKERS: &[(&str, &str, &str)] = &[
@@ -27,27 +29,6 @@ const STACK_MARKERS: &[(&str, &str, &str)] = &[
     ("dotnet", ".NET", "global.json"),
 ];
 
-/// How far under the root a part of a project is looked for, as `apps/web`.
-const DEEPEST_PART: usize = 2;
-/// A project with more folders than this is told by the first ones.
-const MOST_PARTS: usize = 80;
-/// What other people wrote, or what a build made.
-const NOT_PARTS: &[&str] = &[
-    "node_modules",
-    "target",
-    "dist",
-    "build",
-    "out",
-    "vendor",
-    "venv",
-    "coverage",
-    "tests",
-    "test",
-    "e2e",
-    "examples",
-    "docs",
-];
-
 /// Tokio-backed workspace inspection.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct FsWorkspaceInspector;
@@ -61,34 +42,11 @@ impl FsWorkspaceInspector {
         tokio::fs::metadata(root.join(name)).await.is_ok_and(|meta| meta.is_dir())
     }
 
-    /// The folders of a project where a part of it may be: the root first, then the nearest ones.
-    async fn parts_of(root: &Path) -> Vec<PathBuf> {
-        let mut parts = vec![root.to_path_buf()];
-        let mut level = parts.clone();
-        for _ in 0..DEEPEST_PART {
-            let mut next = Vec::new();
-            for folder in level {
-                let Ok(mut entries) = tokio::fs::read_dir(&folder).await else { continue };
-                while let Ok(Some(entry)) = entries.next_entry().await {
-                    let name = entry.file_name();
-                    let name = name.to_string_lossy();
-                    let is_folder = entry.file_type().await.is_ok_and(|own| own.is_dir());
-                    if is_folder && !name.starts_with('.') && !NOT_PARTS.contains(&name.as_ref()) {
-                        next.push(entry.path());
-                    }
-                }
-            }
-            next.sort();
-            next.truncate(MOST_PARTS - parts.len());
-            parts.extend(next.iter().cloned());
-            level = next;
-        }
-        parts
-    }
-
     async fn stacks_of(root: &Path) -> Vec<DetectedStack> {
         let mut stacks: Vec<DetectedStack> = Vec::new();
-        for part in Self::parts_of(root).await {
+        let folder = root.to_path_buf();
+        let parts = tokio::task::spawn_blocking(move || project_parts(&folder)).await;
+        for part in parts.unwrap_or_default() {
             for (id, label, marker) in STACK_MARKERS {
                 let known = stacks.iter().any(|own| own.id() == *id);
                 if !known && Self::is_file(&part, marker).await {

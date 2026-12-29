@@ -20,6 +20,8 @@ export type StartCardRunInput = {
   /** Only looks at what was done, without moving the card. */
   check?: SpecCheck;
   prompt?: string;
+  /** In the implementation, one run for each open task, or for the few that go together. */
+  eachTask?: boolean;
 };
 
 /** Port for card reconcile, gates, artifacts, and live agent runs. */

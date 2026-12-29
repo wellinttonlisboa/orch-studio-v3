@@ -11,6 +11,7 @@ import { CardWorkbenchAssistedExit } from "@/presentation/features/card-journey/
 import { CardWorkbenchDriftBanner } from "@/presentation/features/card-journey/CardWorkbenchDriftBanner";
 import { CardWorkbenchGitHeader } from "@/presentation/features/card-journey/CardWorkbenchGitHeader";
 import { StageRunAgent } from "@/presentation/features/card-journey/StageRunAgent";
+import { TaskByTaskSwitch } from "@/presentation/features/card-journey/TaskByTaskSwitch";
 
 type CardInspectorProps = {
   projectId: string;
@@ -20,6 +21,8 @@ type CardInspectorProps = {
   cliName: (slug: string) => string;
   once: StageAgentChoice;
   onOnceChange: (choice: StageAgentChoice) => void;
+  eachTask: boolean;
+  onEachTaskChange: (eachTask: boolean) => void;
 };
 
 /** Facts of the run on screen, the agent of the next one, the branch of the card, and its sprint. */
@@ -31,6 +34,8 @@ export function CardInspector({
   cliName,
   once,
   onOnceChange,
+  eachTask,
+  onEachTaskChange,
 }: CardInspectorProps) {
   const { t } = useTranslation();
   // In GitLab the branch leaves as the merge request of the card.
@@ -46,6 +51,9 @@ export function CardInspector({
             choice={once}
             onChange={onOnceChange}
           />
+          {card.stage === "implement" ? (
+            <TaskByTaskSwitch checked={eachTask} onChange={onEachTaskChange} />
+          ) : null}
         </Pane>
       )}
       <CardFactsPane projectId={projectId} card={card} />

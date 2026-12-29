@@ -12,7 +12,7 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::CardWorktreeSpecRepository;
 use domain::{
     AgentQuestionStatus, CHECKLIST_PATH, Card, CardId, CardStage, CardWorktreeSpec, IssueComment,
-    ProjectId, SpecCheck, TaskPromptDocuments, compose_task_prompts,
+    ProjectId, SpecCheck, TaskPrompt, TaskPromptDocuments, compose_task_prompts,
 };
 
 /// Builds the agent prompt for a card stage run.
@@ -25,6 +25,8 @@ pub struct BuildCardRunPromptQuery {
     pub stage: Option<String>,
     /// The check, for a run that only looks at what was done.
     pub check: Option<SpecCheck>,
+    /// Ids of the only tasks of the run. Empty for all the open ones.
+    pub only: Vec<String>,
 }
 
 /// Generated agent prompt text.
@@ -70,11 +72,14 @@ impl BuildCardRunPromptHandler<'_> {
             let text = self.artifacts.read(&project_id, &card, CHECKLIST_PATH).await?;
             documents.push(PromptDocument { name: CHECKLIST_PATH.to_owned(), text });
         }
-        let guidance = if stage == CardStage::Implement && check.is_none() {
-            self.guidance(&project_id, &card, &documents).await?
-        } else {
-            Vec::new()
-        };
+        let mut tasks = Vec::new();
+        if stage == CardStage::Implement && check.is_none() {
+            tasks = open_tasks(&documents)?;
+            if !query.only.is_empty() {
+                tasks.retain(|own| query.only.contains(&own.id));
+            }
+        }
+        let guidance = self.guidance(&project_id, &card, &tasks).await?;
         let context = CardStagePromptContext {
             stage,
             check,
@@ -88,6 +93,7 @@ impl BuildCardRunPromptHandler<'_> {
             },
             documents,
             guidance,
+            only: if query.only.is_empty() { Vec::new() } else { tasks },
             card,
         };
         Ok(BuildCardRunPromptOutput { prompt: build_card_stage_prompt(&context) })
@@ -115,24 +121,18 @@ impl BuildCardRunPromptHandler<'_> {
         Ok(documents)
     }
 
-    /// What people wrote for the tasks that are open.
+    /// What people wrote for these tasks.
     async fn guidance(
         &self,
         project_id: &ProjectId,
         card: &Card,
-        documents: &[PromptDocument],
+        tasks: &[TaskPrompt],
     ) -> Result<Vec<TaskGuidance>, PortError> {
-        let tasks = documents.iter().find(|own| own.name == "tasks.md");
-        let tasks = tasks.map_or("", |own| own.text.as_str());
-        let documents = TaskPromptDocuments { tasks, ..TaskPromptDocuments::default() };
         let mut guidance = Vec::new();
-        for task in compose_task_prompts(documents).map_err(PortError::rejected)? {
-            if task.checked {
-                continue;
-            }
+        for task in tasks {
             let text = self.artifacts.read(project_id, card, &task.guidance_path()).await?;
             if !text.trim().is_empty() {
-                guidance.push(TaskGuidance { task: task.id, text });
+                guidance.push(TaskGuidance { task: task.id.clone(), text });
             }
         }
         Ok(guidance)
@@ -158,6 +158,15 @@ impl BuildCardRunPromptHandler<'_> {
         let own = spec.as_ref().filter(|own| own.materialized()).map(CardWorktreeSpec::base_sha);
         Ok(own.filter(|own| !own.is_empty()).unwrap_or("HEAD").to_owned())
     }
+}
+
+fn open_tasks(documents: &[PromptDocument]) -> Result<Vec<TaskPrompt>, PortError> {
+    let tasks = documents.iter().find(|own| own.name == "tasks.md");
+    let tasks = tasks.map_or("", |own| own.text.as_str());
+    let documents = TaskPromptDocuments { tasks, ..TaskPromptDocuments::default() };
+    let mut tasks = compose_task_prompts(documents).map_err(PortError::rejected)?;
+    tasks.retain(|own| !own.checked);
+    Ok(tasks)
 }
 
 async fn load_answered_qas(

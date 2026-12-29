@@ -1,9 +1,7 @@
-use application::agent_profile::use_cases::ResolveStageExecutionHandler;
 use application::agent_run::use_cases::{ListAgentRunsHandler, ListAgentRunsQuery};
 use application::board::use_cases::approve_card_gate::{
     ApproveCardGateHandler, ApproveCardGateQuery,
 };
-use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHandler;
 use application::board::use_cases::complete_card_release::{
     CompleteCardReleaseHandler, CompleteCardReleaseQuery,
 };
@@ -40,7 +38,7 @@ use application::board::use_cases::save_card_artifact::{
 use application::board::use_cases::save_task_guidance::{
     SaveTaskGuidanceCommand, SaveTaskGuidanceHandler,
 };
-use application::board::use_cases::start_card_run::{StartCardRunHandler, StartCardRunQuery};
+use application::board::use_cases::start_card_run::StartCardRunQuery;
 use application::board::use_cases::stop_card_live_run::{
     StopCardLiveRunHandler, StopCardLiveRunQuery,
 };
@@ -114,15 +112,6 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}/rollout/complete", post(complete_rollout))
 }
 
-pub(super) fn stage_execution(state: &AppState) -> ResolveStageExecutionHandler<'_> {
-    ResolveStageExecutionHandler::new(
-        state.runtime.stage_agent_reader(),
-        state.runtime.provider_model_catalog(),
-        state.runtime.connect_mcp_servers(),
-        state.runtime.skill_reader(),
-    )
-}
-
 async fn reconcile(
     State(state): State<AppState>,
     Path((project_id, card_id)): Path<(String, String)>,
@@ -192,6 +181,8 @@ async fn approve_gate(
 struct StartRunBody {
     stage: Option<String>,
     check: Option<String>,
+    #[serde(default)]
+    each_task: bool,
     profile_slug: Option<String>,
     provider_slug: Option<String>,
     prompt: Option<String>,
@@ -202,31 +193,14 @@ async fn start_run(
     Path((project_id, card_id)): Path<(String, String)>,
     Json(body): Json<StartRunBody>,
 ) -> Result<Json<AgentRunSnapshotDto>, ApiError> {
-    let prompts = BuildCardRunPromptHandler {
-        boards: state.runtime.boards(),
-        artifacts: state.runtime.card_artifacts(),
-        specs: state.runtime.spec_kit_store(),
-        questions: state.runtime.agent_questions(),
-        card_issues: state.runtime.card_issues(),
-        worktree_specs: state.runtime.worktree_specs(),
-    };
-    let handler = StartCardRunHandler {
-        projects: state.runtime.projects(),
-        boards: state.runtime.boards(),
-        prompts,
-        executor: state.runtime.agent_run_executor(),
-        runs: state.runtime.agent_run_registry(),
-        execution: stage_execution(&state),
-        folders: state.runtime.card_folders(),
-        recall: state.runtime.recall(),
-        learning: state.runtime.learning(),
-    };
+    let handler = state.runtime.start_card_run();
     let out = handler
         .handle(StartCardRunQuery {
             project_id,
             card_id,
             stage: body.stage,
             check: body.check,
+            each_task: body.each_task,
             profile_slug: body.profile_slug,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
@@ -341,7 +315,7 @@ async fn trigger_auto_fix(
         state.runtime.card_review_reports(),
         state.runtime.agent_run_executor(),
         state.runtime.agent_run_registry(),
-        stage_execution(&state),
+        state.runtime.stage_execution(),
         state.runtime.card_folders(),
     );
     let out = handler

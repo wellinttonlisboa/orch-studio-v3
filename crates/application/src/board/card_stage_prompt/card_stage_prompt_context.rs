@@ -1,6 +1,6 @@
 //! Inputs for [`super::build_card_stage_prompt`].
 
-use domain::{Card, CardStage, IssueComment, SpecCheck};
+use domain::{Card, CardStage, IssueComment, SpecCheck, TaskPrompt};
 
 use super::answered_qa_entry::AnsweredQaEntry;
 use super::prompt_document::PromptDocument;
@@ -25,6 +25,8 @@ pub struct CardStagePromptContext {
     pub issue_comments: Vec<IssueComment>,
     /// What a person wrote for the open tasks.
     pub guidance: Vec<TaskGuidance>,
+    /// The only tasks of this run. Empty for all the open ones.
+    pub only: Vec<TaskPrompt>,
     /// Commit where the branch of the card began, for a review.
     pub base: Option<String>,
 }

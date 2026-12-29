@@ -465,6 +465,7 @@ describe("Attachments", () => {
     fireEvent.change(box, { target: { value: "See @filt" } });
     const menu = within(await screen.findByTestId("mention-menu"));
     expect(menu.getAllByRole("option")).toHaveLength(2);
+    expect(projectFiles.findProjectFiles).toHaveBeenLastCalledWith("p", "filt", "s1");
     fireEvent.keyDown(box, { key: "ArrowDown" });
     fireEvent.keyDown(box, { key: "Enter" });
     await waitFor(() => expect(box).toHaveValue("See @Filters.tsx "));

@@ -2627,6 +2627,8 @@
   "cardJourney.request.placeholder": "Cuenta lo que necesitas. Si algo está roto, di qué pasa y qué debería pasar.",
   "cardJourney.request.save": "Guardar pedido",
   "cardJourney.documents.label": "Documentos del plan",
+  "cardJourney.eachTask.title": "Una ejecución por tarea",
+  "cardJourney.eachTask.text": "La siguiente empieza cuando la tarea queda lista, y todo se detiene en la primera que no quede. Las tareas marcadas con [P], que tocan archivos distintos, van juntas.",
   "specKit.artifact.edit": "Editar",
   "specKit.artifact.empty": "Todavía no hay nada aquí. El agente escribe este documento, y tú también puedes.",
   "cardTasks.view.label": "Qué mostrar",

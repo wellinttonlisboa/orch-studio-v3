@@ -12,7 +12,7 @@ use std::time::Duration;
 use application::shared::ports::PortError;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
-use code_server::keep_conversation_queues;
+use code_server::keep_after_agents;
 use domain::{
     AgentMemory, AgentTask, DisplayName, Project, ProjectCatalogFields, ProjectId, ProjectPath,
     ResumedSession, SessionAsk,
@@ -104,7 +104,7 @@ impl Bench {
         );
         runtime.projects().save(&project.expect("project")).await.expect("save");
         let runtime = Arc::new(runtime);
-        let queues = tokio::spawn(keep_conversation_queues(Arc::clone(&runtime)));
+        let queues = tokio::spawn(keep_after_agents(Arc::clone(&runtime)));
         let app = support::local_client_router(runtime);
         let own = json!({ "title": "Test", "provider_slug": "claude_code" });
         let (_, session) = call(&app, "POST", "/api/projects/demo/agent-sessions", own).await;

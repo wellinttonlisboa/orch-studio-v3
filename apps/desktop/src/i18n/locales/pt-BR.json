@@ -2627,6 +2627,8 @@
   "cardJourney.request.placeholder": "Conte o que você precisa. Se algo está quebrado, diga o que acontece e o que deveria acontecer.",
   "cardJourney.request.save": "Salvar pedido",
   "cardJourney.documents.label": "Documentos do plano",
+  "cardJourney.eachTask.title": "Uma execução por tarefa",
+  "cardJourney.eachTask.text": "A próxima começa quando a tarefa fica pronta, e tudo para na primeira que não ficar. Tarefas marcadas com [P], que mexem em arquivos diferentes, vão juntas.",
   "specKit.artifact.edit": "Editar",
   "specKit.artifact.empty": "Ainda não há nada aqui. O agente escreve este documento, e você também pode escrever.",
   "cardTasks.view.label": "O que mostrar",

@@ -14,8 +14,15 @@ export interface ProjectFilesGateway {
     projectId: string,
     options?: ListProjectFilesOptions,
   ): Promise<ProjectFileEntry[]>;
-  /** Files and folders anywhere in the project, the closest to the words first. */
-  findProjectFiles(projectId: string, words: string): Promise<ProjectFileEntry[]>;
+  /**
+   * Files and folders anywhere in the project, the closest to the words first. With a conversation,
+   * the ones where it works.
+   */
+  findProjectFiles(
+    projectId: string,
+    words: string,
+    sessionId?: string,
+  ): Promise<ProjectFileEntry[]>;
   /** The names, among these, of files that may have a credential inside. */
   namesWithSecrets(names: string[]): Promise<string[]>;
   readProjectFile(projectId: string, relativePath: string): Promise<ProjectFilePreview>;

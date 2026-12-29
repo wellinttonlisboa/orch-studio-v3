@@ -111,6 +111,7 @@ impl ConversationTurns<'_> {
             project_id: &project_id,
             session_id: session.id(),
             folder: &folder,
+            project: project.path(),
             provider_slug: session.provider_slug(),
         };
         let material = self.attachments.read(&reading, &message.attachments).await?;

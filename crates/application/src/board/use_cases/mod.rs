@@ -3,6 +3,8 @@
 pub mod approve_card_gate;
 pub mod build_card_run_prompt;
 pub mod complete_card_release;
+/// The next tasks of a card, when an agent finished the ones before.
+pub mod continue_card_tasks;
 pub mod create_card;
 pub mod delete_card;
 pub mod delete_label_group;

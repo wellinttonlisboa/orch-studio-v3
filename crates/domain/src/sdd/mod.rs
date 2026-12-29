@@ -5,6 +5,7 @@ mod checklist;
 mod compose_task_prompts;
 mod error;
 mod markdown_section;
+mod next_task_group;
 mod parse_tasks_md;
 mod run_spec_analyze_gate;
 mod spec_analyze_finding;
@@ -27,6 +28,7 @@ pub use checklist::{
 };
 pub use compose_task_prompts::{TaskPromptDocuments, compose_task_prompts};
 pub use error::SddError;
+pub use next_task_group::next_task_group;
 pub use parse_tasks_md::parse_tasks_md;
 pub use run_spec_analyze_gate::{count_unresolved_clarifications, run_spec_analyze_gate};
 pub use spec_analyze_finding::{SpecAnalyzeFinding, SpecAnalyzeSeverity};

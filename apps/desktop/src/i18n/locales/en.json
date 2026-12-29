@@ -2627,6 +2627,8 @@
   "cardJourney.request.placeholder": "Tell what you need. If something is broken, tell what happens and what should happen.",
   "cardJourney.request.save": "Save request",
   "cardJourney.documents.label": "Documents of the plan",
+  "cardJourney.eachTask.title": "One run for each task",
+  "cardJourney.eachTask.text": "The next one begins when a task is done, and it stops at the first that is not. Tasks marked [P] that touch different files go together.",
   "specKit.artifact.edit": "Edit",
   "specKit.artifact.empty": "Nothing here yet. The agent writes this document, and you can write it too.",
   "cardTasks.view.label": "What to show",

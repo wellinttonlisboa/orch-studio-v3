@@ -13,6 +13,7 @@ use application::shared::ports::PortError;
 use axum::Router;
 use axum::body::Body;
 use bootstrap::{Runtime, TestDoubles};
+use code_server::keep_after_agents;
 use domain::{
     AgentTask, DisplayName, Project, ProjectId, ProjectPath, ReviewFinding, TestLevel,
     TestLevelResult,
@@ -37,6 +38,15 @@ impl AgentCommands for Agent {
         _: &std::path::Path,
     ) -> Result<AgentCommand, PortError> {
         std::fs::write(self.0.join("asked"), &task.prompt).expect("asked");
+        // One answer for each run, when they go one after the other.
+        for turn in 1..=9 {
+            let next = self.0.join(format!("answer{turn}"));
+            if next.exists() {
+                std::fs::rename(next, self.0.join("answer")).expect("answer");
+                std::fs::write(self.0.join(format!("asked{turn}")), &task.prompt).expect("asked");
+                break;
+            }
+        }
         let dialogue = Box::new(Monologue(Box::new(PlainTextReader::default())));
         let invocation = HeadlessInvocation::with_args(Vec::new());
         Ok(AgentCommand { program: self.0.join("agent.sh"), invocation, dialogue })
@@ -60,6 +70,13 @@ struct Studio {
     app: Router,
     dir: TempDir,
     card: String,
+    after: tokio::task::JoinHandle<()>,
+}
+
+impl Drop for Studio {
+    fn drop(&mut self) {
+        self.after.abort();
+    }
 }
 
 impl Studio {
@@ -85,8 +102,9 @@ impl Studio {
             ProjectPath::new(workspace.to_string_lossy().into_owned()).expect("path"),
         );
         runtime.projects().save(&project.expect("project")).await.expect("save");
-        let mut studio =
-            Self { app: support::local_client_router(runtime), dir, card: String::new() };
+        let after = tokio::spawn(keep_after_agents(Arc::clone(&runtime)));
+        let app = support::local_client_router(runtime);
+        let mut studio = Self { app, dir, card: String::new(), after };
         let body = json!({ "title": "Discount", "card_size": card_size });
         let (_, card) = studio.send("POST", "/api/projects/demo/cards", body).await;
         card["id"].as_str().expect("id").clone_into(&mut studio.card);
@@ -330,4 +348,71 @@ async fn a_review_that_does_not_tell_its_findings_is_still_to_do() {
     assert_eq!(report["code_reviewed"], false);
     assert_eq!(report["code_review_summary"], "It looks good.");
     assert_eq!(studio.next().await, json!({ "kind": "run_stage", "stage": "review" }));
+}
+
+/// `tasks.md` as an agent gives it, with these tasks done.
+fn four_tasks(done: &[usize]) -> String {
+    let lines = [(1, " "), (2, " [P] "), (3, " [P] "), (4, " ")].map(|(own, mark)| {
+        let ticked = if done.contains(&own) { "x" } else { " " };
+        format!("- [{ticked}] T00{own}{mark}Write part {own} in src/{own}.ts\n")
+    });
+    format!("```code-artifact:tasks.md\n## Phase 1: Parts\n{}```", lines.concat())
+}
+
+/// A card with four tasks, in the implementation.
+async fn with_four_tasks() -> Studio {
+    let studio = Studio::new("small").await;
+    studio.run("specify", "```code-artifact:spec.md\n- **FR-001**: Up to 15%\n```").await;
+    studio.card("POST", "gates/approve", json!({ "gate": "spec" })).await;
+    studio.run("tasks", &four_tasks(&[])).await;
+    studio.card("POST", "gates/approve", json!({ "gate": "prompts" })).await;
+    studio
+}
+
+impl Studio {
+    /// Begins the tasks one by one, with one answer for each run, and waits for the last of them.
+    async fn one_by_one(&self, answers: &[String]) -> Vec<String> {
+        for (turn, answer) in answers.iter().enumerate() {
+            let file = self.dir.path().join(format!("answer{}", turn + 1));
+            std::fs::write(file, answer).expect("answer");
+        }
+        let body = json!({ "provider_slug": "mock", "stage": "implement", "each_task": true });
+        let (status, said) = self.card("POST", "runs", body).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        let asked = |turn: usize| {
+            std::fs::read_to_string(self.dir.path().join(format!("asked{turn}"))).ok()
+        };
+        for _ in 0..200 {
+            if asked(answers.len()).is_some() {
+                break;
+            }
+            tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+        }
+        self.idle().await;
+        // Another one would begin about now.
+        tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+        (1..=answers.len()).filter_map(asked).collect()
+    }
+}
+
+#[tokio::test]
+async fn each_task_has_a_run_of_its_own_and_the_next_one_waits_for_it() {
+    let studio = with_four_tasks().await;
+    let answers = [&[1][..], &[1, 2, 3], &[1, 2, 3, 4]].map(four_tasks);
+    let asked = studio.one_by_one(&answers).await;
+    let named = |own: &String| {
+        let own = own.split("## Instructions").nth(1).expect("instructions");
+        (1..=4).filter(|task| own.contains(&format!("- T00{task}: "))).collect::<Vec<_>>()
+    };
+    assert_eq!(asked.iter().map(named).collect::<Vec<_>>(), [vec![1], vec![2, 3], vec![4]]);
+    assert!(asked[1].contains("at the same time") && !asked[2].contains("at the same time"));
+    let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
+    assert!(tasks.as_array().expect("tasks").iter().all(|own| own["checked"] == true));
+}
+
+#[tokio::test]
+async fn a_task_that_is_not_done_holds_the_ones_after_it() {
+    let studio = with_four_tasks().await;
+    let answers = [four_tasks(&[1]), four_tasks(&[1, 2]), four_tasks(&[1, 2, 3, 4])];
+    assert_eq!(studio.one_by_one(&answers).await.len(), 2);
 }

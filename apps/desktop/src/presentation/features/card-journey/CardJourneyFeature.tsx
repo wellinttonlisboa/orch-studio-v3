@@ -113,6 +113,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const [pickedTab, setPickedTab] = useState<TabId | null>(() => knownTab(journeyTab));
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
+  const [eachTask, setEachTask] = useState(false);
   // `null` shows every answer; without a choice the first open question comes.
   const [pickedQuestion, setPickedQuestion] = useState<string | null | undefined>();
   const [check, setCheck] = useState<SpecCheck | null>(null);
@@ -190,8 +191,12 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         setTransitionError(errorText(error, "cardJourney.transition.error"));
       });
   };
-  const start = (choice: StartCardRunInput) =>
-    startRun.mutate(choice, { onSuccess: () => setPickedTab("live") });
+  const start = (choice: StartCardRunInput) => {
+    const apart = eachTask && (choice.stage ?? card.stage) === "implement";
+    startRun.mutate(apart ? { ...choice, eachTask } : choice, {
+      onSuccess: () => setPickedTab("live"),
+    });
+  };
   const run = (choice: StartCardRunInput = once) => {
     const begins = (choice.stage ?? card.stage) === "implement" && !ranBefore;
     if (begins && openQuestions(checklist) > 0) {
@@ -487,6 +492,8 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                         cliName={cliName}
                         once={once}
                         onOnceChange={setOnce}
+                        eachTask={eachTask}
+                        onEachTaskChange={setEachTask}
                       />
                     ),
                   },

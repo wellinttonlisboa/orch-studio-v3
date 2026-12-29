@@ -181,8 +181,9 @@ pub use sdd::{
     SpecAnalyzeSeverity, SpecArtifactEntry, SpecArtifactPath, SpecCheck, SpecCheckItem,
     SpecCheckLevel, SpecCheckReport, SpecChecks, TaskPrompt, TaskPromptDocuments, TaskPromptPart,
     TaskPromptPartKind, TasksMdSummary, TasksMdTaskItem, appended_tasks, compose_task_prompts,
-    count_unresolved_clarifications, guidance_path_of, parse_checklist, parse_tasks_md,
-    renewed_checklist, run_spec_analyze_gate, tick_checklist, toggle_tasks_md_checkbox,
+    count_unresolved_clarifications, guidance_path_of, next_task_group, parse_checklist,
+    parse_tasks_md, renewed_checklist, run_spec_analyze_gate, tick_checklist,
+    toggle_tasks_md_checkbox,
 };
 pub use settings::{
     AppSettings, AttentionChoices, AttentionPreferences, CliHistoryPermission,

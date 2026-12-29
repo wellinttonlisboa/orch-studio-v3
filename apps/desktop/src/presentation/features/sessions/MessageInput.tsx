@@ -19,6 +19,8 @@ import { cn } from "@/presentation/lib/cn";
 
 type MessageInputProps = {
   projectId: string;
+  /** The conversation, when it already began: `@` looks where it works. */
+  sessionId?: string;
   draft: MessageDraft;
   placeholder: string;
   onSend: () => void;
@@ -30,6 +32,7 @@ const LETTERS = "px-1 pt-0.5 text-sm leading-[21px]";
 /** The text of a message. `@` and `/` open what can be mentioned. */
 export function MessageInput({
   projectId,
+  sessionId,
   draft,
   placeholder,
   onSend,
@@ -45,7 +48,7 @@ export function MessageInput({
   const { text } = draft;
 
   const query = useMemo(() => mentionAt(text, caret), [text, caret]);
-  const groups = useMentionOptions(projectId, query?.start === closedAt ? null : query);
+  const groups = useMentionOptions(projectId, query?.start === closedAt ? null : query, sessionId);
   const options = groups.flatMap((group) => group.options);
   const active = options[Math.min(place, options.length - 1)];
   const pieces = useMemo(() => piecesOf(text, draft.tokens), [text, draft.tokens]);

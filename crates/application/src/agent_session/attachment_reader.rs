@@ -42,6 +42,8 @@ pub(super) struct Reading<'a> {
     pub(super) session_id: &'a AgentSessionId,
     /// Folder where the agent works.
     pub(super) folder: &'a str,
+    /// Folder of the project. Another one when the agent works in a separate copy.
+    pub(super) project: &'a ProjectPath,
     pub(super) provider_slug: &'a str,
 }
 
@@ -149,26 +151,40 @@ impl AttachmentReader<'_> {
         room: usize,
     ) -> Result<String, PortError> {
         let folder = ProjectPath::new(at.folder).map_err(PortError::rejected)?;
-        let file = self.files.read_preview(&folder, path).await.map_err(|error| match error {
+        let mut place = "";
+        let mut file = self.files.read_preview(&folder, path).await;
+        if matches!(file, Err(PortError::Io(_))) && folder != *at.project {
+            // Not in the commit that the copy began with: the person still means the one they see.
+            file = self.files.read_preview(at.project, path).await;
+            place = " missing-in-your-folder=\"true\"";
+        }
+        let file = file.map_err(|error| match error {
             PortError::Io(_) => PortError::missing("attachment.file_gone", path.to_owned()),
             other => other,
         })?;
         if file.is_binary() {
-            return Ok(format!("<file path=\"{path}\">This file is not text.</file>"));
+            return Ok(format!("<file path=\"{path}\"{place}>This file is not text.</file>"));
         }
         let Some((first, last)) = lines else {
             // Half of a file misleads. The agent can read it where it is.
             return Ok(if file.truncated() || file.content().len() > room {
-                format!("<file path=\"{path}\">Too long to put here: read it there.</file>")
+                let there = std::path::Path::new(if place.is_empty() {
+                    at.folder
+                } else {
+                    at.project.as_str()
+                });
+                let there = if place.is_empty() { path.into() } else { there.join(path) };
+                let there = there.display();
+                format!("<file path=\"{path}\"{place}>Too long to put here: read {there}</file>")
             } else {
-                format!("<file path=\"{path}\">\n{}\n</file>", file.content())
+                format!("<file path=\"{path}\"{place}>\n{}\n</file>", file.content())
             });
         };
         let skipped = usize::try_from(first.saturating_sub(1)).unwrap_or(usize::MAX);
         let many = usize::try_from(last.saturating_sub(first)).unwrap_or(0).saturating_add(1);
         let own = file.content().lines().skip(skipped).take(many).collect::<Vec<_>>().join("\n");
         let own = cut(&own, room);
-        Ok(format!("<file path=\"{path}\" lines=\"{first}-{last}\">\n{own}\n</file>"))
+        Ok(format!("<file path=\"{path}\"{place} lines=\"{first}-{last}\">\n{own}\n</file>"))
     }
 }
 

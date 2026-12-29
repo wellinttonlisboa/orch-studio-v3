@@ -1,162 +1,256 @@
-//! [`ReviewCommands`].
+//! [`review_commands`].
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 use domain::TestLevel;
 use serde_json::Value;
 
+use crate::project::project_parts;
+
 /// What `npm init` writes when a project has no tests.
 const NO_TESTS: &str = "no test specified";
+/// Lock files, and the program that writes each one.
+const MANAGERS: [(&str, &str); 4] =
+    [("pnpm-lock.yaml", "pnpm"), ("yarn.lock", "yarn"), ("bun.lock", "bun"), ("bun.lockb", "bun")];
 
-/// Commands that check a project, from the files at its root.
-#[derive(Debug, Default, PartialEq, Eq)]
-pub(super) struct ReviewCommands {
-    unit: Vec<String>,
-    integration: Vec<String>,
-    e2e: Vec<String>,
-    scan: Vec<String>,
+/// What a command looks at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum CommandKind {
+    Tests(TestLevel),
+    Lint,
+    Types,
 }
 
-impl ReviewCommands {
-    /// Looks for every stack: a project may have more than one.
-    pub(super) fn of(root: &Path) -> Self {
-        let mut found = Self::default();
-        found.add_rust(root);
+/// Tool that a part of a project is written with.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Stack {
+    Rust,
+    Node,
+    Python,
+    Go,
+    Java,
+    Dotnet,
+}
+
+/// A command that checks a project, and the folder where it runs.
+#[derive(Debug, PartialEq, Eq)]
+pub(super) struct ReviewCommand {
+    pub(super) kind: CommandKind,
+    pub(super) folder: PathBuf,
+    pub(super) line: String,
+    stack: Stack,
+}
+
+impl ReviewCommand {
+    /// Whether it already looks at another folder with the same stack, as a workspace does.
+    fn covers(&self, other: &Self) -> bool {
+        // `./...` stops where another module of Go begins.
+        self.stack != Stack::Go
+            && (self.stack, self.kind) == (other.stack, other.kind)
+            && other.folder.starts_with(&self.folder)
+    }
+}
+
+/// Commands of a project, from the files at its root and in the folders of its apps. One of the
+/// root comes before the same one of an app.
+pub(super) fn review_commands(root: &Path) -> Vec<ReviewCommand> {
+    let mut commands: Vec<ReviewCommand> = Vec::new();
+    for folder in project_parts(root) {
+        let mut found = Found { folder, commands: Vec::new() };
+        found.add_rust();
         found.add_node(root);
-        found.add_python(root);
-        found.add_go(root);
-        found.add_java(root);
-        found.add_dotnet(root);
-        found
+        found.add_python();
+        found.add_go();
+        found.add_java();
+        found.add_dotnet();
+        let new = found.commands.into_iter();
+        let new: Vec<_> = new.filter(|own| !commands.iter().any(|old| old.covers(own))).collect();
+        commands.extend(new);
+    }
+    commands
+}
+
+struct Found {
+    folder: PathBuf,
+    commands: Vec<ReviewCommand>,
+}
+
+impl Found {
+    fn add(&mut self, stack: Stack, kind: CommandKind, line: impl Into<String>) {
+        let (folder, line) = (self.folder.clone(), line.into());
+        self.commands.push(ReviewCommand { kind, folder, line, stack });
     }
 
-    /// Commands that run the tests of a level. None when the project has none that is known.
-    pub(super) fn tests(&self, level: TestLevel) -> &[String] {
-        match level {
-            TestLevel::Unit => &self.unit,
-            TestLevel::Integration => &self.integration,
-            TestLevel::E2e => &self.e2e,
-        }
-    }
-
-    /// Commands that look for problems without running the project.
-    pub(super) fn scan(&self) -> &[String] {
-        &self.scan
-    }
-
-    fn add_rust(&mut self, root: &Path) {
-        if has(root, "Cargo.toml") {
-            self.unit.push("cargo test --workspace".to_owned());
-            self.scan.push("cargo clippy --workspace --all-targets -- -D warnings".to_owned());
+    fn add_rust(&mut self) {
+        if self.has("Cargo.toml") {
+            self.add(Stack::Rust, CommandKind::Tests(TestLevel::Unit), "cargo test --workspace");
+            let lint = "cargo clippy --workspace --all-targets -- -D warnings";
+            self.add(Stack::Rust, CommandKind::Lint, lint);
         }
     }
 
     fn add_node(&mut self, root: &Path) {
-        let package = read(root, "package.json");
-        let Ok(package) = serde_json::from_str::<Value>(&package) else { return };
-        let manager = [
-            ("pnpm-lock.yaml", "pnpm"),
-            ("yarn.lock", "yarn"),
-            ("bun.lock", "bun"),
-            ("bun.lockb", "bun"),
-        ]
-        .into_iter()
-        .find_map(|(file, name)| has(root, file).then_some(name))
-        .unwrap_or("npm");
-        // Test runners that watch the files stop at the end when CI is set.
-        let first = |names: &[&str]| {
+        let Ok(package) = serde_json::from_str::<Value>(&self.read("package.json")) else { return };
+        // An app of a workspace has its lock file at the root.
+        let manager = self
+            .folder
+            .ancestors()
+            .take_while(|own| own.starts_with(root))
+            .find_map(|own| {
+                MANAGERS.iter().find_map(|(file, name)| own.join(file).is_file().then_some(*name))
+            })
+            .unwrap_or("npm");
+        for (kind, names) in [
+            (CommandKind::Tests(TestLevel::Unit), ["test:unit", "test"].as_slice()),
+            (CommandKind::Tests(TestLevel::Integration), &["test:integration"]),
+            (CommandKind::Tests(TestLevel::E2e), &["test:e2e", "e2e"]),
+            (CommandKind::Lint, &["lint"]),
+            (CommandKind::Types, &["typecheck"]),
+        ] {
             let script = names.iter().find(|name| {
                 let script = package["scripts"][**name].as_str();
                 script.is_some_and(|script| !script.contains(NO_TESTS))
-            })?;
-            Some(format!("CI=true {manager} run {script}"))
-        };
-        self.unit.extend(first(&["test:unit", "test"]));
-        self.integration.extend(first(&["test:integration"]));
-        self.e2e.extend(first(&["test:e2e", "e2e"]));
-        self.scan.extend(first(&["lint"]));
-        self.scan.extend(first(&["typecheck"]));
-    }
-
-    fn add_python(&mut self, root: &Path) {
-        let config = read(root, "pyproject.toml");
-        let listed = [config.as_str(), &read(root, "requirements.txt")].concat();
-        if has(root, "pytest.ini") || listed.contains("pytest") {
-            self.unit.push("python3 -m pytest".to_owned());
-        }
-        if has(root, "ruff.toml") || config.contains("[tool.ruff") {
-            self.scan.push("ruff check .".to_owned());
+            });
+            if let Some(script) = script {
+                // Test runners that watch the files stop at the end when CI is set.
+                self.add(Stack::Node, kind, format!("CI=true {manager} run {script}"));
+            }
         }
     }
 
-    fn add_go(&mut self, root: &Path) {
-        if has(root, "go.mod") {
-            self.unit.push("go test ./...".to_owned());
-            self.scan.push("go vet ./...".to_owned());
+    fn add_python(&mut self) {
+        let config = self.read("pyproject.toml");
+        let listed = [config.as_str(), &self.read("requirements.txt")].concat();
+        if self.has("pytest.ini") || listed.contains("pytest") {
+            self.add(Stack::Python, CommandKind::Tests(TestLevel::Unit), "python3 -m pytest");
+        }
+        if self.has("ruff.toml") || config.contains("[tool.ruff") {
+            self.add(Stack::Python, CommandKind::Lint, "ruff check .");
         }
     }
 
-    fn add_java(&mut self, root: &Path) {
+    fn add_go(&mut self) {
+        if self.has("go.mod") {
+            self.add(Stack::Go, CommandKind::Tests(TestLevel::Unit), "go test ./...");
+            self.add(Stack::Go, CommandKind::Lint, "go vet ./...");
+        }
+    }
+
+    fn add_java(&mut self) {
         let own = |wrapper: &str, installed: &str| {
-            if has(root, wrapper) { format!("./{wrapper}") } else { installed.to_owned() }
+            if self.has(wrapper) { format!("./{wrapper}") } else { installed.to_owned() }
         };
-        if has(root, "pom.xml") {
-            self.unit.push(format!("{} --batch-mode test", own("mvnw", "mvn")));
-        } else if has(root, "build.gradle") || has(root, "build.gradle.kts") {
-            self.unit.push(format!("{} test", own("gradlew", "gradle")));
+        let line = if self.has("pom.xml") {
+            format!("{} --batch-mode test", own("mvnw", "mvn"))
+        } else if self.has("build.gradle") || self.has("build.gradle.kts") {
+            format!("{} test", own("gradlew", "gradle"))
+        } else {
+            return;
+        };
+        self.add(Stack::Java, CommandKind::Tests(TestLevel::Unit), line);
+    }
+
+    fn add_dotnet(&mut self) {
+        let solution = std::fs::read_dir(&self.folder).into_iter().flatten().flatten();
+        let mut solution = solution.map(|entry| entry.path());
+        if solution.any(|own| own.extension().is_some_and(|kind| kind == "sln" || kind == "slnx")) {
+            self.add(Stack::Dotnet, CommandKind::Tests(TestLevel::Unit), "dotnet test");
         }
     }
 
-    fn add_dotnet(&mut self, root: &Path) {
-        let solution = std::fs::read_dir(root).into_iter().flatten().flatten().any(|entry| {
-            entry.path().extension().is_some_and(|kind| kind == "sln" || kind == "slnx")
-        });
-        if solution {
-            self.unit.push("dotnet test".to_owned());
-        }
+    fn has(&self, file: &str) -> bool {
+        self.folder.join(file).is_file()
     }
-}
 
-fn has(root: &Path, file: &str) -> bool {
-    root.join(file).is_file()
-}
-
-fn read(root: &Path, file: &str) -> String {
-    std::fs::read_to_string(root.join(file)).unwrap_or_default()
+    fn read(&self, file: &str) -> String {
+        std::fs::read_to_string(self.folder.join(file)).unwrap_or_default()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    fn commands(files: &[(&str, &str)]) -> ReviewCommands {
+    const UNIT: CommandKind = CommandKind::Tests(TestLevel::Unit);
+    const TESTED: &str = r#"{"scripts":{"test":"vitest"}}"#;
+
+    /// The folder and the line of each command of a kind.
+    fn commands(kind: CommandKind, files: &[(&str, &str)]) -> Vec<(String, String)> {
         let dir = tempfile::tempdir().expect("temp");
         for (name, body) in files {
-            std::fs::write(dir.path().join(name), body).expect("write");
+            let path = dir.path().join(name);
+            std::fs::create_dir_all(path.parent().expect("parent")).expect("folder");
+            std::fs::write(path, body).expect("write");
         }
-        ReviewCommands::of(dir.path())
+        let all = review_commands(dir.path()).into_iter().filter(|own| own.kind == kind);
+        let folder = |own: &ReviewCommand| {
+            own.folder.strip_prefix(dir.path()).expect("inside").to_string_lossy().into_owned()
+        };
+        all.map(|own| (folder(&own), own.line)).collect()
+    }
+
+    fn told(commands: &[(String, String)]) -> Vec<(&str, &str)> {
+        commands.iter().map(|(folder, line)| (folder.as_str(), line.as_str())).collect()
     }
 
     #[test]
     fn a_project_is_checked_with_its_own_scripts() {
         let scripts = r#"{"scripts":{"test":"vitest","e2e":"playwright test","lint":"biome"}}"#;
-        let found = commands(&[("package.json", scripts), ("pnpm-lock.yaml", "")]);
-        assert_eq!(found.tests(TestLevel::Unit), ["CI=true pnpm run test"]);
-        assert!(found.tests(TestLevel::Integration).is_empty());
-        assert_eq!(found.tests(TestLevel::E2e), ["CI=true pnpm run e2e"]);
-        assert_eq!(found.scan(), ["CI=true pnpm run lint"]);
+        let files = [("package.json", scripts), ("pnpm-lock.yaml", "")];
+        assert_eq!(told(&commands(UNIT, &files)), [("", "CI=true pnpm run test")]);
+        assert!(commands(CommandKind::Tests(TestLevel::Integration), &files).is_empty());
+        let e2e = commands(CommandKind::Tests(TestLevel::E2e), &files);
+        assert_eq!(told(&e2e), [("", "CI=true pnpm run e2e")]);
+        assert_eq!(told(&commands(CommandKind::Lint, &files)), [("", "CI=true pnpm run lint")]);
+        assert!(commands(CommandKind::Types, &files).is_empty());
     }
 
     #[test]
     fn a_project_with_two_stacks_is_checked_in_both() {
         let none = r#"{"scripts":{"test":"echo \"Error: no test specified\" && exit 1"}}"#;
-        let found = commands(&[("Cargo.toml", ""), ("package.json", none), ("pom.xml", "")]);
-        let unit = ["cargo test --workspace", "mvn --batch-mode test"];
-        assert_eq!(found.tests(TestLevel::Unit), unit);
+        let found = commands(UNIT, &[("Cargo.toml", ""), ("package.json", none), ("pom.xml", "")]);
+        let expected = [("", "cargo test --workspace"), ("", "mvn --batch-mode test")];
+        assert_eq!(told(&found), expected);
+        assert!(commands(UNIT, &[("README.md", "")]).is_empty());
     }
 
     #[test]
-    fn a_project_without_a_known_stack_has_no_command() {
-        assert_eq!(commands(&[("README.md", "")]), ReviewCommands::default());
+    fn each_app_is_checked_in_its_folder() {
+        let found = commands(
+            UNIT,
+            &[
+                ("package.json", "{}"),
+                ("yarn.lock", ""),
+                ("apps/web/package.json", TESTED),
+                ("apps/web/node_modules/left/package.json", TESTED),
+                ("services/api/pom.xml", ""),
+                ("services/api/mvnw", ""),
+            ],
+        );
+        let expected =
+            [("apps/web", "CI=true yarn run test"), ("services/api", "./mvnw --batch-mode test")];
+        assert_eq!(told(&found), expected);
+    }
+
+    #[test]
+    fn what_the_root_checks_is_not_checked_again() {
+        let found = commands(
+            UNIT,
+            &[
+                ("package.json", TESTED),
+                ("apps/web/package.json", TESTED),
+                ("Cargo.toml", ""),
+                ("crates/domain/Cargo.toml", ""),
+                ("go.mod", ""),
+                ("tools/go.mod", ""),
+            ],
+        );
+        let expected = [
+            ("", "cargo test --workspace"),
+            ("", "CI=true npm run test"),
+            ("", "go test ./..."),
+            ("tools", "go test ./..."),
+        ];
+        assert_eq!(told(&found), expected);
     }
 }

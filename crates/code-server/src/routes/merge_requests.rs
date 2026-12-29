@@ -24,7 +24,6 @@ use domain::{MergeRequestSearch, MergeRequestView};
 use serde::Deserialize;
 
 use crate::routes::api_error::ApiError;
-use crate::routes::card_orchestration::stage_execution;
 use crate::state::AppState;
 
 pub(super) fn routes() -> Router<AppState> {
@@ -159,7 +158,7 @@ fn card_fix(state: &AppState) -> CardFix<'_> {
         boards: runtime.boards(),
         executor: runtime.agent_run_executor(),
         runs: runtime.agent_run_registry(),
-        execution: stage_execution(state),
+        execution: state.runtime.stage_execution(),
     }
 }
 

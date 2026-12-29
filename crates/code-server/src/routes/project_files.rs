@@ -1,5 +1,5 @@
 use application::project_files::use_cases::{
-    FindProjectFilesHandler, ListProjectFilesHandler, ListProjectFilesQuery,
+    FindProjectFilesHandler, FindProjectFilesQuery, ListProjectFilesHandler, ListProjectFilesQuery,
     ReadProjectFileHandler, ReadProjectFileQuery,
 };
 use axum::extract::{Path, Query, State};
@@ -46,16 +46,23 @@ async fn list_files(
 #[derive(Deserialize)]
 struct FindFilesQuery {
     words: String,
+    /// Looks where this conversation works.
+    session: Option<String>,
 }
 
 async fn find_files(
     State(state): State<AppState>,
     Path(id): Path<String>,
-    Query(FindFilesQuery { words }): Query<FindFilesQuery>,
+    Query(FindFilesQuery { words, session }): Query<FindFilesQuery>,
 ) -> Result<Json<Vec<ProjectFileEntryDto>>, ApiError> {
     let runtime = &state.runtime;
-    let handler = FindProjectFilesHandler::new(runtime.projects(), runtime.project_file_finder());
-    let found = handler.handle(id, &words).await?;
+    let handler = FindProjectFilesHandler::new(
+        runtime.projects(),
+        runtime.agent_sessions(),
+        runtime.project_file_finder(),
+    );
+    let query = FindProjectFilesQuery { project_id: id, session_id: session, words };
+    let found = handler.handle(query).await?;
     Ok(Json(found.into_iter().map(Into::into).collect()))
 }
 

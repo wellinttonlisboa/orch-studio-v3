@@ -303,6 +303,7 @@ export function Conversation({ projectId, sessionId }: ConversationProps) {
             <MessageQueue projectId={projectId} session={session} state={state} />
             <ConversationComposer
               projectId={projectId}
+              sessionId={sessionId}
               draft={draft}
               agent={agent}
               onAgentChange={setPicked}

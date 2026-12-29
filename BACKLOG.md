@@ -13,7 +13,6 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - Grok Build and Kiro hear the earlier messages again with each new one, up to 30,000 characters. The other CLIs go on with their own session. When one of them does not know what was said, because it came later to the conversation or lost its session, the same limit counts.
 - Only Claude Code and Codex sum a conversation up when the person asks. Gemini and OpenCode do it by themselves, and take no order for it through their protocol.
 - The summary for another conversation is written by the CLI of the conversation. When its plan has no tokens left, the person writes it, or changes the CLI in the same conversation. The new conversation does not link back to the first, and the messages that wait in the queue stay there.
-- `@` looks for files in the folder of the project. In a conversation with a separate copy, one that is only in the copy is not found, and one that is only in the project stops the message with an error.
 - Whether a CLI takes images is known, and whether the model it uses does is not. OpenCode tells a model without them that there was an image.
 - An attachment is only told by its name in the parts of the conversation that a CLI has to read again, for example after a change of CLI. The files of a message that was rewound, or taken out of the queue, stay on disk until the conversation is deleted.
 - Nothing looks for credentials in the text of a terminal, or inside a file: only the name of a file raises the question.
@@ -76,12 +75,13 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - The checks of a card do not run by themselves: the card says which one comes next, and a person starts it. Nothing notices that a document was corrected by hand after the analysis.
 - An answer to a question of the checklist is written in the spec by a person. It could be asked in the list, for an agent to write it there.
 - The six stages, the three checks, the prompt of each task, and the findings of the review were not tried with the real CLIs. Look if each one tells its findings as asked, and what it does when a card has many tasks.
-- The agent of the implementation takes every open task in one run. One run for each task, or for each group that can go in parallel, is not there.
+- Two agents never work at the same time in one card. With one run for each task, the ones marked `[P]` go to one agent together. Several agents would need a copy for each, a way to join them, and a screen that shows more than one.
+- One run for each task is picked again each time the card is opened, and the app forgets the line when it closes: the person starts the next task.
 - `file_board_repository.rs`, `labels_of_types.rs`, and `stored_stage.rs` read the types and the nine stages of the files from before. They may go when no project has them.
 
 ## Agents and runs
 
-- Guided review looks for the stack at the root of the project only. A repository with one app per folder needs verification gates in the review stage, which run too.
+- Guided review runs the commands of every app, also of the ones that the card did not touch.
 - The words that tell of the skills (`ON_DEMAND`) were tried with real models in Claude Code: Sonnet read the right ones, and Haiku did 23 times in 24. Codex was only tried against a model that answers from a script.
 
 ## Panels around the page

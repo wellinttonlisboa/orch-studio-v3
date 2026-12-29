@@ -1,14 +1,14 @@
 //! HTTP transport adapter.
 
+mod after_agents;
 mod agent_updater;
 mod api_access;
-mod conversation_queue;
 mod routes;
 mod routine_clock;
 mod state;
 mod subject_reader;
 
-pub use conversation_queue::keep as keep_conversation_queues;
+pub use after_agents::keep as keep_after_agents;
 pub use routes::router;
 pub use state::AppState;
 pub use subject_reader::keep as keep_reading_subjects;
@@ -48,7 +48,7 @@ pub async fn serve(
     let policy = ApiAccessPolicy::new(ApiExposure::from_listen_ip(addr.ip()), trusted_origins);
     let housekeeping = tokio::spawn(tidy_now_and_then(Arc::clone(&runtime)));
     let routines = tokio::spawn(routine_clock::keep(Arc::clone(&runtime)));
-    let queues = tokio::spawn(conversation_queue::keep(Arc::clone(&runtime)));
+    let queues = tokio::spawn(after_agents::keep(Arc::clone(&runtime)));
     let updates = tokio::spawn(agent_updater::keep(Arc::clone(&runtime)));
     let subjects = tokio::spawn(subject_reader::keep(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));

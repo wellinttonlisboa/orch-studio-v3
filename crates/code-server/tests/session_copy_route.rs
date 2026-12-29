@@ -4,15 +4,19 @@
 
 mod support;
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;
 
+use application::shared::ports::PortError;
 use axum::body::Body;
-use bootstrap::Runtime;
-use domain::{DisplayName, Project, ProjectId, ProjectPath};
+use bootstrap::{Runtime, TestDoubles};
+use domain::{AgentTask, DisplayName, Project, ProjectId, ProjectPath};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
+use infrastructure::agent::{
+    AgentCommand, AgentCommands, HeadlessInvocation, Monologue, PlainTextReader,
+};
 use serde_json::{Value, json};
 use tempfile::TempDir;
 use tower::ServiceExt;
@@ -25,11 +29,28 @@ fn git(folder: &Path, args: &[&str]) {
     assert!(done.status.success(), "{args:?}: {}", String::from_utf8_lossy(&done.stderr));
 }
 
+/// Leaves what it was asked in a file.
+struct Listening(PathBuf);
+
+#[async_trait::async_trait]
+impl AgentCommands for Listening {
+    async fn command_for(&self, task: &AgentTask, _: &Path) -> Result<AgentCommand, PortError> {
+        std::fs::write(&self.0, &task.prompt).expect("asked");
+        let dialogue = Box::new(Monologue(Box::new(PlainTextReader::default())));
+        let invocation = HeadlessInvocation::with_args(Vec::new());
+        Ok(AgentCommand { program: "true".into(), invocation, dialogue })
+    }
+}
+
 async fn demo(dir: &TempDir) -> axum::Router {
     let place = dir.path().join("ws");
     std::fs::create_dir_all(&place).expect("folder");
-    let runtime =
-        Runtime::bootstrap_with_config_dir(dir.path().join("cfg")).await.expect("runtime");
+    let doubles = TestDoubles {
+        agent_commands: Some(Arc::new(Listening(dir.path().join("asked")))),
+        ..TestDoubles::default()
+    };
+    let runtime = Runtime::bootstrap_with_test_doubles(dir.path().join("cfg"), doubles);
+    let runtime = runtime.await.expect("runtime");
     let project = Project::with_default_catalog(
         ProjectId::new("demo").expect("id"),
         DisplayName::new("Demo").expect("name"),
@@ -119,4 +140,43 @@ async fn the_copy_goes_away_with_its_conversation() {
     assert_eq!(call(&app, "DELETE", &own, Value::Null).await.0, StatusCode::OK);
     assert!(!place.exists());
     assert_eq!(std::fs::read_to_string(project.join("a")).expect("a"), "a\n");
+}
+
+#[tokio::test]
+async fn a_file_mentioned_in_a_copy_is_the_one_of_the_copy() {
+    let dir = TempDir::new().expect("tempdir");
+    let app = demo(&dir).await;
+    let project = dir.path().join("ws");
+    std::fs::write(project.join("theme.css"), "light\n").expect("write");
+    git(&project, &["init", "-q"]);
+    git(&project, &["add", "."]);
+    git(&project, &["commit", "-qm", "first"]);
+    let (_, session) = with_copy(&app).await;
+    let copy = copy_of(&project);
+    std::fs::write(copy.join("theme.css"), "dark\n").expect("write");
+    std::fs::write(copy.join("theme-new.css"), "new\n").expect("write");
+    std::fs::write(project.join("theme-notes.md"), "Only the header\n").expect("write");
+
+    let id = session["id"].as_str().expect("id");
+    let found = async |more: String| {
+        let url = format!("/api/projects/demo/files/found?words=theme{more}");
+        let (_, found) = call(&app, "GET", &url, Value::Null).await;
+        let found = found.as_array().expect("files").iter();
+        let mut found: Vec<_> = found.map(|own| own["name"].clone()).collect();
+        found.sort_by_key(ToString::to_string);
+        found
+    };
+    assert_eq!(found(format!("&session={id}")).await, ["theme-new.css", "theme.css"]);
+    assert_eq!(found(String::new()).await, ["theme-notes.md", "theme.css"]);
+
+    let file = |path: &str| json!({ "type": "project_file", "path": path, "lines": null });
+    let attachments = [file("theme.css"), file("theme-notes.md")];
+    let body = json!({ "content": "look", "attachments": attachments });
+    let url = format!("{SESSIONS}/{id}/messages");
+    let (status, told) = call(&app, "POST", &url, body).await;
+    assert_eq!(status, StatusCode::OK, "{told}");
+    let asked = std::fs::read_to_string(dir.path().join("asked")).expect("asked");
+    assert!(asked.contains("<file path=\"theme.css\">\ndark\n"), "{asked}");
+    let notes = "<file path=\"theme-notes.md\" missing-in-your-folder=\"true\">\nOnly the header";
+    assert!(asked.contains(notes), "{asked}");
 }

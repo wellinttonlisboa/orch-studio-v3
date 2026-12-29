@@ -2,16 +2,19 @@
 
 use super::card_stage_prompt_context::CardStagePromptContext;
 use super::check_run_instructions::check_run_instructions;
+use domain::TaskPrompt;
+
 use super::stage_run_instructions::stage_run_instructions;
 
 /// Builds the prompt sent to the agent CLI for a stage run.
 #[must_use]
 pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
     let card = &ctx.card;
-    let instructions = ctx.check.map_or_else(
-        || stage_run_instructions(ctx.stage, card.card_size()),
-        |own| check_run_instructions(own).trim().to_owned(),
-    );
+    let instructions = match ctx.check {
+        Some(check) => check_run_instructions(check).trim().to_owned(),
+        None if !ctx.only.is_empty() => only_these(&ctx.only),
+        None => stage_run_instructions(ctx.stage, card.card_size()),
+    };
 
     let mut parts: Vec<String> = Vec::new();
     parts.push(format!(
@@ -81,6 +84,19 @@ pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
     parts.join("\n")
 }
 
+/// What to do when a run has only some of the tasks.
+fn only_these(tasks: &[TaskPrompt]) -> String {
+    let named = tasks.iter().map(|own| format!("- {}: {}", own.id, own.title));
+    let mut text = include_str!("instructions/implement_some.md").trim().to_owned();
+    text += "\n\n";
+    text += &named.collect::<Vec<_>>().join("\n");
+    if tasks.len() > 1 {
+        text += "\n\nThey touch different files and none waits for another, so you may do them at \
+                 the same time.";
+    }
+    text
+}
+
 fn quoted(text: &str) -> String {
     text.trim().lines().map(|line| format!("> {line}")).collect::<Vec<_>>().join("\n")
 }
@@ -117,6 +133,7 @@ mod tests {
             answered_qas: vec![AnsweredQaEntry::new("Currency?", "USD only")],
             issue_comments: Vec::new(),
             guidance: Vec::new(),
+            only: Vec::new(),
             base: None,
         }
     }

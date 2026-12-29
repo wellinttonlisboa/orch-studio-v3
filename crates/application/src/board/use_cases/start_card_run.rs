@@ -2,7 +2,7 @@
 
 use crate::agent_profile::use_cases::{ResolveStageExecutionHandler, ResolveStageExecutionQuery};
 use crate::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
-use crate::board::ports::BoardRepository;
+use crate::board::ports::{BoardRepository, TaskLine, TasksInLine};
 use crate::board::use_cases::build_card_run_prompt::{
     BuildCardRunPromptHandler, BuildCardRunPromptQuery,
 };
@@ -12,8 +12,8 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
 use domain::{
-    AgentRunOwner, AgentRunSnapshot, CardId, CardStage, LearnMode, ProjectId, SpecCheck,
-    recalled_text,
+    AgentRunOwner, AgentRunSnapshot, Card, CardId, CardStage, LearnMode, ProjectId, SpecCheck,
+    TaskPromptDocuments, compose_task_prompts, next_task_group, recalled_text,
 };
 
 /// Starts an agent CLI run for the card's current or requested stage.
@@ -26,6 +26,9 @@ pub struct StartCardRunQuery {
     pub stage: Option<String>,
     /// Token of a check, to only look at what was done. The card stays in its stage.
     pub check: Option<String>,
+    /// In the implementation, one run for each open task, or for the few that go together. The
+    /// next run begins when one finishes its tasks.
+    pub each_task: bool,
     /// Agent for this run only; defaults to the one of the stage.
     pub profile_slug: Option<String>,
     /// CLI for this run only; defaults to the one of the agent.
@@ -61,6 +64,8 @@ pub struct StartCardRunHandler<'a> {
     pub folders: CardFolder<'a>,
     /// Reminds the agent of what is known about the project.
     pub recall: Recall<'a>,
+    /// Tasks that go one after the other.
+    pub line: &'a dyn TaskLine,
     /// Asks the agent what is worth to know the next time.
     pub learning: Learning<'a>,
 }
@@ -88,6 +93,11 @@ impl StartCardRunHandler<'_> {
             return Err(PortError::Refused { code: ALREADY_DELIVERED, subject });
         }
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
+        // Whatever was in line, a person decided something else now.
+        self.line.take(&project_id, &card_id);
+        let one_by_one = query.each_task && stage == CardStage::Implement;
+        let one_by_one = one_by_one && check.is_none() && query.prompt.is_none();
+        let only = if one_by_one { self.next_tasks(&project_id, card).await? } else { Vec::new() };
         // Making a folder may ask the server, and nobody should wait for the board meanwhile.
         let working_directory = self.folders.for_agent(&project, &card_id, stage).await?;
         let request = format!("{}\n{}", card.title(), card.description());
@@ -116,6 +126,7 @@ impl StartCardRunHandler<'_> {
                     card_id: card_id.as_str().to_owned(),
                     stage: Some(stage.as_str().to_owned()),
                     check,
+                    only: only.clone(),
                 })
                 .await?;
             let mut prompt = recalled_text(&recalled) + &built.prompt;
@@ -131,20 +142,31 @@ impl StartCardRunHandler<'_> {
                 project_id: project_id.as_str().to_owned(),
                 card_id: card_id.clone(),
                 stage,
-                profile_slug: query.profile_slug,
-                provider_slug: query.provider_slug,
+                profile_slug: query.profile_slug.clone(),
+                provider_slug: query.provider_slug.clone(),
             })
             .await?;
         if check.is_some() {
             execution.settings = execution.settings.read_only();
         }
         let task = execution.into_task(prompt);
-        let owner = AgentRunOwner::Card(card_id);
+        let id = self.executor.next_id()?;
+        if !only.is_empty() {
+            // Before it begins: a fast agent may end before this returns.
+            let line = TasksInLine {
+                run: id.clone(),
+                tasks: only,
+                profile_slug: query.profile_slug,
+                provider_slug: query.provider_slug,
+            };
+            self.line.put(&project_id, &card_id, line);
+        }
+        let owner = AgentRunOwner::Card(card_id.clone());
         let snapshot = start_run_in_edit(
             edit,
             self.executor,
             NewAgentRun {
-                id: self.executor.next_id()?,
+                id,
                 project_id: project_id.clone(),
                 owner: owner.clone(),
                 stage: Some(stage),
@@ -152,9 +174,24 @@ impl StartCardRunHandler<'_> {
                 task,
             },
         )
-        .await?;
+        .await;
+        if snapshot.is_err() {
+            self.line.take(&project_id, &card_id);
+        }
+        let snapshot = snapshot?;
         self.recall.used(&project_id, &owner, &recalled).await;
         Ok(StartCardRunOutput { snapshot })
+    }
+
+    async fn next_tasks(
+        &self,
+        project_id: &ProjectId,
+        card: &Card,
+    ) -> Result<Vec<String>, PortError> {
+        let tasks = self.prompts.artifacts.read(project_id, card, "tasks.md").await?;
+        let documents = TaskPromptDocuments { tasks: &tasks, ..TaskPromptDocuments::default() };
+        let tasks = compose_task_prompts(documents).map_err(PortError::rejected)?;
+        Ok(next_task_group(&tasks).iter().map(|own| own.id.clone()).collect())
     }
 }
 

@@ -13,6 +13,7 @@ mod move_team_settings;
 mod move_team_settings_test;
 pub mod persistence;
 mod project_files;
+mod project_parts;
 mod sqlite_trusted_commands;
 
 pub use cli_git_repository_cloner::CliGitRepositoryCloner;
@@ -25,4 +26,5 @@ pub use fs_workspace_inspector::FsWorkspaceInspector;
 pub use local_project_workspace::LocalProjectWorkspace;
 pub use move_team_settings::move_team_settings;
 pub use project_files::ProjectFiles;
+pub(crate) use project_parts::project_parts;
 pub use sqlite_trusted_commands::SqliteTrustedCommands;

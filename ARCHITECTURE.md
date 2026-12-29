@@ -288,7 +288,7 @@ A message keeps a list of `MessageAttachment`: what it is about, and never its c
 
 - **Nothing is written before everything was read.** A file, card, or skill that is gone stops the message with a code of its own, and the message stays in the composer or in the queue.
 - **Two kinds of things.** Pictures and texts from outside the project are kept in `attachments/<conversation>/<hash>` in the configuration folder, by `AttachmentStore`, and go away with the conversation. The rest is read where it already is.
-- **What the agent gets.** Texts go before the words, in blocks that say where they came from, up to 40 KB each and 80 KB in all, because some CLIs take the prompt as an argument. A longer file of the project goes only by its path, as folders do. The block says that it is information and not a request; only a skill tells the agent how to work.
+- **What the agent gets.** Texts go before the words, in blocks that say where they came from, up to 40 KB each and 80 KB in all, because some CLIs take the prompt as an argument. A longer file of the project goes only by its path, as folders do. In a separate copy, a file that is only in the folder of the project is taken from there, and the block says so. The block says that it is information and not a request; only a skill tells the agent how to work.
 - **Pictures** go in `AgentTask::images`, and each dialogue sends them the way its CLI wants. `AgentCapabilities::IMAGES` says which CLIs take them; the others hear that there was one. Their format is told by the bytes, and the page gets them with `nosniff`.
 - **Names that may have a secret** follow the same rule as the files of a commit, `may_have_secret`. The screen asks the server about each name and does not send before the person decides.
 
@@ -296,13 +296,21 @@ A message keeps a list of `MessageAttachment`: what it is about, and never its c
 
 `QueuedMessages` keeps what a person wrote while the agent worked, in a table of its own: the document of the conversation is written whole when a run ends, and would undo a change made in the meantime.
 
-- **Who sends.** The executor tells `AgentRunEnds` after a run is out of the registry, and `conversation_queue` in the server calls `SendQueuedMessageHandler::advance`. It sends only when the last answer went well; otherwise the person sends.
+- **Who sends.** The executor tells `AgentRunEnds` after a run is out of the registry, and `after_agents` in the server calls `SendQueuedMessageHandler::advance`. It sends only when the last answer went well; otherwise the person sends.
 - **One turn at a time.** Every turn begins through `ConversationTurns`, which holds the `ConversationLocks` of the conversation from the moment it looks for an agent until the next one is in the registry.
 - **A message is never in two places, or in none.** It leaves the queue right after the conversation with it is saved. When the turn cannot begin, because the app is closing for example, it stays.
 
 ### The copy of a conversation
 
 `SessionCopies` gives a conversation a worktree of its own in `.code/worktrees`, which `.git/info/exclude` hides on this computer only. `AgentSession::working_folder` says where it works, and runs and checkpoints ask it instead of the project. Bringing the copy applies its whole diff since the commit where it began, committed or not, all or nothing and without a commit; then the copy and its branch are removed. Deleting the conversation discards them too. The screen offers a copy only when `GET /api/working-agents` has an agent that may write `in_project_folder`.
+
+### One run for each task
+
+With `each_task`, a run of the implementation takes only what `next_task_group` gives: the first open task, and the ones marked `[P]` right after it in the same phase, up to four. `TaskLine` remembers in memory which run it is and which tasks it has to finish. When the run ends, `after_agents` calls `ContinueCardTasksHandler`, which begins the next one only if the run went well, its tasks have their box ticked, and the card is still in the implementation. Whatever a person starts takes the card out of the line, and closing the app does too: nothing begins without somebody there.
+
+### What a guided review runs
+
+`review_commands` looks at the root and at the folders of the apps, the same ones where the stacks of the project are found (`project_parts`). Each command runs in the folder where its file is. One that the root already covers, as a workspace does, is not run again in an app; a module of Go inside another is, because `./...` stops where it begins.
 
 ### When a plan runs out
 

@@ -240,4 +240,15 @@ describe("CardJourneyFeature", () => {
     act(() => startRun.mock.lastCall?.[1].onSuccess());
     expect(screen.getByTestId("run-empty")).toBeInTheDocument();
   });
+
+  it("gives each task of the implementation a run of its own when asked", () => {
+    card.stage = "implement";
+    renderJourney();
+    const choice = screen.getByRole("switch", { name: "One run for each task" });
+    expect(choice).not.toBeChecked();
+    fireEvent.click(choice);
+    fireEvent.click(screen.getByTestId("live-run-start"));
+    expect(startRun.mock.lastCall?.[0]).toMatchObject({ eachTask: true });
+    card.stage = "specify";
+  });
 });

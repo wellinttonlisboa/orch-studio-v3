@@ -1,11 +1,12 @@
-//! What happens in a conversation when its agent ends, while the app is open: an agent that soon
-//! forgets tells what it learned, and then the messages that wait go.
+//! What happens when an agent ends, while the app is open. In a conversation, an agent that soon
+//! forgets tells what it learned, and then the messages that wait go. In a card, the next tasks go.
 
 use std::sync::Arc;
 
 use application::agent_session::use_cases::{
     LearnFromConversationHandler, SendQueuedMessageHandler,
 };
+use application::board::use_cases::continue_card_tasks::ContinueCardTasksHandler;
 use bootstrap::Runtime;
 use domain::AgentRunOwner;
 use tracing::warn;
@@ -14,8 +15,19 @@ use tracing::warn;
 pub async fn keep(runtime: Arc<Runtime>) {
     loop {
         let (project_id, owner) = runtime.agent_run_ends().next().await;
-        let AgentRunOwner::Conversation(session_id) = owner else { continue };
         let runtime = Arc::clone(&runtime);
+        let session_id = match owner {
+            AgentRunOwner::Conversation(session_id) => session_id,
+            AgentRunOwner::Card(card_id) => {
+                tokio::spawn(async move {
+                    let handler = ContinueCardTasksHandler { start: runtime.start_card_run() };
+                    if let Err(error) = handler.advance(&project_id, &card_id).await {
+                        warn!(%error, card = card_id.as_str(), "the next tasks did not begin");
+                    }
+                });
+                continue;
+            }
+        };
         // Beginning an agent takes a moment, and other conversations do not wait for it.
         tokio::spawn(async move {
             let (project, session) = (project_id.as_str(), session_id.as_str());

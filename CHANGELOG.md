@@ -18,6 +18,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **One run for each task.** In the implementation, *One run for each task* gives each task an agent of its own, with a clean memory. The next one begins when a task is done, tasks marked `[P]` that touch different files go together, and it stops at the first one that is not done, for you to look.
+- **The guided review looks at each app.** In a repository with one app per folder, the tests, the linters, and the types of each one run in its folder. Before this only the root counted, and nothing ran.
+- `@` finds the files of the separate copy where a conversation works. A file that is only in the folder of the project no longer stops the message: the agent gets it and is told where it is.
 - **Agents read a skill only when they need it.** Claude Code and Codex get the name and the description of each skill, and open the ones that have to do with the task, so many or long skills no longer fill their memory or stop the run. A skill without a description still goes whole, and so does every skill in the other CLIs, and in Codex when it asks for each permission.
 - **Skills of Claude Code, Codex, and other agents.** The ones in `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and of the computer, show in the app and can be picked. The app never changes them: saving one makes a copy of yours, with its scripts and references.
 - **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project, and the ones that a project turns off do not. An agent with a skill of one that is off does not start there, and says why.

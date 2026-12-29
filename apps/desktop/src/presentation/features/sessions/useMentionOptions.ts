@@ -26,12 +26,16 @@ export type MentionOption = {
 export type MentionGroup = { title: string; options: MentionOption[] };
 
 /** What a person may mean with the words after an `@` or a `/`. */
-export function useMentionOptions(projectId: string, query: MentionQuery | null): MentionGroup[] {
+export function useMentionOptions(
+  projectId: string,
+  query: MentionQuery | null,
+  sessionId?: string,
+): MentionGroup[] {
   const { t } = useTranslation();
   const things = query?.sign === "@" ? query.words : null;
   const settled = useSettledValue(things, 150);
   const asked = things === null ? null : settled;
-  const files = useFindProjectFiles(projectId, asked).data;
+  const files = useFindProjectFiles(projectId, asked, sessionId).data;
   const board = useBoard(things === null ? null : projectId).data;
   const issues = useFindIssues(projectId, asked).data;
   const skills = useSkillsInReach(projectId, query?.sign === "/").data;

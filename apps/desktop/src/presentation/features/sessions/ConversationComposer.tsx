@@ -16,6 +16,8 @@ import { useMessageInboxStore } from "@/stores/messageInboxStore";
 
 type ConversationComposerProps = {
   projectId: string;
+  /** The conversation, when it already began. */
+  sessionId?: string;
   draft: MessageDraft;
   agent: SessionAgent;
   onAgentChange: (agent: SessionAgent) => void;
@@ -32,6 +34,7 @@ type ConversationComposerProps = {
 /** Where the person writes, and picks who answers and what it may do. */
 export function ConversationComposer({
   projectId,
+  sessionId,
   draft,
   agent,
   onAgentChange,
@@ -100,6 +103,7 @@ export function ConversationComposer({
         <DraftAttachments draft={draft} />
         <MessageInput
           projectId={projectId}
+          sessionId={sessionId}
           draft={draft}
           placeholder={placeholder}
           onSend={send}
