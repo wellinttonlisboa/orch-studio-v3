@@ -101,11 +101,11 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
       name: /^(Open folder|Clone repository|New project)$/,
     });
     for (const button of buttons) {
-      expect(button).toHaveClass("bg-surface-elevated");
+      expect(button).toHaveClass("bg-card");
       if (variant === "row") {
-        expect(button).toHaveClass("hover:border-accent-brand/60");
+        expect(button).toHaveClass("min-h-[120px]", "hover:border-accent-brand/60");
       } else {
-        expect(button).toHaveClass("border-dashed", "hover:bg-accent-muted");
+        expect(button).toHaveClass("h-[72px]", "border-dashed", "hover:bg-accent-muted");
       }
       expect(button).toHaveAttribute("data-variant", variant);
     }
@@ -131,11 +131,12 @@ describe("ProjectStartActionCards layout", () => {
     );
   });
 
-  it("tile variant uses a centered three-column grid", () => {
+  it("tile variant uses a centered compact row", () => {
     render(<Harness variant="tile" />);
     expect(screen.getByTestId("project-start-action-cards")).toHaveClass(
-      "grid-cols-3",
-      "max-w-[34rem]",
+      "flex",
+      "justify-center",
+      "gap-3",
     );
   });
 });

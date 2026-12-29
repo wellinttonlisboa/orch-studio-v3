@@ -89,6 +89,7 @@ test.describe("Empty project states", () => {
   test.describe.configure({ timeout: 60_000 });
 
   test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1024, height: 768 });
     await seedEnglishUi(page, null);
   });
 
@@ -120,12 +121,14 @@ test.describe("Empty project states", () => {
       "data-layout",
       "tile",
     );
-    await expectEqualWidthCardRow(
-      page,
-      "projects-empty-cards-row",
-      ["projects-empty-open", "projects-empty-clone", "projects-empty-new"],
-      { spanContainer: false },
-    );
+    for (const id of ["projects-empty-open", "projects-empty-clone", "projects-empty-new"]) {
+      const box = await page.getByTestId(id).boundingBox();
+      expect(box).not.toBeNull();
+      if (box) {
+        expect(box.height).toBeGreaterThan(65);
+        expect(box.height).toBeLessThan(80);
+      }
+    }
     await expect(page.getByTestId("projects-add")).toHaveCount(0);
     await expectCentered("projects-empty-state", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-light.png", fullPage: true });

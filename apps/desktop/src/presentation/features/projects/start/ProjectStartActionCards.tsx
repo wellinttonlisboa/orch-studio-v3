@@ -10,7 +10,7 @@ const layoutVariants = cva("grid w-full", {
   variants: {
     variant: {
       row: "grid-cols-1 gap-4 min-[900px]:grid-cols-3",
-      tile: "mx-auto max-w-[34rem] grid-cols-3 gap-3",
+      tile: "mx-auto flex flex-wrap justify-center gap-3",
     },
   },
   defaultVariants: {

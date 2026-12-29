@@ -11,18 +11,18 @@ import { cn } from "@/presentation/lib/cn";
 
 const actionCardVariants = cva(
   cn(
-    "group relative shadow-sm transition-colors duration-motion-fast",
+    "group relative shadow-none transition-colors duration-motion-fast",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
   ),
   {
     variants: {
       variant: {
         row: cn(
-          "flex h-full w-full min-h-[104px] min-w-0 items-center gap-4 rounded-xl border border-border-hairline bg-surface-elevated px-5 py-5 text-left hover:border-accent-brand/60",
+          "flex h-full w-full min-h-[120px] min-w-0 items-center gap-4 rounded-xl border border-border-hairline bg-card px-5 py-4 text-left hover:border-accent-brand/60",
         ),
         tile: cn(
-          "flex h-full w-full min-h-[132px] min-w-0 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-border-subtle bg-surface-elevated px-3 py-4 text-center",
-          "hover:border-accent-brand/50 hover:bg-accent-muted focus-visible:border-accent-brand/50 focus-visible:bg-accent-muted",
+          "flex h-[72px] w-auto min-w-[5.375rem] max-w-[6.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-card px-2.5 py-2 text-center",
+          "hover:border-accent-brand/60 hover:bg-accent-muted focus-visible:border-accent-brand/60 focus-visible:bg-accent-muted",
         ),
       },
     },
@@ -35,7 +35,7 @@ const actionCardVariants = cva(
 const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand-bright", {
   variants: {
     variant: {
-      row: "size-14 rounded-xl bg-accent-muted",
+      row: "size-[72px] rounded-xl bg-accent-muted",
       tile: "size-auto bg-transparent",
     },
   },
@@ -44,11 +44,11 @@ const iconTileVariants = cva("grid shrink-0 place-items-center text-accent-brand
   },
 });
 
-const iconVariants = cva("", {
+const iconVariants = cva("stroke-[1.75]", {
   variants: {
     variant: {
-      row: "size-6",
-      tile: "size-6 stroke-[1.75]",
+      row: "size-8",
+      tile: "size-5",
     },
   },
   defaultVariants: {
@@ -97,18 +97,18 @@ export function ProjectStartActionCard({
       </span>
       {variant === "row" ? (
         <span className="min-w-0 flex-1 space-y-1 pr-8">
-          <span className="block text-sm font-semibold leading-snug text-foreground">{title}</span>
-          <span className="block text-[13px] leading-snug text-muted-foreground">
+          <span className="block text-base font-semibold leading-snug text-foreground">
+            {title}
+          </span>
+          <span className="block text-sm leading-snug text-muted-foreground">
             {t(projectStartTextKey(way))}
           </span>
         </span>
       ) : (
         <span
           className={cn(
-            "px-1 text-sm leading-snug",
-            "font-medium text-text-secondary",
-            "group-hover:font-semibold group-hover:text-accent-brand-bright",
-            "group-focus-visible:font-semibold group-focus-visible:text-accent-brand-bright",
+            "px-0.5 text-xs font-medium leading-tight text-foreground",
+            "group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright",
           )}
         >
           {title}
@@ -116,7 +116,7 @@ export function ProjectStartActionCard({
       )}
       {variant === "row" ? (
         <motion.span
-          className="pointer-events-none absolute right-4 top-4 text-muted-foreground transition-colors group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright"
+          className="pointer-events-none absolute right-4 top-4 text-foreground transition-colors group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright"
           variants={arrowMotion}
           transition={{ duration: 0.15 }}
           aria-hidden
