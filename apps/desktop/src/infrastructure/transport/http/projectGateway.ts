@@ -6,6 +6,7 @@ import type {
   CloneGitHubProjectResultDto,
   CustomizeProjectBody,
   GitSettingsDto,
+  MoveProjectBody,
   NewProjectDefaultsDto,
   ProjectAnalysisDto,
   ProjectDto,
@@ -109,6 +110,13 @@ export function createHttpProjectGateway(
       const body: CustomizeProjectBody = { display_name: displayName, icon };
       const url = apiUrl(`/api/projects/${encodeURIComponent(id)}/identity`, baseUrl);
       return mapProject(await putJson<ProjectDto>(url, body));
+    },
+    async moveProject(id, path) {
+      const url = apiUrl(`/api/projects/${encodeURIComponent(id)}/folder`, baseUrl);
+      return mapProject(await putJson<ProjectDto>(url, { path } satisfies MoveProjectBody));
+    },
+    async openProjectConfig(path) {
+      await readDesktopApi()?.openProjectConfig(path);
     },
     async archiveProject(id, archived) {
       const body: ArchiveProjectBody = { archived };

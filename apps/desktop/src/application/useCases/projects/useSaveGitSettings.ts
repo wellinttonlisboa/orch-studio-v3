@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
+import { doctorReportQueryKey } from "@/application/useCases/doctor/doctorReportQueryKey";
 import { projectsHubQueryKey } from "@/application/useCases/projects/projectsHubQueryKey";
 import { settingsQueryKeys } from "@/application/useCases/settings/settingsQueryKeys";
 import type { GitChoices } from "@/domain/project/gitSettings";
@@ -21,6 +22,7 @@ export function useSaveGitSettings(projectId: string | null) {
         queryClient.invalidateQueries({ queryKey: settingsQueryKeys.git }),
         queryClient.invalidateQueries({ queryKey: settingsQueryKeys.projectOverrides }),
         queryClient.invalidateQueries({ queryKey: projectsHubQueryKey(project.kind) }),
+        queryClient.invalidateQueries({ queryKey: doctorReportQueryKey() }),
       ]),
   });
 }

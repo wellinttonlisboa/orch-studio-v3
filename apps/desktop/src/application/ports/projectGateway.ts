@@ -25,6 +25,10 @@ export interface ProjectGateway {
   activateProject(id: string): Promise<Project>;
   /** Changes how it shows on this computer. Without an icon, one is made from the name. */
   customizeProject(id: string, displayName: string, icon: ProjectIcon | null): Promise<Project>;
+  /** Tells where its folder is now. */
+  moveProject(id: string, path: string): Promise<Project>;
+  /** Opens its `.code/project.toml` in the editor of this computer. */
+  openProjectConfig(path: string): Promise<void>;
   /** Puts it away without losing anything, or brings it back. */
   archiveProject(id: string, archived: boolean): Promise<Project>;
   toggleProjectFavorite(id: string, favorite?: boolean): Promise<Project>;

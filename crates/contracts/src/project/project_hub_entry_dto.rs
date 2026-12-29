@@ -40,6 +40,8 @@ pub struct ProjectHubDoctorDto {
     pub fail_count: u32,
     /// Total checks.
     pub total_count: u32,
+    /// Id of the first of the worst checks, when any did not pass.
+    pub worst: Option<String>,
 }
 
 /// Operational counters on a hub card.
@@ -166,6 +168,7 @@ impl From<&ProjectHubEntry> for ProjectHubEntryDto {
                 warn_count: doctor.warn_count(),
                 fail_count: doctor.fail_count(),
                 total_count: doctor.total_count(),
+                worst: doctor.worst().map(|own| own.as_str().to_owned()),
             },
             counts: ProjectHubCountsDto {
                 active_cards: counts.active_cards(),

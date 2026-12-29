@@ -2,6 +2,7 @@
 
 mod check_category;
 mod check_id;
+mod check_remedy;
 mod check_severity;
 mod doctor_check;
 mod doctor_report;
@@ -11,6 +12,7 @@ mod project_doctor_summary;
 
 pub use check_category::CheckCategory;
 pub use check_id::CheckId;
+pub use check_remedy::CheckRemedy;
 pub use check_severity::CheckSeverity;
 pub use doctor_check::DoctorCheck;
 pub use doctor_report::DoctorReport;

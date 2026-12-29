@@ -1,17 +1,20 @@
 //! Lists registered projects enriched for the projects hub UI.
 
+use crate::agent::ports::InstalledAgentsStore;
 use crate::agent_run::ports::AgentRunRegistry;
 use crate::board::ports::BoardRepository;
-use crate::doctor::use_cases::project_doctor_checks::ProjectDoctorSnapshots;
-use crate::doctor::use_cases::project_hub_doctor_rollup::ProjectHubDoctorRollup;
+use crate::doctor::ports::EnvironmentProbe;
+use crate::doctor::use_cases::check_computer::check_computer;
+use crate::doctor::use_cases::check_project::check_project;
+use crate::doctor::use_cases::project_facts::ProjectFactsReader;
 use crate::git::ports::GitWorkspaceInspector;
 use crate::project::ports::{ProjectConfigReader, ProjectRepository, WorkspaceInspector};
 use crate::shared::ports::PortError;
 use crate::vault::ports::SecretMetadataRepository;
 use crate::vault::use_cases::{CountVaultSecretsForHubHandler, CountVaultSecretsForHubQuery};
 use domain::{
-    AgentRunStatus, Board, CardStage, Project, ProjectHubEntry, ProjectHubEntryParts,
-    ProjectHubOperationalCounts, ProjectSetupLabel,
+    AgentRunStatus, Board, CardStage, DoctorCheck, Project, ProjectDoctorSummary, ProjectHubEntry,
+    ProjectHubEntryParts, ProjectHubOperationalCounts, ProjectSetupLabel,
 };
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -44,6 +47,10 @@ pub struct ListProjectsHubSharedDependencies {
     pub agent_runs: Arc<dyn AgentRunRegistry>,
     /// Workspace inspector for doctor rollup.
     pub workspace_inspector: Arc<dyn WorkspaceInspector>,
+    /// Checks of this computer, that count in every project.
+    pub environment: Arc<dyn EnvironmentProbe>,
+    /// Agents of this computer.
+    pub agents: Arc<dyn InstalledAgentsStore>,
     /// Vault metadata for hub secret counts.
     pub vault_metadata: Arc<dyn SecretMetadataRepository>,
 }
@@ -73,18 +80,21 @@ impl ListProjectsHubHandler {
             return Ok(ListProjectsHubOutput { entries: Vec::new() });
         }
 
+        let agents = self.deps.agents.list_installed().await?;
+        let computer = Arc::new(check_computer(self.deps.environment.as_ref(), &agents).await?);
         let semaphore = Arc::new(Semaphore::new(HUB_PROJECT_PARALLELISM));
         let mut join_set = JoinSet::new();
 
         for project in projects {
             let deps = self.deps.clone();
+            let computer = Arc::clone(&computer);
             let semaphore = Arc::clone(&semaphore);
             join_set.spawn(async move {
                 let _permit = semaphore
                     .acquire_owned()
                     .await
                     .map_err(|e| PortError::Io(format!("hub semaphore closed: {e}")))?;
-                build_hub_entry(deps, project).await
+                build_hub_entry(deps, project, &computer).await
             });
         }
 
@@ -105,10 +115,18 @@ impl ListProjectsHubHandler {
 async fn build_hub_entry(
     deps: ListProjectsHubSharedDependencies,
     project: Project,
+    computer: &[DoctorCheck],
 ) -> Result<ProjectHubEntry, PortError> {
     let path = project.path().clone();
-    let git = deps.git_inspector.inspect(&path).await?;
-    let config = deps.config_reader.read(&path).await?;
+    let reader = ProjectFactsReader {
+        inspector: deps.workspace_inspector.as_ref(),
+        git_inspector: deps.git_inspector.as_ref(),
+        config_reader: deps.config_reader.as_ref(),
+    };
+    let facts = reader.read(&project).await?;
+    let checks = [computer, &check_project(&project, &facts)?].concat();
+    let doctor = ProjectDoctorSummary::from_checks(&checks);
+    let (git, config) = (facts.git, facts.config);
     let layout = config.layout().clone();
     let git_policy = git.has_git().then(|| config.git_policy(&git)).transpose()?;
     let configured_base_branch =
@@ -123,12 +141,6 @@ async fn build_hub_entry(
         .handle(CountVaultSecretsForHubQuery { project_id: project.id().clone() })
         .await?
         .project_secret_count;
-
-    let doctor_rollup =
-        ProjectHubDoctorRollup::new(deps.workspace_inspector.as_ref(), deps.config_reader.as_ref());
-    let doctor = doctor_rollup
-        .summarize(&project, ProjectDoctorSnapshots { git: git.clone(), config: config.clone() })
-        .await?;
 
     let runs = deps.agent_runs.list_for_project(project.id()).await?;
     let active_agent_sessions =

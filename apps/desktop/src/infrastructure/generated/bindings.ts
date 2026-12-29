@@ -880,6 +880,29 @@ export type CheckCategoryDto =
 /**  Host environment. */
 "environment";
 
+/**  What solves a problem that was found. */
+export type CheckRemedyDto = 
+/**  The app writes the files that a project needs. */
+"prepare_project" | 
+/**  The app writes a first `AGENTS.md`. */
+"create_agent_rules" | 
+/**  The app writes a first constitution. */
+"create_constitution" | 
+/**  The app begins a Git repository. */
+"create_repository" | 
+/**  A person chooses the branch. */
+"choose_base_branch" | 
+/**  A person tells where the folder is. */
+"choose_folder" | 
+/**  A person corrects the file of the project. */
+"open_config" | 
+/**  A person corrects the MCP servers. */
+"open_mcp" | 
+/**  A person gives the permission. */
+"open_terminal" | 
+/**  A person installs an agent. */
+"see_agents";
+
 /**  Wire format for check severity. */
 export type CheckSeverityDto = 
 /**  Passed. */
@@ -1102,14 +1125,12 @@ export type DoctorCheckDto = {
 	category: CheckCategoryDto,
 	/**  Severity outcome. */
 	severity: CheckSeverityDto,
-	/**  i18n title key. */
-	title_key: string,
-	/**  Optional detail text. */
+	/**  What was found, as a path, a branch, a version, or a line. */
 	detail?: string | null,
 	/**  Optional secondary line (for example version or binary path). */
 	subtitle?: string | null,
-	/**  Optional remediation i18n key. */
-	remediation_key?: string | null,
+	/**  What solves it. */
+	remedy?: CheckRemedyDto | null,
 };
 
 /**  Overall doctor health on the wire. */
@@ -2326,6 +2347,12 @@ export type ModelUsageDto = {
 	amount: UsageAmountDto,
 };
 
+/**  Where the folder of a project is now. */
+export type MoveProjectBody = {
+	/**  The folder. */
+	path: string,
+};
+
 /**  Consumption of one CLI, card, conversation or stage. */
 export type NamedUsageDto = {
 	/**  Slug or id. */
@@ -2678,6 +2705,8 @@ export type ProjectHubDoctorDto = {
 	fail_count: number,
 	/**  Total checks. */
 	total_count: number,
+	/**  Id of the first of the worst checks, when any did not pass. */
+	worst?: string | null,
 };
 
 /**  Hub list row. */
@@ -2924,6 +2953,12 @@ export type RecordCardDeploymentBody = {
 	status: string,
 	/**  Operator notes. */
 	notes: string,
+};
+
+/**  What to do about a problem of a project. */
+export type RepairProjectBody = {
+	/**  Only what the app does by itself. */
+	remedy: CheckRemedyDto,
 };
 
 /**  A memory that a proposal says the opposite of. */

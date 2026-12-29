@@ -4,6 +4,8 @@ export type DesktopApi = {
   readonly appVersion: string;
   pickDirectory(): Promise<string | null>;
   openExternal(url: string): Promise<void>;
+  /** Opens the file of a project in the editor of the system. */
+  openProjectConfig(projectPath: string): Promise<void>;
   tellPerson(notice: { id: string; title: string; text: string }): Promise<void>;
   onNoticeOpened(callback: (id: string) => void): () => void;
   /** Whether the person asked to quit and waits for the page. */

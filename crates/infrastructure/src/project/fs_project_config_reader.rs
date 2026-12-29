@@ -4,10 +4,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use application::project::ports::{
-    GitChoicesRepository, ProjectConfigReader, ProjectConfigSnapshot,
+    BrokenConfig, GitChoicesRepository, ProjectConfigReader, ProjectConfigSnapshot,
 };
 use application::shared::ports::PortError;
-use domain::{ConstitutionSource, PROJECT_DIR, ProjectPath, SpecKitPresence, WorkspaceLayout};
+use domain::{
+    ConstitutionSource, GitChoices, PROJECT_DIR, ProjectPath, SpecKitPresence, WorkspaceLayout,
+};
 use serde::Deserialize;
 
 const PROJECT_TOML: &str = "project.toml";
@@ -48,6 +50,15 @@ impl FsProjectConfigReader {
         SpecKitPresence::new(has_specify, has_specs)
     }
 
+    /// Line of the error in the file. None when it is written well, with a value that is not.
+    async fn broken_line(root: &Path) -> Option<usize> {
+        let path = root.join(PROJECT_DIR).join(PROJECT_TOML);
+        let text = tokio::fs::read_to_string(path).await.ok()?;
+        let error = toml::from_str::<toml::Table>(&text).err()?;
+        let before = text.get(..error.span()?.start)?;
+        Some(before.matches('\n').count() + 1)
+    }
+
     async fn legacy_json_valid(root: &Path) -> bool {
         let path = root.join(PROJECT_DIR).join(PROJECT_JSON);
         let Ok(bytes) = tokio::fs::read(&path).await else {
@@ -66,11 +77,18 @@ impl ProjectConfigReader for FsProjectConfigReader {
         let has_constitution_file =
             Self::path_is_file(path, &format!("{PROJECT_DIR}/{CONSTITUTION_MD}")).await;
 
-        let toml_valid = Self::path_is_file(path, &format!("{PROJECT_DIR}/{PROJECT_TOML}")).await;
-        let git = self.git.load(Some(root)).await?;
+        let has_toml = Self::path_is_file(path, &format!("{PROJECT_DIR}/{PROJECT_TOML}")).await;
+        // A project with an error in its file still shows, and tells it.
+        let (git, broken) = match self.git.load(Some(root)).await {
+            Ok(git) => (git, None),
+            Err(PortError::Validation(_)) => {
+                (GitChoices::default(), Some(BrokenConfig { line: Self::broken_line(path).await }))
+            }
+            Err(error) => return Err(error),
+        };
         let general_git = self.git.load(None).await?;
         let json_valid = Self::legacy_json_valid(path).await;
-        let project_toml_valid = toml_valid || json_valid;
+        let has_project_file = has_toml || json_valid;
 
         let constitution_source = if has_constitution_file {
             Some(ConstitutionSource::Project)
@@ -81,13 +99,13 @@ impl ProjectConfigReader for FsProjectConfigReader {
         };
 
         let layout = WorkspaceLayout::new(
-            project_toml_valid,
+            has_project_file,
             has_constitution_file,
             spec_kit,
             constitution_source,
         );
 
-        Ok(ProjectConfigSnapshot::new(layout, git, general_git))
+        Ok(ProjectConfigSnapshot::new(layout, git, general_git).with_broken(broken))
     }
 
     async fn mcp_config_valid(&self, root: &ProjectPath) -> Result<bool, PortError> {

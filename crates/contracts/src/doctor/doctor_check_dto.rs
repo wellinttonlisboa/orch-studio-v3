@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use super::check_category_dto::CheckCategoryDto;
+use super::check_remedy_dto::CheckRemedyDto;
 use super::check_severity_dto::CheckSeverityDto;
 
 /// Single doctor check on the wire.
@@ -16,14 +17,12 @@ pub struct DoctorCheckDto {
     pub category: CheckCategoryDto,
     /// Severity outcome.
     pub severity: CheckSeverityDto,
-    /// i18n title key.
-    pub title_key: String,
-    /// Optional detail text.
+    /// What was found, as a path, a branch, a version, or a line.
     pub detail: Option<String>,
     /// Optional secondary line (for example version or binary path).
     pub subtitle: Option<String>,
-    /// Optional remediation i18n key.
-    pub remediation_key: Option<String>,
+    /// What solves it.
+    pub remedy: Option<CheckRemedyDto>,
 }
 
 impl From<DoctorCheck> for DoctorCheckDto {
@@ -32,10 +31,9 @@ impl From<DoctorCheck> for DoctorCheckDto {
             id: value.id().as_str().to_owned(),
             category: value.category().into(),
             severity: value.severity().into(),
-            title_key: value.title_key().to_owned(),
             detail: value.detail().map(str::to_owned),
             subtitle: value.subtitle().map(str::to_owned),
-            remediation_key: value.remediation_key().map(str::to_owned),
+            remedy: value.remedy().map(Into::into),
         }
     }
 }

@@ -31,10 +31,12 @@ describe("texts of the backend codes", () => {
     expect(named("specKit.analyze.finding.")).toEqual(codes);
   });
 
-  it("cover the checks of the doctor", () => {
-    const keys = found(/"(doctor\.[a-z_]+\.[a-z_]+)"/g);
-    expect(keys.length).toBeGreaterThan(10);
-    expect(keys.filter((key) => !(key in en))).toEqual([]);
+  it("cover the checks of the health, and nothing else", () => {
+    const words = (how: string) =>
+      named("health.check.").flatMap((key) => (key.endsWith(how) ? key.slice(0, -how.length) : []));
+    expect(words(".passed")).toEqual(found(/\bpassed\("([a-z_]+)"/g));
+    expect(words(".problem")).toEqual(found(/\bproblem\("([a-z_]+)"/g));
+    expect(words(".help")).toEqual(words(".problem"));
   });
 
   it("name every profile that comes with the app", () => {

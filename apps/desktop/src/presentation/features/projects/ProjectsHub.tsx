@@ -10,9 +10,10 @@ import { RemoveProjectDialog } from "@/presentation/components/RemoveProjectDial
 import { Button } from "@/presentation/components/ui/button";
 import { Empty, EmptyContent, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Segmented } from "@/presentation/components/ui/segmented";
+import { placeOf } from "@/presentation/features/project-health/healthPlace";
+import { ProjectHealthDialog } from "@/presentation/features/project-health/ProjectHealthDialog";
 import { ArchivedProjects } from "@/presentation/features/projects/ArchivedProjects";
 import { ProjectHubCard } from "@/presentation/features/projects/ProjectHubCard";
-import { ProjectHubDoctorDialog } from "@/presentation/features/projects/ProjectHubDoctorDialog";
 import { ProjectTable } from "@/presentation/features/projects/ProjectTable";
 import {
   AddProjectMenu,
@@ -43,6 +44,7 @@ export function ProjectsHub({ activeProjectId, onAdd }: ProjectsHubProps) {
   const [showsArchived, setShowsArchived] = useState(false);
   const [checked, setChecked] = useState<string | null>(null);
   const [leaving, setLeaving] = useState<Project | null>(null);
+  const checkedRow = rows.find((own) => own.project.id === checked);
   const actions = useProjectActions({ check: setChecked, askToRemove: setLeaving });
 
   // With one project there is nothing to look for.
@@ -193,11 +195,13 @@ export function ProjectsHub({ activeProjectId, onAdd }: ProjectsHubProps) {
         </div>
       )}
 
-      <ProjectHubDoctorDialog
-        projectId={checked}
-        open={checked !== null}
-        onOpenChange={(open) => (open ? undefined : setChecked(null))}
-      />
+      {checkedRow ? (
+        <ProjectHealthDialog
+          project={checkedRow.project}
+          place={placeOf(checkedRow.entry)}
+          onClose={() => setChecked(null)}
+        />
+      ) : null}
       <RemoveProjectDialog project={leaving} onClose={() => setLeaving(null)} />
     </section>
   );

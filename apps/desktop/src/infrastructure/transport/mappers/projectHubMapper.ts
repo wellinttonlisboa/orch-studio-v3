@@ -36,6 +36,7 @@ export interface ProjectHubEntryDtoWire {
     warn_count: number;
     fail_count: number;
     total_count: number;
+    worst: string | null;
   };
   counts: {
     active_cards: number;
@@ -86,6 +87,7 @@ export function mapProjectHubEntry(dto: ProjectHubEntryDtoWire): ProjectHubEntry
       warnCount: dto.doctor.warn_count,
       failCount: dto.doctor.fail_count,
       totalCount: dto.doctor.total_count,
+      worst: dto.doctor.worst,
     },
     counts: {
       activeCards: dto.counts.active_cards,

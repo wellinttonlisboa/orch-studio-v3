@@ -27,6 +27,8 @@ const desktopApi = {
   appVersion: readFlagValue("--code-studio-app-version") ?? "0.0.0",
   pickDirectory: (): Promise<string | null> => ipcRenderer.invoke("code-studio:pick-directory"),
   openExternal: (url: string): Promise<void> => ipcRenderer.invoke("code-studio:open-external", url),
+  openProjectConfig: (projectPath: string): Promise<void> =>
+    ipcRenderer.invoke("code-studio:open-project-config", projectPath),
   tellPerson: (notice: { id: string; title: string; text: string }): Promise<void> =>
     ipcRenderer.invoke("code-studio:tell-person", notice),
   onNoticeOpened: (callback: (id: string) => void): (() => void) => {

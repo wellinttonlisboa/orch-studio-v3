@@ -103,6 +103,12 @@ impl Runtime {
         self.agents.agent_store.as_ref()
     }
 
+    /// Shared store of the agents of this computer.
+    #[must_use]
+    pub fn agent_store_arc(&self) -> Arc<dyn InstalledAgentsStore> {
+        Arc::clone(&self.agents.agent_store)
+    }
+
     /// Global agent profile repository.
     #[must_use]
     pub fn agent_profiles(&self) -> &dyn AgentProfileRepository {

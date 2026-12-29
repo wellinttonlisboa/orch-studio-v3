@@ -3,9 +3,9 @@
 use std::path::Path;
 use std::process::Stdio;
 
-use application::project::ports::{ProjectInitBootstrap, ProjectInitializer};
+use application::project::ports::{ProjectInitBootstrap, ProjectInitializer, ProjectRepairer};
 use application::shared::ports::PortError;
-use domain::{InitProjectRequest, PROJECT_DIR};
+use domain::{InitProjectRequest, PROJECT_DIR, ProjectPath};
 use tokio::process::Command;
 
 use crate::shared::previous_name::adopt_project_dir;
@@ -33,6 +33,27 @@ fn constitution_md_template() -> &'static str {
 }
 
 impl FsProjectInitializer {
+    async fn begin_repository(root: &Path) -> Result<(), PortError> {
+        let output = Command::new("git")
+            .arg("init")
+            .current_dir(root)
+            .stdout(Stdio::null())
+            .stderr(Stdio::piped())
+            .output()
+            .await
+            .map_err(|e| PortError::Git(format!("git init: {e}")))?;
+        if output.status.success() {
+            return Ok(());
+        }
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        Err(PortError::Git(format!("git init failed: {stderr}")))
+    }
+
+    async fn write_one(path: &Path, contents: &str) -> Result<(), PortError> {
+        let (mut created, mut skipped) = (Vec::new(), Vec::new());
+        Self::write_if_missing(path, contents.as_bytes(), &mut created, &mut skipped).await
+    }
+
     async fn path_exists(path: &Path) -> Result<bool, PortError> {
         tokio::fs::try_exists(path)
             .await
@@ -127,22 +148,31 @@ impl ProjectInitializer for FsProjectInitializer {
         let mut git_initialized = false;
         let has_git = Self::path_exists(&root.join(".git")).await?;
         if request.init_git() && !has_git {
-            let root_buf = root.to_path_buf();
-            let output = Command::new("git")
-                .arg("init")
-                .current_dir(&root_buf)
-                .stdout(Stdio::null())
-                .stderr(Stdio::piped())
-                .output()
-                .await
-                .map_err(|e| PortError::Git(format!("git init: {e}")))?;
-            if !output.status.success() {
-                let stderr = String::from_utf8_lossy(&output.stderr);
-                return Err(PortError::Git(format!("git init failed: {stderr}")));
-            }
+            Self::begin_repository(root).await?;
             git_initialized = true;
         }
 
         Ok(ProjectInitBootstrap { created_files, skipped_files, git_initialized })
+    }
+}
+
+#[async_trait::async_trait]
+impl ProjectRepairer for FsProjectInitializer {
+    async fn create_agent_rules(&self, root: &ProjectPath) -> Result<(), PortError> {
+        let path = Path::new(root.as_str()).join(AGENTS_FILE);
+        Self::write_one(&path, Self::agents_md_template()).await
+    }
+
+    async fn create_constitution(&self, root: &ProjectPath) -> Result<(), PortError> {
+        let path = Path::new(root.as_str()).join(PROJECT_DIR).join(CONSTITUTION_FILE);
+        Self::write_one(&path, constitution_md_template()).await
+    }
+
+    async fn create_repository(&self, root: &ProjectPath) -> Result<(), PortError> {
+        let root = Path::new(root.as_str());
+        if Self::path_exists(&root.join(".git")).await? {
+            return Ok(());
+        }
+        Self::begin_repository(root).await
     }
 }

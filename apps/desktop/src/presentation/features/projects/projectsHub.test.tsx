@@ -93,7 +93,7 @@ vi.mock("@/application/gateways", () => ({
       pickProjectDirectory: vi.fn(),
       analyzeProject: vi.fn(),
     },
-    doctor: { kind: "http", runDoctor: vi.fn(), rerunProjectDoctor: vi.fn() },
+    doctor: { kind: "http" },
   }),
 }));
 
@@ -105,10 +105,6 @@ vi.mock("@/application/useCases/useDetectedAgents", () => ({
 
 vi.mock("@/application/useCases/doctor/useDoctorReport", () => ({
   useDoctorReport: () => ({ data: null, isLoading: false, isError: false }),
-}));
-
-vi.mock("@/application/useCases/doctor/useRerunProjectDoctor", () => ({
-  useRerunProjectDoctor: () => ({ mutateAsync: vi.fn(), isPending: false, data: null }),
 }));
 
 vi.mock("@/application/useCases/useProjectsHub", () => ({
@@ -181,6 +177,7 @@ function makeHubEntry(index: number): ProjectHubEntry {
       warnCount: 0,
       failCount: 0,
       totalCount: 8,
+      worst: null,
     },
     counts: { activeCards: 0, vaultSecretCount: 0, activeAgentSessions: 0 },
     stacks: index % 2 === 0 ? ["TypeScript"] : ["Rust"],

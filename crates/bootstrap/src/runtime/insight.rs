@@ -7,6 +7,8 @@ use super::knowledge::KnowledgePorts;
 use super::project::ProjectPorts;
 use super::records::RecordsPorts;
 use application::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
+use application::doctor::use_cases::project_facts::ProjectFactsReader;
+use application::doctor::use_cases::run_doctor::RunDoctorHandler;
 use application::read_model::ports::ReadModelIndex;
 use infrastructure::doctor::{FsConfigDiskUsage, OsEnvironmentProbe};
 use infrastructure::read_model::{ReadModelSources, SqliteWorkspaceReadModel};
@@ -47,6 +49,28 @@ impl InsightPorts {
 }
 
 impl Runtime {
+    /// Checks this computer and its projects.
+    #[must_use]
+    pub fn doctor(&self) -> RunDoctorHandler<'_> {
+        RunDoctorHandler {
+            environment: self.environment(),
+            agents: self.agent_store(),
+            clock: self.clock(),
+            projects: self.projects(),
+            facts: ProjectFactsReader {
+                inspector: self.workspace_inspector(),
+                git_inspector: self.git_workspace_inspector(),
+                config_reader: self.project_config_reader(),
+            },
+        }
+    }
+
+    /// Shared probe of the system.
+    #[must_use]
+    pub fn environment_arc(&self) -> Arc<dyn EnvironmentProbe> {
+        Arc::clone(&self.insight.environment)
+    }
+
     /// Host environment probe for doctor.
     #[must_use]
     pub fn environment(&self) -> &dyn EnvironmentProbe {

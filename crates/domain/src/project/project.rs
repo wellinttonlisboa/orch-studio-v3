@@ -65,6 +65,12 @@ impl Project {
         Self { display_name, ..self }
     }
 
+    /// Follows its folder to another place.
+    #[must_use]
+    pub fn moved_to(self, path: ProjectPath) -> Self {
+        Self { path, ..self }
+    }
+
     /// Replaces catalog metadata.
     #[must_use]
     pub fn with_catalog(self, catalog: ProjectCatalogFields) -> Self {

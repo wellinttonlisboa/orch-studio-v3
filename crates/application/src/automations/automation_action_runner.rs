@@ -2,9 +2,10 @@
 
 use std::sync::Arc;
 
-use crate::agent::ports::AgentRegistry;
+use crate::agent::ports::InstalledAgentsStore;
 use crate::board::ports::BoardRepository;
 use crate::doctor::ports::EnvironmentProbe;
+use crate::doctor::use_cases::project_facts::ProjectFactsReader;
 use crate::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDoctorQuery};
 use crate::git::ports::GitWorkspaceInspector;
 use crate::journal::ports::JournalEntryRepository;
@@ -63,7 +64,7 @@ pub struct AutomationActionDeps {
     /// Checks of this machine, for the doctor.
     pub environment: Arc<dyn EnvironmentProbe>,
     /// Agent CLIs, for the doctor.
-    pub agents: Arc<dyn AgentRegistry>,
+    pub agents: Arc<dyn InstalledAgentsStore>,
     /// Time.
     pub clock: Arc<dyn Clock>,
     /// Registered projects.
@@ -145,17 +146,19 @@ impl AutomationActionRunner {
         &self,
         request: &AutomationActionRequest,
     ) -> Result<(AutomationRunStatus, ActivityText), PortError> {
-        let project_doctor = request.project_id.is_some();
-        let handler = RunDoctorHandler::new(
-            self.deps.environment.as_ref(),
-            self.deps.agents.as_ref(),
-            self.deps.clock.as_ref(),
-            if project_doctor { Some(self.deps.projects.as_ref()) } else { None },
-            self.deps.inspector.as_ref(),
-            if project_doctor { Some(self.deps.git_inspector.as_ref()) } else { None },
-            if project_doctor { Some(self.deps.project_config.as_ref()) } else { None },
-        );
-        let out = handler.handle(RunDoctorQuery { project_id: request.project_id.clone() }).await?;
+        let handler = RunDoctorHandler {
+            environment: self.deps.environment.as_ref(),
+            agents: self.deps.agents.as_ref(),
+            clock: self.deps.clock.as_ref(),
+            projects: self.deps.projects.as_ref(),
+            facts: ProjectFactsReader {
+                inspector: self.deps.inspector.as_ref(),
+                git_inspector: self.deps.git_inspector.as_ref(),
+                config_reader: self.deps.project_config.as_ref(),
+            },
+        };
+        let query = RunDoctorQuery { project_id: request.project_id.clone(), look_again: true };
+        let out = handler.handle(query).await?;
         let fails = out
             .report
             .checks()

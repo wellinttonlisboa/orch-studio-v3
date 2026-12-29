@@ -18,6 +18,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **The health of a project says what to do, and does it.** Each problem has a button: the app creates the rules for the agents, the constitution, the `.code` folder, or the Git repository, one at a time or all together, and what exists never changes. For the rest it takes you there: choose the base branch, find a folder that moved, open the file with the error at its line, or see the MCP servers and the agents.
 - **A card follows spec-kit in six stages:** Specify, Plan, Tasks, Implement, Review, and Release. The agent writes the documents of [spec-kit](https://github.com/github/spec-kit), each one with its own model: `spec.md`, then `plan.md` with `research.md`, `data-model.md`, `contracts/`, and `quickstart.md`, then `tasks.md`. A problem to solve goes the same way: the spec says how it happens, why, and the test that proves it.
 - **You read what the agent gets for each task**, put together from the documents, and add guidance of your own to it. What you add stays beside the tasks and goes to every agent that works on them.
 - **A code review with findings that you can answer.** Another agent reads the changes and tells each problem with its severity, file, line, and a suggestion. Fix one, fix all that stop the approval, or leave one out and say why. Agents correct on their own three times at most, and the verdict is always of a person.
@@ -100,6 +101,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **Only the agents that you have show in the health of a project.** One that is not installed is not a warning anymore: only having none is a problem. The Doctor screen is called Health, and shows the same.
+- The icon in the card of a project has the color of the worst that was found: green when all is well, amber when something could be better, red when something is broken or missing. The number counts all that there is to solve.
 - **Cards have no type anymore.** Feature, bug, hotfix, and chore followed different ways, and now all follow the same one. The cards that exist go to the stage that does the same work, and their type becomes a label the next time that their board is saved. The types of issues give a label now, and have to be chosen again in the settings of the project.
 - The nine stages became six: the analysis and the test design are part of the plan, the prompts are part of the tasks, and the verdict is part of the review. Profiles, hooks, automations, and what was recorded follow the new names by themselves.
 - A new card begins without a `spec.md`: the agent writes it. A postmortem can be written for any card, and none has to.
@@ -128,6 +131,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- A project with an error in its `project.toml` no longer hides every project of the page.
+- A folder with a repository that has no commits yet is not told that its base branch is gone.
 - **The constitution of the project reaches the agents of the cards.** It was looked for in the folder of the card, where it never is.
 - A review that asks for changes is done again after them, instead of going on with the old findings.
 - A clone goes to a folder of its own inside of the one that you choose. Before, choosing a folder that exists always failed.

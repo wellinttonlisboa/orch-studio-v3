@@ -14,6 +14,7 @@ use application::project::use_cases::list_projects::{ListProjectsHandler, ListPr
 use application::project::use_cases::list_projects_hub::{
     ListProjectsHubHandler, ListProjectsHubQuery, ListProjectsHubSharedDependencies,
 };
+use application::project::use_cases::move_project::{MoveProjectCommand, MoveProjectHandler};
 use application::project::use_cases::register_project::{
     RegisterProjectHandler, RegisterProjectQuery,
 };
@@ -34,8 +35,9 @@ use axum::routing::{delete, get, patch, post, put};
 use axum::{Json, Router};
 use contracts::project::{
     ArchiveProjectBody, CloneGitHubProjectRequestDto, CloneGitHubProjectResultDto,
-    CustomizeProjectBody, GitChoicesDto, GitSettingsDto, ProjectDto, ProjectHubEntryDto,
-    ProjectInitResultDto, ToggleProjectFavoriteRequestDto, TrustProjectCommandBody,
+    CustomizeProjectBody, GitChoicesDto, GitSettingsDto, MoveProjectBody, ProjectDto,
+    ProjectHubEntryDto, ProjectInitResultDto, ToggleProjectFavoriteRequestDto,
+    TrustProjectCommandBody,
 };
 use domain::ProjectIcon;
 use serde::Deserialize;
@@ -50,6 +52,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}", delete(remove_project))
         .route("/api/projects/{id}/activate", post(activate_project))
         .route("/api/projects/{id}/identity", put(customize))
+        .route("/api/projects/{id}/folder", put(move_project))
         .route("/api/projects/{id}/archived", put(archive))
         .route("/api/projects/{id}/favorite", patch(toggle_favorite))
         .route("/api/git-settings", get(general_git).put(save_general_git))
@@ -68,6 +71,8 @@ async fn projects_hub(
         boards: state.runtime.boards_arc(),
         agent_runs: state.runtime.agent_run_registry_arc(),
         workspace_inspector: state.runtime.workspace_inspector_arc(),
+        environment: state.runtime.environment_arc(),
+        agents: state.runtime.agent_store_arc(),
         vault_metadata: state.runtime.secret_metadata_arc(),
     });
     let out = handler.handle(ListProjectsHubQuery).await?;
@@ -147,6 +152,15 @@ async fn customize(
     let command = CustomizeProjectCommand { project_id, display_name: body.display_name, icon };
     let project = CustomizeProjectHandler::new(state.runtime.projects()).handle(command).await?;
     Ok(Json(project.into()))
+}
+
+async fn move_project(
+    State(state): State<AppState>,
+    Path(project_id): Path<String>,
+    Json(MoveProjectBody { path }): Json<MoveProjectBody>,
+) -> Result<Json<ProjectDto>, ApiError> {
+    let handler = MoveProjectHandler::new(state.runtime.projects(), state.runtime.workspace());
+    Ok(Json(handler.handle(MoveProjectCommand { project_id, path }).await?.into()))
 }
 
 async fn archive(

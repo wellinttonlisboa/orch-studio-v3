@@ -58,6 +58,12 @@ Cards and conversations follow their agent and keep its runs. [t3code](https://g
 - Closing the app stops an update in the middle, and nothing asks before.
 - `cs` does not show or make updates.
 
+## Health of a project
+
+- The file with an error, and the folder that moved, have their buttons only in the desktop app. In the browser the text says what to do.
+- A folder that moved keeps the worktrees of its cards where they were, and Git may ask to repair them.
+- The error of `project.toml` tells the line, and not what is wrong in it: the reader says that only in English.
+
 ## Text still written in the code
 
 - The adapter for an unknown CLI is called "Generic Agent" in every language.

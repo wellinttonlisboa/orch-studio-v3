@@ -62,18 +62,16 @@ describe("mapDoctorReport", () => {
           id: "agent_cursor_cli",
           category: "agents",
           severity: "pass",
-          title_key: "doctor.agent_installed.title",
-          detail: "Grok Build",
-          subtitle: "2025.1 · /usr/bin/cursor",
-          remediation_key: null,
+          detail: "2025.1",
+          subtitle: "/usr/bin/cursor",
+          remedy: null,
         },
       ],
     });
 
     expect(report.checks[0]).toMatchObject({
-      titleKey: "doctor.agent_installed.title",
-      detail: "Grok Build",
-      subtitle: "2025.1 · /usr/bin/cursor",
+      detail: "2025.1",
+      subtitle: "/usr/bin/cursor",
     });
   });
 });

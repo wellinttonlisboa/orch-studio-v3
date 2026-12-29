@@ -11,6 +11,8 @@ pub mod initialize_project;
 pub mod list_additional_roots;
 pub mod list_projects;
 pub mod list_projects_hub;
+/// Follows a folder that moved.
+pub mod move_project;
 /// What is done with new projects.
 pub mod new_project_defaults;
 pub mod register_project;

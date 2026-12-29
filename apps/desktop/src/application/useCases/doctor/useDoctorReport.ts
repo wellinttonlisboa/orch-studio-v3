@@ -1,16 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
+import { doctorReportQueryKey } from "@/application/useCases/doctor/doctorReportQueryKey";
 
-type UseDoctorReportOptions = {
-  enabled?: boolean;
-};
-
-export function useDoctorReport(projectId?: string | null, options?: UseDoctorReportOptions) {
+/** Health of a project and of this computer or, with null, only of this computer. */
+export function useDoctorReport(projectId: string | null) {
   const { doctor } = useGateways();
-  const enabled = options?.enabled ?? true;
   return useQuery({
-    queryKey: ["doctor-report", doctor.kind, projectId ?? "global"],
-    queryFn: () => doctor.runDoctor(projectId ?? undefined),
-    enabled: enabled && (projectId ? Boolean(projectId) : true),
+    queryKey: doctorReportQueryKey(projectId),
+    queryFn: () => doctor.runDoctor(projectId),
   });
 }

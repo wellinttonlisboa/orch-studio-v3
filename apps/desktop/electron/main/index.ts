@@ -9,6 +9,7 @@ import {
 } from "electron";
 import { authorizeApiRequests } from "./authorizeApiRequests.js";
 import { createMainWindow } from "./createMainWindow.js";
+import { openProjectConfig } from "./openProjectConfig.js";
 import { createQuitGuard, type QuitGuard } from "./quitGuard.js";
 import { rendererOrigin, resolveRendererUrl } from "./rendererOrigin.js";
 import { openHttpOrHttpsExternal } from "./safeExternalUrl.js";
@@ -62,6 +63,10 @@ function registerIpcHandlers(): void {
       throw new TypeError("openExternal requires a non-empty URL string");
     }
     await openHttpOrHttpsExternal(url);
+  });
+
+  ipcMain.handle("code-studio:open-project-config", async (_event, projectPath: unknown) => {
+    await openProjectConfig(projectPath);
   });
 
   ipcMain.handle("code-studio:tell-person", (event, notice: unknown) => {

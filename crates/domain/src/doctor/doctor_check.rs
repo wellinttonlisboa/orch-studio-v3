@@ -2,46 +2,48 @@
 
 use super::check_category::CheckCategory;
 use super::check_id::CheckId;
+use super::check_remedy::CheckRemedy;
 use super::check_severity::CheckSeverity;
 
-/// One diagnostic check outcome.
+/// One diagnostic check outcome. The screen has the words for its id.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DoctorCheck {
     id: CheckId,
     category: CheckCategory,
     severity: CheckSeverity,
-    title_key: String,
     detail: Option<String>,
     subtitle: Option<String>,
-    remediation_key: Option<String>,
+    remedy: Option<CheckRemedy>,
 }
 
 impl DoctorCheck {
     /// Constructs a check result.
     #[must_use]
-    pub fn new(
-        id: CheckId,
-        category: CheckCategory,
-        severity: CheckSeverity,
-        title_key: impl Into<String>,
-        detail: Option<String>,
-        subtitle: Option<String>,
-        remediation_key: Option<String>,
-    ) -> Self {
-        Self {
-            id,
-            category,
-            severity,
-            title_key: title_key.into(),
-            detail,
-            subtitle,
-            remediation_key,
-        }
+    pub const fn new(id: CheckId, category: CheckCategory, severity: CheckSeverity) -> Self {
+        Self { id, category, severity, detail: None, subtitle: None, remedy: None }
+    }
+
+    /// What was found, as a path, a branch, or a name.
+    #[must_use]
+    pub fn with_detail(self, detail: Option<String>) -> Self {
+        Self { detail, ..self }
+    }
+
+    /// Secondary line (for example the path of a program).
+    #[must_use]
+    pub fn with_subtitle(self, subtitle: Option<String>) -> Self {
+        Self { subtitle, ..self }
+    }
+
+    /// What solves it.
+    #[must_use]
+    pub fn with_remedy(self, remedy: CheckRemedy) -> Self {
+        Self { remedy: Some(remedy), ..self }
     }
 
     /// Stable check slug.
     #[must_use]
-    pub fn id(&self) -> &CheckId {
+    pub const fn id(&self) -> &CheckId {
         &self.id
     }
 
@@ -57,27 +59,21 @@ impl DoctorCheck {
         self.severity
     }
 
-    /// i18n key for the title.
-    #[must_use]
-    pub fn title_key(&self) -> &str {
-        &self.title_key
-    }
-
-    /// Optional human detail.
+    /// What was found.
     #[must_use]
     pub fn detail(&self) -> Option<&str> {
         self.detail.as_deref()
     }
 
-    /// Optional secondary line (for example version or binary path).
+    /// Secondary line.
     #[must_use]
     pub fn subtitle(&self) -> Option<&str> {
         self.subtitle.as_deref()
     }
 
-    /// Optional i18n remediation hint key.
+    /// What solves it, when something does.
     #[must_use]
-    pub fn remediation_key(&self) -> Option<&str> {
-        self.remediation_key.as_deref()
+    pub const fn remedy(&self) -> Option<CheckRemedy> {
+        self.remedy
     }
 }

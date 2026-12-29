@@ -14,7 +14,7 @@ pub enum ConstitutionSource {
 /// Code Studio workspace markers for hub and doctor checks.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WorkspaceLayout {
-    project_toml_valid: bool,
+    has_project_file: bool,
     has_constitution_file: bool,
     spec_kit: SpecKitPresence,
     constitution_source: Option<ConstitutionSource>,
@@ -25,7 +25,7 @@ impl WorkspaceLayout {
     #[must_use]
     pub fn uninitialized() -> Self {
         Self {
-            project_toml_valid: false,
+            has_project_file: false,
             has_constitution_file: false,
             spec_kit: SpecKitPresence::none(),
             constitution_source: None,
@@ -35,18 +35,12 @@ impl WorkspaceLayout {
     /// Full layout snapshot.
     #[must_use]
     pub fn new(
-        project_toml_valid: bool,
+        has_project_file: bool,
         has_constitution_file: bool,
         spec_kit: SpecKitPresence,
         constitution_source: Option<ConstitutionSource>,
     ) -> Self {
-        Self { project_toml_valid, has_constitution_file, spec_kit, constitution_source }
-    }
-
-    /// Whether `.code/project.toml` parses successfully.
-    #[must_use]
-    pub const fn project_toml_valid(&self) -> bool {
-        self.project_toml_valid
+        Self { has_project_file, has_constitution_file, spec_kit, constitution_source }
     }
 
     /// Code Studio constitution file is present.
@@ -70,7 +64,7 @@ impl WorkspaceLayout {
     /// `.code/` considered initialized for doctor and hub.
     #[must_use]
     pub const fn initialized(&self) -> bool {
-        self.project_toml_valid
+        self.has_project_file
     }
 
     /// Any constitution document is available.

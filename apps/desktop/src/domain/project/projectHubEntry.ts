@@ -24,6 +24,8 @@ export interface ProjectHubDoctor {
   warnCount: number;
   failCount: number;
   totalCount: number;
+  /** Id of the first of the worst checks. Null when all passed. */
+  worst: string | null;
 }
 
 export interface ProjectHubCounts {

@@ -5,8 +5,8 @@ use super::foundation::Foundation;
 use application::git::ports::{GitIdentity, GitRepository, GitWorkspaceInspector};
 use application::project::ports::{
     AdditionalRootRepository, GitChoicesRepository, GitRepositoryCloner, NewProjectDefaultsStore,
-    ProjectConfigReader, ProjectInitializer, ProjectRepository, ProjectWorkspace, TrustedCommands,
-    WorkspaceInspector,
+    ProjectConfigReader, ProjectInitializer, ProjectRepairer, ProjectRepository, ProjectWorkspace,
+    TrustedCommands, WorkspaceInspector,
 };
 use application::project_action::ports::ProjectActionRepository;
 use application::project_files::ports::{ProjectFileFinder, ProjectFileLister, ProjectFileReader};
@@ -29,6 +29,7 @@ pub(super) struct ProjectPorts {
     pub(super) projects: Arc<dyn ProjectRepository>,
     pub(super) workspace: Arc<dyn ProjectWorkspace>,
     pub(super) workspace_inspector: Arc<dyn WorkspaceInspector>,
+    pub(super) project_repairer: Arc<dyn ProjectRepairer>,
     pub(super) project_initializer: Arc<dyn ProjectInitializer>,
     pub(super) git_repository_cloner: Arc<dyn GitRepositoryCloner>,
     pub(super) git_identity: Arc<dyn GitIdentity>,
@@ -67,6 +68,7 @@ impl ProjectPorts {
         let project_config_reader: Arc<dyn ProjectConfigReader> =
             Arc::new(FsProjectConfigReader::new(Arc::clone(&git_choices)));
         let workspace: Arc<dyn ProjectWorkspace> = Arc::new(LocalProjectWorkspace);
+        let project_repairer: Arc<dyn ProjectRepairer> = Arc::new(FsProjectInitializer);
         let project_initializer: Arc<dyn ProjectInitializer> = Arc::new(FsProjectInitializer);
         let git_repository_cloner: Arc<dyn GitRepositoryCloner> = Arc::new(CliGitRepositoryCloner);
         let git: Arc<dyn GitRepository> = Arc::new(CliGitRepository);
@@ -80,6 +82,7 @@ impl ProjectPorts {
             projects,
             workspace,
             workspace_inspector,
+            project_repairer,
             project_initializer,
             git_repository_cloner,
             git_identity: Arc::new(CliGitIdentity),
@@ -139,6 +142,12 @@ impl Runtime {
     #[must_use]
     pub fn workspace_inspector_arc(&self) -> Arc<dyn WorkspaceInspector> {
         Arc::clone(&self.project.workspace_inspector)
+    }
+
+    /// Writes one thing that a project misses.
+    #[must_use]
+    pub fn project_repairer(&self) -> &dyn ProjectRepairer {
+        self.project.project_repairer.as_ref()
     }
 
     /// Project workspace initializer.

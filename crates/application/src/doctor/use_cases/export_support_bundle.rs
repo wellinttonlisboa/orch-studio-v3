@@ -1,8 +1,9 @@
 //! Export a redacted support bundle for diagnostics.
 
-use crate::agent::ports::{AgentRegistry, InstalledAgentsStore};
+use crate::agent::ports::InstalledAgentsStore;
 use crate::agent_profile::ports::AgentProfileRepository;
 use crate::doctor::ports::{ConfigDiskUsagePort, EnvironmentProbe};
+use crate::doctor::use_cases::project_facts::ProjectFactsReader;
 use crate::doctor::use_cases::run_doctor::{RunDoctorHandler, RunDoctorQuery};
 use crate::git::ports::GitWorkspaceInspector;
 use crate::journal::ports::{JournalEntryRepository, JournalListCriteria};
@@ -63,8 +64,6 @@ pub struct ExportSupportBundleDeps<'a> {
     pub config_dir: PathBuf,
     /// Host OS and toolchain probes for doctor.
     pub environment: &'a dyn EnvironmentProbe,
-    /// CLI agent registry.
-    pub agents: &'a dyn AgentRegistry,
     /// Installed agent snapshot store.
     pub agent_store: &'a dyn InstalledAgentsStore,
     /// Saved agent profiles.
@@ -98,15 +97,14 @@ pub fn redact_doctor_report(report: DoctorReport, redactor: &SecretRedactor) -> 
 }
 
 fn redact_doctor_check(check: &DoctorCheck, redactor: &SecretRedactor) -> DoctorCheck {
-    DoctorCheck::new(
-        check.id().clone(),
-        check.category(),
-        check.severity(),
-        redactor.redact(check.title_key()),
-        check.detail().map(|value| redactor.redact(value)),
-        check.subtitle().map(|value| redactor.redact(value)),
-        check.remediation_key().map(|value| redactor.redact(value)),
-    )
+    let redacted = |own: Option<&str>| own.map(|value| redactor.redact(value));
+    let own = DoctorCheck::new(check.id().clone(), check.category(), check.severity())
+        .with_detail(redacted(check.detail()))
+        .with_subtitle(redacted(check.subtitle()));
+    match check.remedy() {
+        Some(remedy) => own.with_remedy(remedy),
+        None => own,
+    }
 }
 
 const RECENT_JOURNAL_MS: i64 = 7 * 24 * 60 * 60 * 1_000;
@@ -129,16 +127,18 @@ impl<'a> ExportSupportBundleHandler<'a> {
         &self,
         _query: ExportSupportBundleQuery,
     ) -> Result<ExportSupportBundleOutput, PortError> {
-        let doctor_handler = RunDoctorHandler::new(
-            self.deps.environment,
-            self.deps.agents,
-            self.deps.clock,
-            None,
-            self.deps.inspector,
-            Some(self.deps.git_inspector),
-            Some(self.deps.project_config),
-        );
-        let doctor_out = doctor_handler.handle(RunDoctorQuery { project_id: None }).await?;
+        let doctor_handler = RunDoctorHandler {
+            environment: self.deps.environment,
+            agents: self.deps.agent_store,
+            clock: self.deps.clock,
+            projects: self.deps.projects,
+            facts: ProjectFactsReader {
+                inspector: self.deps.inspector,
+                git_inspector: self.deps.git_inspector,
+                config_reader: self.deps.project_config,
+            },
+        };
+        let doctor_out = doctor_handler.handle(RunDoctorQuery::default()).await?;
         let generated_at_unix_ms = i64::try_from(self.deps.clock.unix_millis())
             .map_err(|_| PortError::Io("clock out of range".to_owned()))?;
         let usage = self.deps.config_disk_usage.measure_config_dir(&self.deps.config_dir).await?;

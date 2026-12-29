@@ -97,7 +97,7 @@ impl AutomationPorts {
         let automation_action_runner: Arc<AutomationActionRunner> =
             Arc::new(AutomationActionRunner::new(AutomationActionDeps {
                 environment: Arc::clone(&insight.environment),
-                agents: Arc::clone(&agents.agents),
+                agents: Arc::clone(&agents.agent_store),
                 clock: Arc::clone(&base.clock),
                 projects: Arc::clone(&project.projects),
                 inspector: Arc::clone(&project.workspace_inspector),

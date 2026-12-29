@@ -2,6 +2,7 @@ import {
   ChevronRight,
   CircleCheck,
   CircleHelp,
+  CircleX,
   FolderPlus,
   type LucideIcon,
   TriangleAlert,
@@ -12,6 +13,7 @@ import type { ProjectRow } from "@/domain/project/projectRow";
 import { CliLogo } from "@/presentation/components/CliLogo";
 import { Popover, PopoverContent, PopoverTrigger } from "@/presentation/components/ui/popover";
 import { Spinner } from "@/presentation/components/ui/spinner";
+import { useHealthWords } from "@/presentation/features/project-health/useHealthWords";
 import { ProjectAnswers } from "@/presentation/features/projects/answers/ProjectAnswers";
 import { type ProjectState, projectState } from "@/presentation/features/projects/projectState";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -32,6 +34,13 @@ const LOOKS: Record<Exclude<ProjectState["kind"], "working">, Look> = {
   fine: { icon: CircleCheck, tone: "text-text-primary", frame: QUIET, dot: "bg-status-emerald" },
 };
 
+const BROKEN: Look = {
+  icon: CircleX,
+  tone: "text-status-rose",
+  frame: "border-status-rose/25 bg-status-rose/8 hover:border-status-rose/50",
+  dot: "bg-status-rose",
+};
+
 type ProjectNowProps = {
   row: ProjectRow;
   /** Without its own frame, in a table. */
@@ -42,20 +51,33 @@ type ProjectNowProps = {
 /** What matters most about a project now, and the way to act on it. */
 export function ProjectNow({ row, short = false, onCheck }: ProjectNowProps) {
   const { t } = useTranslation();
+  const words = useHealthWords();
   const [answering, setAnswering] = useState(false);
   const { project, entry, standing } = row;
   const state = projectState(entry, standing);
   if (state.kind === "working") {
     return <AtWork row={row} short={short} />;
   }
-  const { icon: Icon, tone, frame, dot } = LOOKS[state.kind];
-  const title = t(`projects.state.${state.kind}`, { count: state.count });
+  const broken = state.kind === "problems" && entry.doctor.failCount > 0;
+  const { icon: Icon, tone, frame, dot } = broken ? BROKEN : LOOKS[state.kind];
+  const title =
+    state.kind === "problems"
+      ? words(entry.doctor)
+      : t(`projects.state.${state.kind}`, { count: state.count });
+  const text = () => {
+    if (state.kind === "waiting") {
+      return standing.waiting[0]?.title;
+    }
+    return state.kind === "problems"
+      ? t(`health.check.${entry.doctor.worst}.problem`)
+      : t(`projects.now.${state.kind}`);
+  };
   const line = {
     short,
     tone,
     frame,
     title,
-    text: state.kind === "waiting" ? standing.waiting[0]?.title : t(`projects.now.${state.kind}`),
+    text: text(),
     mark: short ? (
       <span className={cn("size-2 rounded-full", dot)} />
     ) : (

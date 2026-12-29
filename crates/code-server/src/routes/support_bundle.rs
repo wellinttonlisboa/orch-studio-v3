@@ -17,7 +17,6 @@ async fn support_bundle(State(state): State<AppState>) -> Result<Json<SupportBun
     let handler = ExportSupportBundleHandler::new(ExportSupportBundleDeps {
         config_dir: state.runtime.config_dir().to_path_buf(),
         environment: state.runtime.environment(),
-        agents: state.runtime.agents(),
         agent_store: state.runtime.agent_store(),
         agent_profiles: state.runtime.agent_profiles(),
         projects: state.runtime.projects(),

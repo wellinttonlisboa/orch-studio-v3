@@ -102,8 +102,8 @@ pub use board::{
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
-    CheckCategory, CheckId, CheckSeverity, DoctorCheck, DoctorError, DoctorReport, HealthStatus,
-    ProjectDoctorLevel, ProjectDoctorSummary,
+    CheckCategory, CheckId, CheckRemedy, CheckSeverity, DoctorCheck, DoctorError, DoctorReport,
+    HealthStatus, ProjectDoctorLevel, ProjectDoctorSummary,
 };
 pub use flow::{
     AgentQuestion, AgentQuestionChoice, AgentQuestionId, AgentQuestionRecord, AgentQuestionStatus,

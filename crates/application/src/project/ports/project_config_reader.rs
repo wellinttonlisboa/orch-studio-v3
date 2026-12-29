@@ -8,19 +8,39 @@ use domain::{
 
 use crate::shared::ports::PortError;
 
+/// What is wrong with `.code/project.toml`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BrokenConfig {
+    /// Where, when it is known.
+    pub line: Option<usize>,
+}
+
 /// Parsed Code Studio project configuration and layout markers.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProjectConfigSnapshot {
     layout: WorkspaceLayout,
     git: GitChoices,
     general_git: GitChoices,
+    broken: Option<BrokenConfig>,
 }
 
 impl ProjectConfigSnapshot {
     /// Snapshot parts.
     #[must_use]
     pub const fn new(layout: WorkspaceLayout, git: GitChoices, general_git: GitChoices) -> Self {
-        Self { layout, git, general_git }
+        Self { layout, git, general_git, broken: None }
+    }
+
+    /// The same, with a file that could not be read. The choices of the project are missing.
+    #[must_use]
+    pub fn with_broken(self, broken: Option<BrokenConfig>) -> Self {
+        Self { broken, ..self }
+    }
+
+    /// What is wrong with the file, when something is.
+    #[must_use]
+    pub const fn broken(&self) -> Option<BrokenConfig> {
+        self.broken
     }
 
     /// Layout markers and constitution resolution.
