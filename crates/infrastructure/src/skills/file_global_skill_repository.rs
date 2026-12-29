@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use application::shared::ports::PortError;
 use application::skills::ports::GlobalSkillRepository;
-use domain::{Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug};
+use domain::{PluginsOff, Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug};
 
 use super::own_skill::{delete_own_skill, save_own_skill};
 use super::person_skills::PersonSkills;
@@ -25,10 +25,10 @@ impl FileGlobalSkillRepository {
         Self { root: config_dir.join("skills"), others }
     }
 
-    fn folders(&self) -> impl FnOnce() -> Vec<SkillFolder> + Send + 'static {
+    fn folders(&self, off: &PluginsOff) -> impl FnOnce() -> Vec<SkillFolder> + Send + 'static {
         let own = SkillFolder::of_person(self.root.clone(), SkillOrigin::CodeStudio);
-        let others = self.others.clone();
-        move || std::iter::once(own).chain(others.folders()).collect()
+        let (others, off) = (self.others.clone(), off.clone());
+        move || std::iter::once(own).chain(others.folders(&off)).collect()
     }
 
     fn skill_path(&self, slug: &SkillSlug) -> PathBuf {
@@ -38,14 +38,18 @@ impl FileGlobalSkillRepository {
 
 #[async_trait::async_trait]
 impl GlobalSkillRepository for FileGlobalSkillRepository {
-    async fn list(&self) -> Result<SkillCatalog, PortError> {
-        let mut found = list_skills(self.folders()).await?;
+    async fn list(&self, off: &PluginsOff) -> Result<SkillCatalog, PortError> {
+        let mut found = list_skills(self.folders(off)).await?;
         found.skills = found.skills.into_iter().map(Skill::of_computer).collect();
         Ok(found)
     }
 
-    async fn find_by_slug(&self, slug: &SkillSlug) -> Result<Option<Skill>, PortError> {
-        Ok(find_skill(self.folders(), slug.clone()).await?.map(Skill::of_computer))
+    async fn find_by_slug(
+        &self,
+        slug: &SkillSlug,
+        off: &PluginsOff,
+    ) -> Result<Option<Skill>, PortError> {
+        Ok(find_skill(self.folders(off), slug.clone()).await?.map(Skill::of_computer))
     }
 
     async fn save(&self, skill: &Skill, replaces: Option<&SkillPlace>) -> Result<(), PortError> {
@@ -89,7 +93,7 @@ mod tests {
         };
         let repository = FileGlobalSkillRepository::new(dir.path(), others);
 
-        let found = repository.list().await.expect("list");
+        let found = repository.list(&PluginsOff::default()).await.expect("list");
         let told: Vec<_> = found
             .skills
             .iter()
@@ -113,7 +117,8 @@ mod tests {
             ]
         );
         let binary = SkillSlug::new("binary").expect("slug");
-        let error = repository.find_by_slug(&binary).await.expect_err("unreadable");
+        let error =
+            repository.find_by_slug(&binary, &PluginsOff::default()).await.expect_err("unreadable");
         assert_eq!(error.message().0, "skill.unreadable");
     }
 
@@ -132,7 +137,7 @@ mod tests {
 
         repository.save(&changed, None).await.expect("save");
         let body = async || {
-            let found = repository.find_by_slug(&slug).await.expect("find");
+            let found = repository.find_by_slug(&slug, &PluginsOff::default()).await.expect("find");
             found.expect("skill").body_markdown().to_owned()
         };
         assert_eq!(body().await, "Changed");
@@ -176,13 +181,13 @@ mod tests {
 
         let others = PersonSkills { claude_code: Some(claude), agents: None, codex: Some(codex) };
         let repository = FileGlobalSkillRepository::new(dir.path(), others);
-        let found = repository.list().await.expect("list");
+        let found = repository.list(&PluginsOff::default()).await.expect("list");
         let names: Vec<_> = found.skills.iter().map(|own| own.slug().as_str()).collect();
         assert_eq!(names, ["docs-docx", "pdf-open", "pdf-extra", "pdf-sign"]);
         assert!(found.unreadable.is_empty());
         let find = async |name: &str| {
             let slug = SkillSlug::new(name).expect("slug");
-            repository.find_by_slug(&slug).await.expect("find")
+            repository.find_by_slug(&slug, &PluginsOff::default()).await.expect("find")
         };
         let place = find("pdf-open").await.expect("skill").place().cloned().expect("place");
         assert!(place.has_more && place.folder.ends_with("open"), "{place:?}");
@@ -204,7 +209,13 @@ mod tests {
         };
         let repository = FileGlobalSkillRepository::new(dir.path(), others);
         let slug = SkillSlug::new("notes").expect("slug");
-        let find = async || repository.find_by_slug(&slug).await.expect("find").expect("skill");
+        let find = async || {
+            repository
+                .find_by_slug(&slug, &PluginsOff::default())
+                .await
+                .expect("find")
+                .expect("skill")
+        };
         let theirs_now = find().await;
         repository.save(&theirs_now, theirs_now.place()).await.expect("save");
         let own = dir.path().join("skills/notes");

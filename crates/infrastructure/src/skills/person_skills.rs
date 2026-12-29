@@ -2,7 +2,7 @@
 
 use std::path::PathBuf;
 
-use domain::SkillOrigin;
+use domain::{PluginsOff, SkillOrigin};
 
 use super::claude_plugins::claude_plugins;
 use super::codex_plugins::codex_plugins;
@@ -36,8 +36,8 @@ impl PersonSkills {
     }
 
     /// The folders with skills now: a plugin may come or go while the app is open. What a person
-    /// put there comes before what a plugin brought.
-    pub(super) fn folders(&self) -> Vec<SkillFolder> {
+    /// put there comes before what a plugin brought, and the plugins that are `off` bring nothing.
+    pub(super) fn folders(&self, off: &PluginsOff) -> Vec<SkillFolder> {
         let own = [
             (&self.claude_code, SkillOrigin::ClaudeCode),
             (&self.agents, SkillOrigin::Agents),
@@ -46,7 +46,8 @@ impl PersonSkills {
         let own = own.into_iter().filter_map(|(folder, origin)| {
             Some(SkillFolder::of_person(folder.as_ref()?.join("skills"), origin))
         });
-        let claude = self.claude_code.as_deref().map_or_default(claude_plugins);
+        let claude =
+            self.claude_code.as_deref().map_or_default(|claude| claude_plugins(claude, off));
         let codex = self.codex.as_deref().map_or_default(codex_plugins);
         own.chain(claude).chain(codex).collect()
     }

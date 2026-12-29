@@ -2,6 +2,7 @@
 
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
+use crate::skills::SkillReader;
 use crate::skills::ports::{GlobalSkillRepository, SkillRepository};
 use domain::{ProjectId, Skill, SkillSlug};
 
@@ -43,12 +44,9 @@ impl<'a> GetSkillHandler<'a> {
             return Err(PortError::missing("project.not_found", ""));
         }
         let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
-        if let Some(item) = self.repo.find_by_slug(&project_id, &slug).await? {
-            return Ok(GetSkillOutput { item });
-        }
-        let item = self
-            .global_repo
-            .find_by_slug(&slug)
+        let reader = SkillReader { project: self.repo, global: self.global_repo };
+        let item = reader
+            .find(&project_id, &slug)
             .await?
             .ok_or_else(|| PortError::missing("skill.not_found", ""))?;
         Ok(GetSkillOutput { item })

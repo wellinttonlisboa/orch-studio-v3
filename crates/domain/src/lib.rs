@@ -191,7 +191,7 @@ pub use settings::{
     UsagePrivacySettings,
 };
 pub use skills::{
-    Skill, SkillCatalog, SkillError, SkillOrigin, SkillPlace, SkillProblem, SkillSlug,
+    PluginsOff, Skill, SkillCatalog, SkillError, SkillOrigin, SkillPlace, SkillProblem, SkillSlug,
     UnreadableSkill,
 };
 pub use sprints::{

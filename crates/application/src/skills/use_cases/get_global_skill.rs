@@ -2,7 +2,7 @@
 
 use crate::shared::ports::PortError;
 use crate::skills::ports::GlobalSkillRepository;
-use domain::{Skill, SkillSlug};
+use domain::{PluginsOff, Skill, SkillSlug};
 
 /// Loads one global skill by slug.
 pub struct GetGlobalSkillQuery {
@@ -35,7 +35,7 @@ impl<'a> GetGlobalSkillHandler<'a> {
         let slug = SkillSlug::new(query.slug).map_err(PortError::rejected)?;
         let item = self
             .repo
-            .find_by_slug(&slug)
+            .find_by_slug(&slug, &PluginsOff::default())
             .await?
             .ok_or_else(|| PortError::missing("skill.not_found", ""))?;
         Ok(GetGlobalSkillOutput { item })

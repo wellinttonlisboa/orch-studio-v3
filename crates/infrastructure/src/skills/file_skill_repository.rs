@@ -5,11 +5,13 @@ use std::sync::Arc;
 
 use application::shared::ports::PortError;
 use application::skills::ports::SkillRepository;
-use domain::{PROJECT_DIR, ProjectId, Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug};
+use domain::{
+    PROJECT_DIR, PluginsOff, ProjectId, Skill, SkillCatalog, SkillOrigin, SkillPlace, SkillSlug,
+};
 
-use super::claude_plugins::project_claude_plugins;
+use super::claude_plugins::{plugins_off, project_claude_plugins};
 use super::own_skill::{delete_own_skill, save_own_skill};
-use super::skill_folder::{SKILL_FILE, SkillFolder, find_skill, list_skills};
+use super::skill_folder::{SKILL_FILE, SkillFolder, find_skill, in_background, list_skills};
 use crate::shared::safe_project_path::resolve_safe_relative_path;
 
 const SKILLS_DIR: &str = "skills";
@@ -87,6 +89,11 @@ impl SkillRepository for FileSkillRepository {
         find_skill(folders, slug.clone()).await
     }
 
+    async fn plugins_off(&self, project_id: &ProjectId) -> Result<PluginsOff, PortError> {
+        let root = self.project_root(project_id).await?;
+        in_background(move || Ok(plugins_off(&root))).await
+    }
+
     async fn save(
         &self,
         project_id: &ProjectId,
@@ -106,11 +113,14 @@ impl SkillRepository for FileSkillRepository {
 #[cfg(test)]
 mod tests {
     use application::project::ports::ProjectRepository;
+    use application::skills::SkillReader;
+    use application::skills::ports::GlobalSkillRepository;
     use domain::{DisplayName, Project, ProjectId, ProjectPath};
 
     use super::*;
     use crate::project::persistence::SqliteProjectRepository;
     use crate::shared::database::Database;
+    use crate::skills::{FileGlobalSkillRepository, PersonSkills};
 
     async fn demo_project(dir: &tempfile::TempDir) -> (Arc<SqliteProjectRepository>, Project) {
         let config = dir.path().join("cfg");
@@ -214,9 +224,29 @@ mod tests {
         let local = r#"{ "enabledPlugins": { "off@mk": false } }"#;
         std::fs::write(root.join(".claude/settings.local.json"), local).expect("file");
 
-        let repository = FileSkillRepository::new(projects, Some(claude));
+        let repository = FileSkillRepository::new(projects, Some(claude.clone()));
         let found = repository.list(project.id()).await.expect("list");
         let names: Vec<_> = found.skills.iter().map(|own| own.slug().as_str()).collect();
         assert_eq!(names, ["everywhere-open", "here-open"]);
+
+        // What a project turns off does not come from the computer either.
+        let person = claude.join("settings.json");
+        std::fs::write(
+            person,
+            r#"{ "enabledPlugins": { "unnamed@mk": true, "everywhere@mk": true } }"#,
+        )
+        .expect("file");
+        let local = r#"{ "enabledPlugins": { "everywhere@mk": false } }"#;
+        std::fs::write(root.join(".claude/settings.local.json"), local).expect("file");
+        let others = PersonSkills { claude_code: Some(claude), ..PersonSkills::default() };
+        let global = FileGlobalSkillRepository::new(&dir.path().join("cfg"), others);
+        let reader = SkillReader { project: &repository, global: &global };
+        let picked = async |name: &str| reader.picked(project.id(), &[name.to_owned()]).await;
+        assert_eq!(picked("unnamed-open").await.expect("skill").len(), 1);
+        let codes = [picked("everywhere-open").await, picked("nothing").await]
+            .map(|skills| skills.expect_err("refused").message().0.to_owned());
+        assert_eq!(codes, ["agent.skill_plugin_off", "agent.skill_not_found"]);
+        let found = global.list(&PluginsOff::default()).await.expect("list");
+        assert_eq!(found.skills.len(), 2);
     }
 }

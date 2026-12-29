@@ -1,7 +1,7 @@
 //! Outbound port for project skills.
 
 use async_trait::async_trait;
-use domain::{ProjectId, Skill, SkillCatalog, SkillPlace, SkillSlug};
+use domain::{PluginsOff, ProjectId, Skill, SkillCatalog, SkillPlace, SkillSlug};
 
 use crate::shared::ports::PortError;
 
@@ -17,6 +17,9 @@ pub trait SkillRepository: Send + Sync {
         project_id: &ProjectId,
         slug: &SkillSlug,
     ) -> Result<Option<Skill>, PortError>;
+
+    /// Plugins that the project turns off.
+    async fn plugins_off(&self, project_id: &ProjectId) -> Result<PluginsOff, PortError>;
 
     /// Creates or updates a skill of the app. The folders of other tools never change. A new one
     /// brings the scripts and references of the one at `replaces`.

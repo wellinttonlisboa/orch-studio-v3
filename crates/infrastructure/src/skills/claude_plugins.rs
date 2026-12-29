@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-use domain::SkillOrigin;
+use domain::{PluginsOff, SkillOrigin};
 use serde::Deserialize;
 use serde::de::DeserializeOwned;
 
@@ -47,24 +47,36 @@ struct Settings {
 
 /// Skills of the plugins of Claude Code that the person installed for every project and has on.
 /// What cannot be read counts as nothing: the files belong to the CLI, which may change them.
-pub(super) fn claude_plugins(claude: &Path) -> Vec<SkillFolder> {
-    let settings: Settings = read(&claude.join("settings.json"));
+pub(super) fn claude_plugins(claude: &Path, off: &PluginsOff) -> Vec<SkillFolder> {
+    let mut settings: Settings = read(&claude.join("settings.json"));
+    settings.enabled_plugins.retain(|id, _| !off.0.contains(id));
     folders(claude, &settings, |own| u8::from(own.scope == USER))
 }
 
 /// Skills of the plugins that the settings of a project turn on. A project only names them: one
 /// counts when the person installed it, for this project or for all of them.
 pub(super) fn project_claude_plugins(claude: &Path, project: &Path) -> Vec<SkillFolder> {
-    let mut settings: Settings = read(&project.join(".claude/settings.json"));
-    // What the person says of the project comes before what the team says.
-    let local: Settings = read(&project.join(".claude/settings.local.json"));
-    settings.enabled_plugins.extend(local.enabled_plugins);
+    let settings = project_settings(project);
     let project = project.canonicalize().ok();
     folders(claude, &settings, |own| match &own.project_path {
         Some(path) if project.is_some() && path.canonicalize().ok() == project => 2,
         None if own.scope == USER => 1,
         _ => 0,
     })
+}
+
+/// Plugins that the settings of a project turn off, also the ones on for every project.
+pub(super) fn plugins_off(project: &Path) -> PluginsOff {
+    let plugins = project_settings(project).enabled_plugins.into_iter();
+    PluginsOff(plugins.filter(|(_, on)| *on == false).map(|(id, _)| id).collect())
+}
+
+fn project_settings(project: &Path) -> Settings {
+    let mut settings: Settings = read(&project.join(".claude/settings.json"));
+    // What the person says of the project comes before what the team says.
+    let local: Settings = read(&project.join(".claude/settings.local.json"));
+    settings.enabled_plugins.extend(local.enabled_plugins);
+    settings
 }
 
 /// `fits` says which installation of a plugin counts: the highest one, and none with zero.

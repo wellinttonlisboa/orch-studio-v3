@@ -20,7 +20,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Agents read a skill only when they need it.** Claude Code and Codex get the name and the description of each skill, and open the ones that have to do with the task, so many or long skills no longer fill their memory or stop the run. A skill without a description still goes whole, and so does every skill in the other CLIs, and in Codex when it asks for each permission.
 - **Skills of Claude Code, Codex, and other agents.** The ones in `.claude/skills`, `.agents/skills`, and `.codex/skills`, of the project and of the computer, show in the app and can be picked. The app never changes them: saving one makes a copy of yours, with its scripts and references.
-- **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project.
+- **Skills of plugins.** The ones that the plugins of Claude Code and Codex bring show too, as `plugin-skill`, while the plugin is on. The plugins that Claude Code has on for one project show in that project, and the ones that a project turns off do not. An agent with a skill of one that is off does not start there, and says why.
 - An agent finds the scripts and references that come in the folder of a skill.
 - Deleting a skill takes its whole folder away, and the screen asks before.
 - In a project, the Skills screen tells which skills are of the computer. Deleting one there said nothing and did nothing: now it is done in Global, and `cs skills delete` says when there was nothing to delete.

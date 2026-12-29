@@ -16,6 +16,7 @@
   "agent.request_not_waiting": "El agente ya no espera esta respuesta.",
   "agent.run_not_found": "Esta ejecución del agente ya no existe.",
   "agent.skill_not_found": "La skill “{{subject}}” de este agente ya no existe. Elige sus skills de nuevo en Agentes.",
+  "agent.skill_plugin_off": "La skill “{{subject}}” de este agente viene de un plugin de Claude Code que está desactivado en este proyecto. Actívalo allí o elige otras skills en Agentes.",
   "agent.skills_too_long": "Las skills de este agente, juntas, son demasiado largas. Elige menos.",
   "agent.unknown_provider": "La app no conoce esta CLI de agente.",
   "agent_profile.builtin_is_fixed": "Los agentes que vienen con la app no se pueden crear ni eliminar. Crea el tuyo.",

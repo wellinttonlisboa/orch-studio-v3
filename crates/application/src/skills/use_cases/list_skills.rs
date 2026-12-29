@@ -35,7 +35,9 @@ impl<'a> ListSkillsHandler<'a> {
         if self.projects.find_by_id(&project_id).await?.is_none() {
             return Err(PortError::missing("project.not_found", ""));
         }
-        let (global, own) = (self.global_repo.list().await?, self.repo.list(&project_id).await?);
+        let off = self.repo.plugins_off(&project_id).await?;
+        let global = self.global_repo.list(&off).await?;
+        let own = self.repo.list(&project_id).await?;
         let both = global.skills.into_iter().chain(own.skills);
         let by_slug: BTreeMap<String, Skill> =
             both.map(|skill| (skill.slug().as_str().to_owned(), skill)).collect();

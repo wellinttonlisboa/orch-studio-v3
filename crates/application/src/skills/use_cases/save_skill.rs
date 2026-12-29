@@ -58,9 +58,8 @@ impl<'a> SaveSkillHandler<'a> {
                 .map_err(PortError::rejected)?;
         // The one that shows now may be of another tool, or of the computer. What cannot be read
         // has nothing to bring.
-        let name = [item.slug().as_str().to_owned()];
-        let now = self.skills.picked(&project_id, &name).await.unwrap_or_default();
-        let replaces = now.first().and_then(Skill::place);
+        let now = self.skills.find(&project_id, item.slug()).await.ok().flatten();
+        let replaces = now.as_ref().and_then(Skill::place);
         self.skills.project.save(&project_id, &item, replaces).await?;
         Ok(SaveSkillOutput { item })
     }
