@@ -1,4 +1,3 @@
-import { FolderOpen } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useRegisterProject } from "@/application/useCases/useRegisterProject";
 import {
@@ -11,7 +10,16 @@ import { FolderFacts } from "@/presentation/features/projects/add/FolderFacts";
 import { FolderField } from "@/presentation/features/projects/add/FolderField";
 import { NameField } from "@/presentation/features/projects/add/NameField";
 import { useFolderToAdd } from "@/presentation/features/projects/add/useFolderToAdd";
+import {
+  projectStartDialogActionKey,
+  projectStartDialogBusyKey,
+  projectStartDialogTextKey,
+  projectStartIcon,
+  projectStartLabelKey,
+} from "@/presentation/features/projects/start/projectStartWays";
 import { useUiStore } from "@/stores/uiStore";
+
+const WAY = "open" as const;
 
 /** Registers a folder of this computer. Nothing in it changes. */
 export function OpenFolderDialog({ open, onClose }: AddProjectDialogProps) {
@@ -37,11 +45,11 @@ function OpenFolderForm({ onClose }: { onClose: () => void }) {
     });
   return (
     <AddProjectForm
-      icon={FolderOpen}
-      title={t("projects.add.open.title")}
-      text={t("projects.add.open.text")}
-      action={t("projects.add.open.action")}
-      busyAction={t("projects.add.open.busy")}
+      icon={projectStartIcon(WAY)}
+      title={t(projectStartLabelKey(WAY))}
+      text={t(projectStartDialogTextKey(WAY))}
+      action={t(projectStartDialogActionKey(WAY))}
+      busyAction={t(projectStartDialogBusyKey(WAY))}
       busy={add.isPending}
       ready={folder.analysis !== null}
       onSubmit={submit}

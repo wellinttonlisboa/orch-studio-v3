@@ -112,13 +112,18 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
   });
 
   it.each([
-    ["card-open", "Open a folder"],
-    ["card-clone", "Clone from GitHub"],
-    ["card-new", "Prepare a folder"],
-  ] as const)("opens the %s dialog", async (testId, dialogName) => {
+    ["card-open", "Open folder", "lucide-folder"],
+    ["card-clone", "Clone repository", "lucide-git-branch"],
+    ["card-new", "New project", "lucide-sparkles"],
+  ] as const)("opens the %s dialog matching tile label and icon", async (testId, dialogName, iconClass) => {
     render(<Harness variant={variant} />);
-    fireEvent.click(screen.getByTestId(testId));
-    expect(await screen.findByRole("dialog", { name: dialogName })).toBeInTheDocument();
+    const tile = screen.getByTestId(testId);
+    expect(tile.querySelector(`svg.${iconClass}`)).toBeTruthy();
+    fireEvent.click(tile);
+    const dialog = await screen.findByRole("dialog", { name: dialogName });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog.querySelector(`svg.${iconClass}`)).toBeTruthy();
+    fireEvent.click(screen.getByTestId("add-project-cancel"));
   });
 });
 

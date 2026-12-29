@@ -1,4 +1,3 @@
-import { FolderPlus } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useInitializeProject } from "@/application/useCases/projects/useInitializeProject";
 import { useNewProjectDefaults } from "@/application/useCases/settings/useNewProjectDefaults";
@@ -12,7 +11,16 @@ import { FolderFacts } from "@/presentation/features/projects/add/FolderFacts";
 import { FolderField } from "@/presentation/features/projects/add/FolderField";
 import { NameField } from "@/presentation/features/projects/add/NameField";
 import { useFolderToAdd } from "@/presentation/features/projects/add/useFolderToAdd";
+import {
+  projectStartDialogActionKey,
+  projectStartDialogBusyKey,
+  projectStartDialogTextKey,
+  projectStartIcon,
+  projectStartLabelKey,
+} from "@/presentation/features/projects/start/projectStartWays";
 import { useUiStore } from "@/stores/uiStore";
+
+const WAY = "new" as const;
 
 /** Creates in a folder what the app uses, and opens it. */
 export function PrepareFolderDialog({ open, onClose }: AddProjectDialogProps) {
@@ -40,11 +48,11 @@ function PrepareFolderForm({ onClose }: { onClose: () => void }) {
     });
   return (
     <AddProjectForm
-      icon={FolderPlus}
-      title={t("projects.add.prepare.title")}
-      text={t("projects.add.prepare.text")}
-      action={t("projects.add.prepare.action")}
-      busyAction={t("projects.add.prepare.busy")}
+      icon={projectStartIcon(WAY)}
+      title={t(projectStartLabelKey(WAY))}
+      text={t(projectStartDialogTextKey(WAY))}
+      action={t(projectStartDialogActionKey(WAY))}
+      busyAction={t(projectStartDialogBusyKey(WAY))}
       busy={add.isPending}
       ready={folder.analysis !== null}
       onSubmit={submit}

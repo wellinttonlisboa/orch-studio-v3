@@ -1,4 +1,3 @@
-import { GitBranch } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { toast } from "sonner";
@@ -15,7 +14,16 @@ import { type FolderFact, FolderFacts } from "@/presentation/features/projects/a
 import { FolderField } from "@/presentation/features/projects/add/FolderField";
 import { NameField } from "@/presentation/features/projects/add/NameField";
 import { ProjectField } from "@/presentation/features/projects/add/ProjectField";
+import {
+  projectStartDialogActionKey,
+  projectStartDialogBusyKey,
+  projectStartDialogTextKey,
+  projectStartIcon,
+  projectStartLabelKey,
+} from "@/presentation/features/projects/start/projectStartWays";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
+
+const WAY = "clone" as const;
 
 /** What another folder solves. Everything else is about the repository. */
 const OF_THE_FOLDER = ["project.folder_taken", "project.id_taken", "file.unsafe_path"];
@@ -84,11 +92,11 @@ function CloneRepositoryForm({ onClose }: { onClose: () => void }) {
 
   return (
     <AddProjectForm
-      icon={GitBranch}
-      title={t("projects.add.clone.title")}
-      text={t("projects.add.clone.text")}
-      action={t("projects.add.clone.action")}
-      busyAction={t("projects.add.clone.busy")}
+      icon={projectStartIcon(WAY)}
+      title={t(projectStartLabelKey(WAY))}
+      text={t(projectStartDialogTextKey(WAY))}
+      action={t(projectStartDialogActionKey(WAY))}
+      busyAction={t(projectStartDialogBusyKey(WAY))}
       busy={clone.isPending}
       ready={repository.trim() !== "" && parent.trim() !== ""}
       onSubmit={() => void submit()}

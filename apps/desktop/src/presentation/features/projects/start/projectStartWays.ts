@@ -21,3 +21,23 @@ export function projectStartLabelKey(way: ProjectStartWay): string {
 export function projectStartTextKey(way: ProjectStartWay): string {
   return `home.first.${way}.text`;
 }
+
+export function projectStartIcon(way: ProjectStartWay): LucideIcon {
+  const match = PROJECT_START_WAYS.find((own) => own.id === way);
+  if (!match) {
+    throw new Error(`Unknown project start way: ${way}`);
+  }
+  return match.icon;
+}
+
+export function projectStartDialogTextKey(way: ProjectStartWay): string {
+  return `projects.add.${way}.text`;
+}
+
+export function projectStartDialogActionKey(way: ProjectStartWay): string {
+  return `projects.add.${way}.action`;
+}
+
+export function projectStartDialogBusyKey(way: ProjectStartWay): string {
+  return `projects.add.${way}.busy`;
+}

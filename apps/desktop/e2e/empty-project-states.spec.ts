@@ -198,6 +198,16 @@ test.describe("Empty project states", () => {
     await expect(page.getByTestId("projects-add")).toHaveCount(0);
     await expectCentered("projects-empty-state", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-light.png", fullPage: true });
+    for (const [tileId, dialogTitle, shot] of [
+      ["projects-empty-open", "Open folder", "projects-dialog-open-light.png"],
+      ["projects-empty-clone", "Clone repository", "projects-dialog-clone-light.png"],
+      ["projects-empty-new", "New project", "projects-dialog-new-light.png"],
+    ] as const) {
+      await page.getByTestId(tileId).click();
+      await expect(page.getByRole("dialog", { name: dialogTitle })).toBeVisible();
+      await page.screenshot({ path: `/opt/cursor/artifacts/${shot}` });
+      await page.getByTestId("add-project-cancel").click();
+    }
   });
 
   test("empty states in dark theme", async ({ page }) => {
