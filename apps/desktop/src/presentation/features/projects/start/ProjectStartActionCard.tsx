@@ -50,25 +50,27 @@ export function ProjectStartActionCard({
       whileHover="hover"
       whileFocus="hover"
       className={cn(
-        "group relative flex w-full items-start gap-3 rounded-xl border p-3.5 text-left shadow-sm transition-colors",
+        "group relative flex h-full w-full min-w-0 items-start gap-4 rounded-xl border p-4 text-left shadow-sm transition-[border-color,box-shadow]",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
         primary
-          ? "border-accent-brand/25 bg-accent-muted/40 hover:border-accent-brand/40"
-          : "border-border-hairline bg-surface-elevated/80 hover:border-accent-brand/20",
+          ? "border-accent-brand/25 bg-accent-muted/35 hover:border-accent-brand/40 hover:shadow-md"
+          : "border-border-hairline bg-surface-elevated hover:border-accent-brand/20 hover:shadow-md",
       )}
       aria-label={t(labelKey[way])}
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-accent-muted text-accent-brand-bright">
-        <Icon className="size-4" aria-hidden />
+      <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-accent-muted text-accent-brand-bright">
+        <Icon className="size-5" aria-hidden />
       </span>
-      <span className="min-w-0 flex-1 space-y-0.5 pr-6">
-        <span className="block text-sm font-semibold leading-snug">{t(labelKey[way])}</span>
-        <span className="block text-[13px] leading-snug text-text-secondary">
+      <span className="min-w-0 flex-1 space-y-1 pr-7">
+        <span className="block text-sm font-semibold leading-snug text-foreground">
+          {t(labelKey[way])}
+        </span>
+        <span className="block text-[13px] leading-snug text-muted-foreground">
           {t(textKey[way])}
         </span>
       </span>
       <motion.span
-        className="pointer-events-none absolute right-3 top-3 text-text-muted transition-colors group-hover:text-accent-brand-bright"
+        className="pointer-events-none absolute right-4 top-4 text-muted-foreground transition-colors group-hover:text-accent-brand-bright"
         variants={arrowMotion}
         transition={{ duration: 0.15 }}
         aria-hidden

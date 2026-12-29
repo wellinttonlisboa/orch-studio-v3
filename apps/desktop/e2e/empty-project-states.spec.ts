@@ -47,6 +47,27 @@ test.afterAll(async ({ request }) => {
   }
 });
 
+async function expectEqualWidthCardRow(
+  page: import("@playwright/test").Page,
+  containerTestId: string,
+  cardTestIds: string[],
+) {
+  const container = page.getByTestId(containerTestId);
+  const row = page.getByTestId("project-start-action-cards");
+  const [containerBox, rowBox] = await Promise.all([container.boundingBox(), row.boundingBox()]);
+  expect(containerBox).not.toBeNull();
+  expect(rowBox).not.toBeNull();
+  if (!containerBox || !rowBox) {
+    return;
+  }
+  expect(Math.abs(rowBox.width - containerBox.width)).toBeLessThan(12);
+  const cardBoxes = await Promise.all(
+    cardTestIds.map((id) => page.getByTestId(id).boundingBox()),
+  );
+  const widths = cardBoxes.map((box) => box?.width ?? 0);
+  expect(Math.max(...widths) - Math.min(...widths)).toBeLessThan(4);
+}
+
 async function expectCentered(testId: string, page: import("@playwright/test").Page) {
   const box = await page.getByTestId(testId).boundingBox();
   const viewport = page.viewportSize();
@@ -71,12 +92,22 @@ test.describe("Empty project states", () => {
     await page.goto("/");
     await expect(page.getByTestId("home-first-project")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
+    await expectEqualWidthCardRow(page, "home-first-project", [
+      "home-first-open",
+      "home-first-clone",
+      "home-first-new",
+    ]);
     await expectCentered("home-first-project", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/overview-empty-light.png", fullPage: true });
 
     await page.goto("/projects");
     await expect(page.getByTestId("projects-empty-state")).toBeVisible({ timeout: 20_000 });
     await expect(page.getByTestId("project-start-action-cards")).toBeVisible();
+    await expectEqualWidthCardRow(page, "projects-empty-cards-row", [
+      "projects-empty-open",
+      "projects-empty-clone",
+      "projects-empty-prepare",
+    ]);
     await expect(page.getByTestId("projects-add")).toHaveCount(0);
     await expectCentered("projects-empty-state", page);
     await page.screenshot({ path: "/opt/cursor/artifacts/projects-empty-light.png", fullPage: true });

@@ -32,7 +32,7 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
       transition={{ duration: 0.28 }}
       data-testid="projects-empty-state"
     >
-      <Empty className="max-w-3xl border-0 bg-transparent p-0">
+      <Empty className="w-full max-w-6xl border-0 bg-transparent p-0">
         <EmptyHeader className="max-w-lg gap-3">
           <div className="relative grid place-items-center">
             <span
@@ -55,7 +55,10 @@ export function ProjectsEmptyState({ onSelect }: ProjectsEmptyStateProps) {
             {t("projects.empty.description")}
           </EmptyDescription>
         </EmptyHeader>
-        <EmptyContent className="max-w-4xl items-stretch pt-2">
+        <EmptyContent
+          className="w-full max-w-none items-stretch pt-2"
+          data-testid="projects-empty-cards-row"
+        >
           <ProjectStartActionCards
             onSelect={(way) => onSelect(toAddWay(way))}
             testIdFor={(way) => `projects-empty-${way === "new" ? "prepare" : way}`}

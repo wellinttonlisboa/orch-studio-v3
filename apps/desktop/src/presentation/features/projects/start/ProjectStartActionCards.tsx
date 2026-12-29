@@ -17,7 +17,7 @@ type ProjectStartActionCardsProps = {
 export function ProjectStartActionCards({ onSelect, testIdFor }: ProjectStartActionCardsProps) {
   return (
     <div
-      className="grid w-full max-w-4xl gap-3 sm:grid-cols-3"
+      className="grid w-full grid-cols-1 gap-4 min-[900px]:grid-cols-3"
       data-testid="project-start-action-cards"
     >
       {WAYS.map(({ id, icon }, index) => (

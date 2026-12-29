@@ -83,6 +83,22 @@ describe("ProjectStartActionCards", () => {
     expect(screen.getByRole("button", { name: "Prepare folder" })).toBeInTheDocument();
   });
 
+  it("uses a full-width equal three-column grid from 900px", () => {
+    render(<Harness />);
+    const row = screen.getByTestId("project-start-action-cards");
+    expect(row).toHaveClass("w-full", "min-[900px]:grid-cols-3");
+    for (const button of screen.getAllByRole("button", {
+      name: /^(Open folder|Clone from GitHub|Prepare folder)$/,
+    })) {
+      expect(button).toHaveClass("w-full");
+    }
+    expect(screen.getByRole("button", { name: "Open folder" })).toHaveClass("bg-accent-muted/35");
+    expect(screen.getByRole("button", { name: "Clone from GitHub" })).toHaveClass(
+      "bg-surface-elevated",
+    );
+    expect(screen.getByRole("button", { name: "Prepare folder" })).toHaveClass("bg-surface-elevated");
+  });
+
   it.each([
     ["card-open", "Open a folder"],
     ["card-clone", "Clone from GitHub"],
