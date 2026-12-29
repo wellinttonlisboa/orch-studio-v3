@@ -43,6 +43,7 @@ vi.mock("@/application/gateways", () => ({
       kind: "test",
       reconcileCard: vi.fn(),
       approveGate: vi.fn(),
+      getChecks: vi.fn().mockResolvedValue({ checklist: [], analysis: null, convergence: null }),
       getLiveRun: vi.fn().mockResolvedValue(null),
       listRuns: vi.fn().mockResolvedValue([]),
     },

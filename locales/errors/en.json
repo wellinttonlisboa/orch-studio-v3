@@ -82,6 +82,7 @@
   "card.production_not_deployed": "Record the production deployment of “{{subject}}” before delivering it.",
   "card.size_settled": "The size of “{{subject}}” stays, since the work on it began.",
   "card.stage_not_reachable": "The card cannot go to that stage from where it is.",
+  "checklist.not_found": "This question is not in the checklist anymore. Open the card again.",
   "command.invalid_name": "“{{subject}}” cannot be the name of a command. Use lowercase letters, numbers, - and _.",
   "command.name_taken": "{{subject}} is another program. Choose another name.",
   "command.not_confirmed": "“{{subject}}” came with the repository and waits for you to let it run on this computer. See the project settings.",

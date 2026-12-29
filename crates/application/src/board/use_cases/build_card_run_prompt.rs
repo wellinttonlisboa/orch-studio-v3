@@ -11,8 +11,8 @@ use crate::sdd::ports::SpecKitStore;
 use crate::shared::ports::PortError;
 use crate::worktree::ports::CardWorktreeSpecRepository;
 use domain::{
-    AgentQuestionStatus, Card, CardId, CardStage, CardWorktreeSpec, IssueComment, ProjectId,
-    TaskPromptDocuments, compose_task_prompts,
+    AgentQuestionStatus, CHECKLIST_PATH, Card, CardId, CardStage, CardWorktreeSpec, IssueComment,
+    ProjectId, SpecCheck, TaskPromptDocuments, compose_task_prompts,
 };
 
 /// Builds the agent prompt for a card stage run.
@@ -23,6 +23,8 @@ pub struct BuildCardRunPromptQuery {
     pub card_id: String,
     /// Optional stage token; defaults to the card's current stage.
     pub stage: Option<String>,
+    /// The check, for a run that only looks at what was done.
+    pub check: Option<SpecCheck>,
 }
 
 /// Generated agent prompt text.
@@ -62,18 +64,28 @@ impl BuildCardRunPromptHandler<'_> {
                 .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
             None => card.stage(),
         };
-        let documents = self.documents(&project_id, &card, stage).await?;
-        let guidance = if stage == CardStage::Implement {
+        let check = query.check;
+        let mut documents = self.documents(&project_id, &card, stage).await?;
+        if check == Some(SpecCheck::Checklist) {
+            let text = self.artifacts.read(&project_id, &card, CHECKLIST_PATH).await?;
+            documents.push(PromptDocument { name: CHECKLIST_PATH.to_owned(), text });
+        }
+        let guidance = if stage == CardStage::Implement && check.is_none() {
             self.guidance(&project_id, &card, &documents).await?
         } else {
             Vec::new()
         };
         let context = CardStagePromptContext {
             stage,
+            check,
             constitution: self.specs.read_constitution(&project_id).await?,
             answered_qas: load_answered_qas(self.questions, &project_id, &card_id).await?,
             issue_comments: self.issue_comments(&project_id, &card_id, stage).await?,
-            base: self.base(&project_id, &card_id, stage).await?,
+            base: if stage == CardStage::Review || check == Some(SpecCheck::Converge) {
+                Some(self.base(&project_id, &card_id).await?)
+            } else {
+                None
+            },
             documents,
             guidance,
             card,
@@ -141,18 +153,10 @@ impl BuildCardRunPromptHandler<'_> {
     }
 
     /// A card without a branch of its own changed what is not committed yet.
-    async fn base(
-        &self,
-        project_id: &ProjectId,
-        card_id: &CardId,
-        stage: CardStage,
-    ) -> Result<Option<String>, PortError> {
-        if stage != CardStage::Review {
-            return Ok(None);
-        }
+    async fn base(&self, project_id: &ProjectId, card_id: &CardId) -> Result<String, PortError> {
         let spec = self.worktree_specs.find_by_card(project_id, card_id).await?;
         let own = spec.as_ref().filter(|own| own.materialized()).map(CardWorktreeSpec::base_sha);
-        Ok(Some(own.filter(|own| !own.is_empty()).unwrap_or("HEAD").to_owned()))
+        Ok(own.filter(|own| !own.is_empty()).unwrap_or("HEAD").to_owned())
     }
 }
 

@@ -121,6 +121,7 @@ A card goes through six stages (`CardStage`): specify, plan, tasks, implement, r
 
 - `card_stage_prompt` builds the prompt of each stage, with its instructions in `instructions/*.md` and the models of spec-kit for the documents. `compose_task_prompts`, in the domain, takes from the documents what each task needs, and the guidance of a person goes along.
 - `CardReconciliationPlanner` says what comes next. In the review: tests, checks, code review, fixes, and the verdict of a person. The code review comes from a `code-findings` block, and `review.md` is written from the findings, never by the agent.
+- `SpecCheck` is a look at the work of a stage: checklist in the plan, analyze in the tasks, converge in the implementation. Its run is always read-only and does not move the card. The answer is a `code-check` block, kept in `checks.json` by `SpecChecksStore`; the ticks of the checklist belong to a person (`renewed_checklist`), and converge can only add tasks at the end (`appended_tasks`).
 - Fixes go on by themselves up to a limit. The ones that a person picks do not count.
 
 ### Changing the stage of a card

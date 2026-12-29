@@ -1,10 +1,11 @@
 //! [`ProjectCardSituations`].
 
 use domain::{
-    AgentQuestion, AgentRunSnapshot, AgentRunStatus, ApprovalRequest, Card,
-    CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
-    CardRolloutPlannerSnapshot, CardSignals, CardStage, NextCardActivity, ProjectId,
-    count_unresolved_clarifications, project_board_column, project_card_stages,
+    AgentQuestion, AgentRunSnapshot, AgentRunStatus, ApprovalRequest, CHECKLIST_PATH, Card,
+    CardChecksPlannerSnapshot, CardReconciliationInput, CardReconciliationPlanner,
+    CardReviewPlannerSnapshot, CardRolloutPlannerSnapshot, CardSignals, CardStage,
+    NextCardActivity, ProjectId, count_unresolved_clarifications, parse_checklist, parse_tasks_md,
+    project_board_column, project_card_stages,
 };
 
 use super::card_situation::CardSituation;
@@ -37,11 +38,16 @@ impl ProjectCardSituations<'_> {
             card,
             artifacts,
             last_run,
+            self.checks_of(card).await?,
             CardReviewPlannerSnapshot::from_report(&report),
             rollout,
         ));
         let pending_gate = match next_activity {
             NextCardActivity::AwaitHumanGate { gate } => Some(gate),
+            // A check comes before the decision and does not hold it.
+            NextCardActivity::RunCheck { check } => {
+                card.gate_of(check.stage()).filter(|gate| !card.is_gate_approved(*gate))
+            }
             _ => None,
         };
         let spec = if artifacts.spec_md {
@@ -68,6 +74,18 @@ impl ProjectCardSituations<'_> {
         let projection = project_board_column(card.stage(), signals);
         let stages = project_card_stages(card, artifacts, projection.needs_you_reason.is_some());
         Ok(CardSituation { artifacts, signals, projection, stages, pending_gate, next_activity })
+    }
+
+    /// The checks only matter in the stages that they look at.
+    async fn checks_of(&self, card: &Card) -> Result<CardChecksPlannerSnapshot, PortError> {
+        if !matches!(card.stage(), CardStage::Plan | CardStage::Tasks | CardStage::Implement) {
+            return Ok(CardChecksPlannerSnapshot::default());
+        }
+        let read = |name| self.reader.artifacts.read(&self.project_id, card, name);
+        let checks = self.reader.checks.load(&self.project_id, card).await?;
+        let has_checklist = !parse_checklist(&read(CHECKLIST_PATH).await?).is_empty();
+        let tasks = parse_tasks_md(&read("tasks.md").await?).map_err(PortError::rejected)?;
+        Ok(CardChecksPlannerSnapshot::new(&checks, has_checklist, &tasks))
     }
 
     /// The run in progress, whatever its stage, or the last one of the current stage. Runs come

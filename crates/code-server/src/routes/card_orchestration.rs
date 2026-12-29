@@ -10,6 +10,7 @@ use application::board::use_cases::complete_card_release::{
 use application::board::use_cases::dismiss_review_finding::{
     DismissReviewFindingCommand, DismissReviewFindingHandler,
 };
+use application::board::use_cases::get_card_checks::{GetCardChecksHandler, GetCardChecksQuery};
 use application::board::use_cases::get_card_live_run::{
     GetCardLiveRunHandler, GetCardLiveRunQuery,
 };
@@ -46,6 +47,9 @@ use application::board::use_cases::stop_card_live_run::{
 use application::board::use_cases::submit_card_verdict::{
     SubmitCardVerdictHandler, SubmitCardVerdictQuery,
 };
+use application::board::use_cases::tick_checklist_item::{
+    TickChecklistItemCommand, TickChecklistItemHandler,
+};
 use application::board::use_cases::trigger_card_auto_fix::{
     TriggerCardAutoFixHandler, TriggerCardAutoFixQuery,
 };
@@ -58,12 +62,12 @@ use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::agent_run::{AgentRunSnapshotDto, AgentRunSummaryDto};
 use contracts::board::{
-    ApproveGateBody, CardArtifactDto, CardDto, CardReconcileDto, CardReconcileParts,
+    ApproveGateBody, CardArtifactDto, CardChecksDto, CardDto, CardReconcileDto, CardReconcileParts,
     CardReviewReportDto, CardReviewReportParts, CardRolloutDto, CardRolloutParts,
     CardRolloutRecordDto, CompleteCardReleaseBody, CompleteCardReleaseDto,
     DismissReviewFindingBody, FixReviewFindingsBody, PromoteCardToProductionDto,
     RecordCardDeploymentBody, SaveTaskGuidanceBody, SubmitCardVerdictBody, TaskPromptDto,
-    UpdateCardRolloutValidationBody,
+    TickChecklistItemBody, UpdateCardRolloutValidationBody,
 };
 use domain::{AgentRunOwner, CardId};
 use serde::Deserialize;
@@ -88,6 +92,11 @@ pub(super) fn routes() -> Router<AppState> {
         .route(
             "/api/projects/{id}/cards/{card_id}/review/findings/{finding_id}/dismissal",
             put(dismiss_finding),
+        )
+        .route("/api/projects/{id}/cards/{card_id}/checks", get(card_checks))
+        .route(
+            "/api/projects/{id}/cards/{card_id}/checks/checklist/{item_id}",
+            put(tick_checklist_item),
         )
         .route("/api/projects/{id}/cards/{card_id}/tasks", get(task_prompts))
         .route(
@@ -182,6 +191,7 @@ async fn approve_gate(
 #[derive(Deserialize)]
 struct StartRunBody {
     stage: Option<String>,
+    check: Option<String>,
     profile_slug: Option<String>,
     provider_slug: Option<String>,
     prompt: Option<String>,
@@ -216,12 +226,37 @@ async fn start_run(
             project_id,
             card_id,
             stage: body.stage,
+            check: body.check,
             profile_slug: body.profile_slug,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
         })
         .await?;
     Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))
+}
+
+async fn card_checks(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardChecksDto>, ApiError> {
+    let runtime = &state.runtime;
+    let handler = GetCardChecksHandler::new(
+        runtime.boards(),
+        runtime.card_artifacts(),
+        runtime.spec_checks(),
+    );
+    Ok(Json(handler.handle(GetCardChecksQuery { project_id, card_id }).await?.into()))
+}
+
+async fn tick_checklist_item(
+    State(state): State<AppState>,
+    Path((project_id, card_id, item_id)): Path<(String, String, String)>,
+    Json(TickChecklistItemBody { checked }): Json<TickChecklistItemBody>,
+) -> Result<(), ApiError> {
+    let runtime = &state.runtime;
+    let handler = TickChecklistItemHandler::new(runtime.boards(), runtime.card_artifacts());
+    let command = TickChecklistItemCommand { project_id, card_id, item_id, checked };
+    Ok(handler.handle(command).await?)
 }
 
 async fn live_run(

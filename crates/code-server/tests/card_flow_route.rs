@@ -119,6 +119,15 @@ impl Studio {
         self.idle().await
     }
 
+    /// Runs a check and tells what the agent was asked.
+    async fn check(&self, check: &str, answer: &str) -> String {
+        self.answer(answer);
+        let body = json!({ "provider_slug": "mock", "check": check });
+        let (status, said) = self.card("POST", "runs", body).await;
+        assert_eq!(status, StatusCode::OK, "{said}");
+        self.idle().await
+    }
+
     fn answer(&self, answer: &str) {
         std::fs::write(self.dir.path().join("answer"), answer).expect("answer");
     }
@@ -153,9 +162,14 @@ async fn each_stage_receives_what_the_ones_before_it_wrote() {
     let plan = "```code-artifact:plan.md\n## Summary\n\nIn the domain.\n```\n\
         ```code-artifact:contracts/invoice.md\nThe discount field\n```";
     assert!(studio.run("plan", plan).await.contains("- **FR-001**: Up to 15%"));
+    assert_eq!(studio.next().await, json!({ "kind": "run_check", "check": "checklist" }));
+    let (_, situation) = studio.card("GET", "reconcile", Value::Null).await;
+    assert_eq!(situation["pending_gate"], "plan", "a person may decide without it");
     studio.card("POST", "gates/approve", json!({ "gate": "plan" })).await;
     let asked = studio.run("tasks", TASKS).await;
     assert!(asked.contains("In the domain.") && asked.contains("The discount field"));
+    let analysis = "```code-check\n{\"check\":\"analyze\",\"items\":[]}\n```";
+    studio.check("analyze", analysis).await;
     assert_eq!(studio.next().await, json!({ "kind": "await_human_gate", "gate": "prompts" }));
 
     let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
@@ -172,7 +186,68 @@ async fn each_stage_receives_what_the_ones_before_it_wrote() {
     studio.card("POST", "gates/approve", json!({ "gate": "prompts" })).await;
     let asked = studio.run("implement", "Done.").await;
     assert!(asked.contains("- T001: Round half up"), "{asked}");
-    assert_eq!(studio.next().await, json!({ "kind": "test_run" }));
+    assert_eq!(studio.next().await, json!({ "kind": "run_check", "check": "converge" }));
+}
+
+#[tokio::test]
+async fn only_a_person_ticks_the_requirements() {
+    let studio = Studio::new("medium").await;
+    studio.run("specify", "```code-artifact:spec.md\n- **FR-001**: Up to 15%\n```").await;
+    let list = "```code-artifact:checklists/requirements.md\n\
+        - [x] CHK001 Is the limit said? [FR-001]\n- [ ] CHK002 For how long? [Gap]\n```";
+    let asked = studio.check("checklist", list).await;
+    assert!(asked.contains("Check: checklist") && asked.contains("Up to 15%"), "{asked}");
+    let (_, checks) = studio.card("GET", "checks", Value::Null).await;
+    assert_eq!(checks["checklist"][0]["checked"], false, "the agent does not approve itself");
+    assert_eq!(
+        (&checks["checklist"][0]["about"], &checks["checklist"][1]["gap"]),
+        (&json!("FR-001"), &json!(true))
+    );
+    let tick = json!({ "checked": true });
+    let (status, _) = studio.card("PUT", "checks/checklist/CHK001", tick.clone()).await;
+    assert_eq!(status, StatusCode::OK);
+    let (status, refused) = studio.card("PUT", "checks/checklist/CHK009", tick).await;
+    assert_eq!((status, &refused["code"]), (StatusCode::NOT_FOUND, &json!("checklist.not_found")));
+    // Written again, what the person said about the same question stays.
+    studio.check("checklist", list).await;
+    let (_, checks) = studio.card("GET", "checks", Value::Null).await;
+    assert_eq!(checks["checklist"][0]["checked"], true);
+    let (_, journey) = studio.card("GET", "reconcile", Value::Null).await;
+    assert_eq!(journey["stage"], "specify", "a check does not move the card");
+}
+
+#[tokio::test]
+async fn what_the_code_misses_becomes_a_task_and_nothing_else_changes() {
+    let studio = Studio::new("medium").await;
+    for gate in ["spec", "plan"] {
+        studio.card("POST", "gates/approve", json!({ "gate": gate })).await;
+    }
+    studio.run("tasks", TASKS).await;
+    let done = TASKS.replace("- [ ]", "- [x]");
+    studio.run("implement", &done).await;
+    assert_eq!(studio.next().await, json!({ "kind": "run_check", "check": "converge" }));
+
+    let found = "```code-check\n{\"check\":\"converge\",\"summary\":\"One left\",\"items\":[\
+        {\"level\":\"gap\",\"title\":\"US1\",\"text\":\"No test\"}]}\n```\n";
+    let lost = "```code-artifact:tasks.md\n- [ ] T009 Another plan\n```\n\
+        ```code-artifact:spec.md\nMine now\n```";
+    let asked = studio.check("converge", &format!("{found}{lost}")).await;
+    assert!(asked.contains("## Base of the changes"));
+    let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
+    assert_eq!((tasks.as_array().map(Vec::len), &tasks[0]["id"]), (Some(1), &json!("T001")));
+    let (_, spec) = studio.card("GET", "artifacts?path=spec.md", Value::Null).await;
+    assert_eq!(spec["content"], "");
+
+    let more = done.replace("\n```", "\n## Phase 2: Convergence\n- [ ] T002 [US1] Test it\n```");
+    studio.check("converge", &format!("{found}{more}")).await;
+    let (_, checks) = studio.card("GET", "checks", Value::Null).await;
+    assert_eq!(checks["convergence"]["items"][0]["title"], "US1");
+    let (_, tasks) = studio.card("GET", "tasks", Value::Null).await;
+    assert_eq!((&tasks[0]["checked"], &tasks[1]["id"]), (&json!(true), &json!("T002")));
+    assert_eq!(studio.next().await, json!({ "kind": "run_stage", "stage": "implement" }));
+    studio.run("implement", &more.replace("- [ ]", "- [x]")).await;
+    let (_, checks) = studio.card("GET", "checks", Value::Null).await;
+    assert_eq!(checks["convergence"]["outdated"], true);
 }
 
 #[tokio::test]

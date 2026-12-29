@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use application::agent_run::ports::{AgentRunOutcome, AgentRunOutcomeApplier};
-use application::board::ports::{BoardRepository, CardArtifactStore, CardReviewReportStore};
+use application::board::ports::{
+    BoardRepository, CardArtifactStore, CardReviewReportStore, SpecChecksStore,
+};
 use application::flow::ports::AgentQuestionRepository;
 use application::journal::ports::JournalEntryRepository;
 use application::journal::use_cases::record_journal_entry::{
@@ -16,12 +18,13 @@ use application::vault::ports::VaultSecretRedactionSourcePort;
 use async_trait::async_trait;
 use domain::{
     ActivityText, AgentItemKind, AgentQuestion, AgentQuestionId, AgentRunOwner, AgentRunRecord,
-    AgentRunStatus, Card, CardStage, CodeReview, JournalActorKind, JournalEntryId,
-    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId,
+    AgentRunStatus, CHECKLIST_PATH, Card, CardStage, CodeReview, JournalActorKind, JournalEntryId,
+    JournalEntryRecord, JournalEntryStatus, JournalSource, ProjectId, SpecCheck, SpecCheckReport,
+    SpecChecks, appended_tasks, renewed_checklist,
 };
 
 use super::agent_run_response::{
-    parse_artifact_blocks, parse_findings_block, parse_questions_blocks,
+    parse_artifact_blocks, parse_check_block, parse_findings_block, parse_questions_blocks,
 };
 
 /// Persists agent run side effects through application ports.
@@ -29,6 +32,7 @@ pub struct CardRunOutcomeApplier {
     pub boards: Arc<dyn BoardRepository>,
     pub artifacts: Arc<dyn CardArtifactStore>,
     pub reports: Arc<dyn CardReviewReportStore>,
+    pub checks: Arc<dyn SpecChecksStore>,
     pub questions: Arc<dyn AgentQuestionRepository>,
     pub journal: Arc<dyn JournalEntryRepository>,
     pub usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
@@ -38,8 +42,32 @@ pub struct CardRunOutcomeApplier {
 
 /// Document that shows the review.
 const REVIEW: &str = "review.md";
+const TASKS: &str = "tasks.md";
 
 impl CardRunOutcomeApplier {
+    /// Keeps what a check found, and forgets what the work of a stage made old.
+    async fn keep_checks(
+        &self,
+        project_id: &ProjectId,
+        card: &Card,
+        stage: CardStage,
+        found: Option<(SpecCheck, SpecCheckReport)>,
+    ) -> Result<(), PortError> {
+        let checks = self.checks.load(project_id, card).await?;
+        let kept = match (found, stage) {
+            (Some((SpecCheck::Analyze, report)), _) => checks.clone().analyzed(report),
+            (Some((SpecCheck::Converge, report)), _) => checks.clone().compared(report),
+            (None, CardStage::Specify | CardStage::Plan) => checks.clone().documents_changed(),
+            (None, CardStage::Tasks) => SpecChecks::default(),
+            (None, CardStage::Implement) => checks.clone().code_changed(),
+            _ => return Ok(()),
+        };
+        if kept == checks {
+            return Ok(());
+        }
+        self.checks.save(project_id, card, &kept).await
+    }
+
     /// Takes the findings of the agent. One that did not tell them as asked left only words, and
     /// the review still has to be done.
     async fn keep_review(
@@ -122,8 +150,28 @@ impl AgentRunOutcomeApplier for CardRunOutcomeApplier {
 
         let board = self.boards.load(project_id).await?;
         let card = board.card(card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        let completed = run.status() == AgentRunStatus::Completed;
         let reviewed = run.stage() == Some(CardStage::Review);
-        for artifact in artifacts {
+        let check = completed.then(|| parse_check_block(&agent_text)).flatten();
+        let looked = check.as_ref().map(|(check, _)| *check);
+        if let Some(stage) = run.stage().filter(|_| completed) {
+            self.keep_checks(project_id, card, stage, check).await?;
+        }
+        for mut artifact in artifacts {
+            if artifact.relative_path == CHECKLIST_PATH {
+                let before = self.artifacts.read(project_id, card, CHECKLIST_PATH).await?;
+                artifact.content = renewed_checklist(&before, &artifact.content);
+            }
+            if let Some(check) = looked {
+                // An agent that only looks may leave new tasks, and nothing else.
+                if check != SpecCheck::Converge || artifact.relative_path != TASKS {
+                    continue;
+                }
+                let before = self.artifacts.read(project_id, card, TASKS).await?;
+                let more = appended_tasks(&before, &artifact.content);
+                let Some(tasks) = more.map_err(PortError::rejected)? else { continue };
+                artifact.content = tasks;
+            }
             // The app writes the review from the findings.
             if reviewed && artifact.relative_path == REVIEW {
                 continue;
@@ -133,7 +181,7 @@ impl AgentRunOutcomeApplier for CardRunOutcomeApplier {
                 .await?;
         }
 
-        if reviewed && run.status() == AgentRunStatus::Completed {
+        if reviewed && completed {
             self.keep_review(project_id, card, &agent_text).await?;
         }
 

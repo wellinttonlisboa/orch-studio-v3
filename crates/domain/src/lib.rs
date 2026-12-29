@@ -89,16 +89,16 @@ pub use automations::{
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
-    BoardColumnProjection, Card, CardArtifactPresence, CardId, CardLabel, CardLabelId,
-    CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
-    CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSignals, CardSize,
-    CardStage, CardStageProgress, CardStageView, CodeReview, CreateCardParams, DeploymentStatus,
-    FileLayerDiffSummary, HumanGate, LabelGroup, LabelGroupId, NeedsYouReason, NextCardActivity,
-    RestoreCardParams, ReviewFinding, ReviewFindingSeverity, ReviewVerdict, RolloutDeployment,
-    RolloutDeploymentPatch, RolloutEnvironment, RolloutPercentage, RolloutPipelineUrl,
-    RolloutValidationItem, TestLevel, TestLevelResult, ValidationCheckKind, ValidationCheckStatus,
-    bootstrap_rollout_validation_items, canonical_spec_dir, project_board_column,
-    project_card_stages,
+    BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardId,
+    CardLabel, CardLabelId, CardReconciliationInput, CardReconciliationPlanner,
+    CardReviewPlannerSnapshot, CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord,
+    CardSignals, CardSize, CardStage, CardStageProgress, CardStageView, CodeReview,
+    CreateCardParams, DeploymentStatus, FileLayerDiffSummary, HumanGate, LabelGroup, LabelGroupId,
+    NeedsYouReason, NextCardActivity, RestoreCardParams, ReviewFinding, ReviewFindingSeverity,
+    ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch, RolloutEnvironment,
+    RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel, TestLevelResult,
+    ValidationCheckKind, ValidationCheckStatus, bootstrap_rollout_validation_items,
+    canonical_spec_dir, project_board_column, project_card_stages,
 };
 pub use devices::{DeviceError, DeviceId, DeviceRecord, PairingChallenge};
 pub use doctor::{
@@ -177,10 +177,12 @@ pub use quality::{
 };
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
 pub use sdd::{
-    SddError, SpecAnalyzeFinding, SpecAnalyzeReport, SpecAnalyzeSeverity, SpecArtifactEntry,
-    SpecArtifactPath, TaskPrompt, TaskPromptDocuments, TaskPromptPart, TaskPromptPartKind,
-    TasksMdSummary, TasksMdTaskItem, compose_task_prompts, count_unresolved_clarifications,
-    guidance_path_of, parse_tasks_md, run_spec_analyze_gate, toggle_tasks_md_checkbox,
+    CHECKLIST_PATH, ChecklistItem, SddError, SpecAnalyzeFinding, SpecAnalyzeReport,
+    SpecAnalyzeSeverity, SpecArtifactEntry, SpecArtifactPath, SpecCheck, SpecCheckItem,
+    SpecCheckLevel, SpecCheckReport, SpecChecks, TaskPrompt, TaskPromptDocuments, TaskPromptPart,
+    TaskPromptPartKind, TasksMdSummary, TasksMdTaskItem, appended_tasks, compose_task_prompts,
+    count_unresolved_clarifications, guidance_path_of, parse_checklist, parse_tasks_md,
+    renewed_checklist, run_spec_analyze_gate, tick_checklist, toggle_tasks_md_checkbox,
 };
 pub use settings::{
     AppSettings, AttentionChoices, AttentionPreferences, CliHistoryPermission,

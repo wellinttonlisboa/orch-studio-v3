@@ -7,6 +7,7 @@ import type {
   AgentRunSnapshotDto,
   AgentRunSummaryDto,
   CardArtifactDto,
+  CardChecksDto,
   CardDto,
   CardReconcileDto,
   CardReviewReportDto,
@@ -15,6 +16,7 @@ import type {
   CompleteCardReleaseDto,
   PromoteCardToProductionDto,
   TaskPromptDto,
+  TickChecklistItemBody,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -27,6 +29,7 @@ import {
   mapAgentRunSnapshot,
   mapAgentRunSummary,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
+import { mapCardChecks } from "@/infrastructure/transport/mappers/cardChecksMapper";
 import {
   mapApprovedCard,
   mapCardReconcile,
@@ -83,6 +86,7 @@ export function createHttpCardOrchestrationGateway(
           profile_slug: input.profileSlug ?? null,
           provider_slug: input.providerSlug ?? null,
           stage: input.stage ?? null,
+          check: input.check ?? null,
           prompt: input.prompt ?? null,
         },
       );
@@ -128,6 +132,15 @@ export function createHttpCardOrchestrationGateway(
     async dismissFinding(projectId, cardId, findingId, reason) {
       const finding = `review/findings/${encodeURIComponent(findingId)}/dismissal`;
       await putJson(`${cardBase(projectId, cardId, baseUrl)}/${finding}`, { reason });
+    },
+    async getChecks(projectId, cardId) {
+      const url = `${cardBase(projectId, cardId, baseUrl)}/checks`;
+      return mapCardChecks(await getJson<CardChecksDto>(url));
+    },
+    async tickChecklistItem(projectId, cardId, itemId, checked) {
+      const item = `checks/checklist/${encodeURIComponent(itemId)}`;
+      const body: TickChecklistItemBody = { checked };
+      await putJson(`${cardBase(projectId, cardId, baseUrl)}/${item}`, body);
     },
     async listTaskPrompts(projectId, cardId) {
       const url = `${cardBase(projectId, cardId, baseUrl)}/tasks`;

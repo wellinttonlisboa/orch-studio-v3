@@ -688,6 +688,16 @@ export type CardChangesDto = {
 	files: OutgoingFileDto[],
 };
 
+/**  What the checks of a card found. */
+export type CardChecksDto = {
+	/**  Questions about the requirements. Empty before an agent wrote them. */
+	checklist: ChecklistItemDto[],
+	/**  The spec, the plan, and the tasks, compared with each other. */
+	analysis?: SpecCheckReportDto | null,
+	/**  The code, compared with the documents. */
+	convergence?: SpecCheckReportDto | null,
+};
+
 /**  Board card on the wire. */
 export type CardDto = {
 	/**  Stable card id. */
@@ -911,6 +921,20 @@ export type CheckSeverityDto =
 "warn" | 
 /**  Failed. */
 "fail";
+
+/**  A question about the text of the requirements. */
+export type ChecklistItemDto = {
+	/**  `CHK001`. */
+	id: string,
+	/**  The question. */
+	text: string,
+	/**  Requirement that it is about, or empty. */
+	about: string,
+	/**  Whether the spec says nothing about it. */
+	gap: boolean,
+	/**  Whether a person said that it is fine. */
+	checked: boolean,
+};
 
 /**  What was read of the history of the CLIs. */
 export type CliHistoryDto = {
@@ -2416,6 +2440,8 @@ export type NewProjectDefaultsDto = {
 export type NextCardActivityDto = 
 /**  Run an agent on a stage. */
 { kind: "run_stage"; stage: string } | 
+/**  Run a check of the documents or of the code. */
+{ kind: "run_check"; check: string } | 
 /**  Await human gate approval. */
 { kind: "await_human_gate"; gate: string } | 
 /**  Run automated tests and collect evidence. */
@@ -3392,6 +3418,28 @@ export type SpecArtifactEntryDto = {
 	size_bytes: number,
 };
 
+/**  A point that was looked at. */
+export type SpecCheckItemDto = {
+	/**  `fine`, `gap`, or `conflict`. */
+	level: string,
+	/**  What it is about. */
+	title: string,
+	/**  What was found. */
+	text: string,
+	/**  Stage where it is solved. */
+	solved_in?: string | null,
+};
+
+/**  What an agent told. */
+export type SpecCheckReportDto = {
+	/**  In one or two sentences. */
+	summary: string,
+	/**  Each point. */
+	items: SpecCheckItemDto[],
+	/**  Whether the work that it looked at was done again. */
+	outdated: boolean,
+};
+
 /**  Sprint aggregate on the wire. */
 export type SprintDto = {
 	/**  Stable sprint id. */
@@ -3720,6 +3768,12 @@ export type ThreadPlaceDto = {
 	old_line?: number | null,
 	/**  The number of the line now. */
 	new_line?: number | null,
+};
+
+/**  Whether a requirement is fine. */
+export type TickChecklistItemBody = {
+	/**  What a person says. */
+	checked: boolean,
 };
 
 /**  Optional explicit favorite assignment. */

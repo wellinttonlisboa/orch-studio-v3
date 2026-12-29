@@ -18,6 +18,7 @@ export function useRefreshAfterRun(projectId: string, cardId: string) {
         ["spec-kit", "artifact", projectId, cardId],
         ["spec-kit", "artifacts", projectId, cardId],
         ["spec-kit", "tasks", projectId, cardId],
+        ["spec-kit", "checks", projectId, cardId],
         ["cardReview", projectId, cardId],
       ]) {
         void queryClient.invalidateQueries({ queryKey });

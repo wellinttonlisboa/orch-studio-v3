@@ -1,8 +1,11 @@
+import type { SpecCheck } from "@/domain/board/cardChecks";
 import type { NextCardActivity } from "@/domain/board/cardReconcile";
 import type { NextCardActivityDto } from "@/infrastructure/generated/bindings";
 
 export function mapNextCardActivity(dto: NextCardActivityDto): NextCardActivity {
   switch (dto.kind) {
+    case "run_check":
+      return { kind: "run_check", check: dto.check as SpecCheck };
     case "run_stage":
       return { kind: "run_stage", stage: dto.stage };
     case "await_human_gate":

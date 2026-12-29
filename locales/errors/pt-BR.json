@@ -82,6 +82,7 @@
   "card.production_not_deployed": "Registre a publicação em produção de “{{subject}}” antes de entregá-lo.",
   "card.size_settled": "O tamanho de “{{subject}}” não muda mais, porque o trabalho já começou.",
   "card.stage_not_reachable": "O card não pode ir para essa etapa a partir de onde está.",
+  "checklist.not_found": "Esta pergunta não está mais no checklist. Abra o card de novo.",
   "command.invalid_name": "“{{subject}}” não pode ser o nome de um comando. Use letras minúsculas, números, - e _.",
   "command.name_taken": "{{subject}} é de outro programa. Escolha outro nome.",
   "command.not_confirmed": "“{{subject}}” veio com o repositório e espera você permitir que rode neste computador. Veja as configurações do projeto.",

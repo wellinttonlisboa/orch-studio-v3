@@ -18,6 +18,9 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **The three checks of spec-kit.** `checklist` asks whether the requirements are complete and clear, and only a person ticks each one. `analyze` compares the spec, the plan, the tasks, and the constitution, and leads each conflict to the document where it is solved. `converge` compares the code with the documents, and what is missing becomes a new task, up to three rounds. A large card asks for the three, a medium one for the last, and you can run any of them in any card. The agent that checks cannot change anything else.
+- The code asks before it begins when a requirement of the checklist has no answer.
+- A project that keeps its parts in folders, as `apps/web`, tells what each one is written with.
 - **The health of a project says what to do, and does it.** Each problem has a button: the app creates the rules for the agents, the constitution, the `.code` folder, or the Git repository, one at a time or all together, and what exists never changes. For the rest it takes you there: choose the base branch, find a folder that moved, open the file with the error at its line, or see the MCP servers and the agents.
 - **A card follows spec-kit in six stages:** Specify, Plan, Tasks, Implement, Review, and Release. The agent writes the documents of [spec-kit](https://github.com/github/spec-kit), each one with its own model: `spec.md`, then `plan.md` with `research.md`, `data-model.md`, `contracts/`, and `quickstart.md`, then `tasks.md`. A problem to solve goes the same way: the spec says how it happens, why, and the test that proves it.
 - **You read what the agent gets for each task**, put together from the documents, and add guidance of your own to it. What you add stays beside the tasks and goes to every agent that works on them.

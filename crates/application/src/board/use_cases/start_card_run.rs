@@ -12,7 +12,8 @@ use crate::project::ports::ProjectRepository;
 use crate::shared::ports::PortError;
 use crate::worktree::services::CardFolder;
 use domain::{
-    AgentRunOwner, AgentRunSnapshot, CardId, CardStage, LearnMode, ProjectId, recalled_text,
+    AgentRunOwner, AgentRunSnapshot, CardId, CardStage, LearnMode, ProjectId, SpecCheck,
+    recalled_text,
 };
 
 /// Starts an agent CLI run for the card's current or requested stage.
@@ -23,6 +24,8 @@ pub struct StartCardRunQuery {
     pub card_id: String,
     /// Optional stage token; defaults to card's current stage.
     pub stage: Option<String>,
+    /// Token of a check, to only look at what was done. The card stays in its stage.
+    pub check: Option<String>,
     /// Agent for this run only; defaults to the one of the stage.
     pub profile_slug: Option<String>,
     /// CLI for this run only; defaults to the one of the agent.
@@ -73,11 +76,13 @@ impl StartCardRunHandler<'_> {
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
         let board = self.boards.load(&project_id).await?;
         let card = board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
-        let stage = match query.stage.as_deref() {
-            Some(token) => CardStage::from_str_token(token)
-                .ok_or_else(|| PortError::invalid("request.invalid_value", ""))?,
-            None => card.stage(),
-        };
+        let check = query.check.as_deref().map(|token| {
+            SpecCheck::from_str_token(token)
+                .ok_or_else(|| PortError::invalid("request.invalid_value", ""))
+        });
+        let check = check.transpose()?;
+        let stage = check.map(SpecCheck::stage).or(query_stage(query.stage.as_deref())?);
+        let stage = stage.unwrap_or_else(|| card.stage());
         if stage == CardStage::Done {
             let subject = card.title().to_owned();
             return Err(PortError::Refused { code: ALREADY_DELIVERED, subject });
@@ -98,7 +103,9 @@ impl StartCardRunHandler<'_> {
             .card_mut(&card_id)
             .ok_or_else(|| PortError::missing("card.not_found", ""))?;
         ensure_no_active_run(self.runs, &project_id, &card_id, card.title()).await?;
-        card.go_to(stage);
+        if check.is_none() {
+            card.go_to(stage);
+        }
         let prompt = if let Some(prompt) = query.prompt {
             prompt
         } else {
@@ -108,16 +115,17 @@ impl StartCardRunHandler<'_> {
                     project_id: project_id.as_str().to_owned(),
                     card_id: card_id.as_str().to_owned(),
                     stage: Some(stage.as_str().to_owned()),
+                    check,
                 })
                 .await?;
             let mut prompt = recalled_text(&recalled) + &built.prompt;
-            if self.learning.mode(&project_id).await? != LearnMode::Never {
+            if check.is_none() && self.learning.mode(&project_id).await? != LearnMode::Never {
                 let request = self.learning.request(&project_id, MOST_OF_CARD).await?;
                 prompt = format!("{prompt}\n## When the work is done\n\n{request}\n");
             }
             prompt
         };
-        let task = self
+        let mut execution = self
             .execution
             .handle(ResolveStageExecutionQuery {
                 project_id: project_id.as_str().to_owned(),
@@ -126,8 +134,11 @@ impl StartCardRunHandler<'_> {
                 profile_slug: query.profile_slug,
                 provider_slug: query.provider_slug,
             })
-            .await?
-            .into_task(prompt);
+            .await?;
+        if check.is_some() {
+            execution.settings = execution.settings.read_only();
+        }
+        let task = execution.into_task(prompt);
         let owner = AgentRunOwner::Card(card_id);
         let snapshot = start_run_in_edit(
             edit,
@@ -145,4 +156,12 @@ impl StartCardRunHandler<'_> {
         self.recall.used(&project_id, &owner, &recalled).await;
         Ok(StartCardRunOutput { snapshot })
     }
+}
+
+fn query_stage(token: Option<&str>) -> Result<Option<CardStage>, PortError> {
+    let parsed = token.map(|token| {
+        CardStage::from_str_token(token)
+            .ok_or_else(|| PortError::invalid("request.invalid_value", ""))
+    });
+    parsed.transpose()
 }

@@ -73,8 +73,9 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 ## The flow of a card
 
-- **What is missing from spec-kit:** `checklist`, that looks at the quality of the spec, `analyze` made by an agent, that compares the spec, the plan, and the tasks (the app does only a fixed check), and `converge`, that compares the code with the spec and adds the tasks that are missing.
-- The six stages, the prompt of each task, and the findings of the review were not tried with the real CLIs. Look if each one tells its findings as asked, and what it does when a card has many tasks.
+- The checks of a card do not run by themselves: the card says which one comes next, and a person starts it. Nothing notices that a document was corrected by hand after the analysis.
+- An answer to a question of the checklist is written in the spec by a person. It could be asked in the list, for an agent to write it there.
+- The six stages, the three checks, the prompt of each task, and the findings of the review were not tried with the real CLIs. Look if each one tells its findings as asked, and what it does when a card has many tasks.
 - The agent of the implementation takes every open task in one run. One run for each task, or for each group that can go in parallel, is not there.
 - `file_board_repository.rs`, `labels_of_types.rs`, and `stored_stage.rs` read the types and the nine stages of the files from before. They may go when no project has them.
 
@@ -108,7 +109,6 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 
 - `move_team_settings` takes hooks, verifications, and labels of projects from the database to `.code`. Remove it, with the tables, once the projects of today were opened.
 - A hook that waits for a person and that does not stop the stage is passed over without a line in the history of the card. Only the settings and the status bar tell.
-- Another base branch for some types of card only exists in `project.toml`; the screen has no field for it.
 - The general sections of usage, permissions, CLIs, devices, and updates still have the panels of before, not the rows of the others.
 
 ## Issues
@@ -137,7 +137,6 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 ## Projects
 
 - The page of the projects could also tell of each one: what it cost in 7 days, with an order by it; the separate copies that agents have open and the commits that were not sent; and the memories that wait for a review.
-- What a project is written with comes from the files at its root. One that keeps its parts in folders shows nothing.
 - Removing a project from the list leaves its cards, conversations, and usage in the database. Nothing shows them and nothing cleans them.
 - The name, icon, and pin of a project do not follow the person to another computer.
 - The actions of the person for a project that left the list stay in `project-actions.json`, and come back when the folder is added again.
@@ -168,4 +167,3 @@ Answers of the MCP server (`cs mcp serve`) stay in English on purpose: agents re
 - The search in the MCP registry and the command of the terminal on a real computer: they were tried with recorded answers and a folder made for the test.
 - Closing the app with agents at work, on a real Mac: the dialog was tried in a browser with a stand-in for the desktop.
 - Each stage with each installed CLI, and MCP sign-ins with real services.
-- The browser tests (`pnpm run test:e2e`), updated and not run since the API was closed.

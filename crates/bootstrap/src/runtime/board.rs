@@ -8,7 +8,7 @@ use application::automations::use_cases::DispatchAutomationEventHandler;
 use application::board::CardStageChange;
 use application::board::ports::{
     BoardRepository, CardArtifactStore, CardReviewChecksRunner, CardReviewGitDiff,
-    CardReviewReportStore, CardRolloutStore, LabelGroupRepository,
+    CardReviewReportStore, CardRolloutStore, LabelGroupRepository, SpecChecksStore,
 };
 use application::board::situation::CardSituationReader;
 use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
@@ -18,7 +18,7 @@ use application::stage_hook::use_cases::ExecuteStageHooksHandler;
 use application::worktree::use_cases::materialize_card_worktree::MaterializeCardWorktreeHandler;
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FsCardArtifactStore,
-    FsCardReviewReportStore, FsCardRolloutStore, SharedLabelGroupRepository,
+    FsCardReviewReportStore, FsCardRolloutStore, FsSpecChecksStore, SharedLabelGroupRepository,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -29,6 +29,7 @@ pub(super) struct BoardPorts {
     pub(super) label_groups: Arc<dyn LabelGroupRepository>,
     pub(super) card_artifacts: Arc<dyn CardArtifactStore>,
     pub(super) card_review_reports: Arc<dyn CardReviewReportStore>,
+    pub(super) spec_checks: Arc<dyn SpecChecksStore>,
     pub(super) card_review_checks: Arc<dyn CardReviewChecksRunner>,
     pub(super) card_review_git_diff: Arc<dyn CardReviewGitDiff>,
     pub(super) card_rollouts: Arc<dyn CardRolloutStore>,
@@ -45,6 +46,8 @@ impl BoardPorts {
             Arc::new(FsCardArtifactStore::new(Arc::clone(&project.projects)));
         let card_review_reports: Arc<dyn CardReviewReportStore> =
             Arc::new(FsCardReviewReportStore::new(Arc::clone(&card_artifacts)));
+        let spec_checks: Arc<dyn SpecChecksStore> =
+            Arc::new(FsSpecChecksStore::new(Arc::clone(&card_artifacts)));
         let card_review_checks: Arc<dyn CardReviewChecksRunner> =
             doubles.review_checks.clone().unwrap_or_else(|| Arc::new(CliCardReviewChecksRunner));
         let card_review_git_diff: Arc<dyn CardReviewGitDiff> = Arc::new(CliCardReviewGitDiff);
@@ -61,6 +64,7 @@ impl BoardPorts {
             label_groups,
             card_artifacts,
             card_review_reports,
+            spec_checks,
             card_review_checks,
             card_review_git_diff,
             card_rollouts,
@@ -98,6 +102,12 @@ impl Runtime {
     #[must_use]
     pub fn card_review_reports(&self) -> &dyn CardReviewReportStore {
         self.board.card_review_reports.as_ref()
+    }
+
+    /// What the checks of the cards found.
+    #[must_use]
+    pub fn spec_checks(&self) -> &dyn SpecChecksStore {
+        self.board.spec_checks.as_ref()
     }
 
     /// Guided review checks runner.
@@ -175,6 +185,7 @@ impl Runtime {
         CardSituationReader {
             artifacts: self.card_artifacts(),
             reports: self.card_review_reports(),
+            checks: self.spec_checks(),
             rollouts: self.card_rollouts(),
             runs: self.agent_run_registry(),
             history: self.agent_run_history(),

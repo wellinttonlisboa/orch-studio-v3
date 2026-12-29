@@ -10,6 +10,8 @@ use specta::Type;
 pub enum NextCardActivityDto {
     /// Run an agent on a stage.
     RunStage { stage: String },
+    /// Run a check of the documents or of the code.
+    RunCheck { check: String },
     /// Await human gate approval.
     AwaitHumanGate { gate: String },
     /// Run automated tests and collect evidence.
@@ -39,6 +41,9 @@ impl From<NextCardActivity> for NextCardActivityDto {
         match value {
             NextCardActivity::RunStage { stage } => {
                 Self::RunStage { stage: stage.as_str().to_owned() }
+            }
+            NextCardActivity::RunCheck { check } => {
+                Self::RunCheck { check: check.as_str().to_owned() }
             }
             NextCardActivity::AwaitHumanGate { gate } => {
                 Self::AwaitHumanGate { gate: gate.as_str().to_owned() }

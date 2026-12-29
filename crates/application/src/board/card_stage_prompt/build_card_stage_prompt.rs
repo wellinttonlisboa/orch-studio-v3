@@ -1,22 +1,29 @@
 //! Assembles the full agent prompt for a card stage run.
 
 use super::card_stage_prompt_context::CardStagePromptContext;
+use super::check_run_instructions::check_run_instructions;
 use super::stage_run_instructions::stage_run_instructions;
 
 /// Builds the prompt sent to the agent CLI for a stage run.
 #[must_use]
 pub fn build_card_stage_prompt(ctx: &CardStagePromptContext) -> String {
     let card = &ctx.card;
-    let instructions = stage_run_instructions(ctx.stage, card.card_size());
+    let instructions = ctx.check.map_or_else(
+        || stage_run_instructions(ctx.stage, card.card_size()),
+        |own| check_run_instructions(own).trim().to_owned(),
+    );
 
     let mut parts: Vec<String> = Vec::new();
     parts.push(format!(
         "# Code Studio card stage run\n\n\
-         Stage: {}\n\
+         {}\n\
          Card id: {}\n\
          Title: {}\n\
          Size: {}\n",
-        ctx.stage.as_str(),
+        ctx.check.map_or_else(
+            || format!("Stage: {}", ctx.stage.as_str()),
+            |own| format!("Check: {}", own.as_str()),
+        ),
         card.id().as_str(),
         card.title(),
         card.card_size().as_str(),
@@ -101,6 +108,7 @@ mod tests {
         CardStagePromptContext {
             card: card.expect("card"),
             stage,
+            check: None,
             constitution: Some("Amounts in cents.".to_owned()),
             documents: vec![
                 PromptDocument { name: "spec.md".to_owned(), text: "# Spec draft\n".to_owned() },

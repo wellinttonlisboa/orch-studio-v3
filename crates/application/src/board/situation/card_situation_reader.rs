@@ -4,7 +4,9 @@ use domain::ProjectId;
 
 use super::project_card_situations::ProjectCardSituations;
 use crate::agent_run::ports::{AgentRunHistory, AgentRunRegistry};
-use crate::board::ports::{CardArtifactStore, CardReviewReportStore, CardRolloutStore};
+use crate::board::ports::{
+    CardArtifactStore, CardReviewReportStore, CardRolloutStore, SpecChecksStore,
+};
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
 use crate::shared::ports::PortError;
 
@@ -15,6 +17,8 @@ pub struct CardSituationReader<'a> {
     pub artifacts: &'a dyn CardArtifactStore,
     /// Review evidence.
     pub reports: &'a dyn CardReviewReportStore,
+    /// What the checks found.
+    pub checks: &'a dyn SpecChecksStore,
     /// Homologation and production records.
     pub rollouts: &'a dyn CardRolloutStore,
     /// Agent runs of now.

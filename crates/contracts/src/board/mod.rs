@@ -3,6 +3,7 @@ mod board_dto;
 mod board_projection_card_dto;
 mod board_projection_dto;
 mod card_artifact_body;
+mod card_checks_dto;
 mod card_dto;
 mod card_journey_dto;
 mod card_reconcile_dto;
@@ -19,6 +20,9 @@ pub use approve_gate_body::ApproveGateBody;
 pub use board_dto::BoardDto;
 pub use board_projection_dto::BoardProjectionDto;
 pub use card_artifact_body::CardArtifactDto;
+pub use card_checks_dto::{
+    CardChecksDto, ChecklistItemDto, SpecCheckItemDto, SpecCheckReportDto, TickChecklistItemBody,
+};
 pub use card_dto::CardDto;
 pub use card_journey_dto::{CardJourneyDto, TransitionCardStageBody};
 pub use card_reconcile_dto::CardReconcileDto;

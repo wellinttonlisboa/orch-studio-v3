@@ -63,6 +63,7 @@ impl AgentRunPorts {
                     boards: Arc::clone(&board.boards),
                     artifacts: Arc::clone(&board.card_artifacts),
                     reports: Arc::clone(&board.card_review_reports),
+                    checks: Arc::clone(&board.spec_checks),
                     questions: Arc::clone(&flow.agent_questions),
                     journal: Arc::clone(&records.journal_entries),
                     usage_privacy: Arc::clone(&settings.usage_privacy),

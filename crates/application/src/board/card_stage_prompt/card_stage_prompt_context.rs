@@ -1,6 +1,6 @@
 //! Inputs for [`super::build_card_stage_prompt`].
 
-use domain::{Card, CardStage, IssueComment};
+use domain::{Card, CardStage, IssueComment, SpecCheck};
 
 use super::answered_qa_entry::AnsweredQaEntry;
 use super::prompt_document::PromptDocument;
@@ -13,6 +13,8 @@ pub struct CardStagePromptContext {
     pub card: Card,
     /// Stage of the run.
     pub stage: CardStage,
+    /// The check, when the run only looks at what was done.
+    pub check: Option<SpecCheck>,
     /// Principles of the project.
     pub constitution: Option<String>,
     /// Documents of the card that matter in this stage.

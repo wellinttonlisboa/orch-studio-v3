@@ -7,6 +7,7 @@ use super::human_gate::HumanGate;
 use super::next_card_activity::NextCardActivity;
 use super::review_verdict::ReviewVerdict;
 use crate::agent_run::AgentRunStatus;
+use crate::sdd::SpecCheck;
 
 /// Pure reconciliation planner for card orchestration.
 #[derive(Debug, Clone, Copy, Default)]
@@ -41,15 +42,30 @@ fn plan_work(input: &CardReconciliationInput<'_>) -> NextCardActivity {
     if !is_worked_on(input, stage) {
         return NextCardActivity::RunStage { stage };
     }
-    if let Some(gate) = card.gate_of(stage)
-        && !card.is_gate_approved(gate)
+    let waits = card.gate_of(stage).filter(|gate| !card.is_gate_approved(*gate));
+    // Once a person decided, there is nothing to look at anymore.
+    if let Some(check) = missing_check(input, stage)
+        && (waits.is_some() || stage == CardStage::Implement)
     {
+        return NextCardActivity::RunCheck { check };
+    }
+    if let Some(gate) = waits {
         return NextCardActivity::AwaitHumanGate { gate };
+    }
+    if stage == CardStage::Implement && input.checks().found_work() {
+        return NextCardActivity::RunStage { stage };
     }
     match stage.next() {
         Some(CardStage::Review) | None => plan_review(input.review()),
         Some(next) => NextCardActivity::RunStage { stage: next },
     }
+}
+
+fn missing_check(input: &CardReconciliationInput<'_>, stage: CardStage) -> Option<SpecCheck> {
+    let size = input.card().card_size();
+    [SpecCheck::Checklist, SpecCheck::Analyze, SpecCheck::Converge]
+        .into_iter()
+        .find(|own| own.stage() == stage && own.is_asked_by(size) && input.checks().misses(*own))
 }
 
 /// Most stages leave a document. The others count as done after a run that ended well, and the
@@ -58,6 +74,7 @@ fn is_worked_on(input: &CardReconciliationInput<'_>, stage: CardStage) -> bool {
     input.artifacts().has_document_of(stage)
         || (stage == CardStage::Implement
             && (input.last_run() == Some(AgentRunStatus::Completed)
+                || input.checks().tasks_done()
                 || input.review().tests_collected()))
 }
 

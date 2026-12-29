@@ -1,6 +1,7 @@
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { AgentRunSnapshot, AgentRunSummary } from "@/domain/agentRun/agentRun";
 import type { BoardCard } from "@/domain/board/card";
+import type { CardChecks, SpecCheck } from "@/domain/board/cardChecks";
 import type { CardReconcile } from "@/domain/board/cardReconcile";
 import type { CardReviewReport, ReviewVerdict } from "@/domain/board/cardReview";
 import type {
@@ -16,6 +17,8 @@ export type StartCardRunInput = {
   /** CLI for this run only. */
   providerSlug?: string | null;
   stage?: string;
+  /** Only looks at what was done, without moving the card. */
+  check?: SpecCheck;
   prompt?: string;
 };
 
@@ -54,6 +57,13 @@ export interface CardOrchestrationGateway {
     cardId: string,
     findingId: string,
     reason: string | null,
+  ): Promise<void>;
+  getChecks(projectId: string, cardId: string): Promise<CardChecks>;
+  tickChecklistItem(
+    projectId: string,
+    cardId: string,
+    itemId: string,
+    checked: boolean,
   ): Promise<void>;
   listTaskPrompts(projectId: string, cardId: string): Promise<TaskPrompt[]>;
   saveTaskGuidance(projectId: string, cardId: string, taskId: string, text: string): Promise<void>;

@@ -2,6 +2,7 @@
 
 use super::card::Card;
 use super::card_artifact_presence::CardArtifactPresence;
+use super::card_checks_planner_snapshot::CardChecksPlannerSnapshot;
 use super::card_review_planner_snapshot::CardReviewPlannerSnapshot;
 use super::card_rollout_planner_snapshot::CardRolloutPlannerSnapshot;
 use crate::agent_run::AgentRunStatus;
@@ -12,6 +13,7 @@ pub struct CardReconciliationInput<'a> {
     card: &'a Card,
     artifacts: CardArtifactPresence,
     last_run: Option<AgentRunStatus>,
+    checks: CardChecksPlannerSnapshot,
     review: CardReviewPlannerSnapshot,
     rollout: CardRolloutPlannerSnapshot,
 }
@@ -23,10 +25,11 @@ impl<'a> CardReconciliationInput<'a> {
         card: &'a Card,
         artifacts: CardArtifactPresence,
         last_run: Option<AgentRunStatus>,
+        checks: CardChecksPlannerSnapshot,
         review: CardReviewPlannerSnapshot,
         rollout: CardRolloutPlannerSnapshot,
     ) -> Self {
-        Self { card, artifacts, last_run, review, rollout }
+        Self { card, artifacts, last_run, checks, review, rollout }
     }
 
     /// Card under planning.
@@ -45,6 +48,12 @@ impl<'a> CardReconciliationInput<'a> {
     #[must_use]
     pub const fn last_run(&self) -> Option<AgentRunStatus> {
         self.last_run
+    }
+
+    /// What the checks of the card found.
+    #[must_use]
+    pub const fn checks(&self) -> CardChecksPlannerSnapshot {
+        self.checks
     }
 
     /// Guided review snapshot that the planner reads.

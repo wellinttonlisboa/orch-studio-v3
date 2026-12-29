@@ -21,6 +21,7 @@ import { useAnswerAgentRequest } from "@/application/useCases/agentRun/useAnswer
 import { useCardJourney } from "@/application/useCases/board/useCardJourney";
 import { useTransitionCardStage } from "@/application/useCases/board/useTransitionCardStage";
 import { useApproveCardGate } from "@/application/useCases/cardOrchestration/useApproveCardGate";
+import { useCardChecks } from "@/application/useCases/cardOrchestration/useCardChecks";
 import { useCardReconcile } from "@/application/useCases/cardOrchestration/useCardReconcile";
 import { useCardRunView } from "@/application/useCases/cardOrchestration/useCardRunView";
 import { useRefreshAfterRun } from "@/application/useCases/cardOrchestration/useRefreshAfterRun";
@@ -31,6 +32,7 @@ import { useCardWorktreeSpec } from "@/application/useCases/worktree/useCardWork
 import { NO_CHOICE, type StageAgentChoice } from "@/domain/agentProfile/stageAgents";
 import { type AgentRequestAnswer, waitsForPerson } from "@/domain/agentRun/agentRun";
 import { changedFiles, planSteps } from "@/domain/agentRun/agentRunTimeline";
+import { openQuestions, type SpecCheck } from "@/domain/board/cardChecks";
 import { nextCardStage, previousCardStage, stageToTab } from "@/domain/board/cardStage";
 import { deriveCardJourneyAdvanceBlock } from "@/domain/board/deriveCardJourneyAdvanceBlock";
 import { documentGate, gateNameKey } from "@/domain/board/humanGate";
@@ -53,6 +55,10 @@ import { CardIssueChange } from "@/presentation/features/card-journey/CardIssueC
 import { CardLinks } from "@/presentation/features/card-journey/CardLinks";
 import { CardRolloutPanel } from "@/presentation/features/card-journey/CardRolloutPanel";
 import { formatCardJourneyAdvanceBlockHint } from "@/presentation/features/card-journey/cardJourneyAdvanceHint";
+import { ChecklistBox } from "@/presentation/features/card-journey/checks/ChecklistBox";
+import { CheckReportBox } from "@/presentation/features/card-journey/checks/CheckReportBox";
+import { OpenChecklistDialog } from "@/presentation/features/card-journey/checks/OpenChecklistDialog";
+import type { CheckRuns } from "@/presentation/features/card-journey/checks/RunCheckButton";
 import { PlanDocuments } from "@/presentation/features/card-journey/documents/PlanDocuments";
 import { SpecDocuments } from "@/presentation/features/card-journey/documents/SpecDocuments";
 import { QuestionsPane } from "@/presentation/features/card-journey/refinement/QuestionsPane";
@@ -109,6 +115,8 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const [once, setOnce] = useState<StageAgentChoice>(NO_CHOICE);
   // `null` shows every answer; without a choice the first open question comes.
   const [pickedQuestion, setPickedQuestion] = useState<string | null | undefined>();
+  const [check, setCheck] = useState<SpecCheck | null>(null);
+  const [wantsCode, setWantsCode] = useState<StartCardRunInput | null>(null);
   const [transitionError, setTransitionError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -123,6 +131,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
   const files = useMemo(() => changedFiles(output?.items ?? []), [output?.items]);
   const waits = running && (output?.items.some(waitsForPerson) ?? false);
   const steps = useMemo(() => planSteps(output?.items ?? []), [output?.items]);
+  const checklist = useCardChecks(projectId, cardId).data?.checklist ?? [];
   const worktree = useCardWorktreeSpec(projectId, cardId).data;
   const cliName = useCliName();
   const links = useCardLinkCount(projectId, cardId);
@@ -168,6 +177,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
     ? formatCardJourneyAdvanceBlockHint(t, guard.reason, card.cardSize)
     : null;
 
+  const ranBefore = view.runs.some((own) => own.run.stage === card.stage);
   const goTo = (stage: typeof nextStage) => {
     if (!stage) {
       return;
@@ -180,10 +190,24 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         setTransitionError(errorText(error, "cardJourney.transition.error"));
       });
   };
-  const run = (choice: StartCardRunInput = once) =>
-    startRun.mutate(choice, {
-      onSuccess: () => setPickedTab("live"),
-    });
+  const start = (choice: StartCardRunInput) =>
+    startRun.mutate(choice, { onSuccess: () => setPickedTab("live") });
+  const run = (choice: StartCardRunInput = once) => {
+    const begins = (choice.stage ?? card.stage) === "implement" && !ranBefore;
+    if (begins && openQuestions(checklist) > 0) {
+      setWantsCode(choice);
+    } else {
+      start(choice);
+    }
+  };
+  const checkRuns: CheckRuns = {
+    busy: running || startRun.isPending,
+    current: running || startRun.isPending ? check : null,
+    run: (next) => {
+      setCheck(next);
+      startRun.mutate({ ...once, check: next });
+    },
+  };
 
   const sendAnswer = (itemId: string, answer: AgentRequestAnswer) => {
     if (output) {
@@ -254,7 +278,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
         card={card}
         output={output}
         running={running}
-        ranBefore={view.runs.some((own) => own.run.stage === card.stage)}
+        ranBefore={ranBefore}
         busy={startRun.isPending || stopRun.isPending}
         onRun={() => run()}
         onStop={() => stopRun.mutate()}
@@ -282,6 +306,20 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
           onAdvance: () => goTo(nextStage),
         }}
       />
+      {wantsCode ? (
+        <OpenChecklistDialog
+          count={openQuestions(checklist)}
+          onSeeList={() => {
+            setWantsCode(null);
+            setPickedTab("plan");
+          }}
+          onGoOn={() => {
+            setWantsCode(null);
+            start(wantsCode);
+          }}
+          onClose={() => setWantsCode(null)}
+        />
+      ) : null}
       <CardIssueChange projectId={projectId} cardId={cardId} />
       <div className="flex min-h-0 flex-1">
         <aside
@@ -351,9 +389,30 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   />
                 </TabsContent>
                 <TabsContent value="plan" className={page}>
+                  {reconcile?.hasPlan ? (
+                    <div className="mb-4">
+                      <ChecklistBox
+                        projectId={projectId}
+                        cardId={cardId}
+                        runs={checkRuns}
+                        onSolve={() => setPickedTab("spec")}
+                      />
+                    </div>
+                  ) : null}
                   <PlanDocuments projectId={projectId} cardId={cardId} size={card.cardSize} />
                 </TabsContent>
                 <TabsContent value="tasks" className={page}>
+                  {reconcile?.hasTasks ? (
+                    <div className="mb-4">
+                      <CheckReportBox
+                        projectId={projectId}
+                        cardId={cardId}
+                        check="analyze"
+                        runs={checkRuns}
+                        onGoTo={(stage) => setPickedTab(stageToTab(stage))}
+                      />
+                    </div>
+                  ) : null}
                   <TasksPanel projectId={projectId} cardId={cardId} />
                 </TabsContent>
                 <TabsContent
@@ -362,6 +421,17 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
                   data-run-scroll
                   data-testid="live-execution-panel"
                 >
+                  {card.stage === "implement" && ranBefore ? (
+                    <div className="mb-4">
+                      <CheckReportBox
+                        projectId={projectId}
+                        cardId={cardId}
+                        check="converge"
+                        runs={checkRuns}
+                        onGoTo={(stage) => setPickedTab(stageToTab(stage))}
+                      />
+                    </div>
+                  ) : null}
                   <RunTimeline
                     // Each run is read from its own beginning.
                     key={view.shownId}

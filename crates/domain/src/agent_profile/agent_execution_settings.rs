@@ -65,6 +65,12 @@ impl AgentExecutionSettings {
         }
     }
 
+    /// The same agent, that only looks.
+    #[must_use]
+    pub fn read_only(self) -> Self {
+        Self { permission_ceiling: PermissionCeiling::ReadOnly, ..self }
+    }
+
     /// Adds the skills of the agent, whole, after its instructions.
     pub fn with_skills(mut self, skills: &[Skill]) -> Result<Self, SkillsTooLong> {
         if skills.is_empty() {

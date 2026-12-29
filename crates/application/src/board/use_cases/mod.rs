@@ -9,6 +9,8 @@ pub mod delete_label_group;
 pub mod dismiss_review_finding;
 pub mod get_board;
 pub mod get_board_projection;
+/// What the checks of a card found.
+pub mod get_card_checks;
 pub mod get_card_journey;
 pub mod get_card_live_run;
 pub mod get_card_review_report;
@@ -27,6 +29,8 @@ pub mod start_card_run;
 pub(crate) mod start_run_in_edit;
 pub mod stop_card_live_run;
 pub mod submit_card_verdict;
+/// A person says that a requirement is fine.
+pub mod tick_checklist_item;
 pub mod transition_card_stage;
 pub mod trigger_card_auto_fix;
 pub mod update_card;

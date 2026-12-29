@@ -1,6 +1,9 @@
+import type { SpecCheck } from "@/domain/board/cardChecks";
+
 /** Planner recommendation for the next orchestration step. */
 export type NextCardActivity =
   | { kind: "run_stage"; stage: string }
+  | { kind: "run_check"; check: SpecCheck }
   | { kind: "await_human_gate"; gate: string }
   | { kind: "test_run" }
   | { kind: "code_scan" }

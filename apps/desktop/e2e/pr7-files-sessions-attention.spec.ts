@@ -95,7 +95,8 @@ test.describe("PR7 files, sessions, and attention", () => {
     const openButtons = page.getByTestId("attention-item-open");
     if ((await openButtons.count()) > 0) {
       await openButtons.first().click();
-      await expect(page).toHaveURL(/\/board\//);
+      // A card, or a routine that failed: this computer may have no agent.
+      await expect(page).toHaveURL(/\/(board\/|automations)/);
     }
   });
 });

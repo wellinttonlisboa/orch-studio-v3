@@ -2,6 +2,7 @@
 
 use super::card_stage::CardStage;
 use super::human_gate::HumanGate;
+use crate::sdd::SpecCheck;
 
 /// Deterministic next step from the reconciliation planner.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -10,6 +11,11 @@ pub enum NextCardActivity {
     RunStage {
         /// Stage to work on.
         stage: CardStage,
+    },
+    /// Run a check of the documents or of the code.
+    RunCheck {
+        /// Which one.
+        check: SpecCheck,
     },
     /// Pause until a human gate is approved.
     AwaitHumanGate {
