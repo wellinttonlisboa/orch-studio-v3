@@ -185,6 +185,15 @@ test.describe("Empty project states", () => {
         expect(box.height).toBeLessThan(80);
         expect(box.y).toBeLessThan(700);
       }
+      const singleLineLabel = await page.getByTestId(id).evaluate((btn) => {
+        const label = btn.querySelectorAll(":scope > span")[1] as HTMLElement | undefined;
+        if (!label) {
+          return false;
+        }
+        const lineHeight = Number.parseFloat(getComputedStyle(label).lineHeight);
+        return label.getBoundingClientRect().height <= lineHeight + 2;
+      });
+      expect(singleLineLabel).toBe(true);
     }
     await expect(page.getByTestId("projects-add")).toHaveCount(0);
     await expectCentered("projects-empty-state", page);

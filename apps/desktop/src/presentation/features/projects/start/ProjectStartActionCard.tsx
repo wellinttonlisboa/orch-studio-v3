@@ -21,7 +21,7 @@ const actionCardVariants = cva(
           "flex h-full w-full min-h-[120px] min-w-0 items-center gap-2.5 rounded-xl border border-border-hairline bg-surface-elevated/70 px-3.5 py-4 text-left hover:border-accent-brand/60",
         ),
         tile: cn(
-          "flex h-[72px] w-auto min-w-[5.375rem] max-w-[6.5rem] shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-elevated/70 px-2.5 py-2 text-center",
+          "flex h-[72px] w-auto shrink-0 flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-border-subtle bg-surface-elevated/70 px-4 py-2 text-center",
           "hover:border-accent-brand/60 hover:bg-accent-muted focus-visible:border-accent-brand/60 focus-visible:bg-accent-muted",
         ),
       },
@@ -107,7 +107,7 @@ export function ProjectStartActionCard({
       ) : (
         <span
           className={cn(
-            "px-0.5 text-xs font-medium leading-tight text-foreground",
+            "whitespace-nowrap text-xs font-medium leading-tight text-foreground",
             "group-hover:text-accent-brand-bright group-focus-visible:text-accent-brand-bright",
           )}
         >
