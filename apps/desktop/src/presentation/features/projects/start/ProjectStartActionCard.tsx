@@ -105,11 +105,7 @@ export function ProjectStartActionCard({
           </span>
         </span>
       ) : (
-        <span
-          className={cn(
-            "whitespace-nowrap text-xs font-medium leading-tight text-foreground",
-          )}
-        >
+        <span className={cn("whitespace-nowrap text-xs font-medium leading-tight text-foreground")}>
           {title}
         </span>
       )}

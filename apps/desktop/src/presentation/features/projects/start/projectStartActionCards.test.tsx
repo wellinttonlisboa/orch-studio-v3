@@ -105,7 +105,12 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
       if (variant === "row") {
         expect(button).toHaveClass("min-h-[120px]", "hover:border-accent-brand/60");
       } else {
-        expect(button).toHaveClass("h-[72px]", "w-40", "border-border-hairline", "hover:border-accent-brand/60");
+        expect(button).toHaveClass(
+          "h-[72px]",
+          "w-40",
+          "border-border-hairline",
+          "hover:border-accent-brand/60",
+        );
       }
       expect(button).toHaveAttribute("data-variant", variant);
     }
@@ -115,16 +120,19 @@ describe.each(["row", "tile"] as const)("ProjectStartActionCards (%s)", (variant
     ["card-open", "Open folder", "lucide-folder"],
     ["card-clone", "Clone repository", "lucide-git-branch"],
     ["card-new", "New project", "lucide-sparkles"],
-  ] as const)("opens the %s dialog matching tile label and icon", async (testId, dialogName, iconClass) => {
-    render(<Harness variant={variant} />);
-    const tile = screen.getByTestId(testId);
-    expect(tile.querySelector(`svg.${iconClass}`)).toBeTruthy();
-    fireEvent.click(tile);
-    const dialog = await screen.findByRole("dialog", { name: dialogName });
-    expect(dialog).toBeInTheDocument();
-    expect(dialog.querySelector(`svg.${iconClass}`)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("add-project-cancel"));
-  });
+  ] as const)(
+    "opens the %s dialog matching tile label and icon",
+    async (testId, dialogName, iconClass) => {
+      render(<Harness variant={variant} />);
+      const tile = screen.getByTestId(testId);
+      expect(tile.querySelector(`svg.${iconClass}`)).toBeTruthy();
+      fireEvent.click(tile);
+      const dialog = await screen.findByRole("dialog", { name: dialogName });
+      expect(dialog).toBeInTheDocument();
+      expect(dialog.querySelector(`svg.${iconClass}`)).toBeTruthy();
+      fireEvent.click(screen.getByTestId("add-project-cancel"));
+    },
+  );
 });
 
 describe("ProjectStartActionCards layout", () => {
