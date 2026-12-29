@@ -139,6 +139,7 @@
   "usage.popover.recent": "{{name}}, últimos 7 días",
   "usage.popover.open": "Abrir uso",
   "usage.popover.near": "Uso: la semana de un plan se está acabando",
+  "usage.popover.used": "{{name}}: {{percent}} de la semana usado",
   "journal.project": "Proyecto",
   "journal.card": "Tarjeta",
   "terminal.name": "Terminal",

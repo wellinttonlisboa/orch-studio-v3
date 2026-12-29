@@ -1,11 +1,12 @@
-import type { LucideIcon } from "lucide-react";
+import type { ComponentType } from "react";
+import type { PanelIconProps } from "@/presentation/components/icons/PanelFrame";
 import { Button } from "@/presentation/components/ui/button";
 import { Kbd } from "@/presentation/components/ui/kbd";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
 
 type PanelToggleProps = {
-  icon: LucideIcon;
+  icon: ComponentType<PanelIconProps>;
   label: string;
   open: boolean;
   /** How many things the panel has. */
@@ -30,7 +31,7 @@ export function PanelToggle(props: PanelToggleProps) {
           onClick={onToggle}
           data-testid={testId}
         >
-          <Icon aria-hidden />
+          <Icon open={open} />
           {count > 0 ? (
             <span className="absolute top-0 right-0 grid h-[15px] min-w-[15px] place-items-center rounded-full bg-status-blue px-1 text-[10px] font-bold text-surface-docked">
               {count}

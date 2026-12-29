@@ -1,6 +1,6 @@
-import { PanelBottom } from "lucide-react";
 import { useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { TerminalPanelIcon } from "@/presentation/components/icons/TerminalPanelIcon";
 import { PanelToggle } from "@/presentation/components/PanelToggle";
 import { useBottomPanel } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
@@ -45,7 +45,7 @@ export function TerminalToggle() {
   }, [toggle]);
   return (
     <PanelToggle
-      icon={PanelBottom}
+      icon={TerminalPanelIcon}
       label={t("terminal.name")}
       open={open}
       count={terminals.length}

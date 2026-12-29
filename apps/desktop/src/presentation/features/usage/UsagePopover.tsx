@@ -10,6 +10,7 @@ import { isNearTheEnd, needsAttention, weekOf } from "@/domain/usage/planLimits"
 import { Button } from "@/presentation/components/ui/button";
 import { Meter } from "@/presentation/components/ui/meter";
 import { Popover, PopoverContent, PopoverTrigger } from "@/presentation/components/ui/popover";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
@@ -37,33 +38,50 @@ export function UsagePopover() {
   const cliName = useCliName();
   const formats = useFormats();
   const [open, setOpen] = useState(false);
+  const [hint, setHint] = useState(false);
   const { limits } = usePlanLimits(open);
   const hasProject = useHasProject();
   const plans = (limits.data ?? []).flatMap((own) => {
     const week = weekOf(own);
     return week ? [{ provider: own.provider, week }] : [];
   });
-  const near = plans.some(({ week }) => isNearTheEnd(week));
+  const ending = plans.filter(({ week }) => isNearTheEnd(week));
+  const near = ending.length > 0;
   const checkedAt = limits.data?.[0]?.checkedAtUnixMs;
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
-        <Button
-          size="icon-sm"
-          variant="ghost"
-          className="relative"
-          aria-label={t(near ? "usage.popover.near" : "usage.title")}
-          data-testid="usage-popover"
-        >
-          <ChartColumn aria-hidden />
-          {near ? (
-            <span
-              className="absolute top-1 right-1 size-2 rounded-full bg-status-amber"
-              data-testid="usage-popover-near"
-            />
-          ) : null}
-        </Button>
-      </PopoverTrigger>
+      <Tooltip open={hint && !open} onOpenChange={setHint}>
+        <TooltipTrigger asChild>
+          <PopoverTrigger asChild>
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              className="relative"
+              aria-label={t(near ? "usage.popover.near" : "usage.title")}
+              data-testid="usage-popover"
+            >
+              <ChartColumn aria-hidden />
+              {near ? (
+                <span
+                  className="absolute top-1 right-1 size-2 rounded-full bg-status-amber"
+                  data-testid="usage-popover-near"
+                />
+              ) : null}
+            </Button>
+          </PopoverTrigger>
+        </TooltipTrigger>
+        <TooltipContent side="bottom" sideOffset={6}>
+          <p>{t("usage.title")}</p>
+          {ending.map(({ provider, week }) => (
+            <p key={provider}>
+              {t("usage.popover.used", {
+                name: cliName(provider),
+                percent: formats.percent(week.usedPercent / 100),
+              })}
+            </p>
+          ))}
+        </TooltipContent>
+      </Tooltip>
       <PopoverContent align="end" className="w-80 space-y-3" data-testid="usage-popover-content">
         <header className="flex items-baseline justify-between gap-3">
           <h2 className="text-sm font-semibold">{t("usage.title")}</h2>

@@ -1,5 +1,5 @@
-import { PanelLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import { NavPanelIcon } from "@/presentation/components/icons/NavPanelIcon";
 import { PanelToggle } from "@/presentation/components/PanelToggle";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -10,7 +10,7 @@ export function SideNavToggle() {
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   return (
     <PanelToggle
-      icon={PanelLeft}
+      icon={NavPanelIcon}
       label={t(open ? "shell.nav.collapse" : "shell.nav.expand")}
       open={open}
       onToggle={() => setSidebarMode(open ? "rail" : "expanded")}

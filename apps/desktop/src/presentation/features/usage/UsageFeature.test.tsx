@@ -292,10 +292,21 @@ describe("the usage screen", () => {
 });
 
 it("the button of the top bar only warns when a week is ending", async () => {
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   limits = [week("claude_code", 85), week("codex_cli", 20)];
   show(<UsagePopover />);
   await screen.findByTestId("usage-popover-near");
   expect(usage.getReport).not.toHaveBeenCalled();
+  fireEvent.focus(screen.getByTestId("usage-popover"));
+  const hint = await screen.findByRole("tooltip");
+  expect(hint.textContent).toBe("Usageclaude_code: 85% of the week used");
   fireEvent.click(screen.getByTestId("usage-popover"));
   const content = await screen.findByTestId("usage-popover-content");
   await within(content).findByText("$12.50");

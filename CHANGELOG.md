@@ -116,6 +116,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Changed
 
+- **The buttons of the panels have icons of their own.** The one of the side bar shows how wide it is, and the one of the terminal is a prompt. The usage button says its name, and which plan is ending its week.
 - **The project is the context of the navigation.** Without a project, the side bar and the commands only have what works without one: Overview, Projects, Agents, MCP, Automations, and Doctor, with the settings at the end. The others come with the first project and go away with the last one, and a page about a project goes to the overview.
 - **Only the agents that you have show in the health of a project.** One that is not installed is not a warning anymore: only having none is a problem. The Doctor screen is called Health, and shows the same.
 - The icon in the card of a project has the color of the worst that was found: green when all is well, amber when something could be better, red when something is broken or missing. The number counts all that there is to solve.
