@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
@@ -136,7 +135,6 @@ export function UsageTodayZone({ projectId }: { projectId: string | null }) {
             className="inline-flex h-6 items-center gap-1 rounded-md px-2 text-xs font-medium text-accent-brand-bright"
           >
             {t("home.usageToday.see")}
-            <ArrowRight className="size-3.5 shrink-0" aria-hidden />
           </Link>
         </div>
       }

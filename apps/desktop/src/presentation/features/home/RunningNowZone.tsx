@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStopRun } from "@/application/useCases/agentRun/useStopRun";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
@@ -94,7 +93,6 @@ export function RunningNowZone({ projectId, onOpen }: RunningNowZoneProps) {
               className="inline-flex items-center gap-1 font-medium text-accent-brand-bright"
             >
               {t("home.openMissionControl")}
-              <ArrowRight className="size-3.5 shrink-0" aria-hidden />
             </Link>
           </div>
         ) : null}

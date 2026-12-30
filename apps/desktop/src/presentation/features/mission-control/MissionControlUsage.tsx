@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router";
-import { ArrowRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { useProjects } from "@/application/useCases/useProjects";
@@ -40,7 +39,6 @@ export function MissionControlUsage() {
             className="inline-flex h-6 items-center gap-1 text-xs font-medium text-accent-brand-bright"
           >
             {t("home.usageToday.see")}
-            <ArrowRight className="size-3.5" aria-hidden />
           </Link>
         </div>
       }

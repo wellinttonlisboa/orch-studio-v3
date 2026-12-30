@@ -14,6 +14,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Overview and Mission Control follow the approved screens.** Grok Build shows its mark, an approval that waits uses the shield, today's usage is a smooth hourly curve, and the 7-day cost sparkline ends in a dot.
 
+- **Mission Control filters are underline tabs.** The summary line and the pill buttons are gone. All, Running, Needs you, Queued, and Finished sit on a full-width row with count badges. Header links such as See usage and Open Mission Control no longer carry a trailing arrow.
+
+- **Mission Control Needs you matches the Inbox, in every project.** A fresh folder with no Git, board, or agent rules now counts each health finding, and pending approvals, questions, clarifications, the attention queue, and permission requests. All is running + needs you + queued + finished today.
+
 - **Needs you uses an Inbox, and goes to the place that waits.** The rail and the expanded sidebar share one destination: health findings open Project health with the problem rows highlighted, board items open the card or the Needs you column, and mixed sources open a chooser. The expanded sidebar is 256px wide.
 - **Projects and Overview when you have no project yet.** The three ways to start — open a folder, clone from GitHub, and prepare a folder — share the same compact horizontal cards on both screens, with a centered empty state on Projects and a refined page header. The add-project menu stays hidden until at least one project is registered.
 

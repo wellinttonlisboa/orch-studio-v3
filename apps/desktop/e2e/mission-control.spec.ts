@@ -19,6 +19,8 @@ test.describe("Mission Control", () => {
     await expect(page.getByTestId("mission-control")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Mission Control" })).toBeVisible();
     await expect(page.getByText("Every project, live")).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^All/ })).toBeVisible();
+    await expect(page.getByRole("tab", { name: /^Needs you/ })).toBeVisible();
     await page.getByRole("button", { name: /New request/ }).click();
     await expect(page.getByTestId("new-request")).toBeVisible();
     await expect(page.getByText("Dispatch work to any project without leaving Mission Control")).toBeVisible();
