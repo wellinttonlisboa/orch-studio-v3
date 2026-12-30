@@ -4,8 +4,8 @@ import {
   Columns3,
   MessageSquare,
   Paperclip,
-  Share2,
   TriangleAlert,
+  Workflow,
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -275,7 +275,11 @@ export function NewRequestDialog({
       <DialogContent
         showCloseButton
         closeLabel={t("ui.dialog.close")}
-        className="flex h-[min(660px,calc(100vh-2rem))] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
+        className={
+          initiative
+            ? "flex h-[min(748px,calc(100vh-2rem))] w-[735px] max-w-[735px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[735px]"
+            : "flex h-[min(660px,calc(100vh-2rem))] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
+        }
         data-testid="new-request"
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -302,7 +306,7 @@ export function NewRequestDialog({
             <div className="mx-auto max-w-[42rem] text-center">
               <span className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
                 {initiative ? (
-                  <Share2 className="size-5" aria-hidden />
+                  <Workflow className="size-5" aria-hidden />
                 ) : (
                   <MessageSquare className="size-5" aria-hidden />
                 )}
@@ -330,7 +334,7 @@ export function NewRequestDialog({
                       ["card", Columns3],
                       ["chat", MessageSquare],
                       ["quick_task", Zap],
-                      ["initiative", Share2],
+                      ["initiative", Workflow],
                     ] as const)
                   : ([
                       ["card", Columns3],

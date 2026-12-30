@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { ChevronDown, Layers } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { Project } from "@/domain/project/project";
@@ -101,10 +101,13 @@ export function RequestInitiativeProjectPicker({
       <PopoverContent
         align="start"
         side="top"
-        className="w-[28rem] bg-popover p-0"
+        className="w-[400px] bg-popover p-0"
         data-testid="initiative-project-picker"
       >
-        <Command shouldFilter={false}>
+        <Command
+          shouldFilter={false}
+          className="[&_[cmdk-input-wrapper]]:mx-2 [&_[cmdk-input-wrapper]]:mt-2 [&_[cmdk-input-wrapper]]:rounded-lg [&_[cmdk-input-wrapper]]:border [&_[cmdk-input-wrapper]]:border-accent-brand [&_[cmdk-input-wrapper]]:px-2"
+        >
           <div className="relative">
             <CommandInput
               value={search}
@@ -113,7 +116,7 @@ export function RequestInitiativeProjectPicker({
               aria-label={t("missionControl.request.initiative.search")}
               className="pr-24"
             />
-            <span className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-[11px] text-text-muted">
+            <span className="pointer-events-none absolute top-1/2 right-5 -translate-y-1/2 text-[11px] text-text-muted">
               {t("missionControl.request.initiative.selected", { count: selected.length })}
             </span>
           </div>
@@ -151,6 +154,7 @@ export function RequestInitiativeProjectPicker({
                   }
                   aria-label={workspace.name}
                 />
+                <Layers className="size-3.5 text-text-muted" aria-hidden />
                 <span className="text-xs font-semibold">{workspace.name}</span>
                 <span className="rounded-md bg-surface-canvas px-1.5 py-0.5 text-[10px] text-text-muted">
                   {t("missionControl.request.initiative.workspace")}
@@ -177,7 +181,7 @@ export function RequestInitiativeProjectPicker({
                       className={cn(
                         "flex w-full items-center gap-2 rounded-lg px-2 py-2 text-left",
                         selected.includes(own.id)
-                          ? "bg-accent-muted/50"
+                          ? "bg-accent-muted"
                           : "hover:bg-surface-interactive",
                       )}
                       onSelect={() => toggle(own.id)}
@@ -216,7 +220,7 @@ export function RequestInitiativeProjectPicker({
                 {others.map((own) => (
                   <span
                     key={own.id}
-                    className="inline-flex items-center gap-1 text-[11px] text-text-muted"
+                    className="inline-flex items-center gap-1 rounded-md border border-border-hairline px-1.5 py-0.5 text-[11px] text-text-muted"
                   >
                     {tile(own, "size-[16px] rounded-[4px] text-[8px]")}
                     {own.displayName}
@@ -239,7 +243,6 @@ export function RequestInitiativeProjectPicker({
               className="text-xs font-medium text-accent-brand-bright"
               onClick={() => onOpenChange(false)}
             >
-              {selected.length >= 2 ? <Check className="mr-1 inline size-3" aria-hidden /> : null}
               {t("missionControl.request.initiative.done")}
             </button>
           </div>

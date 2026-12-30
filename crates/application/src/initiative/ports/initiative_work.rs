@@ -42,6 +42,9 @@ pub trait InitiativeWork: Send + Sync {
     /// Lines added and removed on the card worktree against its base.
     async fn line_counts(&self, project_id: &str, card_id: &str) -> Result<(u32, u32), PortError>;
 
+    /// Short HEAD commit of the card worktree.
+    async fn head_commit(&self, project_id: &str, card_id: &str) -> Result<String, PortError>;
+
     /// Removes the worktree.
     async fn remove_worktree(&self, project_id: &str, card_id: &str) -> Result<(), PortError>;
 

@@ -1,6 +1,7 @@
 import type { ChangesetEntry } from "@/domain/initiative/changesetEntry";
 import type { ChildCard } from "@/domain/initiative/childCard";
 import type { ContractCheck } from "@/domain/initiative/contractCheck";
+import type { InitiativeNote } from "@/domain/initiative/initiativeNote";
 import type { InitiativeStatus } from "@/domain/initiative/initiativeStatus";
 import type { SharedContract } from "@/domain/initiative/sharedContract";
 
@@ -23,4 +24,5 @@ export interface Initiative {
   registryCommit: string | null;
   reposDone: number;
   currentWave: number;
+  notes: InitiativeNote[];
 }

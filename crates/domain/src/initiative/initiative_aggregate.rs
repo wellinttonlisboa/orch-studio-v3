@@ -2,8 +2,8 @@
 
 use super::{
     ChildCard, ChildCardStatus, ContractCheck, ExecutionPlan, InitiativeError, InitiativeId,
-    InitiativeRestore, InitiativeStatus, InitiativeTitle, LinkedChangeset, SharedContract,
-    checks_passed, wave_of,
+    InitiativeNote, InitiativeRestore, InitiativeStatus, InitiativeTitle, LinkedChangeset,
+    SharedContract, checks_passed, wave_of,
 };
 
 /// Cross-project work: contract, waves of child cards, and a linked changeset.
@@ -25,6 +25,7 @@ pub struct Initiative {
     created_at_unix_ms: u64,
     approved_at_unix_ms: Option<u64>,
     registry_commit: Option<String>,
+    notes: Vec<InitiativeNote>,
 }
 
 impl Initiative {
@@ -58,6 +59,7 @@ impl Initiative {
             created_at_unix_ms,
             approved_at_unix_ms: None,
             registry_commit: None,
+            notes: Vec::new(),
         })
     }
 
@@ -81,6 +83,7 @@ impl Initiative {
             created_at_unix_ms: fields.created_at_unix_ms,
             approved_at_unix_ms: fields.approved_at_unix_ms,
             registry_commit: fields.registry_commit,
+            notes: fields.notes,
         }
     }
 
@@ -148,6 +151,20 @@ impl Initiative {
     #[must_use]
     pub fn with_changeset(mut self, changeset: LinkedChangeset) -> Self {
         self.changeset = changeset;
+        self
+    }
+
+    /// Records the producer commit shown on the running screen.
+    #[must_use]
+    pub fn with_registry_commit(mut self, commit: Option<String>) -> Self {
+        self.registry_commit = commit;
+        self
+    }
+
+    /// Appends a recorded fact.
+    #[must_use]
+    pub fn with_note(mut self, note: InitiativeNote) -> Self {
+        self.notes.push(note);
         self
     }
 
@@ -306,6 +323,12 @@ impl Initiative {
     #[must_use]
     pub fn registry_commit(&self) -> Option<&str> {
         self.registry_commit.as_deref()
+    }
+
+    /// Recorded facts, oldest first.
+    #[must_use]
+    pub fn notes(&self) -> &[InitiativeNote] {
+        &self.notes
     }
 
     /// How many child cards are done.

@@ -3,8 +3,8 @@
 use domain::{
     ChangesetEntry, ChangesetEntryRestore, ChildCard, ChildCardRestore, ChildCardStatus,
     ContractCheck, ContractCheckKind, ContractKind, ExecutionPlan, Initiative, InitiativeId,
-    InitiativeRestore, InitiativeStatus, InitiativeTitle, LinkedChangeset, PlanNode,
-    SharedContract,
+    InitiativeNote, InitiativeRestore, InitiativeStatus, InitiativeTitle, LinkedChangeset,
+    PlanNode, SharedContract,
 };
 use serde::{Deserialize, Serialize};
 
@@ -28,6 +28,15 @@ pub(super) struct StoredInitiative {
     created_at_unix_ms: u64,
     approved_at_unix_ms: Option<u64>,
     registry_commit: Option<String>,
+    #[serde(default)]
+    notes: Vec<StoredNote>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+struct StoredNote {
+    at_unix_ms: u64,
+    code: String,
+    subject: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -159,6 +168,15 @@ pub(super) fn from_domain(initiative: &Initiative) -> StoredInitiative {
         created_at_unix_ms: initiative.created_at_unix_ms(),
         approved_at_unix_ms: initiative.approved_at_unix_ms(),
         registry_commit: initiative.registry_commit().map(str::to_owned),
+        notes: initiative
+            .notes()
+            .iter()
+            .map(|note| StoredNote {
+                at_unix_ms: note.at_unix_ms(),
+                code: note.code().to_owned(),
+                subject: note.subject().to_owned(),
+            })
+            .collect(),
     }
 }
 
@@ -242,5 +260,10 @@ pub(super) fn to_domain(stored: StoredInitiative) -> Result<Initiative, PortErro
         created_at_unix_ms: stored.created_at_unix_ms,
         approved_at_unix_ms: stored.approved_at_unix_ms,
         registry_commit: stored.registry_commit,
+        notes: stored
+            .notes
+            .into_iter()
+            .map(|note| InitiativeNote::new(note.at_unix_ms, note.code, note.subject))
+            .collect(),
     }))
 }

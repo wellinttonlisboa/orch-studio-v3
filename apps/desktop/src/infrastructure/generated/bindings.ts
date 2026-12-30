@@ -1679,6 +1679,18 @@ export type InitiativeDto = {
 	repos_done: number,
 	/**  Current wave. */
 	current_wave: number,
+	/**  Recorded facts, oldest first. */
+	notes: InitiativeNoteDto[],
+};
+
+/**  One recorded fact of an initiative. */
+export type InitiativeNoteDto = {
+	/**  When it happened. */
+	at_unix_ms: number | null,
+	/**  Activity code. */
+	code: string,
+	/**  What the code mentions. */
+	subject: string,
 };
 
 /**  Detection snapshot for clients. */

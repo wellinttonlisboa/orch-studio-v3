@@ -34,10 +34,12 @@ describe("mapInitiative", () => {
       registry_commit: null,
       repos_done: 0,
       current_wave: 1,
+      notes: [{ at_unix_ms: 11, code: "initiative.activity.drafted", subject: "" }],
     });
     expect(mapped.workspaceId).toBe("sansys");
     expect(mapped.status).toBe("awaiting_contract_approval");
     expect(mapped.contracts[0]?.kind).toBe("openapi");
     expect(mapped.children[0]?.projectId).toBe("shared");
+    expect(mapped.notes[0]?.code).toBe("initiative.activity.drafted");
   });
 });

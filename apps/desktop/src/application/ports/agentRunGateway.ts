@@ -2,6 +2,12 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type { AgentRequestAnswer, AgentRunEvent, AgentRunOutput } from "@/domain/agentRun/agentRun";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 
+/** One activity-bus event, with the instant it was published. */
+export type ActivityPulse = {
+  kind: string;
+  atUnixMs: number;
+};
+
 /** Port for a run of an agent, whatever it works for. */
 export interface AgentRunGateway {
   readonly kind: TransportKind;
@@ -19,6 +25,8 @@ export interface AgentRunGateway {
   subscribeActivity?(onAgents: (agents: WorkingAgent[]) => void): () => void;
   /** Told when a run, the queue, or what waits for a person changes. */
   subscribeActivityChanges?(onChange: (kind: string) => void): () => void;
+  /** Told of each activity-bus event, including its timestamp. Catch-up starts at the first event. */
+  subscribeActivityEvents?(onEvent: (event: ActivityPulse) => void): () => void;
   /** Stops a run of a card or of a conversation. */
   stopRun?(projectId: string, runId: string): Promise<void>;
   /** Runs whose plan the person waits for. */

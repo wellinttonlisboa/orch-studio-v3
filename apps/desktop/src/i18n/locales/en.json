@@ -3344,5 +3344,19 @@
   "initiative.stopHint": "Stop all stops every agent and keeps worktrees, branches and Draft PRs.",
   "initiative.cancelHint": "Cancel (rollback) runs Saga compensation in reverse order: closes Draft PRs, then removes the initiative's worktrees and branches.",
   "initiative.cancelConfirm": "Cancel closes Draft PRs and removes the initiative worktrees and branches.",
-  "initiative.keep": "Keep initiative"
+  "initiative.keep": "Keep initiative",
+  "initiative.cardIdMissing": "—",
+  "initiative.diffHunk": "@@ -0,0 +1,{{count}} @@",
+  "initiative.viewContract": "View contract",
+  "initiative.approvedAgo": "Approved {{when}}",
+  "initiative.started": "Started {{when}}",
+  "initiative.activity.drafted": "Drafted the shared contract.",
+  "initiative.activity.approved": "Approved the shared contract.",
+  "initiative.activity.started": "Started {{project}}.",
+  "initiative.activity.mounted": "Mounted {{producer}} worktree (read-only) for {{project}}.",
+  "initiative.activity.draftLinked": "{{pull}} linked to {{project}}.",
+  "initiative.activity.done": "{{project}} finished.",
+  "initiative.stopActionHint": "stops every agent and keeps worktrees, branches and Draft PRs.",
+  "initiative.cancelActionHint": "runs Saga compensation in reverse order: closes Draft PRs, then removes the initiative's worktrees and branches.",
+  "missionControl.initiative.startsAfter": "Wave {{wave}} · Starts after {{project}} is done"
 }

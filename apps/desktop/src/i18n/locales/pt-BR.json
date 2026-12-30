@@ -3344,5 +3344,19 @@
   "initiative.stopHint": "Parar tudo interrompe cada agente e mantém worktrees, branches e Draft PRs.",
   "initiative.cancelHint": "Cancelar (reverter) executa a compensação da Saga em ordem inversa: fecha os Draft PRs e depois remove os worktrees e branches da iniciativa.",
   "initiative.cancelConfirm": "Cancelar fecha os Draft PRs e remove os worktrees e branches da iniciativa.",
-  "initiative.keep": "Manter iniciativa"
+  "initiative.keep": "Manter iniciativa",
+  "initiative.cardIdMissing": "—",
+  "initiative.diffHunk": "@@ -0,0 +1,{{count}} @@",
+  "initiative.viewContract": "Ver contrato",
+  "initiative.approvedAgo": "Aprovado {{when}}",
+  "initiative.started": "Iniciado {{when}}",
+  "initiative.activity.drafted": "Contrato compartilhado rascunhado.",
+  "initiative.activity.approved": "Contrato compartilhado aprovado.",
+  "initiative.activity.started": "{{project}} iniciado.",
+  "initiative.activity.mounted": "Worktree de {{producer}} montado (somente leitura) para {{project}}.",
+  "initiative.activity.draftLinked": "{{pull}} vinculado a {{project}}.",
+  "initiative.activity.done": "{{project}} concluído.",
+  "initiative.stopActionHint": "interrompe cada agente e mantém worktrees, branches e Draft PRs.",
+  "initiative.cancelActionHint": "executa a compensação da Saga em ordem inversa: fecha os Draft PRs e depois remove os worktrees e branches da iniciativa.",
+  "missionControl.initiative.startsAfter": "Wave {{wave}} · Começa depois que {{project}} terminar"
 }

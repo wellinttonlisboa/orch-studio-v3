@@ -4,6 +4,7 @@ import type { InitiativeDto } from "@/infrastructure/generated/bindings";
 import { mapChangesetEntry } from "@/infrastructure/transport/mappers/changesetEntryMapper";
 import { mapChildCard } from "@/infrastructure/transport/mappers/childCardMapper";
 import { mapContractCheck } from "@/infrastructure/transport/mappers/contractCheckMapper";
+import { mapInitiativeNote } from "@/infrastructure/transport/mappers/initiativeNoteMapper";
 import { mapSharedContract } from "@/infrastructure/transport/mappers/sharedContractMapper";
 
 function statusOf(value: string): InitiativeStatus {
@@ -41,5 +42,6 @@ export function mapInitiative(dto: InitiativeDto): Initiative {
     registryCommit: dto.registry_commit ?? null,
     reposDone: dto.repos_done,
     currentWave: dto.current_wave,
+    notes: (dto.notes ?? []).map(mapInitiativeNote),
   };
 }

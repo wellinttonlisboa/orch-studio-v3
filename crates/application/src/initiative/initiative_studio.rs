@@ -4,7 +4,7 @@ use std::sync::Arc;
 
 use domain::{
     AdditionalRoot, AdditionalRootId, ChildCard, ChildCardStatus, Initiative, InitiativeId,
-    LinkedChangeset, OverlayMode, SagaStep, saga_rollback,
+    InitiativeNote, LinkedChangeset, OverlayMode, SagaStep, saga_rollback,
 };
 
 use super::ports::{
@@ -61,7 +61,12 @@ impl InitiativeStudio {
         let checks = self.checker.check(&planned.contracts, &planned.plan);
         let drafted = initiative
             .contract_drafted(planned.contracts, checks, planned.plan)
-            .map_err(PortError::rejected)?;
+            .map_err(PortError::rejected)?
+            .with_note(InitiativeNote::new(
+                self.clock.unix_millis(),
+                "initiative.activity.drafted",
+                "",
+            ));
         self.initiatives.save(&drafted).await?;
         self.tell().await;
         Ok(drafted)
@@ -78,7 +83,11 @@ impl InitiativeStudio {
             let (path, branch) = self.work.ensure_worktree(child.project_id(), &card_id).await?;
             children.push(child.clone().attached(card_id, path, branch));
         }
-        let started = initiative.with_children(children);
+        let started = initiative.with_children(children).with_note(InitiativeNote::new(
+            self.clock.unix_millis(),
+            "initiative.activity.approved",
+            "",
+        ));
         self.initiatives.save(&started).await?;
         self.advance(started).await
     }
@@ -124,11 +133,89 @@ impl InitiativeStudio {
                 Some(run_id),
             );
         }
+        let previous = initiative.children().to_vec();
+        let previous_drafts = initiative.changeset().entries().to_vec();
         let changeset = self.open_ready_drafts(&children, initiative.changeset()).await?;
-        let next = initiative.with_children(children).with_changeset(changeset).maybe_review();
+        let mut next = initiative.with_children(children.clone()).with_changeset(changeset.clone());
+        next = self.record_progress(next, &previous, previous_drafts.as_slice(), &changeset);
+        next = self.record_registry(next).await?;
+        let next = next.maybe_review();
         self.initiatives.save(&next).await?;
         self.tell().await;
         Ok(next)
+    }
+
+    fn record_progress(
+        &self,
+        mut next: Initiative,
+        previous: &[ChildCard],
+        previous_drafts: &[domain::ChangesetEntry],
+        changeset: &LinkedChangeset,
+    ) -> Initiative {
+        let now = self.clock.unix_millis();
+        let children = next.children().to_vec();
+        for child in &children {
+            let before = previous.iter().find(|own| own.project_id() == child.project_id());
+            let was = before.map(ChildCard::status);
+            if child.status() == ChildCardStatus::Implementing
+                && was != Some(ChildCardStatus::Implementing)
+            {
+                next = next.with_note(InitiativeNote::new(
+                    now,
+                    "initiative.activity.started",
+                    child.project_id(),
+                ));
+                for dep in child.depends_on() {
+                    next = next.with_note(InitiativeNote::new(
+                        now,
+                        "initiative.activity.mounted",
+                        format!("{}|{dep}", child.project_id()),
+                    ));
+                }
+            }
+            if child.status() == ChildCardStatus::Done && was != Some(ChildCardStatus::Done) {
+                next = next.with_note(InitiativeNote::new(
+                    now,
+                    "initiative.activity.done",
+                    child.project_id(),
+                ));
+            }
+        }
+        for entry in changeset.entries() {
+            let Some(label) = entry.pull_request() else {
+                continue;
+            };
+            let already = previous_drafts.iter().any(|own| {
+                own.project_id() == entry.project_id() && own.pull_request() == Some(label)
+            });
+            if already {
+                continue;
+            }
+            next = next.with_note(InitiativeNote::new(
+                now,
+                "initiative.activity.draftLinked",
+                format!("{}|{label}", entry.project_id()),
+            ));
+        }
+        next
+    }
+
+    async fn record_registry(&self, next: Initiative) -> Result<Initiative, PortError> {
+        if next.registry_commit().is_some() {
+            return Ok(next);
+        }
+        let Some(producer) = next.children().iter().find(|child| {
+            child.producer() && child.status() == ChildCardStatus::Done && child.card_id().is_some()
+        }) else {
+            return Ok(next);
+        };
+        let Some(card_id) = producer.card_id() else {
+            return Ok(next);
+        };
+        match self.work.head_commit(producer.project_id(), card_id).await {
+            Ok(commit) => Ok(next.with_registry_commit(Some(commit))),
+            Err(_) => Ok(next),
+        }
     }
 
     async fn open_ready_drafts(

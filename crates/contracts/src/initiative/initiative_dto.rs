@@ -4,7 +4,9 @@ use domain::Initiative;
 use serde::{Deserialize, Serialize};
 use specta::Type;
 
-use super::{ChangesetEntryDto, ChildCardDto, ContractCheckDto, SharedContractDto};
+use super::{
+    ChangesetEntryDto, ChildCardDto, ContractCheckDto, InitiativeNoteDto, SharedContractDto,
+};
 
 /// One initiative on the wire.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Type)]
@@ -45,6 +47,8 @@ pub struct InitiativeDto {
     pub repos_done: u32,
     /// Current wave.
     pub current_wave: u32,
+    /// Recorded facts, oldest first.
+    pub notes: Vec<InitiativeNoteDto>,
 }
 
 impl From<&Initiative> for InitiativeDto {
@@ -67,6 +71,7 @@ impl From<&Initiative> for InitiativeDto {
             registry_commit: value.registry_commit().map(str::to_owned),
             repos_done: value.repos_done() as u32,
             current_wave: value.current_wave(),
+            notes: value.notes().iter().map(InitiativeNoteDto::from).collect(),
         }
     }
 }

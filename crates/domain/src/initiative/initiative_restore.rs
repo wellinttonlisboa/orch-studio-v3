@@ -1,8 +1,8 @@
 //! Fields needed to restore an [`super::Initiative`].
 
 use super::{
-    ChildCard, ContractCheck, ExecutionPlan, InitiativeId, InitiativeStatus, InitiativeTitle,
-    LinkedChangeset, SharedContract,
+    ChildCard, ContractCheck, ExecutionPlan, InitiativeId, InitiativeNote, InitiativeStatus,
+    InitiativeTitle, LinkedChangeset, SharedContract,
 };
 
 /// Stored initiative, rebuilt without running transitions.
@@ -40,4 +40,6 @@ pub struct InitiativeRestore {
     pub approved_at_unix_ms: Option<u64>,
     /// Registry commit shown on the running screen.
     pub registry_commit: Option<String>,
+    /// Recorded facts, oldest first.
+    pub notes: Vec<InitiativeNote>,
 }

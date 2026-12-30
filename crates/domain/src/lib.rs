@@ -129,8 +129,9 @@ pub use git::{
 pub use initiative::{
     ChangesetEntry, ChangesetEntryRestore, ChildCard, ChildCardRestore, ChildCardStatus,
     ContractCheck, ContractCheckKind, ContractKind, ExecutionPlan, Initiative, InitiativeError,
-    InitiativeId, InitiativeRestore, InitiativeStatus, InitiativeTitle, LinkedChangeset, PlanNode,
-    SagaStep, SharedContract, checks_passed, saga_rollback, wave_of, waves_of,
+    InitiativeId, InitiativeNote, InitiativeRestore, InitiativeStatus, InitiativeTitle,
+    LinkedChangeset, PlanNode, SagaStep, SharedContract, checks_passed, saga_rollback, wave_of,
+    waves_of,
 };
 pub use issue::{
     CardIssue, Issue, IssueAttachment, IssueChange, IssueComment, IssueError, IssueFilters,

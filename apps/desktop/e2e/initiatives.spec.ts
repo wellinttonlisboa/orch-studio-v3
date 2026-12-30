@@ -69,6 +69,21 @@ test.describe("Initiatives", () => {
         expect(added.ok(), await added.text()).toBe(true);
       }
     }
+    const icons = {
+      "sansys-shared": { type: "initials", text: "SS", color: "green" },
+      "sansys-pay": { type: "initials", text: "SP", color: "violet" },
+      "sansys-agency": { type: "initials", text: "SA", color: "blue" },
+    } as const;
+    for (const [id, name] of [
+      ["sansys-shared", "sansys-shared"],
+      ["sansys-pay", "sansys-pay"],
+      ["sansys-agency", "sansys-agency"],
+    ] as const) {
+      const painted = await request.put(`${env.apiUrl}/api/projects/${id}/identity`, {
+        data: { display_name: name, icon: icons[id] },
+      });
+      expect(painted.ok(), await painted.text()).toBe(true);
+    }
     const leftover = await request.get(`${env.apiUrl}/api/initiatives`);
     if (leftover.ok()) {
       const rows = (await leftover.json()) as { id: string; status: string }[];
@@ -178,6 +193,20 @@ test.describe("Initiatives", () => {
       });
     } finally {
       rmSync(hold, { force: true });
+      const leftover = await request.get(`${env.apiUrl}/api/initiatives`);
+      if (leftover.ok()) {
+        const rows = (await leftover.json()) as { id: string; status: string }[];
+        for (const row of rows) {
+          if (row.status !== "canceled" && row.status !== "done") {
+            await request.post(`${env.apiUrl}/api/initiatives/${row.id}/cancel`, {
+              data: { confirmed: true },
+            });
+          }
+        }
+      }
+      for (const id of ["sansys-shared", "sansys-pay", "sansys-agency"]) {
+        await request.delete(`${env.apiUrl}/api/projects/${id}`);
+      }
     }
   });
 });

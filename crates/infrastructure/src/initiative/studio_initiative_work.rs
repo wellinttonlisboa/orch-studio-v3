@@ -225,6 +225,35 @@ impl InitiativeWork for StudioInitiativeWork {
         Ok((additions, deletions))
     }
 
+    async fn head_commit(&self, project_id: &str, card_id: &str) -> Result<String, PortError> {
+        let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
+        let card_id = CardId::new(card_id).map_err(PortError::rejected)?;
+        let project = self
+            .projects
+            .find_by_id(&project_id)
+            .await?
+            .ok_or_else(|| PortError::missing("project.not_found", project_id.as_str()))?;
+        let spec = self
+            .specs
+            .find_by_card(&project_id, &card_id)
+            .await?
+            .ok_or_else(|| PortError::missing("worktree.plan_not_found", card_id.as_str()))?;
+        let worktree = Path::new(project.path().as_str()).join(spec.worktree_path());
+        let output = Command::new("git")
+            .args(["rev-parse", "--short", "HEAD"])
+            .current_dir(&worktree)
+            .stdout(Stdio::piped())
+            .stderr(Stdio::null())
+            .output()
+            .await
+            .map_err(|error| PortError::Io(format!("head commit: {error}")))?;
+        let commit = String::from_utf8_lossy(&output.stdout).trim().to_owned();
+        if commit.is_empty() {
+            return Err(PortError::Io("head commit".to_owned()));
+        }
+        Ok(commit)
+    }
+
     async fn card_done(&self, project_id: &str, card_id: &str) -> Result<bool, PortError> {
         let project_id = ProjectId::new(project_id).map_err(PortError::rejected)?;
         let card_id = CardId::new(card_id).map_err(PortError::rejected)?;

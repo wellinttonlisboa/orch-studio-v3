@@ -228,6 +228,10 @@ impl InitiativeWork for FakeWork {
         Ok((4, 1))
     }
 
+    async fn head_commit(&self, _project_id: &str, _card_id: &str) -> Result<String, PortError> {
+        Ok("a41c9e2".to_owned())
+    }
+
     async fn remove_worktree(&self, _project_id: &str, card_id: &str) -> Result<(), PortError> {
         self.removed.lock().expect("removed").push(card_id.to_owned());
         Ok(())

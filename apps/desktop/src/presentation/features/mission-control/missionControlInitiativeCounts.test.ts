@@ -52,6 +52,7 @@ function initiative(partial: Partial<Initiative>): Initiative {
     registryCommit: null,
     reposDone: 1,
     currentWave: 2,
+    notes: [],
     ...partial,
   };
 }
