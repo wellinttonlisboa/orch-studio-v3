@@ -56,6 +56,8 @@ impl SqliteAgentSessionRepository {
             title: row.title,
             provider_slug: row.provider_slug,
             permission_ceiling,
+            model_id: row.model_id,
+            reasoning_effort: row.reasoning_effort,
             copy: row.copy.map(|copy| SessionCopy {
                 folder: copy.folder,
                 branch: copy.branch,
@@ -87,6 +89,8 @@ impl SqliteAgentSessionRepository {
             title: session.title().to_owned(),
             provider_slug: session.provider_slug().to_owned(),
             permission_ceiling: session.permission_ceiling().as_str().to_owned(),
+            model_id: session.model_id().map(str::to_owned),
+            reasoning_effort: session.reasoning_effort().map(str::to_owned),
             copy: session.copy().map(|copy| StoredSessionCopy {
                 folder: copy.folder.clone(),
                 branch: copy.branch.clone(),

@@ -41,6 +41,22 @@ impl AgentExecutionSettings {
         }
     }
 
+    /// Settings for a conversation: the ceiling of the person, and the model and effort they picked.
+    #[must_use]
+    pub fn for_choice(
+        permission_ceiling: PermissionCeiling,
+        model: Option<ModelId>,
+        effort: Option<ReasoningEffort>,
+    ) -> Self {
+        Self {
+            model: model.filter(|own| !own.is_provider_default()),
+            reasoning_effort: effort,
+            permission_ceiling,
+            system_instructions: None,
+            skills: Vec::new(),
+        }
+    }
+
     /// Settings for a small question that needs no tool and no deep thinking.
     #[must_use]
     pub const fn small_question(model: Option<ModelId>, effort: Option<ReasoningEffort>) -> Self {

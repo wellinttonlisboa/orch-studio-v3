@@ -109,6 +109,7 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                     size="sm"
                     variant="outline"
                     className="h-7 px-2.5 text-xs"
+                    data-testid={`mission-request-${project.id}`}
                     onClick={() => onRequest(project.id)}
                   >
                     {t("missionControl.request.plus")}

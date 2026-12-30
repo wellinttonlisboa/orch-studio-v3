@@ -21,7 +21,12 @@ import { missionControlAllCount } from "@/presentation/features/mission-control/
 import { NewRequestDialog } from "@/presentation/features/mission-control/NewRequestDialog";
 import { RunPeekSheet } from "@/presentation/features/mission-control/RunPeekSheet";
 
-type Peek = { projectId: string; runId: string; title: string };
+type Peek = {
+  projectId: string;
+  runId: string;
+  title: string;
+  conversationId?: string | null;
+};
 
 /** Every project, live. */
 export function MissionControl() {
@@ -87,7 +92,7 @@ export function MissionControl() {
       {filter === "all" ? <MissionControlProjects onRequest={(id) => setRequestFor(id)} /> : null}
       {filter === "all" ? <MissionControlCapacity /> : null}
       {filter === "all" ? <MissionControlUsage /> : null}
-      {show("finished") ? <MissionControlFinished /> : null}
+      {show("finished") ? <MissionControlFinished onOpen={setPeek} /> : null}
       <RunPeekSheet peek={peek} onClose={() => setPeek(null)} />
       <NewRequestDialog
         open={requestFor !== undefined}
@@ -95,6 +100,16 @@ export function MissionControl() {
         onOpenChange={(open) => {
           if (!open) {
             setRequestFor(undefined);
+          }
+        }}
+        onStarted={(result, workType, projectId) => {
+          if ((workType === "chat" || workType === "quick_task") && result.runId) {
+            setPeek({
+              projectId,
+              runId: result.runId,
+              title: "",
+              conversationId: result.sessionId,
+            });
           }
         }}
       />

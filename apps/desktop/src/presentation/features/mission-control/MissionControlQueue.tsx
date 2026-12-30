@@ -74,9 +74,15 @@ export function MissionControlQueue() {
                       {own.workType === "card" ? ` · ${t("home.isolatedWorktree")}` : ""}
                     </span>
                   </div>
-                  <p className="mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs text-status-amber">
+                  <p
+                    className={`mt-0.5 flex items-center gap-1.5 whitespace-nowrap text-xs ${own.status === "failed" ? "text-status-rose" : "text-status-amber"}`}
+                  >
                     <Clock className="size-3.5 shrink-0" aria-hidden />
-                    <span>{waiting}</span>
+                    <span>
+                      {own.status === "failed"
+                        ? `${t("missionControl.queue.failed")}${own.failureCode ? ` · ${t(`errors.${own.failureCode}`, { subject: own.failureSubject ?? "" })}` : ""}`
+                        : waiting}
+                    </span>
                   </p>
                 </div>
                 <span className="w-[144px] shrink-0">

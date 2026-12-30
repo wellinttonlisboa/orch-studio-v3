@@ -204,6 +204,9 @@ async fn start_run(
             profile_slug: body.profile_slug,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
+            model_id: None,
+            reasoning_effort: None,
+            permission_ceiling: None,
         })
         .await?;
     Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))

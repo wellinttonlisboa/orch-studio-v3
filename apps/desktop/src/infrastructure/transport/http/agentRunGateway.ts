@@ -1,5 +1,6 @@
 import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
+import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type {
   AgentRunEventDto,
   AgentRunOutputDto,
@@ -32,6 +33,23 @@ export function createHttpAgentRunGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): AgentRunGateway {
+  const listeners = new Set<(agents: WorkingAgent[]) => void>();
+  let activity: EventSource | null = null;
+  const tell = (event: Event) => {
+    const message = event as MessageEvent<string>;
+    if (typeof message.data !== "string") {
+      return;
+    }
+    try {
+      const rows = JSON.parse(message.data) as WorkingAgentDto[];
+      const agents = rows.map(mapWorkingAgent);
+      for (const listener of listeners) {
+        listener(agents);
+      }
+    } catch {
+      // ignore malformed frames
+    }
+  };
   return {
     kind,
     async getRunOutput(projectId, runId) {
@@ -43,21 +61,17 @@ export function createHttpAgentRunGateway(
       return (await getJson<WorkingAgentDto[]>(url)).map(mapWorkingAgent);
     },
     subscribeActivity(onAgents) {
-      const source = new EventSource(apiUrl("/api/events/activity", baseUrl));
-      source.addEventListener("activity", (event) => {
-        const message = event as MessageEvent<string>;
-        if (typeof message.data !== "string") {
-          return;
-        }
-        try {
-          const rows = JSON.parse(message.data) as WorkingAgentDto[];
-          onAgents(rows.map(mapWorkingAgent));
-        } catch {
-          // ignore malformed frames
-        }
-      });
+      listeners.add(onAgents);
+      if (!activity) {
+        activity = new EventSource(apiUrl("/api/events/activity", baseUrl));
+        activity.addEventListener("activity", tell);
+      }
       return () => {
-        source.close();
+        listeners.delete(onAgents);
+        if (listeners.size === 0 && activity) {
+          activity.close();
+          activity = null;
+        }
       };
     },
     async stopRun(projectId, runId) {

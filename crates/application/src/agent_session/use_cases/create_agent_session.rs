@@ -18,6 +18,10 @@ pub struct CreateAgentSessionQuery {
     pub provider_slug: String,
     /// What the agent may do without asking; it asks for everything when none is given.
     pub permission_ceiling: Option<String>,
+    /// Model to request; none leaves the choice to the provider.
+    pub model_id: Option<String>,
+    /// Reasoning depth to request; none leaves the choice to the provider.
+    pub reasoning_effort: Option<String>,
     /// Whether it works in a copy of the project instead of in its folder.
     pub separate_copy: bool,
 }
@@ -73,6 +77,8 @@ impl<'a> CreateAgentSessionHandler<'a> {
             title: query.title,
             provider_slug: query.provider_slug,
             permission_ceiling,
+            model_id: query.model_id.filter(|own| !own.trim().is_empty()),
+            reasoning_effort: query.reasoning_effort.filter(|own| !own.trim().is_empty()),
             created_at_unix_ms: now,
         })
         .map_err(PortError::rejected)?;

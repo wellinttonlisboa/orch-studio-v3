@@ -3,11 +3,13 @@
 use std::sync::Arc;
 use std::time::Duration;
 
-use application::request_queue::use_cases::TakeReadyRequestsHandler;
+use application::request_queue::use_cases::{
+    FailQueuedRequestHandler, FinishQueuedRequestHandler, TakeReadyRequestsHandler, choice_of,
+};
 use bootstrap::Runtime;
 use tracing::warn;
 
-use crate::start_queued_work::start_queued_work;
+use crate::start_queued_work::{StartQueuedWork, start_queued_work};
 
 const LOOK_EVERY: Duration = Duration::from_secs(10);
 
@@ -32,16 +34,37 @@ pub async fn keep(runtime: Arc<Runtime>) {
                 }
             };
         for request in ready {
-            if let Err(error) = start_queued_work(
+            let id = request.id.as_str().to_owned();
+            match start_queued_work(
                 &runtime,
-                request.project_id.as_str().to_owned(),
-                request.work_type,
-                request.provider_slug,
-                request.prompt,
+                StartQueuedWork {
+                    project_id: request.project_id.as_str().to_owned(),
+                    work_type: request.work_type,
+                    provider_slug: request.provider_slug.clone(),
+                    prompt: request.prompt.clone(),
+                    choice: choice_of(&request),
+                },
             )
             .await
             {
-                warn!(%error, "a queued request did not start");
+                Ok(_) => {
+                    if let Err(error) =
+                        FinishQueuedRequestHandler::new(runtime.request_queue()).handle(id).await
+                    {
+                        warn!(%error, "a started request stayed in the queue");
+                    }
+                }
+                Err(error) => {
+                    let (code, subject) = error.message();
+                    if let Err(kept) = FailQueuedRequestHandler::new(runtime.request_queue())
+                        .handle(id, code.to_owned(), subject.to_owned())
+                        .await
+                    {
+                        warn!(%kept, "a queued request did not start and was not kept");
+                    } else {
+                        warn!(%error, "a queued request did not start");
+                    }
+                }
             }
         }
     }

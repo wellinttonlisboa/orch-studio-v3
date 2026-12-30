@@ -61,6 +61,8 @@ impl<'a> ContinueElsewhereHandler<'a> {
             title: query.title,
             provider_slug: query.provider_slug,
             permission_ceiling: ceiling.map_err(PortError::rejected)?,
+            model_id: before.session.model_id().map(str::to_owned),
+            reasoning_effort: before.session.reasoning_effort().map(str::to_owned),
             created_at_unix_ms: now,
         })
         .map_err(PortError::rejected)?;

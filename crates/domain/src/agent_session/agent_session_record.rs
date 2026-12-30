@@ -21,6 +21,10 @@ pub struct AgentSessionRecord {
     pub provider_slug: String,
     /// What the agent may do without asking.
     pub permission_ceiling: PermissionCeiling,
+    /// Model to request; none leaves the choice to the provider.
+    pub model_id: Option<String>,
+    /// Reasoning depth to request; none leaves the choice to the provider.
+    pub reasoning_effort: Option<String>,
     /// Its own copy of the project, when it has one.
     pub copy: Option<SessionCopy>,
     /// Lifecycle status.

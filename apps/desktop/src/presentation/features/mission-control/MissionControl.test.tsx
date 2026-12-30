@@ -63,7 +63,6 @@ let attention: Record<string, unknown[]>;
 let cards: Record<string, unknown[]>;
 let permissions: unknown[];
 let usage: unknown;
-
 const emptyUsage = {
   total: {
     inputTokens: 0,
@@ -179,8 +178,26 @@ const gateways = {
   requestQueue: {
     kind: "http",
     listQueued: async () => queued,
-    runNow: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    dispatch: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
+    preflight: async () => ({ ready: true, code: null }),
+    runNow: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
     cancel: async () => {},
+  },
+  agentProfile: {
+    kind: "http",
+    listProviderModelCatalog: async () => [],
   },
   overview: {
     kind: "http",

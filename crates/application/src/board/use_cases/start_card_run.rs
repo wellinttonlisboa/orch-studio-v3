@@ -35,6 +35,12 @@ pub struct StartCardRunQuery {
     pub provider_slug: Option<String>,
     /// Optional prompt override.
     pub prompt: Option<String>,
+    /// Model for this run only; defaults to the one of the agent.
+    pub model_id: Option<String>,
+    /// Effort for this run only; defaults to the one of the agent.
+    pub reasoning_effort: Option<String>,
+    /// What the agent may do without asking, when the person picked it.
+    pub permission_ceiling: Option<String>,
 }
 
 /// Started agent run snapshot.
@@ -148,6 +154,22 @@ impl StartCardRunHandler<'_> {
             .await?;
         if check.is_some() {
             execution.settings = execution.settings.read_only();
+        } else if query.model_id.is_some()
+            || query.reasoning_effort.is_some()
+            || query.permission_ceiling.is_some()
+        {
+            let ceiling = match query.permission_ceiling.as_deref() {
+                Some(token) => {
+                    domain::PermissionCeiling::from_str_token(token).map_err(PortError::rejected)?
+                }
+                None => execution.settings.permission_ceiling(),
+            };
+            let model = query.model_id.as_deref().and_then(|own| domain::ModelId::new(own).ok());
+            let effort = query
+                .reasoning_effort
+                .as_deref()
+                .and_then(|own| domain::ReasoningEffort::from_str_token(own).ok());
+            execution.settings = domain::AgentExecutionSettings::for_choice(ceiling, model, effort);
         }
         let task = execution.into_task(prompt);
         let id = self.executor.next_id()?;

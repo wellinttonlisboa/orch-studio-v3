@@ -167,9 +167,8 @@ test.describe("Needs you navigation", () => {
     await request.post(`${env.apiUrl}/api/projects/${project.id}/doctor/repairs`, {
       data: { remedy: "prepare_project" },
     });
-    await request.post(`${env.apiUrl}/api/projects/${project.id}/doctor/repairs`, {
-      data: { remedy: "create_repository" },
-    });
+    // An installed agent can leave Health clean after a repository is made. Keep Git missing
+    // so Health still waits beside the board, and Needs you opens the chooser.
     const card = await request.post(`${env.apiUrl}/api/projects/${project.id}/cards`, {
       data: { title: "Add login page" },
     });

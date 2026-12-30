@@ -79,6 +79,10 @@ pub struct StoredAgentSession {
     #[serde(default = "asks_first")]
     pub permission_ceiling: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model_id: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning_effort: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy: Option<StoredSessionCopy>,
     pub status: String,
     pub messages: Vec<StoredAgentSessionMessage>,

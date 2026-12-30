@@ -53,6 +53,9 @@ impl ContinueCardTasksHandler<'_> {
             profile_slug: line.profile_slug,
             provider_slug: line.provider_slug,
             prompt: None,
+            model_id: None,
+            reasoning_effort: None,
+            permission_ceiling: None,
         };
         self.start.handle(query).await?;
         Ok(true)

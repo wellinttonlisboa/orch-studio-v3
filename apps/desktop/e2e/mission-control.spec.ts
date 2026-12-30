@@ -1,3 +1,6 @@
+import { mkdirSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
 import { seedEnglishUi } from "./helpers";
@@ -24,5 +27,63 @@ test.describe("Mission Control", () => {
     await page.getByRole("button", { name: /New request/ }).click();
     await expect(page.getByTestId("new-request")).toBeVisible();
     await expect(page.getByText("Dispatch work to any project without leaving Mission Control")).toBeVisible();
+    await expect(page.getByText("What should the agent do?")).toBeVisible();
   });
+
+  test("dispatches a chat, a card, and a quick task", async ({ page }) => {
+    await seedEnglishUi(page, env.projectId);
+    await page.goto("/mission-control");
+    await page.getByRole("button", { name: /New request/ }).click();
+    await expect(page.getByTestId("new-request")).toBeVisible();
+    await page.getByLabel("Ask anything…").fill("Explain the sample project");
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByTestId("run-peek")).toBeVisible();
+    await page.getByRole("button", { name: "Close preview" }).click();
+
+    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByLabel("Ask anything…").fill("Add a health note");
+    await page.getByLabel("Work type").click();
+    await page.getByRole("button", { name: /^Card/ }).click();
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByTestId("request-card-created")).toContainText("Card created in");
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByLabel("Ask anything…").fill("List the files in this folder");
+    await page.getByLabel("Work type").click();
+    await page.getByRole("button", { name: /^Quick task/ }).click();
+    await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
+    await page.getByRole("button", { name: "Send" }).click();
+    await expect(page.getByTestId("run-peek")).toBeVisible();
+  });
+
+  test("Chat without a commit stays in the composer with the explanation", async ({
+    page,
+    request,
+  }) => {
+    const folder = path.join(tmpdir(), `mission-chat-${Date.now()}`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, "README.md"), "# No commit\n");
+    const created = await request.post(`${env.apiUrl}/api/projects`, {
+      data: { path: folder, display_name: "No Commit" },
+    });
+    expect(created.ok()).toBeTruthy();
+    const bare = (await created.json()) as { id: string };
+
+    try {
+      await seedEnglishUi(page, env.projectId);
+      await page.goto("/mission-control");
+      await page.getByTestId(`mission-request-${bare.id}`).click();
+      await expect(page.getByTestId("new-request")).toBeVisible();
+      await page.getByLabel("Ask anything…").fill("Explain this folder");
+      await expect(page.getByTestId("request-chat-needs-commit")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Send" })).toBeDisabled();
+      await expect(page.getByLabel("Ask anything…")).toHaveValue("Explain this folder");
+    } finally {
+      await request.delete(`${env.apiUrl}/api/projects/${bare.id}`);
+    }
+  });
+
 });

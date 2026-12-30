@@ -1183,6 +1183,8 @@ export type DispatchRequestDto = {
 	card_id?: string | null,
 	/**  Conversation that was created, when the work is a chat or a quick task. */
 	session_id?: string | null,
+	/**  Run that began, when the work started. */
+	run_id?: string | null,
 };
 
 /**  Single doctor check on the wire. */
@@ -2652,6 +2654,14 @@ export type PlanStepDto = {
 	state: string,
 };
 
+/**  Whether a request can start. */
+export type PreflightRequestDto = {
+	/**  Whether the work can start. */
+	ready: boolean,
+	/**  Why it cannot, when it cannot. */
+	code?: string | null,
+};
+
 /**  Preview of changing a card integration base branch. */
 export type PreviewBaseBranchChangeDto = {
 	/**  old_base_branch field on the wire. */
@@ -3022,6 +3032,49 @@ export type QuestionAnswerDto = {
 	words: string[],
 };
 
+/**  Something that goes with a queued request. */
+export type QueuedAttachmentDto = 
+/**  A picture. */
+{ type: "image"; 
+/**  Name of its file. */
+name: string; 
+/**  The file, in base 64. */
+data: string } | 
+/**  A text that is not in the project. */
+{ type: "text"; 
+/**  Name of its file, or empty. */
+name: string; 
+/**  Whether it came from a terminal of the app. */
+terminal: boolean; 
+/**  The text. */
+text: string } | 
+/**  A file of the project. */
+{ type: "project_file"; 
+/**  Its path in the project. */
+path: string; 
+/**  First and last line, when it is not all of it. */
+lines?: [number, number] | null } | 
+/**  A folder of the project. */
+{ type: "project_folder"; 
+/**  Its path in the project. */
+path: string } | 
+/**  A card of the board. */
+{ type: "card"; 
+/**  Id of the card. */
+id: string; 
+/**  Title of the card. */
+title: string } | 
+/**  An issue of the tracker. */
+{ type: "issue"; 
+/**  Number of the issue. */
+number: number; 
+/**  Title of the issue. */
+title: string } | 
+/**  A skill of the project. */
+{ type: "skill"; 
+/**  Slug of the skill. */
+slug: string };
+
 /**  It goes when the agent ends what it is doing. */
 export type QueuedMessageDto = {
 	/**  Tells it from the others. */
@@ -3048,6 +3101,20 @@ export type QueuedRequestDto = {
 	provider_slug: string,
 	/**  Words of the person. */
 	prompt: string,
+	/**  Model to request; none leaves the choice to the provider. */
+	model_id?: string | null,
+	/**  Reasoning depth to request; none leaves the choice to the provider. */
+	reasoning_effort?: string | null,
+	/**  What the agent may do without asking. */
+	permission_ceiling: string,
+	/**  What comes with the request. */
+	attachments: QueuedAttachmentDto[],
+	/**  `waiting` or `failed`. */
+	status: string,
+	/**  Why it could not start, when it failed. */
+	failure_code?: string | null,
+	/**  What the failure names, when it names something. */
+	failure_subject?: string | null,
 	/**  When it was queued. */
 	queued_at_unix_ms: number,
 	/**  Place in the queue, from 1. */

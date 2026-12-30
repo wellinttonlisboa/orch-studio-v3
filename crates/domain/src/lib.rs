@@ -183,8 +183,9 @@ pub use quality::{
 };
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
 pub use request_queue::{
-    InvalidRequestQueueId, InvalidRequestWorkType, PLAN_QUEUE_PERCENT, QueuedRequest,
-    RequestQueueId, RequestWorkType, plan_is_above_queue,
+    InvalidRequestQueueId, InvalidRequestQueueStatus, InvalidRequestWorkType, PLAN_QUEUE_PERCENT,
+    QueuedAttachment, QueuedRequest, RequestQueueId, RequestQueueStatus, RequestWorkType,
+    plan_is_above_queue,
 };
 pub use sdd::{
     CHECKLIST_PATH, ChecklistItem, SddError, SpecAnalyzeFinding, SpecAnalyzeReport,

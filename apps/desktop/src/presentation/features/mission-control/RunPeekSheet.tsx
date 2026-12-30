@@ -1,8 +1,14 @@
 import { ArrowUpRight, Check, Eye, GitBranch } from "lucide-react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLiveRunOutput } from "@/application/useCases/agentRun/useLiveRunOutput";
 import { useStopRun } from "@/application/useCases/agentRun/useStopRun";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useAgentSession } from "@/application/useCases/agentSession/useAgentSession";
+import { useSendAgentSessionMessage } from "@/application/useCases/agentSession/useSendAgentSessionMessage";
+import { useStopAgentSession } from "@/application/useCases/agentSession/useStopAgentSession";
+import { useDecideInteractiveApproval } from "@/application/useCases/approvals/useDecideInteractiveApproval";
+import { useListInteractiveApprovals } from "@/application/useCases/approvals/useListInteractiveApprovals";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useProjects } from "@/application/useCases/useProjects";
 import type { AgentItem, FileChange } from "@/domain/agentRun/agentRun";
@@ -15,6 +21,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/presentation/components/ui/sheet";
+import { Textarea } from "@/presentation/components/ui/textarea";
 import { ProjectBadge } from "@/presentation/features/mission-control/ProjectBadge";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
@@ -32,7 +39,12 @@ const STAGE_OF: Record<string, (typeof STAGES)[number]> = {
   release: "review",
 };
 
-type Peek = { projectId: string; runId: string; title: string };
+type Peek = {
+  projectId: string;
+  runId: string;
+  title: string;
+  conversationId?: string | null;
+};
 
 function lineOf(item: AgentItem, read: (path: string) => string): string {
   const { kind } = item;
@@ -91,6 +103,16 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
   const stop = useStopRun();
   const openWork = useOpenWork();
   const work = agents.find((own) => own.run.id === peek?.runId);
+  const conversationId = peek?.conversationId ?? work?.conversationId ?? null;
+  const session = useAgentSession(peek?.projectId ?? null, conversationId).data;
+  const send = useSendAgentSessionMessage(peek?.projectId ?? "", conversationId ?? "");
+  const stopSession = useStopAgentSession(peek?.projectId ?? "", conversationId ?? "");
+  const decide = useDecideInteractiveApproval();
+  const approvals = useListInteractiveApprovals({ projectId: peek?.projectId }).data ?? [];
+  const pending = approvals.filter(
+    (own) => own.status === "pending" && own.projectId === peek?.projectId,
+  );
+  const [reply, setReply] = useState("");
   const project = projects.find((own) => own.id === peek?.projectId);
   const items = output.data?.items ?? [];
   const files = filesOf(items);
@@ -283,6 +305,75 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
               ))}
             </ul>
           </section>
+          {session ? (
+            <section className="space-y-2.5" data-testid="peek-conversation">
+              <h3 className="text-[13px] font-semibold">{t("missionControl.peek.conversation")}</h3>
+              <div className="space-y-2 rounded-xl border border-border-hairline bg-surface-elevated px-3.5 py-3.5">
+                {session.messages.length === 0 ? (
+                  <p className="text-xs text-text-muted">{t("missionControl.peek.logEmpty")}</p>
+                ) : (
+                  session.messages.map((message) => (
+                    <p key={`${message.createdAtUnixMs}-${message.role}`} className="text-xs">
+                      <span className="font-semibold">
+                        {message.role === "user" || message.role === "assistant"
+                          ? t(`missionControl.peek.role.${message.role}`)
+                          : message.role}
+                      </span>{" "}
+                      {message.content}
+                    </p>
+                  ))
+                )}
+              </div>
+              {pending.map((own) => (
+                <div
+                  key={own.id}
+                  className="flex items-center justify-between rounded-lg border border-border-hairline px-3 py-2"
+                >
+                  <span className="text-xs">{own.commandOrDetail ?? own.riskRationale}</span>
+                  <Button
+                    size="sm"
+                    className="h-7 px-2 text-xs"
+                    onClick={() => decide.mutate({ approvalId: own.id, decision: "approve_once" })}
+                  >
+                    {t("missionControl.peek.approve")}
+                  </Button>
+                </div>
+              ))}
+              {conversationId ? (
+                <div className="space-y-2">
+                  <Textarea
+                    value={reply}
+                    onChange={(event) => setReply(event.target.value)}
+                    placeholder={t("missionControl.peek.replyPlaceholder")}
+                    aria-label={t("missionControl.peek.reply")}
+                    className="min-h-16 text-xs"
+                  />
+                  <Button
+                    size="sm"
+                    className="h-8 px-3 text-xs"
+                    disabled={reply.trim().length === 0 || send.isPending}
+                    onClick={() => {
+                      if (!session) {
+                        return;
+                      }
+                      send.mutate(
+                        {
+                          message: { content: reply.trim(), attachments: [] },
+                          agent: {
+                            providerSlug: session.providerSlug,
+                            permission: session.permission,
+                          },
+                        },
+                        { onSuccess: () => setReply("") },
+                      );
+                    }}
+                  >
+                    {t("missionControl.peek.reply")}
+                  </Button>
+                </div>
+              ) : null}
+            </section>
+          ) : null}
         </div>
         <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border-hairline bg-surface-elevated px-5 py-3.5">
           <Button
@@ -291,6 +382,10 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
             className="h-8 px-3 text-xs text-status-rose"
             disabled={!peek}
             onClick={() => {
+              if (conversationId) {
+                stopSession.mutate();
+                return;
+              }
               if (peek) {
                 stop.mutate({ projectId: peek.projectId, runId: peek.runId });
               }

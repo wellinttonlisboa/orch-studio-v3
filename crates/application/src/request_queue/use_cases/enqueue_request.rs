@@ -1,7 +1,9 @@
 //! [`EnqueueRequestHandler`].
 
-use domain::{ProjectId, QueuedRequest, RequestQueueId, RequestWorkType};
+use domain::{ProjectId, QueuedRequest, RequestQueueId, RequestQueueStatus, RequestWorkType};
 
+use super::queued_choice::QueuedChoice;
+use crate::agent_session::ports::SessionCopies;
 use crate::project::ports::ProjectRepository;
 use crate::request_queue::ports::RequestQueueRepository;
 use crate::request_queue::use_cases::plan_usage_of::plan_is_full;
@@ -19,6 +21,8 @@ pub struct EnqueueRequestQuery {
     pub provider_slug: String,
     /// Words of the person.
     pub prompt: String,
+    /// Model, effort, permission and attachments.
+    pub choice: QueuedChoice,
 }
 
 /// Whether the request waits, or may start now.
@@ -35,6 +39,8 @@ pub enum EnqueueRequestOutput {
         provider_slug: String,
         /// Words of the person.
         prompt: String,
+        /// Model, effort, permission and attachments.
+        choice: QueuedChoice,
     },
 }
 
@@ -43,6 +49,7 @@ pub struct EnqueueRequestHandler<'a> {
     projects: &'a dyn ProjectRepository,
     queue: &'a dyn RequestQueueRepository,
     limits: &'a dyn PlanLimitsReader,
+    copies: &'a dyn SessionCopies,
     clock: &'a dyn Clock,
 }
 
@@ -53,9 +60,10 @@ impl<'a> EnqueueRequestHandler<'a> {
         projects: &'a dyn ProjectRepository,
         queue: &'a dyn RequestQueueRepository,
         limits: &'a dyn PlanLimitsReader,
+        copies: &'a dyn SessionCopies,
         clock: &'a dyn Clock,
     ) -> Self {
-        Self { projects, queue, limits, clock }
+        Self { projects, queue, limits, copies, clock }
     }
 
     /// Queues the request, or tells the caller to start it.
@@ -64,7 +72,8 @@ impl<'a> EnqueueRequestHandler<'a> {
         query: EnqueueRequestQuery,
     ) -> Result<EnqueueRequestOutput, PortError> {
         let project_id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
-        self.projects
+        let project = self
+            .projects
             .find_by_id(&project_id)
             .await?
             .ok_or_else(|| PortError::missing("project.not_found", ""))?;
@@ -75,6 +84,9 @@ impl<'a> EnqueueRequestHandler<'a> {
         }
         if query.provider_slug.trim().is_empty() {
             return Err(PortError::invalid("request.invalid_value", "provider_slug"));
+        }
+        if work_type == RequestWorkType::Chat && !self.copies.has_commit(project.path()).await? {
+            return Err(PortError::invalid("session.copy_needs_commit", ""));
         }
         if plan_is_full(self.limits, &query.provider_slug).await? {
             let now = self.clock.unix_millis();
@@ -87,6 +99,13 @@ impl<'a> EnqueueRequestHandler<'a> {
                 work_type,
                 provider_slug: query.provider_slug,
                 prompt,
+                model_id: query.choice.model_id,
+                reasoning_effort: query.choice.reasoning_effort,
+                permission_ceiling: query.choice.permission_ceiling,
+                attachments: query.choice.attachments,
+                status: RequestQueueStatus::Waiting,
+                failure_code: None,
+                failure_subject: None,
                 queued_at_unix_ms: now,
             };
             self.queue.save(&queued).await?;
@@ -97,6 +116,7 @@ impl<'a> EnqueueRequestHandler<'a> {
             work_type,
             provider_slug: query.provider_slug,
             prompt,
+            choice: query.choice,
         })
     }
 }

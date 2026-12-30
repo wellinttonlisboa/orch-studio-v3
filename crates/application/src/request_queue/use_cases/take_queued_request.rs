@@ -5,7 +5,8 @@ use domain::{QueuedRequest, RequestQueueId};
 use crate::request_queue::ports::RequestQueueRepository;
 use crate::shared::ports::PortError;
 
-/// Takes a request out of the queue so that it can start, even when the plan is still full.
+/// Reads a request so that it can start, even when the plan is still full. The request stays
+/// until the work starts.
 pub struct TakeQueuedRequestHandler<'a> {
     queue: &'a dyn RequestQueueRepository,
 }
@@ -17,15 +18,9 @@ impl<'a> TakeQueuedRequestHandler<'a> {
         Self { queue }
     }
 
-    /// The request, now out of the queue.
+    /// The request, still kept until the caller starts it.
     pub async fn handle(&self, id: String) -> Result<QueuedRequest, PortError> {
         let id = RequestQueueId::new(id).map_err(PortError::rejected)?;
-        let request = self
-            .queue
-            .get(&id)
-            .await?
-            .ok_or_else(|| PortError::missing("request_queue.not_found", ""))?;
-        self.queue.delete(&id).await?;
-        Ok(request)
+        self.queue.get(&id).await?.ok_or_else(|| PortError::missing("request_queue.not_found", ""))
     }
 }

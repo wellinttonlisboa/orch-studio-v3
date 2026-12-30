@@ -150,8 +150,21 @@ const gateways = {
   requestQueue: {
     kind: "http",
     listQueued: async () => [],
-    dispatch: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
-    runNow: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    dispatch: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
+    preflight: async () => ({ ready: true, code: null }),
+    runNow: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
     cancel: async () => {},
   },
   board: { kind: "http", getBoard: async () => ({ projectId: "shop", cards: [] }) },
@@ -168,7 +181,7 @@ const gateways = {
   automations: { kind: "http", listScheduledRoutines: async () => [] },
   usage: {
     kind: "http",
-    getReport: () => new Promise(() => {}),
+    getReport: vi.fn(() => new Promise(() => {})),
     getPlanLimits: vi.fn(async (): Promise<unknown[]> => []),
     getUsagePrivacySettings: async () => ({ quotaPollingEnabled: false }),
   },
@@ -188,6 +201,7 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  gateways.usage.getReport.mockImplementation(() => new Promise(() => {}));
   gateways.usage.getPlanLimits.mockResolvedValue([]);
   told = work;
   today = 1;
