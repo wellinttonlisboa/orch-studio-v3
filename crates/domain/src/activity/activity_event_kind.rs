@@ -13,6 +13,8 @@ pub enum ActivityEventKind {
     QueueChanged,
     /// The agents at work changed for another reason.
     ActivityChanged,
+    /// An initiative changed.
+    InitiativeChanged,
 }
 
 impl ActivityEventKind {
@@ -25,6 +27,7 @@ impl ActivityEventKind {
             Self::RunFinished => "run_finished",
             Self::QueueChanged => "queue_changed",
             Self::ActivityChanged => "activity_changed",
+            Self::InitiativeChanged => "initiative_changed",
         }
     }
 
@@ -37,6 +40,7 @@ impl ActivityEventKind {
             "run_finished" => Some(Self::RunFinished),
             "queue_changed" => Some(Self::QueueChanged),
             "activity_changed" => Some(Self::ActivityChanged),
+            "initiative_changed" => Some(Self::InitiativeChanged),
             _ => None,
         }
     }
@@ -54,6 +58,7 @@ mod tests {
             ActivityEventKind::RunFinished,
             ActivityEventKind::QueueChanged,
             ActivityEventKind::ActivityChanged,
+            ActivityEventKind::InitiativeChanged,
         ] {
             assert_eq!(ActivityEventKind::from_str_token(kind.as_str()), Some(kind));
         }

@@ -52,6 +52,9 @@ pub async fn start_queued_work(
         RequestWorkType::Card => start_card(runtime, work).await,
         RequestWorkType::Chat => start_session(runtime, work, true).await,
         RequestWorkType::QuickTask => start_session(runtime, work, false).await,
+        RequestWorkType::Initiative => {
+            Err(PortError::invalid("initiative.needs_workspace", work.project_id))
+        }
     }
 }
 
