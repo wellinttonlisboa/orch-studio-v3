@@ -432,6 +432,42 @@ it("opens the board of the project on that row", async () => {
   expect(activated).toContain("shop");
 });
 
+it("shows today's project cards when the header has usage", async () => {
+  projects = [shop];
+  checks = { shop: [] };
+  usage = {
+    ...emptyUsage,
+    total: {
+      inputTokens: 80_000,
+      cachedTokens: 1_000,
+      outputTokens: 500,
+      costUsd: 0.17,
+      savedUsd: 0,
+    },
+    projects: [
+      {
+        projectId: null,
+        name: null,
+        amount: {
+          inputTokens: 80_000,
+          cachedTokens: 1_000,
+          outputTokens: 500,
+          costUsd: 0.17,
+          savedUsd: 0,
+        },
+        outsideUsd: 0.17,
+      },
+    ],
+  };
+  useUiStore.setState({ activeProjectId: "shop" });
+  show();
+  const usageZone = await screen.findByTestId("mission-usage");
+  expect(await within(usageZone).findByText("$0.17 · 81.5k tokens")).toBeVisible();
+  expect(within(usageZone).queryByText("Nothing was used in this period")).toBeNull();
+  expect(within(usageZone).getByText("Shop")).toBeVisible();
+  expect(within(usageZone).getByText("$0.17")).toBeVisible();
+});
+
 it("filters the page from the underline tabs", async () => {
   show();
   await screen.findByTestId("mission-needs-you");

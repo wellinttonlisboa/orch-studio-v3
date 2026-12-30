@@ -3,10 +3,11 @@ import { useTranslation } from "react-i18next";
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { useProjects } from "@/application/useCases/useProjects";
 import { iconOf } from "@/domain/project/projectIcon";
-import { hasUsage, tokensOf } from "@/domain/usage/usageReport";
-import { Empty, EmptyDescription, EmptyTitle } from "@/presentation/components/ui/empty";
+import { tokensOf } from "@/domain/usage/usageReport";
+import { usageTodayByProject, usageTodayIsEmpty } from "@/domain/usage/usageTodayByProject";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { UsagePeriodEmpty } from "@/presentation/features/usage/UsagePeriodEmpty";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
 const BAR = ["#6c57ff", "#dc2626", "#0284c7", "#059669", "#d97706", "#db2777"];
@@ -20,11 +21,9 @@ export function MissionControlUsage() {
   if (!report) {
     return null;
   }
-  const rows = report.projects
-    .filter((own) => own.projectId)
-    .toSorted((a, b) => b.amount.costUsd - a.amount.costUsd);
+  const rows = usageTodayByProject(report, projects);
   const peak = Math.max(...rows.map((own) => own.amount.costUsd), 0.0001);
-  const empty = !hasUsage(report) || rows.length === 0;
+  const empty = usageTodayIsEmpty(report);
   return (
     <HomeZone
       title={t("missionControl.usage.title")}
@@ -48,10 +47,7 @@ export function MissionControlUsage() {
     >
       <HomeFrame className="px-4 py-3.5">
         {empty ? (
-          <Empty className="gap-2 py-8" data-testid="mission-usage-empty">
-            <EmptyTitle className="text-base font-semibold">{t("usage.empty.title")}</EmptyTitle>
-            <EmptyDescription>{t("usage.empty.text")}</EmptyDescription>
-          </Empty>
+          <UsagePeriodEmpty testId="mission-usage-empty" />
         ) : (
           <>
             <div className="mb-2 flex items-center justify-between text-[11px] text-text-muted">
@@ -75,7 +71,13 @@ export function MissionControlUsage() {
                             className="size-[18px] rounded-[5px] text-[8.5px]"
                           />
                         ) : null}
-                        <span className="truncate">{own.name ?? project?.displayName}</span>
+                        <span className="truncate">
+                          {own.name ??
+                            project?.displayName ??
+                            t(
+                              own.projectId ? "usage.projects.gone" : "usage.projects.otherFolders",
+                            )}
+                        </span>
                       </span>
                       <span className="text-xs font-semibold tabular-nums">
                         {formats.usd(own.amount.costUsd)}
