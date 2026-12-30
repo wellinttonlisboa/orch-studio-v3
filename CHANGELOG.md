@@ -26,6 +26,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Usage today by project matches the header.** The cards and the total come from the same day. The empty text shows only when that total is zero.
 
+- **Mission Control says *Every project, live* under the title.** The line sits below *Mission Control*, and *+ New request* stays on the right of that block.
+
 - **Mission Control keeps one activity stream.** Every zone that follows the agents at work shares the same stream, so the page can still ask the server for a request.
 
 - **Needs you uses an Inbox, and goes to the place that waits.** The rail and the expanded sidebar share one destination: health findings open Project health with the problem rows highlighted, board items open the card or the Needs you column, and mixed sources open a chooser. The expanded sidebar is 256px wide.
