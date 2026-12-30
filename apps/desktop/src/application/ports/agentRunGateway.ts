@@ -17,6 +17,8 @@ export interface AgentRunGateway {
   listWorkingAgents(): Promise<WorkingAgent[]>;
   /** Told when the agents at work change. */
   subscribeActivity?(onAgents: (agents: WorkingAgent[]) => void): () => void;
+  /** Told when a run, the queue, or what waits for a person changes. */
+  subscribeActivityChanges?(onChange: (kind: string) => void): () => void;
   /** Stops a run of a card or of a conversation. */
   stopRun?(projectId: string, runId: string): Promise<void>;
   /** Runs whose plan the person waits for. */

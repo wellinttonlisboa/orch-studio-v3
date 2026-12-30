@@ -13,6 +13,7 @@ mod headless_invocation;
 mod installed_agent_commands;
 mod kiro;
 mod mcp_entry;
+mod mounted_roots;
 mod open_code;
 mod run_files;
 

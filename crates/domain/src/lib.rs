@@ -4,6 +4,7 @@
 
 //! Pure domain model for Code Studio (zero I/O).
 
+pub mod activity;
 pub mod agent;
 pub mod agent_output;
 pub mod agent_profile;
@@ -44,6 +45,7 @@ pub mod vault;
 pub mod verification;
 pub mod worktree;
 
+pub use activity::{ActivityEventId, ActivityEventKind};
 pub use agent::{
     AgentCapabilities, AgentCapabilityProfile, AgentHookEntry, AgentKind, AgentKindSlug,
     AgentRuleSyncEntry, CanonicalProjectRules, CapabilitySource, DetectedAgent, HookInstallReport,

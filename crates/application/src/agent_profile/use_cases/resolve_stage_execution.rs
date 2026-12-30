@@ -47,6 +47,7 @@ impl StageExecution {
             prompt,
             settings: self.settings,
             mcp_servers: self.mcp_servers,
+            additional_roots: Vec::new(),
         }
     }
 }

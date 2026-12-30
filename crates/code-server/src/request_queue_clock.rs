@@ -52,6 +52,8 @@ pub async fn keep(runtime: Arc<Runtime>) {
                         FinishQueuedRequestHandler::new(runtime.request_queue()).handle(id).await
                     {
                         warn!(%error, "a started request stayed in the queue");
+                    } else {
+                        runtime.tell_activity(domain::ActivityEventKind::QueueChanged).await;
                     }
                 }
                 Err(error) => {
@@ -64,6 +66,7 @@ pub async fn keep(runtime: Arc<Runtime>) {
                     } else {
                         warn!(%error, "a queued request did not start");
                     }
+                    runtime.tell_activity(domain::ActivityEventKind::QueueChanged).await;
                 }
             }
         }

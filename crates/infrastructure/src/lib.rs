@@ -2,6 +2,7 @@
 
 #![allow(missing_docs)]
 
+pub mod activity;
 pub mod agent;
 pub mod agent_profile;
 pub mod agent_run;

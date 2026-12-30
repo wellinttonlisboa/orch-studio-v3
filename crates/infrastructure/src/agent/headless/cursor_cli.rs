@@ -6,6 +6,7 @@ use serde_json::json;
 
 use super::headless_cli::monologue;
 use super::headless_invocation::{args, prompt_with_instructions, push_model};
+use super::mounted_roots::push_add_dir;
 use super::{Conversation, HeadlessCli, HeadlessInvocation, Workplace, mcp_entry};
 use crate::agent::output::CursorCliReader;
 
@@ -32,6 +33,14 @@ impl HeadlessCli for CursorCliHeadless {
             PermissionCeiling::ApprovalRequired => &[],
         }));
         push_model(&mut args, task);
+        push_add_dir(&mut args, &task.additional_roots);
+        // Print mode has no per-directory write deny. The prompt names every read-only root,
+        // and a run that mounts one keeps the sandbox on.
+        if task.additional_roots.iter().any(|root| !root.may_write())
+            && !args.windows(2).any(|pair| pair == ["--sandbox", "enabled"])
+        {
+            args.extend(self::args(&["--sandbox", "enabled"]));
+        }
         // The CLI cannot refuse single tools in one launch, so a server with a refused tool stays
         // out: offering it whole would ignore what the person chose.
         let whole: Vec<_> = task

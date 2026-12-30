@@ -6,18 +6,21 @@ use std::process::{ExitStatus, Stdio};
 use std::sync::Arc;
 use std::time::Duration;
 
+use application::activity::ports::ActivitySink;
 use application::agent_run::ports::{
     AgentRunEnds, AgentRunExecutor, AgentRunHistory, AgentRunOutcome, AgentRunOutcomeApplier,
     AgentRunRegistry, AgentRunSubscription, CopyPreparation, NewAgentRun,
 };
+use application::project::ports::{AdditionalRootRepository, ProjectRepository};
 use application::settings::ports::UsagePrivacySettingsRepository;
 use application::shared::ports::{Clock, PortError, domain_unix_ms};
 use application::shared::unique_entity_id::unique_entity_id;
 use application::vault::ports::VaultSecretRedactionSourcePort;
 use domain::{
-    AgentItemKind, AgentItemState, AgentOutputChange, AgentRequestAnswer, AgentRequestError,
-    AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord, AgentRunSnapshot,
-    AgentRunSnapshotParams, AgentRunStatus, ProjectId, QuestionAnswer, SecretRedactor,
+    ActivityEventKind, AgentItemKind, AgentItemState, AgentOutputChange, AgentRequestAnswer,
+    AgentRequestError, AgentRunEvent, AgentRunFailure, AgentRunId, AgentRunRecord,
+    AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus, AgentTask, ProjectId, ProjectPath,
+    QuestionAnswer, SecretRedactor,
 };
 use tokio::io::{AsyncBufReadExt, AsyncRead, BufReader};
 use tokio::process::{Child, Command};
@@ -68,6 +71,18 @@ pub struct CliAgentRunExecutor {
     execution_timeout: Duration,
     usage_privacy: Arc<dyn UsagePrivacySettingsRepository>,
     vault_redaction: Arc<dyn VaultSecretRedactionSourcePort>,
+    mounts: Option<AgentRunMounts>,
+}
+
+/// Project roots and the activity bus of a run.
+#[derive(Clone)]
+pub struct AgentRunMounts {
+    /// Registered projects, to find `.code/project.toml`.
+    pub projects: Arc<dyn ProjectRepository>,
+    /// Additional roots of the project.
+    pub additional_roots: Arc<dyn AdditionalRootRepository>,
+    /// Tells Mission Control that a run changed.
+    pub activity: Arc<dyn ActivitySink>,
 }
 
 impl CliAgentRunExecutor {
@@ -88,6 +103,7 @@ impl CliAgentRunExecutor {
                 runs: runs.clone(),
                 registry: Arc::clone(&results.registry),
                 turn: Arc::default(),
+                activity: None,
             },
             runs,
             clock,
@@ -97,7 +113,36 @@ impl CliAgentRunExecutor {
             execution_timeout: DEFAULT_EXECUTION_TIMEOUT,
             usage_privacy,
             vault_redaction,
+            mounts: None,
         }
+    }
+
+    /// Mounts additional roots and publishes activity.
+    #[must_use]
+    pub fn with_mounts(mut self, mounts: AgentRunMounts) -> Self {
+        self.register.activity = Some(Arc::clone(&mounts.activity));
+        self.mounts = Some(mounts);
+        self
+    }
+
+    async fn with_additional_roots(
+        &self,
+        project_id: &ProjectId,
+        mut task: AgentTask,
+    ) -> AgentTask {
+        let Some(mounts) = &self.mounts else {
+            return task;
+        };
+        let Ok(Some(project)) = mounts.projects.find_by_id(project_id).await else {
+            return task;
+        };
+        let Ok(path) = ProjectPath::new(project.path().as_str()) else {
+            return task;
+        };
+        if let Ok(roots) = mounts.additional_roots.list(&path).await {
+            task.additional_roots = roots;
+        }
+        task
     }
 
     /// Overrides the execution timeout (integration / unit tests).
@@ -124,13 +169,30 @@ struct Register {
     runs: LiveAgentRuns,
     registry: Arc<dyn AgentRunRegistry>,
     turn: Arc<Mutex<()>>,
+    activity: Option<Arc<dyn ActivitySink>>,
 }
 
 impl Register {
     async fn tell(&self, run_id: &AgentRunId) {
-        let _turn = self.turn.lock().await;
-        if let Some((project_id, snapshot, _)) = self.runs.find(run_id) {
-            let _ = self.registry.upsert(&project_id, snapshot).await;
+        let published = {
+            let _turn = self.turn.lock().await;
+            if let Some((project_id, snapshot, _)) = self.runs.find(run_id) {
+                let waiting = snapshot.waits_for_person();
+                let running = snapshot.status() == AgentRunStatus::Running;
+                let _ = self.registry.upsert(&project_id, snapshot).await;
+                Some(if !running {
+                    ActivityEventKind::RunFinished
+                } else if waiting {
+                    ActivityEventKind::NeedsYou
+                } else {
+                    ActivityEventKind::ActivityChanged
+                })
+            } else {
+                None
+            }
+        };
+        if let (Some(activity), Some(kind)) = (&self.activity, published) {
+            let _ = activity.tell(kind).await;
         }
     }
 }
@@ -563,6 +625,7 @@ impl AgentRunExecutor for CliAgentRunExecutor {
 
     async fn start(&self, run: NewAgentRun) -> Result<AgentRunSnapshot, PortError> {
         let NewAgentRun { id: run_id, project_id, owner, stage, working_directory, task } = run;
+        let task = self.with_additional_roots(&project_id, task).await;
         let preparation = self.preparation.commands(&project_id, &working_directory).await?;
         let AgentCommand { program, invocation, dialogue } =
             self.commands.command_for(&task, Path::new(&working_directory)).await?;
@@ -590,6 +653,9 @@ impl AgentRunExecutor for CliAgentRunExecutor {
         let record = AgentRunRecord::new(snapshot.clone());
         let mut stop = self.runs.begin(project_id.clone(), record, Arc::clone(&voice));
         self.register.tell(&run_id).await;
+        if let Some(mounts) = &self.mounts {
+            let _ = mounts.activity.tell(ActivityEventKind::RunStarted).await;
+        }
 
         let follower = Arc::new(Follower {
             run_id,
@@ -809,6 +875,7 @@ mod tests {
                 mcp_servers: vec![],
                 images: Vec::new(),
                 memory: AgentMemory::None,
+                additional_roots: Vec::new(),
             };
             let run = NewAgentRun {
                 id: self.executor.next_id()?,

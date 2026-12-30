@@ -21,6 +21,18 @@ export type AccountReadingStateDto =
 /**  The account did not answer. */
 "failed";
 
+/**  One activity event on the live stream. */
+export type ActivityEventDto = {
+	/**  Monotonic id, also sent as the SSE `id`. */
+	event_id: number,
+	/**  What changed. */
+	kind: string,
+	/**  When it was published. */
+	at_unix_ms: number,
+	/**  Agents that work now, oldest first. */
+	working_agents: WorkingAgentDto[],
+};
+
 /**  Words shown as they are, or a message that the screen translates. */
 export type ActivityTextDto = 
 /**  Words of a person or of a program. */

@@ -93,6 +93,7 @@ async fn dispatch(
         .await?
     {
         EnqueueRequestOutput::Queued(queued) => {
+            state.runtime.tell_activity(domain::ActivityEventKind::QueueChanged).await;
             let listed =
                 ListQueuedRequestsHandler::new(state.runtime.request_queue()).handle().await?;
             let position =
@@ -143,6 +144,7 @@ async fn run_now(
             FinishQueuedRequestHandler::new(state.runtime.request_queue())
                 .handle(request.id.as_str().to_owned())
                 .await?;
+            state.runtime.tell_activity(domain::ActivityEventKind::QueueChanged).await;
             Ok(Json(DispatchRequestDto {
                 status: "started".to_owned(),
                 queued: None,
@@ -160,6 +162,7 @@ async fn run_now(
 
 async fn cancel(State(state): State<AppState>, Path(id): Path<String>) -> Result<(), ApiError> {
     CancelQueuedRequestHandler::new(state.runtime.request_queue()).handle(id).await?;
+    state.runtime.tell_activity(domain::ActivityEventKind::QueueChanged).await;
     Ok(())
 }
 

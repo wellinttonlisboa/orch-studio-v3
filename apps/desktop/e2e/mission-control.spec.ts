@@ -14,6 +14,17 @@ test.beforeAll(async ({ request }) => {
 });
 
 test.describe("Mission Control", () => {
+  test("the activity stream resumes and Mission Control stays live", async ({ page }) => {
+    const stream = await fetch(`${env.apiUrl}/api/events/activity?after=0`);
+    expect(stream.ok).toBeTruthy();
+    expect(stream.headers.get("content-type") ?? "").toContain("text/event-stream");
+    await stream.body?.cancel();
+    await seedEnglishUi(page, null);
+    await page.goto("/mission-control");
+    await expect(page.getByTestId("mission-control")).toBeVisible();
+    await expect(page.getByText("Every project, live")).toBeVisible();
+  });
+
   test("opens from the rail and shows every project live", async ({ page }) => {
     await seedEnglishUi(page, null);
     await page.goto("/");

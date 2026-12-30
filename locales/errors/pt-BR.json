@@ -5,6 +5,7 @@
   "action.not_found": "A ação não está mais no projeto.",
   "action.not_trusted": "“{{subject}}” veio com o repositório. Leia o comando em Configurações › Projeto e deixe rodar neste computador.",
   "action.shortcut_taken": "“{{subject}}” já usa este atalho.",
+  "activity.invalid_event": "O evento de atividade não pôde ser gravado.",
   "agent.already_running": "“{{subject}}” já tem um agente em execução.",
   "agent.file_not_ours": "Este arquivo da CLI do agente tem conteúdo que não veio do app, por isso não foi alterado.",
   "agent.no_headless_mode": "{{subject}} não roda sem um terminal.",

@@ -56,7 +56,7 @@ impl FsAdditionalRootRepository {
                 id: id_raw.to_owned(),
                 label: table.get("label").and_then(Value::as_str).unwrap_or_default().to_owned(),
                 path: table.get("path").and_then(Value::as_str).unwrap_or_default().to_owned(),
-                read_only: table.get("read_only").and_then(Value::as_bool).unwrap_or(false),
+                read_only: table.get("read_only").and_then(Value::as_bool).unwrap_or(true),
                 overlay_mode: table
                     .get("overlay_mode")
                     .and_then(Value::as_str)
@@ -215,5 +215,28 @@ mod tests {
         let root = AdditionalRoot::new(id, "Extra", &validated, false, OverlayMode::ReadOnlyMount)
             .expect("root");
         assert_eq!(root.path(), validated);
+    }
+
+    #[tokio::test]
+    async fn a_missing_read_only_field_defaults_to_true() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let code = dir.path().join(PROJECT_DIR);
+        tokio::fs::create_dir(&code).await.expect("code");
+        tokio::fs::write(
+            code.join(PROJECT_TOML),
+            r#"
+[workspace]
+additional_roots = [
+  { id = "docs", label = "Docs", path = "/docs", overlay_mode = "read_only_mount" },
+]
+"#,
+        )
+        .await
+        .expect("write");
+        let path = ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path");
+        let roots = FsAdditionalRootRepository.list(&path).await.expect("list");
+        assert_eq!(roots.len(), 1);
+        assert!(roots[0].read_only());
+        assert!(!roots[0].may_write());
     }
 }

@@ -1,7 +1,7 @@
 //! [`AgentTask`].
 
 use super::AgentMemory;
-use crate::{AgentExecutionSettings, ConnectedMcpServer, ImageKind};
+use crate::{AdditionalRoot, AgentExecutionSettings, ConnectedMcpServer, ImageKind};
 
 /// A picture on this computer.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -27,4 +27,6 @@ pub struct AgentTask {
     pub images: Vec<TaskImage>,
     /// What the CLI knows from earlier runs, and whether it keeps this one.
     pub memory: AgentMemory,
+    /// Secondary roots of the project, mounted for this run.
+    pub additional_roots: Vec<AdditionalRoot>,
 }
