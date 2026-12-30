@@ -20,7 +20,7 @@ const ROW_ACTION = "h-7 px-2.5 text-xs";
 export function MissionControlProjects({ onRequest }: { onRequest: (projectId: string) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { activeProjectId } = useActiveProject();
+  const { activeProjectId, setActiveProjectId } = useActiveProject();
   const projects = useListedProjects().data ?? [];
   const hub = useProjectsHub().data ?? [];
   const working = useWorkingAgents(true).data ?? [];
@@ -28,9 +28,10 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
   const feed = useAttentionFeed().data ?? [];
   const healthOf = useDoctorHealthIssues(projects.map((own) => own.id));
   const { activateProject } = useProjectCatalogMutations();
-  const openBoard = async (projectId: string) => {
-    await activateProject.mutateAsync(projectId);
-    await navigate({ to: "/board" });
+  const openBoard = (projectId: string) => {
+    setActiveProjectId(projectId);
+    void activateProject.mutateAsync(projectId);
+    void navigate({ to: "/board" });
   };
   return (
     <HomeZone
@@ -120,7 +121,8 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                     size="sm"
                     variant="outline"
                     className={ROW_ACTION}
-                    onClick={() => void openBoard(project.id)}
+                    data-testid={`mission-open-board-${project.id}`}
+                    onClick={() => openBoard(project.id)}
                   >
                     {t("home.openBoard")}
                   </Button>

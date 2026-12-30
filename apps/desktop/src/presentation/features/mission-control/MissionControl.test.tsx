@@ -63,6 +63,7 @@ let attention: Record<string, unknown[]>;
 let cards: Record<string, unknown[]>;
 let permissions: unknown[];
 let usage: unknown;
+const activated: string[] = [];
 const emptyUsage = {
   total: {
     inputTokens: 0,
@@ -129,7 +130,10 @@ const gateways = {
         stacks: [],
         cardsByStage: [],
       })),
-    activateProject: async (id: string) => projects.find((own) => own.id === id),
+    activateProject: async (id: string) => {
+      activated.push(id);
+      return projects.find((own) => own.id === id);
+    },
   },
   doctor: {
     kind: "http",
@@ -277,6 +281,7 @@ beforeEach(() => {
   cards = {};
   permissions = [];
   usage = emptyUsage;
+  activated.length = 0;
   useUiStore.setState({ activeProjectId: "folder" });
 });
 
@@ -413,6 +418,18 @@ it("uses the same outline buttons for Request and Open board", async () => {
   expect(board.className).toContain("h-7");
   expect(request.className).toContain("px-2.5");
   expect(board.className).toContain("px-2.5");
+});
+
+it("opens the board of the project on that row", async () => {
+  projects = [folder, shop];
+  checks = { folder: [], shop: [] };
+  useUiStore.setState({ activeProjectId: "folder" });
+  show();
+  const zone = await screen.findByTestId("mission-projects");
+  fireEvent.click(await within(zone).findByTestId("mission-open-board-shop"));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/board" }));
+  expect(useUiStore.getState().activeProjectId).toBe("shop");
+  expect(activated).toContain("shop");
 });
 
 it("filters the page from the underline tabs", async () => {

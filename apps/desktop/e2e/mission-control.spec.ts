@@ -86,4 +86,28 @@ test.describe("Mission Control", () => {
     }
   });
 
+  test("Open board switches to that project and opens its board", async ({ page, request }) => {
+    const folder = path.join(tmpdir(), `mission-board-${Date.now()}`);
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(path.join(folder, "README.md"), "# Other project\n");
+    const created = await request.post(`${env.apiUrl}/api/projects`, {
+      data: { path: folder, display_name: "Board Target" },
+    });
+    expect(created.ok()).toBeTruthy();
+    const other = (await created.json()) as { id: string };
+
+    try {
+      await seedEnglishUi(page, env.projectId);
+      await page.goto("/mission-control");
+      await expect(page.getByTestId("mission-projects")).toBeVisible();
+      await page.getByTestId(`mission-open-board-${other.id}`).click();
+      await expect(page).toHaveURL(/\/board\/?$/);
+      await expect(page.getByTestId("project-picker")).toHaveAttribute(
+        "aria-label",
+        /Board Target/,
+      );
+    } finally {
+      await request.delete(`${env.apiUrl}/api/projects/${other.id}`);
+    }
+  });
 });
