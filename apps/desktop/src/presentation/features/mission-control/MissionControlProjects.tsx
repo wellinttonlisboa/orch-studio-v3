@@ -14,6 +14,8 @@ import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { ProjectStateLine } from "@/presentation/features/projects/ProjectStateLine";
 
+const ROW_ACTION = "h-7 px-2.5 text-xs";
+
 /** Every project, with a request and the board. */
 export function MissionControlProjects({ onRequest }: { onRequest: (projectId: string) => void }) {
   const { t } = useTranslation();
@@ -108,7 +110,7 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 px-2.5 text-xs"
+                    className={ROW_ACTION}
                     data-testid={`mission-request-${project.id}`}
                     onClick={() => onRequest(project.id)}
                   >
@@ -116,8 +118,8 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                   </Button>
                   <Button
                     size="sm"
-                    variant="docked"
-                    className="h-7 px-2.5 text-xs"
+                    variant="outline"
+                    className={ROW_ACTION}
                     onClick={() => void openBoard(project.id)}
                   >
                     {t("home.openBoard")}

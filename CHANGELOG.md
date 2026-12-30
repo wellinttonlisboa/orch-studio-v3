@@ -22,6 +22,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Project status follows Doctor health.** Mission Control and Overview show an amber count such as *4 health issues* when Doctor still has fail or warn findings. Usage today by project, when nothing was used, shows the existing empty usage text.
 
+- **Mission Control project rows use the same outline buttons.** *+ Request* and *Open board* share the same height and padding.
+
 - **Mission Control keeps one activity stream.** Every zone that follows the agents at work shares the same stream, so the page can still ask the server for a request.
 
 - **Needs you uses an Inbox, and goes to the place that waits.** The rail and the expanded sidebar share one destination: health findings open Project health with the problem rows highlighted, board items open the card or the Needs you column, and mixed sources open a chooser. The expanded sidebar is 256px wide.

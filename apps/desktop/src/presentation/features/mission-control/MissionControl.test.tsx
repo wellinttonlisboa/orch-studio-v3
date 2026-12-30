@@ -399,6 +399,22 @@ it("adds Needs you of every registered project, not only the open one", async ()
   expect(tabCount("All")).toContain("5");
 });
 
+it("uses the same outline buttons for Request and Open board", async () => {
+  projects = [shop];
+  checks = { shop: [] };
+  useUiStore.setState({ activeProjectId: "shop" });
+  show();
+  const zone = await screen.findByTestId("mission-projects");
+  const request = await within(zone).findByRole("button", { name: "+ Request" });
+  const board = await within(zone).findByRole("button", { name: "Open board" });
+  expect(request).toHaveAttribute("data-variant", "outline");
+  expect(board).toHaveAttribute("data-variant", "outline");
+  expect(request.className).toContain("h-7");
+  expect(board.className).toContain("h-7");
+  expect(request.className).toContain("px-2.5");
+  expect(board.className).toContain("px-2.5");
+});
+
 it("filters the page from the underline tabs", async () => {
   show();
   await screen.findByTestId("mission-needs-you");
