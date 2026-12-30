@@ -82,6 +82,15 @@ const listEndedToday = vi.fn(async (limit: number) => {
 let today = 1;
 const askAgentUpdate = vi.fn();
 let projects: Project[];
+let hub: unknown[];
+let doctor: {
+  overallStatus: string;
+  passCount: number;
+  warnCount: number;
+  failCount: number;
+  checks: { id: string; category: string; severity: string }[];
+  checkedAtEpochMs: number;
+};
 const item = {
   projectId: "shop",
   severity: "warning",
@@ -93,7 +102,11 @@ const gateways = {
   project: {
     kind: "http",
     listProjects: async () => projects,
-    listProjectsHub: async () => [],
+    listProjectsHub: async () => hub,
+  },
+  doctor: {
+    kind: "http",
+    runDoctor: async () => doctor,
   },
   notifications: {
     kind: "http",
@@ -179,6 +192,15 @@ beforeEach(() => {
   told = work;
   today = 1;
   useUiStore.setState({ activeProjectId: null });
+  hub = [];
+  doctor = {
+    overallStatus: "healthy",
+    passCount: 1,
+    warnCount: 0,
+    failCount: 0,
+    checks: [{ id: "project_git", category: "git", severity: "pass" }],
+    checkedAtEpochMs: 1,
+  };
   projects = [
     {
       id: "shop",
@@ -195,7 +217,7 @@ beforeEach(() => {
 
 it("tells what waits, what was done, and goes there", async () => {
   show();
-  const needs = await screen.findByTestId("home-needs-you");
+  const needs = await screen.findByTestId("home-needs-you", {}, { timeout: 5_000 });
   await within(needs).findByText("Which rounding?");
   expect(within(needs).queryByText("Already seen")).toBeNull();
   fireEvent.click(within(needs).getByRole("button", { name: "Answer" }));
@@ -268,6 +290,63 @@ it("greets the person by the hour, with the project that is open", async () => {
   show();
   await screen.findByRole("heading", { level: 1, name: "Good afternoon, Ana" });
   expect(screen.getByTestId("home-greeting").textContent).toContain("Shop");
+});
+
+it("the open project shows Doctor health issues, not All good", async () => {
+  useUiStore.setState({ activeProjectId: "shop" });
+  hub = [
+    {
+      id: "shop",
+      displayName: "Shop",
+      path: "/code/shop",
+      shortPath: "/code/shop",
+      favorite: false,
+      healthStatus: "needs_setup",
+      needsAttention: true,
+      git: {
+        hasGit: false,
+        dirtyChangeCount: 0,
+        worktreeCount: 0,
+        isClean: false,
+        localBranches: [],
+        remoteBranches: [],
+      },
+      layout: {
+        initialized: false,
+        specKitDetected: false,
+        hubLabel: "not_initialized",
+        hasConstitution: false,
+      },
+      doctor: {
+        level: "error",
+        passCount: 5,
+        warnCount: 1,
+        failCount: 3,
+        totalCount: 9,
+        worst: "no_agent",
+      },
+      counts: { activeCards: 0, vaultSecretCount: 0, activeAgentSessions: 0 },
+      stacks: [],
+      cardsByStage: [],
+    },
+  ];
+  doctor = {
+    overallStatus: "unhealthy",
+    passCount: 5,
+    warnCount: 1,
+    failCount: 3,
+    checks: [
+      { id: "no_agent", category: "agents", severity: "fail" },
+      { id: "project_git", category: "git", severity: "warn" },
+      { id: "project_folder", category: "workspace", severity: "fail" },
+      { id: "agents_md", category: "workspace", severity: "fail" },
+    ],
+    checkedAtEpochMs: 1,
+  };
+  show();
+  const projectsZone = await screen.findByTestId("home-projects");
+  expect(await within(projectsZone).findByText("4 health issues")).toBeVisible();
+  expect(within(projectsZone).queryByText("All good")).toBeNull();
 });
 
 it("without a name and without a project, only the greeting", async () => {

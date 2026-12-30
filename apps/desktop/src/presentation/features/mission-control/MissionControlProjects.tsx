@@ -1,6 +1,7 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useDoctorHealthIssues } from "@/application/useCases/doctor/useDoctorHealthIssues";
 import { useAttentionFeed } from "@/application/useCases/notifications/useAttentionFeed";
 import { useQueuedRequests } from "@/application/useCases/requestQueue/useQueuedRequests";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
@@ -11,6 +12,7 @@ import { iconOf } from "@/domain/project/projectIcon";
 import { Button } from "@/presentation/components/ui/button";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { ProjectStateLine } from "@/presentation/features/projects/ProjectStateLine";
 
 /** Every project, with a request and the board. */
 export function MissionControlProjects({ onRequest }: { onRequest: (projectId: string) => void }) {
@@ -22,6 +24,7 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
   const working = useWorkingAgents(true).data ?? [];
   const queued = useQueuedRequests().data ?? [];
   const feed = useAttentionFeed().data ?? [];
+  const healthOf = useDoctorHealthIssues(projects.map((own) => own.id));
   const { activateProject } = useProjectCatalogMutations();
   const openBoard = async (projectId: string) => {
     await activateProject.mutateAsync(projectId);
@@ -54,6 +57,7 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
             const needs = feed.filter(
               (own) => own.projectId === project.id && own.acknowledgedAtUnixMs === null,
             ).length;
+            const health = healthOf(project.id);
             const line = [
               runs > 0 ? t("missionControl.runningCount", { count: runs }) : null,
               needs > 0 ? t("missionControl.needsCount", { count: needs }) : null,
@@ -91,9 +95,14 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                 >
                   {line}
                 </span>
-                <span className="flex w-32 shrink-0 items-center gap-1.5 text-[12.5px] text-text-secondary">
-                  <span className="size-2 rounded-full bg-status-emerald" />
-                  {t("projects.state.fine")}
+                <span className="w-44 shrink-0">
+                  {health === null ? null : (
+                    <ProjectStateLine
+                      state={
+                        health > 0 ? { kind: "health", count: health } : { kind: "fine", count: 0 }
+                      }
+                    />
+                  )}
                 </span>
                 <div className="flex shrink-0 items-center gap-1.5">
                   <Button

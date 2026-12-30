@@ -336,6 +336,8 @@
   "projects.state.working_other": "{{count}} agentes trabajando",
   "projects.state.problems_one": "{{count}} punto por comprobar",
   "projects.state.problems_other": "{{count}} puntos por comprobar",
+  "projects.state.health_one": "{{count}} problema de salud",
+  "projects.state.health_other": "{{count}} problemas de salud",
   "projects.state.notPrepared": "Aún no preparado",
   "projects.state.fine": "Todo en orden",
   "projects.archive": "Archivar",

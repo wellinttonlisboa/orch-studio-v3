@@ -2,7 +2,7 @@ import type { ProjectHubEntry } from "@/domain/project/projectHubEntry";
 import type { ProjectStanding } from "@/domain/project/projectStanding";
 
 export type ProjectState = {
-  kind: "waiting" | "working" | "notPrepared" | "problems" | "fine";
+  kind: "waiting" | "working" | "notPrepared" | "problems" | "health" | "fine";
   count: number;
 };
 

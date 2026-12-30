@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useUsageReport } from "@/application/useCases/usage/useUsageReport";
 import { useProjects } from "@/application/useCases/useProjects";
 import { iconOf } from "@/domain/project/projectIcon";
-import { tokensOf } from "@/domain/usage/usageReport";
+import { hasUsage, tokensOf } from "@/domain/usage/usageReport";
+import { Empty, EmptyDescription, EmptyTitle } from "@/presentation/components/ui/empty";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { useFormats } from "@/presentation/hooks/useFormats";
@@ -23,6 +24,7 @@ export function MissionControlUsage() {
     .filter((own) => own.projectId)
     .toSorted((a, b) => b.amount.costUsd - a.amount.costUsd);
   const peak = Math.max(...rows.map((own) => own.amount.costUsd), 0.0001);
+  const empty = !hasUsage(report) || rows.length === 0;
   return (
     <HomeZone
       title={t("missionControl.usage.title")}
@@ -45,51 +47,60 @@ export function MissionControlUsage() {
       data-testid="mission-usage"
     >
       <HomeFrame className="px-4 py-3.5">
-        <div className="mb-2 flex items-center justify-between text-[11px] text-text-muted">
-          <span>{t("missionControl.usage.byProject")}</span>
-          <span>{t("missionControl.request.projectCount", { count: rows.length })}</span>
-        </div>
-        <div className="grid grid-cols-4 gap-3">
-          {rows.map((own, index) => {
-            const project = projects.find((item) => item.id === own.projectId);
-            return (
-              <div
-                key={own.projectId}
-                className="rounded-lg border border-border-hairline bg-surface-canvas/70 px-3 py-2"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
-                    {project ? (
-                      <ProjectTile
-                        icon={iconOf(project)}
-                        size="sm"
-                        className="size-[18px] rounded-[5px] text-[8.5px]"
-                      />
-                    ) : null}
-                    <span className="truncate">{own.name ?? project?.displayName}</span>
-                  </span>
-                  <span className="text-xs font-semibold tabular-nums">
-                    {formats.usd(own.amount.costUsd)}
-                  </span>
-                </div>
-                <div className="mt-1.5 flex items-center gap-2">
-                  <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-docked">
-                    <div
-                      className="h-full rounded-full"
-                      style={{
-                        width: `${(own.amount.costUsd / peak) * 100}%`,
-                        background: BAR[index % BAR.length],
-                      }}
-                    />
+        {empty ? (
+          <Empty className="gap-2 py-8" data-testid="mission-usage-empty">
+            <EmptyTitle className="text-base font-semibold">{t("usage.empty.title")}</EmptyTitle>
+            <EmptyDescription>{t("usage.empty.text")}</EmptyDescription>
+          </Empty>
+        ) : (
+          <>
+            <div className="mb-2 flex items-center justify-between text-[11px] text-text-muted">
+              <span>{t("missionControl.usage.byProject")}</span>
+              <span>{t("missionControl.request.projectCount", { count: rows.length })}</span>
+            </div>
+            <div className="grid grid-cols-4 gap-3">
+              {rows.map((own, index) => {
+                const project = projects.find((item) => item.id === own.projectId);
+                return (
+                  <div
+                    key={own.projectId}
+                    className="rounded-lg border border-border-hairline bg-surface-canvas/70 px-3 py-2"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex min-w-0 items-center gap-1.5 text-xs font-semibold">
+                        {project ? (
+                          <ProjectTile
+                            icon={iconOf(project)}
+                            size="sm"
+                            className="size-[18px] rounded-[5px] text-[8.5px]"
+                          />
+                        ) : null}
+                        <span className="truncate">{own.name ?? project?.displayName}</span>
+                      </span>
+                      <span className="text-xs font-semibold tabular-nums">
+                        {formats.usd(own.amount.costUsd)}
+                      </span>
+                    </div>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-docked">
+                        <div
+                          className="h-full rounded-full"
+                          style={{
+                            width: `${(own.amount.costUsd / peak) * 100}%`,
+                            background: BAR[index % BAR.length],
+                          }}
+                        />
+                      </div>
+                      <span className="text-[11px] text-text-muted tabular-nums">
+                        {formats.shortCount(tokensOf(own.amount))}
+                      </span>
+                    </div>
                   </div>
-                  <span className="text-[11px] text-text-muted tabular-nums">
-                    {formats.shortCount(tokensOf(own.amount))}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                );
+              })}
+            </div>
+          </>
+        )}
       </HomeFrame>
     </HomeZone>
   );

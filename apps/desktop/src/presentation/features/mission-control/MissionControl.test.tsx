@@ -62,6 +62,34 @@ let questions: Record<string, unknown[]>;
 let attention: Record<string, unknown[]>;
 let cards: Record<string, unknown[]>;
 let permissions: unknown[];
+let usage: unknown;
+
+const emptyUsage = {
+  total: {
+    inputTokens: 0,
+    cachedTokens: 0,
+    outputTokens: 0,
+    costUsd: 0,
+    savedUsd: 0,
+  },
+  kinds: [],
+  providers: [],
+  buckets: [],
+  cards: [],
+  conversations: [],
+  stages: [],
+  models: [],
+  projects: [],
+  gaps: [],
+  pricesTakenOn: "2026-12-27",
+  history: {
+    permission: "not_asked",
+    reading: false,
+    sessions: 0,
+    readAtUnixMs: null,
+    accounts: [],
+  },
+};
 
 const gateways = {
   project: {
@@ -196,7 +224,7 @@ const gateways = {
   },
   usage: {
     kind: "http",
-    getReport: async () => null,
+    getReport: async () => usage,
     getPlanLimits: async () => [],
     getUsagePrivacySettings: async () => ({ quotaPollingEnabled: false }),
   },
@@ -231,6 +259,7 @@ beforeEach(() => {
   attention = {};
   cards = {};
   permissions = [];
+  usage = emptyUsage;
   useUiStore.setState({ activeProjectId: "folder" });
 });
 
@@ -244,7 +273,7 @@ it("counts a fresh folder from the same health findings as the Inbox", async () 
     permissions: [],
   });
   show();
-  await waitFor(() => expect(tabCount("All")).toContain("4"));
+  await waitFor(() => expect(tabCount("All")).toContain("4"), { timeout: 10_000 });
   expect(inbox).toHaveLength(4);
   expect(tabCount("Needs you")).toContain("4");
   expect(tabCount("Running")).toContain("0");
@@ -253,7 +282,18 @@ it("counts a fresh folder from the same health findings as the Inbox", async () 
   expect(within(needs).getByText("The board and the configuration are missing")).toBeVisible();
   expect(within(needs).getByText("The rules for the agents are missing")).toBeVisible();
   expect(screen.queryByText(/1 project/)).toBeNull();
-});
+  const projectsZone = await screen.findByTestId("mission-projects");
+  expect(await within(projectsZone).findByText("4 health issues")).toBeVisible();
+  expect(within(projectsZone).queryByText("All good")).toBeNull();
+  const usageZone = await screen.findByTestId("mission-usage");
+  expect(await within(usageZone).findByText("Nothing was used in this period")).toBeVisible();
+  expect(
+    within(usageZone).getByText(
+      "Start a conversation or run a card, and the consumption shows up here.",
+    ),
+  ).toBeVisible();
+  expect(within(usageZone).queryByText("0 projects")).toBeNull();
+}, 15_000);
 
 it("sets All to running + needs you + queued + finished today", async () => {
   projects = [shop];

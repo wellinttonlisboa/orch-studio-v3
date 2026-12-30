@@ -1,9 +1,11 @@
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useProjectStandings } from "@/application/useCases/projects/useProjectStandings";
 import { useProjectCatalogMutations } from "@/application/useCases/useProjectCatalogMutations";
 import { useProjects } from "@/application/useCases/useProjects";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
+import { healthIssuesOf } from "@/domain/doctor/healthIssuesOf";
 import { iconOf } from "@/domain/project/projectIcon";
 import { Button } from "@/presentation/components/ui/button";
 import { ProjectTile } from "@/presentation/components/ui/project-tile";
@@ -22,6 +24,8 @@ export function ProjectsZone({ projectId }: { projectId?: string } = {}) {
   const projects = useProjects().data ?? [];
   const hub = useProjectsHub().data;
   const standingOf = useProjectStandings();
+  const doctor = useDoctorReport(projectId ?? null);
+  const health = doctor.data ? healthIssuesOf(doctor.data.checks) : null;
   const { activateProject } = useProjectCatalogMutations();
   const open = async (projectId: string) => {
     await activateProject.mutateAsync(projectId);
@@ -61,19 +65,17 @@ export function ProjectsZone({ projectId }: { projectId?: string } = {}) {
                 {entry ? (
                   <>
                     <span className="hidden w-44 shrink-0 md:block">
-                      <ProjectStateLine
-                        state={
-                          projectId
-                            ? {
-                                kind:
-                                  entry.doctor.failCount + entry.doctor.warnCount > 0
-                                    ? "problems"
-                                    : "fine",
-                                count: entry.doctor.failCount + entry.doctor.warnCount,
-                              }
-                            : projectState(entry, standingOf(project.id))
-                        }
-                      />
+                      {projectId && health === null ? null : (
+                        <ProjectStateLine
+                          state={
+                            projectId
+                              ? health && health > 0
+                                ? { kind: "health", count: health }
+                                : { kind: "fine", count: 0 }
+                              : projectState(entry, standingOf(project.id))
+                          }
+                        />
+                      )}
                     </span>
                     <span className="hidden w-40 shrink-0 text-xs text-text-secondary lg:block">
                       {t("projects.cardsInProgress", { count: entry.counts.activeCards })}
