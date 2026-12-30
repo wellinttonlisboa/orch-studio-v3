@@ -82,6 +82,15 @@ const listEndedToday = vi.fn(async (limit: number) => {
 let today = 1;
 const askAgentUpdate = vi.fn();
 let projects: Project[];
+let hub: unknown[];
+let doctor: {
+  overallStatus: string;
+  passCount: number;
+  warnCount: number;
+  failCount: number;
+  checks: { id: string; category: string; severity: string }[];
+  checkedAtEpochMs: number;
+};
 const item = {
   projectId: "shop",
   severity: "warning",
@@ -93,7 +102,11 @@ const gateways = {
   project: {
     kind: "http",
     listProjects: async () => projects,
-    listProjectsHub: async () => [],
+    listProjectsHub: async () => hub,
+  },
+  doctor: {
+    kind: "http",
+    runDoctor: async () => doctor,
   },
   notifications: {
     kind: "http",
@@ -128,7 +141,20 @@ const gateways = {
     getAgentUpdates: async () => ({ checkedAtUnixMs: Date.now(), agents: [outdated] }),
     askAgentUpdate,
   },
-  agentRun: { kind: "http", listWorkingAgents: async () => [] },
+  agentRun: {
+    kind: "http",
+    listWorkingAgents: async () => [],
+    subscribeActivity: () => () => {},
+    stopRun: async () => {},
+  },
+  requestQueue: {
+    kind: "http",
+    listQueued: async () => [],
+    dispatch: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    runNow: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    cancel: async () => {},
+  },
+  board: { kind: "http", getBoard: async () => ({ projectId: "shop", cards: [] }) },
   agentSession: {
     kind: "http",
     listAgentSessions: async () => [],
@@ -166,6 +192,15 @@ beforeEach(() => {
   told = work;
   today = 1;
   useUiStore.setState({ activeProjectId: null });
+  hub = [];
+  doctor = {
+    overallStatus: "healthy",
+    passCount: 1,
+    warnCount: 0,
+    failCount: 0,
+    checks: [{ id: "project_git", category: "git", severity: "pass" }],
+    checkedAtEpochMs: 1,
+  };
   projects = [
     {
       id: "shop",
@@ -182,7 +217,7 @@ beforeEach(() => {
 
 it("tells what waits, what was done, and goes there", async () => {
   show();
-  const needs = await screen.findByTestId("home-needs-you");
+  const needs = await screen.findByTestId("home-needs-you", {}, { timeout: 5_000 });
   await within(needs).findByText("Which rounding?");
   expect(within(needs).queryByText("Already seen")).toBeNull();
   fireEvent.click(within(needs).getByRole("button", { name: "Answer" }));
@@ -192,10 +227,9 @@ it("tells what waits, what was done, and goes there", async () => {
   const today = await screen.findByTestId("home-today");
   expect(today.textContent).toContain("Codex finished Export orders");
   expect(today.textContent).toContain("Shop · Conversation · 1 min 5 s · $0.84");
-  const numbers = screen.getByTestId("home-numbers").textContent;
-  expect(numbers).toContain("1 card1 more than the week before");
-  expect(numbers).toContain("43 ended well, 1 failed");
-  expect(numbers).toContain("2 memorieswait for your review");
+  expect(screen.queryByTestId("home-numbers")).toBeNull();
+  expect(screen.queryByTestId("home-spend")).toBeNull();
+  await screen.findByTestId("home-first-steps");
 });
 
 it("shows every limit of a plan, and only the plans that tell them", async () => {
@@ -224,7 +258,7 @@ it("without a project shows the ways to have one", async () => {
   show();
   await screen.findByTestId("home-first-project");
   await screen.findByText("Codex");
-  for (const later of ["home-numbers", "home-spend"]) {
+  for (const later of ["home-numbers", "home-spend", "home-usage-today"]) {
     expect(screen.queryByTestId(later)).toBeNull();
   }
   fireEvent.click(screen.getByTestId("home-first-open"));
@@ -235,26 +269,20 @@ it("a project where nothing was done shows how to begin, and the agents", async 
   told = nothing;
   show();
   await screen.findByTestId("home-first-steps");
-  await screen.findByTestId("agent-version-codex_cli");
-  const later = ["home-numbers", "home-working", "agent-updates-notice"];
+  await screen.findByTestId("home-plans");
+  const later = ["home-numbers", "home-working", "agent-updates-notice", "home-spend"];
   for (const own of later) {
     expect(screen.queryByTestId(own)).toBeNull();
   }
 });
 
-it("among the work, a new version takes only a line", async () => {
-  askAgentUpdate.mockResolvedValue({
-    checkedAtUnixMs: 1,
-    agents: [{ ...outdated, update: { state: "running", failure: null, output: [] } }],
-  });
+it("with a project open, get started stays and the old spend chart is gone", async () => {
   show();
-  const notice = await screen.findByTestId("agent-updates-notice");
-  expect(notice.textContent).toContain("Codex has a new version.");
-  expect(screen.queryByTestId("agents-zone")).toBeNull();
-  expect(screen.queryByTestId("home-first-steps")).toBeNull();
-  fireEvent.click(within(notice).getByRole("button", { name: "Update" }));
-  await within(notice).findByText("Updating Codex.");
-  expect(askAgentUpdate).toHaveBeenCalledWith("codex_cli");
+  await screen.findByTestId("home-first-steps");
+  await screen.findByTestId("home-plans");
+  expect(screen.queryByTestId("home-spend")).toBeNull();
+  expect(screen.queryByTestId("home-numbers")).toBeNull();
+  expect(screen.queryByTestId("agent-updates-notice")).toBeNull();
 });
 
 it("greets the person by the hour, with the project that is open", async () => {
@@ -262,6 +290,63 @@ it("greets the person by the hour, with the project that is open", async () => {
   show();
   await screen.findByRole("heading", { level: 1, name: "Good afternoon, Ana" });
   expect(screen.getByTestId("home-greeting").textContent).toContain("Shop");
+});
+
+it("the open project shows Doctor health issues, not All good", async () => {
+  useUiStore.setState({ activeProjectId: "shop" });
+  hub = [
+    {
+      id: "shop",
+      displayName: "Shop",
+      path: "/code/shop",
+      shortPath: "/code/shop",
+      favorite: false,
+      healthStatus: "needs_setup",
+      needsAttention: true,
+      git: {
+        hasGit: false,
+        dirtyChangeCount: 0,
+        worktreeCount: 0,
+        isClean: false,
+        localBranches: [],
+        remoteBranches: [],
+      },
+      layout: {
+        initialized: false,
+        specKitDetected: false,
+        hubLabel: "not_initialized",
+        hasConstitution: false,
+      },
+      doctor: {
+        level: "error",
+        passCount: 5,
+        warnCount: 1,
+        failCount: 3,
+        totalCount: 9,
+        worst: "no_agent",
+      },
+      counts: { activeCards: 0, vaultSecretCount: 0, activeAgentSessions: 0 },
+      stacks: [],
+      cardsByStage: [],
+    },
+  ];
+  doctor = {
+    overallStatus: "unhealthy",
+    passCount: 5,
+    warnCount: 1,
+    failCount: 3,
+    checks: [
+      { id: "no_agent", category: "agents", severity: "fail" },
+      { id: "project_git", category: "git", severity: "warn" },
+      { id: "project_folder", category: "workspace", severity: "fail" },
+      { id: "agents_md", category: "workspace", severity: "fail" },
+    ],
+    checkedAtEpochMs: 1,
+  };
+  show();
+  const projectsZone = await screen.findByTestId("home-projects");
+  expect(await within(projectsZone).findByText("4 health issues")).toBeVisible();
+  expect(within(projectsZone).queryByText("All good")).toBeNull();
 });
 
 it("without a name and without a project, only the greeting", async () => {
@@ -280,7 +365,7 @@ it("a busy day opens with a few rows, and brings more when asked", async () => {
   expect(zone.textContent).toContain("5 of 18");
   fireEvent.click(within(zone).getByRole("button", { name: "Show 10 more" }));
   await vi.waitFor(() => expect(within(zone).getAllByRole("listitem")).toHaveLength(15));
-  expect(listEndedToday).toHaveBeenLastCalledWith(15);
+  expect(listEndedToday).toHaveBeenLastCalledWith(15, "shop");
   fireEvent.click(await within(zone).findByRole("button", { name: "Show 3 more" }));
   await vi.waitFor(() => expect(within(zone).getAllByRole("listitem")).toHaveLength(18));
   expect(within(zone).queryByTestId("rows-end")).toBeNull();

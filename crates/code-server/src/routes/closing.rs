@@ -26,6 +26,7 @@ async fn working_agents(
         runtime.boards(),
         runtime.agent_sessions(),
         runtime.worktrees(),
+        runtime.agent_run_executor(),
     );
     Ok(Json(handler.handle().await?.into_iter().map(Into::into).collect()))
 }

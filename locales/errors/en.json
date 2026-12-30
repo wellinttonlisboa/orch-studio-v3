@@ -218,6 +218,7 @@
   "request.invalid_name": "Write a valid name.",
   "request.invalid_value": "“{{subject}}” is not an accepted value.",
   "request.mismatch": "The project and the address do not match.",
+  "request_queue.not_found": "This request is not in the queue anymore.",
   "request.missing_field": "The request came without everything it needs.",
   "review.dismissal_without_reason": "Say why this is not a problem.",
   "review.finding_not_found": "This finding is not in the review anymore.",

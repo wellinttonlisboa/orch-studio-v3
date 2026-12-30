@@ -218,6 +218,7 @@
   "request.invalid_name": "Escribe un nombre válido.",
   "request.invalid_value": "“{{subject}}” no es un valor aceptado.",
   "request.mismatch": "El proyecto y la dirección no coinciden.",
+  "request_queue.not_found": "Esta solicitud ya no está en la cola.",
   "request.missing_field": "La solicitud llegó sin todo lo que necesita.",
   "review.dismissal_without_reason": "Di por qué esto no es un problema.",
   "review.finding_not_found": "Este hallazgo ya no está en la revisión.",

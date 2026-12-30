@@ -20,6 +20,7 @@ import { Route as IssuesRouteImport } from './presentation/routes/issues'
 import { Route as JournalRouteImport } from './presentation/routes/journal'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
 import { Route as McpRouteImport } from './presentation/routes/mcp'
+import { Route as MissionControlRouteImport } from './presentation/routes/mission-control'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
 import { Route as QualityRouteImport } from './presentation/routes/quality'
 import { Route as SessionsRouteImport } from './presentation/routes/sessions'
@@ -88,6 +89,11 @@ const KnowledgeRoute = KnowledgeRouteImport.update({
 const McpRoute = McpRouteImport.update({
   id: '/mcp',
   path: '/mcp',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MissionControlRoute = MissionControlRouteImport.update({
+  id: '/mission-control',
+  path: '/mission-control',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProjectsRoute = ProjectsRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
+  '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
   '/sessions': typeof SessionsRouteWithChildren
@@ -199,6 +206,7 @@ export interface FileRoutesByTo {
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
+  '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
   '/settings': typeof SettingsRoute
@@ -226,6 +234,7 @@ export interface FileRoutesById {
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
   '/mcp': typeof McpRoute
+  '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
   '/sessions': typeof SessionsRouteWithChildren
@@ -255,6 +264,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/knowledge'
     | '/mcp'
+    | '/mission-control'
     | '/projects'
     | '/quality'
     | '/sessions'
@@ -281,6 +291,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/knowledge'
     | '/mcp'
+    | '/mission-control'
     | '/projects'
     | '/quality'
     | '/settings'
@@ -307,6 +318,7 @@ export interface FileRouteTypes {
     | '/journal'
     | '/knowledge'
     | '/mcp'
+    | '/mission-control'
     | '/projects'
     | '/quality'
     | '/sessions'
@@ -335,6 +347,7 @@ export interface RootRouteChildren {
   JournalRoute: typeof JournalRoute
   KnowledgeRoute: typeof KnowledgeRoute
   McpRoute: typeof McpRoute
+  MissionControlRoute: typeof MissionControlRoute
   ProjectsRoute: typeof ProjectsRoute
   QualityRoute: typeof QualityRoute
   SessionsRoute: typeof SessionsRouteWithChildren
@@ -424,6 +437,13 @@ declare module '@tanstack/react-router' {
       path: '/mcp'
       fullPath: '/mcp'
       preLoaderRoute: typeof McpRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/mission-control': {
+      id: '/mission-control'
+      path: '/mission-control'
+      fullPath: '/mission-control'
+      preLoaderRoute: typeof MissionControlRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/projects': {
@@ -565,6 +585,7 @@ const rootRouteChildren: RootRouteChildren = {
   JournalRoute: JournalRoute,
   KnowledgeRoute: KnowledgeRoute,
   McpRoute: McpRoute,
+  MissionControlRoute: MissionControlRoute,
   ProjectsRoute: ProjectsRoute,
   QualityRoute: QualityRoute,
   SessionsRoute: SessionsRouteWithChildren,

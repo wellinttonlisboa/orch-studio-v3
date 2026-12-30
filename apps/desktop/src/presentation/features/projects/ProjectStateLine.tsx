@@ -7,6 +7,7 @@ const TONE: Record<ProjectState["kind"], { text: string; dot: string }> = {
   waiting: { text: "text-status-amber", dot: "bg-status-amber" },
   working: { text: "text-status-blue", dot: "" },
   problems: { text: "text-status-amber", dot: "bg-status-amber" },
+  health: { text: "text-status-amber", dot: "bg-status-amber" },
   notPrepared: { text: "text-text-secondary", dot: "bg-text-muted" },
   fine: { text: "text-text-secondary", dot: "bg-status-emerald" },
 };

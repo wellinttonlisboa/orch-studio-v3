@@ -26,6 +26,7 @@ pub mod project_action;
 pub mod project_files;
 pub mod quality;
 pub mod read_model;
+pub mod request_queue;
 pub mod sdd;
 pub mod settings;
 pub mod shared;

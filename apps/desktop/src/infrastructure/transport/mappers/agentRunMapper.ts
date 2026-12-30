@@ -42,6 +42,7 @@ export function mapWorkingAgent(dto: WorkingAgentDto): WorkingAgent {
     projectName: dto.project_name,
     title: dto.title,
     inProjectFolder: dto.in_project_folder,
+    doing: dto.doing ?? null,
   };
 }
 

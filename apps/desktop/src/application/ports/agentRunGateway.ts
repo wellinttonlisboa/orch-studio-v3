@@ -15,6 +15,10 @@ export interface AgentRunGateway {
   ): () => void;
   /** Agents that work now, in every project, oldest first. */
   listWorkingAgents(): Promise<WorkingAgent[]>;
+  /** Told when the agents at work change. */
+  subscribeActivity?(onAgents: (agents: WorkingAgent[]) => void): () => void;
+  /** Stops a run of a card or of a conversation. */
+  stopRun?(projectId: string, runId: string): Promise<void>;
   /** Runs whose plan the person waits for. */
   listPlanReminders(projectId: string): Promise<string[]>;
   /** Asks to be told when the plan that stopped a run is back, or not anymore. */

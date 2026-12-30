@@ -1,4 +1,3 @@
-import { GitBranch } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkOverview } from "@/application/useCases/overview/useWorkOverview";
@@ -26,7 +25,7 @@ export function HomeGreeting({ project }: { project?: Project }) {
   const { t } = useTranslation();
   const { wholeDay } = useFormats();
   const moment = useMoment();
-  const work = useWorkOverview();
+  const work = useWorkOverview(project?.id);
   const git = useProjectsHub().data?.find((own) => own.id === project?.id)?.git;
   const [name] = work.data?.personName?.trim().split(/\s+/) ?? [];
   const greeting = `home.greeting.${partOfDay(new Date(moment).getHours())}`;
@@ -45,16 +44,12 @@ export function HomeGreeting({ project }: { project?: Project }) {
             <p className="flex min-w-0 items-center gap-2 font-medium text-text-primary">
               <ProjectTile icon={iconOf(project)} size="sm" />
               <span className="truncate">{project.displayName}</span>
-            </p>
-            {git?.currentBranch ? (
-              <p className="flex min-w-0 items-center gap-1.5">
-                <GitBranch className="size-3.5 shrink-0 text-text-muted" aria-hidden />
-                <span className="truncate">
-                  {git.currentBranch}
-                  {changes > 0 ? ` · ${t("projects.changes", { count: changes })}` : null}
+              {changes > 0 ? (
+                <span className="font-normal text-text-muted">
+                  · {t("projects.changes", { count: changes })}
                 </span>
-              </p>
-            ) : null}
+              ) : null}
+            </p>
           </>
         ) : null}
       </div>

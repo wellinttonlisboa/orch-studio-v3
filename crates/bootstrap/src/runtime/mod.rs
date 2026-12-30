@@ -16,6 +16,7 @@ mod notifications;
 mod overview;
 mod project;
 mod records;
+mod request_queue;
 mod session;
 mod settings;
 mod system;
@@ -44,6 +45,7 @@ use merge_request::MergeRequestPorts;
 use notifications::NotificationsPorts;
 use project::ProjectPorts;
 use records::RecordsPorts;
+use request_queue::RequestQueuePorts;
 use session::SessionPorts;
 use settings::SettingsPorts;
 use system::SystemPorts;
@@ -70,6 +72,7 @@ pub struct Runtime {
     notifications: NotificationsPorts,
     project: ProjectPorts,
     records: RecordsPorts,
+    request_queue: RequestQueuePorts,
     session: SessionPorts,
     settings: SettingsPorts,
     system: SystemPorts,
@@ -104,6 +107,7 @@ impl Runtime {
     async fn wire(base: Foundation, doubles: TestDoubles) -> Result<Self, PortError> {
         let settings = SettingsPorts::wire(&base);
         let records = RecordsPorts::wire(&base);
+        let request_queue = RequestQueuePorts::wire(&base);
         let vault = VaultPorts::wire(&base).await?;
         let project = ProjectPorts::wire(&base).await?;
         let issue = IssuePorts::wire(&base, &project, &doubles)?;
@@ -144,6 +148,7 @@ impl Runtime {
             notifications,
             project,
             records,
+            request_queue,
             session,
             settings,
             system,

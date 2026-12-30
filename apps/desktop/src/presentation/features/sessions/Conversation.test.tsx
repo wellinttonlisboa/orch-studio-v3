@@ -117,6 +117,7 @@ const other: WorkingAgent = {
   projectName: "demo",
   title: "Fix the login",
   inProjectFolder: true,
+  doing: null,
 };
 
 let tell: ((event: AgentRunEvent) => void) | undefined;

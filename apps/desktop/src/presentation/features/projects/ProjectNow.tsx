@@ -30,6 +30,7 @@ const YOU = "border-status-amber/25 bg-status-amber/8 hover:border-status-amber/
 const LOOKS: Record<Exclude<ProjectState["kind"], "working">, Look> = {
   waiting: { icon: CircleHelp, tone: "text-status-amber", frame: YOU, dot: "bg-status-amber" },
   problems: { icon: TriangleAlert, tone: "text-status-amber", frame: YOU, dot: "bg-status-amber" },
+  health: { icon: TriangleAlert, tone: "text-status-amber", frame: YOU, dot: "bg-status-amber" },
   notPrepared: { icon: FolderPlus, tone: "text-text-primary", frame: QUIET, dot: "bg-text-muted" },
   fine: { icon: CircleCheck, tone: "text-text-primary", frame: QUIET, dot: "bg-status-emerald" },
 };
@@ -61,14 +62,14 @@ export function ProjectNow({ row, short = false, onCheck }: ProjectNowProps) {
   const broken = state.kind === "problems" && entry.doctor.failCount > 0;
   const { icon: Icon, tone, frame, dot } = broken ? BROKEN : LOOKS[state.kind];
   const title =
-    state.kind === "problems"
+    state.kind === "problems" || state.kind === "health"
       ? words(entry.doctor)
       : t(`projects.state.${state.kind}`, { count: state.count });
   const text = () => {
     if (state.kind === "waiting") {
       return standing.waiting[0]?.title;
     }
-    return state.kind === "problems"
+    return state.kind === "problems" || state.kind === "health"
       ? t(`health.check.${entry.doctor.worst}.problem`)
       : t(`projects.now.${state.kind}`);
   };

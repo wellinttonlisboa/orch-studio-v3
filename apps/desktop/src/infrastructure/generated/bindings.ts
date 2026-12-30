@@ -1173,6 +1173,18 @@ export type DismissReviewFindingBody = {
 	reason?: string | null,
 };
 
+/**  What a dispatch answers. */
+export type DispatchRequestDto = {
+	/**  `queued` or `started`. */
+	status: string,
+	/**  The request, when it waits. */
+	queued?: QueuedRequestDto | null,
+	/**  Card that was created, when the work is a card. */
+	card_id?: string | null,
+	/**  Conversation that was created, when the work is a chat or a quick task. */
+	session_id?: string | null,
+};
+
 /**  Single doctor check on the wire. */
 export type DoctorCheckDto = {
 	/**  Check slug. */
@@ -3024,6 +3036,24 @@ export type QueuedMessageDto = {
 	attachments: MessageAttachmentDto[],
 };
 
+/**  A request that waits for a plan. */
+export type QueuedRequestDto = {
+	/**  Id of the request. */
+	id: string,
+	/**  Project it is for. */
+	project_id: string,
+	/**  `card`, `chat` or `quick_task`. */
+	work_type: string,
+	/**  CLI that should do it. */
+	provider_slug: string,
+	/**  Words of the person. */
+	prompt: string,
+	/**  When it was queued. */
+	queued_at_unix_ms: number,
+	/**  Place in the queue, from 1. */
+	position: number,
+};
+
 /**  SQLite workspace index statistics. */
 export type ReadModelStatusDto = {
 	/**  Schema version of the index file. */
@@ -4339,6 +4369,8 @@ export type WorkingAgentDto = {
 	title: string,
 	/**  Whether it may change the files in the folder of the project itself. */
 	in_project_folder: boolean,
+	/**  What it is doing now, as a stable code, when the last item tells it. */
+	doing?: string | null,
 };
 
 /**  One row from workspace FTS search. */
