@@ -129,7 +129,7 @@ export function RegistryFeature() {
   }
 
   return (
-    <section className="space-y-5" data-testid="registry-page">
+    <section className="space-y-3" data-testid="registry-page">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight" data-testid="registry-title">
@@ -182,10 +182,11 @@ export function RegistryFeature() {
       {overview ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm">
-              <span className="font-semibold">
-                {t("registry.list.title", { count: overview.registries.length })}
-              </span>{" "}
+            <p className="flex items-center gap-2 text-sm">
+              <span className="font-semibold">{t("registry.list.heading")}</span>
+              <Badge variant="secondary" className="rounded-full px-2">
+                {overview.registries.length}
+              </Badge>
               <span className="text-text-muted">{t("registry.list.layers")}</span>
             </p>
             <p className="flex items-center gap-1 text-xs text-text-muted">
@@ -196,7 +197,7 @@ export function RegistryFeature() {
               })}
             </p>
           </div>
-          <div className="grid gap-3 lg:grid-cols-3">
+          <div className="grid gap-2 lg:grid-cols-3">
             {overview.registries.map((item) => (
               <RegistryCard
                 key={item.id}
@@ -218,13 +219,21 @@ export function RegistryFeature() {
             <p className="flex items-center gap-2">
               <Layers className="size-3.5 text-primary" aria-hidden />
               {t("registry.materialized", { project: projectLabel })}{" "}
-              <span className="font-mono">.claude/</span> ·{" "}
-              <span className="font-mono">.cursor/rules/*.mdc</span> ·{" "}
-              <span className="font-mono">AGENTS.md</span>
+              <span className="rounded-md bg-surface-docked px-1.5 py-0.5 font-mono">.claude/</span>{" "}
+              ·{" "}
+              <span className="rounded-md bg-surface-docked px-1.5 py-0.5 font-mono">
+                .cursor/rules/*.mdc
+              </span>{" "}
+              ·{" "}
+              <span className="rounded-md bg-surface-docked px-1.5 py-0.5 font-mono">
+                AGENTS.md
+              </span>
             </p>
             <p className="flex items-center gap-2">
               <Lock className="size-3.5" aria-hidden />
-              <span className="font-mono">.code/registry.lock</span>
+              <span className="rounded-md bg-surface-docked px-1.5 py-0.5 font-mono">
+                .code/registry.lock
+              </span>
               <Button
                 type="button"
                 variant="link"
