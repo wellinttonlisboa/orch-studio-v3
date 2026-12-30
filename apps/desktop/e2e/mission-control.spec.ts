@@ -49,7 +49,8 @@ test.describe("Mission Control", () => {
     await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("request-card-created")).toContainText("Card created in");
-    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(page.getByTestId("new-request")).toBeHidden();
 
     await page.getByRole("button", { name: /New request/ }).click();
     await page.getByLabel("Ask anything…").fill("List the files in this folder");
