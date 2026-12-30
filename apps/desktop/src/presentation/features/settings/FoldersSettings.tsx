@@ -30,8 +30,8 @@ export function FoldersSettings({ projectId, prepared }: FoldersSettingsProps) {
         id: `root-${crypto.randomUUID()}`,
         label: label.trim() || place,
         path: place,
-        readOnly: false,
-        overlayMode: "merge",
+        readOnly: true,
+        overlayMode: "read_only_mount",
       },
       {
         onSuccess: () => {

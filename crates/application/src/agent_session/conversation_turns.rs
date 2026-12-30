@@ -151,6 +151,7 @@ impl ConversationTurns<'_> {
             mcp_servers,
             images,
             memory,
+            additional_roots: Vec::new(),
         };
         let run = NewAgentRun {
             id: run_id,

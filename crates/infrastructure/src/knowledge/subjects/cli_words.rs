@@ -125,6 +125,7 @@ impl WordFinder for CliWordFinder {
             mcp_servers: Vec::new(),
             images: Vec::new(),
             memory: AgentMemory::None,
+            additional_roots: Vec::new(),
         };
         let log = tokio::time::timeout(PATIENCE, self.ask(&task)).await;
         let log = match log {

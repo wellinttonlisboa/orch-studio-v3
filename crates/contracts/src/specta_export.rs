@@ -2,6 +2,7 @@
 
 use specta::Types;
 
+use crate::activity::*;
 use crate::agent::*;
 use crate::agent_profile::*;
 use crate::agent_run::*;

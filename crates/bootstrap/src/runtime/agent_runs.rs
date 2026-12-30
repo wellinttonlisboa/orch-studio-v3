@@ -19,9 +19,11 @@ use application::agent_run::ports::{
 };
 use application::project_action::services::ActionCopyPreparation;
 use infrastructure::agent_run::{
-    AgentRunEndsChannel, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
+    AgentRunEndsChannel, AgentRunMounts, AgentRunResults, CliAgentRunExecutor, OwnerOutcomeApplier,
     SqliteAgentRunHistory, SqlitePlanReminderRepository,
 };
+
+use super::activity::ActivityPorts;
 use infrastructure::agent_session::{ConversationRunOutcomeApplier, MergeOutcomeApplier};
 use infrastructure::board::CardRunOutcomeApplier;
 use infrastructure::knowledge::LearningOutcomeApplier;
@@ -51,6 +53,7 @@ impl AgentRunPorts {
         settings: &SettingsPorts,
         knowledge: &KnowledgePorts,
         system: &SystemPorts,
+        activity: &ActivityPorts,
         doubles: &TestDoubles,
     ) -> Self {
         let history: Arc<dyn AgentRunHistory> =
@@ -92,19 +95,27 @@ impl AgentRunPorts {
                 Arc::clone(&project.actions),
                 Arc::new(GitNewCopies),
             ));
-            Arc::new(CliAgentRunExecutor::new(
-                Arc::clone(&base.clock),
-                commands,
-                AgentRunResults {
-                    registry: Arc::clone(&agents.agent_run_registry),
-                    history: Arc::clone(&history),
-                    outcome_applier: Arc::new(outcomes),
-                    ends: Arc::clone(&ends),
-                },
-                preparation,
-                Arc::clone(&settings.usage_privacy),
-                Arc::clone(&vault.vault_secret_redaction),
-            ))
+            Arc::new(
+                CliAgentRunExecutor::new(
+                    Arc::clone(&base.clock),
+                    commands,
+                    AgentRunResults {
+                        registry: Arc::clone(&agents.agent_run_registry),
+                        history: Arc::clone(&history),
+                        outcome_applier: Arc::new(outcomes),
+                        ends: Arc::clone(&ends),
+                    },
+                    preparation,
+                    Arc::clone(&settings.usage_privacy),
+                    Arc::clone(&vault.vault_secret_redaction),
+                )
+                .with_mounts(AgentRunMounts {
+                    projects: Arc::clone(&project.projects),
+                    additional_roots: Arc::clone(&project.additional_roots),
+                    activity: Arc::clone(&activity.sink)
+                        as Arc<dyn application::activity::ports::ActivitySink>,
+                }),
+            )
         });
         let executor = Arc::new(HeldAgentRunExecutor::new(executor, Arc::clone(&system.closing)));
         let reminders = Arc::new(SqlitePlanReminderRepository::new(base.database.clone()));

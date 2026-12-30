@@ -1,5 +1,6 @@
 //! [`Runtime`], put together context by context.
 
+mod activity;
 mod agent_runs;
 mod agent_updates;
 mod agents;
@@ -30,6 +31,7 @@ use std::path::{Path, PathBuf};
 use application::shared::ports::{Clock, PortError};
 use infrastructure::project::persistence::default_config_dir;
 
+use activity::ActivityPorts;
 use agent_runs::AgentRunPorts;
 use agent_updates::AgentUpdateAdapters;
 use agents::AgentPorts;
@@ -58,6 +60,7 @@ use worktree::WorktreePorts;
 /// them, and gives access to them in its own file.
 pub struct Runtime {
     base: Foundation,
+    activity: ActivityPorts,
     agent_runs: AgentRunPorts,
     agent_updates: AgentUpdateAdapters,
     agents: AgentPorts,
@@ -122,9 +125,10 @@ impl Runtime {
         let session = SessionPorts::wire(&base);
         let notifications = NotificationsPorts::wire(&base);
         let board = BoardPorts::wire(&base, &project, &doubles);
+        let activity = ActivityPorts::wire(&base);
         let agent_runs = AgentRunPorts::wire(
             &base, &agents, &project, &board, &session, &flow, &vault, &records, &settings,
-            &knowledge, &system, &doubles,
+            &knowledge, &system, &activity, &doubles,
         );
         let insight = InsightPorts::wire(&base, &board, &project, &knowledge, &records);
         let usage = UsagePorts::wire(&base, &agents, &doubles)?;
@@ -132,8 +136,9 @@ impl Runtime {
             &base, &agents, &board, &project, &worktree, &vault, &records, &insight, &settings,
             doubles,
         );
-        Ok(Self {
+        let runtime = Self {
             base,
+            activity,
             agent_runs,
             agent_updates,
             agents,
@@ -155,7 +160,9 @@ impl Runtime {
             usage,
             vault,
             worktree,
-        })
+        };
+        runtime.activity.fill(activity::publisher(&runtime));
+        Ok(runtime)
     }
 
     /// Keeps the database small. Meant for a quiet moment.

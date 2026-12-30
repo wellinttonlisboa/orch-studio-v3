@@ -9,12 +9,9 @@ use serde_json::json;
 use super::claude_sessions::is_kept;
 use super::headless_invocation::{args, push_model};
 use super::mcp_entry::plain_name;
+use super::mounted_roots::{claude_read_only_denies, push_add_dir};
 use super::{Conversation, HeadlessCli, HeadlessInvocation, RunFiles, Workplace, mcp_entry};
 use crate::agent::dialogue::{ClaudeCodeDialogue, SeenImage, cost_usd};
-
-/// Shell commands run without asking, but only inside the operating system sandbox: they write to
-/// the project alone and have no direct network. Where the sandbox is missing they stay refused.
-const SANDBOXED_COMMANDS: &str = r#"{"sandbox":{"enabled":true,"autoAllowBashIfSandboxed":true,"allowUnsandboxedCommands":false}}"#;
 
 /// Command of the CLI.
 const SUM_UP: &str = "/compact";
@@ -30,6 +27,7 @@ impl HeadlessCli for ClaudeCodeHeadless {
         let mut args = args(&["-p", "--output-format", "stream-json", "--verbose"]);
         args.extend(self::args(&["--input-format", "stream-json"]));
         args.extend(self::args(&["--permission-prompt-tool", "stdio"]));
+        push_add_dir(&mut args, &task.additional_roots);
         push_settings(&mut args, task, at.files)?;
         let ceiling = task.settings.permission_ceiling();
         let mut hears = (task.prompt.clone(), 0.0);
@@ -61,6 +59,8 @@ fn push_settings(
     files: &RunFiles,
 ) -> Result<(), PortError> {
     let mut refused: Vec<String> = Vec::new();
+    let read_only_roots = claude_read_only_denies(&task.additional_roots);
+    refused.extend(read_only_roots.iter().cloned());
     // `default` asks for whatever the user's own rules do not already allow.
     match task.settings.permission_ceiling() {
         // Read-only also overrides those rules.
@@ -68,15 +68,18 @@ fn push_settings(
             refused.extend(["Edit", "Write", "NotebookEdit", "Bash"].map(str::to_owned));
             args.extend(self::args(&["--permission-mode", "default"]));
         }
-        PermissionCeiling::WorkspaceWrite => args.extend(self::args(&[
-            "--permission-mode",
-            "acceptEdits",
-            "--settings",
-            SANDBOXED_COMMANDS,
-        ])),
+        PermissionCeiling::WorkspaceWrite => {
+            args.extend(self::args(&["--permission-mode", "acceptEdits"]));
+            args.extend(["--settings".to_owned(), claude_settings(task)]);
+        }
         PermissionCeiling::ApprovalRequired => {
             args.extend(self::args(&["--permission-mode", "default"]));
         }
+    }
+    if task.settings.permission_ceiling() != PermissionCeiling::WorkspaceWrite
+        && !read_only_roots.is_empty()
+    {
+        args.extend(["--settings".to_owned(), claude_settings(task)]);
     }
     push_model(args, task);
     let mut allowed = Vec::new();
@@ -114,6 +117,29 @@ fn push_settings(
         args.extend(["--append-system-prompt".to_owned(), instructions]);
     }
     Ok(())
+}
+
+/// Sandbox of a write run, plus deny rules for read-only additional roots.
+fn claude_settings(task: &AgentTask) -> String {
+    let denies = claude_read_only_denies(&task.additional_roots);
+    let mut settings = if task.settings.permission_ceiling() == PermissionCeiling::WorkspaceWrite {
+        json!({
+            "sandbox": {
+                "enabled": true,
+                "autoAllowBashIfSandboxed": true,
+                "allowUnsandboxedCommands": false
+            }
+        })
+    } else {
+        json!({})
+    };
+    if !denies.is_empty() {
+        settings["permissions"] = json!({
+            "deny": denies,
+            "blockWritesOutsideWorkingDirectories": false,
+        });
+    }
+    settings.to_string()
 }
 
 /// Rule that lets the agent read a folder outside the project without asking. The CLI wants an

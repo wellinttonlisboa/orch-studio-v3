@@ -2,6 +2,7 @@ import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type {
+  ActivityEventDto,
   AgentRunEventDto,
   AgentRunOutputDto,
   PlanReminderDto,
@@ -22,6 +23,8 @@ import {
   toAnswerDto,
 } from "@/infrastructure/transport/mappers/agentRunMapper";
 
+const LAST_EVENT_KEY = "code-studio.activity.last-event-id";
+
 function runBase(projectId: string, runId: string, baseUrl: string): string {
   return apiUrl(
     `/api/projects/${encodeURIComponent(projectId)}/runs/${encodeURIComponent(runId)}`,
@@ -29,27 +32,94 @@ function runBase(projectId: string, runId: string, baseUrl: string): string {
   );
 }
 
+function readLastEventId(): string | null {
+  try {
+    return sessionStorage.getItem(LAST_EVENT_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeLastEventId(id: string) {
+  try {
+    sessionStorage.setItem(LAST_EVENT_KEY, id);
+  } catch {
+    // The stream still works when storage is blocked.
+  }
+}
+
+function activityUrl(baseUrl: string, after: string | null): string {
+  const path = after
+    ? `/api/events/activity?after=${encodeURIComponent(after)}`
+    : "/api/events/activity";
+  return apiUrl(path, baseUrl);
+}
+
+function agentsOf(data: string): WorkingAgent[] | null {
+  try {
+    const parsed = JSON.parse(data) as ActivityEventDto | WorkingAgentDto[];
+    const rows = Array.isArray(parsed) ? parsed : parsed.working_agents;
+    return rows.map(mapWorkingAgent);
+  } catch {
+    return null;
+  }
+}
+
 export function createHttpAgentRunGateway(
   kind: TransportKind,
   baseUrl = resolveApiBaseUrl(),
 ): AgentRunGateway {
   const listeners = new Set<(agents: WorkingAgent[]) => void>();
+  const changes = new Set<(kind: string) => void>();
   let activity: EventSource | null = null;
+  let lastEventId = readLastEventId();
+
   const tell = (event: Event) => {
     const message = event as MessageEvent<string>;
     if (typeof message.data !== "string") {
       return;
     }
+    if (message.lastEventId) {
+      lastEventId = message.lastEventId;
+      writeLastEventId(message.lastEventId);
+    }
+    const agents = agentsOf(message.data);
+    if (!agents) {
+      return;
+    }
+    for (const listener of listeners) {
+      listener(agents);
+    }
     try {
-      const rows = JSON.parse(message.data) as WorkingAgentDto[];
-      const agents = rows.map(mapWorkingAgent);
-      for (const listener of listeners) {
-        listener(agents);
+      const parsed = JSON.parse(message.data) as ActivityEventDto;
+      if (parsed.kind) {
+        for (const listener of changes) {
+          listener(parsed.kind);
+        }
       }
     } catch {
       // ignore malformed frames
     }
   };
+
+  const open = () => {
+    activity = new EventSource(activityUrl(baseUrl, lastEventId));
+    activity.addEventListener("activity", tell);
+  };
+
+  const ensure = () => {
+    if (!activity) {
+      open();
+    }
+  };
+
+  const closeIfIdle = () => {
+    if (listeners.size === 0 && changes.size === 0 && activity) {
+      activity.close();
+      activity = null;
+    }
+  };
+
   return {
     kind,
     async getRunOutput(projectId, runId) {
@@ -62,16 +132,18 @@ export function createHttpAgentRunGateway(
     },
     subscribeActivity(onAgents) {
       listeners.add(onAgents);
-      if (!activity) {
-        activity = new EventSource(apiUrl("/api/events/activity", baseUrl));
-        activity.addEventListener("activity", tell);
-      }
+      ensure();
       return () => {
         listeners.delete(onAgents);
-        if (listeners.size === 0 && activity) {
-          activity.close();
-          activity = null;
-        }
+        closeIfIdle();
+      };
+    },
+    subscribeActivityChanges(onChange) {
+      changes.add(onChange);
+      ensure();
+      return () => {
+        changes.delete(onChange);
+        closeIfIdle();
       };
     },
     async stopRun(projectId, runId) {

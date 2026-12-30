@@ -5,6 +5,7 @@
   "action.not_found": "The action is not in the project anymore.",
   "action.not_trusted": "“{{subject}}” came with the repository. Read its command in Settings › Project and let it run on this computer.",
   "action.shortcut_taken": "“{{subject}}” already has this shortcut.",
+  "activity.invalid_event": "The activity event could not be stored.",
   "agent.already_running": "“{{subject}}” already has an agent running.",
   "agent.file_not_ours": "This file of the agent CLI has content that does not come from the app, so it was left as it is.",
   "agent.no_headless_mode": "{{subject}} cannot run without a terminal.",

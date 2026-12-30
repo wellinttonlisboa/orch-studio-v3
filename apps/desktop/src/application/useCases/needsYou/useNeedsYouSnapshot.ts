@@ -1,3 +1,4 @@
+import { useFollowActivity } from "@/application/useCases/agentRun/useFollowActivity";
 import { useListInteractiveApprovals } from "@/application/useCases/approvals/useListInteractiveApprovals";
 import { useBoardProjection } from "@/application/useCases/board/useBoardProjection";
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
@@ -19,6 +20,7 @@ export type NeedsYouSnapshot = {
 
 /** The waiting items of the project, and where Needs you should go. */
 export function useNeedsYouSnapshot(projectId: string | null): NeedsYouSnapshot {
+  useFollowActivity(Boolean(projectId));
   const board = useBoardProjection(projectId, ALL_CARDS);
   const doctor = useDoctorReport(projectId);
   const flow = useFlowSummary(projectId);

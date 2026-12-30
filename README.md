@@ -19,7 +19,7 @@ Clean-slate orchestration studio for coding agent CLIs — **Rust 1.100.1**, **E
 
 Dependency rule: **outer layers depend inward**; `domain` depends on nothing outside std + `thiserror` / `bitflags`.
 
-See [ARCHITECTURE.md](./ARCHITECTURE.md) and [AGENTS.md](./AGENTS.md) for standing design rules and API contracts.
+See [ARCHITECTURE.md](./ARCHITECTURE.md), [AGENTS.md](./AGENTS.md), and [docs/README.md](./docs/README.md) for standing design rules, API contracts, and the documentation set.
 
 ## Prerequisites
 

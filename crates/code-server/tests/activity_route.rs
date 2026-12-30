@@ -5,13 +5,14 @@
 mod support;
 
 use std::sync::Arc;
+use std::time::Duration;
 
 use axum::body::Body;
 use axum::http::{Request, StatusCode};
 use bootstrap::Runtime;
 use domain::{
-    AgentRunId, AgentRunOwner, AgentRunSnapshot, AgentRunSnapshotParams, AgentRunStatus,
-    AgentSessionId, DisplayName, Project, ProjectId, ProjectPath,
+    ActivityEventKind, AgentRunId, AgentRunOwner, AgentRunSnapshot, AgentRunSnapshotParams,
+    AgentRunStatus, AgentSessionId, DisplayName, Project, ProjectId, ProjectPath,
 };
 use http_body_util::BodyExt;
 use serde_json::{Value, json};
@@ -29,6 +30,34 @@ async fn call(app: &axum::Router, method: &str, uri: &str, body: Value) -> (Stat
     let status = response.status();
     let bytes = response.into_body().collect().await.expect("body").to_bytes();
     (status, serde_json::from_slice(&bytes).unwrap_or_default())
+}
+
+async fn read_sse(app: &axum::Router, uri: &str, last_event_id: Option<&str>) -> String {
+    let mut builder = Request::builder().method("GET").uri(uri);
+    if let Some(id) = last_event_id {
+        builder = builder.header("last-event-id", id);
+    }
+    let request = builder.body(Body::empty()).expect("request");
+    let response = app.clone().oneshot(request).await.expect("response");
+    assert_eq!(response.status(), StatusCode::OK);
+    let content = response.headers().get("content-type").and_then(|own| own.to_str().ok());
+    assert!(content.is_some_and(|own| own.starts_with("text/event-stream")));
+    let mut body = response.into_body();
+    let mut collected = Vec::new();
+    let deadline = tokio::time::Instant::now() + Duration::from_secs(2);
+    while tokio::time::Instant::now() < deadline {
+        if let Ok(Some(Ok(frame))) =
+            tokio::time::timeout(Duration::from_millis(250), body.frame()).await
+            && let Some(data) = frame.data_ref()
+        {
+            collected.extend_from_slice(data);
+            let text = String::from_utf8_lossy(&collected);
+            if text.contains("event: activity") || text.contains("event:activity") {
+                return text.into_owned();
+            }
+        }
+    }
+    String::from_utf8_lossy(&collected).into_owned()
 }
 
 #[tokio::test]
@@ -63,15 +92,16 @@ async fn activity_is_told_as_events_and_a_run_can_be_stopped() {
     });
     runtime.agent_run_registry().upsert(&project, run).await.expect("run");
 
-    let request = Request::builder()
-        .method("GET")
-        .uri("/api/events/activity")
-        .body(Body::empty())
-        .expect("request");
-    let response = app.clone().oneshot(request).await.expect("response");
-    assert_eq!(response.status(), StatusCode::OK);
-    let content = response.headers().get("content-type").and_then(|own| own.to_str().ok());
-    assert!(content.is_some_and(|own| own.starts_with("text/event-stream")));
+    let first = read_sse(&app, "/api/events/activity", None).await;
+    assert!(first.contains("activity"), "{first}");
+    assert!(first.contains("live") || first.contains("working_agents"), "{first}");
+
+    runtime.tell_activity(ActivityEventKind::RunStarted).await;
+    runtime.tell_activity(ActivityEventKind::RunFinished).await;
+    let resumed = read_sse(&app, "/api/events/activity?after=1", None).await;
+    assert!(resumed.contains("run_finished") || resumed.contains("activity"), "{resumed}");
+    let header_resume = read_sse(&app, "/api/events/activity", Some("1")).await;
+    assert!(header_resume.contains("activity"), "{header_resume}");
 
     let working = call(&app, "GET", "/api/working-agents", Value::Null).await;
     assert_eq!(working.1[0]["run"]["id"], json!("live"));

@@ -1,5 +1,6 @@
 import { useQueries } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
+import { useFollowActivity } from "@/application/useCases/agentRun/useFollowActivity";
 import { useListInteractiveApprovals } from "@/application/useCases/approvals/useListInteractiveApprovals";
 import { doctorReportQueryKey } from "@/application/useCases/doctor/doctorReportQueryKey";
 import { useProjects } from "@/application/useCases/useProjects";
@@ -20,6 +21,7 @@ export type NeedsYouAcrossProjects = {
 /** Needs you of every registered project, from the same five sources as the Inbox. */
 export function useNeedsYouAcrossProjects(): NeedsYouAcrossProjects {
   const { doctor, board, flow, notifications } = useGateways();
+  useFollowActivity(true);
   const projects = useProjects();
   const ids = (projects.data ?? []).map((own) => own.id);
   const doctors = useQueries({

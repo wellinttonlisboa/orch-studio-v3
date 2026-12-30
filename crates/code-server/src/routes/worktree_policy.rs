@@ -44,6 +44,10 @@ use contracts::worktree::{
 };
 use serde::Deserialize;
 
+fn default_read_only() -> bool {
+    true
+}
+
 use crate::routes::api_error::ApiError;
 use crate::state::AppState;
 
@@ -266,6 +270,7 @@ struct AddAdditionalRootBody {
     id: String,
     label: String,
     path: String,
+    #[serde(default = "default_read_only")]
     read_only: bool,
     overlay_mode: String,
 }

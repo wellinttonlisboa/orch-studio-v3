@@ -8,6 +8,8 @@ use specta_typescript as _;
 #[cfg(feature = "export-bindings")]
 use specta_util as _;
 
+/// Live activity events.
+pub mod activity;
 /// Agent detection DTOs.
 pub mod agent;
 /// Agent profile and provider catalog DTOs.

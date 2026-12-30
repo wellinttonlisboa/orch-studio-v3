@@ -63,4 +63,28 @@ impl AdditionalRoot {
     pub const fn overlay_mode(&self) -> OverlayMode {
         self.overlay_mode
     }
+
+    /// A mounted root is writable only when the project said `read_only=false`.
+    #[must_use]
+    pub const fn may_write(&self) -> bool {
+        !self.read_only
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::AdditionalRoot;
+    use crate::{AdditionalRootId, OverlayMode};
+
+    #[test]
+    fn a_root_is_writable_only_when_read_only_is_false() {
+        let id = AdditionalRootId::new("root-1").expect("id");
+        let read_only =
+            AdditionalRoot::new(id.clone(), "Docs", "/docs", true, OverlayMode::ReadOnlyMount)
+                .expect("root");
+        let writable = AdditionalRoot::new(id, "Lib", "/lib", false, OverlayMode::WritableOverlay)
+            .expect("root");
+        assert!(!read_only.may_write());
+        assert!(writable.may_write());
+    }
 }

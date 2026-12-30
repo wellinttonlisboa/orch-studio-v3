@@ -52,7 +52,8 @@ impl HeadlessClis {
         let mut files = RunFiles::create(&self.run_files_root)?;
         let tools = tool_names(task, folder);
         let at = Workplace { program, folder, files: &mut files, tools };
-        let (invocation, dialogue) = self.find(&task.provider_slug)?.conversation(task, at)?;
+        let task = super::mounted_roots::task_with_mounted_roots(task);
+        let (invocation, dialogue) = self.find(&task.provider_slug)?.conversation(&task, at)?;
         Ok((on_search_path(invocation.owning(files)).await, dialogue))
     }
 
@@ -142,6 +143,7 @@ mod tests {
             mcp_servers: vec![],
             images: Vec::new(),
             memory: AgentMemory::None,
+            additional_roots: Vec::new(),
         }
     }
 
@@ -162,7 +164,8 @@ mod tests {
         };
         let clis = HeadlessClis::builtin(PathBuf::new());
         let cli = clis.find(provider).expect("provider");
-        let (invocation, mut dialogue) = cli.conversation(task, at).expect("conversation");
+        let task = super::super::mounted_roots::task_with_mounted_roots(task);
+        let (invocation, mut dialogue) = cli.conversation(&task, at).expect("conversation");
         let mut said = dialogue.open();
         said.extend(invocation.stdin.clone());
         // What Codex hears before it gets the prompt.
@@ -476,6 +479,78 @@ mod tests {
                 assert!(line.contains(part), "{provider} {ceiling:?} lacks {part}: {line}");
             }
         }
+    }
+
+    fn with_roots(provider: &str, ceiling: PermissionCeiling) -> AgentTask {
+        let mut task = task(provider, ceiling);
+        task.additional_roots = vec![
+            domain::AdditionalRoot::new(
+                domain::AdditionalRootId::new("docs").expect("id"),
+                "Docs",
+                "/docs",
+                true,
+                domain::OverlayMode::ReadOnlyMount,
+            )
+            .expect("root"),
+            domain::AdditionalRoot::new(
+                domain::AdditionalRootId::new("lib").expect("id"),
+                "Lib",
+                "/lib",
+                false,
+                domain::OverlayMode::WritableOverlay,
+            )
+            .expect("root"),
+        ];
+        task
+    }
+
+    #[test]
+    fn additional_roots_reach_claude_and_grok_build_as_add_dir() {
+        let claude = prepared(
+            "claude_code",
+            "claude",
+            &with_roots("claude_code", PermissionCeiling::WorkspaceWrite),
+        );
+        let claude_line = claude.0.args.join(" ");
+        assert!(claude_line.contains("--add-dir /docs"), "{claude_line}");
+        assert!(claude_line.contains("--add-dir /lib"), "{claude_line}");
+        assert!(claude_line.contains("Edit(//docs/**)"), "{claude_line}");
+        assert!(!claude_line.contains("Edit(//lib/**)"), "{claude_line}");
+        assert!(claude.1.contains("read-only"), "{}", claude.1);
+
+        let grok = prepared(
+            "cursor_cli",
+            "cursor-agent",
+            &with_roots("cursor_cli", PermissionCeiling::WorkspaceWrite),
+        );
+        let grok_line = grok.0.args.join(" ");
+        assert!(grok_line.contains("--add-dir /docs"), "{grok_line}");
+        assert!(grok_line.contains("--add-dir /lib"), "{grok_line}");
+        assert!(grok_line.contains("--sandbox enabled"), "{grok_line}");
+        assert!(grok.0.args.iter().any(|own| own.contains("read-only")), "{:?}", grok.0.args);
+    }
+
+    #[test]
+    fn a_fake_cli_sees_add_dir_and_the_read_only_deny() {
+        let (invocation, _, _root) = prepared(
+            "claude_code",
+            "claude",
+            &with_roots("claude_code", PermissionCeiling::WorkspaceWrite),
+        );
+        let dir = TempDir::new().expect("dir");
+        let log = dir.path().join("args.txt");
+        let recorded = std::process::Command::new("sh")
+            .arg("-c")
+            .arg(format!("printf '%s\\n' \"$@\" > {}", log.display()))
+            .arg("claude")
+            .args(&invocation.args)
+            .output()
+            .expect("record");
+        assert!(recorded.status.success());
+        let text = std::fs::read_to_string(&log).expect("args");
+        assert!(text.contains("--add-dir"), "{text}");
+        assert!(text.contains("/docs"), "{text}");
+        assert!(text.contains("Edit(//docs/**)"), "{text}");
     }
 
     #[test]

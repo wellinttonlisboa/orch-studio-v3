@@ -1,0 +1,25 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useGateways } from "@/application/gateways";
+
+/** Follows the activity stream and refreshes what waits, the queue, and finished work. */
+export function useFollowActivity(enabled: boolean) {
+  const { agentRun } = useGateways();
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    return agentRun.subscribeActivityChanges?.((kind) => {
+      void client.invalidateQueries({ queryKey: ["agent-run", "working"] });
+      if (kind === "queue_changed") {
+        void client.invalidateQueries({ queryKey: ["request-queue"] });
+      }
+      if (kind === "needs_you" || kind === "run_finished" || kind === "run_started") {
+        void client.invalidateQueries({ queryKey: ["boardProjection"] });
+        void client.invalidateQueries({ queryKey: ["flow"] });
+        void client.invalidateQueries({ queryKey: ["project-attention"] });
+      }
+    });
+  }, [agentRun, client, enabled]);
+}

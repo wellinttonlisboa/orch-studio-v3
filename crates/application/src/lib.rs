@@ -4,6 +4,7 @@
 
 //! Application services, inbound use cases, and outbound ports.
 
+pub mod activity;
 pub mod agent;
 pub mod agent_profile;
 #[allow(missing_docs)]
