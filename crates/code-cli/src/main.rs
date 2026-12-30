@@ -7,7 +7,7 @@ mod texts;
 use application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use commands::{
     AgentsCommands, BoardCommands, Commands, GitCommands, ProjectsCommands, QualityCommands,
-    SettingsCommands, SkillsCommands,
+    RegistryCommands, SettingsCommands, SkillsCommands,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -161,6 +161,45 @@ async fn main() {
                 }
                 SkillsCommands::Delete { project, slug } => {
                     commands::skills_commands::run_delete(&rt, project, slug).await;
+                }
+            }
+        }
+        Some(Commands::Registry { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                RegistryCommands::Add { url, git_ref, layer, name, project, json } => {
+                    commands::registry_commands::run_add(
+                        &rt, url, git_ref, layer, name, project, json,
+                    )
+                    .await;
+                }
+                RegistryCommands::List { json } => {
+                    commands::registry_commands::run_list(&rt, json).await;
+                }
+                RegistryCommands::Sync { project, apply, approve, keep_pinned, json } => {
+                    commands::registry_commands::run_sync(
+                        &rt,
+                        commands::registry_commands::RegistrySyncRequest {
+                            project,
+                            apply,
+                            approve,
+                            keep_pinned,
+                            json,
+                        },
+                    )
+                    .await;
+                }
+                RegistryCommands::Pin { project, kind, slug } => {
+                    commands::registry_commands::run_pin(&rt, project, kind, slug).await;
+                }
+                RegistryCommands::Override { project, kind, slug, body } => {
+                    commands::registry_commands::run_override(&rt, project, kind, slug, body).await;
+                }
+                RegistryCommands::Trust { project, hash } => {
+                    commands::registry_commands::run_trust(&rt, project, hash).await;
+                }
+                RegistryCommands::Materialize { project } => {
+                    commands::registry_commands::run_materialize(&rt, project).await;
                 }
             }
         }

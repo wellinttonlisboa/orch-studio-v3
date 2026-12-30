@@ -17,6 +17,7 @@ mod notifications;
 mod overview;
 mod project;
 mod records;
+mod registry;
 mod request_queue;
 mod session;
 mod settings;
@@ -47,6 +48,7 @@ use merge_request::MergeRequestPorts;
 use notifications::NotificationsPorts;
 use project::ProjectPorts;
 use records::RecordsPorts;
+use registry::RegistryPorts;
 use request_queue::RequestQueuePorts;
 use session::SessionPorts;
 use settings::SettingsPorts;
@@ -75,6 +77,7 @@ pub struct Runtime {
     notifications: NotificationsPorts,
     project: ProjectPorts,
     records: RecordsPorts,
+    registry: RegistryPorts,
     request_queue: RequestQueuePorts,
     session: SessionPorts,
     settings: SettingsPorts,
@@ -113,6 +116,7 @@ impl Runtime {
         let request_queue = RequestQueuePorts::wire(&base);
         let vault = VaultPorts::wire(&base).await?;
         let project = ProjectPorts::wire(&base).await?;
+        let registry = RegistryPorts::wire(&base, &project);
         let issue = IssuePorts::wire(&base, &project, &doubles)?;
         let worktree = WorktreePorts::wire(&base);
         let flow = FlowPorts::wire(&base, &project);
@@ -153,6 +157,7 @@ impl Runtime {
             notifications,
             project,
             records,
+            registry,
             request_queue,
             session,
             settings,

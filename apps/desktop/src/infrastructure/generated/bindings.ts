@@ -1276,6 +1276,32 @@ export type EffectiveAgentProfileDto = {
 	source: string,
 };
 
+/**  One resolved item on the wire. */
+export type EffectiveItemDto = {
+	/**  Kind. */
+	kind: string,
+	/**  Slug. */
+	slug: string,
+	/**  Description. */
+	description: string,
+	/**  Version. */
+	version: string,
+	/**  Origin: project, organization, user, workspace. */
+	origin: string,
+	/**  inherited, overrides, or pinned. */
+	resolution: string,
+	/**  Origin that lost, when resolution is overrides. */
+	overrides_origin?: string | null,
+	/**  Version that lost. */
+	overrides_version?: string | null,
+	/**  Commit when pinned. */
+	pinned_commit?: string | null,
+	/**  Whether a pin holds the item. */
+	pinned: boolean,
+	/**  Whether the project owns a local override. */
+	local_override: boolean,
+};
+
 /**  The runs that ended today. */
 export type EndedTodayDto = {
 	/**  How many, in every project. */
@@ -1342,6 +1368,22 @@ export type EventTriggerDto = {
 	created_at_unix_ms: number | null,
 	/**  Epoch millis when the trigger was last updated. */
 	updated_at_unix_ms: number | null,
+};
+
+/**  Executable change. */
+export type ExecutableChangeDto = {
+	/**  Slug. */
+	slug: string,
+	/**  Layer. */
+	layer: string,
+	/**  Previous command. */
+	before?: string | null,
+	/**  Incoming command. */
+	after: string,
+	/**  Content hash. */
+	hash: string,
+	/**  New hook. */
+	is_new: boolean,
 };
 
 /**  What happened to one file. */
@@ -1519,6 +1561,22 @@ export type HunkLineDto = {
 	new_number?: number | null,
 	/**  The text. */
 	text: string,
+};
+
+/**  Incoming commit. */
+export type IncomingCommitDto = {
+	/**  SHA. */
+	sha: string,
+	/**  Short SHA. */
+	sha_short: string,
+	/**  Layer. */
+	layer: string,
+	/**  Summary. */
+	summary: string,
+	/**  Author. */
+	author: string,
+	/**  Time. */
+	committed_at_unix_ms: number | null,
 };
 
 /**  Initialize project request body. */
@@ -1880,6 +1938,14 @@ export type LocalModelDto = {
 	bytes: number | null,
 	/**  Code of why it did not come. */
 	failure?: string | null,
+};
+
+/**  Lockfile line preview. */
+export type LockfilePreviewDto = {
+	/**  Current text. */
+	current: string,
+	/**  Proposed text. */
+	proposed: string,
 };
 
 /**  Adds a recommended server. */
@@ -3183,6 +3249,56 @@ export type RecordCardDeploymentBody = {
 	notes: string,
 };
 
+/**  One configured registry on the wire. */
+export type RegistryDto = {
+	/**  Id. */
+	id: string,
+	/**  Display name. */
+	name: string,
+	/**  Git URL. */
+	url: string,
+	/**  Host and path without the scheme. */
+	display_url: string,
+	/**  Tag or branch. */
+	git_ref: string,
+	/**  Whether the ref is a tag. */
+	ref_is_tag: boolean,
+	/**  Layer: organization, user, or workspace. */
+	layer: string,
+	/**  Pinned commit. */
+	commit?: string | null,
+	/**  Short commit. */
+	commit_short?: string | null,
+	/**  Last sync, unix ms. */
+	last_sync_unix_ms?: number | null,
+	/**  up_to_date, updates_available, or error. */
+	status: string,
+	/**  Error code when status is error. */
+	error_code?: string | null,
+};
+
+/**  Registry page payload. */
+export type RegistryOverviewDto = {
+	/**  Registries. */
+	registries: RegistryDto[],
+	/**  Effective skills. */
+	skills: EffectiveItemDto[],
+	/**  Effective rules. */
+	rules: EffectiveItemDto[],
+	/**  Effective hooks. */
+	hooks: EffectiveItemDto[],
+	/**  Effective workflows. */
+	workflows: EffectiveItemDto[],
+	/**  Effective profiles. */
+	profiles: EffectiveItemDto[],
+	/**  Clone count. */
+	cache_registries: number,
+	/**  Cache bytes. */
+	cache_bytes: number | null,
+	/**  Lockfile text. */
+	lockfile: string,
+};
+
 /**  What to do about a problem of a project. */
 export type RepairProjectBody = {
 	/**  Only what the app does by itself. */
@@ -3846,6 +3962,42 @@ export type SupportBundleDto = {
 	journal_error_count_recent: number | null,
 	/**  Redacted one-line summaries for recent journal errors. */
 	recent_journal_error_summaries: string[],
+};
+
+/**  Item change. */
+export type SyncChangeDto = {
+	/**  Kind. */
+	kind: string,
+	/**  Slug. */
+	slug: string,
+	/**  Origin. */
+	origin: string,
+	/**  added, changed, removed. */
+	change: string,
+	/**  Version before. */
+	from_version?: string | null,
+	/**  Version after. */
+	to_version?: string | null,
+	/**  Local override stays. */
+	local_override_preserved: boolean,
+};
+
+/**  Sync preview. */
+export type SyncPreviewDto = {
+	/**  Fetch time. */
+	fetched_at_unix_ms: number | null,
+	/**  Registries with updates. */
+	registries_with_updates: number,
+	/**  Layers that stay. */
+	up_to_date_layers: string[],
+	/**  Incoming commits. */
+	incoming_commits: IncomingCommitDto[],
+	/**  Changes. */
+	changes: SyncChangeDto[],
+	/**  Executable changes. */
+	executable_changes: ExecutableChangeDto[],
+	/**  Lockfile preview. */
+	lockfile: LockfilePreviewDto,
 };
 
 /**  Result of rebasing or merging onto the integration base. */

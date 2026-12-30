@@ -32,6 +32,7 @@ pub mod project_action;
 pub mod project_files;
 pub mod quality;
 pub mod read_model;
+pub mod registry;
 pub mod request_queue;
 pub mod sdd;
 pub mod settings;
@@ -184,6 +185,14 @@ pub use quality::{
     SessionMetricDraft, SessionMetricId, SessionMetricRecord,
 };
 pub use read_model::{ReadModelError, ReadModelStatus, SearchHitKind, WorkspaceSearchHit};
+pub use registry::{
+    CacheUsage, ChangeKind, CommitSha, ContentHash, EffectiveItem, EffectiveSet, ExecutableChange,
+    IncomingCommit, ItemKind, ItemOrigin, ItemPin, ItemResolution, ItemSlug, ItemVersion,
+    LayeredItems, LockEntry, ProjectOverride, Registry, RegistryError, RegistryId, RegistryItem,
+    RegistryLayer, RegistryLock, RegistryOverview, RegistryRef, RegistryRestore, RegistryStatus,
+    RegistryUrl, SyncChange, SyncPreview, SyncPreviewDraft, executable_may_run, resolve_effective,
+    trust_key_of,
+};
 pub use request_queue::{
     InvalidRequestQueueId, InvalidRequestQueueStatus, InvalidRequestWorkType, PLAN_QUEUE_PERCENT,
     QueuedAttachment, QueuedRequest, RequestQueueId, RequestQueueStatus, RequestWorkType,

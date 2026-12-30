@@ -37,6 +37,7 @@ mod project_init;
 mod projects;
 mod provider_models;
 mod quality;
+mod registry;
 mod request_queue;
 mod sdd;
 mod session_durable;
@@ -96,6 +97,7 @@ pub fn router(state: AppState) -> Router {
         .merge(skills::routes())
         .merge(global_skills::routes())
         .merge(quality::routes())
+        .merge(registry::routes())
         .merge(closing::routes())
         .merge(activity::routes())
         .merge(terminal_command::routes())

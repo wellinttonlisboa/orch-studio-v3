@@ -22,7 +22,7 @@ export function SideNavButton({ icon, label, collapsed, className, ...rest }: Si
       aria-label={collapsed ? label : undefined}
       {...rest}
     >
-      <SideNavIcon icon={icon} size={collapsed ? 19 : 16} />
+      <SideNavIcon icon={icon} size={collapsed ? 16 : 16} />
       {collapsed ? null : <span className="truncate">{label}</span>}
     </button>
   );
