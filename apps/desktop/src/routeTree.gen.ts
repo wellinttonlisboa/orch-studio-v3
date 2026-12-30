@@ -23,6 +23,7 @@ import { Route as McpRouteImport } from './presentation/routes/mcp'
 import { Route as MissionControlRouteImport } from './presentation/routes/mission-control'
 import { Route as ProjectsRouteImport } from './presentation/routes/projects'
 import { Route as QualityRouteImport } from './presentation/routes/quality'
+import { Route as RegistryRouteImport } from './presentation/routes/registry'
 import { Route as SessionsRouteImport } from './presentation/routes/sessions'
 import { Route as SettingsRouteImport } from './presentation/routes/settings'
 import { Route as SkillsRouteImport } from './presentation/routes/skills'
@@ -106,6 +107,11 @@ const QualityRoute = QualityRouteImport.update({
   path: '/quality',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RegistryRoute = RegistryRouteImport.update({
+  id: '/registry',
+  path: '/registry',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SessionsRoute = SessionsRouteImport.update({
   id: '/sessions',
   path: '/sessions',
@@ -182,6 +188,7 @@ export interface FileRoutesByFullPath {
   '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/registry': typeof RegistryRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
@@ -209,6 +216,7 @@ export interface FileRoutesByTo {
   '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/registry': typeof RegistryRoute
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
   '/sprints': typeof SprintsRoute
@@ -237,6 +245,7 @@ export interface FileRoutesById {
   '/mission-control': typeof MissionControlRoute
   '/projects': typeof ProjectsRoute
   '/quality': typeof QualityRoute
+  '/registry': typeof RegistryRoute
   '/sessions': typeof SessionsRouteWithChildren
   '/settings': typeof SettingsRoute
   '/skills': typeof SkillsRoute
@@ -267,6 +276,7 @@ export interface FileRouteTypes {
     | '/mission-control'
     | '/projects'
     | '/quality'
+    | '/registry'
     | '/sessions'
     | '/settings'
     | '/skills'
@@ -294,6 +304,7 @@ export interface FileRouteTypes {
     | '/mission-control'
     | '/projects'
     | '/quality'
+    | '/registry'
     | '/settings'
     | '/skills'
     | '/sprints'
@@ -321,6 +332,7 @@ export interface FileRouteTypes {
     | '/mission-control'
     | '/projects'
     | '/quality'
+    | '/registry'
     | '/sessions'
     | '/settings'
     | '/skills'
@@ -350,6 +362,7 @@ export interface RootRouteChildren {
   MissionControlRoute: typeof MissionControlRoute
   ProjectsRoute: typeof ProjectsRoute
   QualityRoute: typeof QualityRoute
+  RegistryRoute: typeof RegistryRoute
   SessionsRoute: typeof SessionsRouteWithChildren
   SettingsRoute: typeof SettingsRoute
   SkillsRoute: typeof SkillsRoute
@@ -458,6 +471,13 @@ declare module '@tanstack/react-router' {
       path: '/quality'
       fullPath: '/quality'
       preLoaderRoute: typeof QualityRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/registry': {
+      id: '/registry'
+      path: '/registry'
+      fullPath: '/registry'
+      preLoaderRoute: typeof RegistryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/sessions': {
@@ -588,6 +608,7 @@ const rootRouteChildren: RootRouteChildren = {
   MissionControlRoute: MissionControlRoute,
   ProjectsRoute: ProjectsRoute,
   QualityRoute: QualityRoute,
+  RegistryRoute: RegistryRoute,
   SessionsRoute: SessionsRouteWithChildren,
   SettingsRoute: SettingsRoute,
   SkillsRoute: SkillsRoute,

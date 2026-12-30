@@ -85,6 +85,8 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}`. `…/hand-off` and `…/continue` go on in another one |
 | `/api/agent-sessions/{id}/…` | Checkpoints, notes, and the separate copy of a conversation |
 | `/api/terminals/…` | Terminals of the computer, without an agent |
+| `/api/registry` | Machine catalog of git registries (Organization, User, Workspace) |
+| `/api/projects/{id}/registry/…` | Effective registry of a project: overview, sync preview and apply, pin, override, trust, materialize |
 | `/api/<context>/…` | What does not belong to a project: agents, vault, automations, devices, usage… |
 
 The desktop app calls the same API on the sidecar that Electron starts. `bindings.ts` comes from the Rust DTOs, and CI fails when it is out of date.

@@ -52,7 +52,7 @@ function SideNavLink({
           transition={{ type: "spring", stiffness: 420, damping: 34 }}
         />
       ) : null}
-      <SideNavIcon icon={item.icon} size={collapsed ? 19 : 16} />
+      <SideNavIcon icon={item.icon} size={collapsed ? 16 : 16} />
       {collapsed ? (
         <span className="sr-only">{label}</span>
       ) : (

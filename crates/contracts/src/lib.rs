@@ -55,6 +55,8 @@ pub mod project_files;
 pub mod quality;
 /// Workspace SQLite read-model DTOs.
 pub mod read_model;
+/// Central registry DTOs.
+pub mod registry;
 /// Requests that wait for a plan.
 pub mod request_queue;
 /// Spec-driven development DTOs.

@@ -13,16 +13,18 @@ This documentation starts in the same shape as a control-plane manual: pick a pa
 | Mount extra folders for an agent | [Additional roots](./concepts/additional-roots.md) |
 | Understand run permissions | [Permissions](./concepts/permissions.md) |
 | Follow live work without polling | [Activity event bus](./concepts/activity-event-bus.md) |
+| Share skills, rules, and hooks across projects | [Central registry](./concepts/central-registry.md) |
 | Dispatch a card, a chat, or a quick task | [Dispatch work](./guides/dispatch-work.md) |
 | Run the local API | [Local API](./operations/local-api.md) |
 | Read the decision record | [ADR 0001](./adr/0001-additional-root-mounting-and-activity-event-bus.md) |
+| Read the registry decision | [ADR 0002](./adr/0002-central-registry.md) |
 | Look up the activity stream | [HTTP activity reference](./reference/http-activity.md) |
 | Look up the CLI arguments of a run | [CLI spawn reference](./reference/cli-spawn.md) |
 
 ## How the docs are organized
 
 1. **Start here** — install, first project, first run.
-2. **Concepts** — additional roots, activity, permissions.
+2. **Concepts** — additional roots, activity, permissions, central registry.
 3. **Guides** — [dispatch a card, a chat, or a quick task](./guides/dispatch-work.md).
 4. **Operations** — [local API](./operations/local-api.md), storage, security.
 5. **Reference** — HTTP/SSE contracts.
@@ -35,3 +37,10 @@ Runtime truth wins: generated contracts and the code win over a guide when they 
 - Additional roots from `.code/project.toml` are mounted into every Card, Chat, and Quick task dispatch, including Mission Control and queued requests.
 - Mounted roots are read-only unless the project sets `read_only=false`.
 - `GET /api/events/activity` is an append-only event bus with monotonic ids, resume, and heartbeats.
+
+## What Phase 1 adds
+
+- Git registries layered Organization, User, and Workspace, plus local Project overrides, resolve by slug.
+- `.code/registry.lock` pins url, ref, and commit. Sync previews incoming commits, a grouped diff, and the lockfile.
+- Executable items from a registry stay untrusted until a person approves them.
+- Materialize writes `.claude/`, `.cursor/rules/*.mdc`, and a marked `AGENTS.md` section.

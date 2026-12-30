@@ -37,6 +37,7 @@ import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/p
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
+import { createHttpRegistryGateway } from "@/infrastructure/transport/http/registryGateway";
 import { createHttpRequestQueueGateway } from "@/infrastructure/transport/http/requestQueueGateway";
 import { createHttpSessionDurableGateway } from "@/infrastructure/transport/http/sessionDurableGateway";
 import { createHttpSettingsGateway } from "@/infrastructure/transport/http/settingsGateway";
@@ -108,6 +109,7 @@ export function createGateways(
     flow: createHttpFlowGateway(kind, baseUrl),
     settings: createHttpSettingsGateway(kind, baseUrl),
     skills: createHttpSkillsGateway(kind, baseUrl),
+    registry: createHttpRegistryGateway(kind, baseUrl),
     quality: createHttpQualityGateway(kind, baseUrl),
     readModel: createHttpReadModelGateway(kind, baseUrl),
     devices: createHttpDevicesGateway(kind, baseUrl),

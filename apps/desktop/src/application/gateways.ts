@@ -32,6 +32,7 @@ import type { ProjectFilesGateway } from "@/application/ports/projectFilesGatewa
 import type { ProjectGateway } from "@/application/ports/projectGateway";
 import type { QualityGateway } from "@/application/ports/qualityGateway";
 import type { ReadModelGateway } from "@/application/ports/readModelGateway";
+import type { RegistryGateway } from "@/application/ports/registryGateway";
 import type { RequestQueueGateway } from "@/application/ports/requestQueueGateway";
 import type { SessionDurableGateway } from "@/application/ports/sessionDurableGateway";
 import type { SettingsGateway } from "@/application/ports/settingsGateway";
@@ -84,6 +85,7 @@ export type Gateways = {
   flow: FlowGateway;
   settings: SettingsGateway;
   skills: SkillsGateway;
+  registry: RegistryGateway;
   quality: QualityGateway;
   readModel: ReadModelGateway;
   devices: DevicesGateway;

@@ -13,6 +13,7 @@ export type SidebarNavItemId =
   | "usage"
   | "knowledge"
   | "skills"
+  | "registry"
   | "quality"
   | "projects"
   | "sprints"
