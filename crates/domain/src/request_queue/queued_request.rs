@@ -1,6 +1,6 @@
 //! [`QueuedRequest`].
 
-use super::{RequestQueueId, RequestWorkType};
+use super::{QueuedAttachment, RequestQueueId, RequestQueueStatus, RequestWorkType};
 use crate::ProjectId;
 
 /// A request that waits until the plan of its agent is below 90%, or until a person starts it.
@@ -16,6 +16,20 @@ pub struct QueuedRequest {
     pub provider_slug: String,
     /// Words of the person.
     pub prompt: String,
+    /// Model to request; none leaves the choice to the provider.
+    pub model_id: Option<String>,
+    /// Reasoning depth to request; none leaves the choice to the provider.
+    pub reasoning_effort: Option<String>,
+    /// What the agent may do without asking.
+    pub permission_ceiling: String,
+    /// What comes with the request.
+    pub attachments: Vec<QueuedAttachment>,
+    /// Whether it still waits, or stayed after it could not start.
+    pub status: RequestQueueStatus,
+    /// Why it could not start, when it failed.
+    pub failure_code: Option<String>,
+    /// What the failure names, when it names something.
+    pub failure_subject: Option<String>,
     /// When it was queued.
     pub queued_at_unix_ms: u64,
 }

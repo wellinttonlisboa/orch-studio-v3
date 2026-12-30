@@ -26,6 +26,9 @@ pub struct CopyMerge {
 /// Copies of a project for conversations to work in.
 #[async_trait]
 pub trait SessionCopies: Send + Sync {
+    /// Whether the project has at least one commit, so that a copy can be made.
+    async fn has_commit(&self, project: &ProjectPath) -> Result<bool, PortError>;
+
     /// Makes a copy from the last commit of the project. What has no commit stays out.
     async fn create(
         &self,

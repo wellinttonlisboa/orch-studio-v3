@@ -2,8 +2,8 @@
 
 use domain::{
     AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentSession, AgentSessionId,
-    AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, PermissionCeiling,
-    Project, ProjectId, RecalledPiece, recalled_text,
+    AgentSessionMessage, AgentSessionMessageRole, AgentTask, MessageAttachment, ModelId,
+    PermissionCeiling, Project, ProjectId, ReasoningEffort, RecalledPiece, recalled_text,
 };
 
 use tokio::sync::OwnedMutexGuard;
@@ -140,11 +140,14 @@ impl ConversationTurns<'_> {
         let Material { text, images } = material;
         let text = recalled_text(&recalled) + &text;
         let (prompt, memory) = (format!("{text}{prompt}"), memory.with_news(&text));
-        // Conversations have no profile: the person picks what the agent may do.
+        // Conversations have no profile: the person picks what the agent may do, and the model.
+        let model = session.model_id().and_then(|own| ModelId::new(own).ok());
+        let effort =
+            session.reasoning_effort().and_then(|own| ReasoningEffort::from_str_token(own).ok());
         let task = AgentTask {
             provider_slug: session.provider_slug().to_owned(),
             prompt,
-            settings: AgentExecutionSettings::without_profile(ceiling),
+            settings: AgentExecutionSettings::for_choice(ceiling, model, effort),
             mcp_servers,
             images,
             memory,

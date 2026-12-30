@@ -58,6 +58,13 @@ pub(super) fn folder_of(project: &ProjectPath, copy: &SessionCopy) -> Result<Pat
 
 #[async_trait]
 impl SessionCopies for CliSessionCopies {
+    async fn has_commit(&self, project: &ProjectPath) -> Result<bool, PortError> {
+        let root = Path::new(project.as_str());
+        let inside = git_line(root, &["rev-parse", "--show-prefix"]).await;
+        let base = git_line(root, &["rev-parse", "--verify", "HEAD^{commit}"]).await;
+        Ok(inside.is_ok() && base.is_ok())
+    }
+
     async fn create(
         &self,
         project: &ProjectPath,

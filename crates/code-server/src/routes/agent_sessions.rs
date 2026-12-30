@@ -59,6 +59,8 @@ struct CreateSessionBody {
     title: String,
     provider_slug: String,
     permission_ceiling: Option<String>,
+    model_id: Option<String>,
+    reasoning_effort: Option<String>,
     #[serde(default)]
     separate_copy: bool,
 }
@@ -80,6 +82,8 @@ async fn create_session(
             title: body.title,
             provider_slug: body.provider_slug,
             permission_ceiling: body.permission_ceiling,
+            model_id: body.model_id,
+            reasoning_effort: body.reasoning_effort,
             separate_copy: body.separate_copy,
         })
         .await?;
@@ -132,6 +136,8 @@ struct SendMessageBody {
     /// From this message on.
     provider_slug: Option<String>,
     permission_ceiling: Option<String>,
+    model_id: Option<String>,
+    reasoning_effort: Option<String>,
     #[serde(default)]
     attachments: Vec<NewAttachmentBody>,
 }
@@ -149,6 +155,8 @@ async fn send_message(
         attachments: taken(body.attachments)?,
         provider_slug: body.provider_slug,
         permission_ceiling: body.permission_ceiling,
+        model_id: body.model_id,
+        reasoning_effort: body.reasoning_effort,
     };
     handler.handle(query).await?;
     now(&state, project_id, session_id).await

@@ -21,6 +21,10 @@ pub struct SendAgentSessionMessageQuery {
     pub provider_slug: Option<String>,
     /// What the agent may do from this message on; the same as before when none is given.
     pub permission_ceiling: Option<String>,
+    /// Model from this message on; the same as before when none is given.
+    pub model_id: Option<String>,
+    /// Effort from this message on; the same as before when none is given.
+    pub reasoning_effort: Option<String>,
 }
 
 /// Conversation text sent to a CLI that does not know it; some take it as one argument, and Linux
@@ -50,6 +54,9 @@ impl<'a> SendAgentSessionMessageHandler<'a> {
         if let Some(ceiling) = query.permission_ceiling {
             let ceiling = PermissionCeiling::from_str_token(&ceiling);
             conversation.session.allow(ceiling.map_err(PortError::rejected)?);
+        }
+        if query.model_id.is_some() || query.reasoning_effort.is_some() {
+            conversation.session.choose(query.model_id, query.reasoning_effort);
         }
         let store = self.turns.attachments.store;
         let id = conversation.session.id();

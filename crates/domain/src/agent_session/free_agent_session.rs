@@ -21,6 +21,8 @@ pub struct AgentSession {
     title: String,
     provider_slug: String,
     permission_ceiling: PermissionCeiling,
+    model_id: Option<String>,
+    reasoning_effort: Option<String>,
     copy: Option<SessionCopy>,
     status: AgentSessionStatus,
     messages: Vec<AgentSessionMessage>,
@@ -45,6 +47,8 @@ impl AgentSession {
             title: params.title,
             provider_slug,
             permission_ceiling: params.permission_ceiling,
+            model_id: params.model_id,
+            reasoning_effort: params.reasoning_effort,
             copy: None,
             status: AgentSessionStatus::Idle,
             messages: Vec::new(),
@@ -65,6 +69,8 @@ impl AgentSession {
             title: record.title,
             provider_slug: record.provider_slug,
             permission_ceiling: record.permission_ceiling,
+            model_id: record.model_id,
+            reasoning_effort: record.reasoning_effort,
             copy: record.copy,
             status: record.status,
             messages: record.messages,
@@ -102,6 +108,24 @@ impl AgentSession {
     #[must_use]
     pub const fn permission_ceiling(&self) -> PermissionCeiling {
         self.permission_ceiling
+    }
+
+    /// Model to request; none leaves the choice to the provider.
+    #[must_use]
+    pub fn model_id(&self) -> Option<&str> {
+        self.model_id.as_deref()
+    }
+
+    /// Reasoning depth to request; none leaves the choice to the provider.
+    #[must_use]
+    pub fn reasoning_effort(&self) -> Option<&str> {
+        self.reasoning_effort.as_deref()
+    }
+
+    /// Picks the model and the effort from the next message on.
+    pub fn choose(&mut self, model_id: Option<String>, reasoning_effort: Option<String>) {
+        self.model_id = model_id.filter(|own| !own.trim().is_empty());
+        self.reasoning_effort = reasoning_effort.filter(|own| !own.trim().is_empty());
     }
 
     /// Goes on with another CLI. What it does not know yet travels with the next message.
@@ -268,6 +292,8 @@ mod tests {
             title: "t".to_owned(),
             provider_slug: "one".to_owned(),
             permission_ceiling: PermissionCeiling::ReadOnly,
+            model_id: None,
+            reasoning_effort: None,
             created_at_unix_ms: 1,
         })
         .expect("session");

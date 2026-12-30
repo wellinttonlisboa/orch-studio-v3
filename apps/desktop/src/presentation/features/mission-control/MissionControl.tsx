@@ -21,7 +21,12 @@ import { missionControlAllCount } from "@/presentation/features/mission-control/
 import { NewRequestDialog } from "@/presentation/features/mission-control/NewRequestDialog";
 import { RunPeekSheet } from "@/presentation/features/mission-control/RunPeekSheet";
 
-type Peek = { projectId: string; runId: string; title: string };
+type Peek = {
+  projectId: string;
+  runId: string;
+  title: string;
+  conversationId?: string | null;
+};
 
 /** Every project, live. */
 export function MissionControl() {
@@ -55,9 +60,9 @@ export function MissionControl() {
   return (
     <div className="mx-auto w-full max-w-[90rem] space-y-6" data-testid="mission-control">
       <header className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
+        <div>
           <h1 className="min-h-8 text-2xl font-bold tracking-tight">{t("nav.mission-control")}</h1>
-          <p className="text-[13px] text-text-secondary">{t("missionControl.live")}</p>
+          <p className="text-xs text-text-muted">{t("missionControl.live")}</p>
         </div>
         <Button
           className="h-9 shrink-0 gap-2 rounded-lg px-3.5 text-[13px] font-semibold"
@@ -87,7 +92,7 @@ export function MissionControl() {
       {filter === "all" ? <MissionControlProjects onRequest={(id) => setRequestFor(id)} /> : null}
       {filter === "all" ? <MissionControlCapacity /> : null}
       {filter === "all" ? <MissionControlUsage /> : null}
-      {show("finished") ? <MissionControlFinished /> : null}
+      {show("finished") ? <MissionControlFinished onOpen={setPeek} /> : null}
       <RunPeekSheet peek={peek} onClose={() => setPeek(null)} />
       <NewRequestDialog
         open={requestFor !== undefined}
@@ -95,6 +100,16 @@ export function MissionControl() {
         onOpenChange={(open) => {
           if (!open) {
             setRequestFor(undefined);
+          }
+        }}
+        onStarted={(result, workType, projectId) => {
+          if ((workType === "chat" || workType === "quick_task") && result.runId) {
+            setPeek({
+              projectId,
+              runId: result.runId,
+              title: "",
+              conversationId: result.sessionId,
+            });
           }
         }}
       />

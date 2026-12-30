@@ -1,18 +1,25 @@
-import { Clock, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { ArrowUp, Columns3, MessageSquare, Paperclip, TriangleAlert, Zap } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useProviderModelCatalog } from "@/application/useCases/agentProfile/useProviderModelCatalog";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
 import { useDispatchRequest } from "@/application/useCases/requestQueue/useDispatchRequest";
+import { usePreflightRequest } from "@/application/useCases/requestQueue/usePreflightRequest";
 import { useQueuedRequests } from "@/application/useCases/requestQueue/useQueuedRequests";
 import { usePlanLimits } from "@/application/useCases/usage/usePlanLimits";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useListedProjects } from "@/application/useCases/useListedProjects";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
-import type { RequestWorkType } from "@/domain/requestQueue/queuedRequest";
+import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
+import type { NewAttachment } from "@/domain/agentSession/attachment";
+import type {
+  DispatchResult,
+  RequestPermission,
+  RequestWorkType,
+} from "@/domain/requestQueue/queuedRequest";
 import type { PlanLimits } from "@/domain/usage/planLimits";
-import { CliLogo } from "@/presentation/components/CliLogo";
-import { Button } from "@/presentation/components/ui/button";
+import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import {
   Dialog,
   DialogContent,
@@ -20,11 +27,15 @@ import {
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { RequestModelPicker } from "@/presentation/features/mission-control/RequestModelPicker";
 import { RequestProjectPicker } from "@/presentation/features/mission-control/RequestProjectPicker";
+import { RequestWorkTypePicker } from "@/presentation/features/mission-control/RequestWorkTypePicker";
 import { useCliName } from "@/presentation/hooks/useCliName";
+import { useOpenWork } from "@/presentation/hooks/useOpenWork";
 import { cn } from "@/presentation/lib/cn";
 
 const QUEUE_AT = 90;
+const GROK = "cursor_cli";
 
 function peakOf(plan: PlanLimits | undefined): { percent: number; kind: string } | null {
   if (!plan?.windows.length || plan.state !== "known") {
@@ -34,30 +45,66 @@ function peakOf(plan: PlanLimits | undefined): { percent: number; kind: string }
   return { percent: top.usedPercent, kind: top.kind };
 }
 
+async function attachmentsOf(files: FileList): Promise<NewAttachment[]> {
+  const next: NewAttachment[] = [];
+  for (const file of [...files]) {
+    if (file.type.startsWith("image/")) {
+      const data = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result ?? ""));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsDataURL(file);
+      });
+      next.push({ type: "image", name: file.name, data });
+    } else {
+      next.push({ type: "text", name: file.name, terminal: false, text: await file.text() });
+    }
+  }
+  return next;
+}
+
 type NewRequestDialogProps = {
   open: boolean;
   projectId: string | null;
   onOpenChange: (open: boolean) => void;
+  onStarted?: (result: DispatchResult, workType: RequestWorkType, projectId: string) => void;
 };
 
-/** Dispatch work to any project without leaving Mission Control. */
-export function NewRequestDialog({ open, projectId, onOpenChange }: NewRequestDialogProps) {
+/** Chat-style composer that dispatches work to any project. */
+export function NewRequestDialog({
+  open,
+  projectId,
+  onOpenChange,
+  onStarted,
+}: NewRequestDialogProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const projects = useListedProjects().data ?? [];
   const { activeProjectId } = useActiveProject();
   const hub = useProjectsHub().data ?? [];
   const agents = useDetectedAgents().data?.agents.filter((own) => own.installed) ?? [];
+  const catalog = useProviderModelCatalog(open).data ?? [];
   const { limits } = usePlanLimits(open);
   const working = useWorkingAgents(open).data ?? [];
   const queued = useQueuedRequests().data ?? [];
   const dispatch = useDispatchRequest();
+  const openWork = useOpenWork();
+  const fileRef = useRef<HTMLInputElement | null>(null);
   const [target, setTarget] = useState<string | null>(projectId);
-  const [pickerOpen, setPickerOpen] = useState(true);
-  const [workType, setWorkType] = useState<RequestWorkType>("card");
+  const [projectOpen, setProjectOpen] = useState(false);
+  const [typeOpen, setTypeOpen] = useState(false);
+  const [modelOpen, setModelOpen] = useState(false);
+  const [workType, setWorkType] = useState<RequestWorkType>("chat");
   const [provider, setProvider] = useState<string | null>(null);
+  const [modelId, setModelId] = useState<string | null>(PROVIDER_DEFAULT_MODEL_ID);
+  const [effort, setEffort] = useState<string | null>("high");
+  const [permission, setPermission] = useState<RequestPermission>("approval_required");
   const [prompt, setPrompt] = useState("");
+  const [attachments, setAttachments] = useState<NewAttachment[]>([]);
+  const [failure, setFailure] = useState<unknown>(null);
+  const [cardDone, setCardDone] = useState<{ projectId: string; cardId: string } | null>(null);
   const plans = limits.data ?? [];
+  const preflight = usePreflightRequest(target, workType, open);
   const ranked = useMemo(() => {
     return [...agents].sort((left, right) => {
       const a = peakOf(plans.find((own) => own.provider === left.kind))?.percent ?? 0;
@@ -66,40 +113,104 @@ export function NewRequestDialog({ open, projectId, onOpenChange }: NewRequestDi
     });
   }, [agents, plans]);
   useEffect(() => {
-    if (open) {
-      setTarget(projectId ?? activeProjectId ?? projects[0]?.id ?? null);
-      setPickerOpen(true);
-      setWorkType("card");
-      setPrompt("");
+    if (!open) {
+      return;
     }
+    setTarget((own) => own ?? projectId ?? activeProjectId ?? projects[0]?.id ?? null);
+    setProjectOpen(false);
+    setTypeOpen(false);
+    setModelOpen(false);
+    setFailure(null);
+    setCardDone(null);
   }, [open, projectId, activeProjectId, projects]);
+  useEffect(() => {
+    if (open && projectId) {
+      setTarget(projectId);
+    }
+  }, [open, projectId]);
   useEffect(() => {
     if (open && !provider) {
       setProvider(ranked[0]?.kind ?? null);
     }
   }, [open, provider, ranked]);
+  const models = catalog.find((own) => own.providerId === provider)?.models ?? [];
+  useEffect(() => {
+    if (!open || models.length === 0) {
+      return;
+    }
+    if (!modelId || !models.some((own) => own.modelId === modelId)) {
+      setModelId(models[0]?.modelId ?? PROVIDER_DEFAULT_MODEL_ID);
+    }
+  }, [modelId, models, open]);
+  const efforts = models.find((own) => own.modelId === modelId)?.supportedReasoningEfforts ?? [];
+  useEffect(() => {
+    if (efforts.length === 0) {
+      return;
+    }
+    if (!effort || !efforts.includes(effort)) {
+      setEffort(efforts.includes("high") ? "high" : (efforts[0] ?? null));
+    }
+  }, [effort, efforts]);
   const full = ranked.find(
     (own) => (peakOf(plans.find((plan) => plan.provider === own.kind))?.percent ?? 0) >= QUEUE_AT,
   );
-  const spare = ranked.find(
-    (own) => (peakOf(plans.find((plan) => plan.provider === own.kind))?.percent ?? 0) < QUEUE_AT,
-  );
+  const grok = agents.find((own) => own.kind === GROK);
   const project = projects.find((own) => own.id === target);
+  const chatBlocked =
+    workType === "chat" && preflight.data && !preflight.data.ready
+      ? (preflight.data.code ?? "session.copy_needs_commit")
+      : null;
+  const blocked = !target
+    ? t("missionControl.request.needProject")
+    : !provider
+      ? t("missionControl.request.needAgent")
+      : prompt.trim().length === 0
+        ? t("missionControl.request.needPrompt")
+        : chatBlocked
+          ? t("missionControl.request.chatNeedsCommit")
+          : null;
   const send = () => {
-    if (!target || !provider || prompt.trim().length === 0) {
+    if (blocked || !target || !provider) {
       return;
     }
+    setFailure(null);
     dispatch.mutate(
-      { projectId: target, workType, providerSlug: provider, prompt: prompt.trim() },
-      { onSuccess: () => onOpenChange(false) },
+      {
+        projectId: target,
+        workType,
+        providerSlug: provider,
+        prompt: prompt.trim(),
+        choice: {
+          modelId,
+          reasoningEffort: effort,
+          permissionCeiling: permission,
+          attachments,
+        },
+      },
+      {
+        onSuccess: (result) => {
+          onStarted?.(result, workType, target);
+          if (workType === "card" && result.cardId) {
+            setCardDone({ projectId: target, cardId: result.cardId });
+            setPrompt("");
+            setAttachments([]);
+            return;
+          }
+          setPrompt("");
+          setAttachments([]);
+          onOpenChange(false);
+        },
+        onError: (error) => setFailure(error),
+      },
     );
   };
+  const empty = prompt.trim().length === 0 && attachments.length === 0;
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         showCloseButton
         closeLabel={t("ui.dialog.close")}
-        className="w-[680px] max-w-[680px] gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[680px]"
+        className="flex h-[min(660px,calc(100vh-2rem))] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
         data-testid="new-request"
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -108,7 +219,7 @@ export function NewRequestDialog({ open, projectId, onOpenChange }: NewRequestDi
           }
         }}
       >
-        <div className="flex items-center justify-between border-b border-border-hairline px-5 py-3.5">
+        <div className="flex items-start justify-between border-b border-border-hairline px-5 py-3.5">
           <div>
             <DialogTitle className="text-[15px] font-semibold">
               {t("missionControl.request.title")}
@@ -118,183 +229,228 @@ export function NewRequestDialog({ open, projectId, onOpenChange }: NewRequestDi
             </DialogDescription>
           </div>
           <kbd className="mr-8 rounded-md border border-border-hairline bg-surface-canvas px-1.5 py-0.5 font-sans text-[11px] text-text-muted">
-            {t("missionControl.request.shortcut")}
+            {t("missionControl.request.escape")}
           </kbd>
         </div>
-        <div className="space-y-4 px-5 py-4">
-          <div className="grid grid-cols-[minmax(0,1fr)_270px] gap-4">
-            <div>
-              <p className="mb-1.5 text-xs font-medium text-text-secondary">
-                {t("missionControl.request.project")}
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-4">
+          {empty ? (
+            <div className="mx-auto max-w-[42rem] text-center">
+              <span className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
+                <MessageSquare className="size-5" aria-hidden />
+              </span>
+              <h2 className="text-xl font-semibold tracking-tight">
+                {t("missionControl.request.ask")}
+              </h2>
+              <p className="mt-1 text-sm text-text-muted">
+                {t("missionControl.request.askHint", { project: project?.displayName ?? "" })}
               </p>
-              <RequestProjectPicker
-                projects={projects}
-                value={target}
-                activeId={activeProjectId}
-                open={pickerOpen}
-                onOpenChange={setPickerOpen}
-                onPick={setTarget}
-                branchOf={(id) => hub.find((own) => own.id === id)?.git.currentBranch ?? null}
-                statusOf={(id) => {
-                  const runs = working.filter((own) => own.projectId === id).length;
-                  const waits = queued.filter((own) => own.projectId === id).length;
-                  if (runs > 0) {
-                    return {
-                      text: t("missionControl.runningCount", { count: runs }),
-                      tone: "blue",
-                    };
-                  }
-                  if (waits > 0) {
-                    return {
-                      text: t("missionControl.queuedCount", { count: waits }),
-                      tone: "amber",
-                    };
-                  }
-                  return null;
-                }}
-              />
-            </div>
-            <div className="space-y-3.5">
-              <div>
-                <p className="mb-1.5 text-xs font-medium text-text-secondary">
-                  {t("missionControl.request.workType")}
-                </p>
-                <div className="grid grid-cols-3 rounded-lg border border-border-hairline bg-surface-docked p-0.5 text-[11.5px]">
-                  {(["card", "chat", "quick_task"] as const).map((own) => (
-                    <button
-                      key={own}
-                      type="button"
-                      className={cn(
-                        "rounded-md py-1.5 text-center",
-                        workType === own
-                          ? "bg-surface-elevated font-semibold text-text-primary shadow-xs"
-                          : "text-text-muted",
-                      )}
-                      onClick={() => setWorkType(own)}
-                    >
+              <div className="mt-5 grid grid-cols-3 items-stretch gap-3">
+                {(
+                  [
+                    ["card", Columns3],
+                    ["chat", MessageSquare],
+                    ["quick_task", Zap],
+                  ] as const
+                ).map(([own, Icon]) => (
+                  <button
+                    key={own}
+                    type="button"
+                    className={cn(
+                      "min-h-[92px] rounded-xl border px-3.5 py-3 text-left",
+                      workType === own
+                        ? "border-accent-brand bg-accent-muted/40"
+                        : "border-border-hairline bg-surface-elevated",
+                    )}
+                    onClick={() => setWorkType(own)}
+                  >
+                    <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                      <Icon className="size-4 shrink-0" aria-hidden />
                       {t(`missionControl.request.type.${own}`)}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-1 text-[11px] text-text-muted">
-                  {t(`missionControl.request.typeHint.${workType}`)}
-                </p>
-              </div>
-              <div>
-                <p className="mb-1.5 text-xs font-medium text-text-secondary">
-                  {t("missionControl.request.agent")}
-                </p>
-                <div className="space-y-1.5">
-                  {ranked.map((agent) => {
-                    const peak = peakOf(plans.find((own) => own.provider === agent.kind));
-                    const selected = provider === agent.kind;
-                    const hot = (peak?.percent ?? 0) >= QUEUE_AT;
-                    return (
-                      <button
-                        key={agent.kind}
-                        type="button"
-                        className={cn(
-                          "flex w-full items-center justify-between rounded-lg px-2.5 py-2",
-                          selected
-                            ? "border-2 border-accent-brand bg-accent-muted/35"
-                            : "border border-border-hairline bg-surface-canvas",
-                        )}
-                        onClick={() => setProvider(agent.kind)}
-                      >
-                        <span className="flex items-center gap-2 text-xs font-semibold">
-                          <CliLogo slug={agent.kind} className="size-5" />
-                          {cliName(agent.kind)}
-                        </span>
-                        {peak ? (
-                          <span
-                            className={cn(
-                              "rounded-full px-2 py-0.5 text-[10.5px] font-semibold",
-                              hot
-                                ? "bg-[#fef3c7] text-status-amber"
-                                : "bg-[#dcfce7] text-status-emerald",
-                            )}
-                          >
-                            {peak.kind === "week" || peak.kind === "week_of_model"
-                              ? t("missionControl.request.planWeek", {
-                                  percent: Math.round(peak.percent),
-                                })
-                              : peak.kind === "month" || peak.kind.startsWith("cycle")
-                                ? t("missionControl.request.planMonth", {
-                                    percent: Math.round(peak.percent),
-                                  })
-                                : t("missionControl.request.planSession", {
-                                    percent: Math.round(peak.percent),
-                                  })}
-                          </span>
-                        ) : null}
-                      </button>
-                    );
-                  })}
-                </div>
-                {full && spare ? (
-                  <p className="mt-1.5 flex items-start gap-1.5 rounded-lg bg-[#fef3c7]/70 px-2.5 py-1.5 text-[11px] leading-4 text-status-amber">
-                    <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                    <span>
-                      {t("missionControl.request.warning", {
-                        plan: (() => {
-                          const named = plans.find((own) => own.provider === full.kind)?.plan;
-                          const first = cliName(full.kind).split(" ")[0] ?? cliName(full.kind);
-                          return named
-                            ? `${first} ${named.charAt(0).toUpperCase()}${named.slice(1)}`
-                            : cliName(full.kind);
-                        })(),
-                        percent: Math.round(
-                          peakOf(plans.find((own) => own.provider === full.kind))?.percent ?? 0,
-                        ),
-                        spare: cliName(spare.kind),
-                        short: cliName(full.kind).split(" ")[0] ?? cliName(full.kind),
-                      })}
                     </span>
-                  </p>
-                ) : null}
+                    <span className="block text-[12px] leading-4 text-text-muted">
+                      {t(`missionControl.request.emptyHint.${own}`)}
+                    </span>
+                  </button>
+                ))}
               </div>
             </div>
-          </div>
-          <div>
-            <label
-              className="mb-1.5 block text-xs font-medium text-text-secondary"
-              htmlFor="request-prompt"
+          ) : null}
+          {cardDone ? (
+            <div
+              className="mt-4 rounded-xl border border-border-hairline bg-surface-elevated px-4 py-3 text-sm"
+              data-testid="request-card-created"
             >
-              {t("missionControl.request.prompt")}
-            </label>
-            <Textarea
-              id="request-prompt"
-              value={prompt}
-              onChange={(event) => setPrompt(event.target.value)}
-              placeholder={t("missionControl.request.promptPlaceholder")}
-              className="min-h-[72px] rounded-xl border-border-hairline bg-surface-canvas p-3 text-[13px] leading-5"
+              <p>
+                {t("missionControl.request.cardCreated", {
+                  project: projects.find((own) => own.id === cardDone.projectId)?.displayName ?? "",
+                })}
+              </p>
+              <button
+                type="button"
+                className="mt-2 text-xs font-medium text-accent-brand-bright"
+                onClick={() => {
+                  openWork({
+                    projectId: cardDone.projectId,
+                    cardId: cardDone.cardId,
+                    conversationId: null,
+                  });
+                  onOpenChange(false);
+                }}
+              >
+                {t("missionControl.request.openCard")}
+              </button>
+            </div>
+          ) : null}
+        </div>
+        {full ? (
+          <div className="mx-5 mb-2 flex items-center justify-between gap-3 rounded-lg bg-[#fef3c7]/70 px-3 py-2 text-[12px] text-status-amber">
+            <span className="flex items-start gap-1.5">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              {t("missionControl.request.limitWarning", {
+                plan: (() => {
+                  const named = plans.find((own) => own.provider === full.kind)?.plan;
+                  const first = cliName(full.kind).split(" ")[0] ?? cliName(full.kind);
+                  return named
+                    ? `${first} ${named.charAt(0).toUpperCase()}${named.slice(1)}`
+                    : cliName(full.kind);
+                })(),
+                percent: Math.round(
+                  peakOf(plans.find((own) => own.provider === full.kind))?.percent ?? 0,
+                ),
+              })}
+            </span>
+            {grok ? (
+              <button
+                type="button"
+                className="shrink-0 font-medium text-accent-brand-bright"
+                onClick={() => setProvider(GROK)}
+              >
+                {t("missionControl.request.useAgent", { agent: cliName(GROK) })}
+              </button>
+            ) : null}
+          </div>
+        ) : null}
+        {chatBlocked ? (
+          <p
+            className="mx-5 mb-2 rounded-lg border border-border-hairline bg-surface-elevated px-3 py-2 text-[12px] text-text-secondary"
+            data-testid="request-chat-needs-commit"
+          >
+            {t("missionControl.request.chatNeedsCommit")}
+          </p>
+        ) : null}
+        {failure ? (
+          <p className="mx-5 mb-2 text-[12px] text-status-rose" data-testid="request-error">
+            <RequestErrorText error={failure} />
+          </p>
+        ) : null}
+        {blocked && prompt.trim().length > 0 && !chatBlocked ? (
+          <p className="mx-5 mb-2 text-[12px] text-text-muted">{blocked}</p>
+        ) : null}
+        <div className="mx-5 mb-3 rounded-2xl border border-accent-brand/40 bg-surface-elevated p-3 shadow-[0_0_0_3px_rgba(108,87,255,0.08)]">
+          <Textarea
+            value={prompt}
+            onChange={(event) => setPrompt(event.target.value)}
+            placeholder={t("missionControl.request.askAnything")}
+            aria-label={t("missionControl.request.askAnything")}
+            className="min-h-[88px] resize-none border-0 bg-transparent p-1 text-[13px] shadow-none focus-visible:ring-0"
+          />
+          {attachments.length > 0 ? (
+            <p className="px-1 text-[11px] text-text-muted">
+              {t("missionControl.request.attached", { count: attachments.length })}
+            </p>
+          ) : null}
+          <div className="mt-2 flex items-center gap-1.5">
+            <input
+              ref={fileRef}
+              type="file"
+              className="sr-only"
+              multiple
+              aria-label={t("missionControl.request.attach")}
+              onChange={(event) => {
+                const files = event.target.files;
+                if (!files) {
+                  return;
+                }
+                void attachmentsOf(files).then((own) =>
+                  setAttachments((prev) => [...prev, ...own]),
+                );
+                event.target.value = "";
+              }}
             />
+            <button
+              type="button"
+              className="grid size-8 place-items-center rounded-lg text-text-muted hover:bg-surface-interactive"
+              aria-label={t("missionControl.request.attach")}
+              onClick={() => fileRef.current?.click()}
+            >
+              <Paperclip className="size-4" aria-hidden />
+            </button>
+            <RequestProjectPicker
+              projects={projects}
+              value={target}
+              activeId={activeProjectId}
+              open={projectOpen}
+              onOpenChange={setProjectOpen}
+              onPick={setTarget}
+              branchOf={(id) => hub.find((own) => own.id === id)?.git.currentBranch ?? null}
+              statusOf={(id) => {
+                const runs = working.filter((own) => own.projectId === id).length;
+                const waits = queued.filter((own) => own.projectId === id).length;
+                if (runs > 0) {
+                  return { text: t("missionControl.runningCount", { count: runs }), tone: "blue" };
+                }
+                if (waits > 0) {
+                  return { text: t("missionControl.queuedCount", { count: waits }), tone: "amber" };
+                }
+                return null;
+              }}
+            />
+            <RequestWorkTypePicker
+              value={workType}
+              open={typeOpen}
+              onOpenChange={setTypeOpen}
+              onPick={setWorkType}
+            />
+            <span className="ml-auto">
+              <RequestModelPicker
+                agents={ranked}
+                catalog={catalog}
+                plans={plans}
+                provider={provider}
+                modelId={modelId}
+                effort={effort}
+                permission={permission}
+                workTypeChat={workType === "chat"}
+                open={modelOpen}
+                onOpenChange={setModelOpen}
+                onProvider={(slug) => {
+                  setProvider(slug);
+                  setModelId(PROVIDER_DEFAULT_MODEL_ID);
+                }}
+                onModel={setModelId}
+                onEffort={setEffort}
+                onPermission={setPermission}
+              />
+            </span>
+            <button
+              type="button"
+              className="grid size-8 place-items-center rounded-full bg-accent-brand text-white disabled:opacity-40"
+              aria-label={t("missionControl.request.send")}
+              disabled={Boolean(blocked) || dispatch.isPending}
+              title={blocked ?? undefined}
+              onClick={send}
+            >
+              <ArrowUp className="size-4" aria-hidden />
+            </button>
           </div>
         </div>
-        <div className="flex items-center gap-2 border-t border-border-hairline bg-[#f3f1ff] px-5 py-2.5 text-xs text-text-secondary">
-          <Clock className="size-3.5 text-accent-brand-bright" aria-hidden />
-          <span>{t("missionControl.request.autoQueue")}</span>
-        </div>
-        <div className="flex items-center justify-end gap-2 rounded-b-2xl border-t border-border-hairline bg-surface-canvas/70 px-5 py-3">
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-8 px-3 text-xs"
-            onClick={() => onOpenChange(false)}
-          >
-            {t("missionControl.request.cancel")}
-          </Button>
-          <Button
-            size="sm"
-            className="h-8 px-3.5 text-xs font-semibold"
-            onClick={send}
-            disabled={dispatch.isPending}
-          >
-            {t("missionControl.request.dispatch", { project: project?.displayName ?? "" })}
-            <kbd className="rounded bg-white/20 px-1 py-0.5 font-sans text-[10.5px]">
-              {t("missionControl.request.dispatchShortcut")}
-            </kbd>
-          </Button>
+        <div className="flex items-center justify-between px-5 pb-3 text-[11px] text-text-muted">
+          <span>
+            {t(`missionControl.request.footer.${workType}`, {
+              project: projects.find((own) => own.id === activeProjectId)?.displayName ?? "",
+            })}
+          </span>
+          <span>{t("missionControl.request.queueShortcut")}</span>
         </div>
       </DialogContent>
     </Dialog>

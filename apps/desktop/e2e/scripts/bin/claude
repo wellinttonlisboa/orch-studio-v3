@@ -1,0 +1,103 @@
+#!/usr/bin/env python3
+"""Stand-in for Claude Code while the E2E server runs."""
+
+import json
+import sys
+
+args = sys.argv[1:]
+if "--version" in args or (args[:1] == ["version"]):
+    print("claude 1.0.0")
+    raise SystemExit(0)
+if "--help" in args or "-h" in args:
+    print("Claude Code\n  -p --output-format stream-json --input-format stream-json")
+    raise SystemExit(0)
+
+print(
+    json.dumps(
+        {
+            "type": "system",
+            "subtype": "init",
+            "cwd": ".",
+            "model": "claude-opus",
+            "permissionMode": "default",
+        }
+    ),
+    flush=True,
+)
+for line in sys.stdin:
+    line = line.strip()
+    if not line:
+        continue
+    try:
+        message = json.loads(line)
+    except json.JSONDecodeError:
+        continue
+    if message.get("type") == "control_request":
+        request = message.get("request") or {}
+        subject = request.get("subtype") or message.get("request_id")
+        if subject == "initialize":
+            answer = {"account": {"tokenSource": "claude.ai"}}
+        elif subject == "get_usage":
+            answer = {
+                "subscription_type": "max",
+                "rate_limits_available": True,
+                "rate_limits": {
+                    "five_hour": {"utilization": 12, "resets_at": None},
+                    "seven_day": {"utilization": 18, "resets_at": None},
+                },
+            }
+        else:
+            answer = {}
+        print(
+            json.dumps(
+                {
+                    "type": "control_response",
+                    "response": {
+                        "request_id": message.get("request_id"),
+                        "response": answer,
+                    },
+                }
+            ),
+            flush=True,
+        )
+        continue
+    if message.get("type") != "user":
+        continue
+    print(
+        json.dumps(
+            {
+                "type": "assistant",
+                "message": {
+                    "id": "msg_e2e",
+                    "type": "message",
+                    "role": "assistant",
+                    "model": "claude-opus",
+                    "content": [{"type": "text", "text": "Done."}],
+                    "stop_reason": None,
+                    "stop_sequence": None,
+                    "usage": {
+                        "input_tokens": 1,
+                        "cache_creation_input_tokens": 0,
+                        "cache_read_input_tokens": 0,
+                        "output_tokens": 1,
+                    },
+                },
+                "parent_tool_use_id": None,
+            }
+        ),
+        flush=True,
+    )
+    print(
+        json.dumps(
+            {
+                "type": "result",
+                "subtype": "success",
+                "is_error": False,
+                "result": "Done.",
+                "total_cost_usd": 0,
+                "usage": {"input_tokens": 1, "output_tokens": 1},
+            }
+        ),
+        flush=True,
+    )
+    break

@@ -8,6 +8,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Mission Control shows every project live.** A rail item after Overview opens the page: what needs you, what is running, the queue, the projects, the capacity of each agent, today's usage by project, and what finished today. Open on a run shows a preview without switching the project that is open. *New request* (`⌘⇧N`) dispatches a card, a chat, or a quick task to any project. When the plan of the chosen agent is above 90%, the request waits and starts when the plan is below 90% or at reset.
 
+- **New request is a composer.** The dialog asks what the agent should do, with Card, Chat, or Quick task, a searchable project list, and the agent, model, effort, and permission. Chat needs a commit for the isolated copy: Send stays off and the composer says so, and the draft stays. A card that starts appears as *Card created*, and a chat or a quick task opens the preview. The work type cards are left-aligned, the dialog stays tall with the input at the bottom, and the preview status follows the run until it is *Finished*.
+
 ### Changed
 
 - **Overview is the project that is open.** The greeting, what needs you, what is running, how to begin, the project, the agents and their plan limits, today's usage, and what ended today replace the old numbers and the 7-day spend chart. Today's usage is counted by the hour from local midnight, and Overview and the ended list can keep one project.
@@ -19,6 +21,16 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - **Mission Control Needs you matches the Inbox, in every project.** A fresh folder with no Git, board, or agent rules now counts each health finding, and pending approvals, questions, clarifications, the attention queue, and permission requests. All is running + needs you + queued + finished today.
 
 - **Project status follows Doctor health.** Mission Control and Overview show an amber count such as *4 health issues* when Doctor still has fail or warn findings. Usage today by project, when nothing was used, shows the existing empty usage text.
+
+- **Mission Control project rows use the same outline buttons.** *+ Request* and *Open board* share the same height and padding. *Open board* switches to that project and opens its board.
+
+- **Usage today by project matches the header.** The cards and the total come from the same day. The empty text shows only when that total is zero.
+
+- **Mission Control says *Every project, live* under the title.** The line sits below *Mission Control*, and *+ New request* stays on the right of that block.
+
+- **Overview Usage today uses the same empty text.** When today has no consumption, Overview shows *Nothing was used in this period* instead of an empty chart. The 7-day sparkline and *See usage* stay in the header.
+
+- **Mission Control keeps one activity stream.** Every zone that follows the agents at work shares the same stream, so the page can still ask the server for a request.
 
 - **Needs you uses an Inbox, and goes to the place that waits.** The rail and the expanded sidebar share one destination: health findings open Project health with the problem rows highlighted, board items open the card or the Needs you column, and mixed sources open a chooser. The expanded sidebar is 256px wide.
 - **Projects and Overview when you have no project yet.** The three ways to start — open a folder, clone from GitHub, and prepare a folder — share the same compact horizontal cards on both screens, with a centered empty state on Projects and a refined page header. The add-project menu stays hidden until at least one project is registered.

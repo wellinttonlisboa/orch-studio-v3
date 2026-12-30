@@ -63,7 +63,7 @@ let attention: Record<string, unknown[]>;
 let cards: Record<string, unknown[]>;
 let permissions: unknown[];
 let usage: unknown;
-
+const activated: string[] = [];
 const emptyUsage = {
   total: {
     inputTokens: 0,
@@ -130,7 +130,10 @@ const gateways = {
         stacks: [],
         cardsByStage: [],
       })),
-    activateProject: async (id: string) => projects.find((own) => own.id === id),
+    activateProject: async (id: string) => {
+      activated.push(id);
+      return projects.find((own) => own.id === id);
+    },
   },
   doctor: {
     kind: "http",
@@ -179,8 +182,26 @@ const gateways = {
   requestQueue: {
     kind: "http",
     listQueued: async () => queued,
-    runNow: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    dispatch: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
+    preflight: async () => ({ ready: true, code: null }),
+    runNow: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
     cancel: async () => {},
+  },
+  agentProfile: {
+    kind: "http",
+    listProviderModelCatalog: async () => [],
   },
   overview: {
     kind: "http",
@@ -260,6 +281,7 @@ beforeEach(() => {
   cards = {};
   permissions = [];
   usage = emptyUsage;
+  activated.length = 0;
   useUiStore.setState({ activeProjectId: "folder" });
 });
 
@@ -380,6 +402,70 @@ it("adds Needs you of every registered project, not only the open one", async ()
   show();
   await waitFor(() => expect(tabCount("Needs you")).toContain("5"));
   expect(tabCount("All")).toContain("5");
+});
+
+it("uses the same outline buttons for Request and Open board", async () => {
+  projects = [shop];
+  checks = { shop: [] };
+  useUiStore.setState({ activeProjectId: "shop" });
+  show();
+  const zone = await screen.findByTestId("mission-projects");
+  const request = await within(zone).findByRole("button", { name: "+ Request" });
+  const board = await within(zone).findByRole("button", { name: "Open board" });
+  expect(request).toHaveAttribute("data-variant", "outline");
+  expect(board).toHaveAttribute("data-variant", "outline");
+  expect(request.className).toContain("h-7");
+  expect(board.className).toContain("h-7");
+  expect(request.className).toContain("px-2.5");
+  expect(board.className).toContain("px-2.5");
+});
+
+it("opens the board of the project on that row", async () => {
+  projects = [folder, shop];
+  checks = { folder: [], shop: [] };
+  useUiStore.setState({ activeProjectId: "folder" });
+  show();
+  const zone = await screen.findByTestId("mission-projects");
+  fireEvent.click(await within(zone).findByTestId("mission-open-board-shop"));
+  await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: "/board" }));
+  expect(useUiStore.getState().activeProjectId).toBe("shop");
+  expect(activated).toContain("shop");
+});
+
+it("shows today's project cards when the header has usage", async () => {
+  projects = [shop];
+  checks = { shop: [] };
+  usage = {
+    ...emptyUsage,
+    total: {
+      inputTokens: 80_000,
+      cachedTokens: 1_000,
+      outputTokens: 500,
+      costUsd: 0.17,
+      savedUsd: 0,
+    },
+    projects: [
+      {
+        projectId: null,
+        name: null,
+        amount: {
+          inputTokens: 80_000,
+          cachedTokens: 1_000,
+          outputTokens: 500,
+          costUsd: 0.17,
+          savedUsd: 0,
+        },
+        outsideUsd: 0.17,
+      },
+    ],
+  };
+  useUiStore.setState({ activeProjectId: "shop" });
+  show();
+  const usageZone = await screen.findByTestId("mission-usage");
+  expect(await within(usageZone).findByText("$0.17 · 81.5k tokens")).toBeVisible();
+  expect(within(usageZone).queryByText("Nothing was used in this period")).toBeNull();
+  expect(within(usageZone).getByText("Shop")).toBeVisible();
+  expect(within(usageZone).getByText("$0.17")).toBeVisible();
 });
 
 it("filters the page from the underline tabs", async () => {

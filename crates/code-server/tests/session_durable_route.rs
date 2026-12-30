@@ -49,6 +49,8 @@ async fn checkpoint_side_chat_and_health() {
                 title: "Test".into(),
                 provider_slug: "cursor-cli".into(),
                 permission_ceiling: domain::PermissionCeiling::ApprovalRequired,
+                model_id: None,
+                reasoning_effort: None,
                 created_at_unix_ms: 1,
             })
             .expect("session"),
@@ -107,6 +109,8 @@ async fn preview_rewind_and_rewind() {
         title: "Rewind".into(),
         provider_slug: "cursor-cli".into(),
         permission_ceiling: domain::PermissionCeiling::ApprovalRequired,
+        model_id: None,
+        reasoning_effort: None,
         created_at_unix_ms: 1,
     })
     .expect("session");

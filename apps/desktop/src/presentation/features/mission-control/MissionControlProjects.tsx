@@ -14,11 +14,13 @@ import { ProjectTile } from "@/presentation/components/ui/project-tile";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
 import { ProjectStateLine } from "@/presentation/features/projects/ProjectStateLine";
 
+const ROW_ACTION = "h-7 px-2.5 text-xs";
+
 /** Every project, with a request and the board. */
 export function MissionControlProjects({ onRequest }: { onRequest: (projectId: string) => void }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const { activeProjectId } = useActiveProject();
+  const { activeProjectId, setActiveProjectId } = useActiveProject();
   const projects = useListedProjects().data ?? [];
   const hub = useProjectsHub().data ?? [];
   const working = useWorkingAgents(true).data ?? [];
@@ -26,9 +28,10 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
   const feed = useAttentionFeed().data ?? [];
   const healthOf = useDoctorHealthIssues(projects.map((own) => own.id));
   const { activateProject } = useProjectCatalogMutations();
-  const openBoard = async (projectId: string) => {
-    await activateProject.mutateAsync(projectId);
-    await navigate({ to: "/board" });
+  const openBoard = (projectId: string) => {
+    setActiveProjectId(projectId);
+    void activateProject.mutateAsync(projectId);
+    void navigate({ to: "/board" });
   };
   return (
     <HomeZone
@@ -108,16 +111,18 @@ export function MissionControlProjects({ onRequest }: { onRequest: (projectId: s
                   <Button
                     size="sm"
                     variant="outline"
-                    className="h-7 px-2.5 text-xs"
+                    className={ROW_ACTION}
+                    data-testid={`mission-request-${project.id}`}
                     onClick={() => onRequest(project.id)}
                   >
                     {t("missionControl.request.plus")}
                   </Button>
                   <Button
                     size="sm"
-                    variant="docked"
-                    className="h-7 px-2.5 text-xs"
-                    onClick={() => void openBoard(project.id)}
+                    variant="outline"
+                    className={ROW_ACTION}
+                    data-testid={`mission-open-board-${project.id}`}
+                    onClick={() => openBoard(project.id)}
                   >
                     {t("home.openBoard")}
                   </Button>

@@ -150,8 +150,21 @@ const gateways = {
   requestQueue: {
     kind: "http",
     listQueued: async () => [],
-    dispatch: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
-    runNow: async () => ({ status: "started", queued: null, cardId: null, sessionId: null }),
+    dispatch: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
+    preflight: async () => ({ ready: true, code: null }),
+    runNow: async () => ({
+      status: "started",
+      queued: null,
+      cardId: null,
+      sessionId: null,
+      runId: null,
+    }),
     cancel: async () => {},
   },
   board: { kind: "http", getBoard: async () => ({ projectId: "shop", cards: [] }) },
@@ -168,9 +181,36 @@ const gateways = {
   automations: { kind: "http", listScheduledRoutines: async () => [] },
   usage: {
     kind: "http",
-    getReport: () => new Promise(() => {}),
+    getReport: vi.fn(() => new Promise(() => {})),
     getPlanLimits: vi.fn(async (): Promise<unknown[]> => []),
     getUsagePrivacySettings: async () => ({ quotaPollingEnabled: false }),
+  },
+};
+
+const emptyUsage = {
+  total: {
+    inputTokens: 0,
+    cachedTokens: 0,
+    outputTokens: 0,
+    costUsd: 0,
+    savedUsd: 0,
+  },
+  kinds: [],
+  providers: [],
+  buckets: [],
+  cards: [],
+  conversations: [],
+  stages: [],
+  models: [],
+  projects: [],
+  gaps: [],
+  pricesTakenOn: "2026-12-30",
+  history: {
+    permission: "not_asked",
+    reading: false,
+    sessions: 0,
+    readAtUnixMs: null,
+    accounts: [],
   },
 };
 vi.mock("@/application/gateways", () => ({ useGateways: () => gateways }));
@@ -188,6 +228,7 @@ function show() {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  gateways.usage.getReport.mockImplementation(() => new Promise(() => {}));
   gateways.usage.getPlanLimits.mockResolvedValue([]);
   told = work;
   today = 1;
@@ -274,6 +315,21 @@ it("a project where nothing was done shows how to begin, and the agents", async 
   for (const own of later) {
     expect(screen.queryByTestId(own)).toBeNull();
   }
+});
+
+it("shows the empty usage state when today has no consumption", async () => {
+  gateways.usage.getReport.mockResolvedValue(emptyUsage);
+  show();
+  const usage = await screen.findByTestId("home-usage-today");
+  expect(await within(usage).findByText("Nothing was used in this period")).toBeVisible();
+  expect(
+    within(usage).getByText(
+      "Start a conversation or run a card, and the consumption shows up here.",
+    ),
+  ).toBeVisible();
+  expect(within(usage).getByText("Last 7 days · cost")).toBeVisible();
+  expect(within(usage).getByText("See usage")).toBeVisible();
+  expect(within(usage).queryByText("Estimated cost")).toBeNull();
 });
 
 it("with a project open, get started stays and the old spend chart is gone", async () => {
