@@ -249,6 +249,14 @@ const gateways = {
     getPlanLimits: async () => [],
     getUsagePrivacySettings: async () => ({ quotaPollingEnabled: false }),
   },
+  projectWorkspace: {
+    kind: "http",
+    listWorkspaces: async () => [],
+  },
+  initiative: {
+    kind: "http",
+    listInitiatives: async () => [],
+  },
 };
 
 vi.mock("@/application/gateways", () => ({ useGateways: () => gateways }));

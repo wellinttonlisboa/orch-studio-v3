@@ -138,4 +138,46 @@ impl ChildCard {
     pub fn run_id(&self) -> Option<&str> {
         self.run_id.as_deref()
     }
+
+    /// Rebuilds a stored child card.
+    #[must_use]
+    pub fn restore(fields: ChildCardRestore) -> Self {
+        Self {
+            project_id: fields.project_id,
+            card_id: fields.card_id,
+            title: fields.title,
+            wave: fields.wave,
+            producer: fields.producer,
+            depends_on: fields.depends_on,
+            status: fields.status,
+            worktree_path: fields.worktree_path,
+            branch: fields.branch,
+            run_id: fields.run_id,
+        }
+    }
+}
+
+/// Stored fields of a child card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChildCardRestore {
+    /// Project.
+    pub project_id: String,
+    /// Board card.
+    pub card_id: Option<String>,
+    /// Title.
+    pub title: String,
+    /// Wave.
+    pub wave: u32,
+    /// Producer.
+    pub producer: bool,
+    /// Dependencies.
+    pub depends_on: Vec<String>,
+    /// Status.
+    pub status: ChildCardStatus,
+    /// Worktree.
+    pub worktree_path: Option<String>,
+    /// Branch.
+    pub branch: Option<String>,
+    /// Run.
+    pub run_id: Option<String>,
 }

@@ -112,6 +112,14 @@ const gateways = {
     preflight: async () =>
       ready ? { ready: true, code: null } : { ready: false, code: "session.copy_needs_commit" },
   },
+  projectWorkspace: {
+    kind: "http",
+    listWorkspaces: async () => [{ id: "sansys", name: "Sansys", projectIds: ["shop", "pay"] }],
+  },
+  initiative: {
+    kind: "http",
+    createInitiative: async () => ({ id: "INIT-1" }),
+  },
 };
 
 vi.mock("@/application/gateways", () => ({ useGateways: () => gateways }));

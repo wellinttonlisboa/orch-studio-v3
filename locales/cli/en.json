@@ -6,6 +6,7 @@
   "agents.source": "source: {{subject}}",
   "agents.version": "version: {{subject}}",
   "devices.revoked": "Device {{subject}} revoked.",
+  "initiative.saved": "Initiative {{subject}}",
   "quality.recorded": "Metric recorded: {{subject}}",
   "registry.added": "Registry added: {{subject}}",
   "registry.materialized": "Effective registry written into the project.",
@@ -20,5 +21,6 @@
   "rules.written": "written: {{subject}}",
   "settings.updated": "Settings updated.",
   "skills.deleted": "Skill deleted.",
-  "skills.saved": "Skill saved: {{subject}}"
+  "skills.saved": "Skill saved: {{subject}}",
+  "workspace.saved": "Workspace {{subject}}"
 }

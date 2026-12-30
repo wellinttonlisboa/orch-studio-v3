@@ -152,6 +152,7 @@ impl Initiative {
     }
 
     /// Moves to reviewing when every child is done.
+    #[must_use]
     pub fn maybe_review(mut self) -> Self {
         if self.status == InitiativeStatus::Running
             && !self.children.is_empty()
@@ -173,7 +174,9 @@ impl Initiative {
     pub fn stop(mut self) -> Result<Self, InitiativeError> {
         if !matches!(
             self.status,
-            InitiativeStatus::Running | InitiativeStatus::Planning | InitiativeStatus::ReviewingChangeset
+            InitiativeStatus::Running
+                | InitiativeStatus::Planning
+                | InitiativeStatus::ReviewingChangeset
         ) {
             return Err(InitiativeError::IllegalTransition(self.status.as_str().to_owned()));
         }
@@ -353,7 +356,11 @@ mod tests {
         .expect("plan");
         initiative
             .contract_drafted(
-                vec![SharedContract::new(ContractKind::OpenApi, "contracts/openapi.yaml", "openapi: 3.1.0\npaths: {}\n")],
+                vec![SharedContract::new(
+                    ContractKind::OpenApi,
+                    "contracts/openapi.yaml",
+                    "openapi: 3.1.0\npaths: {}\n",
+                )],
                 vec![
                     ContractCheck::new(ContractCheckKind::OpenApiValid, true, "ok"),
                     ContractCheck::new(ContractCheckKind::AvroBackwardCompatible, true, "ok"),
@@ -369,7 +376,7 @@ mod tests {
         let drafted = drafted(planning());
         assert_eq!(drafted.status(), InitiativeStatus::AwaitingContractApproval);
         assert!(drafted.children().iter().all(|child| child.card_id().is_none()));
-        assert!(drafted.clone().approve_contract(2).is_ok());
+        assert!(drafted.approve_contract(2).is_ok());
         assert!(planning().approve_contract(2).is_err());
     }
 

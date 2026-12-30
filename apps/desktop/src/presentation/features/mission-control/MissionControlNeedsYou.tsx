@@ -2,6 +2,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { ShieldCheck } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useListInitiatives } from "@/application/useCases/initiative/useListInitiatives";
 import { useNeedsYouAcrossProjects } from "@/application/useCases/needsYou/useNeedsYouAcrossProjects";
 import { useAttentionFeed } from "@/application/useCases/notifications/useAttentionFeed";
 import { useProjects } from "@/application/useCases/useProjects";
@@ -9,6 +10,12 @@ import type { ProjectNeedsYouItem } from "@/domain/needsYou/collectNeedsYouAcros
 import { destinationOfNeedsYouItem } from "@/domain/needsYou/destinationOfNeedsYouItem";
 import { Button } from "@/presentation/components/ui/button";
 import { HomeFrame, HomeZone } from "@/presentation/features/home/HomeZone";
+import { MissionControlInitiativeNeedsYou } from "@/presentation/features/mission-control/MissionControlInitiativeNeedsYou";
+import {
+  initiativeCardIds,
+  needsInitiativeCount,
+  needsYouCardId,
+} from "@/presentation/features/mission-control/missionControlInitiativeCounts";
 import { ProjectBadge } from "@/presentation/features/mission-control/ProjectBadge";
 import { needsYouGroupIcon } from "@/presentation/features/needs-you/needsYouGroupIcon";
 import { needsYouItemWords } from "@/presentation/features/needs-you/needsYouItemWords";
@@ -43,7 +50,14 @@ export function MissionControlNeedsYou() {
   const needsYou = useNeedsYouAcrossProjects();
   const feed = useAttentionFeed().data ?? [];
   const working = useWorkingAgents(true).data ?? [];
-  if (needsYou.total === 0) {
+  const initiatives = useListInitiatives().data ?? [];
+  const initiativeNeeds = needsInitiativeCount(initiatives);
+  const childCards = initiativeCardIds(initiatives);
+  const items = needsYou.items.filter((row) => {
+    const cardId = needsYouCardId(row.item);
+    return !(cardId && childCards.has(cardId));
+  });
+  if (items.length === 0 && initiativeNeeds === 0) {
     return null;
   }
   const open = (row: ProjectNeedsYouItem) => {
@@ -73,14 +87,15 @@ export function MissionControlNeedsYou() {
   return (
     <HomeZone
       title={t("home.needs.title")}
-      count={needsYou.total}
+      count={items.length + initiativeNeeds}
       countTone="amber"
       aside={<span className="text-xs text-text-muted">{t("missionControl.needs.aside")}</span>}
       data-testid="mission-needs-you"
     >
       <HomeFrame>
+        <MissionControlInitiativeNeedsYou />
         <ul>
-          {needsYou.items.map((row) => {
+          {items.map((row) => {
             const project = projects.find((own) => own.id === row.projectId);
             const words = needsYouItemWords(row.item, t);
             const boardCardId = row.item.group === "board" ? row.item.cardId : null;

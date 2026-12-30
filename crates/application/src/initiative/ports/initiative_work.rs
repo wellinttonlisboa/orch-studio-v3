@@ -39,6 +39,9 @@ pub trait InitiativeWork: Send + Sync {
     /// Whether the card finished its work.
     async fn card_done(&self, project_id: &str, card_id: &str) -> Result<bool, PortError>;
 
+    /// Lines added and removed on the card worktree against its base.
+    async fn line_counts(&self, project_id: &str, card_id: &str) -> Result<(u32, u32), PortError>;
+
     /// Removes the worktree.
     async fn remove_worktree(&self, project_id: &str, card_id: &str) -> Result<(), PortError>;
 

@@ -20,6 +20,14 @@ export function useFollowActivity(enabled: boolean) {
         void client.invalidateQueries({ queryKey: ["flow"] });
         void client.invalidateQueries({ queryKey: ["project-attention"] });
       }
+      if (
+        kind === "initiative_changed" ||
+        kind === "run_finished" ||
+        kind === "run_started" ||
+        kind === "needs_you"
+      ) {
+        void client.invalidateQueries({ queryKey: ["initiatives"] });
+      }
     });
   }, [agentRun, client, enabled]);
 }

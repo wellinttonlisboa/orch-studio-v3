@@ -90,6 +90,7 @@ impl InitiativeRepository for MemoryInitiatives {
         let mut items = self.items.lock().expect("initiatives");
         items.retain(|own| own.id() != initiative.id());
         items.push(initiative.clone());
+        drop(items);
         Ok(())
     }
 }
@@ -143,7 +144,11 @@ impl ContractPlanner for FixturePlanner {
                     "contracts/event.avsc",
                     "{\"type\":\"record\",\"name\":\"PixAuthorizationCreated\",\"fields\":[{\"name\":\"id\",\"type\":\"string\"}]}",
                 ),
-                SharedContract::new(ContractKind::Types, "contracts/types.ts", "export type Pix = { id: string };\n"),
+                SharedContract::new(
+                    ContractKind::Types,
+                    "contracts/types.ts",
+                    "export type Pix = { id: string };\n",
+                ),
             ],
             plan,
         })
@@ -215,6 +220,14 @@ impl InitiativeWork for FakeWork {
         Ok(*self.done.lock().expect("done"))
     }
 
+    async fn line_counts(
+        &self,
+        _project_id: &str,
+        _card_id: &str,
+    ) -> Result<(u32, u32), PortError> {
+        Ok((4, 1))
+    }
+
     async fn remove_worktree(&self, _project_id: &str, card_id: &str) -> Result<(), PortError> {
         self.removed.lock().expect("removed").push(card_id.to_owned());
         Ok(())
@@ -259,10 +272,8 @@ fn studio(done: bool) -> (InitiativeStudio, Arc<FakeWork>, Arc<FakeChangeset>) {
         done: Mutex::new(done),
         removed: Mutex::new(Vec::new()),
     });
-    let changeset = Arc::new(FakeChangeset {
-        opened: Mutex::new(Vec::new()),
-        closed: Mutex::new(Vec::new()),
-    });
+    let changeset =
+        Arc::new(FakeChangeset { opened: Mutex::new(Vec::new()), closed: Mutex::new(Vec::new()) });
     let studio = InitiativeStudio {
         initiatives: Arc::new(MemoryInitiatives { items: Mutex::new(Vec::new()) }),
         workspaces: Arc::new(MemoryWorkspaces {
@@ -315,11 +326,7 @@ async fn approve_starts_the_producer_wave() {
         .expect("approve");
     assert_eq!(running.status(), InitiativeStatus::Running);
     assert_eq!(work.cards.lock().expect("cards").len(), 3);
-    let producer = running
-        .children()
-        .iter()
-        .find(|child| child.producer())
-        .expect("producer");
+    let producer = running.children().iter().find(|child| child.producer()).expect("producer");
     assert_eq!(producer.status(), ChildCardStatus::Implementing);
     let consumer = running
         .children()

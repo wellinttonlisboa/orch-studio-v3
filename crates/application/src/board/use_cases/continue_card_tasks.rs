@@ -56,6 +56,7 @@ impl ContinueCardTasksHandler<'_> {
             model_id: None,
             reasoning_effort: None,
             permission_ceiling: None,
+            extra_roots: Vec::new(),
         };
         self.start.handle(query).await?;
         Ok(true)

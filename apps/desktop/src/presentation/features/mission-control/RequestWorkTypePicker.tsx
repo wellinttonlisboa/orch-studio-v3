@@ -1,10 +1,10 @@
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, Share2 } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { RequestWorkType } from "@/domain/requestQueue/queuedRequest";
 import { Popover, PopoverContent, PopoverTrigger } from "@/presentation/components/ui/popover";
 import { cn } from "@/presentation/lib/cn";
 
-const TYPES: RequestWorkType[] = ["card", "chat", "quick_task"];
+const TYPES: RequestWorkType[] = ["card", "chat", "quick_task", "initiative"];
 
 type RequestWorkTypePickerProps = {
   value: RequestWorkType;
@@ -29,6 +29,9 @@ export function RequestWorkTypePicker({
           className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-hairline bg-surface-elevated px-2 text-xs font-medium"
           aria-label={t("missionControl.request.workType")}
         >
+          {value === "initiative" ? (
+            <Share2 className="size-3.5 text-accent-brand-bright" aria-hidden />
+          ) : null}
           {t(`missionControl.request.type.${value}`)}
           <ChevronDown className="size-3 text-text-muted" aria-hidden />
         </button>

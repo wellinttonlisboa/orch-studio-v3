@@ -48,8 +48,7 @@ impl CreateWorkspaceHandler {
                 return Err(PortError::missing("project.not_found", project_id));
             }
         }
-        let workspace =
-            Workspace::new(id, name, query.project_ids).map_err(PortError::rejected)?;
+        let workspace = Workspace::new(id, name, query.project_ids).map_err(PortError::rejected)?;
         self.catalog.save(&workspace).await?;
         Ok(workspace)
     }

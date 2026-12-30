@@ -895,6 +895,28 @@ export type CardWorktreeSpecDto = {
 	override_reason?: string | null,
 };
 
+/**  One Draft PR of the linked changeset. */
+export type ChangesetEntryDto = {
+	/**  Merge order. */
+	order: number,
+	/**  Project. */
+	project_id: string,
+	/**  Card. */
+	card_id?: string | null,
+	/**  Title. */
+	title: string,
+	/**  Draft PR label. */
+	pull_request?: string | null,
+	/**  Checks token. */
+	checks: string,
+	/**  Lines added. */
+	additions: number,
+	/**  Lines removed. */
+	deletions: number,
+	/**  Previous Draft PR that must merge first. */
+	merge_after?: string | null,
+};
+
 /**  Wire format for check category. */
 export type CheckCategoryDto = 
 /**  Toolchain probes. */
@@ -952,6 +974,30 @@ export type ChecklistItemDto = {
 	gap: boolean,
 	/**  Whether a person said that it is fine. */
 	checked: boolean,
+};
+
+/**  One child card of an initiative. */
+export type ChildCardDto = {
+	/**  Project. */
+	project_id: string,
+	/**  Board card, once created. */
+	card_id?: string | null,
+	/**  Title. */
+	title: string,
+	/**  Wave. */
+	wave: number,
+	/**  Whether this card publishes the contract. */
+	producer: boolean,
+	/**  Projects mounted read-only. */
+	depends_on: string[],
+	/**  Status token. */
+	status: string,
+	/**  Worktree path. */
+	worktree_path?: string | null,
+	/**  Branch. */
+	branch?: string | null,
+	/**  Live run. */
+	run_id?: string | null,
 };
 
 /**  What a person decides about some conflicts. */
@@ -1053,6 +1099,16 @@ export type ContextWindowDto = {
 	used_tokens: number,
 	/**  Null when the CLI does not tell. */
 	size_tokens?: number | null,
+};
+
+/**  Result of one contract check. */
+export type ContractCheckDto = {
+	/**  Check token. */
+	kind: string,
+	/**  Whether it passed. */
+	passed: boolean,
+	/**  Short detail. */
+	detail: string,
 };
 
 /**  How a conversation begins. A missing choice follows the next level. */
@@ -1585,6 +1641,44 @@ export type InitProjectRequestDto = {
 	path: string,
 	/**  Optional display name. */
 	display_name?: string | null,
+};
+
+/**  One initiative on the wire. */
+export type InitiativeDto = {
+	/**  Id. */
+	id: string,
+	/**  Title. */
+	title: string,
+	/**  Workspace. */
+	workspace_id: string,
+	/**  Member projects, producer first. */
+	project_ids: string[],
+	/**  Prompt. */
+	prompt: string,
+	/**  Status token. */
+	status: string,
+	/**  Shared contract artifacts. */
+	contracts: SharedContractDto[],
+	/**  Checks. */
+	checks: ContractCheckDto[],
+	/**  Child cards. */
+	children: ChildCardDto[],
+	/**  Linked changeset. */
+	changeset: ChangesetEntryDto[],
+	/**  Last feedback. */
+	feedback?: string | null,
+	/**  Planning CLI. */
+	provider_slug: string,
+	/**  Created at. */
+	created_at_unix_ms: number | null,
+	/**  Approved at. */
+	approved_at_unix_ms?: number | null,
+	/**  Registry commit. */
+	registry_commit?: string | null,
+	/**  How many child cards are done. */
+	repos_done: number,
+	/**  Current wave. */
+	current_wave: number,
 };
 
 /**  Detection snapshot for clients. */
@@ -3678,6 +3772,16 @@ export type SessionMetricDto = {
 	recorded_at_unix_ms: number | null,
 };
 
+/**  One artifact of the shared contract. */
+export type SharedContractDto = {
+	/**  openapi, avro, or types. */
+	kind: string,
+	/**  Path shown in the viewer. */
+	path: string,
+	/**  Artifact text. */
+	body: string,
+};
+
 /**  Side thread message row. */
 export type SideChatMessageDto = {
 	/**  Role token. */
@@ -4602,6 +4706,16 @@ export type WorkingAgentDto = {
 	in_project_folder: boolean,
 	/**  What it is doing now, as a stable code, when the last item tells it. */
 	doing?: string | null,
+};
+
+/**  One workspace that groups projects. */
+export type WorkspaceDto = {
+	/**  Id. */
+	id: string,
+	/**  Display name. */
+	name: string,
+	/**  Member project ids. */
+	project_ids: string[],
 };
 
 /**  One row from workspace FTS search. */

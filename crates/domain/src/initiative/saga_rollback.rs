@@ -88,7 +88,11 @@ mod tests {
             &steps[1],
             SagaStep::CloseDraftPr { pull_request, .. } if pull_request == "Draft PR #101"
         ));
-        assert!(matches!(&steps[2], SagaStep::RemoveWorktree { card_id, .. } if card_id == "card-2"));
-        assert!(matches!(steps.last(), Some(SagaStep::RevertQueued { queue_id }) if queue_id == "q1"));
+        assert!(
+            matches!(&steps[2], SagaStep::RemoveWorktree { card_id, .. } if card_id == "card-2")
+        );
+        assert!(
+            matches!(steps.last(), Some(SagaStep::RevertQueued { queue_id }) if queue_id == "q1")
+        );
     }
 }

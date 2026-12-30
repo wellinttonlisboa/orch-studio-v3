@@ -14,6 +14,7 @@ use crate::devices::*;
 use crate::doctor::*;
 use crate::flow::*;
 use crate::git::*;
+use crate::initiative::*;
 use crate::issue::*;
 use crate::journal::*;
 use crate::knowledge::*;
@@ -39,6 +40,7 @@ use crate::terminal::*;
 use crate::usage::*;
 use crate::vault::*;
 use crate::verification::*;
+use crate::workspace::*;
 use crate::worktree::*;
 
 /// Registers every `#[derive(Type)]` contract for `specta-typescript` export.

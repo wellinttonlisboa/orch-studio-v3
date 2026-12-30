@@ -1,8 +1,18 @@
-import { ArrowUp, Columns3, MessageSquare, Paperclip, TriangleAlert, Zap } from "lucide-react";
+import {
+  ArrowUp,
+  Clock,
+  Columns3,
+  MessageSquare,
+  Paperclip,
+  Share2,
+  TriangleAlert,
+  Zap,
+} from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useProviderModelCatalog } from "@/application/useCases/agentProfile/useProviderModelCatalog";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useCreateInitiative } from "@/application/useCases/initiative/useCreateInitiative";
 import { useDispatchRequest } from "@/application/useCases/requestQueue/useDispatchRequest";
 import { usePreflightRequest } from "@/application/useCases/requestQueue/usePreflightRequest";
 import { useQueuedRequests } from "@/application/useCases/requestQueue/useQueuedRequests";
@@ -11,6 +21,7 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { useListedProjects } from "@/application/useCases/useListedProjects";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
+import { useListProjectWorkspaces } from "@/application/useCases/workspace/useListProjectWorkspaces";
 import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
 import type { NewAttachment } from "@/domain/agentSession/attachment";
 import type {
@@ -27,6 +38,8 @@ import {
   DialogTitle,
 } from "@/presentation/components/ui/dialog";
 import { Textarea } from "@/presentation/components/ui/textarea";
+import { InitiativeHowItWorks } from "@/presentation/features/mission-control/InitiativeHowItWorks";
+import { RequestInitiativeProjectPicker } from "@/presentation/features/mission-control/RequestInitiativeProjectPicker";
 import { RequestModelPicker } from "@/presentation/features/mission-control/RequestModelPicker";
 import { RequestProjectPicker } from "@/presentation/features/mission-control/RequestProjectPicker";
 import { RequestWorkTypePicker } from "@/presentation/features/mission-control/RequestWorkTypePicker";
@@ -68,6 +81,7 @@ type NewRequestDialogProps = {
   projectId: string | null;
   onOpenChange: (open: boolean) => void;
   onStarted?: (result: DispatchResult, workType: RequestWorkType, projectId: string) => void;
+  onInitiative?: (initiativeId: string) => void;
 };
 
 /** Chat-style composer that dispatches work to any project. */
@@ -76,6 +90,7 @@ export function NewRequestDialog({
   projectId,
   onOpenChange,
   onStarted,
+  onInitiative,
 }: NewRequestDialogProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
@@ -88,6 +103,8 @@ export function NewRequestDialog({
   const working = useWorkingAgents(open).data ?? [];
   const queued = useQueuedRequests().data ?? [];
   const dispatch = useDispatchRequest();
+  const createInitiative = useCreateInitiative();
+  const workspaces = useListProjectWorkspaces().data ?? [];
   const openWork = useOpenWork();
   const fileRef = useRef<HTMLInputElement | null>(null);
   const [target, setTarget] = useState<string | null>(projectId);
@@ -103,6 +120,8 @@ export function NewRequestDialog({
   const [attachments, setAttachments] = useState<NewAttachment[]>([]);
   const [failure, setFailure] = useState<unknown>(null);
   const [cardDone, setCardDone] = useState<{ projectId: string; cardId: string } | null>(null);
+  const [workspaceId, setWorkspaceId] = useState<string | null>(null);
+  const [initiativeProjects, setInitiativeProjects] = useState<string[]>([]);
   const plans = limits.data ?? [];
   const preflight = usePreflightRequest(target, workType, open);
   const ranked = useMemo(() => {
@@ -123,6 +142,16 @@ export function NewRequestDialog({
     setFailure(null);
     setCardDone(null);
   }, [open, projectId, activeProjectId, projects]);
+  useEffect(() => {
+    if (!open) {
+      return;
+    }
+    const first = workspaces[0];
+    if (!workspaceId && first) {
+      setWorkspaceId(first.id);
+      setInitiativeProjects(first.projectIds);
+    }
+  }, [open, workspaceId, workspaces]);
   useEffect(() => {
     if (open && projectId) {
       setTarget(projectId);
@@ -160,17 +189,53 @@ export function NewRequestDialog({
     workType === "chat" && preflight.data && !preflight.data.ready
       ? (preflight.data.code ?? "session.copy_needs_commit")
       : null;
-  const blocked = !target
-    ? t("missionControl.request.needProject")
-    : !provider
-      ? t("missionControl.request.needAgent")
-      : prompt.trim().length === 0
-        ? t("missionControl.request.needPrompt")
-        : chatBlocked
-          ? t("missionControl.request.chatNeedsCommit")
-          : null;
+  const initiative = workType === "initiative";
+  const blocked = initiative
+    ? !workspaceId || initiativeProjects.length < 2
+      ? t("missionControl.request.initiative.needProjects")
+      : !provider
+        ? t("missionControl.request.needAgent")
+        : prompt.trim().length === 0
+          ? t("missionControl.request.needPrompt")
+          : null
+    : !target
+      ? t("missionControl.request.needProject")
+      : !provider
+        ? t("missionControl.request.needAgent")
+        : prompt.trim().length === 0
+          ? t("missionControl.request.needPrompt")
+          : chatBlocked
+            ? t("missionControl.request.chatNeedsCommit")
+            : null;
   const send = () => {
-    if (blocked || !target || !provider) {
+    if (blocked || !provider) {
+      return;
+    }
+    if (initiative) {
+      if (!workspaceId) {
+        return;
+      }
+      setFailure(null);
+      createInitiative.mutate(
+        {
+          workspaceId,
+          projectIds: initiativeProjects,
+          prompt: prompt.trim(),
+          providerSlug: provider,
+        },
+        {
+          onSuccess: (created) => {
+            setPrompt("");
+            setAttachments([]);
+            onOpenChange(false);
+            onInitiative?.(created.id);
+          },
+          onError: (error) => setFailure(error),
+        },
+      );
+      return;
+    }
+    if (!target) {
       return;
     }
     setFailure(null);
@@ -236,21 +301,42 @@ export function NewRequestDialog({
           {empty ? (
             <div className="mx-auto max-w-[42rem] text-center">
               <span className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
-                <MessageSquare className="size-5" aria-hidden />
+                {initiative ? (
+                  <Share2 className="size-5" aria-hidden />
+                ) : (
+                  <MessageSquare className="size-5" aria-hidden />
+                )}
               </span>
               <h2 className="text-xl font-semibold tracking-tight">
-                {t("missionControl.request.ask")}
+                {initiative
+                  ? t("missionControl.request.initiative.ask")
+                  : t("missionControl.request.ask")}
               </h2>
               <p className="mt-1 text-sm text-text-muted">
-                {t("missionControl.request.askHint", { project: project?.displayName ?? "" })}
+                {initiative
+                  ? t("missionControl.request.initiative.askHint", {
+                      project: project?.displayName ?? "",
+                    })
+                  : t("missionControl.request.askHint", { project: project?.displayName ?? "" })}
               </p>
-              <div className="mt-5 grid grid-cols-3 items-stretch gap-3">
-                {(
-                  [
-                    ["card", Columns3],
-                    ["chat", MessageSquare],
-                    ["quick_task", Zap],
-                  ] as const
+              <div
+                className={cn(
+                  "mt-5 grid items-stretch gap-3",
+                  initiative ? "grid-cols-4" : "grid-cols-3",
+                )}
+              >
+                {(initiative
+                  ? ([
+                      ["card", Columns3],
+                      ["chat", MessageSquare],
+                      ["quick_task", Zap],
+                      ["initiative", Share2],
+                    ] as const)
+                  : ([
+                      ["card", Columns3],
+                      ["chat", MessageSquare],
+                      ["quick_task", Zap],
+                    ] as const)
                 ).map(([own, Icon]) => (
                   <button
                     key={own}
@@ -273,6 +359,13 @@ export function NewRequestDialog({
                   </button>
                 ))}
               </div>
+              {initiative ? <InitiativeHowItWorks /> : null}
+              {initiative ? (
+                <p className="mt-3 flex items-center justify-center gap-1.5 text-[12px] text-text-muted">
+                  <Clock className="size-3.5" aria-hidden />
+                  {t("missionControl.request.autoQueueShort")}
+                </p>
+              ) : null}
             </div>
           ) : null}
           {cardDone ? (
@@ -350,8 +443,16 @@ export function NewRequestDialog({
           <Textarea
             value={prompt}
             onChange={(event) => setPrompt(event.target.value)}
-            placeholder={t("missionControl.request.askAnything")}
-            aria-label={t("missionControl.request.askAnything")}
+            placeholder={
+              initiative
+                ? t("missionControl.request.initiative.placeholder")
+                : t("missionControl.request.askAnything")
+            }
+            aria-label={
+              initiative
+                ? t("missionControl.request.initiative.placeholder")
+                : t("missionControl.request.askAnything")
+            }
             className="min-h-[88px] resize-none border-0 bg-transparent p-1 text-[13px] shadow-none focus-visible:ring-0"
           />
           {attachments.length > 0 ? (
@@ -385,26 +486,47 @@ export function NewRequestDialog({
             >
               <Paperclip className="size-4" aria-hidden />
             </button>
-            <RequestProjectPicker
-              projects={projects}
-              value={target}
-              activeId={activeProjectId}
-              open={projectOpen}
-              onOpenChange={setProjectOpen}
-              onPick={setTarget}
-              branchOf={(id) => hub.find((own) => own.id === id)?.git.currentBranch ?? null}
-              statusOf={(id) => {
-                const runs = working.filter((own) => own.projectId === id).length;
-                const waits = queued.filter((own) => own.projectId === id).length;
-                if (runs > 0) {
-                  return { text: t("missionControl.runningCount", { count: runs }), tone: "blue" };
-                }
-                if (waits > 0) {
-                  return { text: t("missionControl.queuedCount", { count: waits }), tone: "amber" };
-                }
-                return null;
-              }}
-            />
+            {initiative ? (
+              <RequestInitiativeProjectPicker
+                projects={projects}
+                workspaces={workspaces}
+                workspaceId={workspaceId}
+                selected={initiativeProjects}
+                open={projectOpen}
+                onOpenChange={setProjectOpen}
+                onChange={(id, projectIds) => {
+                  setWorkspaceId(id);
+                  setInitiativeProjects(projectIds);
+                }}
+              />
+            ) : (
+              <RequestProjectPicker
+                projects={projects}
+                value={target}
+                activeId={activeProjectId}
+                open={projectOpen}
+                onOpenChange={setProjectOpen}
+                onPick={setTarget}
+                branchOf={(id) => hub.find((own) => own.id === id)?.git.currentBranch ?? null}
+                statusOf={(id) => {
+                  const runs = working.filter((own) => own.projectId === id).length;
+                  const waits = queued.filter((own) => own.projectId === id).length;
+                  if (runs > 0) {
+                    return {
+                      text: t("missionControl.runningCount", { count: runs }),
+                      tone: "blue",
+                    };
+                  }
+                  if (waits > 0) {
+                    return {
+                      text: t("missionControl.queuedCount", { count: waits }),
+                      tone: "amber",
+                    };
+                  }
+                  return null;
+                }}
+              />
+            )}
             <RequestWorkTypePicker
               value={workType}
               open={typeOpen}
@@ -436,7 +558,7 @@ export function NewRequestDialog({
               type="button"
               className="grid size-8 place-items-center rounded-full bg-accent-brand text-white disabled:opacity-40"
               aria-label={t("missionControl.request.send")}
-              disabled={Boolean(blocked) || dispatch.isPending}
+              disabled={Boolean(blocked) || dispatch.isPending || createInitiative.isPending}
               title={blocked ?? undefined}
               onClick={send}
             >
@@ -446,11 +568,20 @@ export function NewRequestDialog({
         </div>
         <div className="flex items-center justify-between px-5 pb-3 text-[11px] text-text-muted">
           <span>
-            {t(`missionControl.request.footer.${workType}`, {
-              project: projects.find((own) => own.id === activeProjectId)?.displayName ?? "",
-            })}
+            {initiative
+              ? t("missionControl.request.footer.initiative", {
+                  count: initiativeProjects.length,
+                  project: projects.find((own) => own.id === activeProjectId)?.displayName ?? "",
+                })
+              : t(`missionControl.request.footer.${workType}`, {
+                  project: projects.find((own) => own.id === activeProjectId)?.displayName ?? "",
+                })}
           </span>
-          <span>{t("missionControl.request.queueShortcut")}</span>
+          <span>
+            {initiative
+              ? t("missionControl.request.initiative.enter")
+              : t("missionControl.request.queueShortcut")}
+          </span>
         </div>
       </DialogContent>
     </Dialog>

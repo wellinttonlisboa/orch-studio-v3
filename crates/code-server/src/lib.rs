@@ -3,6 +3,7 @@
 mod after_agents;
 mod agent_updater;
 mod api_access;
+mod initiative_clock;
 mod request_queue_clock;
 mod routes;
 mod routine_clock;
@@ -54,6 +55,7 @@ pub async fn serve(
     let updates = tokio::spawn(agent_updater::keep(Arc::clone(&runtime)));
     let subjects = tokio::spawn(subject_reader::keep(Arc::clone(&runtime)));
     let queued = tokio::spawn(request_queue_clock::keep(Arc::clone(&runtime)));
+    let initiatives = tokio::spawn(initiative_clock::keep(Arc::clone(&runtime)));
     let app = router(AppState::new(runtime, policy, session_token));
     info!(%addr, "code-server listening");
     let served = axum::serve(listener, app).await;
@@ -63,6 +65,7 @@ pub async fn serve(
     updates.abort();
     subjects.abort();
     queued.abort();
+    initiatives.abort();
     Ok(served?)
 }
 

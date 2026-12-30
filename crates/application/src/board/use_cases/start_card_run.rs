@@ -41,6 +41,8 @@ pub struct StartCardRunQuery {
     pub reasoning_effort: Option<String>,
     /// What the agent may do without asking, when the person picked it.
     pub permission_ceiling: Option<String>,
+    /// Extra roots for this run, such as a producer worktree mounted read-only.
+    pub extra_roots: Vec<domain::AdditionalRoot>,
 }
 
 /// Started agent run snapshot.
@@ -171,7 +173,8 @@ impl StartCardRunHandler<'_> {
                 .and_then(|own| domain::ReasoningEffort::from_str_token(own).ok());
             execution.settings = domain::AgentExecutionSettings::for_choice(ceiling, model, effort);
         }
-        let task = execution.into_task(prompt);
+        let mut task = execution.into_task(prompt);
+        task.additional_roots.extend(query.extra_roots);
         let id = self.executor.next_id()?;
         if !only.is_empty() {
             // Before it begins: a fast agent may end before this returns.

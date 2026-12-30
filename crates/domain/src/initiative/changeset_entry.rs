@@ -107,4 +107,50 @@ impl ChangesetEntry {
     pub fn merge_after(&self) -> Option<&str> {
         self.merge_after.as_deref()
     }
+
+    /// Records the Draft PR that must merge first.
+    #[must_use]
+    pub fn with_merge_after(mut self, merge_after: Option<String>) -> Self {
+        self.merge_after = merge_after;
+        self
+    }
+
+    /// Rebuilds a stored entry.
+    #[must_use]
+    pub fn restore(fields: ChangesetEntryRestore) -> Self {
+        Self {
+            order: fields.order,
+            project_id: fields.project_id,
+            card_id: fields.card_id,
+            title: fields.title,
+            pull_request: fields.pull_request,
+            checks: fields.checks,
+            additions: fields.additions,
+            deletions: fields.deletions,
+            merge_after: fields.merge_after,
+        }
+    }
+}
+
+/// Stored fields of a changeset entry.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ChangesetEntryRestore {
+    /// Order.
+    pub order: u32,
+    /// Project.
+    pub project_id: String,
+    /// Card.
+    pub card_id: Option<String>,
+    /// Title.
+    pub title: String,
+    /// Draft PR.
+    pub pull_request: Option<String>,
+    /// Checks token.
+    pub checks: String,
+    /// Additions.
+    pub additions: u32,
+    /// Deletions.
+    pub deletions: u32,
+    /// Merge after.
+    pub merge_after: Option<String>,
 }

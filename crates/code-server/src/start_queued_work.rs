@@ -116,6 +116,7 @@ async fn start_card_run(
             model_id: work.choice.model_id.clone(),
             reasoning_effort: work.choice.reasoning_effort.clone(),
             permission_ceiling: Some(work.choice.permission_ceiling.clone()),
+            extra_roots: Vec::new(),
         })
         .await?;
     Ok(StartedWork {

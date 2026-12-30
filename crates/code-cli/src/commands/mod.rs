@@ -21,6 +21,8 @@ pub mod health;
 pub mod index_cli;
 pub mod index_commands;
 pub mod init_cli;
+pub mod initiative_cli;
+pub mod initiative_commands;
 pub mod knowledge_cli;
 pub mod knowledge_commands;
 pub mod mcp_cli;
@@ -46,6 +48,8 @@ pub mod skills_cli;
 pub mod skills_commands;
 pub mod sprint_cli;
 pub mod sprint_commands;
+pub mod workspace_cli;
+pub mod workspace_commands;
 pub mod worktrees_cli;
 pub mod worktrees_commands;
 
@@ -63,6 +67,7 @@ pub use self::devices_cli::DevicesCommands;
 pub use self::flow_cli::{FlowCliArgs, FlowCommands};
 pub use self::git_cli::GitCommands;
 pub use self::index_cli::IndexCommands;
+pub use self::initiative_cli::InitiativeCommands;
 pub use self::knowledge_cli::KnowledgeCommands;
 pub use self::mcp_cli::McpCommands;
 pub use self::notifications_cli::NotificationsCommands;
@@ -73,6 +78,7 @@ pub use self::registry_cli::RegistryCommands;
 pub use self::settings_cli::SettingsCommands;
 pub use self::skills_cli::SkillsCommands;
 pub use self::sprint_cli::SprintCommands;
+pub use self::workspace_cli::WorkspaceCommands;
 pub use self::worktrees_cli::WorktreesCommands;
 
 #[derive(Parser)]
@@ -124,6 +130,14 @@ pub enum Commands {
     Registry {
         #[command(subcommand)]
         command: RegistryCommands,
+    },
+    Workspace {
+        #[command(subcommand)]
+        command: WorkspaceCommands,
+    },
+    Initiative {
+        #[command(subcommand)]
+        command: InitiativeCommands,
     },
     Quality {
         #[command(subcommand)]

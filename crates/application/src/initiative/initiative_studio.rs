@@ -90,12 +90,11 @@ impl InitiativeStudio {
         }
         let mut children = initiative.children().to_vec();
         for child in &mut children {
-            if child.status() == ChildCardStatus::Implementing {
-                if let Some(card_id) = child.card_id() {
-                    if self.work.card_done(child.project_id(), card_id).await? {
-                        *child = child.clone().with_status(ChildCardStatus::Done);
-                    }
-                }
+            if child.status() == ChildCardStatus::Implementing
+                && let Some(card_id) = child.card_id()
+                && self.work.card_done(child.project_id(), card_id).await?
+            {
+                *child = child.clone().with_status(ChildCardStatus::Done);
             }
         }
         let current = initiative.clone().with_children(children.clone());
@@ -139,38 +138,51 @@ impl InitiativeStudio {
     ) -> Result<LinkedChangeset, PortError> {
         let mut entries = current.entries().to_vec();
         if entries.is_empty() {
-            let mut previous: Option<String> = None;
             for (index, child) in children.iter().enumerate() {
                 let order = (index as u32) + 1;
+                let merge_after = index
+                    .checked_sub(1)
+                    .and_then(|previous| children.get(previous))
+                    .map(|own| own.project_id().to_owned());
                 entries.push(domain::ChangesetEntry::new(
                     order,
                     child.project_id(),
                     child.title(),
-                    previous.clone(),
+                    merge_after,
                 ));
-                previous = Some(format!("after-{order}"));
             }
         }
         for child in children {
             if child.status() != ChildCardStatus::Done {
                 continue;
             }
-            let Some(entry) = entries.iter_mut().find(|own| own.project_id() == child.project_id())
+            let Some(index) = entries.iter().position(|own| own.project_id() == child.project_id())
             else {
                 continue;
             };
-            if entry.pull_request().is_some() {
+            if entries[index].pull_request().is_some() {
                 continue;
             }
             let branch = child.branch().unwrap_or("initiative");
-            let label = self.changeset.open_draft(child.project_id(), branch, child.title()).await?;
-            *entry = entry.clone().opened(
+            let label =
+                self.changeset.open_draft(child.project_id(), branch, child.title()).await?;
+            let (additions, deletions) = match child.card_id() {
+                Some(card_id) => {
+                    self.work.line_counts(child.project_id(), card_id).await.unwrap_or((0, 0))
+                }
+                None => (0, 0),
+            };
+            let order = entries[index].order();
+            entries[index] = entries[index].clone().opened(
                 child.card_id().unwrap_or_default(),
-                label,
+                label.clone(),
                 "passed",
-                0,
-                0,
+                additions,
+                deletions,
             );
+            if let Some(next) = entries.iter_mut().find(|own| own.order() == order + 1) {
+                *next = next.clone().with_merge_after(Some(label));
+            }
         }
         Ok(LinkedChangeset::with_entries(entries))
     }
@@ -223,7 +235,8 @@ fn producer_roots(
 ) -> Result<Vec<AdditionalRoot>, PortError> {
     let mut roots = Vec::new();
     for dep in child.depends_on() {
-        let Some(producer) = initiative.children().iter().find(|own| own.project_id() == dep) else {
+        let Some(producer) = initiative.children().iter().find(|own| own.project_id() == dep)
+        else {
             continue;
         };
         let Some(path) = producer.worktree_path() else {

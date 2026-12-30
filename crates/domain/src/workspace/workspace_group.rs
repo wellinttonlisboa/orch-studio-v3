@@ -27,6 +27,7 @@ impl Workspace {
     }
 
     /// Renames the workspace.
+    #[must_use]
     pub fn renamed(self, name: WorkspaceName) -> Self {
         Self { name, ..self }
     }
@@ -105,7 +106,9 @@ mod tests {
         );
         assert!(workspace.require_initiative_members(&["sansys-shared".into()]).is_err());
         assert!(
-            workspace.require_initiative_members(&["sansys-shared".into(), "other".into()]).is_err()
+            workspace
+                .require_initiative_members(&["sansys-shared".into(), "other".into()])
+                .is_err()
         );
     }
 }

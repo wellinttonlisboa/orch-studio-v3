@@ -17,11 +17,8 @@ pub fn waves_of(nodes: &[PlanNode]) -> Result<Vec<Vec<String>>, InitiativeError>
             dependents.entry(dep.as_str()).or_default().push(node.project_id());
         }
     }
-    let mut ready: VecDeque<&str> = remaining
-        .iter()
-        .filter(|(_, count)| **count == 0)
-        .map(|(id, _)| *id)
-        .collect();
+    let mut ready: VecDeque<&str> =
+        remaining.iter().filter(|(_, count)| **count == 0).map(|(id, _)| *id).collect();
     let mut waves = Vec::new();
     let mut seen = 0usize;
     while !ready.is_empty() {
@@ -59,8 +56,7 @@ pub fn wave_of(waves: &[Vec<String>], project_id: &str) -> u32 {
     waves
         .iter()
         .position(|wave| wave.iter().any(|own| own == project_id))
-        .map(|index| (index as u32) + 1)
-        .unwrap_or(0)
+        .map_or(0, |index| (index as u32) + 1)
 }
 
 fn cycle_hint(nodes: &[PlanNode]) -> String {
@@ -68,8 +64,7 @@ fn cycle_hint(nodes: &[PlanNode]) -> String {
     nodes
         .iter()
         .find(|node| node.depends_on().iter().any(|dep| ids.contains(dep.as_str())))
-        .map(|node| node.project_id().to_owned())
-        .unwrap_or_else(|| "cycle".to_owned())
+        .map_or_else(|| "cycle".to_owned(), |node| node.project_id().to_owned())
 }
 
 #[cfg(test)]

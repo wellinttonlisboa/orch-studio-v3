@@ -31,6 +31,8 @@ pub mod doctor;
 pub mod flow;
 #[allow(missing_docs)]
 pub mod git;
+/// Initiative DTOs.
+pub mod initiative;
 /// Issues of a tracker.
 pub mod issue;
 pub mod journal;
@@ -77,6 +79,8 @@ pub mod usage;
 pub mod vault;
 /// Verification gate and run wire types for HTTP and IPC.
 pub mod verification;
+/// Workspaces that group projects.
+pub mod workspace;
 pub mod worktree;
 
 #[doc(hidden)]

@@ -10,5 +10,9 @@ use crate::shared::ports::PortError;
 #[async_trait]
 pub trait ContractPlanner: Send + Sync {
     /// Drafts OpenAPI, Avro, types, and the execution plan. No child card starts.
-    async fn plan(&self, initiative: &Initiative, output_dir: &str) -> Result<PlannedContract, PortError>;
+    async fn plan(
+        &self,
+        initiative: &Initiative,
+        output_dir: &str,
+    ) -> Result<PlannedContract, PortError>;
 }

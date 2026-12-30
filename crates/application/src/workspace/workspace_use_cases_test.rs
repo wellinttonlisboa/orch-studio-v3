@@ -31,6 +31,7 @@ impl WorkspaceCatalog for MemoryCatalog {
         let mut items = self.items.lock().expect("catalog");
         items.retain(|own| own.id() != workspace.id());
         items.push(workspace.clone());
+        drop(items);
         Ok(())
     }
 
@@ -93,11 +94,7 @@ async fn create_list_and_update_membership() {
         .handle(UpdateWorkspaceQuery {
             id: "sansys".into(),
             name: String::new(),
-            project_ids: vec![
-                "sansys-shared".into(),
-                "sansys-pay".into(),
-                "sansys-agency".into(),
-            ],
+            project_ids: vec!["sansys-shared".into(), "sansys-pay".into(), "sansys-agency".into()],
         })
         .await
         .expect("update");

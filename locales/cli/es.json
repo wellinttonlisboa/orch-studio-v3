@@ -6,6 +6,7 @@
   "agents.source": "origen: {{subject}}",
   "agents.version": "versión: {{subject}}",
   "devices.revoked": "Dispositivo {{subject}} revocado.",
+  "initiative.saved": "Iniciativa {{subject}}",
   "quality.recorded": "Métrica registrada: {{subject}}",
   "registry.added": "Registro añadido: {{subject}}",
   "registry.materialized": "Registro efectivo escrito en el proyecto.",
@@ -20,5 +21,6 @@
   "rules.written": "escrito: {{subject}}",
   "settings.updated": "Configuración actualizada.",
   "skills.deleted": "Skill eliminada.",
-  "skills.saved": "Skill guardada: {{subject}}"
+  "skills.saved": "Skill guardada: {{subject}}",
+  "workspace.saved": "Espacio de trabajo {{subject}}"
 }

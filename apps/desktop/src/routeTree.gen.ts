@@ -32,6 +32,7 @@ import { Route as UsageRouteImport } from './presentation/routes/usage'
 import { Route as VaultRouteImport } from './presentation/routes/vault'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
+import { Route as InitiativesInitiativeIdRouteImport } from './presentation/routes/initiatives.$initiativeId'
 import { Route as MergeRequestsIndexRouteImport } from './presentation/routes/merge-requests.index'
 import { Route as MergeRequestsNumberRouteImport } from './presentation/routes/merge-requests.$number'
 import { Route as SessionsIndexRouteImport } from './presentation/routes/sessions.index'
@@ -152,6 +153,11 @@ const BoardCardIdRoute = BoardCardIdRouteImport.update({
   path: '/$cardId',
   getParentRoute: () => BoardRoute,
 } as any)
+const InitiativesInitiativeIdRoute = InitiativesInitiativeIdRouteImport.update({
+  id: '/initiatives/$initiativeId',
+  path: '/initiatives/$initiativeId',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MergeRequestsIndexRoute = MergeRequestsIndexRouteImport.update({
   id: '/merge-requests/',
   path: '/merge-requests/',
@@ -196,6 +202,7 @@ export interface FileRoutesByFullPath {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
@@ -223,6 +230,7 @@ export interface FileRoutesByTo {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board': typeof BoardIndexRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
   '/board/$cardId': typeof BoardCardIdRoute
+  '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
   '/sessions/$sessionId': typeof SessionsSessionIdRoute
   '/board/': typeof BoardIndexRoute
@@ -284,6 +293,7 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board/'
@@ -311,6 +321,7 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board'
@@ -340,6 +351,7 @@ export interface FileRouteTypes {
     | '/usage'
     | '/vault'
     | '/board/$cardId'
+    | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
     | '/sessions/$sessionId'
     | '/board/'
@@ -369,6 +381,7 @@ export interface RootRouteChildren {
   SprintsRoute: typeof SprintsRoute
   UsageRoute: typeof UsageRoute
   VaultRoute: typeof VaultRoute
+  InitiativesInitiativeIdRoute: typeof InitiativesInitiativeIdRoute
   MergeRequestsNumberRoute: typeof MergeRequestsNumberRoute
   MergeRequestsIndexRoute: typeof MergeRequestsIndexRoute
 }
@@ -536,6 +549,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BoardCardIdRouteImport
       parentRoute: typeof BoardRoute
     }
+    '/initiatives/$initiativeId': {
+      id: '/initiatives/$initiativeId'
+      path: '/initiatives/$initiativeId'
+      fullPath: '/initiatives/$initiativeId'
+      preLoaderRoute: typeof InitiativesInitiativeIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/merge-requests/': {
       id: '/merge-requests/'
       path: '/merge-requests'
@@ -615,6 +635,7 @@ const rootRouteChildren: RootRouteChildren = {
   SprintsRoute: SprintsRoute,
   UsageRoute: UsageRoute,
   VaultRoute: VaultRoute,
+  InitiativesInitiativeIdRoute: InitiativesInitiativeIdRoute,
   MergeRequestsNumberRoute: MergeRequestsNumberRoute,
   MergeRequestsIndexRoute: MergeRequestsIndexRoute,
 }

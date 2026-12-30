@@ -15,5 +15,6 @@ pub trait ContractStore: Send + Sync {
     async fn read(&self, id: &InitiativeId) -> Result<Vec<SharedContract>, PortError>;
 
     /// Writes artifacts.
-    async fn write(&self, id: &InitiativeId, contracts: &[SharedContract]) -> Result<(), PortError>;
+    async fn write(&self, id: &InitiativeId, contracts: &[SharedContract])
+    -> Result<(), PortError>;
 }

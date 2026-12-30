@@ -1,7 +1,7 @@
 import type { NewAttachment } from "@/domain/agentSession/attachment";
 
 /** What a request asks the agent to do. */
-export type RequestWorkType = "card" | "chat" | "quick_task";
+export type RequestWorkType = "card" | "chat" | "quick_task" | "initiative";
 
 /** Whether a request still waits, or stayed after it could not start. */
 export type RequestQueueStatus = "waiting" | "failed";

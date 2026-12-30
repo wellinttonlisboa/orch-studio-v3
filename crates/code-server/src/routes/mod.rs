@@ -21,6 +21,7 @@ mod git;
 mod global_skills;
 mod health;
 mod index;
+mod initiatives;
 mod issues;
 mod journal;
 mod knowledge;
@@ -34,6 +35,7 @@ mod permissions;
 mod project_actions;
 mod project_files;
 mod project_init;
+mod project_workspaces;
 mod projects;
 mod provider_models;
 mod quality;
@@ -98,6 +100,8 @@ pub fn router(state: AppState) -> Router {
         .merge(global_skills::routes())
         .merge(quality::routes())
         .merge(registry::routes())
+        .merge(project_workspaces::routes())
+        .merge(initiatives::routes())
         .merge(closing::routes())
         .merge(activity::routes())
         .merge(terminal_command::routes())

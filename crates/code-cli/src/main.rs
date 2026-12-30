@@ -6,8 +6,8 @@ mod texts;
 
 use application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use commands::{
-    AgentsCommands, BoardCommands, Commands, GitCommands, ProjectsCommands, QualityCommands,
-    RegistryCommands, SettingsCommands, SkillsCommands,
+    AgentsCommands, BoardCommands, Commands, GitCommands, InitiativeCommands, ProjectsCommands,
+    QualityCommands, RegistryCommands, SettingsCommands, SkillsCommands, WorkspaceCommands,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -200,6 +200,60 @@ async fn main() {
                 }
                 RegistryCommands::Materialize { project } => {
                     commands::registry_commands::run_materialize(&rt, project).await;
+                }
+            }
+        }
+        Some(Commands::Workspace { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                WorkspaceCommands::Create { name, id, projects, json } => {
+                    commands::workspace_commands::run_create(&rt, name, id, projects, json).await;
+                }
+                WorkspaceCommands::List { json } => {
+                    commands::workspace_commands::run_list(&rt, json).await;
+                }
+                WorkspaceCommands::Show { id, json } => {
+                    commands::workspace_commands::run_show(&rt, id, json).await;
+                }
+                WorkspaceCommands::Update { id, name, projects, json } => {
+                    commands::workspace_commands::run_update(&rt, id, name, projects, json).await;
+                }
+            }
+        }
+        Some(Commands::Initiative { command }) => {
+            let rt = commands::runtime().await;
+            match command {
+                InitiativeCommands::Create {
+                    workspace,
+                    projects,
+                    prompt,
+                    title,
+                    provider,
+                    json,
+                } => {
+                    commands::initiative_commands::run_create(
+                        &rt, workspace, projects, prompt, title, provider, json,
+                    )
+                    .await;
+                }
+                InitiativeCommands::List { json } => {
+                    commands::initiative_commands::run_list(&rt, json).await;
+                }
+                InitiativeCommands::Show { id, json } => {
+                    commands::initiative_commands::run_show(&rt, id, json).await;
+                }
+                InitiativeCommands::ApproveContract { id, json } => {
+                    commands::initiative_commands::run_approve(&rt, id, json).await;
+                }
+                InitiativeCommands::RequestChanges { id, feedback, json } => {
+                    commands::initiative_commands::run_request_changes(&rt, id, feedback, json)
+                        .await;
+                }
+                InitiativeCommands::Stop { id, json } => {
+                    commands::initiative_commands::run_stop(&rt, id, json).await;
+                }
+                InitiativeCommands::Cancel { id, confirm, json } => {
+                    commands::initiative_commands::run_cancel(&rt, id, confirm, json).await;
                 }
             }
         }

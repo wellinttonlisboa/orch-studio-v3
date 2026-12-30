@@ -207,6 +207,7 @@ async fn start_run(
             model_id: None,
             reasoning_effort: None,
             permission_ceiling: None,
+            extra_roots: Vec::new(),
         })
         .await?;
     Ok(Json(AgentRunSnapshotDto::from(out.snapshot)))

@@ -1,7 +1,9 @@
+import { useNavigate } from "@tanstack/react-router";
 import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useListInitiatives } from "@/application/useCases/initiative/useListInitiatives";
 import { useNeedsYouAcrossProjects } from "@/application/useCases/needsYou/useNeedsYouAcrossProjects";
 import { useEndedToday } from "@/application/useCases/overview/useEndedToday";
 import { useQueuedRequests } from "@/application/useCases/requestQueue/useQueuedRequests";
@@ -18,6 +20,13 @@ import {
 } from "@/presentation/features/mission-control/MissionControlTabs";
 import { MissionControlUsage } from "@/presentation/features/mission-control/MissionControlUsage";
 import { missionControlAllCount } from "@/presentation/features/mission-control/missionControlCounts";
+import {
+  initiativeCardIds,
+  initiativeRunIds,
+  needsInitiativeCount,
+  needsYouCardId,
+  runningInitiativeCount,
+} from "@/presentation/features/mission-control/missionControlInitiativeCounts";
 import { NewRequestDialog } from "@/presentation/features/mission-control/NewRequestDialog";
 import { RunPeekSheet } from "@/presentation/features/mission-control/RunPeekSheet";
 
@@ -31,17 +40,27 @@ type Peek = {
 /** Every project, live. */
 export function MissionControl() {
   const { t } = useTranslation();
+  const navigate = useNavigate();
   const working = useWorkingAgents(true).data ?? [];
   const queued = useQueuedRequests().data ?? [];
   const needsYou = useNeedsYouAcrossProjects();
   const ended = useEndedToday(20);
+  const initiatives = useListInitiatives().data ?? [];
   const [filter, setFilter] = useState<MissionControlFilter>("all");
   const [peek, setPeek] = useState<Peek | null>(null);
   const [requestFor, setRequestFor] = useState<string | null | undefined>(undefined);
-  const needs = needsYou.total;
+  const childRuns = initiativeRunIds(initiatives);
+  const standalone = working.filter((own) => !childRuns.has(own.run.id));
+  const running = standalone.length + runningInitiativeCount(initiatives);
+  const childCards = initiativeCardIds(initiatives);
+  const needs =
+    needsYou.items.filter((row) => {
+      const cardId = needsYouCardId(row.item);
+      return !(cardId && childCards.has(cardId));
+    }).length + needsInitiativeCount(initiatives);
   const finished = ended.data?.total ?? 0;
   const all = missionControlAllCount({
-    running: working.length,
+    running,
     needs,
     queued: queued.length,
     finished,
@@ -79,7 +98,7 @@ export function MissionControl() {
         filter={filter}
         counts={{
           all,
-          running: working.length,
+          running,
           needs,
           queued: queued.length,
           finished,
@@ -111,6 +130,12 @@ export function MissionControl() {
               conversationId: result.sessionId,
             });
           }
+        }}
+        onInitiative={(initiativeId) => {
+          void navigate({
+            to: "/initiatives/$initiativeId",
+            params: { initiativeId },
+          });
         }}
       />
     </div>

@@ -23,6 +23,7 @@ import { createHttpDevicesGateway } from "@/infrastructure/transport/http/device
 import { createHttpDoctorGateway } from "@/infrastructure/transport/http/doctorGateway";
 import { createHttpFlowGateway } from "@/infrastructure/transport/http/flowGateway";
 import { createHttpGitGateway } from "@/infrastructure/transport/http/gitGateway";
+import { createHttpInitiativeGateway } from "@/infrastructure/transport/http/initiativeGateway";
 import { createHttpIssueGateway } from "@/infrastructure/transport/http/issueGateway";
 import { createHttpJournalGateway } from "@/infrastructure/transport/http/journalGateway";
 import { createHttpKnowledgeGateway } from "@/infrastructure/transport/http/knowledgeGateway";
@@ -35,6 +36,7 @@ import { createHttpOverviewGateway } from "@/infrastructure/transport/http/overv
 import { createHttpProjectActionGateway } from "@/infrastructure/transport/http/projectActionGateway";
 import { createHttpProjectFilesGateway } from "@/infrastructure/transport/http/projectFilesGateway";
 import { createHttpProjectGateway } from "@/infrastructure/transport/http/projectGateway";
+import { createHttpProjectWorkspaceGateway } from "@/infrastructure/transport/http/projectWorkspaceGateway";
 import { createHttpQualityGateway } from "@/infrastructure/transport/http/qualityGateway";
 import { createHttpReadModelGateway } from "@/infrastructure/transport/http/readModelGateway";
 import { createHttpRegistryGateway } from "@/infrastructure/transport/http/registryGateway";
@@ -110,6 +112,8 @@ export function createGateways(
     settings: createHttpSettingsGateway(kind, baseUrl),
     skills: createHttpSkillsGateway(kind, baseUrl),
     registry: createHttpRegistryGateway(kind, baseUrl),
+    projectWorkspace: createHttpProjectWorkspaceGateway(kind, baseUrl),
+    initiative: createHttpInitiativeGateway(kind, baseUrl),
     quality: createHttpQualityGateway(kind, baseUrl),
     readModel: createHttpReadModelGateway(kind, baseUrl),
     devices: createHttpDevicesGateway(kind, baseUrl),
