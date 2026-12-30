@@ -8,7 +8,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - **Mission Control shows every project live.** A rail item after Overview opens the page: what needs you, what is running, the queue, the projects, the capacity of each agent, today's usage by project, and what finished today. Open on a run shows a preview without switching the project that is open. *New request* (`⌘⇧N`) dispatches a card, a chat, or a quick task to any project. When the plan of the chosen agent is above 90%, the request waits and starts when the plan is below 90% or at reset.
 
-- **New request is a composer.** The dialog asks what the agent should do, with Card, Chat, or Quick task, a searchable project list, and the agent, model, effort, and permission. Chat needs a commit for the isolated copy: Send stays off and the composer says so, and the draft stays. A card that starts appears as *Card created*, and a chat or a quick task opens the preview.
+- **New request is a composer.** The dialog asks what the agent should do, with Card, Chat, or Quick task, a searchable project list, and the agent, model, effort, and permission. Chat needs a commit for the isolated copy: Send stays off and the composer says so, and the draft stays. A card that starts appears as *Card created*, and a chat or a quick task opens the preview. The work type cards are left-aligned, the dialog stays tall with the input at the bottom, and the preview status follows the run until it is *Finished*.
 
 ### Changed
 

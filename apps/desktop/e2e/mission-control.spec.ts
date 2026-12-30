@@ -39,6 +39,7 @@ test.describe("Mission Control", () => {
     await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
     await page.getByRole("button", { name: "Send" }).click();
     await expect(page.getByTestId("run-peek")).toBeVisible();
+    await expect(page.getByTestId("peek-status")).toHaveText("Finished", { timeout: 15_000 });
     await page.getByRole("button", { name: "Close preview" }).click();
 
     await page.getByRole("button", { name: /New request/ }).click();

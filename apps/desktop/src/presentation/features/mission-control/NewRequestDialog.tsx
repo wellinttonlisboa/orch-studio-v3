@@ -210,7 +210,7 @@ export function NewRequestDialog({
       <DialogContent
         showCloseButton
         closeLabel={t("ui.dialog.close")}
-        className="flex max-h-[90vh] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
+        className="flex h-[min(660px,calc(100vh-2rem))] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
         data-testid="new-request"
         onKeyDown={(event) => {
           if ((event.metaKey || event.ctrlKey) && event.key === "Enter") {
@@ -232,9 +232,9 @@ export function NewRequestDialog({
             {t("missionControl.request.escape")}
           </kbd>
         </div>
-        <div className="min-h-0 flex-1 overflow-y-auto px-6 py-6">
+        <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-4">
           {empty ? (
-            <div className="mx-auto max-w-2xl text-center">
+            <div className="mx-auto max-w-[42rem] text-center">
               <span className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
                 <MessageSquare className="size-5" aria-hidden />
               </span>
@@ -244,7 +244,7 @@ export function NewRequestDialog({
               <p className="mt-1 text-sm text-text-muted">
                 {t("missionControl.request.askHint", { project: project?.displayName ?? "" })}
               </p>
-              <div className="mt-5 grid grid-cols-3 gap-3 text-left">
+              <div className="mt-5 grid grid-cols-3 items-stretch gap-3">
                 {(
                   [
                     ["card", Columns3],
@@ -256,18 +256,18 @@ export function NewRequestDialog({
                     key={own}
                     type="button"
                     className={cn(
-                      "rounded-xl border px-3 py-3",
+                      "min-h-[92px] rounded-xl border px-3.5 py-3 text-left",
                       workType === own
                         ? "border-accent-brand bg-accent-muted/40"
                         : "border-border-hairline bg-surface-elevated",
                     )}
                     onClick={() => setWorkType(own)}
                   >
-                    <span className="mb-1 flex items-center gap-1.5 text-sm font-semibold">
-                      <Icon className="size-4" aria-hidden />
+                    <span className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                      <Icon className="size-4 shrink-0" aria-hidden />
                       {t(`missionControl.request.type.${own}`)}
                     </span>
-                    <span className="text-[12px] leading-4 text-text-muted">
+                    <span className="block text-[12px] leading-4 text-text-muted">
                       {t(`missionControl.request.emptyHint.${own}`)}
                     </span>
                   </button>

@@ -1,5 +1,5 @@
 import { ArrowUpRight, Check, Eye, GitBranch } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useLiveRunOutput } from "@/application/useCases/agentRun/useLiveRunOutput";
 import { useStopRun } from "@/application/useCases/agentRun/useStopRun";
@@ -11,7 +11,8 @@ import { useDecideInteractiveApproval } from "@/application/useCases/approvals/u
 import { useListInteractiveApprovals } from "@/application/useCases/approvals/useListInteractiveApprovals";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useProjects } from "@/application/useCases/useProjects";
-import type { AgentItem, FileChange } from "@/domain/agentRun/agentRun";
+import type { AgentItem, AgentRunStatus, FileChange } from "@/domain/agentRun/agentRun";
+import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import { CliLogo } from "@/presentation/components/CliLogo";
 import { Button } from "@/presentation/components/ui/button";
 import {
@@ -25,6 +26,7 @@ import { Textarea } from "@/presentation/components/ui/textarea";
 import { ProjectBadge } from "@/presentation/features/mission-control/ProjectBadge";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useFormats } from "@/presentation/hooks/useFormats";
+import { useNow } from "@/presentation/hooks/useNow";
 import { useOpenWork } from "@/presentation/hooks/useOpenWork";
 import { cn } from "@/presentation/lib/cn";
 
@@ -91,6 +93,36 @@ function nameOf(path: string): string {
   return cut === -1 ? path : path.slice(cut + 1);
 }
 
+function stillRunning(status: AgentRunStatus | null): boolean {
+  return status === "running" || status === "idle";
+}
+
+function statusTone(status: AgentRunStatus | null): string {
+  if (status === "completed") {
+    return "text-status-emerald";
+  }
+  if (status === "failed") {
+    return "text-status-rose";
+  }
+  if (status === "stopped") {
+    return "text-text-muted";
+  }
+  return "text-status-blue";
+}
+
+function statusDot(status: AgentRunStatus | null): string {
+  if (status === "completed") {
+    return "bg-status-emerald";
+  }
+  if (status === "failed") {
+    return "bg-status-rose";
+  }
+  if (status === "stopped") {
+    return "bg-text-muted";
+  }
+  return "bg-status-blue";
+}
+
 /** A run of another project, without leaving the one that is open. */
 export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: () => void }) {
   const { t } = useTranslation();
@@ -103,7 +135,18 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
   const stop = useStopRun();
   const openWork = useOpenWork();
   const work = agents.find((own) => own.run.id === peek?.runId);
-  const conversationId = peek?.conversationId ?? work?.conversationId ?? null;
+  const [held, setHeld] = useState<WorkingAgent | null>(null);
+  useEffect(() => {
+    if (!peek) {
+      setHeld(null);
+      return;
+    }
+    if (work) {
+      setHeld(work);
+    }
+  }, [peek, work]);
+  const shown = work ?? (held?.run.id === peek?.runId ? held : null);
+  const conversationId = peek?.conversationId ?? shown?.conversationId ?? null;
   const session = useAgentSession(peek?.projectId ?? null, conversationId).data;
   const send = useSendAgentSessionMessage(peek?.projectId ?? "", conversationId ?? "");
   const stopSession = useStopAgentSession(peek?.projectId ?? "", conversationId ?? "");
@@ -114,11 +157,17 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
   );
   const [reply, setReply] = useState("");
   const project = projects.find((own) => own.id === peek?.projectId);
+  const run = output.data?.run ?? shown?.run ?? session?.run ?? null;
+  const status = run?.status ?? (shown ? "running" : null);
+  const running = status === null ? Boolean(shown || session?.run) : stillRunning(status);
+  const now = useNow(Boolean(peek) && running);
+  const startedAt = run?.startedAtUnixMs ?? shown?.run.startedAtUnixMs ?? null;
+  const endedAt = run?.finishedAtUnixMs ?? now;
   const items = output.data?.items ?? [];
   const files = filesOf(items);
   const added = files.reduce((sum, own) => sum + (own.added ?? 0), 0);
   const removed = files.reduce((sum, own) => sum + (own.removed ?? 0), 0);
-  const current = STAGE_OF[work?.run.stage ?? ""] ?? "implementation";
+  const current = STAGE_OF[run?.stage ?? shown?.run.stage ?? ""] ?? "implementation";
   const currentIndex = STAGES.indexOf(current);
   const logs = items
     .filter((item) => item.kind.type !== "file_change")
@@ -139,38 +188,55 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
       >
         <SheetHeader className="shrink-0 border-b border-border-hairline px-5 py-4">
           <div className="flex items-center gap-2.5 pr-8">
-            <ProjectBadge project={project} name={work?.projectName ?? ""} />
+            <ProjectBadge
+              project={project}
+              name={shown?.projectName ?? project?.displayName ?? ""}
+            />
             <span className="inline-flex items-center gap-1.5 rounded-md bg-accent-muted px-2 py-1 text-[11.5px] font-medium text-accent-brand-bright">
               <Eye className="size-3.5" aria-hidden />
               {t("missionControl.peek.preview", { project: activeProject?.displayName ?? "" })}
             </span>
           </div>
           <SheetTitle className="mt-3 text-lg font-semibold leading-6 tracking-tight">
-            {peek?.title || work?.title || ""}
+            {peek?.title || shown?.title || session?.title || ""}
           </SheetTitle>
           <SheetDescription className="sr-only">
             {t("missionControl.peek.description")}
           </SheetDescription>
           <div className="mt-2.5 flex items-center gap-2 text-xs text-text-muted">
-            {work ? <CliLogo slug={work.run.providerSlug} className="size-5" /> : null}
+            {run ? <CliLogo slug={run.providerSlug} className="size-5" /> : null}
             <span className="font-medium text-text-secondary">
-              {work ? cliName(work.run.providerSlug) : ""}
+              {run ? cliName(run.providerSlug) : ""}
             </span>
             <span>·</span>
             <span className="inline-flex items-center gap-1">
               <GitBranch className="size-3.5" aria-hidden />
-              {work?.inProjectFolder ? t("home.inProjectFolder") : t("home.isolatedWorktree")}
+              {shown?.inProjectFolder || session?.copyBranch === null
+                ? t("home.inProjectFolder")
+                : t("home.isolatedWorktree")}
             </span>
-            <span className="ml-auto inline-flex items-center gap-1.5 font-medium text-status-blue">
-              <span className="size-2 rounded-full bg-status-blue" />
-              {t("missionControl.peek.running", {
-                elapsed: work ? elapsed(Date.now() - work.run.startedAtUnixMs) : "",
-              })}
+            <span
+              className={cn(
+                "ml-auto inline-flex items-center gap-1.5 font-medium",
+                statusTone(status),
+              )}
+              data-testid="peek-status"
+            >
+              <span className={cn("size-2 rounded-full", statusDot(status))} />
+              {status === "completed"
+                ? t("missionControl.peek.finished")
+                : status === "failed"
+                  ? t("missionControl.peek.failed")
+                  : status === "stopped"
+                    ? t("missionControl.peek.stopped")
+                    : t("missionControl.peek.running", {
+                        elapsed: startedAt ? elapsed(Math.max(0, endedAt - startedAt)) : "",
+                      })}
             </span>
           </div>
         </SheetHeader>
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto bg-surface-canvas px-5 py-5">
-          {work?.run.cardId ? (
+          {run?.cardId ? (
             <section className="space-y-2.5">
               <h3 className="text-[13px] font-semibold">{t("missionControl.peek.stages")}</h3>
               <div className="overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated px-2 py-4">
@@ -239,10 +305,12 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
           <section className="space-y-2.5">
             <div className="flex items-center justify-between">
               <h3 className="text-[13px] font-semibold">{t("missionControl.peek.log")}</h3>
-              <span className="inline-flex items-center gap-1.5 text-[11px] text-status-blue">
-                <span className="size-1.5 rounded-full bg-status-blue" />
-                {t("missionControl.peek.live")}
-              </span>
+              {running ? (
+                <span className="inline-flex items-center gap-1.5 text-[11px] text-status-blue">
+                  <span className="size-1.5 rounded-full bg-status-blue" />
+                  {t("missionControl.peek.live")}
+                </span>
+              ) : null}
             </div>
             <div className="space-y-2.5 overflow-hidden rounded-xl border border-border-hairline bg-surface-elevated px-3.5 py-3.5 font-mono text-[11px] leading-[18px]">
               {logs.length === 0 ? (
@@ -380,7 +448,7 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
             size="sm"
             variant="outline"
             className="h-8 px-3 text-xs text-status-rose"
-            disabled={!peek}
+            disabled={!peek || !running}
             onClick={() => {
               if (conversationId) {
                 stopSession.mutate();
@@ -398,13 +466,13 @@ export function RunPeekSheet({ peek, onClose }: { peek: Peek | null; onClose: ()
             variant="docked"
             className="inline-flex h-8 items-center gap-1.5 px-3 text-xs"
             onClick={() => {
-              if (!peek || !work) {
+              if (!peek) {
                 return;
               }
               openWork({
                 projectId: peek.projectId,
-                cardId: work.run.cardId,
-                conversationId: work.conversationId,
+                cardId: run?.cardId ?? shown?.run.cardId ?? null,
+                conversationId,
               });
               onClose();
             }}

@@ -135,8 +135,13 @@ beforeEach(() => {
 
 it("opens as Chat and keeps Send disabled until there is a prompt", async () => {
   show();
-  expect(await screen.findByTestId("new-request")).toBeVisible();
+  const dialog = await screen.findByTestId("new-request");
+  expect(dialog).toBeVisible();
+  expect(dialog.className).toContain("h-[min(660px,calc(100vh-2rem))]");
   expect(screen.getByText("What should the agent do?")).toBeVisible();
+  expect(screen.getByRole("button", { name: /Card/ })).toHaveClass("text-left");
+  expect(screen.getByRole("button", { name: /Chat/ })).toHaveClass("text-left");
+  expect(screen.getByRole("button", { name: /Quick task/ })).toHaveClass("text-left");
   expect(screen.getByRole("button", { name: "Send" })).toBeDisabled();
   fireEvent.change(screen.getByLabelText("Ask anything…"), {
     target: { value: "Explain the payments flow" },
