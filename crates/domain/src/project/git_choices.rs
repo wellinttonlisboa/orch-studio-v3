@@ -14,7 +14,7 @@ pub struct GitChoices {
     pub base_branch: Option<String>,
     /// Goes before the name of each branch.
     pub branch_prefix: Option<String>,
-    /// Shape of the name of a branch, with `{card_id}` and `{slug}`.
+    /// Shape of the name of a branch, with `{card_id}` or `{human_id}`, and `{slug}`.
     pub branch_naming: Option<String>,
 }
 
@@ -44,8 +44,11 @@ impl GitChoices {
         }
         // Two cards of the same title must not fall in the same branch.
         if own.branch_naming.as_ref().is_some_and(|name| {
-            let filled = name.replace("{card_id}", "x").replace("{slug}", "x");
-            !can_be(&filled) || filled.contains('{') || !name.contains("{card_id}")
+            let filled =
+                name.replace("{card_id}", "x").replace("{human_id}", "x").replace("{slug}", "x");
+            !can_be(&filled)
+                || filled.contains('{')
+                || !(name.contains("{card_id}") || name.contains("{human_id}"))
         }) {
             return Err(invalid("branch_naming"));
         }

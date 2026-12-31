@@ -115,6 +115,7 @@ mod tests {
     fn context(stage: CardStage) -> CardStagePromptContext {
         let card = Card::create(CreateCardParams {
             id: CardId::new("card-abc").expect("id"),
+            human_id: None,
             title: "Checkout discount".to_owned(),
             description: Some("Apply promo codes at checkout.".to_owned()),
             card_size: CardSize::Medium,

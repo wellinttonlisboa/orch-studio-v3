@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
+import { refreshQueries } from "@/application/refreshQueries";
 import { issueQueryKeys } from "@/application/useCases/issue/issueQueryKeys";
 
 /** Turns an issue into a card, and gives its id. */
@@ -15,8 +16,9 @@ export function useCreateCardFromIssue(projectId: string) {
     onSettled: () =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: issueQueryKeys.project(projectId) }),
-        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
-        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+        refreshQueries(queryClient, ["board", projectId, board.kind]),
+        refreshQueries(queryClient, ["boardProjection", projectId, board.kind]),
+        refreshQueries(queryClient, ["worktree"]),
       ]),
   });
 }

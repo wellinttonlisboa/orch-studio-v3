@@ -19,6 +19,8 @@ use tracing::debug;
 const NPM: &str = "https://registry.npmjs.org";
 const HOMEBREW: &str = "https://formulae.brew.sh/api";
 const LIMIT: Duration = Duration::from_secs(10);
+/// Pause between tries when the CLI is still open for writing in another process.
+const BUSY_PAUSE: Duration = Duration::from_millis(5);
 const RECENT_MS: u64 = 60 * 60 * 1_000;
 /// Without an answer it is worth to ask again sooner.
 const SILENT_MS: u64 = 5 * 60 * 1_000;
@@ -125,14 +127,33 @@ impl AgentReleases for PublishedAgentReleases {
 }
 
 /// Asks the CLI. Only the field with the version is kept: the answer may name the person.
+///
+/// Linux refuses to start a program that another process still has open for writing. That happens
+/// when this process writes a file and a sibling thread forks before the writer closes it: the
+/// child inherits the descriptor until it execs. The ask waits that moment out.
 async fn told_by(program: &str, args: &[&str], field: &str) -> Result<String, String> {
-    let mut asked = Command::new(program);
-    asked.args(args).stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
-    let answer = tokio::time::timeout(LIMIT, asked.output()).await;
-    let answer = answer.map_err(|_| "it took too long")?.map_err(|e| e.to_string())?;
-    let told: Value = serde_json::from_slice(&answer.stdout).map_err(|_| "it is not JSON")?;
-    let version = told[field].as_str().ok_or("no version in the answer")?;
-    Ok(version.to_owned())
+    let deadline = tokio::time::Instant::now() + LIMIT;
+    loop {
+        let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+        if left.is_zero() {
+            return Err("it took too long".to_owned());
+        }
+        let mut asked = Command::new(program);
+        asked.args(args).stdin(Stdio::null()).stderr(Stdio::null()).kill_on_drop(true);
+        match tokio::time::timeout(left, asked.output()).await {
+            Err(_) => return Err("it took too long".to_owned()),
+            Ok(Err(error)) if error.kind() == std::io::ErrorKind::ExecutableFileBusy => {
+                tokio::time::sleep(BUSY_PAUSE.min(left)).await;
+            }
+            Ok(Err(error)) => return Err(error.to_string()),
+            Ok(Ok(answer)) => {
+                let told: Value =
+                    serde_json::from_slice(&answer.stdout).map_err(|_| "it is not JSON")?;
+                let version = told[field].as_str().ok_or("no version in the answer")?;
+                return Ok(version.to_owned());
+            }
+        }
+    }
 }
 
 #[cfg(test)]

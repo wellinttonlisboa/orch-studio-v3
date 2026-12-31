@@ -112,3 +112,41 @@ async fn a_cli_that_knows_is_asked() {
     let told = versions(releases.latest(&[ask("latestVersion"), ask("other")], false).await);
     assert_eq!(told, [Some("2026.12.27-1a".to_owned()), None]);
 }
+
+#[cfg(unix)]
+#[tokio::test]
+async fn a_cli_written_while_other_programs_start_is_still_asked() {
+    use std::os::unix::fs::PermissionsExt;
+    use std::sync::atomic::{AtomicBool, Ordering};
+
+    let stop = Arc::new(AtomicBool::new(false));
+    let spawners: Vec<_> = (0..8)
+        .map(|_| {
+            let stop = Arc::clone(&stop);
+            std::thread::spawn(move || {
+                while !stop.load(Ordering::Relaxed) {
+                    let _ = std::process::Command::new("/bin/true").status();
+                }
+            })
+        })
+        .collect();
+
+    let (releases, _, _) = world().await;
+    let script = "#!/bin/sh\n[ \"$1\" = about ] && echo '{\"latestVersion\":\"2026.12.27-1a\"}'\n";
+    for _ in 0..80 {
+        let folder = tempfile::tempdir().expect("folder");
+        let program = folder.path().join("cli");
+        std::fs::write(&program, script).expect("script");
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).expect("mode");
+        let question = ReleaseQuestion {
+            executable: program.display().to_string(),
+            source: LatestVersionSource::Program { args: &["about"], field: "latestVersion" },
+        };
+        let told = versions(releases.latest(&[question], false).await);
+        assert_eq!(told, [Some("2026.12.27-1a".to_owned())]);
+    }
+    stop.store(true, Ordering::Relaxed);
+    for spawner in spawners {
+        spawner.join().expect("spawner");
+    }
+}

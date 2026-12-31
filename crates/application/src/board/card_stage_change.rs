@@ -5,6 +5,9 @@ use domain::{Card, CardId, CardStage, HookTiming, ProjectId};
 use crate::automations::use_cases::{DispatchAutomationEventHandler, DispatchAutomationEventQuery};
 use crate::shared::ports::PortError;
 use crate::stage_hook::use_cases::{ExecuteStageHooksHandler, ExecuteStageHooksQuery};
+use crate::worktree::use_cases::ask_remove_card_worktree::{
+    AskRemoveCardWorktreeHandler, AskRemoveCardWorktreeQuery,
+};
 use crate::worktree::use_cases::materialize_card_worktree::{
     MaterializeCardWorktreeHandler, MaterializeCardWorktreeQuery,
 };
@@ -19,6 +22,8 @@ pub struct CardStageChange<'a> {
     pub hooks: ExecuteStageHooksHandler<'a>,
     /// Creates the folder where the card is implemented.
     pub worktrees: MaterializeCardWorktreeHandler<'a>,
+    /// Asks before a Done card loses its folder.
+    pub asks: AskRemoveCardWorktreeHandler<'a>,
     /// Automations that wait for a change of stage.
     pub automations: DispatchAutomationEventHandler<'a>,
 }
@@ -46,13 +51,21 @@ impl CardStageChange<'_> {
         }
         if stage > from {
             let _ = self.run_hooks(project_id, card.id(), from, HookTiming::PostStage).await;
-            if stage == CardStage::Implement {
-                let query = MaterializeCardWorktreeQuery {
+            let query = MaterializeCardWorktreeQuery {
+                project_id: project_id.as_str().to_owned(),
+                card_id: card.id().as_str().to_owned(),
+            };
+            let _ = self.worktrees.handle(query).await;
+        }
+        if stage == CardStage::Done {
+            let _ = self
+                .asks
+                .handle(AskRemoveCardWorktreeQuery {
                     project_id: project_id.as_str().to_owned(),
                     card_id: card.id().as_str().to_owned(),
-                };
-                let _ = self.worktrees.handle(query).await;
-            }
+                    reason: "done".to_owned(),
+                })
+                .await;
         }
         let event = DispatchAutomationEventQuery {
             event_kind: STAGE_CHANGED.to_owned(),

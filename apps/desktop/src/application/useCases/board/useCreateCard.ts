@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useGateways } from "@/application/gateways";
 import type { CreateBoardCardInput } from "@/application/ports/boardGateway";
+import { refreshQueries } from "@/application/refreshQueries";
 
 export function useCreateCard(projectId: string | null) {
   const { board } = useGateways();
@@ -11,8 +12,9 @@ export function useCreateCard(projectId: string | null) {
     mutationFn: (input: CreateBoardCardInput) => board.createCard(projectId as string, input),
     onSuccess: async () => {
       await Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
-        queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+        refreshQueries(queryClient, ["board", projectId, board.kind]),
+        refreshQueries(queryClient, ["boardProjection", projectId, board.kind]),
+        refreshQueries(queryClient, ["worktree"]),
       ]);
     },
   });

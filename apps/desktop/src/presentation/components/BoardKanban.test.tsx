@@ -7,6 +7,14 @@ import { BoardKanban } from "@/presentation/components/BoardKanban";
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({
     board: { kind: "test" },
+    worktree: {
+      kind: "test",
+      listCardWorktreeStatuses: vi.fn().mockResolvedValue([]),
+      getWorktreeSettings: vi.fn().mockResolvedValue({ onCreate: true, copyOnWrite: false }),
+      saveWorktreeSettings: vi.fn(),
+      listWorktreeRemovalAsks: vi.fn().mockResolvedValue([]),
+      answerWorktreeRemoval: vi.fn(),
+    },
     settings: {
       kind: "test",
       getAppSettings: vi.fn().mockResolvedValue({ developerHandle: "dev" }),
@@ -73,5 +81,6 @@ describe("BoardKanban", () => {
     expect(screen.getByTestId("board-toolbar-stage")).toBeInTheDocument();
     expect(screen.getByTestId("board-filter-mine")).toBeInTheDocument();
     expect(screen.getByTestId("board-search")).toBeInTheDocument();
+    expect(screen.getByTestId("board-worktree-on-create")).toBeInTheDocument();
   });
 });

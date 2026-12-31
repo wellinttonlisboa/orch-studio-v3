@@ -9,8 +9,8 @@ use application::board::ports::{BoardEdit, BoardRepository};
 use application::project::ports::ProjectRepository;
 use application::shared::ports::PortError;
 use domain::{
-    ApprovedHumanGates, Board, Card, CardId, CardSize, HumanGate, PROJECT_DIR, ProjectId,
-    RestoreCardParams, canonical_spec_dir,
+    ApprovedHumanGates, Board, Card, CardHumanId, CardId, CardSize, HumanGate, PROJECT_DIR,
+    ProjectId, RestoreCardParams, canonical_spec_dir, card_prefix_of, next_card_human_id,
 };
 use tracing::warn;
 
@@ -45,30 +45,51 @@ impl FileBoardRepository {
         project_root.join(PROJECT_DIR).join(BOARD_FILE)
     }
 
-    async fn file_of(&self, project_id: &ProjectId) -> Result<PathBuf, PortError> {
-        let project = self
-            .projects
+    async fn project_of(&self, project_id: &ProjectId) -> Result<domain::Project, PortError> {
+        self.projects
             .find_by_id(project_id)
             .await?
-            .ok_or_else(|| PortError::missing("project.not_found", ""))?;
-        Ok(Self::board_path(Path::new(project.path().as_str())))
+            .ok_or_else(|| PortError::missing("project.not_found", ""))
+    }
+}
+
+fn assign_missing_human_ids(board: &mut Board, project_name: &str) {
+    let prefix = card_prefix_of(project_name);
+    let missing: Vec<CardId> = board
+        .cards()
+        .iter()
+        .filter(|card| card.human_id().is_none())
+        .map(|card| card.id().clone())
+        .collect();
+    for id in missing {
+        let Ok(human) = next_card_human_id(&prefix, board.cards()) else {
+            continue;
+        };
+        if let Some(card) = board.card_mut(&id) {
+            card.set_human_id(human);
+        }
     }
 }
 
 #[async_trait::async_trait]
 impl BoardRepository for FileBoardRepository {
     async fn load(&self, project_id: &ProjectId) -> Result<Board, PortError> {
-        let read = read_board(&self.file_of(project_id).await?, project_id).await?;
+        let project = self.project_of(project_id).await?;
+        let mut read =
+            read_board(&Self::board_path(Path::new(project.path().as_str())), project_id).await?;
         for card in read.unreadable {
             warn!(card, "skip invalid stored card");
         }
+        assign_missing_human_ids(&mut read.board, project.display_name().as_str());
         Ok(read.board)
     }
 
     async fn edit(&self, project_id: &ProjectId) -> Result<Box<dyn BoardEdit>, PortError> {
-        let path = self.file_of(project_id).await?;
+        let project = self.project_of(project_id).await?;
+        let path = Self::board_path(Path::new(project.path().as_str()));
         let lock = BoardLock::acquire(&self.locks_dir, &path, project_id, self.lock_wait).await?;
-        let read = read_board(&path, project_id).await?;
+        let mut read = read_board(&path, project_id).await?;
+        assign_missing_human_ids(&mut read.board, project.display_name().as_str());
         // Saving would drop what could not be read.
         if let Some(card) = read.unreadable.into_iter().next() {
             return Err(PortError::Refused { code: UNREADABLE_CARD, subject: card });
@@ -156,6 +177,7 @@ fn restore_card(row: StoredCard) -> Option<Card> {
     }
     Card::restore(RestoreCardParams {
         id,
+        human_id: row.human_id.and_then(|raw| CardHumanId::new(raw).ok()),
         title: row.title,
         description: row.description,
         card_size: CardSize::from_str_token(&row.card_size).unwrap_or_default(),
@@ -172,6 +194,7 @@ fn restore_card(row: StoredCard) -> Option<Card> {
 fn stored_card(card: &Card) -> StoredCard {
     StoredCard {
         id: card.id().as_str().to_owned(),
+        human_id: card.human_id().map(|id| id.as_str().to_owned()),
         title: card.title().to_owned(),
         description: card.description().to_owned(),
         card_type: None,

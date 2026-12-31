@@ -10,7 +10,7 @@ use crate::shared::safe_project_path::resolve_safe_relative_path;
 /// Relative worktree directory for a card (under the project root).
 #[must_use]
 pub fn card_worktree_relative_path(card_id: &CardId) -> String {
-    format!(".code/worktrees/{}", card_id.as_str())
+    domain::legacy_card_worktree_relative_path(card_id)
 }
 
 /// Resolves a stored relative worktree path to an absolute directory inside the project.

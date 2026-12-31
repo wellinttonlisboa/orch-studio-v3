@@ -1,6 +1,7 @@
 //! [`Card`] entity.
 
 use super::approved_human_gates::ApprovedHumanGates;
+use super::card_human_id::CardHumanId;
 use super::card_id::CardId;
 use super::card_size::CardSize;
 use super::card_stage::CardStage;
@@ -14,6 +15,7 @@ use super::spec_dir::canonical_spec_dir;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Card {
     id: CardId,
+    human_id: Option<CardHumanId>,
     title: String,
     description: String,
     scope: CardSize,
@@ -31,6 +33,7 @@ impl Card {
         let title = title.into();
         Self::create(CreateCardParams {
             id,
+            human_id: None,
             title,
             description: None,
             card_size: CardSize::default(),
@@ -47,6 +50,7 @@ impl Card {
         let spec_dir = canonical_spec_dir(&params.id);
         Ok(Self {
             id: params.id,
+            human_id: params.human_id,
             title: params.title,
             description: params.description.unwrap_or_default(),
             scope: params.card_size,
@@ -66,6 +70,7 @@ impl Card {
         }
         Ok(Self {
             id: params.id,
+            human_id: params.human_id,
             title: params.title,
             description: params.description,
             scope: params.card_size,
@@ -82,6 +87,23 @@ impl Card {
     #[must_use]
     pub fn id(&self) -> &CardId {
         &self.id
+    }
+
+    /// Short display id, when the card has one.
+    #[must_use]
+    pub fn human_id(&self) -> Option<&CardHumanId> {
+        self.human_id.as_ref()
+    }
+
+    /// Sets the short display id.
+    pub fn set_human_id(&mut self, human_id: CardHumanId) {
+        self.human_id = Some(human_id);
+    }
+
+    /// Display id, or the stable card id when the short one is missing.
+    #[must_use]
+    pub fn display_id(&self) -> &str {
+        self.human_id.as_ref().map_or_else(|| self.id.as_str(), CardHumanId::as_str)
     }
 
     /// Title.
@@ -263,6 +285,7 @@ mod tests {
     fn card(card_size: CardSize) -> Card {
         Card::create(CreateCardParams {
             id: CardId::new("c").expect("id"),
+            human_id: None,
             title: "Slice".to_owned(),
             description: None,
             card_size,

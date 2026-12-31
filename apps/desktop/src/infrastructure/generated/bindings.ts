@@ -720,6 +720,8 @@ export type CardChecksDto = {
 export type CardDto = {
 	/**  Stable card id. */
 	id: string,
+	/**  Short display id such as `SP-131`. */
+	human_id?: string | null,
 	/**  Card title. */
 	title: string,
 	/**  Optional description for guardrails and detail UI. */
@@ -893,6 +895,26 @@ export type CardWorktreeSpecDto = {
 	base_from_policy: boolean,
 	/**  override_reason field on the wire. */
 	override_reason?: string | null,
+};
+
+/**  Live status of a card worktree on the wire. */
+export type CardWorktreeStatusDto = {
+	/**  Stable card id. */
+	card_id: string,
+	/**  Short display id. */
+	human_id: string,
+	/**  Feature branch, when the worktree exists. */
+	branch?: string | null,
+	/**  Relative folder, when planned or present. */
+	path?: string | null,
+	/**  Whether the folder is a git worktree now. */
+	exists: boolean,
+	/**  Uncommitted changes. */
+	dirty: boolean,
+	/**  Lines added against the base. */
+	additions: number,
+	/**  Lines removed against the base. */
+	deletions: number,
 };
 
 /**  One Draft PR of the linked changeset. */
@@ -4764,4 +4786,30 @@ export type WorktreeDriftStatusDto = {
 	has_conflicts: boolean,
 	/**  offline_fallback field on the wire. */
 	offline_fallback: boolean,
+};
+
+/**  Worktree settings of a project on the wire. */
+export type WorktreeProjectSettingsDto = {
+	/**  Create the folder when the card is created. */
+	on_create: boolean,
+	/**  Clone heavy untracked folders with copy-on-write. */
+	copy_on_write: boolean,
+};
+
+/**  One pending Keep or Remove ask on the wire. */
+export type WorktreeRemovalAskDto = {
+	/**  Project. */
+	project_id: string,
+	/**  Card. */
+	card_id: string,
+	/**  Short display id. */
+	human_id: string,
+	/**  Branch of the worktree. */
+	branch: string,
+	/**  Relative folder. */
+	path: string,
+	/**  Uncommitted files are present. */
+	dirty: boolean,
+	/**  `merged` or `done`. */
+	reason: string,
 };

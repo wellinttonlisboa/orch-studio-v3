@@ -4,6 +4,7 @@ import { useBoardProjection } from "@/application/useCases/board/useBoardProject
 import { useDoctorReport } from "@/application/useCases/doctor/useDoctorReport";
 import { useFlowSummary } from "@/application/useCases/flow/useFlowSummary";
 import { useProjectAttentionItems } from "@/application/useCases/notifications/useProjectAttentionItems";
+import { useWorktreeRemovalAsks } from "@/application/useCases/worktree/useWorktreeRemovalAsks";
 import { collectNeedsYouItems } from "@/domain/needsYou/collectNeedsYouItems";
 import type { NeedsYouDestination } from "@/domain/needsYou/needsYouDestination";
 import type { NeedsYouItem } from "@/domain/needsYou/needsYouItem";
@@ -30,6 +31,7 @@ export function useNeedsYouSnapshot(projectId: string | null): NeedsYouSnapshot 
     status: "pending",
     enabled: Boolean(projectId),
   });
+  const worktreeAsks = useWorktreeRemovalAsks(projectId);
 
   const loading =
     Boolean(projectId) &&
@@ -38,7 +40,8 @@ export function useNeedsYouSnapshot(projectId: string | null): NeedsYouSnapshot 
       flow.approvals.isPending ||
       flow.questions.isPending ||
       attention.isPending ||
-      permissions.isPending);
+      permissions.isPending ||
+      worktreeAsks.isPending);
 
   const items = collectNeedsYouItems({
     cards: board.data?.cards ?? [],
@@ -47,6 +50,7 @@ export function useNeedsYouSnapshot(projectId: string | null): NeedsYouSnapshot 
     questions: flow.questions.data ?? [],
     attention: attention.data ?? [],
     permissions: permissions.data ?? [],
+    worktreeAsks: worktreeAsks.data ?? [],
   });
 
   return {

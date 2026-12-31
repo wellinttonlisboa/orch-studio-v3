@@ -193,5 +193,10 @@
   "word.commands": "Comandos",
   "word.default": "por defecto",
   "word.options": "Opciones",
-  "word.usage": "Uso"
+  "word.usage": "Uso",
+  "command.card": "Tarjetas y sus worktrees",
+  "command.card.worktree": "Carpeta de la rama de una tarjeta",
+  "command.card.worktree.status": "Mostrar si la carpeta existe, su rama y el diff",
+  "command.card.worktree.create": "Crear la carpeta de una tarjeta",
+  "command.card.worktree.remove": "Eliminar la carpeta de una tarjeta"
 }

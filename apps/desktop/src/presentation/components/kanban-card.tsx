@@ -1,9 +1,11 @@
 import { cva } from "class-variance-authority";
+import { GitBranch } from "lucide-react";
 import { motion } from "motion/react";
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardStage } from "@/domain/board/cardStage";
+import type { CardWorktreeStatus } from "@/domain/worktree/cardWorktreeStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Card } from "@/presentation/components/ui/card";
 import { StageBar } from "@/presentation/components/ui/stage-bar";
@@ -26,16 +28,20 @@ const kanbanCardAccent = cva(
 
 type KanbanCardProps = Omit<ComponentProps<typeof Card>, "children"> & {
   card: BoardCard;
+  worktree?: CardWorktreeStatus | null;
   onOpen?: () => void;
 };
 
-/** Kanban v2 card with column accent, metadata, and stage progress. */
-export function KanbanCard({ card, onOpen, className, ...props }: KanbanCardProps) {
+/** Board card: short id, diff, title, branch chip, size, and stage progress. */
+export function KanbanCard({ card, worktree, onOpen, className, ...props }: KanbanCardProps) {
   const { t } = useTranslation();
+  const displayId = card.humanId ?? card.id;
+  const additions = worktree?.additions ?? 0;
+  const deletions = worktree?.deletions ?? 0;
+  const clean = additions === 0 && deletions === 0;
+  const branch = worktree?.branch ?? null;
   const column = card.boardColumn ?? "waiting";
-  const accent = column;
   const needsYou = column === "you" && card.needsYouReason;
-
   const stageLabel = (stage: CardStage) => t(`cardStage.${stage}`);
 
   return (
@@ -49,51 +55,77 @@ export function KanbanCard({ card, onOpen, className, ...props }: KanbanCardProp
       <Card
         data-testid="kanban-card"
         data-card-id={card.id}
-        className={cn(kanbanCardAccent({ accent }), className)}
+        className={cn(kanbanCardAccent({ accent: column }), className)}
         {...props}
       >
         <button type="button" className="flex w-full flex-col gap-2 text-left" onClick={onOpen}>
-          <motion.div layout className="space-y-2">
-            <div className="flex items-start justify-between gap-2">
-              <span className="line-clamp-2 text-sm font-semibold leading-snug">{card.title}</span>
-              <span className="shrink-0 font-mono text-[10px] text-text-muted">{card.id}</span>
-            </div>
-            <motion.div layout className="flex flex-wrap items-center gap-1">
-              <Badge variant="secondary" className="text-[10px]">
-                {t(`board.card.size.${card.cardSize}`)}
+          <div className="flex items-start justify-between gap-2">
+            <span className="font-mono text-[11px] font-medium text-text-muted">{displayId}</span>
+            {clean ? (
+              <span className="text-[11px] text-text-muted" data-testid="kanban-card-diff">
+                {t("board.card.clean")}
+              </span>
+            ) : (
+              <span className="font-mono text-[11px]" data-testid="kanban-card-diff">
+                <span className="text-status-emerald">
+                  {t("board.card.additions", { count: additions })}
+                </span>{" "}
+                <span className="text-destructive">
+                  {t("board.card.deletions", { count: deletions })}
+                </span>
+              </span>
+            )}
+          </div>
+          <span className="line-clamp-2 text-sm font-semibold leading-snug">{card.title}</span>
+          <div className="flex flex-wrap items-center gap-1">
+            <Badge variant="secondary" className="text-[10px]">
+              {t(`board.card.size.${card.cardSize}`)}
+            </Badge>
+            {needsYou ? (
+              <Badge
+                variant="destructive"
+                className="w-fit text-[10px]"
+                data-testid="kanban-needs-you"
+              >
+                {t(`board.needsYou.${card.needsYouReason}`)}
               </Badge>
-              {needsYou ? (
-                <Badge variant="destructive" className="text-[10px]" data-testid="kanban-needs-you">
-                  {t(`board.needsYou.${card.needsYouReason}`)}
+            ) : null}
+          </div>
+          {branch ? (
+            <Badge
+              variant="outline"
+              className="w-fit gap-1 font-mono text-[10px] font-normal"
+              data-testid="kanban-card-branch"
+            >
+              <GitBranch className="size-3" aria-hidden />
+              {branch}
+            </Badge>
+          ) : null}
+          {card.labels.length > 0 ? (
+            <div className="flex flex-wrap gap-1">
+              {card.labels.map((label) => (
+                <Badge
+                  key={label.id}
+                  variant="outline"
+                  className="gap-1 text-[10px] font-normal"
+                  style={{ borderColor: label.swatch, color: label.swatch }}
+                >
+                  <span
+                    className="size-1.5 rounded-full"
+                    style={{ backgroundColor: label.swatch }}
+                    aria-hidden
+                  />
+                  {label.name}
                 </Badge>
-              ) : null}
-            </motion.div>
-            {card.labels.length > 0 ? (
-              <div className="flex flex-wrap gap-1">
-                {card.labels.map((label) => (
-                  <Badge
-                    key={label.id}
-                    variant="outline"
-                    className="gap-1 text-[10px] font-normal"
-                    style={{ borderColor: label.swatch, color: label.swatch }}
-                  >
-                    <span
-                      className="size-1.5 rounded-full"
-                      style={{ backgroundColor: label.swatch }}
-                      aria-hidden
-                    />
-                    {label.name}
-                  </Badge>
-                ))}
-              </div>
-            ) : null}
-            {card.estimatedCostUsd > 0 ? (
-              <p className="text-[10px] font-medium text-text-muted">
-                {t("board.card.cost", { value: card.estimatedCostUsd.toFixed(2) })}
-              </p>
-            ) : null}
-            <StageBar stages={card.stages} stageLabel={stageLabel} currentStage={card.stage} />
-          </motion.div>
+              ))}
+            </div>
+          ) : null}
+          {card.estimatedCostUsd > 0 ? (
+            <p className="text-[10px] font-medium text-text-muted">
+              {t("board.card.cost", { value: card.estimatedCostUsd.toFixed(2) })}
+            </p>
+          ) : null}
+          <StageBar stages={card.stages} stageLabel={stageLabel} currentStage={card.stage} />
         </button>
       </Card>
     </motion.article>

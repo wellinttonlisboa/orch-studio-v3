@@ -193,5 +193,10 @@
   "word.commands": "Commands",
   "word.default": "default",
   "word.options": "Options",
-  "word.usage": "Usage"
+  "word.usage": "Usage",
+  "command.card": "Cards and their worktrees",
+  "command.card.worktree": "Folder of the branch of a card",
+  "command.card.worktree.status": "Show whether the folder exists, its branch, and the diff",
+  "command.card.worktree.create": "Create the folder of a card",
+  "command.card.worktree.remove": "Remove the folder of a card"
 }

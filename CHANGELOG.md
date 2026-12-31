@@ -4,7 +4,15 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ## [Unreleased]
 
+### Fixed
+
+- Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
+- Asking a CLI for its newest version waits when Linux reports the program busy because another process still has the file open for writing.
+- Creating a card while the board is still loading reloads the board and worktree status, so the new card and its branch chip appear.
+
 ### Added
+
+- **Worktree per card from creation.** Every card gets its own git worktree and branch at Specify: short id such as `SP-131`, branch `card/<short-id>-<slug>`, folder `.code/worktrees/card-<short-id>`. Board cards show the branch chip and `+N −N` or Clean. The board header chip **Worktree on create** defaults to on. Copy-on-write of `node_modules` and `target` is optional and off by default. When a card is merged or Done, Needs you asks before the worktree is removed; dirty folders need a destructive confirm. Existing cards without a folder receive one on the next open. `cs card worktree status|create|remove` and the matching HTTP endpoints share the same use cases.
 
 - **Initiatives.** A workspace groups projects. New request can dispatch an Initiative: the planning agent drafts a shared contract, Needs you asks for approval, then one child card per repository runs in waves. Consumers mount the producer worktree read-only. Mission Control groups the child runs and counts the initiative as one item. Stop all keeps worktrees and Draft PRs. Cancel rolls back after confirmation. `cs workspace` and `cs initiative` share the same use cases as `/api/project-workspaces` and `/api/initiatives`.
 

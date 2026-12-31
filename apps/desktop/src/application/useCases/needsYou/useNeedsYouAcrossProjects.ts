@@ -20,7 +20,7 @@ export type NeedsYouAcrossProjects = {
 
 /** Needs you of every registered project, from the same five sources as the Inbox. */
 export function useNeedsYouAcrossProjects(): NeedsYouAcrossProjects {
-  const { doctor, board, flow, notifications } = useGateways();
+  const { doctor, board, flow, notifications, worktree } = useGateways();
   useFollowActivity(true);
   const projects = useProjects();
   const ids = (projects.data ?? []).map((own) => own.id);
@@ -64,6 +64,12 @@ export function useNeedsYouAcrossProjects(): NeedsYouAcrossProjects {
     status: "pending",
     enabled: ids.length > 0,
   });
+  const worktreeAsks = useQueries({
+    queries: ids.map((projectId) => ({
+      queryKey: ["worktree", "removal-asks", projectId, worktree.kind],
+      queryFn: () => worktree.listWorktreeRemovalAsks(projectId),
+    })),
+  });
   const loading =
     projects.isPending ||
     doctors.some((own) => own.isPending) ||
@@ -71,6 +77,7 @@ export function useNeedsYouAcrossProjects(): NeedsYouAcrossProjects {
     approvals.some((own) => own.isPending) ||
     questions.some((own) => own.isPending) ||
     attention.some((own) => own.isPending) ||
+    worktreeAsks.some((own) => own.isPending) ||
     (ids.length > 0 && permissions.isPending);
   const items = collectNeedsYouAcrossProjects(
     ids.map((projectId, index) => ({
@@ -81,6 +88,7 @@ export function useNeedsYouAcrossProjects(): NeedsYouAcrossProjects {
       questions: questions[index]?.data ?? [],
       attention: attention[index]?.data ?? [],
       permissions: (permissions.data ?? []).filter((own) => own.projectId === projectId),
+      worktreeAsks: worktreeAsks[index]?.data ?? [],
     })),
   );
   return { items, total: items.length, loading };

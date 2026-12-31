@@ -42,10 +42,20 @@ export type NeedsYouPermissionItem = NeedsYouItemBase & {
   target: string;
 };
 
+/** A card worktree that waits for Keep or Remove. */
+export type NeedsYouWorktreeItem = NeedsYouItemBase & {
+  group: "worktree";
+  cardId: string;
+  cardTitle: string;
+  path: string;
+  dirty: boolean;
+};
+
 /** One thing that waits for the person. */
 export type NeedsYouItem =
   | NeedsYouHealthItem
   | NeedsYouBoardItem
   | NeedsYouConversationItem
   | NeedsYouAttentionItem
-  | NeedsYouPermissionItem;
+  | NeedsYouPermissionItem
+  | NeedsYouWorktreeItem;

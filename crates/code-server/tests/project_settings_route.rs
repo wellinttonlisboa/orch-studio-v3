@@ -69,7 +69,7 @@ async fn a_project_follows_the_general_choices_until_it_has_its_own() {
     let of_demo = "/api/projects/demo/git-settings";
     let (_, both) = call(&app, "PUT", of_demo, git(json!("origin"), Value::Null)).await;
     assert_eq!(both["in_effect"]["default_remote"], "origin");
-    assert_eq!(both["example_branch"], "team/card-12-filter-by-label");
+    assert_eq!(both["example_branch"], "team/card/de-12-filter-by-label");
     let (status, refused) = call(&app, "PUT", of_demo, git(json!("a b"), Value::Null)).await;
     assert_eq!(
         (status, &refused["code"]),

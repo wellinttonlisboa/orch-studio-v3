@@ -4,6 +4,7 @@ use std::path::Path;
 use std::process::Stdio;
 use std::sync::Arc;
 
+use application::activity::ports::ActivitySink;
 use application::agent_run::ports::{AgentRunExecutor, AgentRunRegistry, NewAgentRun};
 use application::board::ports::BoardRepository;
 use application::board::use_cases::create_card::{CreateCardHandler, CreateCardQuery};
@@ -14,13 +15,12 @@ use application::issue::ports::CardIssueRepository;
 use application::project::ports::{ProjectConfigReader, ProjectRepository};
 use application::shared::ports::{Clock, PortError};
 use application::worktree::ports::{
-    CardWorktreeGit, CardWorktreeGitSync, CardWorktreeSpecRepository, WorktreeMetadataRepository,
+    CardWorktreeClone, CardWorktreeGit, CardWorktreeGitSync, CardWorktreeSpecRepository,
+    WorktreeMetadataRepository, WorktreeSettingsRepository,
 };
-use application::worktree::use_cases::ensure_card_worktree_spec::{
-    EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
-};
-use application::worktree::use_cases::materialize_card_worktree::{
-    MaterializeCardWorktreeHandler, MaterializeCardWorktreeQuery,
+use application::worktree::provision_card_worktree_deps::ProvisionCardWorktreeDeps;
+use application::worktree::use_cases::provision_card_worktree::{
+    ProvisionCardWorktreeHandler, ProvisionCardWorktreeQuery,
 };
 use application::worktree::use_cases::remove_card_worktree::{
     RemoveCardWorktreeHandler, RemoveCardWorktreeQuery,
@@ -52,6 +52,12 @@ pub struct StudioInitiativeWork {
     pub git: Arc<dyn CardWorktreeGit>,
     /// Git sync.
     pub git_sync: Arc<dyn CardWorktreeGitSync>,
+    /// Worktree settings of the project.
+    pub settings: Arc<dyn WorktreeSettingsRepository>,
+    /// Copy-on-write clone of heavy folders.
+    pub clone: Arc<dyn CardWorktreeClone>,
+    /// Activity bus.
+    pub activity: Arc<dyn ActivitySink>,
     /// Agent runs.
     pub executor: Arc<dyn AgentRunExecutor>,
     /// Live runs.
@@ -91,30 +97,25 @@ impl InitiativeWork for StudioInitiativeWork {
         project_id: &str,
         card_id: &str,
     ) -> Result<(String, String), PortError> {
-        EnsureCardWorktreeSpecHandler::new(
-            self.projects.as_ref(),
-            self.boards.as_ref(),
-            self.config.as_ref(),
-            self.specs.as_ref(),
-            self.git_inspector.as_ref(),
-        )
-        .handle(EnsureCardWorktreeSpecQuery {
+        let made = ProvisionCardWorktreeHandler::new(ProvisionCardWorktreeDeps {
+            projects: self.projects.as_ref(),
+            boards: self.boards.as_ref(),
+            config: self.config.as_ref(),
+            specs: self.specs.as_ref(),
+            git_inspector: self.git_inspector.as_ref(),
+            worktrees: self.worktrees.as_ref(),
+            git: self.git.as_ref(),
+            git_sync: self.git_sync.as_ref(),
+            settings: self.settings.as_ref(),
+            clone: self.clone.as_ref(),
+            activity: self.activity.as_ref(),
+        })
+        .handle(ProvisionCardWorktreeQuery {
             project_id: project_id.to_owned(),
             card_id: card_id.to_owned(),
             base_branch_override: None,
             override_reason: None,
-        })
-        .await?;
-        let made = MaterializeCardWorktreeHandler::new(
-            self.projects.as_ref(),
-            self.specs.as_ref(),
-            self.worktrees.as_ref(),
-            self.git.as_ref(),
-            self.git_sync.as_ref(),
-        )
-        .handle(MaterializeCardWorktreeQuery {
-            project_id: project_id.to_owned(),
-            card_id: card_id.to_owned(),
+            force_materialize: true,
         })
         .await?;
         let project = self

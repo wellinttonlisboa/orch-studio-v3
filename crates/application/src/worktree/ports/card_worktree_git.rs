@@ -37,4 +37,15 @@ pub trait CardWorktreeGit: Send + Sync {
 
     /// Returns whether the worktree has uncommitted changes.
     async fn is_dirty(&self, worktree_path: &str) -> Result<bool, PortError>;
+
+    /// Lines added and removed in `worktree` against `base`.
+    async fn line_counts(&self, worktree_path: &str, base: &str) -> Result<(u32, u32), PortError>;
+
+    /// Whether `branch` is already contained in `base`.
+    async fn branch_merged_into(
+        &self,
+        repo_root: &domain::ProjectPath,
+        branch: &str,
+        base: &str,
+    ) -> Result<bool, PortError>;
 }

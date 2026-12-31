@@ -9,9 +9,7 @@ use application::board::use_cases::delete_card::{DeleteCardHandler, DeleteCardQu
 use application::board::use_cases::start_card_run::StartCardRunQuery;
 use application::request_queue::use_cases::{QueuedChoice, attachments_of};
 use application::shared::ports::PortError;
-use application::worktree::use_cases::ensure_card_worktree_spec::{
-    EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
-};
+use application::worktree::use_cases::provision_card_worktree::ProvisionCardWorktreeQuery;
 use bootstrap::Runtime;
 use domain::{AgentRunOwner, ProjectId, RequestWorkType};
 
@@ -88,20 +86,16 @@ async fn start_card_run(
     work: &StartQueuedWork,
     card_id: &str,
 ) -> Result<StartedWork, PortError> {
-    EnsureCardWorktreeSpecHandler::new(
-        runtime.projects(),
-        runtime.boards(),
-        runtime.project_config_reader(),
-        runtime.worktree_specs(),
-        runtime.git_workspace_inspector(),
-    )
-    .handle(EnsureCardWorktreeSpecQuery {
-        project_id: work.project_id.clone(),
-        card_id: card_id.to_owned(),
-        base_branch_override: None,
-        override_reason: None,
-    })
-    .await?;
+    runtime
+        .provision_card_worktree()
+        .handle(ProvisionCardWorktreeQuery {
+            project_id: work.project_id.clone(),
+            card_id: card_id.to_owned(),
+            base_branch_override: None,
+            override_reason: None,
+            force_materialize: false,
+        })
+        .await?;
     let started = runtime
         .start_card_run()
         .handle(StartCardRunQuery {

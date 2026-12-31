@@ -10,6 +10,8 @@ import { useCreateCard } from "@/application/useCases/board/useCreateCard";
 import { useLabelGroups } from "@/application/useCases/board/useLabelGroups";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
+import { useCardWorktreeStatuses } from "@/application/useCases/worktree/useCardWorktreeStatuses";
+import { useWorktreeRemovalAsks } from "@/application/useCases/worktree/useWorktreeRemovalAsks";
 import { BOARD_COLUMN_ORDER, type BoardColumn as BoardColumnId } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
 import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
@@ -23,6 +25,8 @@ import { Button } from "@/presentation/components/ui/button";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Input } from "@/presentation/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { RemoveWorktreeDialog } from "@/presentation/features/board/RemoveWorktreeDialog";
+import { WorktreeOnCreateChip } from "@/presentation/features/board/WorktreeOnCreateChip";
 
 type BoardGroupBy = "status" | "stage";
 type OwnershipFilter = "mine" | "all";
@@ -77,6 +81,10 @@ export function BoardKanban() {
   const projectionQuery = useBoardProjection(activeProjectId, projectionFilters);
   const labelGroupsQuery = useLabelGroups(activeProjectId);
   const createCard = useCreateCard(activeProjectId);
+  const worktreeStatuses = useCardWorktreeStatuses(activeProjectId);
+  const removalAsks = useWorktreeRemovalAsks(activeProjectId);
+  const pendingAsk = removalAsks.data?.[0] ?? null;
+  const [dismissedAsk, setDismissedAsk] = useState<string | null>(null);
 
   const sizePickerItems: EntityPickerItem[] = useMemo(
     () =>
@@ -189,6 +197,7 @@ export function BoardKanban() {
     <div className="space-y-4" data-testid="board-kanban">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">{t("board.section.title")}</h2>
+        <WorktreeOnCreateChip projectId={activeProjectId} />
         <div className="flex flex-wrap items-center gap-2">
           <Tabs
             value={groupBy}
@@ -334,6 +343,9 @@ export function BoardKanban() {
                     <KanbanCard
                       key={card.id}
                       card={card}
+                      worktree={
+                        worktreeStatuses.data?.find((row) => row.cardId === card.id) ?? null
+                      }
                       onOpen={() => navigate({ to: "/board/$cardId", params: { cardId: card.id } })}
                     />
                   ))}
@@ -346,6 +358,15 @@ export function BoardKanban() {
           );
         })}
       </div>
+      <RemoveWorktreeDialog
+        projectId={activeProjectId}
+        ask={pendingAsk && pendingAsk.cardId !== dismissedAsk ? pendingAsk : null}
+        onClose={() => {
+          if (pendingAsk) {
+            setDismissedAsk(pendingAsk.cardId);
+          }
+        }}
+      />
     </div>
   );
 }

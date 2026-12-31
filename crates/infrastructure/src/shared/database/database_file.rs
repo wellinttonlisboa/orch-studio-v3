@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use application::shared::ports::PortError;
-use rusqlite::{Connection, TransactionBehavior};
+use rusqlite::{Connection, ErrorCode, TransactionBehavior};
 
 use super::backup::keep_backup;
 use super::idle_connections::{IdleConnections, Lease};
@@ -15,8 +15,16 @@ use crate::shared::safe_project_path::{create_parent_dirs, guard_persistence_fil
 const FILE: &str = "code-studio.db";
 /// Who writes waits this long for another writer. The housekeeping may take many seconds.
 const PATIENCE: Duration = Duration::from_secs(30);
+/// Pause between tries when SQLite returns busy during a journal-mode change.
+const BUSY_PAUSE: Duration = Duration::from_millis(5);
 /// Code of a database written by a newer app, which this one could damage.
 const NEWER_VERSION: &str = "storage.newer_version";
+
+/// Failure of one open attempt. Busy is retried; every other failure is final.
+enum OpenFail {
+    Busy(rusqlite::Error),
+    Failed(PortError),
+}
 
 /// Opens the one database of this machine, shared by the app and the command line. Clones share
 /// their connections.
@@ -42,6 +50,20 @@ impl Database {
     /// A connection with every table in place, which stays open for whoever comes next. It blocks,
     /// so call it from [`Self::run`] or from a blocking task.
     pub fn open(&self) -> Result<Lease, PortError> {
+        let deadline = Instant::now() + PATIENCE;
+        loop {
+            match self.open_now() {
+                Ok(lease) => return Ok(lease),
+                Err(OpenFail::Busy(_)) if Instant::now() < deadline => {
+                    std::thread::sleep(BUSY_PAUSE);
+                }
+                Err(OpenFail::Busy(error)) => return Err(self.failed(&error)),
+                Err(OpenFail::Failed(error)) => return Err(error),
+            }
+        }
+    }
+
+    fn open_now(&self) -> Result<Lease, OpenFail> {
         // Whoever deletes the file wants a new one.
         if !self.path.exists() {
             self.idle.clear();
@@ -55,13 +77,13 @@ impl Database {
         Ok(Lease::new(conn, Arc::clone(&self.idle)))
     }
 
-    fn connect(&self) -> Result<Connection, PortError> {
-        guard_persistence_file_path(&self.path, "database")?;
-        create_parent_dirs(&self.path)?;
-        let conn = Connection::open(&self.path).map_err(|e| self.failed(&e))?;
-        conn.busy_timeout(PATIENCE).map_err(|e| self.failed(&e))?;
+    fn connect(&self) -> Result<Connection, OpenFail> {
+        guard_persistence_file_path(&self.path, "database").map_err(OpenFail::Failed)?;
+        create_parent_dirs(&self.path).map_err(OpenFail::Failed)?;
+        let conn = Connection::open(&self.path).map_err(|e| self.open_fail(e))?;
+        conn.busy_timeout(PATIENCE).map_err(|e| self.open_fail(e))?;
         conn.execute_batch("PRAGMA foreign_keys = ON; PRAGMA synchronous = NORMAL;")
-            .map_err(|e| self.failed(&e))?;
+            .map_err(|e| self.open_fail(e))?;
         Ok(conn)
     }
 
@@ -76,42 +98,43 @@ impl Database {
             .map_err(|e| PortError::Repository(format!("database task: {e}")))?
     }
 
-    fn upgrade(&self, conn: &mut Connection) -> Result<(), PortError> {
+    fn upgrade(&self, conn: &mut Connection) -> Result<(), OpenFail> {
         let version = self.version(conn)?;
         if version == VERSIONS.len() {
             return Ok(());
         }
         if version == 0 {
             // Only a file without tables takes it. The housekeeping does it for the others.
-            conn.execute_batch("PRAGMA auto_vacuum = INCREMENTAL").map_err(|e| self.failed(&e))?;
+            conn.execute_batch("PRAGMA auto_vacuum = INCREMENTAL")
+                .map_err(|e| self.open_fail(e))?;
         } else {
-            keep_backup(conn, &self.path, version)?;
+            keep_backup(conn, &self.path, version).map_err(OpenFail::Failed)?;
         }
         // Readers and the one writer do not wait for each other.
-        conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(())).map_err(|e| self.failed(&e))?;
-        self.keep_private()?;
+        enter_wal(conn).map_err(|e| self.open_fail(e))?;
+        self.keep_private().map_err(OpenFail::Failed)?;
         // Another process may be upgrading too: the version only counts inside the transaction.
         let upgrade = conn
             .transaction_with_behavior(TransactionBehavior::Immediate)
-            .map_err(|e| self.failed(&e))?;
+            .map_err(|e| self.open_fail(e))?;
         for tables in VERSIONS.iter().skip(self.version(&upgrade)?) {
             for sql in *tables {
-                upgrade.execute_batch(sql).map_err(|e| self.failed(&e))?;
+                upgrade.execute_batch(sql).map_err(|e| self.open_fail(e))?;
             }
         }
         upgrade
             .pragma_update(None, "user_version", VERSIONS.len())
             .and_then(|()| upgrade.commit())
-            .map_err(|e| self.failed(&e))
+            .map_err(|e| self.open_fail(e))
     }
 
-    fn version(&self, conn: &Connection) -> Result<usize, PortError> {
+    fn version(&self, conn: &Connection) -> Result<usize, OpenFail> {
         let version = conn
             .query_row("PRAGMA user_version", [], |row| row.get::<_, u32>(0))
-            .map_err(|e| self.failed(&e))? as usize;
+            .map_err(|e| self.open_fail(e))? as usize;
         if version > VERSIONS.len() {
             let subject = self.path.display().to_string();
-            return Err(PortError::Refused { code: NEWER_VERSION, subject });
+            return Err(OpenFail::Failed(PortError::Refused { code: NEWER_VERSION, subject }));
         }
         Ok(version)
     }
@@ -133,6 +156,26 @@ impl Database {
     pub(super) fn failed(&self, error: &rusqlite::Error) -> PortError {
         PortError::Repository(format!("database {}: {error}", self.path.display()))
     }
+
+    fn open_fail(&self, error: rusqlite::Error) -> OpenFail {
+        if busy(&error) { OpenFail::Busy(error) } else { OpenFail::Failed(self.failed(&error)) }
+    }
+}
+
+/// SQLite returns busy at once when another connection is changing the journal mode, even with a
+/// busy timeout. The caller retries until [`PATIENCE`].
+fn busy(error: &rusqlite::Error) -> bool {
+    matches!(error.sqlite_error_code(), Some(ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
+}
+
+/// Turns on WAL. A file that is already in WAL stays there, so later openers skip the exclusive
+/// conversion that races on a new database.
+fn enter_wal(conn: &Connection) -> rusqlite::Result<()> {
+    let mode: String = conn.query_row("PRAGMA journal_mode", [], |row| row.get(0))?;
+    if mode.eq_ignore_ascii_case("wal") {
+        return Ok(());
+    }
+    conn.query_row("PRAGMA journal_mode = WAL", [], |_| Ok(()))
 }
 
 #[cfg(test)]
@@ -143,15 +186,18 @@ mod tests {
 
     #[test]
     fn many_openers_at_once_get_one_complete_database() {
-        let dir = tempfile::tempdir().expect("temp");
-        let openers: Vec<_> = (0..8)
-            .map(|_| {
-                let database = Database::in_dir(dir.path());
-                std::thread::spawn(move || database.open().map(drop))
-            })
-            .collect();
-        for opener in openers {
-            opener.join().expect("thread").expect("open");
+        // A new file races on the WAL conversion; one round of eight threads can miss it.
+        for _ in 0..40 {
+            let dir = tempfile::tempdir().expect("temp");
+            let openers: Vec<_> = (0..12)
+                .map(|_| {
+                    let database = Database::in_dir(dir.path());
+                    std::thread::spawn(move || database.open().map(drop))
+                })
+                .collect();
+            for opener in openers {
+                opener.join().expect("thread").expect("open");
+            }
         }
     }
 

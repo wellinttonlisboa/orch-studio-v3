@@ -30,6 +30,7 @@ test.describe("Kanban v2 journey", () => {
 
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByTestId("kanban-card-diff")).toBeVisible();
     await expect(card.getByTestId("card-stage-bar")).toBeVisible();
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();

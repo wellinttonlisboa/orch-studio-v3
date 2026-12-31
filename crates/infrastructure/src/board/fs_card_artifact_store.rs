@@ -126,6 +126,7 @@ mod tests {
         repo.save(&project).await.expect("save");
         let card = Card::create(CreateCardParams {
             id: CardId::new("c1").expect("id"),
+            human_id: None,
             title: "T".to_owned(),
             description: None,
             card_size: CardSize::Medium,

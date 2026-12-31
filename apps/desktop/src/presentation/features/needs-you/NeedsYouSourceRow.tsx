@@ -30,6 +30,8 @@ function sourceWords(group: NeedsYouGroup, count: number, t: TFunction) {
         title: t("nav.needsYou.interactiveApprovals", { count }),
         link: t("nav.needsYou.permissionsLink"),
       };
+    case "worktree":
+      return { title: t("nav.needsYou.worktreeAsks", { count }), link: t("nav.board") };
   }
 }
 

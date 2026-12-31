@@ -7,6 +7,8 @@ import type { NeedsYouReason } from "@/domain/board/needsYouReason";
 /** Work item on a project board. */
 export interface BoardCard {
   id: string;
+  /** Short display id such as `SP-131`. */
+  humanId: string | null;
   title: string;
   description: string;
   cardSize: CardSize;

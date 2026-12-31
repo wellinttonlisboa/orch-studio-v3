@@ -1,5 +1,6 @@
 import {
   Bell,
+  FolderGit2,
   Kanban,
   type LucideIcon,
   MessageSquare,
@@ -14,6 +15,7 @@ const ICONS: Record<NeedsYouGroup, LucideIcon> = {
   conversations: MessageSquare,
   attention: Bell,
   permissions: ShieldAlert,
+  worktree: FolderGit2,
 };
 
 /** The mark of a Needs you group. */

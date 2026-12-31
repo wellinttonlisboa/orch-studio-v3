@@ -9,6 +9,8 @@ use super::card_stage::CardStage;
 pub struct RestoreCardParams {
     /// Stable card identifier.
     pub id: CardId,
+    /// Short display id, when stored.
+    pub human_id: Option<super::card_human_id::CardHumanId>,
     /// Title.
     pub title: String,
     /// Description.

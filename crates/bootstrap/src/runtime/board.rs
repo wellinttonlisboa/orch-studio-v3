@@ -178,6 +178,7 @@ impl Runtime {
                 self.worktree_git(),
                 self.worktree_git_sync(),
             ),
+            asks: self.ask_remove_card_worktree(),
             automations: DispatchAutomationEventHandler::new(
                 self.event_triggers(),
                 self.execute_automation_action_handler(),

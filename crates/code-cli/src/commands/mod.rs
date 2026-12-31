@@ -9,6 +9,8 @@ pub mod approvals_commands;
 pub mod board_add_card;
 pub mod board_cli;
 pub mod board_get;
+pub mod card_cli;
+pub mod card_worktree_commands;
 pub mod devices_cli;
 pub mod devices_commands;
 pub mod doctor_cli;
@@ -63,6 +65,7 @@ use domain::TrustedOrigin;
 pub use self::agents_cli::{AgentHooksCommands, AgentsCommands};
 pub use self::approvals_cli::ApprovalsCommands;
 pub use self::board_cli::BoardCommands;
+pub use self::card_cli::{CardCommands, CardWorktreeCommands};
 pub use self::devices_cli::DevicesCommands;
 pub use self::flow_cli::{FlowCliArgs, FlowCommands};
 pub use self::git_cli::GitCommands;
@@ -146,6 +149,10 @@ pub enum Commands {
     Board {
         #[command(subcommand)]
         command: BoardCommands,
+    },
+    Card {
+        #[command(subcommand)]
+        command: CardCommands,
     },
     Git {
         #[command(subcommand)]

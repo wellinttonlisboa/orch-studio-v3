@@ -12,6 +12,7 @@ mod attachments;
 mod automations;
 mod board;
 mod card_orchestration;
+mod card_worktree;
 mod closing;
 mod copy_merge;
 mod devices;
@@ -115,6 +116,7 @@ pub fn router(state: AppState) -> Router {
         .merge(permissions::routes())
         .merge(vault::routes())
         .merge(worktree_policy::routes())
+        .merge(card_worktree::routes())
         .merge(verification::routes())
         .merge(stage_hooks::routes())
         .merge(project_actions::routes())
