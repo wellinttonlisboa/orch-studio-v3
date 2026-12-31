@@ -1,4 +1,4 @@
-import { Check, Circle, ListTodo, Loader } from "lucide-react";
+import { CheckCircle2, Circle, ListTodo, Loader } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Card } from "@/presentation/components/ui/card";
 import { cn } from "@/presentation/lib/cn";
@@ -32,11 +32,13 @@ export function ChatExecutionPlan({ items }: ChatExecutionPlanProps) {
             key={item.text}
             className={cn(
               "flex items-center gap-1.5 text-text-muted",
-              item.active && "col-span-2 font-medium text-accent-brand",
+              item.active &&
+                "col-span-2 font-medium text-accent-brand underline decoration-accent-brand/40 underline-offset-2",
             )}
+            data-testid={item.active ? "chat-ide-plan-pending" : "chat-ide-plan-item"}
           >
             {item.done ? (
-              <Check className="size-3 text-status-emerald" aria-hidden />
+              <CheckCircle2 className="size-3 text-status-emerald" aria-hidden />
             ) : item.active ? (
               <Loader className="size-3" aria-hidden />
             ) : (

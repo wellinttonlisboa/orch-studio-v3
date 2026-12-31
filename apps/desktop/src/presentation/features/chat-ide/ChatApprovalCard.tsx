@@ -25,6 +25,7 @@ export function ChatApprovalCard({ item, worktree, busy, onAnswer }: ChatApprova
       className="flex-row items-center justify-between gap-2.5 rounded-[7px] border border-[#f5c97a] border-l-[3px] border-l-status-amber bg-[#fffbeb] px-2.5 py-1.5 shadow-none"
       data-testid="chat-ide-approval"
       data-item-id={item.id}
+      tabIndex={-1}
     >
       <div className="min-w-0">
         <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#78350f]">

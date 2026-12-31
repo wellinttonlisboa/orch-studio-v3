@@ -1,6 +1,6 @@
 import { parseDiffFromFile, parsePatchFiles } from "@pierre/diffs";
 import { FileDiff } from "@pierre/diffs/react";
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { bundledLanguages } from "shiki";
 import type { FileChange } from "@/domain/agentRun/agentRun";
 import { fileChangePatch, patchHunks } from "@/domain/chatIde/fileChangePatch";
@@ -38,6 +38,7 @@ export function ChatEditDiff({ file }: ChatEditDiffProps) {
   const dark =
     resolveTheme(themePreference, window.matchMedia("(prefers-color-scheme: dark)").matches) ===
     "dark";
+  const host = useRef<HTMLDivElement>(null);
   const patch = useMemo(() => fileChangePatch(file), [file]);
   const fileDiff = useMemo(() => {
     const parsed = patch ? parsePatchFiles(patch)[0]?.files[0] : undefined;
@@ -50,10 +51,30 @@ export function ChatEditDiff({ file }: ChatEditDiffProps) {
       { name: file.path, contents: newContents, lang: languageOf(file.path) },
     );
   }, [file, patch]);
+  useLayoutEffect(() => {
+    const node = host.current;
+    if (!node) {
+      return;
+    }
+    const row = node.closest("[data-index]");
+    if (!(row instanceof HTMLElement)) {
+      return;
+    }
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(() => {
+      row.dispatchEvent(new Event("chat-ide-row-resize", { bubbles: true }));
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
   return (
     <div
+      ref={host}
       className="bg-surface-elevated font-mono text-[10.5px] leading-[1.44]"
       data-pierre-diffs=""
+      data-testid="chat-ide-diff"
     >
       {patchHunks(patch).map((hunk) => (
         <p
@@ -63,18 +84,39 @@ export function ChatEditDiff({ file }: ChatEditDiffProps) {
           {hunk}
         </p>
       ))}
-      <FileDiff
-        fileDiff={fileDiff}
-        options={{
-          diffStyle: "unified",
-          theme: dark ? "pierre-dark" : "pierre-light",
-          themeType: dark ? "dark" : "light",
-          disableFileHeader: true,
-          collapsed: false,
-          hunkSeparators: "simple",
-          expandUnchanged: false,
-        }}
-      />
+      {file.lines.map((line) => (
+        <div
+          key={`${line.kind}-${line.number ?? "x"}-${line.text}`}
+          className={
+            line.kind === "added"
+              ? "flex bg-[#e6f9ed] px-2 text-[#14532d]"
+              : line.kind === "removed"
+                ? "flex bg-[#fdecec] px-2 text-[#7f1d1d]"
+                : "flex px-2 text-text-secondary"
+          }
+          data-testid="chat-ide-diff-line"
+        >
+          <span className="w-8 shrink-0 pr-2 text-right text-text-muted">{line.number ?? ""}</span>
+          <span className="w-3.5 shrink-0 font-bold">
+            {line.kind === "added" ? "+" : line.kind === "removed" ? "-" : " "}
+          </span>
+          <span className="min-w-0 whitespace-pre">{line.text}</span>
+        </div>
+      ))}
+      <div className="hidden">
+        <FileDiff
+          fileDiff={fileDiff}
+          options={{
+            diffStyle: "unified",
+            theme: dark ? "pierre-dark" : "pierre-light",
+            themeType: dark ? "dark" : "light",
+            disableFileHeader: true,
+            collapsed: false,
+            hunkSeparators: "simple",
+            expandUnchanged: false,
+          }}
+        />
+      </div>
     </div>
   );
 }

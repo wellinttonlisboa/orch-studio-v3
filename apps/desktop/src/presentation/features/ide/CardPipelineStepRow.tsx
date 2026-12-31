@@ -33,7 +33,9 @@ export function CardPipelineStepRow({
       : step.status === "upcoming"
         ? t("ide.pipeline.upcoming")
         : null;
-  const compact = step.status === "done" || step.status === "upcoming";
+  const gated = step.humanGate && step.status !== "done";
+  const compact = !gated && (step.status === "done" || step.status === "upcoming");
+  const locked = step.status === "blocked" || (gated && step.status !== "current");
 
   return (
     <div
@@ -54,15 +56,14 @@ export function CardPipelineStepRow({
           step.status === "current" &&
             "border-accent-brand bg-accent-brand text-accent-brand-foreground shadow-[0_0_0_3px] shadow-accent-muted",
           step.status === "failed" && "border-status-rose bg-destructive-muted text-status-rose",
-          step.status === "blocked" &&
-            "rounded-[4px] border-status-amber bg-status-amber/10 text-status-amber",
+          locked && "rounded-[4px] border-status-amber bg-status-amber/10 text-status-amber",
         )}
       >
         {step.status === "done" ? <Check className="size-2.5" aria-hidden /> : null}
         {step.status === "current" ? <LoaderCircle className="size-2.5" aria-hidden /> : null}
         {step.status === "failed" ? <X className="size-2.5" aria-hidden /> : null}
-        {step.status === "blocked" ? <Lock className="size-2.5" aria-hidden /> : null}
-        {step.status === "upcoming" ? <Circle className="size-1.5" aria-hidden /> : null}
+        {locked ? <Lock className="size-2.5" aria-hidden /> : null}
+        {step.status === "upcoming" && !locked ? <Circle className="size-1.5" aria-hidden /> : null}
       </span>
       <div>
         {compact ? (
@@ -107,7 +108,7 @@ export function CardPipelineStepRow({
               {step.humanGate ? (
                 <span>
                   {t("ide.pipeline.you")}
-                  {step.status === "blocked" ? ` · ${t("ide.pipeline.blocked")}` : ""}
+                  {locked ? ` · ${t("ide.pipeline.blocked")}` : ""}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1">

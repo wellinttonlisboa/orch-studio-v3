@@ -5,7 +5,7 @@ import { useGateways } from "@/application/gateways";
 import type { ContextWindow } from "@/domain/agentRun/contextWindow";
 import { mentionAt } from "@/domain/agentSession/mention";
 import { Button } from "@/presentation/components/ui/button";
-import { Textarea } from "@/presentation/components/ui/textarea";
+import { ChatComposerField } from "@/presentation/features/chat-ide/ChatComposerField";
 import { ChatContextMeter } from "@/presentation/features/chat-ide/ChatContextMeter";
 import { ChatMentionPopover } from "@/presentation/features/chat-ide/ChatMentionPopover";
 import { ChatModelSelect } from "@/presentation/features/chat-ide/ChatModelSelect";
@@ -60,7 +60,8 @@ export function ChatComposer({
   const [caret, setCaret] = useState(0);
   const [active, setActive] = useState(0);
   const [closed, setClosed] = useState(false);
-  const area = useRef<HTMLTextAreaElement>(null);
+  const [tokens, setTokens] = useState<string[]>([]);
+  const area = useRef<HTMLDivElement>(null);
   const file = useRef<HTMLInputElement>(null);
   const query = closed ? null : mentionAt(text, caret);
   const rows = useChatMentions(projectId, cardId, query);
@@ -69,6 +70,9 @@ export function ChatComposer({
     const next = insertToken(text, caret, row.token);
     setText(next.text);
     setCaret(next.caret);
+    if (row.token.startsWith("@")) {
+      setTokens((own) => (own.includes(row.token) ? own : [...own, row.token]));
+    }
     setClosed(true);
     area.current?.focus();
   };
@@ -81,6 +85,7 @@ export function ChatComposer({
     onSend(own);
     setText("");
     setCaret(0);
+    setTokens([]);
   };
 
   const openSign = (sign: "@" | "/") => {
@@ -90,10 +95,9 @@ export function ChatComposer({
     setClosed(false);
     setActive(0);
     area.current?.focus();
-    queueMicrotask(() => area.current?.setSelectionRange(next.length, next.length));
   };
 
-  const onKey = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
     if (query && rows.length > 0) {
       if (event.key === "ArrowDown") {
         event.preventDefault();
@@ -129,21 +133,22 @@ export function ChatComposer({
     <div className="relative shrink-0 border-t border-border-hairline bg-surface-elevated px-3.5 pt-1.5 pb-2">
       <ChatMentionPopover rows={rows} active={active} slash={query?.sign === "/"} onPick={pick} />
       <div className="rounded-[9px] border-[1.5px] border-accent-brand/30 bg-surface-elevated px-2.5 pt-1.5 pb-1.5 shadow-sm">
-        <Textarea
-          ref={area}
+        <ChatComposerField
+          fieldRef={area}
           value={text}
+          tokens={tokens}
+          caret={caret}
           placeholder={t("chatIde.placeholder")}
-          aria-label={t("chatIde.placeholder")}
-          data-testid="chat-ide-input"
-          className="mb-1.5 min-h-8 resize-none border-0 bg-transparent p-0 text-[12px] shadow-none focus-visible:ring-0"
-          onChange={(event) => {
-            setText(event.target.value);
-            setCaret(event.target.selectionStart);
-            setClosed(false);
-            setActive(0);
+          onValue={(next, nextCaret) => {
+            setText((own) => {
+              if (own !== next) {
+                setClosed(false);
+                setActive(0);
+              }
+              return next;
+            });
+            setCaret(nextCaret);
           }}
-          onKeyUp={(event) => setCaret(event.currentTarget.selectionStart)}
-          onClick={(event) => setCaret(event.currentTarget.selectionStart)}
           onKeyDown={onKey}
         />
         <div className="flex items-center justify-between gap-2">
@@ -160,7 +165,11 @@ export function ChatComposer({
                 }
                 const read = await attachedFiles.read(picked);
                 if (read) {
-                  setText((own) => `${own}${own ? " " : ""}${picked.name}`);
+                  setText((own) => {
+                    const next = `${own}${own ? " " : ""}${picked.name}`;
+                    setCaret(next.length);
+                    return next;
+                  });
                 }
                 event.target.value = "";
               }}

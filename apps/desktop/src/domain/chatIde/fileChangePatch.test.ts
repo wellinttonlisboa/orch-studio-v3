@@ -18,7 +18,7 @@ describe("fileChangePatch", () => {
         },
       ],
     });
-    expect(patchHunks(patch)).toEqual(["@@ -31,2 +31,2 @@"]);
+    expect(patchHunks(patch)).toEqual(["@@ -31,2 +31,2 @@ public final class PixRetryPolicy {"]);
     expect(patch).toContain("-  public Duration nextDelay(int attempt) {");
     expect(patch).toContain("+  public Duration nextDelay(int attempt, String idempotencyKey) {");
   });

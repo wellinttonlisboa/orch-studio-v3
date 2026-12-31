@@ -6,6 +6,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- The Chat IDE composer stays at the bottom of the Agent tab, the streaming line stays above it, the latest edit shows its diff rows, the execution plan lists every task, inserted mentions are chips, Needs you opens the inline approval, the status bar counts a running card agent, and Homolog and Production keep the human-gate badges.
 - Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
 - Asking a CLI for its newest version waits when Linux reports the program busy because another process still has the file open for writing.
 - Creating a card while the board is still loading reloads the board and worktree status, so the new card and its branch chip appear.

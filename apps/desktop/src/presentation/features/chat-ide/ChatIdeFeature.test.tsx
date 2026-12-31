@@ -17,6 +17,7 @@ vi.mock("@tanstack/react-virtual", () => ({
         size: 64,
       })),
     measureElement: () => undefined,
+    measure: () => undefined,
   }),
 }));
 
@@ -252,7 +253,11 @@ describe("Chat IDE", () => {
     expect(screen.getByTestId("chat-ide-edit")).toBeVisible();
     expect(screen.getByTestId("chat-ide-bash")).toBeVisible();
     expect(screen.getByTestId("chat-ide-plan")).toBeVisible();
+    expect(screen.getByText("Outbox retry event schema")).toBeVisible();
+    expect(screen.getByText("Document X-Idempotency-Key header in openapi.yaml")).toBeVisible();
+    expect(screen.getByText(/@@ -32,1 \+32,1 @@/)).toBeVisible();
     expect(screen.getByTestId("chat-ide-approval")).toBeVisible();
+    expect(screen.getByTestId("chat-ide-streaming")).toBeVisible();
     fireEvent.click(
       screen.getByTestId("chat-ide-thought").querySelector("button") as HTMLButtonElement,
     );
@@ -265,9 +270,9 @@ describe("Chat IDE", () => {
     });
     fireEvent.click(screen.getByTestId("chat-ide-stop"));
     expect(stop).toHaveBeenCalled();
-    fireEvent.change(screen.getByTestId("chat-ide-input"), {
-      target: { value: "Also guard attempt < 1" },
-    });
+    const input = screen.getByTestId("chat-ide-input");
+    input.textContent = "Also guard attempt < 1";
+    fireEvent.input(input);
     fireEvent.click(screen.getByTestId("chat-ide-send"));
     expect(queue).toHaveBeenCalledWith(
       expect.objectContaining({ content: "Also guard attempt < 1" }),

@@ -10,8 +10,8 @@ import { cn } from "@/presentation/lib/cn";
 
 type ChatToolCardProps =
   | { kind: "read"; items: AgentItem[] }
-  | { kind: "edit"; item: AgentItem }
-  | { kind: "bash"; item: AgentItem };
+  | { kind: "edit"; item: AgentItem; defaultOpen?: boolean }
+  | { kind: "bash"; item: AgentItem; defaultOpen?: boolean };
 
 function durationLabel(
   item: AgentItem,
@@ -24,7 +24,7 @@ function durationLabel(
 /** Collapsible tool-call card. */
 export function ChatToolCard(props: ChatToolCardProps) {
   const { t } = useTranslation();
-  const expandedByDefault = props.kind !== "read";
+  const expandedByDefault = props.kind === "read" ? false : (props.defaultOpen ?? true);
   const [open, setOpen] = useState(expandedByDefault);
   const Icon = props.kind === "read" ? Search : props.kind === "edit" ? FileDiff : Terminal;
   const name =

@@ -1,5 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentItem, AgentRequestAnswer } from "@/domain/agentRun/agentRun";
 import { planSteps } from "@/domain/agentRun/agentRunTimeline";
@@ -8,7 +8,6 @@ import { chatRows, planChecklist } from "@/domain/chatIde/chatTranscript";
 import { ChatApprovalCard } from "@/presentation/features/chat-ide/ChatApprovalCard";
 import { ChatExecutionPlan } from "@/presentation/features/chat-ide/ChatExecutionPlan";
 import { ChatMarkdown } from "@/presentation/features/chat-ide/ChatMarkdown";
-import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { ChatThinkingRow } from "@/presentation/features/chat-ide/ChatThinkingRow";
 import { ChatToolCard } from "@/presentation/features/chat-ide/ChatToolCard";
 
@@ -16,20 +15,39 @@ type ChatIdeTranscriptProps = {
   items: AgentItem[];
   tasks: TaskPrompt[];
   running: boolean;
-  agent: string;
   worktree: string;
   answering: boolean;
+  focusApproval: boolean;
   onAnswer: (itemId: string, answer: AgentRequestAnswer) => void;
 };
+
+function estimateRow(type: string): number {
+  if (type === "edit") {
+    return 260;
+  }
+  if (type === "bash") {
+    return 150;
+  }
+  if (type === "plan") {
+    return 130;
+  }
+  if (type === "approval") {
+    return 72;
+  }
+  if (type === "message") {
+    return 80;
+  }
+  return 40;
+}
 
 /** Virtualized agent transcript. */
 export function ChatIdeTranscript({
   items,
   tasks,
   running,
-  agent,
   worktree,
   answering,
+  focusApproval,
   onAnswer,
 }: ChatIdeTranscriptProps) {
   const { t } = useTranslation();
@@ -37,17 +55,39 @@ export function ChatIdeTranscript({
   const steps = planSteps(items);
   const checklist = planChecklist(tasks, steps);
   const rows = chatRows(items, checklist.length > 0);
-  const lastMessage = [...items].reverse().find((item) => item.kind.type === "message");
-  const detail =
-    lastMessage?.kind.type === "message"
-      ? (lastMessage.kind.text.trim().split("\n").at(-1) ?? "")
-      : "";
+  const lastEdit = [...rows].reverse().find((row) => row.type === "edit")?.id;
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parent.current,
-    estimateSize: () => 48,
-    overscan: 8,
+    estimateSize: (index) => estimateRow(rows[index]?.type ?? "other"),
+    overscan: 12,
   });
+
+  useLayoutEffect(() => {
+    virtual.measure?.();
+  }, [virtual.measure]);
+
+  useEffect(() => {
+    const node = parent.current;
+    if (!node) {
+      return;
+    }
+    const remeasure = () => virtual.measure();
+    node.addEventListener("chat-ide-row-resize", remeasure);
+    return () => node.removeEventListener("chat-ide-row-resize", remeasure);
+  }, [virtual]);
+
+  useEffect(() => {
+    if (!focusApproval) {
+      return;
+    }
+    const node = parent.current?.querySelector<HTMLElement>("[data-testid='chat-ide-approval']");
+    if (!node) {
+      return;
+    }
+    node.scrollIntoView({ block: "center" });
+    node.focus();
+  }, [focusApproval]);
 
   return (
     <div
@@ -76,8 +116,12 @@ export function ChatIdeTranscript({
                   <ChatThinkingRow item={own.item} steps={own.steps} />
                 ) : null}
                 {own.type === "read" ? <ChatToolCard kind="read" items={own.items} /> : null}
-                {own.type === "edit" ? <ChatToolCard kind="edit" item={own.item} /> : null}
-                {own.type === "bash" ? <ChatToolCard kind="bash" item={own.item} /> : null}
+                {own.type === "edit" ? (
+                  <ChatToolCard kind="edit" item={own.item} defaultOpen={own.id === lastEdit} />
+                ) : null}
+                {own.type === "bash" ? (
+                  <ChatToolCard kind="bash" item={own.item} defaultOpen />
+                ) : null}
                 {own.type === "plan" ? <ChatExecutionPlan items={checklist} /> : null}
                 {own.type === "approval" ? (
                   <ChatApprovalCard
@@ -103,7 +147,6 @@ export function ChatIdeTranscript({
           })}
         </div>
       )}
-      {running ? <ChatStreamingRow agent={agent} detail={detail} /> : null}
     </div>
   );
 }

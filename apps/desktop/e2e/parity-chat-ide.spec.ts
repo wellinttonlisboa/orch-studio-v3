@@ -224,6 +224,10 @@ test.describe("parity chat ide", () => {
     await expect(page.getByTestId("chat-ide-thought")).toBeVisible();
     await expect(page.getByTestId("chat-ide-read")).toBeVisible();
     await expect(page.getByTestId("chat-ide-edit")).toBeVisible();
+    await expect(page.getByTestId("chat-ide-diff")).toBeVisible();
+    await expect(page.getByText(/@@ -32,/)).toBeVisible();
+    await expect(page.getByTestId("chat-ide-diff-line").first()).toBeVisible();
+    await expect(page.getByText("public Duration nextDelay(int attempt, String idempotencyKey)")).toBeVisible();
     await expect(page.getByTestId("chat-ide-bash")).toBeVisible();
     await expect(page.getByText("Thought for 4.2s")).toBeVisible();
     await expect(page.getByText("Read & Search")).toBeVisible();
@@ -237,6 +241,7 @@ test.describe("parity chat ide", () => {
     await expect(page.getByTestId("chat-ide-read").getByText("src/PixRetryPolicy.java")).toBeVisible();
 
     await expect(page.getByTestId("chat-ide-approval")).toBeVisible();
+    await expect(page.getByTestId("chat-ide-streaming")).toBeVisible();
     await expect(page.getByTestId("needs-you-rail")).toBeVisible();
     await page.getByTestId("chat-ide-allow-once").click();
     expect(answers.length).toBe(1);
@@ -253,14 +258,14 @@ test.describe("parity chat ide", () => {
     if (await chooser.isVisible().catch(() => false)) {
       await page.getByText(ATTENTION_TITLE).click();
     }
-    await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 15_000 });
-    await page.getByTestId("card-journey-tab-live").click();
-    await expect(page.getByTestId("agent-request")).toBeVisible({ timeout: 15_000 });
-    await page.getByRole("button", { name: "Allow once" }).click();
-    expect(answers.length).toBe(2);
-    await page.goto(`/board/${cardId}?view=chat`);
     await expect(page.getByTestId("chat-ide")).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL(/view=chat/);
+    await expect(page.getByTestId("chat-ide-approval")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("chat-ide-allow-once").click();
+    expect(answers.length).toBe(2);
     await expect(page.getByTestId("chat-ide-approval")).toHaveCount(0);
+    await page.goto(`/board/${cardId}`);
+    await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 15_000 });
 
     waiting = true;
     status = "running";
@@ -286,7 +291,7 @@ test.describe("parity chat ide", () => {
     await expect(first).toBeVisible({ timeout: 10_000 });
     const mention = (await first.innerText()).split("\n")[0] ?? "";
     await first.click();
-    await expect(page.getByTestId("chat-ide-input")).toHaveValue(new RegExp(`@${mention.trim()}`));
+    await expect(page.getByTestId("chat-ide-mention-chip")).toContainText(`@${mention.trim()}`);
 
     await page.getByTestId("chat-ide-commands").click();
     await expect(page.getByTestId("chat-ide-mention")).toBeVisible();
@@ -294,7 +299,7 @@ test.describe("parity chat ide", () => {
       page.getByTestId("chat-ide-mention").getByRole("option", { name: /\/review/ }),
     ).toBeVisible();
     await page.getByTestId("chat-ide-mention").getByRole("option", { name: /\/review/ }).click();
-    await expect(page.getByTestId("chat-ide-input")).toHaveValue(/\/review/);
+    await expect(page.getByTestId("chat-ide-input")).toContainText("/review");
 
     await page.getByTestId("chat-ide-model").click();
     await expect(page.getByPlaceholder("Search models")).toBeVisible();

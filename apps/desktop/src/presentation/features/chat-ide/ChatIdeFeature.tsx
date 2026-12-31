@@ -11,6 +11,7 @@ import { useCardFollowUps } from "@/application/useCases/chatIde/useCardFollowUp
 import { useQueueCardFollowUp } from "@/application/useCases/chatIde/useQueueCardFollowUp";
 import { useRemoveCardFollowUp } from "@/application/useCases/chatIde/useRemoveCardFollowUp";
 import { useRewriteCardFollowUp } from "@/application/useCases/chatIde/useRewriteCardFollowUp";
+import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
 import { waitsForPerson } from "@/domain/agentRun/agentRun";
 import { shortCliName } from "@/domain/ide/shortCliName";
@@ -19,15 +20,17 @@ import { ChatComposer } from "@/presentation/features/chat-ide/ChatComposer";
 import { ChatFollowUpQueue } from "@/presentation/features/chat-ide/ChatFollowUpQueue";
 import { ChatIdeHeader } from "@/presentation/features/chat-ide/ChatIdeHeader";
 import { ChatIdeTranscript } from "@/presentation/features/chat-ide/ChatIdeTranscript";
+import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
 type ChatIdeFeatureProps = {
   projectId: string;
   cardId: string;
+  focusApproval?: boolean;
 };
 
 /** Agent tab of a card: IDE-style transcript and composer. */
-export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
+export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: ChatIdeFeatureProps) {
   const { t } = useTranslation();
   const journey = useCardJourney(projectId, cardId).data;
   const view = useCardRunView(projectId, cardId);
@@ -43,7 +46,8 @@ export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
   const terminals = useBottomTerminals();
   const cliName = useCliName();
   const [mode, setMode] = useState<"chat" | "terminal">("chat");
-  const [provider, setProvider] = useState(view.output?.run.providerSlug ?? "claude");
+  const detected = useDetectedAgents().data?.agents ?? [];
+  const [provider, setProvider] = useState(view.output?.run.providerSlug ?? "claude_code");
   const [modelId, setModelId] = useState(PROVIDER_DEFAULT_MODEL_ID);
   const [effort, setEffort] = useState("high");
   const card = journey?.card;
@@ -55,12 +59,29 @@ export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
   const waiting = items.some(waitsForPerson);
   const slug = view.output?.run.providerSlug ?? provider;
   const agent = shortCliName(slug, cliName(slug));
+  const lastMessage = [...items].reverse().find((item) => item.kind.type === "message");
+  const streamDetail =
+    lastMessage?.kind.type === "message"
+      ? (lastMessage.kind.text.trim().split("\n").at(-1) ?? "")
+      : "";
 
   useEffect(() => {
     if (view.output?.run.providerSlug) {
       setProvider(view.output.run.providerSlug);
     }
   }, [view.output?.run.providerSlug]);
+
+  useEffect(() => {
+    if (view.output?.run.providerSlug || detected.length === 0) {
+      return;
+    }
+    if (!detected.some((agent) => agent.kind === provider)) {
+      const installed = detected.find((agent) => agent.installed) ?? detected[0];
+      if (installed) {
+        setProvider(installed.kind);
+      }
+    }
+  }, [detected, provider, view.output?.run.providerSlug]);
 
   useEffect(() => {
     if (view.output?.model) {
@@ -89,7 +110,11 @@ export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-surface-elevated" data-testid="chat-ide">
+    <div
+      className="flex h-full min-h-0 flex-1 flex-col bg-surface-elevated"
+      data-testid="chat-ide"
+      data-workbench=""
+    >
       <ChatIdeHeader
         title={title}
         stage={stage}
@@ -109,9 +134,9 @@ export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
         items={items}
         tasks={tasks}
         running={running}
-        agent={agent}
         worktree={human}
         answering={answer.isPending}
+        focusApproval={focusApproval}
         onAnswer={(itemId, own) => {
           const runId = view.output?.run.id;
           if (runId) {
@@ -119,6 +144,11 @@ export function ChatIdeFeature({ projectId, cardId }: ChatIdeFeatureProps) {
           }
         }}
       />
+      {running ? (
+        <div className="shrink-0 px-3.5 pb-1">
+          <ChatStreamingRow agent={agent} detail={streamDetail} />
+        </div>
+      ) : null}
       <div className="px-3.5">
         <ChatFollowUpQueue
           items={followUps}

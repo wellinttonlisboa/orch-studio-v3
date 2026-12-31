@@ -24,11 +24,11 @@ The execution plan uses the card tasks that the right sidebar already shows. Whe
 
 ### Approval
 
-The amber approval card answers the same `AgentRequest` as Needs you, through `POST /api/projects/{id}/runs/{run_id}/items/{item_id}/answer`. Answering in either place resolves the other through the activity bus and the followed run.
+The amber approval card answers the same `AgentRequest` as Needs you, through `POST /api/projects/{id}/runs/{run_id}/items/{item_id}/answer`. Answering in either place resolves the other through the activity bus and the followed run. A Needs you item for that request opens `/board/$cardId?view=chat&focus=approval`. `/board/$cardId` still opens the card journey.
 
 ### Composer
 
-The composer queues a follow-up while the agent runs. Follow-ups live in `card_follow_ups` (schema version 21) and go in order when the run ends, after the next card tasks if those still run. `@` lists worktree files with git badges and AdditionalRoot mounts. `/` lists `/review`, `/commit`, `/test`, and skills. The model picker is cmdk, never a native select.
+The composer stays at the bottom of the Agent tab. The transcript fills the space above it and scrolls. While the run is live, the streaming line stays between the transcript and the composer. The composer queues a follow-up while the agent runs. Follow-ups live in `card_follow_ups` (schema version 21) and go in order when the run ends, after the next card tasks if those still run. `@` lists worktree files with git badges and AdditionalRoot mounts, and an inserted mention is an inline chip. `/` lists `/review`, `/commit`, `/test`, and skills. The model picker is cmdk, never a native select.
 
 Chat | Terminal stays in the header. Terminal opens the existing bottom terminal. The PTY split is Phase D.
 
