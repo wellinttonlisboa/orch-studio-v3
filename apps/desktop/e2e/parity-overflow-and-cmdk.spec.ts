@@ -48,7 +48,7 @@ test.describe("parity overflow and command palette", () => {
 
     await page.getByTestId("sidebar-more-trigger").click();
     await page.getByTestId("sidebar-more-link-initiatives").click();
-    await expect(page).toHaveURL(/\/mission-control$/);
+    await expect(page).toHaveURL(/\/initiatives$/);
 
     await page.getByTestId("command-palette-trigger").click();
     await expect(page.getByTestId("command-palette-item-nav-registry")).toBeVisible();

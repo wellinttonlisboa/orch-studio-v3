@@ -1,4 +1,5 @@
 import { useVirtualizer } from "@tanstack/react-virtual";
+import { Bot } from "lucide-react";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import type { AgentItem, AgentRequestAnswer } from "@/domain/agentRun/agentRun";
@@ -11,6 +12,7 @@ import { ChatMarkdown } from "@/presentation/features/chat-ide/ChatMarkdown";
 import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { ChatThinkingRow } from "@/presentation/features/chat-ide/ChatThinkingRow";
 import { ChatToolCard } from "@/presentation/features/chat-ide/ChatToolCard";
+import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 
 type ChatIdeTranscriptProps = {
   items: AgentItem[];
@@ -115,7 +117,12 @@ export function ChatIdeTranscript({
       data-testid="chat-ide-transcript"
     >
       {rows.length === 0 ? (
-        <p className="text-[12px] text-text-muted">{t("chatIde.empty")}</p>
+        <IdeEmptyState
+          testId="chat-ide-empty"
+          icon={Bot}
+          title={t("chatIde.emptyTitle")}
+          description={t("chatIde.empty")}
+        />
       ) : (
         <div className="relative w-full" style={{ height: virtual.getTotalSize() }}>
           {virtual.getVirtualItems().map((row) => {

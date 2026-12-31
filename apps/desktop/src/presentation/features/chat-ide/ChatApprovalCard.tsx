@@ -22,17 +22,17 @@ export function ChatApprovalCard({ item, worktree, busy, onAnswer }: ChatApprova
         : item.output;
   return (
     <Card
-      className="flex-row items-center justify-between gap-2.5 rounded-[7px] border border-[#f5c97a] border-l-[3px] border-l-status-amber bg-[#fffbeb] px-2.5 py-1.5 shadow-none"
+      className="flex-row items-center justify-between gap-2.5 rounded-[7px] border border-status-amber/40 border-l-[3px] border-l-status-amber bg-status-amber/10 px-2.5 py-1.5 shadow-none"
       data-testid="chat-ide-approval"
       data-item-id={item.id}
       tabIndex={-1}
     >
       <div className="min-w-0">
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#78350f]">
+        <div className="flex items-center gap-1.5 text-[11px] font-semibold text-status-amber">
           <ShieldAlert className="size-3" aria-hidden />
           {t("chatIde.approval", { id: worktree })}
         </div>
-        <code className="mt-0.5 inline-block rounded border border-[#f3d49b] bg-white/80 px-1.5 py-px font-mono text-[10.5px] text-[#451a03]">
+        <code className="mt-0.5 inline-block rounded border border-status-amber/30 bg-surface-elevated px-1.5 py-px font-mono text-[10.5px] text-text-primary">
           {command}
         </code>
       </div>
@@ -41,7 +41,7 @@ export function ChatApprovalCard({ item, worktree, busy, onAnswer }: ChatApprova
           type="button"
           variant="outline"
           size="xs"
-          className="h-[22px] border-[#fecaca] bg-white px-2 text-[10.5px] font-semibold text-status-rose"
+          className="h-[22px] border-status-rose/40 bg-surface-elevated px-2 text-[10.5px] font-semibold text-status-rose"
           disabled={busy}
           onClick={() => onAnswer({ type: "deny" })}
           data-testid="chat-ide-deny"
@@ -52,7 +52,7 @@ export function ChatApprovalCard({ item, worktree, busy, onAnswer }: ChatApprova
           type="button"
           variant="outline"
           size="xs"
-          className="h-[22px] bg-white px-2 text-[10.5px] font-semibold"
+          className="h-[22px] bg-surface-elevated px-2 text-[10.5px] font-semibold"
           disabled={busy}
           onClick={() => onAnswer({ type: "allow_for_run" })}
           data-testid="chat-ide-allow-worktree"

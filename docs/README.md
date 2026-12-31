@@ -24,6 +24,9 @@ This documentation starts in the same shape as a control-plane manual: pick a pa
 | Read the card Git panel decision | [ADR 0005](./adr/0005-git-panel-per-card-worktree.md) |
 | Read the IDE shell decision | [ADR 0006](./adr/0006-ide-shell.md) |
 | Read the Chat IDE decision | [ADR 0007](./adr/0007-chat-ide.md) |
+| Read the board, split, and terminal decision | [ADR 0008](./adr/0008-board-split-terminal.md) |
+| Read the IDE integration decision | [ADR 0009](./adr/0009-ide-integration.md) |
+| Check IDE feature parity | [IDE parity matrix](./ide-parity-matrix.md) |
 | Look up the activity stream | [HTTP activity reference](./reference/http-activity.md) |
 | Look up the CLI arguments of a run | [CLI spawn reference](./reference/cli-spawn.md) |
 

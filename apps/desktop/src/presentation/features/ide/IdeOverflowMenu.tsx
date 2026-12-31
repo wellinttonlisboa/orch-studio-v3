@@ -92,6 +92,15 @@ export function IdeOverflowMenu() {
         })}
         <DropdownMenuItem asChild>
           <Link
+            to="/needs-you"
+            onClick={() => setOpen(false)}
+            data-testid="sidebar-more-link-needsYou"
+          >
+            {t("nav.needsYou")}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link
             to="/initiatives"
             onClick={() => setOpen(false)}
             data-testid="sidebar-more-link-initiatives"

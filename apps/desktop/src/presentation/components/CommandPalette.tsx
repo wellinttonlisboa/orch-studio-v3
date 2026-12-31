@@ -204,6 +204,68 @@ export function CommandPalette() {
       },
       {
         kind: "action",
+        id: "open-needs-you",
+        label: t("nav.needsYou"),
+        run: () => navigate({ to: "/needs-you" }),
+      },
+      {
+        kind: "action",
+        id: "new-request",
+        label: t("ide.request.new"),
+        hint: formatChordLabel("mod+n"),
+        run: () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "n", metaKey: true }));
+        },
+      },
+      {
+        kind: "action",
+        id: "close-tab",
+        label: t("commandPalette.action.closeTab"),
+        hint: formatChordLabel("mod+w"),
+        run: () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", metaKey: true }));
+        },
+      },
+      {
+        kind: "action",
+        id: "split-editor",
+        label: t("ide.layout.split"),
+        hint: formatChordLabel("mod+\\"),
+        run: () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "\\", metaKey: true }));
+        },
+      },
+      {
+        kind: "action",
+        id: "toggle-terminal",
+        label: t("commandPalette.action.toggleTerminal"),
+        hint: formatChordLabel("ctrl+`"),
+        run: () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "`", ctrlKey: true }));
+        },
+      },
+      {
+        kind: "action",
+        id: "toggle-sidebar",
+        label: t("commandPalette.action.toggleSidebar"),
+        hint: formatChordLabel("mod+b"),
+        run: () => {
+          window.dispatchEvent(new KeyboardEvent("keydown", { key: "b", metaKey: true }));
+        },
+      },
+      {
+        kind: "action",
+        id: "toggle-right-sidebar",
+        label: t("commandPalette.action.toggleRightSidebar"),
+        hint: formatChordLabel("mod+alt+b"),
+        run: () => {
+          window.dispatchEvent(
+            new KeyboardEvent("keydown", { key: "b", metaKey: true, altKey: true }),
+          );
+        },
+      },
+      {
+        kind: "action",
         id: "run-action",
         label: t("commandPalette.action.runAction"),
         run: () => {

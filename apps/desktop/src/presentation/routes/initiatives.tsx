@@ -1,4 +1,5 @@
-import { createFileRoute, Navigate, Outlet, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useRouterState } from "@tanstack/react-router";
+import { InitiativesPage } from "@/presentation/features/initiative/InitiativesPage";
 
 export const Route = createFileRoute("/initiatives")({
   component: InitiativesLayout,
@@ -7,7 +8,7 @@ export const Route = createFileRoute("/initiatives")({
 function InitiativesLayout() {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (pathname === "/initiatives" || pathname === "/initiatives/") {
-    return <Navigate to="/mission-control" replace />;
+    return <InitiativesPage />;
   }
   return <Outlet />;
 }

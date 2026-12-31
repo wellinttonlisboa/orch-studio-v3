@@ -1,4 +1,4 @@
-import { Plus, Search, Trash2 } from "lucide-react";
+import { Plus, Search, SquareTerminal, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
@@ -10,6 +10,7 @@ import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { ChatIdePtyScreen } from "@/presentation/features/chat-ide/ChatIdePtyScreen";
 import { ptyShellName, ptyWorktreePath } from "@/presentation/features/chat-ide/ptyHeader";
+import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { useChatIdeTerminalStore } from "@/stores/chatIdeTerminalStore";
 import { useEditorSplitStore } from "@/stores/editorSplitStore";
 
@@ -71,11 +72,11 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
   const onSize = useCallback((cols: number, rows: number) => setSize({ cols, rows }), []);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col bg-[#0f1419]" data-testid="chat-ide-pty">
-      <div className="flex h-8 shrink-0 items-center justify-between border-b border-[#21262d] px-3 text-[11.5px] text-[#8b949e]">
+    <div className="flex min-h-0 flex-1 flex-col bg-surface-canvas" data-testid="chat-ide-pty">
+      <div className="flex h-8 shrink-0 items-center justify-between border-b border-border-hairline px-3 text-[11.5px] text-text-muted">
         <div className="flex min-w-0 items-center gap-2">
           <span className="size-1.5 rounded-full bg-status-emerald" />
-          <span className="truncate font-mono text-[#e6edf3]">{title}</span>
+          <span className="truncate font-mono text-text-primary">{title}</span>
           {readOnly.map((root) => (
             <span key={root.id} className="truncate text-[10.5px]">
               {t("chatIde.pty.readOnly", { label: root.label })}
@@ -87,7 +88,7 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
             type="button"
             size="xs"
             variant="ghost"
-            className="text-[#8b949e] hover:bg-[#21262d] hover:text-[#e6edf3]"
+            className="text-text-muted hover:bg-surface-interactive hover:text-text-primary"
             aria-label={t("chatIde.pty.search")}
             data-testid="chat-ide-pty-search"
             onClick={() => setSearchOpen((own) => !own)}
@@ -98,7 +99,7 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
             type="button"
             size="xs"
             variant="ghost"
-            className="text-[#8b949e] hover:bg-[#21262d] hover:text-[#e6edf3]"
+            className="text-text-muted hover:bg-surface-interactive hover:text-text-primary"
             aria-label={t("chatIde.pty.add")}
             data-testid="chat-ide-pty-add"
             onClick={() =>
@@ -114,7 +115,7 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
             type="button"
             size="xs"
             variant="ghost"
-            className="text-[#8b949e] hover:bg-[#21262d] hover:text-[#e6edf3]"
+            className="text-text-muted hover:bg-surface-interactive hover:text-text-primary"
             aria-label={t("ide.layout.split")}
             data-testid="chat-ide-pty-split"
             onClick={() => split(cardId, "right", { kind: "diff", cardId, path: null })}
@@ -125,7 +126,7 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
             type="button"
             size="xs"
             variant="ghost"
-            className="text-[#8b949e] hover:bg-[#21262d] hover:text-[#e6edf3]"
+            className="text-text-muted hover:bg-surface-interactive hover:text-text-primary"
             aria-label={t("chatIde.pty.close")}
             data-testid="chat-ide-pty-trash"
             disabled={!active}
@@ -168,9 +169,27 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
       {active ? (
         <ChatIdePtyScreen terminalId={active.id} title={title} search={search} onSize={onSize} />
       ) : (
-        <p className="p-3 text-[11.5px] text-text-muted">{t("state.loading")}</p>
+        <IdeEmptyState
+          testId="chat-ide-pty-empty"
+          icon={SquareTerminal}
+          title={t("chatIde.pty.emptyTitle")}
+          description={t("chatIde.pty.empty")}
+          tiles={[
+            {
+              id: "open",
+              label: t("chatIde.pty.add"),
+              icon: Plus,
+              testId: "chat-ide-pty-empty-open",
+              onSelect: () =>
+                open.mutate(
+                  { place: { type: "card", projectId, cardId } },
+                  { onSuccess: (opened) => setActiveId(opened.id) },
+                ),
+            },
+          ]}
+        />
       )}
-      <div className="flex h-7 shrink-0 items-center justify-between border-t border-[#21262d] px-3 text-[10.5px] text-[#8b949e]">
+      <div className="flex h-7 shrink-0 items-center justify-between border-t border-border-hairline px-3 text-[10.5px] text-text-muted">
         <span data-testid="chat-ide-pty-footer">
           {t("chatIde.pty.footer", { cols: size.cols, rows: size.rows })}
         </span>

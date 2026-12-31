@@ -1,8 +1,8 @@
 import { ArrowRight, Bot, Check, Circle, LoaderCircle, Lock, UserRound, X } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { CardPipelineStep } from "@/domain/board/cardPipeline";
-import { formatPipelineDuration } from "@/domain/ide/formatPipelineDuration";
 import { Button } from "@/presentation/components/ui/button";
+import { pipelineDurationLabel } from "@/presentation/features/ide/pipelineDurationLabel";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { cn } from "@/presentation/lib/cn";
 
@@ -21,7 +21,7 @@ export function CardPipelineStepRow({
   nextAction,
   onNext,
 }: CardPipelineStepRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const cliName = useCliName();
   const actor =
     step.actor === "you"
@@ -29,7 +29,7 @@ export function CardPipelineStepRow({
       : (actorLabel ?? (step.actor ? cliName(step.actor) : null));
   const time =
     step.durationMs !== null
-      ? formatPipelineDuration(step.durationMs)
+      ? pipelineDurationLabel(step.durationMs, i18n.language)
       : step.status === "upcoming"
         ? t("ide.pipeline.upcoming")
         : null;
@@ -145,7 +145,9 @@ export function CardPipelineStepRow({
                 }),
               })}
             </span>
-            <span className="ml-auto">{formatPipelineDuration(attempt.durationMs)}</span>
+            <span className="ml-auto">
+              {pipelineDurationLabel(attempt.durationMs, i18n.language)}
+            </span>
           </p>
         ))}
         {step.status === "current" && nextLabel ? (

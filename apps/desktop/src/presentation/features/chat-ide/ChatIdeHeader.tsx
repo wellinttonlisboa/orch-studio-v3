@@ -47,7 +47,7 @@ export function ChatIdeHeader({
             type="button"
             variant="outline"
             size="xs"
-            className="h-[22px] border-[#fecaca] bg-status-rose/10 px-2 text-[10.5px] font-semibold text-status-rose"
+            className="h-[22px] border-status-rose/40 bg-status-rose/10 px-2 text-[10.5px] font-semibold text-status-rose"
             disabled={stopping}
             onClick={onStop}
             data-testid="chat-ide-stop"

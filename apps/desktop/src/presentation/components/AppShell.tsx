@@ -14,6 +14,7 @@ import { IdeEditorSplit } from "@/presentation/features/ide/IdeEditorSplit";
 import { IdeNewRequestComposer } from "@/presentation/features/ide/IdeNewRequestComposer";
 import { IdeRail } from "@/presentation/features/ide/IdeRail";
 import { IdeRightSidebar } from "@/presentation/features/ide/IdeRightSidebar";
+import { IdeShellTabsSync } from "@/presentation/features/ide/IdeShellTabsSync";
 import { IdeShortcuts } from "@/presentation/features/ide/IdeShortcuts";
 import { IdeSidebarPeek } from "@/presentation/features/ide/IdeSidebarPeek";
 import { IdeStatusBar } from "@/presentation/features/ide/IdeStatusBar";
@@ -111,6 +112,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <AttentionNotices />
           <LeaveApp />
           <IdeShortcuts />
+          <IdeShellTabsSync />
           <IdeNewRequestComposer />
           <div className="flex min-h-0 flex-1">
             <IdeRail />

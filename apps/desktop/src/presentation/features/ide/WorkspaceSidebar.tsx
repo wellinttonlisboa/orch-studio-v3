@@ -1,7 +1,16 @@
 import { useQueries } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import { ChevronDown, ChevronRight, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import {
+  ChevronDown,
+  ChevronRight,
+  FolderGit2,
+  Plus,
+  Search,
+  SearchX,
+  SlidersHorizontal,
+  X,
+} from "lucide-react";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
@@ -15,6 +24,7 @@ import {
   workspaceFilterCount,
 } from "@/domain/ide/workspaceCardFilter";
 import { Input } from "@/presentation/components/ui/input";
+import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { WorkspaceCardRow } from "@/presentation/features/ide/WorkspaceCardRow";
 import { WorkspaceFiltersPopover } from "@/presentation/features/ide/WorkspaceFiltersPopover";
 import { WorkspaceUsageFooter } from "@/presentation/features/ide/WorkspaceUsageFooter";
@@ -43,7 +53,8 @@ type Row =
 export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: string }) {
   const { t } = useTranslation();
   const { board, worktree } = useGateways();
-  const projects = useListedProjects().data ?? [];
+  const listed = useListedProjects();
+  const projects = listed.data ?? [];
   const filter = useIdeStore((s) => s.filter);
   const setFilter = useIdeStore((s) => s.setFilter);
   const collapsed = useIdeStore((s) => s.collapsedProjectIds);
@@ -190,6 +201,11 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
   };
 
   const filterCount = workspaceFilterCount(filter);
+  const loading =
+    listed.isPending ||
+    projections.some((query) => query.isPending) ||
+    (projects.length > 0 &&
+      projections.some((query) => query.data === undefined && !query.isError));
 
   return (
     <aside className="flex h-full min-h-0 flex-col bg-surface-canvas" data-testid={testId}>
@@ -330,98 +346,116 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
         </p>
       </div>
       <div ref={parentRef} className="min-h-0 flex-1 overflow-auto px-1.5 py-2">
-        <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
-          {virtualizer.getVirtualItems().map((item) => {
-            const row = rows[item.index];
-            if (!row) {
-              return null;
-            }
-            return (
-              <div
-                key={item.key}
-                className="absolute top-0 left-0 w-full"
-                style={{ transform: `translateY(${item.start}px)` }}
-              >
-                {row.kind === "project" ? (
-                  <button
-                    type="button"
-                    className="flex w-full flex-col px-1.5 py-1 text-left text-[11.5px] font-semibold"
-                    onClick={() => toggleProject(row.projectId)}
-                    data-testid={`workspace-project-${row.projectId}`}
-                  >
-                    <span className="flex w-full items-center justify-between">
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {row.collapsed ? (
-                          <ChevronRight className="size-3 text-text-muted" aria-hidden />
-                        ) : (
-                          <ChevronDown className="size-3 text-text-muted" aria-hidden />
-                        )}
-                        <span className="grid size-4 place-items-center rounded bg-accent-brand text-[9px] font-bold text-accent-brand-foreground">
-                          {row.name.slice(0, 2).toUpperCase()}
+        {loading ? (
+          <p className="px-2 py-3 text-[11px] text-text-muted">{t("state.loading")}</p>
+        ) : total === 0 ? (
+          <IdeEmptyState
+            testId="workspace-sidebar-empty"
+            icon={FolderGit2}
+            title={t("ide.sidebar.emptyTitle")}
+            description={t("ide.sidebar.empty")}
+          />
+        ) : shown === 0 ? (
+          <IdeEmptyState
+            testId="workspace-sidebar-no-matches"
+            icon={SearchX}
+            title={t("ide.sidebar.noMatchesTitle")}
+            description={t("ide.sidebar.noMatches")}
+          />
+        ) : (
+          <div style={{ height: virtualizer.getTotalSize(), position: "relative" }}>
+            {virtualizer.getVirtualItems().map((item) => {
+              const row = rows[item.index];
+              if (!row) {
+                return null;
+              }
+              return (
+                <div
+                  key={item.key}
+                  className="absolute top-0 left-0 w-full"
+                  style={{ transform: `translateY(${item.start}px)` }}
+                >
+                  {row.kind === "project" ? (
+                    <button
+                      type="button"
+                      className="flex w-full flex-col px-1.5 py-1 text-left text-[11.5px] font-semibold"
+                      onClick={() => toggleProject(row.projectId)}
+                      data-testid={`workspace-project-${row.projectId}`}
+                    >
+                      <span className="flex w-full items-center justify-between">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          {row.collapsed ? (
+                            <ChevronRight className="size-3 text-text-muted" aria-hidden />
+                          ) : (
+                            <ChevronDown className="size-3 text-text-muted" aria-hidden />
+                          )}
+                          <span className="grid size-4 place-items-center rounded bg-accent-brand text-[9px] font-bold text-accent-brand-foreground">
+                            {row.name.slice(0, 2).toUpperCase()}
+                          </span>
+                          <span className="truncate">{row.name}</span>
                         </span>
-                        <span className="truncate">{row.name}</span>
+                        <span className="font-mono text-[10px] font-normal text-text-muted">
+                          {row.readOnly
+                            ? t("ide.sidebar.readOnly")
+                            : t("ide.sidebar.cards", { count: row.total })}
+                        </span>
                       </span>
-                      <span className="font-mono text-[10px] font-normal text-text-muted">
-                        {row.readOnly
-                          ? t("ide.sidebar.readOnly")
-                          : t("ide.sidebar.cards", { count: row.total })}
+                      {row.collapsed ? (
+                        <span className="pl-6 text-[10px] font-normal text-text-muted">
+                          {row.readOnly
+                            ? t("ide.sidebar.readOnlyMount")
+                            : t("ide.sidebar.projectSummary", {
+                                cards: t("ide.sidebar.cards", { count: row.total }),
+                                running: t("ide.sidebar.running", { count: row.running }),
+                                needs: t("ide.sidebar.needsYouSummary", { count: row.needsYou }),
+                              })}
+                        </span>
+                      ) : null}
+                    </button>
+                  ) : row.kind === "more" ? (
+                    <button
+                      type="button"
+                      className="flex w-full items-center justify-between px-2 py-1 text-[11px] text-accent-brand"
+                      onClick={() =>
+                        setExpandedProjects((current) =>
+                          current.includes(row.projectId) ? current : [...current, row.projectId],
+                        )
+                      }
+                    >
+                      <span>{t("ide.sidebar.showMore", { count: row.hidden })}</span>
+                      <span className="text-text-muted">
+                        {t("ide.sidebar.shownOf", { shown: row.shown, total: row.total })}
                       </span>
-                    </span>
-                    {row.collapsed ? (
-                      <span className="pl-6 text-[10px] font-normal text-text-muted">
-                        {row.readOnly
-                          ? t("ide.sidebar.readOnlyMount")
-                          : t("ide.sidebar.projectSummary", {
-                              cards: t("ide.sidebar.cards", { count: row.total }),
-                              running: t("ide.sidebar.running", { count: row.running }),
-                              needs: t("ide.sidebar.needsYouSummary", { count: row.needsYou }),
-                            })}
-                      </span>
-                    ) : null}
-                  </button>
-                ) : row.kind === "more" ? (
-                  <button
-                    type="button"
-                    className="flex w-full items-center justify-between px-2 py-1 text-[11px] text-accent-brand"
-                    onClick={() =>
-                      setExpandedProjects((current) =>
-                        current.includes(row.projectId) ? current : [...current, row.projectId],
-                      )
-                    }
-                  >
-                    <span>{t("ide.sidebar.showMore", { count: row.hidden })}</span>
-                    <span className="text-text-muted">
-                      {t("ide.sidebar.shownOf", { shown: row.shown, total: row.total })}
-                    </span>
-                  </button>
-                ) : (
-                  <WorkspaceCardRow
-                    card={row.card}
-                    worktree={worktreeOf(row.projectId, row.card.id)}
-                    agentLabel={
-                      row.card.agentProfileSlug
-                        ? shortCliName(
-                            row.card.agentProfileSlug,
-                            cliName(row.card.agentProfileSlug),
-                          )
-                        : null
-                    }
-                    selected={selectedCardId === row.card.id}
-                    onSelect={() => {
-                      setActiveProjectId(row.projectId);
-                      setSelectedCard(row.projectId, row.card.id);
-                      void navigate({
-                        to: "/board/$cardId",
-                        params: { cardId: row.card.id },
-                        search: { view: "chat" },
-                      });
-                    }}
-                  />
-                )}
-              </div>
-            );
-          })}
-        </div>
+                    </button>
+                  ) : (
+                    <WorkspaceCardRow
+                      card={row.card}
+                      worktree={worktreeOf(row.projectId, row.card.id)}
+                      agentLabel={
+                        row.card.agentProfileSlug
+                          ? shortCliName(
+                              row.card.agentProfileSlug,
+                              cliName(row.card.agentProfileSlug),
+                            )
+                          : null
+                      }
+                      selected={selectedCardId === row.card.id}
+                      onSelect={() => {
+                        setActiveProjectId(row.projectId);
+                        setSelectedCard(row.projectId, row.card.id);
+                        void navigate({
+                          to: "/board/$cardId",
+                          params: { cardId: row.card.id },
+                          search: { view: "chat" },
+                        });
+                      }}
+                    />
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
       <WorkspaceUsageFooter />
     </aside>
