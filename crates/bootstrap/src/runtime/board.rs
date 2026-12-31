@@ -9,13 +9,17 @@ use application::automations::use_cases::DispatchAutomationEventHandler;
 use application::board::CardStageChange;
 use application::board::ports::{
     BoardRepository, CardArtifactStore, CardFollowUps, CardReviewChecksRunner, CardReviewGitDiff,
-    CardReviewReportStore, CardRolloutStore, LabelGroupRepository, SpecChecksStore, TaskLine,
+    CardReviewNotes, CardReviewReportStore, CardRolloutStore, LabelGroupRepository,
+    SpecChecksStore, TaskLine,
 };
 use application::board::situation::CardSituationReader;
+use application::board::use_cases::add_card_review_note::AddCardReviewNoteHandler;
 use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHandler;
 use application::board::use_cases::list_card_follow_ups::ListCardFollowUpsHandler;
+use application::board::use_cases::list_card_review_notes::ListCardReviewNotesHandler;
 use application::board::use_cases::queue_card_follow_up::QueueCardFollowUpHandler;
 use application::board::use_cases::remove_card_follow_up::RemoveCardFollowUpHandler;
+use application::board::use_cases::resolve_card_review_note::ResolveCardReviewNoteHandler;
 use application::board::use_cases::rewrite_card_follow_up::RewriteCardFollowUpHandler;
 use application::board::use_cases::send_card_follow_up::SendCardFollowUpHandler;
 use application::board::use_cases::start_card_run::StartCardRunHandler;
@@ -27,7 +31,7 @@ use application::worktree::use_cases::materialize_card_worktree::MaterializeCard
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FsCardArtifactStore,
     FsCardReviewReportStore, FsCardRolloutStore, FsSpecChecksStore, InMemoryTaskLine,
-    SharedLabelGroupRepository, SqliteCardFollowUps,
+    SharedLabelGroupRepository, SqliteCardFollowUps, SqliteCardReviewNotes,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -45,6 +49,7 @@ pub(super) struct BoardPorts {
     pub(super) sprints: Arc<dyn SprintRepository>,
     pub(super) task_line: Arc<dyn TaskLine>,
     pub(super) card_follow_ups: Arc<dyn CardFollowUps>,
+    pub(super) card_review_notes: Arc<dyn CardReviewNotes>,
 }
 
 impl BoardPorts {
@@ -82,6 +87,7 @@ impl BoardPorts {
             sprints,
             task_line: Arc::new(InMemoryTaskLine::default()),
             card_follow_ups: Arc::new(SqliteCardFollowUps::new(base.database.clone())),
+            card_review_notes: Arc::new(SqliteCardReviewNotes::new(base.database.clone())),
         }
     }
 }
@@ -234,6 +240,34 @@ impl Runtime {
         RemoveCardFollowUpHandler::new(self.card_follow_ups())
     }
 
+    /// Inline review notes of a card.
+    #[must_use]
+    pub fn card_review_notes(&self) -> &dyn CardReviewNotes {
+        self.board.card_review_notes.as_ref()
+    }
+
+    /// Lists the inline review notes of a card.
+    #[must_use]
+    pub fn list_card_review_notes(&self) -> ListCardReviewNotesHandler<'_> {
+        ListCardReviewNotesHandler::new(self.card_review_notes())
+    }
+
+    /// Keeps an inline review note and queues it for the agent.
+    #[must_use]
+    pub fn add_card_review_note(&self) -> AddCardReviewNoteHandler<'_> {
+        AddCardReviewNoteHandler::new(
+            self.card_review_notes(),
+            self.card_follow_ups(),
+            self.clock(),
+        )
+    }
+
+    /// Marks an inline review note resolved.
+    #[must_use]
+    pub fn resolve_card_review_note(&self) -> ResolveCardReviewNoteHandler<'_> {
+        ResolveCardReviewNoteHandler::new(self.card_review_notes())
+    }
+
     /// Sends the next follow-up when the agent of the card is idle.
     #[must_use]
     pub fn send_card_follow_up(&self) -> SendCardFollowUpHandler<'_> {
@@ -280,6 +314,9 @@ impl Runtime {
             history: self.agent_run_history(),
             approvals: self.approvals(),
             questions: self.agent_questions(),
+            specs: self.worktree_specs(),
+            host: self.project_host(),
+            merge_requests: self.merge_request_host(),
         }
     }
 }

@@ -11,12 +11,33 @@ export function useFollowActivity(enabled: boolean) {
     if (!enabled) {
       return;
     }
-    return agentRun.subscribeActivityChanges?.((kind) => {
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    let queue = false;
+    let board = false;
+    let initiatives = false;
+    const flush = () => {
+      timer = null;
       void client.invalidateQueries({ queryKey: ["agent-run", "working"] });
-      if (kind === "queue_changed") {
+      if (queue) {
+        queue = false;
         void client.invalidateQueries({ queryKey: ["request-queue"] });
       }
-      if (
+      if (board) {
+        board = false;
+        void refreshQueries(client, ["boardProjection"]);
+        void client.invalidateQueries({ queryKey: ["flow"] });
+        void client.invalidateQueries({ queryKey: ["project-attention"] });
+        void refreshQueries(client, ["worktree"]);
+        void refreshQueries(client, ["card-git"]);
+      }
+      if (initiatives) {
+        initiatives = false;
+        void client.invalidateQueries({ queryKey: ["initiatives"] });
+      }
+    };
+    const unsubscribe = agentRun.subscribeActivityChanges?.((kind) => {
+      queue ||= kind === "queue_changed";
+      board ||=
         kind === "needs_you" ||
         kind === "run_finished" ||
         kind === "run_started" ||
@@ -24,22 +45,21 @@ export function useFollowActivity(enabled: boolean) {
         kind === "card_git_status_changed" ||
         kind === "card_git_commit_created" ||
         kind === "card_git_pushed" ||
-        kind === "card_git_pr_opened"
-      ) {
-        void refreshQueries(client, ["boardProjection"]);
-        void client.invalidateQueries({ queryKey: ["flow"] });
-        void client.invalidateQueries({ queryKey: ["project-attention"] });
-        void refreshQueries(client, ["worktree"]);
-        void refreshQueries(client, ["card-git"]);
-      }
-      if (
+        kind === "card_git_pr_opened";
+      initiatives ||=
         kind === "initiative_changed" ||
         kind === "run_finished" ||
         kind === "run_started" ||
-        kind === "needs_you"
-      ) {
-        void client.invalidateQueries({ queryKey: ["initiatives"] });
+        kind === "needs_you";
+      if (timer == null) {
+        timer = setTimeout(flush, 40);
       }
     });
+    return () => {
+      if (timer != null) {
+        clearTimeout(timer);
+      }
+      unsubscribe?.();
+    };
   }, [agentRun, client, enabled]);
 }

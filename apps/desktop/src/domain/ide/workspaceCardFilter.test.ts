@@ -18,7 +18,7 @@ const card = (partial: Partial<BoardCard>): BoardCard => ({
   estimatedCostUsd: 0,
   ownerHandle: null,
   labelIds: [],
-  boardColumn: "agent",
+  boardColumn: "working",
   needsYouReason: null,
   stages: [],
   labels: [],

@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import {
-  activateSampleProjectFromHub,
+import { activateSampleProjectFromHub,
   ensureEnglishUi,
   ensureServerEnglishSettings,
-  seedEnglishUi,
-} from "./helpers";
+  seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -25,7 +23,7 @@ test.describe("Refinement Q&A journey", () => {
   test("answers a clarifying question in refinement tab", async ({ page, request }) => {
     const uniqueTitle = `Refinement E2E ${Date.now()}`;
     await page.goto("/board");
-    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await createBoardCard(page, uniqueTitle);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 

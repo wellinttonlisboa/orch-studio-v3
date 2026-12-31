@@ -1,12 +1,10 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import {
-  activateSampleProjectFromHub,
+import { activateSampleProjectFromHub,
   ensureEnglishUi,
   ensureServerEnglishSettings,
   pickEntityPickerOption,
-  seedEnglishUi,
-} from "./helpers";
+  seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -72,7 +70,7 @@ test.describe("Code Studio core journeys", () => {
     ).toBeVisible();
 
     const uniqueTitle = `E2E card ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await createBoardCard(page, uniqueTitle);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 
@@ -134,7 +132,7 @@ test.describe("Code Studio core journeys", () => {
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
     const uniqueTitle = `E2E release ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await createBoardCard(page, uniqueTitle);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 
@@ -153,7 +151,8 @@ test.describe("Code Studio core journeys", () => {
     }
 
     await page.reload();
-    await expect(page.getByTestId("board-column-homolog").getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
+    await expect(page.getByTestId("board-column-needs_you").or(page.getByTestId("board-column-waiting")).getByText(uniqueTitle)).toBeVisible();
     await expect(page.getByText("Unable to reach the Code Studio backend")).toHaveCount(0);
   });
 
@@ -162,13 +161,12 @@ test.describe("Code Studio core journeys", () => {
     await page.goto("/board");
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     const uniqueTitle = `E2E sized ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(uniqueTitle);
+    await createBoardCard(page, uniqueTitle);
     await pickEntityPickerOption(page, "board-new-card-size", "Small");
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: uniqueTitle });
     await expect(card).toBeVisible();
-    await expect(card.getByText("Small")).toBeVisible();
-    await expect(card.getByTestId("card-stage-bar")).toBeVisible();
+    await expect(card.getByTestId("kanban-card-stage")).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);

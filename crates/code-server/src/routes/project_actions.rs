@@ -69,6 +69,7 @@ async fn run(
         runtime.worktrees(),
         runtime.agent_sessions(),
         runtime.terminals(),
+        runtime.additional_roots(),
     );
     let handler =
         RunProjectActionHandler::new(runtime.project_actions(), runtime.terminals(), opening);

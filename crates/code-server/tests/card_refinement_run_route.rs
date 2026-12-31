@@ -176,7 +176,10 @@ async fn open_questions_bring_the_card_back_to_the_user() {
 
     wait_for_run_idle(&app, &card_id).await;
 
-    assert_eq!(place(&app, &card_id).await, ("you".to_owned(), Some("open_question".to_owned())));
+    assert_eq!(
+        place(&app, &card_id).await,
+        ("needs_you".to_owned(), Some("open_question".to_owned()))
+    );
 
     let questions = app
         .clone()
@@ -276,7 +279,10 @@ async fn a_written_spec_waits_for_its_approval() {
             .expect("json");
     assert!(art.get("content").and_then(|v| v.as_str()).unwrap_or("").contains("Final spec"));
 
-    assert_eq!(place(&app, &card_id).await, ("you".to_owned(), Some("human_gate".to_owned())));
+    assert_eq!(
+        place(&app, &card_id).await,
+        ("needs_you".to_owned(), Some("human_gate".to_owned()))
+    );
 }
 
 #[tokio::test]
@@ -317,7 +323,7 @@ async fn an_agent_that_does_not_start_leaves_the_card_where_it_was() {
     assert_ne!(start.status(), StatusCode::OK);
 
     let (column, _) = place(&app, &card_id).await;
-    assert_ne!(column, "agent");
+    assert_ne!(column, "working");
 }
 
 #[tokio::test]
@@ -359,7 +365,7 @@ async fn a_failed_run_brings_the_card_back_to_the_user() {
     assert_eq!(start.status(), StatusCode::OK);
     wait_for_run_idle(&app, &card_id).await;
 
-    let failed = ("you".to_owned(), Some("failed_run".to_owned()));
+    let failed = ("needs_you".to_owned(), Some("failed_run".to_owned()));
     assert_eq!(place(&app, &card_id).await, failed);
 
     // The app opened again still knows it.

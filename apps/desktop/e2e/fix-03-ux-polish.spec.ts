@@ -1,11 +1,9 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import {
-  activateSampleProjectFromHub,
+import { activateSampleProjectFromHub,
   ensureEnglishUi,
   ensureServerEnglishSettings,
-  seedEnglishUi,
-} from "./helpers";
+  seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -28,7 +26,7 @@ test.describe("Fix-03 UX polish", () => {
   }) => {
     const title = `Fix03 ${Date.now()}`;
     await page.goto("/board");
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: title })).toBeVisible();
 

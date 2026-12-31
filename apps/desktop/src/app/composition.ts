@@ -19,6 +19,7 @@ import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGat
 import { createHttpCardFollowUpGateway } from "@/infrastructure/transport/http/cardFollowUpGateway";
 import { createHttpCardGitGateway } from "@/infrastructure/transport/http/cardGitGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
+import { createHttpCardReviewNoteGateway } from "@/infrastructure/transport/http/cardReviewNoteGateway";
 import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
 import { createHttpCopyMergeGateway } from "@/infrastructure/transport/http/copyMergeGateway";
 import { createHttpDevicesGateway } from "@/infrastructure/transport/http/devicesGateway";
@@ -97,6 +98,7 @@ export function createGateways(
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
     cardFollowUp: createHttpCardFollowUpGateway(kind, baseUrl),
+    cardReviewNote: createHttpCardReviewNoteGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
     cardGit: createHttpCardGitGateway(kind, baseUrl),
     issue: createHttpIssueGateway(kind, baseUrl),

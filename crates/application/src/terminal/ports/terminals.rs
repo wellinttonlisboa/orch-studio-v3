@@ -10,11 +10,13 @@ use crate::shared::ports::PortError;
 #[async_trait]
 pub trait Terminals: Send + Sync {
     /// Opens the shell of the person in a folder, or in their home folder.
+    /// Read-only additional roots are mounted beside the worktree when the card has them.
     async fn open(
         &self,
         place: TerminalPlace,
         folder: Option<&str>,
         action: Option<TerminalAction>,
+        read_only_roots: &[String],
     ) -> Result<TerminalSession, PortError>;
 
     /// The ones that nobody closed, oldest first, also when their shell ended.

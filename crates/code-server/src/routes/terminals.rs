@@ -5,9 +5,9 @@ use std::convert::Infallible;
 use application::shared::ports::PortError;
 use application::terminal::ports::TerminalEvent;
 use application::terminal::use_cases::{
-    CloseTerminalHandler, FollowTerminalHandler, ListTerminalsHandler, OpenTerminalHandler,
-    OpenTerminalQuery, ResizeTerminalHandler, ResizeTerminalQuery, WriteTerminalInputHandler,
-    WriteTerminalInputQuery,
+    CloseCardTerminalsHandler, CloseCardTerminalsQuery, CloseTerminalHandler,
+    FollowTerminalHandler, ListTerminalsHandler, OpenTerminalHandler, OpenTerminalQuery,
+    ResizeTerminalHandler, ResizeTerminalQuery, WriteTerminalInputHandler, WriteTerminalInputQuery,
 };
 use axum::body::Bytes;
 use axum::extract::{Path, State};
@@ -32,6 +32,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/terminals/{id}/stream", get(stream))
         .route("/api/terminals/{id}/input", post(write_input))
         .route("/api/terminals/{id}/resize", post(resize))
+        .route("/api/projects/{id}/cards/{card_id}/terminals", axum::routing::delete(close_card))
 }
 
 async fn list(State(state): State<AppState>) -> Result<Json<Vec<TerminalDto>>, ApiError> {
@@ -49,6 +50,7 @@ async fn open(
         runtime.worktrees(),
         runtime.agent_sessions(),
         runtime.terminals(),
+        runtime.additional_roots(),
     );
     let place = place.try_into().map_err(PortError::rejected)?;
     let session = handler.handle(OpenTerminalQuery { place, action: None }).await?;
@@ -57,6 +59,16 @@ async fn open(
 
 async fn close(State(state): State<AppState>, Path(id): Path<String>) -> Result<(), ApiError> {
     Ok(CloseTerminalHandler::new(state.runtime.terminals()).handle(id).await?)
+}
+
+async fn close_card(
+    State(state): State<AppState>,
+    Path((project_id, card_id)): Path<(String, String)>,
+) -> Result<(), ApiError> {
+    CloseCardTerminalsHandler::new(state.runtime.terminals())
+        .handle(CloseCardTerminalsQuery { project_id, card_id })
+        .await?;
+    Ok(())
 }
 
 /// First `past`, with the end of what it wrote, then `output` and `ended` as they happen. The

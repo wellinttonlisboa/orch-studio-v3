@@ -15,6 +15,7 @@ import { Route as AutomationsRouteImport } from './presentation/routes/automatio
 import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
+import { Route as FileRouteImport } from './presentation/routes/file'
 import { Route as GitRouteImport } from './presentation/routes/git'
 import { Route as InitiativesRouteImport } from './presentation/routes/initiatives'
 import { Route as IssuesRouteImport } from './presentation/routes/issues'
@@ -67,6 +68,11 @@ const ChangesRoute = ChangesRouteImport.update({
 const DoctorRoute = DoctorRouteImport.update({
   id: '/doctor',
   path: '/doctor',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FileRoute = FileRouteImport.update({
+  id: '/file',
+  path: '/file',
   getParentRoute: () => rootRouteImport,
 } as any)
 const GitRoute = GitRouteImport.update({
@@ -192,6 +198,7 @@ export interface FileRoutesByFullPath {
   '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
+  '/file': typeof FileRoute
   '/git': typeof GitRoute
   '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
@@ -222,6 +229,7 @@ export interface FileRoutesByTo {
   '/automations': typeof AutomationsRoute
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
+  '/file': typeof FileRoute
   '/git': typeof GitRoute
   '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
@@ -253,6 +261,7 @@ export interface FileRoutesById {
   '/board': typeof BoardRouteWithChildren
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
+  '/file': typeof FileRoute
   '/git': typeof GitRoute
   '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
@@ -286,6 +295,7 @@ export interface FileRouteTypes {
     | '/board'
     | '/changes'
     | '/doctor'
+    | '/file'
     | '/git'
     | '/initiatives'
     | '/issues'
@@ -316,6 +326,7 @@ export interface FileRouteTypes {
     | '/automations'
     | '/changes'
     | '/doctor'
+    | '/file'
     | '/git'
     | '/initiatives'
     | '/issues'
@@ -346,6 +357,7 @@ export interface FileRouteTypes {
     | '/board'
     | '/changes'
     | '/doctor'
+    | '/file'
     | '/git'
     | '/initiatives'
     | '/issues'
@@ -378,6 +390,7 @@ export interface RootRouteChildren {
   BoardRoute: typeof BoardRouteWithChildren
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
+  FileRoute: typeof FileRoute
   GitRoute: typeof GitRoute
   InitiativesRoute: typeof InitiativesRouteWithChildren
   IssuesRoute: typeof IssuesRoute
@@ -440,6 +453,13 @@ declare module '@tanstack/react-router' {
       path: '/doctor'
       fullPath: '/doctor'
       preLoaderRoute: typeof DoctorRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/file': {
+      id: '/file'
+      path: '/file'
+      fullPath: '/file'
+      preLoaderRoute: typeof FileRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/git': {
@@ -651,6 +671,7 @@ const rootRouteChildren: RootRouteChildren = {
   BoardRoute: BoardRouteWithChildren,
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
+  FileRoute: FileRoute,
   GitRoute: GitRoute,
   InitiativesRoute: InitiativesRouteWithChildren,
   IssuesRoute: IssuesRoute,

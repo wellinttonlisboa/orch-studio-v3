@@ -16,10 +16,10 @@ const kanbanCardAccent = cva(
   {
     variants: {
       accent: {
-        agent: "border-l-primary bg-card",
-        you: "border-l-destructive/80 bg-card",
+        working: "border-l-primary bg-card",
+        needs_you: "border-l-destructive/80 bg-card",
         waiting: "border-l-border bg-card",
-        homolog: "border-l-board-staging-accent bg-card",
+        in_review: "border-l-board-staging-accent bg-card",
         done: "border-l-project-ready-accent bg-card opacity-90",
       },
     },
@@ -41,7 +41,7 @@ export function KanbanCard({ card, worktree, onOpen, className, ...props }: Kanb
   const clean = additions === 0 && deletions === 0;
   const branch = worktree?.branch ?? null;
   const column = card.boardColumn ?? "waiting";
-  const needsYou = column === "you" && card.needsYouReason;
+  const needsYou = column === "needs_you" && card.needsYouReason;
   const stageLabel = (stage: CardStage) => t(`cardStage.${stage}`);
 
   return (

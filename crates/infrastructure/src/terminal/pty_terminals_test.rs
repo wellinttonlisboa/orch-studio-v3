@@ -38,7 +38,7 @@ async fn a_terminal_tells_what_works_in_it_and_keeps_what_it_wrote() {
     let dir = tempfile::tempdir().expect("folder");
     let terminals = PtyTerminals::new();
     let folder = dir.path().to_str().expect("path");
-    let session = terminals.open(TerminalPlace::Home, Some(folder), None).await.expect("open");
+    let session = terminals.open(TerminalPlace::Home, Some(folder), None, &[]).await.expect("open");
     let mut feed = terminals.follow(&session.id).await.expect("follow");
     becomes(&terminals, TerminalState::Idle).await;
 
@@ -66,7 +66,7 @@ async fn closing_a_terminal_stops_its_program() {
     let dir = tempfile::tempdir().expect("folder");
     let terminals = PtyTerminals::new();
     let folder = dir.path().to_str().expect("path");
-    let session = terminals.open(TerminalPlace::Home, Some(folder), None).await.expect("open");
+    let session = terminals.open(TerminalPlace::Home, Some(folder), None, &[]).await.expect("open");
     let program = b"sh -c 'echo $$ > pid; exec sleep 60'\n";
     terminals.write(&session.id, program).await.expect("write");
     let pid = loop {
@@ -89,7 +89,19 @@ async fn closing_a_terminal_stops_its_program() {
 }
 
 #[tokio::test]
+async fn a_login_shell_starts_in_the_folder_it_was_given() {
+    let dir = tempfile::tempdir().expect("folder");
+    let terminals = PtyTerminals::new();
+    let folder = dir.path().to_str().expect("path");
+    let session = terminals.open(TerminalPlace::Home, Some(folder), None, &[]).await.expect("open");
+    let mut feed = terminals.follow(&session.id).await.expect("follow");
+    terminals.write(&session.id, b"pwd\n").await.expect("write");
+    until(&mut feed, folder).await;
+    terminals.close(&session.id).await.expect("close");
+}
+
+#[tokio::test]
 async fn a_folder_that_is_gone_is_told() {
-    let gone = PtyTerminals::new().open(TerminalPlace::Home, Some("/not/here"), None).await;
+    let gone = PtyTerminals::new().open(TerminalPlace::Home, Some("/not/here"), None, &[]).await;
     assert!(gone.expect_err("gone").to_string().contains("project.not_a_folder"));
 }

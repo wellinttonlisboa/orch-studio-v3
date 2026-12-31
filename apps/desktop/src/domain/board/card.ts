@@ -1,7 +1,7 @@
-import type { BoardColumn } from "@/domain/board/boardColumn";
 import type { CardLabelChip } from "@/domain/board/cardLabel";
 import type { CardSize } from "@/domain/board/cardSize";
 import type { CardStage, CardStageView } from "@/domain/board/cardStage";
+import type { CompozyBoardColumn } from "@/domain/board/compozyBoardColumn";
 import type { NeedsYouReason } from "@/domain/board/needsYouReason";
 
 /** Work item on a project board. */
@@ -22,7 +22,7 @@ export interface BoardCard {
   ownerHandle: string | null;
   labelIds: string[];
   /** Filled on board projection responses. */
-  boardColumn: BoardColumn | null;
+  boardColumn: CompozyBoardColumn | null;
   needsYouReason: NeedsYouReason | null;
   stages: CardStageView[];
   labels: CardLabelChip[];

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -172,7 +172,7 @@ test.describe("parity chat ide", () => {
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
     const title = `Chat IDE ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: title })).toBeVisible({
       timeout: 10_000,

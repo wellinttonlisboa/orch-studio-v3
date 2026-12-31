@@ -388,7 +388,7 @@ it("sets All to running + needs you + queued + finished today", async () => {
         estimatedCostUsd: 0,
         ownerHandle: null,
         labelIds: [],
-        boardColumn: "you",
+        boardColumn: "needs_you",
         needsYouReason: null,
         stages: [],
         labels: [],

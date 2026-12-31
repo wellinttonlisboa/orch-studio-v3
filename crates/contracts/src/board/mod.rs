@@ -10,6 +10,7 @@ mod card_journey_dto;
 mod card_pipeline_dto;
 mod card_reconcile_dto;
 mod card_reconcile_parts;
+mod card_review_note_dto;
 mod card_review_report_dto;
 mod card_rollout_dto;
 mod card_stage_dto;
@@ -31,6 +32,7 @@ pub use card_journey_dto::{CardJourneyDto, TransitionCardStageBody};
 pub use card_pipeline_dto::{CardPipelineAttemptDto, CardPipelineDto, CardPipelineStepDto};
 pub use card_reconcile_dto::CardReconcileDto;
 pub use card_reconcile_parts::CardReconcileParts;
+pub use card_review_note_dto::{AddCardReviewNoteBody, AddCardReviewNoteDto, CardReviewNoteDto};
 pub use card_review_report_dto::{
     AutoFixLoopDto, CardReviewReportDto, CardReviewReportParts, DismissReviewFindingBody,
     FileLayerDiffDto, FixReviewFindingsBody, ReviewFindingDto, TestLevelResultDto,

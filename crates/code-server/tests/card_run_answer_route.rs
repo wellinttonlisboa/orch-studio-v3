@@ -102,7 +102,7 @@ async fn a_person_answers_and_the_card_goes_on() {
         let own = &board["cards"][0];
         (own["board_column"].clone(), own["needs_you_reason"].clone())
     };
-    assert_eq!(place().await, (json!("you"), json!("agent_request")));
+    assert_eq!(place().await, (json!("needs_you"), json!("agent_request")));
     let (_, items) = call(&app, "GET", "/api/projects/demo/attention", Value::Null).await;
     assert!(items.to_string().contains("agent_request"), "{items}");
 

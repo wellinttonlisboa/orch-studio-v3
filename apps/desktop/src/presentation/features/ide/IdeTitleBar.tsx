@@ -4,6 +4,7 @@ import { useWindowButtonsOverPage } from "@/application/useCases/system/useWindo
 import { useCommandPalette } from "@/presentation/components/commandPaletteContext";
 import { IdeNewRequestButton } from "@/presentation/features/ide/IdeNewRequestButton";
 import { cn } from "@/presentation/lib/cn";
+import { useEditorSplitStore } from "@/stores/editorSplitStore";
 import { useIdeStore } from "@/stores/ideStore";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -15,6 +16,8 @@ export function IdeTitleBar() {
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const rightOpen = useIdeStore((s) => s.rightOpen);
   const setRightOpen = useIdeStore((s) => s.setRightOpen);
+  const cardId = useIdeStore((s) => s.selectedCardId);
+  const split = useEditorSplitStore((s) => s.split);
 
   return (
     <header
@@ -64,6 +67,7 @@ export function IdeTitleBar() {
           className="grid size-[26px] place-items-center rounded-md text-text-muted"
           aria-label={t("ide.layout.split")}
           data-testid="ide-layout-split"
+          onClick={() => split(cardId, "right", { kind: "diff", cardId, path: null })}
         >
           <Columns2 className="size-3.5" aria-hidden />
         </button>

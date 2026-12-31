@@ -1,5 +1,4 @@
 import type { Board } from "@/domain/board/board";
-import { parseBoardColumn } from "@/domain/board/boardColumn";
 import type { BoardProjection } from "@/domain/board/boardProjection";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardJourney } from "@/domain/board/cardJourney";
@@ -10,6 +9,7 @@ import {
   parseCardStageProgress,
   parseCardWorkStage,
 } from "@/domain/board/cardStage";
+import { parseCompozyBoardColumn } from "@/domain/board/compozyBoardColumn";
 import { parseNeedsYouReason } from "@/domain/board/needsYouReason";
 import type {
   BoardDto,
@@ -67,7 +67,7 @@ function mapSituation(dto: {
   needs_you_reason?: string | null;
   stages: CardStageDto[];
 }): Pick<BoardCard, "boardColumn" | "needsYouReason" | "stages"> {
-  const boardColumn = parseBoardColumn(dto.board_column);
+  const boardColumn = parseCompozyBoardColumn(dto.board_column);
   if (!boardColumn) {
     throw new Error(`Unknown board column: ${dto.board_column}`);
   }
@@ -107,7 +107,7 @@ export function mapBoardProjection(dto: BoardProjectionDto): BoardProjection {
     needsYouCount: dto.needs_you_count,
     columnCounts: dto.column_counts
       .map((entry) => {
-        const column = parseBoardColumn(entry.column);
+        const column = parseCompozyBoardColumn(entry.column);
         if (!column) {
           return null;
         }

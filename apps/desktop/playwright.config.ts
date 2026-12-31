@@ -26,7 +26,7 @@ export default defineConfig({
       ...process.env,
       VITE_CODE_STUDIO_TERMINAL_DISABLE_WEBGL: "1",
       CODE_STUDIO_E2E_SKIP_BUILD: process.env.CI ? "1" : "0",
-      CODE_STUDIO_E2E_FRESH_DATA: process.env.CI ? "1" : "0",
+      CODE_STUDIO_E2E_FRESH_DATA: process.env.CODE_STUDIO_E2E_FRESH_DATA ?? (process.env.CI ? "1" : "0"),
     },
   },
 });

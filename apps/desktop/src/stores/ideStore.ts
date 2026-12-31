@@ -14,6 +14,7 @@ type IdeState = {
   filter: WorkspaceCardFilter;
   rightTab: IdeRightTab;
   rightOpen: boolean;
+  revealPath: string | null;
   composerOpen: boolean;
   composerType: RequestWorkType;
   setSelectedCard: (projectId: string | null, cardId: string | null) => void;
@@ -21,6 +22,7 @@ type IdeState = {
   setFilter: (filter: WorkspaceCardFilter) => void;
   setRightTab: (tab: IdeRightTab) => void;
   setRightOpen: (open: boolean) => void;
+  revealInTree: (path: string) => void;
   openComposer: (workType: RequestWorkType) => void;
   closeComposer: () => void;
 };
@@ -32,6 +34,7 @@ export const useIdeStore = create<IdeState>((set, get) => ({
   filter: DEFAULT_WORKSPACE_FILTER,
   rightTab: "card",
   rightOpen: true,
+  revealPath: null,
   composerOpen: false,
   composerType: "chat",
   setSelectedCard: (selectedProjectId, selectedCardId) =>
@@ -47,6 +50,7 @@ export const useIdeStore = create<IdeState>((set, get) => ({
   setFilter: (filter) => set({ filter }),
   setRightTab: (rightTab) => set({ rightTab, rightOpen: true }),
   setRightOpen: (rightOpen) => set({ rightOpen }),
+  revealInTree: (revealPath) => set({ revealPath, rightTab: "files", rightOpen: true }),
   openComposer: (composerType) => set({ composerOpen: true, composerType }),
   closeComposer: () => set({ composerOpen: false }),
 }));

@@ -16,7 +16,7 @@ const card = (own: Partial<BoardCard> & Pick<BoardCard, "id" | "title">): BoardC
   estimatedCostUsd: 0,
   ownerHandle: null,
   labelIds: [],
-  boardColumn: "you",
+  boardColumn: "needs_you",
   needsYouReason: null,
   stages: [],
   labels: [],

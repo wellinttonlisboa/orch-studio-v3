@@ -16,6 +16,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/presentation/components/ui/tooltip";
+import { catalogBoardColumn } from "@/presentation/features/board/catalogBoardColumn";
 import { StageStepper } from "@/presentation/features/card-journey/StageStepper";
 
 type CardHeaderProps = {
@@ -78,7 +79,11 @@ export function CardHeader({
           {t(`board.card.size.${card.cardSize}`)}
         </Badge>
         {card.boardColumn ? (
-          <StatusPill column={card.boardColumn} density="compact" className="shrink-0">
+          <StatusPill
+            column={catalogBoardColumn(card.boardColumn)}
+            density="compact"
+            className="shrink-0"
+          >
             {t(`board.column.${card.boardColumn}`)}
           </StatusPill>
         ) : null}

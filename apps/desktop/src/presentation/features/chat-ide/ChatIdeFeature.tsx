@@ -15,10 +15,10 @@ import { useDetectedAgents } from "@/application/useCases/useDetectedAgents";
 import { PROVIDER_DEFAULT_MODEL_ID } from "@/domain/agentProfile/providerModelCatalog";
 import { waitsForPerson } from "@/domain/agentRun/agentRun";
 import { shortCliName } from "@/domain/ide/shortCliName";
-import { useBottomTerminals } from "@/presentation/features/bottom-panel/useBottomTerminals";
 import { ChatComposer } from "@/presentation/features/chat-ide/ChatComposer";
 import { ChatFollowUpQueue } from "@/presentation/features/chat-ide/ChatFollowUpQueue";
 import { ChatIdeHeader } from "@/presentation/features/chat-ide/ChatIdeHeader";
+import { ChatIdeTerminalPane } from "@/presentation/features/chat-ide/ChatIdeTerminalPane";
 import { ChatIdeTranscript } from "@/presentation/features/chat-ide/ChatIdeTranscript";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
@@ -42,9 +42,15 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
   const start = useStartCardRun(projectId, cardId);
   const stop = useStopCardRun(projectId, cardId);
   const answer = useAnswerAgentRequest(projectId, cardId);
-  const terminals = useBottomTerminals();
   const cliName = useCliName();
-  const [mode, setMode] = useState<"chat" | "terminal">("chat");
+  const modeKey = `code-studio-chat-ide-mode:${cardId}`;
+  const [mode, setModeState] = useState<"chat" | "terminal">(() =>
+    sessionStorage.getItem(modeKey) === "terminal" ? "terminal" : "chat",
+  );
+  const setMode = (next: "chat" | "terminal") => {
+    sessionStorage.setItem(modeKey, next);
+    setModeState(next);
+  };
   const detected = useDetectedAgents().data?.agents ?? [];
   const [provider, setProvider] = useState(view.output?.run.providerSlug ?? "claude_code");
   const [modelId, setModelId] = useState(PROVIDER_DEFAULT_MODEL_ID);
@@ -63,6 +69,10 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
     lastMessage?.kind.type === "message"
       ? (lastMessage.kind.text.trim().split("\n").at(-1) ?? "")
       : "";
+
+  useEffect(() => {
+    setModeState(sessionStorage.getItem(modeKey) === "terminal" ? "terminal" : "chat");
+  }, [modeKey]);
 
   useEffect(() => {
     if (view.output?.run.providerSlug) {
@@ -122,50 +132,51 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
         stopping={stop.isPending}
         mode={mode}
         onStop={() => stop.mutate()}
-        onMode={(next) => {
-          setMode(next);
-          if (next === "terminal") {
-            terminals.openHere();
-          }
-        }}
+        onMode={setMode}
       />
-      <ChatIdeTranscript
-        items={items}
-        tasks={tasks}
-        running={running}
-        agent={agent}
-        streamDetail={streamDetail}
-        worktree={human}
-        answering={answer.isPending}
-        focusApproval={focusApproval}
-        onAnswer={(itemId, own) => {
-          const runId = view.output?.run.id;
-          if (runId) {
-            answer.mutate({ runId, itemId, answer: own });
-          }
-        }}
-      />
-      <div className="px-3.5">
-        <ChatFollowUpQueue
-          items={followUps}
-          onRewrite={(id, content) => rewrite.mutate({ id, content })}
-          onRemove={(id) => remove.mutate(id)}
-        />
-      </div>
-      <ChatComposer
-        projectId={projectId}
-        cardId={cardId}
-        running={running}
-        waiting={waiting}
-        context={view.output?.context ?? null}
-        provider={provider}
-        modelId={modelId}
-        effort={effort}
-        onProvider={setProvider}
-        onModel={setModelId}
-        onEffort={setEffort}
-        onSend={send}
-      />
+      {mode === "terminal" ? (
+        <ChatIdeTerminalPane projectId={projectId} cardId={cardId} onChat={() => setMode("chat")} />
+      ) : (
+        <>
+          <ChatIdeTranscript
+            items={items}
+            tasks={tasks}
+            running={running}
+            agent={agent}
+            streamDetail={streamDetail}
+            worktree={human}
+            answering={answer.isPending}
+            focusApproval={focusApproval}
+            onAnswer={(itemId, own) => {
+              const runId = view.output?.run.id;
+              if (runId) {
+                answer.mutate({ runId, itemId, answer: own });
+              }
+            }}
+          />
+          <div className="px-3.5">
+            <ChatFollowUpQueue
+              items={followUps}
+              onRewrite={(id, content) => rewrite.mutate({ id, content })}
+              onRemove={(id) => remove.mutate(id)}
+            />
+          </div>
+          <ChatComposer
+            projectId={projectId}
+            cardId={cardId}
+            running={running}
+            waiting={waiting}
+            context={view.output?.context ?? null}
+            provider={provider}
+            modelId={modelId}
+            effort={effort}
+            onProvider={setProvider}
+            onModel={setModelId}
+            onEffort={setEffort}
+            onSend={send}
+          />
+        </>
+      )}
     </div>
   );
 }

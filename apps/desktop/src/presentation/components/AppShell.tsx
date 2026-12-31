@@ -10,6 +10,7 @@ import { ApprovalsBanner } from "@/presentation/features/approvals/ApprovalsBann
 import { BottomPanel } from "@/presentation/features/bottom-panel/BottomPanel";
 import { BottomPanelProvider } from "@/presentation/features/bottom-panel/bottomPanelContext";
 import { LeaveApp } from "@/presentation/features/closing/LeaveApp";
+import { IdeEditorSplit } from "@/presentation/features/ide/IdeEditorSplit";
 import { IdeNewRequestComposer } from "@/presentation/features/ide/IdeNewRequestComposer";
 import { IdeRail } from "@/presentation/features/ide/IdeRail";
 import { IdeRightSidebar } from "@/presentation/features/ide/IdeRightSidebar";
@@ -133,7 +134,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                     )}
                   >
                     <ApprovalsBanner />
-                    {children}
+                    <IdeEditorSplit projectId={activeProjectId} cardId={cardId}>
+                      {children}
+                    </IdeEditorSplit>
                   </main>
                   <BottomPanel />
                 </div>

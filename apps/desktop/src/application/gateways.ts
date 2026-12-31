@@ -13,6 +13,7 @@ import type { BoardGateway } from "@/application/ports/boardGateway";
 import type { CardFollowUpGateway } from "@/application/ports/cardFollowUpGateway";
 import type { CardGitGateway } from "@/application/ports/cardGitGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
+import type { CardReviewNoteGateway } from "@/application/ports/cardReviewNoteGateway";
 import type { CopyMergeGateway } from "@/application/ports/copyMergeGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
 import type { DoctorGateway } from "@/application/ports/doctorGateway";
@@ -74,6 +75,7 @@ export type Gateways = {
   labelGroups: LabelGroupsGateway;
   cardOrchestration: CardOrchestrationGateway;
   cardFollowUp: CardFollowUpGateway;
+  cardReviewNote: CardReviewNoteGateway;
   git: GitGateway;
   cardGit: CardGitGateway;
   issue: IssueGateway;

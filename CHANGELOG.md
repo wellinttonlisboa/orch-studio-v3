@@ -11,8 +11,11 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 - Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
 - Asking a CLI for its newest version waits when Linux reports the program busy because another process still has the file open for writing.
 - Creating a card while the board is still loading reloads the board and worktree status, so the new card and its branch chip appear.
+- The catalog under `components/ui` stays on the C2 shadcn baseline. Compozy column tokens live in the board feature slice. The five board columns share the editor width at 1024px. The Chat | Terminal split shows a single-file diff header, wrapping inline notes, and the relative worktree path.
 
 ### Added
+
+- **Board, split panes, Chat | Terminal, inline review, and file tree.** The board tab is `Board · <project>` with Compozy columns Needs you, Working, Waiting, In review, and Done. Column assignment is derived on the backend; Needs you wins over running work, and merging a pull request does not finish a card while Homolog or Production is pending. The editor splits right or down, and any tab can move to the split. Chat | Terminal opens a real PTY in the card worktree. Inline review notes queue into the Chat IDE follow-up list. The Files tab shows the worktree tree with git decorations and a read-only Shiki viewer.
 
 - **Chat IDE.** The Agent tab opens `/board/$cardId?view=chat`: a virtualized transcript of the card run, collapsible tool cards, an execution plan synced with the card tasks, an inline approval that is the same request as Needs you, and a composer with `@` mentions, `/` commands, model and effort, and a follow-up queue. `/board/$cardId` still opens the card journey. Follow-ups are stored in `card_follow_ups` and go in order when the run ends. Start-run HTTP accepts `model_id`, `reasoning_effort`, and `permission_ceiling`.
 

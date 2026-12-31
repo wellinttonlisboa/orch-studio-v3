@@ -4,14 +4,14 @@ import type { ListProjectFilesOptions } from "@/application/ports/projectFilesGa
 
 export function useListProjectFiles(
   projectId: string | null,
-  options: ListProjectFilesOptions = {},
+  options: ListProjectFilesOptions & { enabled?: boolean } = {},
 ) {
   const { projectFiles } = useGateways();
   const rootRelative = options.rootRelative ?? "";
   const search = options.search ?? "";
   return useQuery({
     queryKey: ["project-files", projectId, rootRelative, search, projectFiles.kind],
-    enabled: Boolean(projectId),
+    enabled: Boolean(projectId) && options.enabled !== false,
     queryFn: () =>
       projectFiles.listProjectFiles(projectId as string, {
         rootRelative: rootRelative || undefined,

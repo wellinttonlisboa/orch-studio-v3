@@ -114,7 +114,7 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
       const visible = cards.filter((card) => cardMatchesWorkspaceFilter(card, filter, agentOf));
       shownCount += visible.length;
       const isCollapsed = collapsed.includes(project.id);
-      const running = cards.filter((card) => card.boardColumn === "agent").length;
+      const running = cards.filter((card) => card.boardColumn === "working").length;
       const needsYou = cards.filter((card) => card.needsYouReason).length;
       next.push({
         kind: "project",

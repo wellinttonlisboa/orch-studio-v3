@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useCardGitDiffs } from "@/application/useCases/cardGit/useCardGitDiffs";
@@ -14,13 +14,21 @@ type CardGitWorkspaceProps = {
   projectId: string;
   cardId: string | null;
   file: string | null;
+  /** Split panes leave the inspector tab alone. */
+  syncInspector?: boolean;
 };
 
 /** Card worktree diffs and the Git panel. */
-export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspaceProps) {
+export function CardGitWorkspace({
+  projectId,
+  cardId,
+  file,
+  syncInspector = true,
+}: CardGitWorkspaceProps) {
   const ideGit = useIdeStore((s) => s.rightOpen && s.rightTab === "git");
   const setSelectedCard = useIdeStore((s) => s.setSelectedCard);
   const setRightTab = useIdeStore((s) => s.setRightTab);
+  const revealInTree = useIdeStore((s) => s.revealInTree);
   const { t } = useTranslation();
   const errorText = useErrorText();
   const navigate = useNavigate();
@@ -30,15 +38,27 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
   const card = cards.find((own) => own.id === selected);
   const status = useCardGitStatus(projectId, selected);
   const diffs = useCardGitDiffs(projectId, selected, null);
+  const [paneFile, setPaneFile] = useState(file);
+  const selectedPath = syncInspector ? file : paneFile;
+
+  useEffect(() => {
+    setPaneFile(file);
+  }, [file]);
 
   useEffect(() => {
     if (selected) {
       setSelectedCard(projectId, selected);
-      setRightTab("git");
+      if (syncInspector) {
+        setRightTab("git");
+      }
     }
-  }, [projectId, selected, setRightTab, setSelectedCard]);
+  }, [projectId, selected, setRightTab, setSelectedCard, syncInspector]);
 
   const go = (nextCard: string | null, nextFile: string | null) => {
+    if (!syncInspector) {
+      setPaneFile(nextFile);
+      return;
+    }
     void navigate({
       to: "/git",
       search: {
@@ -79,21 +99,25 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
             <p className="flex-1 p-4 text-sm text-text-secondary">{t("state.loading")}</p>
           ) : (
             <CardGitDiffViewer
+              projectId={projectId}
+              cardId={selected}
               diffs={diffs.data ?? []}
               files={status.data.files}
               additions={status.data.additions}
               deletions={status.data.deletions}
-              selectedPath={file}
+              selectedPath={selectedPath}
               onSelectPath={(path) => go(selected, path)}
+              onReveal={(path) => revealInTree(path)}
+              singleFile={!syncInspector}
             />
           )}
-          {ideGit ? null : (
+          {ideGit || !syncInspector ? null : (
             <CardGitPanel
               projectId={projectId}
               cardId={selected}
               cardTitle={card?.title ?? status.data.humanId}
               status={status.data}
-              selectedPath={file}
+              selectedPath={selectedPath}
               onSelectPath={(path) => go(selected, path)}
             />
           )}

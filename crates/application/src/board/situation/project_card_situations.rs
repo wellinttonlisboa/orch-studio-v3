@@ -4,8 +4,8 @@ use domain::{
     AgentQuestion, AgentRunSnapshot, AgentRunStatus, ApprovalRequest, CHECKLIST_PATH, Card,
     CardChecksPlannerSnapshot, CardReconciliationInput, CardReconciliationPlanner,
     CardReviewPlannerSnapshot, CardRolloutPlannerSnapshot, CardSignals, CardStage,
-    NextCardActivity, ProjectId, count_unresolved_clarifications, parse_checklist, parse_tasks_md,
-    project_board_column, project_card_stages,
+    MergeRequestState, NextCardActivity, PipelineState, ProjectId, count_unresolved_clarifications,
+    parse_checklist, parse_tasks_md, project_board_column, project_card_stages,
 };
 
 use super::card_situation::CardSituation;
@@ -36,7 +36,7 @@ impl ProjectCardSituations<'_> {
         let project_id = &self.project_id;
         let artifacts = self.reader.artifacts.presence(project_id, card).await?;
         let report = self.reader.reports.load(project_id, card).await?;
-        let rollout = if card.stage() == CardStage::Release {
+        let rollout = if matches!(card.stage(), CardStage::Release | CardStage::Done) {
             let record = self.reader.rollouts.load(project_id, card, None).await?;
             CardRolloutPlannerSnapshot::from_record(&record)
         } else {
@@ -64,6 +64,10 @@ impl ProjectCardSituations<'_> {
         } else {
             String::new()
         };
+        let pull = self.pull_request_of(card).await;
+        let pipeline_failed = pull.as_ref().is_some_and(|own| {
+            own.state == MergeRequestState::Open && own.pipeline == Some(PipelineState::Failed)
+        });
         let signals = CardSignals {
             agent_waits: self
                 .runs
@@ -77,8 +81,23 @@ impl ProjectCardSituations<'_> {
                 question.card_id() == card.id() && question.blocks_gate()
             }),
             unresolved_clarification_count: count_unresolved_clarifications(&spec),
-            last_run_failed: last_run == Some(AgentRunStatus::Failed),
+            last_run_failed: last_run == Some(AgentRunStatus::Failed) || pipeline_failed,
             awaiting_human_gate: pending_gate.is_some(),
+            deployment_running: card.stage() == CardStage::Release
+                && rollout.homolog_deployment_live()
+                && !rollout.production_release_ready(),
+            checks_pending: pull.as_ref().is_some_and(|own| {
+                own.state == MergeRequestState::Open
+                    && matches!(own.pipeline, Some(PipelineState::Running | PipelineState::Stopped))
+            }),
+            open_pull_request: pull
+                .as_ref()
+                .is_some_and(|own| own.state == MergeRequestState::Open),
+            release_pending: card.stage() == CardStage::Release,
+            merging_pull_request: pull
+                .as_ref()
+                .is_some_and(|own| own.state == MergeRequestState::Merged)
+                && card.stage() != CardStage::Done,
         };
         let projection = project_board_column(card.stage(), signals);
         let stages = project_card_stages(card, artifacts, projection.needs_you_reason.is_some());
@@ -95,6 +114,12 @@ impl ProjectCardSituations<'_> {
         let has_checklist = !parse_checklist(&read(CHECKLIST_PATH).await?).is_empty();
         let tasks = parse_tasks_md(&read("tasks.md").await?).map_err(PortError::rejected)?;
         Ok(CardChecksPlannerSnapshot::new(&checks, has_checklist, &tasks))
+    }
+
+    async fn pull_request_of(&self, card: &Card) -> Option<domain::MergeRequestSummary> {
+        let spec = self.reader.specs.find_by_card(&self.project_id, card.id()).await.ok()??;
+        let (access, _) = self.reader.host.access(&self.project_id).await.ok()?;
+        self.reader.merge_requests.of_branch(&access, spec.branch_name().as_str()).await.ok()?
     }
 
     /// The run in progress, whatever its stage, or the last one of the current stage. Runs come

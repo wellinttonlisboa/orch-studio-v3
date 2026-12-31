@@ -27,7 +27,7 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
 
   if (!projectId || !cardId) {
     return (
-      <aside className="flex w-[276px] shrink-0 flex-col border-l border-border-hairline bg-surface-canvas p-3 text-[11px] text-text-muted">
+      <aside className="flex h-full min-h-0 w-[276px] shrink-0 flex-col border-l border-border-hairline bg-surface-canvas p-3 text-[11px] text-text-muted">
         {t("ide.right.empty")}
       </aside>
     );
@@ -35,10 +35,14 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
 
   return (
     <aside
-      className="flex w-[276px] shrink-0 flex-col border-l border-border-hairline bg-surface-canvas"
+      className="flex h-full min-h-0 flex-col border-l border-border-hairline bg-surface-canvas"
       data-testid="ide-right-sidebar"
     >
-      <Tabs value={tab} onValueChange={(value) => setRightTab(value as typeof tab)}>
+      <Tabs
+        className="min-h-0 flex-1"
+        value={tab}
+        onValueChange={(value) => setRightTab(value as typeof tab)}
+      >
         <TabsList
           variant="panel"
           className="h-[34px] w-full justify-start gap-1 bg-surface-elevated px-2"
@@ -62,6 +66,7 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
           <TabsTrigger
             value="files"
             className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
+            data-testid="ide-right-files"
           >
             <Folder className="size-3.5" aria-hidden />
             {t("ide.right.files")}
@@ -111,8 +116,8 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
             />
           ) : null}
         </TabsContent>
-        <TabsContent value="files" className="min-h-0 flex-1 overflow-auto p-2.5">
-          {status ? <IdeFilesPanel status={status} /> : null}
+        <TabsContent value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5">
+          {status ? <IdeFilesPanel projectId={projectId} status={status} /> : null}
         </TabsContent>
         <TabsContent value="checks" className="p-2.5">
           <IdeChecksPanel status={status} />

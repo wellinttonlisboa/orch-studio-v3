@@ -5,13 +5,14 @@ use std::path::Path;
 use domain::{Project, ProjectId, TerminalAction, TerminalPlace, TerminalSession};
 
 use crate::agent_session::ports::AgentSessionRepository;
-use crate::project::ports::ProjectRepository;
+use crate::project::ports::{AdditionalRootRepository, ProjectRepository};
 use crate::shared::ports::PortError;
 use crate::terminal::ports::Terminals;
 use crate::worktree::ports::WorktreeMetadataRepository;
 
 /// Whose folder it opens in.
 pub struct OpenTerminalQuery {
+    /// Home, project, card, or conversation.
     pub place: TerminalPlace,
     /// The action of the project that will run there.
     pub action: Option<TerminalAction>,
@@ -23,6 +24,7 @@ pub struct OpenTerminalHandler<'a> {
     worktrees: &'a dyn WorktreeMetadataRepository,
     sessions: &'a dyn AgentSessionRepository,
     terminals: &'a dyn Terminals,
+    additional_roots: &'a dyn AdditionalRootRepository,
 }
 
 impl<'a> OpenTerminalHandler<'a> {
@@ -32,13 +34,31 @@ impl<'a> OpenTerminalHandler<'a> {
         worktrees: &'a dyn WorktreeMetadataRepository,
         sessions: &'a dyn AgentSessionRepository,
         terminals: &'a dyn Terminals,
+        additional_roots: &'a dyn AdditionalRootRepository,
     ) -> Self {
-        Self { projects, worktrees, sessions, terminals }
+        Self { projects, worktrees, sessions, terminals, additional_roots }
     }
 
     pub async fn handle(&self, query: OpenTerminalQuery) -> Result<TerminalSession, PortError> {
         let folder = self.folder_of(&query.place).await?;
-        self.terminals.open(query.place, folder.as_deref(), query.action).await
+        let roots = self.read_only_roots(&query.place).await?;
+        self.terminals.open(query.place, folder.as_deref(), query.action, &roots).await
+    }
+
+    async fn read_only_roots(&self, place: &TerminalPlace) -> Result<Vec<String>, PortError> {
+        let Some(id) = place.project_id() else {
+            return Ok(Vec::new());
+        };
+        if !matches!(place, TerminalPlace::Card(_, _)) {
+            return Ok(Vec::new());
+        }
+        let project = self.project(id).await?;
+        let roots = self.additional_roots.list(project.path()).await?;
+        Ok(roots
+            .into_iter()
+            .filter(|root| !root.may_write())
+            .map(|root| root.path().to_owned())
+            .collect())
     }
 
     async fn folder_of(&self, place: &TerminalPlace) -> Result<Option<String>, PortError> {
