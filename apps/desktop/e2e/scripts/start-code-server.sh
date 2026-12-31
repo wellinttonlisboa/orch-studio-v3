@@ -29,6 +29,7 @@ if [[ ! -d "$PROJECT_DIR/.git" ]]; then
   git -C "$PROJECT_DIR" -c user.email=e2e@code-studio.test -c user.name="Code Studio E2E" commit -m "init"
 fi
 
+export CODE_STUDIO_E2E_HOLD_RUNS="$DATA_DIR/hold-runs"
 PATH="$SCRIPT_DIR/bin:$PATH" "$CS_BIN" serve --bind 127.0.0.1:9470 --allow-origin http://127.0.0.1:4173 --token-stdin <<<"$CODE_STUDIO_API_TOKEN" &
 SERVER_PID=$!
 trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT INT TERM

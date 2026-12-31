@@ -19,6 +19,7 @@ pub mod devices;
 pub mod doctor;
 pub mod flow;
 pub mod git;
+pub mod initiative;
 pub mod issue;
 pub mod journal;
 pub mod knowledge;
@@ -44,6 +45,7 @@ pub mod terminal;
 pub mod usage;
 pub mod vault;
 pub mod verification;
+pub mod workspace;
 pub mod worktree;
 
 pub use activity::{ActivityEventId, ActivityEventKind};
@@ -123,6 +125,13 @@ pub use flow::{
 pub use git::{
     CommitMessage, GitBranchCatalog, GitBranchName, GitChangedFile, GitError, GitFileChangeKind,
     GitStatus, GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
+};
+pub use initiative::{
+    ChangesetEntry, ChangesetEntryRestore, ChildCard, ChildCardRestore, ChildCardStatus,
+    ContractCheck, ContractCheckKind, ContractKind, ExecutionPlan, Initiative, InitiativeError,
+    InitiativeId, InitiativeNote, InitiativeRestore, InitiativeStatus, InitiativeTitle,
+    LinkedChangeset, PlanNode, SagaStep, SharedContract, checks_passed, saga_rollback, wave_of,
+    waves_of,
 };
 pub use issue::{
     CardIssue, Issue, IssueAttachment, IssueChange, IssueComment, IssueError, IssueFilters,
@@ -243,6 +252,7 @@ pub use verification::{
     VerificationGateCreateParams, VerificationGateId, VerificationRun, VerificationRunCreateParams,
     VerificationRunId, no_progress_detected, resolve_loop_outcome,
 };
+pub use workspace::{Workspace, WorkspaceError, WorkspaceId, WorkspaceName};
 pub use worktree::{
     AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, CardWorktree, CardWorktreeSpec,
     LazyCardWorktreeSpecInput, PreviewBaseBranchChange, RestoreCardWorktreeSpecInput,

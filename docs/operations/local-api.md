@@ -10,6 +10,15 @@ The sidecar listens on this machine. Every call except health needs the session 
 
 See [HTTP activity reference](../reference/http-activity.md).
 
+## Initiatives
+
+- Workspaces: `GET/POST /api/project-workspaces`, `GET/PUT /api/project-workspaces/{id}`
+- Initiatives: `GET/POST /api/initiatives`, `GET /api/initiatives/{id}`
+- Contract: `POST /api/initiatives/{id}/approve-contract` and `.../request-changes`
+- Run: `POST /api/initiatives/{id}/stop`, `.../cancel`, `.../review-changeset`
+
+See [Initiatives](../concepts/initiatives.md).
+
 ## Registry
 
 - Catalog: `GET/POST /api/registry`, `DELETE /api/registry/{id}`

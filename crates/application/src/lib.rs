@@ -21,6 +21,7 @@ pub mod doctor;
 pub mod flow;
 #[allow(missing_docs)]
 pub mod git;
+pub mod initiative;
 pub mod issue;
 pub mod journal;
 pub mod knowledge;
@@ -51,4 +52,5 @@ pub mod usage;
 pub mod vault;
 /// Bounded verification gate CRUD, runs, and runner port.
 pub mod verification;
+pub mod workspace;
 pub mod worktree;

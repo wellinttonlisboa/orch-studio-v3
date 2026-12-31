@@ -68,7 +68,7 @@ function statusOf(value: string): RequestQueueStatus {
 }
 
 function workTypeOf(value: string): RequestWorkType {
-  if (value === "chat" || value === "quick_task") {
+  if (value === "chat" || value === "quick_task" || value === "initiative") {
     return value;
   }
   return "card";

@@ -8,6 +8,7 @@ mod automation;
 mod board;
 mod flow;
 mod foundation;
+mod initiative;
 mod insight;
 mod issue;
 mod knowledge;
@@ -40,6 +41,7 @@ use automation::AutomationPorts;
 use board::BoardPorts;
 use flow::FlowPorts;
 use foundation::Foundation;
+use initiative::{InitiativePorts, InitiativeWire};
 use insight::InsightPorts;
 use issue::IssuePorts;
 use knowledge::KnowledgePorts;
@@ -69,6 +71,7 @@ pub struct Runtime {
     automation: AutomationPorts,
     board: BoardPorts,
     flow: FlowPorts,
+    initiative: InitiativePorts,
     insight: InsightPorts,
     issue: IssuePorts,
     knowledge: KnowledgePorts,
@@ -140,6 +143,16 @@ impl Runtime {
             &base, &agents, &board, &project, &worktree, &vault, &records, &insight, &settings,
             doubles,
         );
+        let initiative = InitiativePorts::wire(InitiativeWire {
+            base: &base,
+            project: &project,
+            board: &board,
+            worktree: &worktree,
+            agent_runs: &agent_runs,
+            agents: &agents,
+            issue: &issue,
+            activity: &activity,
+        });
         let runtime = Self {
             base,
             activity,
@@ -149,6 +162,7 @@ impl Runtime {
             automation,
             board,
             flow,
+            initiative,
             insight,
             issue,
             knowledge,

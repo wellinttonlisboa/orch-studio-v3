@@ -1,4 +1,4 @@
-import type { AgentRunGateway } from "@/application/ports/agentRunGateway";
+import type { ActivityPulse, AgentRunGateway } from "@/application/ports/agentRunGateway";
 import type { TransportKind } from "@/application/ports/systemGateway";
 import type { WorkingAgent } from "@/domain/agentRun/workingAgent";
 import type {
@@ -144,6 +144,31 @@ export function createHttpAgentRunGateway(
       return () => {
         changes.delete(onChange);
         closeIfIdle();
+      };
+    },
+    subscribeActivityEvents(onEvent) {
+      const source = new EventSource(activityUrl(baseUrl, "0"));
+      source.addEventListener("activity", (event) => {
+        const message = event as MessageEvent<string>;
+        if (typeof message.data !== "string") {
+          return;
+        }
+        try {
+          const parsed = JSON.parse(message.data) as ActivityEventDto;
+          if (!parsed.kind) {
+            return;
+          }
+          const pulse: ActivityPulse = {
+            kind: parsed.kind,
+            atUnixMs: parsed.at_unix_ms ?? 0,
+          };
+          onEvent(pulse);
+        } catch {
+          // ignore malformed frames
+        }
+      });
+      return () => {
+        source.close();
       };
     },
     async stopRun(projectId, runId) {

@@ -80,6 +80,8 @@ One prefix, `/api`, and one place for each thing. Paths have no version: the app
 | `/api/projects/{id}/knowledge/…` | Memories, decisions, rules, the chosen documents, and `search` in all of them. `/api/memory-choices` says whether agents are reminded |
 | `/api/projects/{id}/board` | The board as a whole and its columns |
 | `/api/workspaces/{analyze,init,clone}` | Folders that are not registered yet |
+| `/api/project-workspaces` | Workspaces that group registered projects |
+| `/api/initiatives` | Cross-project initiatives: contract, waves, changeset, stop, cancel |
 | `/api/hub` | Summary of every project |
 | `/api/projects/{id}/runs/{run_id}/…` | One run of an agent, for a card or a conversation: its stream, its output, and the answers to it |
 | `/api/projects/{id}/agent-sessions/…` | Conversations, their runs, the messages that wait in `…/queue`, and the pictures of the messages in `…/images/{id}`. `…/hand-off` and `…/continue` go on in another one |

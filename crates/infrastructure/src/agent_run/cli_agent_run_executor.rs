@@ -140,7 +140,9 @@ impl CliAgentRunExecutor {
             return task;
         };
         if let Ok(roots) = mounts.additional_roots.list(&path).await {
+            let extra = std::mem::take(&mut task.additional_roots);
             task.additional_roots = roots;
+            task.additional_roots.extend(extra);
         }
         task
     }

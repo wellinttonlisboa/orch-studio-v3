@@ -2,7 +2,9 @@
 """Stand-in for Claude Code while the E2E server runs."""
 
 import json
+import os
 import sys
+import time
 
 args = sys.argv[1:]
 if "--version" in args or (args[:1] == ["version"]):
@@ -10,6 +12,53 @@ if "--version" in args or (args[:1] == ["version"]):
     raise SystemExit(0)
 if "--help" in args or "-h" in args:
     print("Claude Code\n  -p --output-format stream-json --input-format stream-json")
+    raise SystemExit(0)
+
+
+def write_initiative_plan(prompt: str) -> None:
+    marker = "into "
+    start = prompt.find(marker)
+    output_dir = "."
+    if start >= 0:
+        rest = prompt[start + len(marker) :]
+        output_dir = rest.split("\n", 1)[0].rstrip(".").strip() or "."
+    os.makedirs(output_dir, exist_ok=True)
+    with open(os.path.join(output_dir, "openapi.yaml"), "w", encoding="utf-8") as handle:
+        handle.write(
+            "openapi: 3.1.0\ninfo:\n  title: Shared contract\n  version: 1.0.0\n"
+            "paths:\n  /v2/authorizations:\n    post:\n      operationId: createAuthorization\n"
+            "      summary: Create an authorization\n      responses:\n        '201':\n"
+            "          description: created\n"
+        )
+    with open(os.path.join(output_dir, "event.avsc"), "w", encoding="utf-8") as handle:
+        handle.write(
+            '{"type":"record","name":"AuthorizationCreated","fields":[{"name":"id","type":"string"}]}'
+        )
+    with open(os.path.join(output_dir, "types.ts"), "w", encoding="utf-8") as handle:
+        handle.write("export type Authorization = { id: string };\n")
+    with open(os.path.join(output_dir, "plan.json"), "w", encoding="utf-8") as handle:
+        handle.write("{}\n")
+
+
+def hold_if_asked() -> None:
+    hold = os.environ.get("CODE_STUDIO_E2E_HOLD_RUNS")
+    if not hold or not os.path.exists(hold):
+        return
+    producer = ""
+    try:
+        with open(hold, encoding="utf-8") as handle:
+            producer = handle.read().strip()
+    except OSError:
+        producer = ""
+    if producer and producer in os.getcwd():
+        return
+    while os.path.exists(hold):
+        time.sleep(0.2)
+
+
+plan_prompt = next((arg for arg in args if "CODE_STUDIO_INITIATIVE_PLAN" in arg), "")
+if plan_prompt:
+    write_initiative_plan(plan_prompt)
     raise SystemExit(0)
 
 print(
@@ -63,6 +112,16 @@ for line in sys.stdin:
         continue
     if message.get("type") != "user":
         continue
+    hold_if_asked()
+    if "/cs-init-" in os.getcwd():
+        change = os.path.join(os.getcwd(), "initiative-change.txt")
+        with open(change, "w", encoding="utf-8") as handle:
+            handle.write("Pix authorization change\n")
+        os.system("git add initiative-change.txt >/dev/null 2>&1")
+        os.system(
+            "git -c user.email=initiative@code-studio.test -c user.name='Initiative E2E' "
+            "commit -m 'initiative change' >/dev/null 2>&1"
+        )
     print(
         json.dumps(
             {

@@ -13,7 +13,7 @@ use std::sync::Arc;
 /// Issues of a tracker.
 pub(super) struct IssuePorts {
     sources: Arc<dyn IssueSourceRepository>,
-    card_issues: Arc<dyn CardIssueRepository>,
+    pub(super) card_issues: Arc<dyn CardIssueRepository>,
     tracker: Arc<dyn IssueTracker>,
 }
 

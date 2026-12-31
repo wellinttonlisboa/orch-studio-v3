@@ -6,6 +6,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Initiatives.** A workspace groups projects. New request can dispatch an Initiative: the planning agent drafts a shared contract, Needs you asks for approval, then one child card per repository runs in waves. Consumers mount the producer worktree read-only. Mission Control groups the child runs and counts the initiative as one item. Stop all keeps worktrees and Draft PRs. Cancel rolls back after confirmation. `cs workspace` and `cs initiative` share the same use cases as `/api/project-workspaces` and `/api/initiatives`.
+
 - **Central registry.** Git registries layered Organization, User, and Workspace, plus local Project overrides, resolve skills, rules, hooks, workflows, and profiles by slug. The Registry page and `cs registry` add, list, sync, pin, override, trust, and materialize. `.code/registry.lock` pins url, ref, and commit. Sync previews incoming commits, a grouped diff, and the lockfile. Executable items stay untrusted until Approve & trust. Materialize writes `.claude/`, `.cursor/rules/*.mdc`, and a marked `AGENTS.md` section without clobbering user text.
 
 - **Additional roots reach every agent run.** Card, Chat, and Quick task dispatches, including Mission Control and queued requests, mount `[workspace.additional_roots]` from `.code/project.toml`. Claude Code and Grok Build receive `--add-dir` for each root. A root is read-only unless `read_only=false`. Claude denies edits on a read-only root.
