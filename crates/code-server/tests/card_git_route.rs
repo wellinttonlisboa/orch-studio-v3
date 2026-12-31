@@ -43,6 +43,8 @@ impl World {
         std::fs::write(folder.join("a.txt"), "a\n").expect("write");
         git(&folder, &["add", "."]);
         git(&folder, &["commit", "-q", "-m", "a"]);
+        git(&folder, &["config", "user.name", "a"]);
+        git(&folder, &["config", "user.email", "a@b"]);
         git(&remote, &["init", "-q", "--bare"]);
         git(&folder, &["remote", "add", "origin", remote.to_str().expect("remote")]);
         let runtime = Runtime::bootstrap_with_config_dir(dir.path().join("cfg")).await.expect("rt");

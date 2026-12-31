@@ -19,6 +19,8 @@ fn init_repo(folder: &Path) {
     std::fs::write(folder.join("readme.md"), "hello\n").expect("write");
     git(folder, &["add", "."]);
     git(folder, &["commit", "-q", "-m", "init"]);
+    git(folder, &["config", "user.name", "a"]);
+    git(folder, &["config", "user.email", "a@b"]);
 }
 
 #[tokio::test]
