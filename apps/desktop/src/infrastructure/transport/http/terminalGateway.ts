@@ -50,6 +50,14 @@ export function createHttpTerminalGateway(
       typing.delete(terminalId);
       await deleteJson(url(terminalId));
     },
+    async closeCard(projectId, cardId) {
+      await deleteJson(
+        apiUrl(
+          `/api/projects/${encodeURIComponent(projectId)}/cards/${encodeURIComponent(cardId)}/terminals`,
+          baseUrl,
+        ),
+      );
+    },
     follow(terminalId, listener) {
       const source = new EventSource(url(terminalId, "/stream"));
       source.addEventListener("past", (event) => listener.onPast(bytesOf(event)));

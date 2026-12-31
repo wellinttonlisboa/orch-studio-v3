@@ -25,10 +25,11 @@ export function shouldIgnoreGlobalShortcut(event: KeyboardEvent): boolean {
     return true;
   }
   const target = event.target;
-  if (isEditableTarget(target)) {
-    return true;
+  const inTerminal = target instanceof Element && target.closest(".xterm") !== null;
+  if (inTerminal) {
+    return !(event.metaKey || event.ctrlKey);
   }
-  if (target instanceof Element && target.closest(".xterm") !== null) {
+  if (isEditableTarget(target)) {
     return true;
   }
   return false;

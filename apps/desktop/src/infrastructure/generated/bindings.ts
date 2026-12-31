@@ -46,6 +46,30 @@ code: string;
 /**  Names and numbers it mentions. */
 values: { [key in string]: string } };
 
+/**  Words that a person wrote on a worktree line. */
+export type AddCardReviewNoteBody = {
+	/**  File in the worktree. */
+	path: string,
+	/**  Line the note is anchored to. */
+	line: number,
+	/**  What it says. */
+	content: string,
+	/**  CLI that answers the follow-up. */
+	provider_slug: string,
+	/**  Model, when the person picked one. */
+	model_id?: string | null,
+	/**  Effort, when the person picked one. */
+	reasoning_effort?: string | null,
+};
+
+/**  The note and the follow-up that was queued. */
+export type AddCardReviewNoteDto = {
+	/**  The note. */
+	note: CardReviewNoteDto,
+	/**  Follow-up id queued for the agent. */
+	follow_up_id: string,
+};
+
 /**  Additional workspace root on the wire. */
 export type AdditionalRootDto = {
 	/**  Stable root identifier. */
@@ -947,6 +971,20 @@ export type CardReconcileDto = {
 	has_tasks: boolean,
 	pending_gate?: string | null,
 	next_activity: NextCardActivityDto,
+};
+
+/**  An inline review note anchored to a line. */
+export type CardReviewNoteDto = {
+	/**  Tells it from the others. */
+	id: string,
+	/**  File in the worktree. */
+	path: string,
+	/**  Line the note is anchored to. */
+	line: number,
+	/**  What it says. */
+	content: string,
+	/**  Whether a person marked it resolved. */
+	resolved: boolean,
 };
 
 export type CardReviewReportDto = {

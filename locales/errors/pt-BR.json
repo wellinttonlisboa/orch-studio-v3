@@ -340,5 +340,6 @@
   "git.force_push_needs_confirm": "O force-push pede uma confirmação destrutiva.",
   "git.invalid_path": "“{{subject}}” não é um arquivo dentro do worktree do card.",
   "git.main_checkout": "As ações Git de um card rodam no worktree dele, nunca na pasta do projeto.",
-  "git.worktree_missing": "Este card ainda não tem pasta de worktree."
+  "git.worktree_missing": "Este card ainda não tem pasta de worktree.",
+  "note.not_found": "Esta nota de revisão não existe mais."
 }

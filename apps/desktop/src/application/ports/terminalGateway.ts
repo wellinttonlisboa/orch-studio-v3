@@ -18,6 +18,8 @@ export interface TerminalGateway {
   resize(terminalId: string, rows: number, cols: number): Promise<void>;
   /** Stops what works in it, and forgets it. */
   close(terminalId: string): Promise<void>;
+  /** Stops every terminal of a card worktree. */
+  closeCard(projectId: string, cardId: string): Promise<void>;
   /** Follows one until the returned function is called. */
   follow(terminalId: string, listener: TerminalListener): () => void;
 }

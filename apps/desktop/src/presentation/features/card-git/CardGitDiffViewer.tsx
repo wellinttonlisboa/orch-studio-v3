@@ -13,12 +13,15 @@ import { resolveTheme, useUiStore } from "@/stores/uiStore";
 type DiffStyle = "unified" | "split";
 
 type CardGitDiffViewerProps = {
+  projectId: string;
+  cardId: string;
   diffs: CardGitDiff[];
   files: CardGitFile[];
   additions: number;
   deletions: number;
   selectedPath: string | null;
   onSelectPath: (path: string) => void;
+  onReveal?: (path: string) => void;
 };
 
 function languageOf(path: string): string | undefined {
@@ -45,8 +48,8 @@ function countsOf(path: string, files: CardGitFile[]): { additions: number; dele
 }
 
 function reviewLineOf(contents: string): number {
-  const lines = contents.split("\n").length;
-  return lines >= 34 ? 34 : Math.max(1, lines);
+  const lines = contents.replace(/\n$/, "").split("\n").length;
+  return lines >= 36 ? 36 : Math.max(1, lines);
 }
 
 function hunkHeadersOf(patch: string): string[] {
@@ -55,12 +58,15 @@ function hunkHeadersOf(patch: string): string[] {
 
 /** Unified or split diffs of a card worktree, with Pierre highlighting. */
 export function CardGitDiffViewer({
+  projectId,
+  cardId,
   diffs,
   files,
   additions,
   deletions,
   selectedPath,
   onSelectPath,
+  onReveal,
 }: CardGitDiffViewerProps) {
   const { t } = useTranslation();
   const themePreference = useUiStore((state) => state.themePreference);
@@ -135,7 +141,10 @@ export function CardGitDiffViewer({
             <button
               type="button"
               className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
-              onClick={() => onSelectPath(item.diff.path)}
+              onClick={() => {
+                onSelectPath(item.diff.path);
+                onReveal?.(item.diff.path);
+              }}
             >
               <span className="truncate font-mono text-xs font-bold">{item.diff.path}</span>
               <span className="shrink-0 font-mono text-xs">
@@ -173,7 +182,14 @@ export function CardGitDiffViewer({
                       ? [{ side: "additions", lineNumber: item.reviewLine }]
                       : undefined
                   }
-                  renderAnnotation={() => <CardGitReviewNote line={item.reviewLine} />}
+                  renderAnnotation={() => (
+                    <CardGitReviewNote
+                      projectId={projectId}
+                      cardId={cardId}
+                      path={item.diff.path}
+                      line={item.reviewLine}
+                    />
+                  )}
                 />
               </>
             )}

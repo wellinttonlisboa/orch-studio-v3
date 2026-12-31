@@ -14,6 +14,8 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
+- **Board, split panes, Chat | Terminal, inline review, and file tree.** The board tab is `Board · <project>` with Compozy columns Needs you, Working, Waiting, In review, and Done. Column assignment is derived on the backend; Needs you wins over running work, and merging a pull request does not finish a card while Homolog or Production is pending. The editor splits right or down, and any tab can move to the split. Chat | Terminal opens a real PTY in the card worktree. Inline review notes queue into the Chat IDE follow-up list. The Files tab shows the worktree tree with git decorations and a read-only Shiki viewer.
+
 - **Chat IDE.** The Agent tab opens `/board/$cardId?view=chat`: a virtualized transcript of the card run, collapsible tool cards, an execution plan synced with the card tasks, an inline approval that is the same request as Needs you, and a composer with `@` mentions, `/` commands, model and effort, and a follow-up queue. `/board/$cardId` still opens the card journey. Follow-ups are stored in `card_follow_ups` and go in order when the run ends. Start-run HTTP accepts `model_id`, `reasoning_effort`, and `permission_ceiling`.
 
 - **IDE shell.** The desktop frame is the approved editor shell: title bar with search and New request, a six-icon rail, a virtualized Workspaces & Cards sidebar, editor tabs, a right inspector with the Stage pipeline, and a worktree status bar. Knowledge stays on the rail. Registry and Initiatives stay in overflow and ⌘K. `/initiatives` opens Mission Control. Pipeline data comes from `GET /api/projects/{id}/cards/{card_id}/pipeline`.

@@ -19,7 +19,7 @@ const sampleCard: BoardCard = {
   estimatedCostUsd: 0,
   ownerHandle: null,
   labelIds: [],
-  boardColumn: "agent",
+  boardColumn: "working",
   needsYouReason: null,
   stages: [
     { stage: "specify", progress: "active" },

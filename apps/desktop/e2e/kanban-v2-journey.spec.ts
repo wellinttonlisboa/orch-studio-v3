@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -13,18 +13,24 @@ test.describe("Kanban v2 journey", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("board-column-agent")).toBeVisible();
-    await expect(page.getByTestId("board-column-agent")).toBeVisible();
+    await expect(page.getByTestId("board-column-needs_you")).toBeVisible();
+    await expect(page.getByTestId("board-column-working")).toBeVisible();
+    await expect(page.getByTestId("board-column-waiting")).toBeVisible();
+    await expect(page.getByTestId("board-column-in_review")).toBeVisible();
+    await expect(page.getByTestId("board-column-done")).toBeVisible();
+    await page.getByTestId("board-agent-filter").click();
     await expect(page.getByTestId("board-toolbar-status")).toBeVisible();
     await expect(page.getByTestId("board-toolbar-stage")).toBeVisible();
     await expect(page.getByTestId("board-filter-mine")).toBeVisible();
     await expect(page.getByTestId("board-search")).toBeVisible();
 
     await page.getByTestId("board-toolbar-stage").click();
+    await page.getByTestId("board-view-kanban").click();
+    await page.getByTestId("board-agent-filter").click();
     await page.getByTestId("board-filter-mine").click();
 
     const title = `E2E v2 ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     await expect(page.getByTestId("kanban-card").filter({ hasText: title })).toBeVisible({
       timeout: 10_000,
@@ -33,7 +39,7 @@ test.describe("Kanban v2 journey", () => {
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
     await expect(card.getByTestId("kanban-card-diff")).toBeVisible();
-    await expect(card.getByTestId("card-stage-bar")).toBeVisible();
+    await expect(card.getByTestId("kanban-card-stage")).toBeVisible();
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
     await page.goto(`/board/${cardId}`);

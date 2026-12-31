@@ -54,12 +54,47 @@ export async function activateSampleProjectFromHub(
   await expect(open).toBeVisible({ timeout: 20_000 });
   await open.click();
   await page.waitForURL(/\/board/, { timeout: 15_000 });
+  await dismissPendingWorktreeAsks(page);
+  await revealBoardCards(page);
+}
+
+/** Loads every paginated board column so a card past the first page is reachable. */
+export async function revealBoardCards(page: Page) {
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const more = page.locator('[data-testid^="board-load-more-"]').first();
+    if (!(await more.isVisible().catch(() => false))) {
+      return;
+    }
+    await more.click();
+  }
+}
+
+/** Answers leftover worktree-removal asks so later board actions stay reachable. */
+export async function dismissPendingWorktreeAsks(page: Page) {
+  const dialog = page.getByTestId("remove-worktree-dialog");
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    if (!(await dialog.isVisible().catch(() => false))) {
+      return;
+    }
+    await page.getByTestId("remove-worktree-keep").click();
+    await expect(dialog).toHaveCount(0);
+  }
+}
+
+/** Opens + New card and creates a card from the board header. */
+export async function createBoardCard(page: Page, title: string) {
+  await dismissPendingWorktreeAsks(page);
+  const titleField = page.getByTestId("board-new-card-title");
+  if (!(await titleField.isVisible().catch(() => false))) {
+    await page.getByTestId("board-new-card").click();
+  }
+  await titleField.fill(title);
 }
 
 /** Chooses a row in an `EntityPicker` popover (rendered as a dialog + cmdk list). */
 export async function pickEntityPickerOption(page: Page, triggerTestId: string, label: string) {
   await page.getByTestId(triggerTestId).click();
-  const dialog = page.locator('[data-slot="popover-content"][data-state="open"]');
+  const dialog = page.locator('[data-slot="popover-content"][data-state="open"]').last();
   await expect(dialog).toBeVisible();
   await dialog.getByRole("option", { name: label }).click();
 }

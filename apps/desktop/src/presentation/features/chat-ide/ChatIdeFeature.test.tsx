@@ -199,8 +199,8 @@ vi.mock("@/application/useCases/agentRun/useAnswerAgentRequest", () => ({
   useAnswerAgentRequest: () => ({ mutate: answer, isPending: false }),
 }));
 
-vi.mock("@/presentation/features/bottom-panel/useBottomTerminals", () => ({
-  useBottomTerminals: () => ({ openHere: vi.fn() }),
+vi.mock("@/presentation/features/chat-ide/ChatIdeTerminalPane", () => ({
+  ChatIdeTerminalPane: () => <div data-testid="chat-ide-pty" />,
 }));
 
 vi.mock("@/presentation/hooks/useCliName", () => ({

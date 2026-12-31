@@ -104,8 +104,7 @@ impl<'a> GetBoardProjectionHandler<'a> {
             });
         }
         let agent_working_count =
-            cards.iter().filter(|c| c.projection.column == BoardColumn::AgentWorking).count()
-                as u32;
+            cards.iter().filter(|c| c.projection.column == BoardColumn::Working).count() as u32;
         let needs_you_count =
             cards.iter().filter(|c| c.projection.column == BoardColumn::NeedsYou).count() as u32;
         let mut column_counts = Vec::new();

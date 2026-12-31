@@ -118,7 +118,7 @@ async fn reopening_a_stage_asks_for_its_approval_again() {
     assert_eq!(journey["pending_gate"], "spec");
     assert_eq!(journey["stages"][0], json!({ "stage": "specify", "progress": "blocked" }));
     let (_, board) = call(&app, "GET", "/api/projects/demo/board/projection", Value::Null).await;
-    assert_eq!(board["cards"][0]["board_column"], "you");
+    assert_eq!(board["cards"][0]["board_column"], "needs_you");
     assert_eq!(board["cards"][0]["stages"], journey["stages"], "every screen says the same");
 }
 

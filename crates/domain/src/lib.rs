@@ -98,7 +98,7 @@ pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
     BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardFollowUp,
     CardHumanId, CardId, CardLabel, CardLabelId, CardPipeline, CardPipelineStep,
-    CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
+    CardReconciliationInput, CardReconciliationPlanner, CardReviewNote, CardReviewPlannerSnapshot,
     CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSignals, CardSize,
     CardStage, CardStageProgress, CardStageView, CodeReview, CreateCardParams, DeploymentStatus,
     FileLayerDiffSummary, HumanGate, LabelGroup, LabelGroupId, NeedsYouReason, NextCardActivity,

@@ -67,8 +67,7 @@ export function cardMatchesWorkspaceFilter(
     return false;
   }
   if (filter.stages.length > 0) {
-    const stage =
-      card.stage === "release" && card.boardColumn === "homolog" ? "homolog" : card.stage;
+    const stage = card.stage === "release" ? "homolog" : card.stage;
     if (!filter.stages.includes(stage as WorkspaceStageFilter)) {
       return false;
     }

@@ -74,6 +74,7 @@ impl Terminals for PtyTerminals {
         place: TerminalPlace,
         folder: Option<&str>,
         action: Option<TerminalAction>,
+        read_only_roots: &[String],
     ) -> Result<TerminalSession, PortError> {
         let home = || dirs::home_dir().unwrap_or_default().to_string_lossy().into_owned();
         let folder = folder.map_or_else(home, ToOwned::to_owned);
@@ -83,7 +84,8 @@ impl Terminals for PtyTerminals {
         let number = self.opened.fetch_add(1, Ordering::Relaxed) + 1;
         let id =
             TerminalSessionId::new(format!("terminal-{number}")).map_err(PortError::rejected)?;
-        let terminal = blocking(move || start(id, place, folder, action)).await?;
+        let roots = read_only_roots.to_vec();
+        let terminal = blocking(move || start(id, place, folder, action, roots)).await?;
         let session = terminal.session.clone();
         locked(&self.open).push(Arc::new(terminal));
         Ok(session)
@@ -146,13 +148,18 @@ fn start(
     place: TerminalPlace,
     folder: String,
     action: Option<TerminalAction>,
+    read_only_roots: Vec<String>,
 ) -> Result<Terminal, PortError> {
+    mount_read_only_roots(&folder, &read_only_roots);
     let pair = native_pty_system().openpty(FIRST_SIZE).map_err(|e| failed("openpty", &e))?;
     // The login shell of the person: an app opened by the system does not have their PATH.
     let mut command = CommandBuilder::new_default_prog();
     command.cwd(&folder);
     command.env("TERM", "xterm-256color");
     command.env("COLORTERM", "truecolor");
+    if !read_only_roots.is_empty() {
+        command.env("CODE_STUDIO_RO_ROOTS", read_only_roots.join(":"));
+    }
     let shell = program_label(&command.get_shell());
     let mut child = pair.slave.spawn_command(command).map_err(|e| failed("spawn", &e))?;
     drop(pair.slave);
@@ -186,6 +193,41 @@ fn start(
         output,
         ended,
     })
+}
+
+/// Mounts additional roots read-only beside the worktree. A failed mount leaves a symlink.
+fn mount_read_only_roots(folder: &str, roots: &[String]) {
+    if roots.is_empty() {
+        return;
+    }
+    let mount_root = Path::new(folder).join(".additional-roots");
+    let _ = std::fs::create_dir_all(&mount_root);
+    for (index, root) in roots.iter().enumerate() {
+        let source = Path::new(root);
+        if !source.is_dir() {
+            continue;
+        }
+        let dest = mount_root.join(format!("root-{index}"));
+        let _ = std::fs::create_dir_all(&dest);
+        #[cfg(unix)]
+        {
+            let bound = std::process::Command::new("mount")
+                .args(["--bind", root, dest.to_string_lossy().as_ref()])
+                .status()
+                .is_ok_and(|status| status.success());
+            if bound {
+                let _ = std::process::Command::new("mount")
+                    .args(["-o", "remount,ro,bind", dest.to_string_lossy().as_ref()])
+                    .status();
+                continue;
+            }
+            let _ = std::os::unix::fs::symlink(source, &dest);
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = source;
+        }
+    }
 }
 
 /// The program that has the terminal now, when it is not the shell.

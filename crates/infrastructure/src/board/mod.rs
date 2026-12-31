@@ -18,6 +18,7 @@ mod rollout_file_schema;
 mod shared_label_group_repository;
 mod spec_checks_file_schema;
 mod sqlite_card_follow_ups;
+mod sqlite_card_review_notes;
 pub mod utf8_truncate_limit;
 
 pub use card_run_outcome_applier::CardRunOutcomeApplier;
@@ -31,3 +32,4 @@ pub use in_memory_task_line::InMemoryTaskLine;
 pub use persistence::FileBoardRepository;
 pub use shared_label_group_repository::{LABELS_FILE, SharedLabelGroupRepository};
 pub use sqlite_card_follow_ups::SqliteCardFollowUps;
+pub use sqlite_card_review_notes::SqliteCardReviewNotes;

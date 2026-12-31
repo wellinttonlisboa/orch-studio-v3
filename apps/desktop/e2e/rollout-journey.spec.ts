@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 
@@ -13,7 +13,7 @@ test.describe("Rollout journey", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     const title = `E2E rollout ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });

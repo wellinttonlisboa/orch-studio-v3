@@ -23,7 +23,7 @@ export function SpecKitAnalyzeBanner({ projectId, cardId }: SpecKitAnalyzeBanner
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm font-medium">{t("specKit.analyze.title")}</span>
         {report ? (
-          <StatusPill column={report.passed ? "done" : "you"}>
+          <StatusPill column={report.passed ? "done" : "needs_you"}>
             {report.passed ? t("specKit.analyze.passed") : t("specKit.analyze.failed")}
           </StatusPill>
         ) : (

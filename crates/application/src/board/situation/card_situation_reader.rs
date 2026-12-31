@@ -8,7 +8,10 @@ use crate::board::ports::{
     CardArtifactStore, CardReviewReportStore, CardRolloutStore, SpecChecksStore,
 };
 use crate::flow::ports::{AgentQuestionRepository, ApprovalRepository};
+use crate::merge_request::ports::MergeRequestHost;
+use crate::merge_request::services::ProjectHost;
 use crate::shared::ports::PortError;
+use crate::worktree::ports::CardWorktreeSpecRepository;
 
 /// Reads what is going on around the cards of a project.
 #[derive(Clone, Copy)]
@@ -29,6 +32,12 @@ pub struct CardSituationReader<'a> {
     pub approvals: &'a dyn ApprovalRepository,
     /// Questions agents asked.
     pub questions: &'a dyn AgentQuestionRepository,
+    /// Branch of each card worktree.
+    pub specs: &'a dyn CardWorktreeSpecRepository,
+    /// Server of the project.
+    pub host: ProjectHost<'a>,
+    /// Merge requests of that server.
+    pub merge_requests: &'a dyn MergeRequestHost,
 }
 
 impl<'a> CardSituationReader<'a> {

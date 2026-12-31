@@ -7,10 +7,10 @@ import { cn } from "@/presentation/lib/cn";
 const statusPillVariants = cva("rounded-full font-semibold uppercase tracking-wide", {
   variants: {
     column: {
-      agent: "border-primary/40 bg-primary/10 text-foreground",
-      you: "border-destructive/40 bg-destructive/10 text-destructive",
+      needs_you: "border-destructive/40 bg-destructive/10 text-destructive",
+      working: "border-primary/40 bg-primary/10 text-foreground",
       waiting: "border-border text-muted-foreground",
-      homolog: "border-board-staging-accent/45 bg-board-staging-accent/12 text-foreground",
+      in_review: "border-board-staging-accent/45 bg-board-staging-accent/12 text-foreground",
       done: "border-project-ready-accent/40 bg-state-success-from text-foreground",
     },
     density: {

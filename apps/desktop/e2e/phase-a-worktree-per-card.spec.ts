@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub, seedEnglishUi } from "./helpers";
+import { activateSampleProjectFromHub, seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
 const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
@@ -29,7 +29,7 @@ test.describe("Phase A worktree per card", () => {
     );
 
     const title = `E2E Phase A create ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
@@ -87,7 +87,7 @@ test.describe("Phase A worktree per card", () => {
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
 
     const title = `E2E Phase A loading ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
@@ -101,7 +101,7 @@ test.describe("Phase A worktree per card", () => {
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
 
     const title = `E2E Phase A merge ${Date.now()}`;
-    await page.getByTestId("board-new-card-title").fill(title);
+    await createBoardCard(page, title);
     await page.getByTestId("board-create-card").click();
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });

@@ -4,6 +4,7 @@ import { useOpenTerminal } from "@/application/useCases/terminal/useOpenTerminal
 import { useTerminalPlaces } from "@/application/useCases/terminal/useTerminalPlaces";
 import { useTerminals } from "@/application/useCases/terminal/useTerminals";
 import type { Terminal, TerminalPlace } from "@/domain/terminal/terminal";
+import { useChatIdeTerminalStore } from "@/stores/chatIdeTerminalStore";
 import { useUiStore } from "@/stores/uiStore";
 import { useWorkbenchStore } from "@/stores/workbenchStore";
 
@@ -19,7 +20,8 @@ export function useBottomTerminals() {
   const projectId = useUiStore((s) => s.activeProjectId);
   const path = useRouterState({ select: (s) => s.location.pathname });
   const seen = useWorkbenchStore((s) => s.bottomOpen);
-  const terminals = useTerminals(projectId, seen) ?? NONE;
+  const claimed = useChatIdeTerminalStore((s) => s.ids);
+  const terminals = (useTerminals(projectId, seen) ?? NONE).filter((own) => !claimed[own.id]);
   const places = useTerminalPlaces({
     projectId,
     cardId: idAfter(path, "board"),

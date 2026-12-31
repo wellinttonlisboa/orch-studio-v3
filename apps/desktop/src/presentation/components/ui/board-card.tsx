@@ -8,10 +8,10 @@ import { cn } from "@/presentation/lib/cn";
 const boardCardVariants = cva("gap-3 py-3 shadow-sm transition-shadow hover:shadow-md", {
   variants: {
     column: {
-      agent: "border-l-[3px] border-l-primary/80",
-      you: "border-l-[3px] border-l-destructive",
+      needs_you: "border-l-[3px] border-l-destructive",
+      working: "border-l-[3px] border-l-primary/80",
       waiting: "",
-      homolog: "border-l-[3px] border-l-board-staging-accent",
+      in_review: "border-l-[3px] border-l-board-staging-accent",
       done: "border-l-[3px] border-l-project-ready-accent/70 opacity-90",
     },
   },

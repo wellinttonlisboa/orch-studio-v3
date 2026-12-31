@@ -340,5 +340,6 @@
   "git.force_push_needs_confirm": "Force-push needs a destructive confirm.",
   "git.invalid_path": "“{{subject}}” is not a file inside the card worktree.",
   "git.main_checkout": "Git actions of a card run in its worktree, never in the project folder.",
-  "git.worktree_missing": "This card has no worktree folder yet."
+  "git.worktree_missing": "This card has no worktree folder yet.",
+  "note.not_found": "This review note does not exist anymore."
 }
