@@ -1,14 +1,8 @@
 import { Columns2, PanelLeft, PanelRight, Search } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useWindowButtonsOverPage } from "@/application/useCases/system/useWindowButtonsOverPage";
-import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { AttentionPopover } from "@/presentation/components/AttentionPopover";
 import { useCommandPalette } from "@/presentation/components/commandPaletteContext";
-import { ProjectPicker } from "@/presentation/components/ProjectPicker";
-import { RunActionButton } from "@/presentation/features/actions/RunActionButton";
-import { TerminalToggle } from "@/presentation/features/bottom-panel/TerminalToggle";
 import { IdeNewRequestButton } from "@/presentation/features/ide/IdeNewRequestButton";
-import { UsagePopover } from "@/presentation/features/usage/UsagePopover";
 import { cn } from "@/presentation/lib/cn";
 import { useIdeStore } from "@/stores/ideStore";
 import { useUiStore } from "@/stores/uiStore";
@@ -21,7 +15,6 @@ export function IdeTitleBar() {
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const rightOpen = useIdeStore((s) => s.rightOpen);
   const setRightOpen = useIdeStore((s) => s.setRightOpen);
-  const { activeProject, activeProjectId, setActiveProjectId } = useActiveProject();
 
   return (
     <header
@@ -65,13 +58,6 @@ export function IdeTitleBar() {
         </kbd>
       </button>
       <div className="electron-no-drag flex items-center gap-1.5">
-        {activeProject ? (
-          <ProjectPicker active={activeProject} onPick={setActiveProjectId} />
-        ) : null}
-        {activeProjectId ? <RunActionButton projectId={activeProjectId} /> : null}
-        <UsagePopover />
-        {activeProjectId ? <AttentionPopover projectId={activeProjectId} /> : null}
-        <TerminalToggle />
         <IdeNewRequestButton />
         <button
           type="button"

@@ -22,6 +22,15 @@ pub struct ProjectCardSituations<'a> {
 }
 
 impl ProjectCardSituations<'_> {
+    /// CLI of the latest run of this card, when one exists.
+    #[must_use]
+    pub fn last_provider(&self, card: &Card) -> Option<String> {
+        self.runs
+            .iter()
+            .find(|run| run.card_id() == Some(card.id()))
+            .map(|run| run.provider_slug().to_owned())
+    }
+
     /// Situation of one card.
     pub async fn of(&self, card: &Card) -> Result<CardSituation, PortError> {
         let project_id = &self.project_id;

@@ -48,12 +48,10 @@ export function IdeStatusBar() {
         {status ? (
           <span>{t("ide.status.aheadBehind", { ahead: status.ahead, behind: status.behind })}</span>
         ) : null}
-        {working > 0 ? (
-          <span className="flex items-center gap-1 font-medium text-status-emerald">
-            <CheckCircle2 className="size-3" aria-hidden />
-            {t("ide.status.agents", { count: working })}
-          </span>
-        ) : null}
+        <span className="flex items-center gap-1 font-medium text-status-emerald">
+          <CheckCircle2 className="size-3" aria-hidden />
+          {t("ide.status.agents", { count: working })}
+        </span>
         <span>
           {status?.pullRequest
             ? t(`cardGit.checks.${status.pullRequest.checks}`, {

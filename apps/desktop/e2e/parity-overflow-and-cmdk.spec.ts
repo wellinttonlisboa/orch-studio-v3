@@ -57,6 +57,33 @@ test.describe("parity overflow and command palette", () => {
     await page.getByTestId("command-palette-input").fill("Agents");
     await page.getByTestId("command-palette-item-nav-agents").click();
     await expect(page).toHaveURL(/\/agents$/);
+
+    await expect(page.getByTestId("project-picker")).toHaveCount(0);
+    await expect(page.getByTestId("run-action")).toHaveCount(0);
+    await expect(page.getByTestId("usage-popover")).toHaveCount(0);
+    await expect(page.getByTestId("attention-popover-trigger")).toHaveCount(0);
+    await expect(page.getByTestId("terminal-toggle")).toHaveCount(0);
+
+    await page.getByTestId("sidebar-more-trigger").click();
+    await page.getByTestId("sidebar-more-link-usage").click();
+    await expect(page).toHaveURL(/\/usage$/);
+
+    await page.getByTestId("command-palette-trigger").click();
+    await page.getByTestId("command-palette-input").fill("Switch project");
+    await expect(page.getByTestId("command-palette-item-switch-project")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("command-palette-trigger").click();
+    await page.getByTestId("command-palette-input").fill("New terminal");
+    await expect(page.getByTestId("command-palette-item-new-terminal")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await page.getByTestId("command-palette-trigger").click();
+    await page.getByTestId("command-palette-input").fill("New action");
+    await expect(page.getByTestId("command-palette-item-run-action")).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(page.getByTestId("needs-you-rail")).toBeVisible();
   });
 
   test("legacy routes still open and never 404", async ({ page }) => {

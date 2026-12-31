@@ -1,5 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
-import { FileText, Folder, GitBranch } from "lucide-react";
+import { ClipboardCheck, FileText, Folder, GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
@@ -43,22 +43,34 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
           variant="panel"
           className="h-[34px] w-full justify-start gap-1 bg-surface-elevated px-2"
         >
-          <TabsTrigger value="card" className="gap-1 text-[11.5px]">
+          <TabsTrigger
+            value="card"
+            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
+          >
             <FileText className="size-3.5" aria-hidden />
             {t("ide.right.card")}
           </TabsTrigger>
-          <TabsTrigger value="git" className="gap-1 text-[11.5px]" data-testid="ide-right-git">
+          <TabsTrigger
+            value="git"
+            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
+            data-testid="ide-right-git"
+          >
             <GitBranch className="size-3.5" aria-hidden />
             {t("ide.right.git")}
-            <span className="rounded-full bg-accent-muted px-1 text-[10px] text-accent-brand">
-              {fileCount}
-            </span>
+            <span className="text-[10px] font-semibold text-accent-brand">{fileCount}</span>
           </TabsTrigger>
-          <TabsTrigger value="files" className="gap-1 text-[11.5px]">
+          <TabsTrigger
+            value="files"
+            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
+          >
             <Folder className="size-3.5" aria-hidden />
             {t("ide.right.files")}
           </TabsTrigger>
-          <TabsTrigger value="checks" className="text-[11.5px]">
+          <TabsTrigger
+            value="checks"
+            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
+          >
+            <ClipboardCheck className="size-3.5" aria-hidden />
             {t("ide.right.checks")}
           </TabsTrigger>
         </TabsList>

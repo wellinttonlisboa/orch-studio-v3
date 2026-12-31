@@ -8,15 +8,25 @@ import { cn } from "@/presentation/lib/cn";
 
 type CardPipelineStepRowProps = {
   step: CardPipelineStep;
+  actorLabel: string | null;
   nextLabel: string | null;
+  nextAction: string | null;
   onNext: () => void;
 };
 
-export function CardPipelineStepRow({ step, nextLabel, onNext }: CardPipelineStepRowProps) {
+export function CardPipelineStepRow({
+  step,
+  actorLabel,
+  nextLabel,
+  nextAction,
+  onNext,
+}: CardPipelineStepRowProps) {
   const { t } = useTranslation();
   const cliName = useCliName();
   const actor =
-    step.actor === "you" ? t("ide.pipeline.you") : step.actor ? cliName(step.actor) : null;
+    step.actor === "you"
+      ? t("ide.pipeline.you")
+      : (actorLabel ?? (step.actor ? cliName(step.actor) : null));
   const time =
     step.durationMs !== null
       ? formatPipelineDuration(step.durationMs)
@@ -67,11 +77,7 @@ export function CardPipelineStepRow({ step, nextLabel, onNext }: CardPipelineSte
             </span>
             {actor ? (
               <span className="inline-flex items-center gap-1 text-[10px] text-text-muted">
-                {step.actor === "you" ? (
-                  <UserRound className="size-2.5" aria-hidden />
-                ) : (
-                  <Bot className="size-2.5" aria-hidden />
-                )}
+                {step.actor === "you" ? <UserRound className="size-2.5" aria-hidden /> : null}
                 {actor}
               </span>
             ) : null}
@@ -151,7 +157,7 @@ export function CardPipelineStepRow({ step, nextLabel, onNext }: CardPipelineSte
               {nextLabel}
             </p>
             <Button size="xs" className="mt-1.5 h-6 w-full text-[10.5px]" onClick={onNext}>
-              {t("ide.pipeline.openTask")}
+              {nextAction ?? t("ide.pipeline.openTask")}
               <ArrowRight className="size-2.5" aria-hidden />
             </Button>
           </div>

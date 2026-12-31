@@ -158,7 +158,12 @@ fn duration_of(runs: &[&PipelineRun], current: bool, now_unix_ms: u64) -> Option
         return None;
     }
     let mut total = 0_u64;
+    let mut counted = false;
     for run in runs {
+        if run.status == AgentRunStatus::Failed {
+            continue;
+        }
+        counted = true;
         let ended = run.finished_at_unix_ms.unwrap_or(if current {
             now_unix_ms
         } else {
@@ -166,7 +171,7 @@ fn duration_of(runs: &[&PipelineRun], current: bool, now_unix_ms: u64) -> Option
         });
         total = total.saturating_add(ended.saturating_sub(run.started_at_unix_ms));
     }
-    Some(total)
+    counted.then_some(total)
 }
 
 fn actor_of(step: PipelineStep, runs: &[&PipelineRun]) -> Option<String> {
@@ -226,6 +231,8 @@ mod tests {
         assert_eq!(of(PipelineStep::Implement).status, PipelineStepStatus::Current);
         assert_eq!(of(PipelineStep::Implement).attempts.len(), 1);
         assert!(of(PipelineStep::Implement).attempts[0].retried);
+        assert_eq!(of(PipelineStep::Implement).duration_ms, Some(42 * 60_000));
+        assert_eq!(pipeline.total_duration_ms, 78 * 60_000);
         assert_eq!(of(PipelineStep::Review).status, PipelineStepStatus::Upcoming);
         assert_eq!(of(PipelineStep::Homolog).status, PipelineStepStatus::Blocked);
         assert_eq!(of(PipelineStep::Production).status, PipelineStepStatus::Blocked);

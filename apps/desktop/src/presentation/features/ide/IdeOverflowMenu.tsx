@@ -2,6 +2,7 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import { MoreHorizontal } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useHasProject } from "@/application/useCases/useHasProject";
 import { overflowNavItems } from "@/domain/navigation/ideRailConfig";
 import {
@@ -10,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/presentation/components/ui/dropdown-menu";
+import { RunActionButton } from "@/presentation/features/actions/RunActionButton";
 import { cn } from "@/presentation/lib/cn";
 
 const MENU_EXIT_WAIT_MS = 400;
@@ -30,6 +32,7 @@ function openWhenMenuExitFinishes(setOpen: (open: boolean) => void) {
 export function IdeOverflowMenu() {
   const { t } = useTranslation();
   const hasProject = useHasProject();
+  const { activeProjectId } = useActiveProject();
   const items = overflowNavItems(hasProject);
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
@@ -96,6 +99,11 @@ export function IdeOverflowMenu() {
             {t("nav.initiatives")}
           </Link>
         </DropdownMenuItem>
+        {activeProjectId ? (
+          <div className="px-2 py-1">
+            <RunActionButton projectId={activeProjectId} />
+          </div>
+        ) : null}
       </DropdownMenuContent>
     </DropdownMenu>
   );

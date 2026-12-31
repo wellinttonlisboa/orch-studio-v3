@@ -190,6 +190,33 @@ export function CommandPalette() {
       },
       {
         kind: "action",
+        id: "open-usage",
+        label: t("commandPalette.action.openUsage"),
+        run: () => navigate({ to: "/usage" }),
+      },
+      {
+        kind: "action",
+        id: "open-attention",
+        label: t("commandPalette.action.openAttention"),
+        run: () => {
+          document.querySelector<HTMLButtonElement>('[data-testid="needs-you-rail"]')?.click();
+        },
+      },
+      {
+        kind: "action",
+        id: "run-action",
+        label: t("commandPalette.action.runAction"),
+        run: () => {
+          document
+            .querySelector<HTMLButtonElement>('[data-testid="sidebar-more-trigger"]')
+            ?.click();
+          window.setTimeout(() => {
+            document.querySelector<HTMLButtonElement>('[data-testid="run-action"]')?.click();
+          }, 450);
+        },
+      },
+      {
+        kind: "action",
         id: "agent-profiles",
         label: t("commandPalette.action.agentProfiles"),
         run: () => navigate({ to: "/agents" }),

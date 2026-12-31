@@ -52,7 +52,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     ? location.pathname.slice("/board/".length).split("/")[0] || null
     : null;
   const cardId = selectedCardId ?? location.search.card ?? boardCard;
-  const journeyOpen = Boolean(boardCard);
 
   const persistedSettings = useQuery({
     queryKey: ["settings", "app", "hydrate", settings.kind],
@@ -139,7 +138,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <BottomPanel />
                 </div>
               </Panel>
-              {rightOpen && cardId && !journeyOpen ? (
+              {rightOpen && cardId ? (
                 <>
                   <Separator className="w-1 bg-border-hairline" />
                   <Panel id="inspector" defaultSize="276px" minSize="240px" maxSize="420px">

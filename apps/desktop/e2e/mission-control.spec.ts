@@ -115,10 +115,7 @@ test.describe("Mission Control", () => {
       await expect(page.getByTestId("mission-projects")).toBeVisible();
       await page.getByTestId(`mission-open-board-${other.id}`).click();
       await expect(page).toHaveURL(/\/board\/?$/);
-      await expect(page.getByTestId("project-picker")).toHaveAttribute(
-        "aria-label",
-        /Board Target/,
-      );
+      await expect(page.getByTestId("workspace-sidebar")).toContainText("Board Target");
     } finally {
       await request.delete(`${env.apiUrl}/api/projects/${other.id}`);
     }

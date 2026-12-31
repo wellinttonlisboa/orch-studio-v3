@@ -81,7 +81,7 @@ export function IdeNewRequestButton() {
             return (
               <DropdownMenuItem
                 key={item.type}
-                className="items-start gap-2.5 p-2"
+                className={cn("items-start gap-2.5 p-2", item.type === "chat" && "bg-accent-muted")}
                 data-testid={`ide-new-request-${item.type}`}
                 onSelect={() => openComposer(item.type)}
               >

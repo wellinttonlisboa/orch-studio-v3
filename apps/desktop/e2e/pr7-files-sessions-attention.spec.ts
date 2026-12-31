@@ -90,8 +90,8 @@ test.describe("PR7 files, sessions, and attention", () => {
 
     await page.goto("/");
     await ensureEnglishUi(page, env.projectId);
-    await page.getByTestId("attention-popover-trigger").click();
-    await expect(page.getByTestId("attention-popover")).toBeVisible();
+    await page.getByTestId("needs-you-rail").click();
+    await expect(page.getByTestId("needs-you-rail")).toBeVisible();
     const openButtons = page.getByTestId("attention-item-open");
     if ((await openButtons.count()) > 0) {
       await openButtons.first().click();
