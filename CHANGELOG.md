@@ -4,6 +4,10 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ## [Unreleased]
 
+### Fixed
+
+- Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
+
 ### Added
 
 - **Worktree per card from creation.** Every card gets its own git worktree and branch at Specify: short id such as `SP-131`, branch `card/<short-id>-<slug>`, folder `.code/worktrees/card-<short-id>`. Board cards show the branch chip and `+N −N` or Clean. The board header chip **Worktree on create** defaults to on. Copy-on-write of `node_modules` and `target` is optional and off by default. When a card is merged or Done, Needs you asks before the worktree is removed; dirty folders need a destructive confirm. Existing cards without a folder receive one on the next open. `cs card worktree status|create|remove` and the matching HTTP endpoints share the same use cases.
