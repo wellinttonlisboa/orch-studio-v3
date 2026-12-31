@@ -8,6 +8,7 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 - Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
 - Asking a CLI for its newest version waits when Linux reports the program busy because another process still has the file open for writing.
+- Creating a card while the board is still loading reloads the board and worktree status, so the new card and its branch chip appear.
 
 ### Added
 

@@ -48,6 +48,53 @@ test.describe("Phase A worktree per card", () => {
     expect(body.branch.startsWith("card/")).toBe(true);
   });
 
+  test("a card created while the board is still loading appears with its branch", async ({
+    page,
+  }) => {
+    let heldProjection = false;
+    let heldStatuses = false;
+    await page.route("**/api/projects/*/board/projection**", async (route) => {
+      if (!heldProjection) {
+        heldProjection = true;
+        const response = await route.fetch();
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        try {
+          await route.fulfill({ response });
+        } catch {
+          // The first load may already have been cancelled after the card was created.
+        }
+        return;
+      }
+      await route.continue();
+    });
+    await page.route("**/api/projects/*/card-worktrees**", async (route) => {
+      if (!heldStatuses) {
+        heldStatuses = true;
+        const response = await route.fetch();
+        await new Promise((resolve) => setTimeout(resolve, 2_000));
+        try {
+          await route.fulfill({ response });
+        } catch {
+          // The first load may already have been cancelled after the card was created.
+        }
+        return;
+      }
+      await route.continue();
+    });
+
+    await seedEnglishUi(page, env.projectId);
+    await activateSampleProjectFromHub(page);
+    await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
+
+    const title = `E2E Phase A loading ${Date.now()}`;
+    await page.getByTestId("board-new-card-title").fill(title);
+    await page.getByTestId("board-create-card").click();
+    const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
+    await expect(card).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByTestId("kanban-card-branch")).toBeVisible({ timeout: 10_000 });
+    await expect(card.getByTestId("kanban-card-diff")).toBeVisible();
+  });
+
   test("a merged card asks before the worktree is removed", async ({ page, request }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
