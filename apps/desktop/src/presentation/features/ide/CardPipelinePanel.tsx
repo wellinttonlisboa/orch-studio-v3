@@ -4,10 +4,10 @@ import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgen
 import { useCardPipeline } from "@/application/useCases/board/useCardPipeline";
 import { useCardTaskPrompts } from "@/application/useCases/cardOrchestration/useCardTaskPrompts";
 import type { NextCardActivity } from "@/domain/board/cardReconcile";
-import { formatPipelineDuration } from "@/domain/ide/formatPipelineDuration";
 import { shortCliName } from "@/domain/ide/shortCliName";
 import { Card } from "@/presentation/components/ui/card";
 import { CardPipelineStepRow } from "@/presentation/features/ide/CardPipelineStepRow";
+import { pipelineDurationLabel } from "@/presentation/features/ide/pipelineDurationLabel";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 
@@ -65,7 +65,7 @@ type CardPipelinePanelProps = {
 };
 
 export function CardPipelinePanel({ projectId, cardId, onNext }: CardPipelinePanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const errorText = useErrorText();
   const pipeline = useCardPipeline(projectId, cardId);
   const stageAgents = useStageAgents(projectId).data;
@@ -105,7 +105,9 @@ export function CardPipelinePanel({ projectId, cardId, onNext }: CardPipelinePan
         </span>
         <span className="inline-flex items-center gap-1">
           <Clock className="size-2.5" aria-hidden />
-          {t("ide.pipeline.total", { time: formatPipelineDuration(data.totalDurationMs) })}
+          {t("ide.pipeline.total", {
+            time: pipelineDurationLabel(data.totalDurationMs, i18n.language),
+          })}
         </span>
       </div>
       <div className="flex h-1 overflow-hidden rounded bg-surface-canvas">

@@ -14,7 +14,7 @@ export function ChatExecutionPlan({ items }: ChatExecutionPlanProps) {
   const percent = items.length === 0 ? 0 : Math.round((done / items.length) * 100);
   return (
     <Card
-      className="gap-1 rounded-[7px] border border-border-hairline bg-[#fcfcfd] px-2.5 py-1.5 shadow-none"
+      className="gap-1 rounded-[7px] border border-border-hairline bg-surface-elevated px-2.5 py-1.5 shadow-none"
       data-testid="chat-ide-plan"
     >
       <div className="mb-1 flex items-center justify-between text-[11px] font-semibold">

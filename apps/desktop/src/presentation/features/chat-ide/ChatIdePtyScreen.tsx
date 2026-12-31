@@ -11,18 +11,20 @@ import { TERMINALS_KEY } from "@/application/useCases/terminal/useTerminals";
 import { useUiStore } from "@/stores/uiStore";
 import "@xterm/xterm/css/xterm.css";
 
-function colorsOf() {
+function colorsOf(place: Element) {
+  const style = getComputedStyle(place);
+  const color = (name: string) => style.getPropertyValue(name).trim() || undefined;
   return {
-    background: "#0f1419",
-    foreground: "#e6edf3",
-    cursor: "#e6edf3",
-    cursorAccent: "#0f1419",
-    selectionBackground: "#264f78",
-    red: "#f07178",
-    green: "#7fd99a",
-    yellow: "#e6c07b",
-    blue: "#79b8ff",
-    magenta: "#d2a8ff",
+    background: color("--surface-canvas"),
+    foreground: color("--text-primary"),
+    cursor: color("--text-primary"),
+    cursorAccent: color("--surface-canvas"),
+    selectionBackground: color("--surface-interactive"),
+    red: color("--status-rose"),
+    green: color("--status-emerald"),
+    yellow: color("--status-amber"),
+    blue: color("--status-blue"),
+    magenta: color("--accent-brand-bright"),
   };
 }
 
@@ -53,7 +55,7 @@ export function ChatIdePtyScreen({ terminalId, title, search, onSize }: ChatIdeP
       fontFamily: getComputedStyle(box).fontFamily,
       fontSize: 12,
       scrollback: 5_000,
-      theme: colorsOf(),
+      theme: colorsOf(box),
     });
     screen.current = own;
     const fit = new FitAddon();
@@ -131,7 +133,7 @@ export function ChatIdePtyScreen({ terminalId, title, search, onSize }: ChatIdeP
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
       if (screen.current && place.current) {
-        screen.current.options.theme = colorsOf();
+        screen.current.options.theme = colorsOf(place.current);
       }
     });
     return () => cancelAnimationFrame(frame);
@@ -140,7 +142,7 @@ export function ChatIdePtyScreen({ terminalId, title, search, onSize }: ChatIdeP
   return (
     <section
       aria-label={t("terminal.screen", { name: title })}
-      className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-[#0f1419] px-3 py-2 font-mono"
+      className="relative min-h-0 min-w-0 flex-1 overflow-hidden bg-surface-canvas px-3 py-2 font-mono"
       data-testid="chat-ide-pty-screen"
     >
       <div ref={place} className="size-full" />

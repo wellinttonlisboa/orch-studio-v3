@@ -1,10 +1,11 @@
 import { useTranslation } from "react-i18next";
 import { useAttentionSettings } from "@/application/useCases/settings/useAttentionSettings";
 import { useUpdateAttentionSettings } from "@/application/useCases/settings/useUpdateAttentionSettings";
+import { IDE_SHORTCUTS } from "@/domain/ide/ideShortcut";
 import { SHORTCUT_ACTION_IDS } from "@/domain/settings/attentionSettings";
 import { CommitInput } from "@/presentation/components/ui/commit-input";
 import { SettingGroup } from "@/presentation/features/settings/SettingGroup";
-import { DEFAULT_SHORTCUT_CHORDS } from "@/presentation/lib/keyboardChord";
+import { DEFAULT_SHORTCUT_CHORDS, formatChordLabel } from "@/presentation/lib/keyboardChord";
 
 export function SettingsShortcutsSection() {
   const { t } = useTranslation();
@@ -41,6 +42,18 @@ export function SettingsShortcutsSection() {
           </div>
         );
       })}
+      {IDE_SHORTCUTS.map((shortcut) => (
+        <div
+          key={shortcut.id}
+          className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5"
+          data-testid={`settings-ide-shortcut-${shortcut.id}`}
+        >
+          <span className="text-sm font-medium">{t(`settings.shortcuts.ide.${shortcut.id}`)}</span>
+          <kbd className="font-mono text-[13px] text-text-muted">
+            {formatChordLabel(shortcut.chord)}
+          </kbd>
+        </div>
+      ))}
     </SettingGroup>
   );
 }

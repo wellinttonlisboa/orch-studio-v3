@@ -89,9 +89,9 @@ export function ChatEditDiff({ file }: ChatEditDiffProps) {
           key={`${line.kind}-${line.number ?? "x"}-${line.text}`}
           className={
             line.kind === "added"
-              ? "flex bg-[#e6f9ed] px-2 text-[#14532d]"
+              ? "flex bg-status-emerald/15 px-2 text-status-emerald"
               : line.kind === "removed"
-                ? "flex bg-[#fdecec] px-2 text-[#7f1d1d]"
+                ? "flex bg-status-rose/15 px-2 text-status-rose"
                 : "flex px-2 text-text-secondary"
           }
           data-testid="chat-ide-diff-line"

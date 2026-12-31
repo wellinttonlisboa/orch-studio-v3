@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import type { AgentItem } from "@/domain/agentRun/agentRun";
 import { thoughtSummary, toolSeconds } from "@/domain/chatIde/chatTranscript";
 import { Button } from "@/presentation/components/ui/button";
+import { chatDurationLabel } from "@/presentation/features/chat-ide/chatDurationLabel";
 
 type ChatThinkingRowProps = {
   item: AgentItem;
@@ -12,17 +13,17 @@ type ChatThinkingRowProps = {
 
 /** Thinking, collapsed by default. */
 export function ChatThinkingRow({ item, steps }: ChatThinkingRowProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [open, setOpen] = useState(false);
   const text = item.kind.type === "reasoning" ? item.kind.text : "";
   const seconds = toolSeconds(item);
   const title =
     seconds === null
       ? t("chatIde.thinking")
-      : t("chatIde.thought", { seconds: seconds.toFixed(1) });
+      : t("chatIde.thought", { duration: chatDurationLabel(seconds, i18n.language) });
   return (
     <div
-      className="rounded-md border border-border-hairline bg-[#fafafd] px-2 py-1 text-[11px] text-text-muted"
+      className="rounded-md border border-border-hairline bg-surface-canvas px-2 py-1 text-[11px] text-text-muted"
       data-testid="chat-ide-thought"
     >
       <Button

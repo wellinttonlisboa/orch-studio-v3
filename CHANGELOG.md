@@ -4,6 +4,14 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ## [Unreleased]
 
+### Added
+
+- **IDE integration, empty states, and light/dark polish.** Mission Control, Needs you, Registry, and Initiatives open as editor tabs from the rail, overflow, ⌘K, and deep links. Tab state restores on relaunch. Empty Git, terminal, file tree, Chat IDE, Needs you, and sidebar surfaces use the solid empty-state pattern. Dark theme follows the approved mockup palette. Shortcuts are listed in ⌘K and Settings. The sidebar and transcript stay virtualized for large workspaces.
+
+### Changed
+
+- `/initiatives` lists initiatives as an editor tab instead of opening Mission Control.
+
 ### Fixed
 
 - The Chat IDE composer stays at the bottom of the Agent tab, the streaming line stays above it, the latest edit shows its diff rows, the execution plan lists every task, inserted mentions are chips, Needs you opens the inline approval, the status bar counts a running card agent, and Homolog and Production keep the human-gate badges.

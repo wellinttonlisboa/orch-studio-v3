@@ -1,6 +1,7 @@
 import type { GitStatusEntry } from "@pierre/trees";
 import { FileTree, useFileTree } from "@pierre/trees/react";
 import { useNavigate } from "@tanstack/react-router";
+import { Folder } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
@@ -8,6 +9,7 @@ import { useListProjectFiles } from "@/application/useCases/projectFiles/useList
 import type { CardGitFile } from "@/domain/cardGit/cardGitFile";
 import type { CardGitStatus } from "@/domain/cardGit/cardGitStatus";
 import type { ProjectFileEntry } from "@/domain/projectFiles/projectFileEntry";
+import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { useIdeStore } from "@/stores/ideStore";
 
 type IdeFilesPanelProps = {
@@ -145,7 +147,14 @@ export function IdeFilesPanel({ projectId, status }: IdeFilesPanelProps) {
     return <p className="text-[11px] text-text-muted">{t("state.loading")}</p>;
   }
   if ((listed.data ?? []).length === 0) {
-    return <p className="text-[11px] text-text-muted">{t("ide.files.emptyTree")}</p>;
+    return (
+      <IdeEmptyState
+        testId="ide-files-empty"
+        icon={Folder}
+        title={t("ide.files.emptyTitle")}
+        description={t("ide.files.emptyTree")}
+      />
+    );
   }
 
   return (

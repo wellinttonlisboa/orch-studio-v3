@@ -6,6 +6,7 @@ import { readTargets, testsPassed, toolSeconds } from "@/domain/chatIde/chatTran
 import { Button } from "@/presentation/components/ui/button";
 import { Card } from "@/presentation/components/ui/card";
 import { ChatEditDiff } from "@/presentation/features/chat-ide/ChatEditDiff";
+import { chatDurationLabel } from "@/presentation/features/chat-ide/chatDurationLabel";
 import { cn } from "@/presentation/lib/cn";
 
 type ChatToolCardProps =
@@ -13,17 +14,14 @@ type ChatToolCardProps =
   | { kind: "edit"; item: AgentItem; defaultOpen?: boolean }
   | { kind: "bash"; item: AgentItem; defaultOpen?: boolean };
 
-function durationLabel(
-  item: AgentItem,
-  t: (key: string, values?: Record<string, string>) => string,
-) {
+function durationLabel(item: AgentItem, locale: string) {
   const seconds = toolSeconds(item);
-  return seconds === null ? "" : t("chatIde.duration", { seconds: seconds.toFixed(1) });
+  return seconds === null ? "" : chatDurationLabel(seconds, locale);
 }
 
 /** Collapsible tool-call card. */
 export function ChatToolCard(props: ChatToolCardProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const expandedByDefault = props.kind === "read" ? false : (props.defaultOpen ?? true);
   const [open, setOpen] = useState(expandedByDefault);
   const Icon = props.kind === "read" ? Search : props.kind === "edit" ? FileDiff : Terminal;
@@ -92,7 +90,10 @@ export function ChatToolCard(props: ChatToolCardProps) {
           {passed !== null && seconds !== null ? (
             <span className="inline-flex items-center gap-0.5 font-semibold text-status-emerald">
               <Check className="size-3" aria-hidden />
-              {t("chatIde.passed", { count: passed, seconds: seconds.toFixed(1) })}
+              {t("chatIde.passed", {
+                count: passed,
+                duration: chatDurationLabel(seconds, i18n.language),
+              })}
             </span>
           ) : props.kind === "edit" ? (
             <span className="inline-flex items-center gap-0.5 font-semibold text-status-emerald">
@@ -102,7 +103,7 @@ export function ChatToolCard(props: ChatToolCardProps) {
           ) : item ? (
             <span className="inline-flex items-center gap-0.5 font-semibold text-status-emerald">
               <Check className="size-3" aria-hidden />
-              {durationLabel(item, t)}
+              {durationLabel(item, i18n.language)}
             </span>
           ) : null}
         </span>
@@ -124,7 +125,7 @@ export function ChatToolCard(props: ChatToolCardProps) {
         ? props.item.kind.files.map((file) => <ChatEditDiff key={file.path} file={file} />)
         : null}
       {open && props.kind === "bash" ? (
-        <pre className="whitespace-pre-wrap bg-[#141720] px-2.5 py-1.5 font-mono text-[10.5px] leading-[1.46] text-[#d8dee9]">
+        <pre className="whitespace-pre-wrap bg-surface-docked px-2.5 py-1.5 font-mono text-[10.5px] leading-[1.46] text-text-primary">
           {props.item.output}
         </pre>
       ) : null}

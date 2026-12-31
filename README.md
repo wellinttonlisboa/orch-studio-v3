@@ -21,6 +21,21 @@ Dependency rule: **outer layers depend inward**; `domain` depends on nothing out
 
 See [ARCHITECTURE.md](./ARCHITECTURE.md), [AGENTS.md](./AGENTS.md), and [docs/README.md](./docs/README.md) for standing design rules, API contracts, and the documentation set.
 
+## IDE shell
+
+The desktop frame is the approved editor shell: Workspaces & Cards, editor tabs, Chat IDE, Git, board, and the Stage pipeline. Light is the default; dark follows the approved mockup. Feature parity is listed in [docs/ide-parity-matrix.md](./docs/ide-parity-matrix.md).
+
+### Screenshots
+
+| Surface | Light | Dark |
+| --- | --- | --- |
+| Chat IDE | ![Chat IDE in light theme](./docs/screenshots/ide-chat-light.png) | ![Chat IDE in dark theme](./docs/screenshots/ide-chat-dark.png) |
+| Board | ![Board in light theme](./docs/screenshots/ide-board-light.png) | ![Board in dark theme](./docs/screenshots/ide-board-dark.png) |
+| Git panel | ![Git panel in light theme](./docs/screenshots/ide-git-light.png) | ![Git panel in dark theme](./docs/screenshots/ide-git-dark.png) |
+| Terminal split | ![Terminal split in light theme](./docs/screenshots/ide-terminal-light.png) | ![Terminal split in dark theme](./docs/screenshots/ide-terminal-dark.png) |
+| Mission Control | ![Mission Control tab in light theme](./docs/screenshots/ide-mission-control-light.png) | ![Mission Control tab in dark theme](./docs/screenshots/ide-mission-control-dark.png) |
+| Empty Chat IDE | ![Empty Chat IDE in light theme](./docs/screenshots/ide-empty-chat-light.png) | ![Empty Chat IDE in dark theme](./docs/screenshots/ide-empty-chat-dark.png) |
+
 ## Prerequisites
 
 - **Rust 1.100.1** (`rust-toolchain.toml` pins toolchain + `clippy` / `rustfmt`)
