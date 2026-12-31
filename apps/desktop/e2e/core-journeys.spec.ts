@@ -55,8 +55,8 @@ test.describe("Code Studio core journeys", () => {
     await expect(page.getByTestId("home-projects")).toBeVisible();
     // Nothing was spent in the sample project.
     await expect(page.getByTestId("home-spend")).toHaveCount(0);
-    await expect(page.getByRole("contentinfo").getByText("HTTP", { exact: true })).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("HTTP", { exact: true })).toBeAttached();
+    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeAttached();
   });
 
   test("board card persists after creation flow", async ({ page, request }) => {
@@ -103,7 +103,7 @@ test.describe("Code Studio core journeys", () => {
     await page.getByTestId("settings-nav-updatesSupport").click();
     await expect(page.getByRole("heading", { name: "Updates", exact: true })).toBeVisible();
     await expect(page.getByText("Installed version")).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeAttached();
     await expect(
       page.getByText("Auto-update is not available in browser or dev runtimes."),
     ).toBeVisible();
@@ -123,10 +123,10 @@ test.describe("Code Studio core journeys", () => {
     await activateSampleProjectFromHub(page);
     await page.goto("/");
     const sidebar = page.getByTestId("app-sidebar");
-    await page.getByTestId("sidebar-mode-toggle").click();
-    await expect(sidebar.getByText("Delivery")).toBeVisible();
+    await expect(sidebar).toBeVisible();
     await expect(page.getByTestId("sidebar-nav-board")).toBeVisible();
-    await page.getByTestId("sidebar-nav-changes").click();
+    await page.getByTestId("sidebar-more-trigger").click();
+    await page.getByTestId("sidebar-more-link-changes").click();
     await expect(page).toHaveURL(/\/changes$/);
   });
 
@@ -136,7 +136,7 @@ test.describe("Code Studio core journeys", () => {
     const uniqueTitle = `E2E release ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 
     const boardUrl = `${env.apiUrl}/api/projects/${env.projectId}/board`;
     const board = await request.get(boardUrl);

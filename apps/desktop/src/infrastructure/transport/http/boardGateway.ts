@@ -9,6 +9,7 @@ import type {
   BoardProjectionDto,
   CardDto,
   CardJourneyDto,
+  CardPipelineDto,
 } from "@/infrastructure/generated/bindings";
 import {
   apiUrl,
@@ -24,6 +25,7 @@ import {
   mapBoardProjection,
   mapCardJourney,
 } from "@/infrastructure/transport/mappers/boardMapper";
+import { mapCardPipeline } from "@/infrastructure/transport/mappers/mapCardPipeline";
 
 function projectPath(projectId: string, baseUrl: string, suffix: string): string {
   return apiUrl(`/api/projects/${encodeURIComponent(projectId)}${suffix}`, baseUrl);
@@ -88,6 +90,12 @@ export function createHttpBoardGateway(
         projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/journey`),
       );
       return mapCardJourney(dto);
+    },
+    async getCardPipeline(projectId, cardId) {
+      const dto = await getJson<CardPipelineDto>(
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/pipeline`),
+      );
+      return mapCardPipeline(dto);
     },
     async transitionStage(projectId, cardId, stage) {
       const dto = await postJson<CardDto>(

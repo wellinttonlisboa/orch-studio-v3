@@ -15,6 +15,7 @@ pub mod get_board_projection;
 pub mod get_card_checks;
 pub mod get_card_journey;
 pub mod get_card_live_run;
+pub mod get_card_pipeline;
 pub mod get_card_review_report;
 pub mod get_card_rollout;
 pub mod list_card_task_prompts;

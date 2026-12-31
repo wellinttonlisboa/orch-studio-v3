@@ -59,21 +59,23 @@ export function TasksPanel({ projectId, cardId }: TasksPanelProps) {
           {view === "document" ? (
             document
           ) : (
-            <div className="grid items-start gap-4 xl:grid-cols-[minmax(280px,2fr)_minmax(0,3fr)]">
-              <TaskList
-                projectId={projectId}
-                cardId={cardId}
-                tasks={tasks}
-                shownId={task.id}
-                onPick={setPickedId}
-              />
-              <TaskPromptView
-                key={task.id}
-                projectId={projectId}
-                cardId={cardId}
-                task={task}
-                onEditTasks={() => setView("document")}
-              />
+            <div className="@container min-w-0">
+              <div className="grid items-start gap-4 @min-[720px]:grid-cols-[minmax(280px,2fr)_minmax(0,3fr)]">
+                <TaskList
+                  projectId={projectId}
+                  cardId={cardId}
+                  tasks={tasks}
+                  shownId={task.id}
+                  onPick={setPickedId}
+                />
+                <TaskPromptView
+                  key={task.id}
+                  projectId={projectId}
+                  cardId={cardId}
+                  task={task}
+                  onEditTasks={() => setView("document")}
+                />
+              </div>
             </div>
           )}
         </>

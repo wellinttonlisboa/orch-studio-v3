@@ -10,10 +10,10 @@
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
 
-  --spacing-titlebar: 2.875rem;
+  --spacing-titlebar: 2.375rem;
   --spacing-window-buttons: 5.5rem;
-  --spacing-statusbar: 1.625rem;
-  --spacing-sidebar: 16rem;
+  --spacing-statusbar: 1.5rem;
+  --spacing-sidebar: 15.5rem;
 
   --duration-motion-fast: 140ms;
   --duration-motion-normal: 200ms;
@@ -24,21 +24,21 @@
 
 /* Light */
 :root {
-  --surface-canvas: #f7f8fc;
-  --surface-docked: #eceff8;
+  --surface-canvas: #f6f7f9;
+  --surface-docked: #f1f3f6;
   --surface-elevated: #ffffff;
-  --surface-interactive: #e1e6f4;
+  --surface-interactive: #eaedf2;
 
   --surface-0: var(--surface-canvas);
   --surface-1: var(--surface-docked);
   --surface-2: var(--surface-elevated);
 
-  --border-hairline: #d8dde9;
-  --border-subtle: #bcc4db;
+  --border-hairline: #e2e5ec;
+  --border-subtle: #d1d5df;
 
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #57637a;
+  --text-primary: #111827;
+  --text-secondary: #5b6475;
+  --text-muted: #8a93a5;
 
   --accent-brand: #6c57ff;
   --accent-brand-bright: #5b46f0;
@@ -87,23 +87,23 @@
   --focus-ring: rgba(108, 87, 255, 0.55);
 }
 
-/* Dark (default) */
+/* Dark */
 .dark {
-  --surface-canvas: #0d1224;
-  --surface-docked: #0a0e1d;
-  --surface-elevated: #111832;
-  --surface-interactive: #1a2240;
+  --surface-canvas: #0c0e14;
+  --surface-docked: #10131b;
+  --surface-elevated: #161922;
+  --surface-interactive: #1c2030;
 
   --surface-0: var(--surface-canvas);
   --surface-1: var(--surface-docked);
   --surface-2: var(--surface-elevated);
 
-  --border-hairline: #1f2849;
-  --border-subtle: #33406d;
+  --border-hairline: #2a2f3d;
+  --border-subtle: #3a4154;
 
-  --text-primary: #f7f8fc;
-  --text-secondary: #c5cbe0;
-  --text-muted: #949dc0;
+  --text-primary: #f3f4f8;
+  --text-secondary: #c5c9d6;
+  --text-muted: #8b93a7;
 
   --accent-brand: #8b7bff;
   --accent-brand-bright: #a99dff;

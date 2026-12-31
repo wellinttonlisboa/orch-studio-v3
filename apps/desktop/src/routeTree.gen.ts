@@ -16,6 +16,7 @@ import { Route as BoardRouteImport } from './presentation/routes/board'
 import { Route as ChangesRouteImport } from './presentation/routes/changes'
 import { Route as DoctorRouteImport } from './presentation/routes/doctor'
 import { Route as GitRouteImport } from './presentation/routes/git'
+import { Route as InitiativesRouteImport } from './presentation/routes/initiatives'
 import { Route as IssuesRouteImport } from './presentation/routes/issues'
 import { Route as JournalRouteImport } from './presentation/routes/journal'
 import { Route as KnowledgeRouteImport } from './presentation/routes/knowledge'
@@ -71,6 +72,11 @@ const DoctorRoute = DoctorRouteImport.update({
 const GitRoute = GitRouteImport.update({
   id: '/git',
   path: '/git',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InitiativesRoute = InitiativesRouteImport.update({
+  id: '/initiatives',
+  path: '/initiatives',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IssuesRoute = IssuesRouteImport.update({
@@ -154,9 +160,9 @@ const BoardCardIdRoute = BoardCardIdRouteImport.update({
   getParentRoute: () => BoardRoute,
 } as any)
 const InitiativesInitiativeIdRoute = InitiativesInitiativeIdRouteImport.update({
-  id: '/initiatives/$initiativeId',
-  path: '/initiatives/$initiativeId',
-  getParentRoute: () => rootRouteImport,
+  id: '/$initiativeId',
+  path: '/$initiativeId',
+  getParentRoute: () => InitiativesRoute,
 } as any)
 const MergeRequestsIndexRoute = MergeRequestsIndexRouteImport.update({
   id: '/merge-requests/',
@@ -187,6 +193,7 @@ export interface FileRoutesByFullPath {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
@@ -216,6 +223,7 @@ export interface FileRoutesByTo {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
@@ -246,6 +254,7 @@ export interface FileRoutesById {
   '/changes': typeof ChangesRoute
   '/doctor': typeof DoctorRoute
   '/git': typeof GitRoute
+  '/initiatives': typeof InitiativesRouteWithChildren
   '/issues': typeof IssuesRoute
   '/journal': typeof JournalRoute
   '/knowledge': typeof KnowledgeRoute
@@ -278,6 +287,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/initiatives'
     | '/issues'
     | '/journal'
     | '/knowledge'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/initiatives'
     | '/issues'
     | '/journal'
     | '/knowledge'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/changes'
     | '/doctor'
     | '/git'
+    | '/initiatives'
     | '/issues'
     | '/journal'
     | '/knowledge'
@@ -367,6 +379,7 @@ export interface RootRouteChildren {
   ChangesRoute: typeof ChangesRoute
   DoctorRoute: typeof DoctorRoute
   GitRoute: typeof GitRoute
+  InitiativesRoute: typeof InitiativesRouteWithChildren
   IssuesRoute: typeof IssuesRoute
   JournalRoute: typeof JournalRoute
   KnowledgeRoute: typeof KnowledgeRoute
@@ -381,7 +394,6 @@ export interface RootRouteChildren {
   SprintsRoute: typeof SprintsRoute
   UsageRoute: typeof UsageRoute
   VaultRoute: typeof VaultRoute
-  InitiativesInitiativeIdRoute: typeof InitiativesInitiativeIdRoute
   MergeRequestsNumberRoute: typeof MergeRequestsNumberRoute
   MergeRequestsIndexRoute: typeof MergeRequestsIndexRoute
 }
@@ -435,6 +447,13 @@ declare module '@tanstack/react-router' {
       path: '/git'
       fullPath: '/git'
       preLoaderRoute: typeof GitRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/initiatives': {
+      id: '/initiatives'
+      path: '/initiatives'
+      fullPath: '/initiatives'
+      preLoaderRoute: typeof InitiativesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/issues': {
@@ -551,10 +570,10 @@ declare module '@tanstack/react-router' {
     }
     '/initiatives/$initiativeId': {
       id: '/initiatives/$initiativeId'
-      path: '/initiatives/$initiativeId'
+      path: '/$initiativeId'
       fullPath: '/initiatives/$initiativeId'
       preLoaderRoute: typeof InitiativesInitiativeIdRouteImport
-      parentRoute: typeof rootRouteImport
+      parentRoute: typeof InitiativesRoute
     }
     '/merge-requests/': {
       id: '/merge-requests/'
@@ -599,6 +618,18 @@ const BoardRouteChildren: BoardRouteChildren = {
 
 const BoardRouteWithChildren = BoardRoute._addFileChildren(BoardRouteChildren)
 
+interface InitiativesRouteChildren {
+  InitiativesInitiativeIdRoute: typeof InitiativesInitiativeIdRoute
+}
+
+const InitiativesRouteChildren: InitiativesRouteChildren = {
+  InitiativesInitiativeIdRoute: InitiativesInitiativeIdRoute,
+}
+
+const InitiativesRouteWithChildren = InitiativesRoute._addFileChildren(
+  InitiativesRouteChildren,
+)
+
 interface SessionsRouteChildren {
   SessionsSessionIdRoute: typeof SessionsSessionIdRoute
   SessionsIndexRoute: typeof SessionsIndexRoute
@@ -621,6 +652,7 @@ const rootRouteChildren: RootRouteChildren = {
   ChangesRoute: ChangesRoute,
   DoctorRoute: DoctorRoute,
   GitRoute: GitRoute,
+  InitiativesRoute: InitiativesRouteWithChildren,
   IssuesRoute: IssuesRoute,
   JournalRoute: JournalRoute,
   KnowledgeRoute: KnowledgeRoute,
@@ -635,7 +667,6 @@ const rootRouteChildren: RootRouteChildren = {
   SprintsRoute: SprintsRoute,
   UsageRoute: UsageRoute,
   VaultRoute: VaultRoute,
-  InitiativesInitiativeIdRoute: InitiativesInitiativeIdRoute,
   MergeRequestsNumberRoute: MergeRequestsNumberRoute,
   MergeRequestsIndexRoute: MergeRequestsIndexRoute,
 }

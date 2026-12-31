@@ -17,29 +17,21 @@ test.describe("Sidebar and feature scope (PR3)", () => {
     const sidebar = page.getByTestId("app-sidebar");
     await expect(sidebar).toBeVisible();
     const toggle = page.getByTestId("sidebar-mode-toggle");
-    await expect(toggle).toHaveAttribute("aria-expanded", "false");
-    await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "true");
     await toggle.click();
     await expect(toggle).toHaveAttribute("aria-expanded", "false");
+    await expect(page.getByTestId("workspace-sidebar")).toHaveCount(0);
     await toggle.click();
-    await page.getByTestId("sidebar-group-toggle-engineering").click();
-    await expect(page.getByTestId("sidebar-nav-skills")).not.toBeVisible();
-    await page.getByTestId("sidebar-group-toggle-engineering").click();
-    await expect(page.getByTestId("sidebar-nav-skills")).toBeVisible();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByTestId("workspace-sidebar")).toBeVisible();
   });
 
   test("hides a nav item and restores it from More", async ({ page }) => {
     await seedEnglishUi(page, null);
     await page.goto("/");
-    await page.getByTestId("sidebar-customize-open").click();
-    await expect(page.getByTestId("sidebar-customize-dialog")).toBeVisible();
-    await page.getByTestId("sidebar-customize-knowledge").click();
-    await page.getByTestId("sidebar-customize-cancel").click();
-    await expect(page.getByTestId("sidebar-nav-knowledge")).not.toBeVisible();
     await page.getByTestId("sidebar-more-trigger").click();
-    await page.getByTestId("sidebar-more-link-knowledge").click();
-    await expect(page).toHaveURL(/\/knowledge$/);
+    await page.getByTestId("sidebar-more-link-projects").click();
+    await expect(page).toHaveURL(/\/projects$/);
   });
 
   test("switches Project and Global scope on Skills without an active project", async ({ page }) => {

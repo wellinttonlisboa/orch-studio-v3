@@ -870,6 +870,46 @@ export type CardLabelDto = {
 	swatch: string,
 };
 
+/**  One failed attempt of a pipeline step. */
+export type CardPipelineAttemptDto = {
+	/**  Stable reason token. */
+	reason: string,
+	/**  Duration in milliseconds. */
+	duration_ms: number,
+	/**  Whether a later run finished. */
+	retried: boolean,
+};
+
+/**  Stage pipeline of a card. */
+export type CardPipelineDto = {
+	/**  Steps in order. */
+	steps: CardPipelineStepDto[],
+	/**  How many steps are done. */
+	completed: number,
+	/**  Sum of recorded durations. */
+	total_duration_ms: number,
+	/**  Current step token. */
+	current?: string | null,
+	/**  Next activity. */
+	next_activity: NextCardActivityDto,
+} & CardDto;
+
+/**  One step of the Stage pipeline. */
+export type CardPipelineStepDto = {
+	/**  Step token. */
+	step: string,
+	/**  Status token. */
+	status: string,
+	/**  CLI slug or `you`. */
+	actor?: string | null,
+	/**  Duration in milliseconds. */
+	duration_ms?: number | null,
+	/**  Failed attempts. */
+	attempts: CardPipelineAttemptDto[],
+	/**  Whether this step is a human gate. */
+	human_gate: boolean,
+};
+
 /**  Card economics summary on the wire. */
 export type CardQualitySummaryDto = {
 	/**  Card id. */

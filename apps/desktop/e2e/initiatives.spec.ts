@@ -130,7 +130,7 @@ test.describe("Initiatives", () => {
     if (await page.getByRole("button", { name: "Show only the icons of the menu" }).count()) {
       await page.getByTestId("sidebar-mode-toggle").click();
     }
-    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByTestId("mission-control").getByRole("button", { name: /New request/ }).click();
     await expect(page.getByTestId("new-request")).toBeVisible();
     await page.getByRole("button", { name: "Work type" }).click();
     await page.getByRole("button", { name: /^Initiative/ }).click();

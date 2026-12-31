@@ -20,11 +20,13 @@ test.describe("Terminal panel & journal", () => {
     await expect(page.getByTestId("journal-view")).toBeVisible({ timeout: 15_000 });
   });
 
-  test("a terminal opens from the top bar and hides", async ({ page }) => {
-    await page.getByTestId("terminal-toggle").click();
+  test("a terminal opens from the command palette and hides", async ({ page }) => {
+    await page.getByTestId("command-palette-trigger").click();
+    await page.getByTestId("command-palette-input").fill("New terminal");
+    await page.getByTestId("command-palette-item-new-terminal").click();
     await expect(page.getByTestId("terminal-screen")).toBeVisible({ timeout: 15_000 });
     await expect(page.locator(".xterm").first()).toBeVisible();
-    await page.getByTestId("terminal-toggle").click();
+    await page.getByRole("button", { name: "Hide" }).click();
     await expect(page.getByTestId("terminal-screen")).toBeHidden();
   });
 });

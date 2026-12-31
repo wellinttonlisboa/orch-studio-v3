@@ -27,7 +27,7 @@ test.describe("Refinement Q&A journey", () => {
     await page.goto("/board");
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 
     const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
     const body = (await board.json()) as { cards: { id: string; title: string }[] };

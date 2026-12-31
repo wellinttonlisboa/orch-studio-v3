@@ -142,12 +142,20 @@ export function CommandPalette() {
   );
 
   const defaultActions = useMemo((): PaletteRow[] => {
-    const nav: PaletteRow[] = navItemsFor(hasProject).map((item) => ({
-      kind: "action",
-      id: `nav-${item.id}`,
-      label: t(item.labelKey),
-      run: () => navigate({ to: item.to }),
-    }));
+    const nav: PaletteRow[] = [
+      ...navItemsFor(hasProject).map((item) => ({
+        kind: "action" as const,
+        id: `nav-${item.id}`,
+        label: t(item.labelKey),
+        run: () => navigate({ to: item.to }),
+      })),
+      {
+        kind: "action",
+        id: "nav-initiatives",
+        label: t("nav.initiatives"),
+        run: () => navigate({ to: "/initiatives" }),
+      },
+    ];
     const ofProject: PaletteRow[] = [
       {
         kind: "action",
@@ -179,6 +187,33 @@ export function CommandPalette() {
         label: t("commandPalette.action.newTerminal"),
         hint: formatChordLabel(chordForAction("new_terminal", bindings)),
         run: openTerminal,
+      },
+      {
+        kind: "action",
+        id: "open-usage",
+        label: t("commandPalette.action.openUsage"),
+        run: () => navigate({ to: "/usage" }),
+      },
+      {
+        kind: "action",
+        id: "open-attention",
+        label: t("commandPalette.action.openAttention"),
+        run: () => {
+          document.querySelector<HTMLButtonElement>('[data-testid="needs-you-rail"]')?.click();
+        },
+      },
+      {
+        kind: "action",
+        id: "run-action",
+        label: t("commandPalette.action.runAction"),
+        run: () => {
+          document
+            .querySelector<HTMLButtonElement>('[data-testid="sidebar-more-trigger"]')
+            ?.click();
+          window.setTimeout(() => {
+            document.querySelector<HTMLButtonElement>('[data-testid="run-action"]')?.click();
+          }, 450);
+        },
       },
       {
         kind: "action",

@@ -1,4 +1,5 @@
 import { useNavigate } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useCardGitDiffs } from "@/application/useCases/cardGit/useCardGitDiffs";
@@ -7,6 +8,7 @@ import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/emp
 import { CardGitDiffViewer } from "@/presentation/features/card-git/CardGitDiffViewer";
 import { CardGitPanel } from "@/presentation/features/card-git/CardGitPanel";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
+import { useIdeStore } from "@/stores/ideStore";
 
 type CardGitWorkspaceProps = {
   projectId: string;
@@ -16,6 +18,9 @@ type CardGitWorkspaceProps = {
 
 /** Card worktree diffs and the Git panel. */
 export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspaceProps) {
+  const ideGit = useIdeStore((s) => s.rightOpen && s.rightTab === "git");
+  const setSelectedCard = useIdeStore((s) => s.setSelectedCard);
+  const setRightTab = useIdeStore((s) => s.setRightTab);
   const { t } = useTranslation();
   const errorText = useErrorText();
   const navigate = useNavigate();
@@ -25,6 +30,13 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
   const card = cards.find((own) => own.id === selected);
   const status = useCardGitStatus(projectId, selected);
   const diffs = useCardGitDiffs(projectId, selected, null);
+
+  useEffect(() => {
+    if (selected) {
+      setSelectedCard(projectId, selected);
+      setRightTab("git");
+    }
+  }, [projectId, selected, setRightTab, setSelectedCard]);
 
   const go = (nextCard: string | null, nextFile: string | null) => {
     void navigate({
@@ -75,14 +87,16 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
               onSelectPath={(path) => go(selected, path)}
             />
           )}
-          <CardGitPanel
-            projectId={projectId}
-            cardId={selected}
-            cardTitle={card?.title ?? status.data.humanId}
-            status={status.data}
-            selectedPath={file}
-            onSelectPath={(path) => go(selected, path)}
-          />
+          {ideGit ? null : (
+            <CardGitPanel
+              projectId={projectId}
+              cardId={selected}
+              cardTitle={card?.title ?? status.data.humanId}
+              status={status.data}
+              selectedPath={file}
+              onSelectPath={(path) => go(selected, path)}
+            />
+          )}
         </div>
       ) : (
         <p className="p-4 text-sm text-text-secondary">{t("state.loading")}</p>

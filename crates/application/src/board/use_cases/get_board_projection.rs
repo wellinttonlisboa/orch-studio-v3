@@ -99,7 +99,7 @@ impl<'a> GetBoardProjectionHandler<'a> {
                 projection: situation.projection,
                 stages: situation.stages,
                 pending_approval_count: situation.signals.pending_approval_count,
-                agent_profile_slug: None,
+                agent_profile_slug: situations.last_provider(card),
                 label_tokens: resolve_labels(card.label_ids(), &label_groups),
             });
         }

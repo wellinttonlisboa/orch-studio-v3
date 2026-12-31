@@ -9,11 +9,11 @@ test.beforeAll(async () => {
 });
 
 test.describe("usage", () => {
-  test("the screen opens from the button of the top bar", async ({ page }) => {
+  test("the screen opens from the overflow menu", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await page.goto("/");
-    await page.getByTestId("usage-popover").click();
-    await page.getByTestId("usage-popover-content").getByRole("link", { name: "Open usage" }).click();
+    await page.getByTestId("sidebar-more-trigger").click();
+    await page.getByTestId("sidebar-more-link-usage").click();
     await expect(page.getByTestId("usage")).toBeVisible({ timeout: 15_000 });
     await expect(
       page.getByTestId("usage-chart").or(page.getByTestId("usage-empty")),
