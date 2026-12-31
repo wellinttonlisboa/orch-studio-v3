@@ -198,5 +198,18 @@
   "command.card.worktree": "Carpeta de la rama de una tarjeta",
   "command.card.worktree.status": "Mostrar si la carpeta existe, su rama y el diff",
   "command.card.worktree.create": "Crear la carpeta de una tarjeta",
-  "command.card.worktree.remove": "Eliminar la carpeta de una tarjeta"
+  "command.card.worktree.remove": "Eliminar la carpeta de una tarjeta",
+  "argument.confirm_force": "Confirmar un force-push",
+  "argument.draft": "Abrirlo como borrador",
+  "argument.paths": "Archivos a cambiar, o ninguno para todos los cambios",
+  "command.card.git": "Git del worktree de una tarjeta",
+  "command.card.git.commit": "Commit de los archivos en staging",
+  "command.card.git.discard": "Descartar cambios del árbol de trabajo",
+  "command.card.git.pr": "Abrir el pull request de la tarjeta",
+  "command.card.git.pull": "Pull con rebase",
+  "command.card.git.push": "Push de la rama de la tarjeta",
+  "command.card.git.stage": "Poner archivos en staging",
+  "command.card.git.status": "Mostrar archivos en staging, fuera de él y sin seguimiento",
+  "command.card.git.sync": "Fetch y rebase sobre la base",
+  "command.card.git.unstage": "Sacar archivos del staging"
 }

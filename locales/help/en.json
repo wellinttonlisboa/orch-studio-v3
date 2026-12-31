@@ -198,5 +198,18 @@
   "command.card.worktree": "Folder of the branch of a card",
   "command.card.worktree.status": "Show whether the folder exists, its branch, and the diff",
   "command.card.worktree.create": "Create the folder of a card",
-  "command.card.worktree.remove": "Remove the folder of a card"
+  "command.card.worktree.remove": "Remove the folder of a card",
+  "argument.confirm_force": "Confirm a force-push",
+  "argument.draft": "Open it as a draft",
+  "argument.paths": "Files to change, or none for every change",
+  "command.card.git": "Git of a card worktree",
+  "command.card.git.commit": "Commit staged files",
+  "command.card.git.discard": "Discard working-tree changes",
+  "command.card.git.pr": "Open the pull request of the card",
+  "command.card.git.pull": "Pull with rebase",
+  "command.card.git.push": "Push the card branch",
+  "command.card.git.stage": "Stage files",
+  "command.card.git.status": "Show staged, unstaged, and untracked files",
+  "command.card.git.sync": "Fetch and rebase onto the base",
+  "command.card.git.unstage": "Unstage files"
 }

@@ -20,6 +20,8 @@ This documentation starts in the same shape as a control-plane manual: pick a pa
 | Read the decision record | [ADR 0001](./adr/0001-additional-root-mounting-and-activity-event-bus.md) |
 | Read the registry decision | [ADR 0002](./adr/0002-central-registry.md) |
 | Read the initiative decision | [ADR 0003](./adr/0003-initiatives.md) |
+| Read the worktree-per-card decision | [ADR 0004](./adr/0004-worktree-per-card-from-creation.md) |
+| Read the card Git panel decision | [ADR 0005](./adr/0005-git-panel-per-card-worktree.md) |
 | Look up the activity stream | [HTTP activity reference](./reference/http-activity.md) |
 | Look up the CLI arguments of a run | [CLI spawn reference](./reference/cli-spawn.md) |
 

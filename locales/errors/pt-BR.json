@@ -332,5 +332,12 @@
   "worktree.already_exists": "Este card já tem uma worktree.",
   "worktree.has_changes": "A worktree tem mudanças sem commit. Faça o commit ou descarte antes.",
   "worktree.not_found": "Este card não tem worktree.",
-  "worktree.plan_not_found": "Este card ainda não tem uma worktree planejada."
+  "worktree.plan_not_found": "Este card ainda não tem uma worktree planejada.",
+  "git.additional_root_read_only": "“{{subject}}” é uma raiz adicional só de leitura. As ações Git ficam no worktree do card.",
+  "git.branch_owned_by_card": "A branch deste card permanece. Troque de branch na pasta do projeto, não no worktree do card.",
+  "git.discard_needs_confirm": "Descartar pede uma confirmação destrutiva.",
+  "git.force_push_needs_confirm": "O force-push pede uma confirmação destrutiva.",
+  "git.invalid_path": "“{{subject}}” não é um arquivo dentro do worktree do card.",
+  "git.main_checkout": "As ações Git de um card rodam no worktree dele, nunca na pasta do projeto.",
+  "git.worktree_missing": "Este card ainda não tem pasta de worktree."
 }

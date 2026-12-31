@@ -25,6 +25,8 @@ pub mod agent_update;
 pub mod automations;
 #[allow(missing_docs)]
 pub mod board;
+/// Git of a card worktree.
+pub mod card_git;
 /// Doctor DTOs.
 pub mod devices;
 pub mod doctor;

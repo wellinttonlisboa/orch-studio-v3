@@ -124,8 +124,11 @@ pub use flow::{
     GuardrailVerdict, WorktreeGateStatus, evaluate_flow_gates,
 };
 pub use git::{
-    CommitMessage, GitBranchCatalog, GitBranchName, GitChangedFile, GitError, GitFileChangeKind,
-    GitStatus, GitWorkspaceInspection, GitWorkspaceInspectionParts, suggest_default_base_branch,
+    CardGitArea, CardGitCommit, CardGitDiff, CardGitFile, CardGitPath, CardGitPullRequest,
+    CardGitStatus, CardGitStatusParts, CommitMessage, GitBranchCatalog, GitBranchName,
+    GitChangedFile, GitError, GitFileChangeKind, GitStatus, GitWorkspaceInspection,
+    GitWorkspaceInspectionParts, require_discard_confirm, require_force_push_confirm,
+    suggest_default_base_branch,
 };
 pub use initiative::{
     ChangesetEntry, ChangesetEntryRestore, ChildCard, ChildCardRestore, ChildCardStatus,

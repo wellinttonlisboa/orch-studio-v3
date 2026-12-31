@@ -20,12 +20,17 @@ export function useFollowActivity(enabled: boolean) {
         kind === "needs_you" ||
         kind === "run_finished" ||
         kind === "run_started" ||
-        kind === "worktree_changed"
+        kind === "worktree_changed" ||
+        kind === "card_git_status_changed" ||
+        kind === "card_git_commit_created" ||
+        kind === "card_git_pushed" ||
+        kind === "card_git_pr_opened"
       ) {
         void refreshQueries(client, ["boardProjection"]);
         void client.invalidateQueries({ queryKey: ["flow"] });
         void client.invalidateQueries({ queryKey: ["project-attention"] });
         void refreshQueries(client, ["worktree"]);
+        void refreshQueries(client, ["card-git"]);
       }
       if (
         kind === "initiative_changed" ||

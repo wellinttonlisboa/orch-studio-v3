@@ -16,6 +16,7 @@ import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appU
 import { createHttpAttentionSettingsGateway } from "@/infrastructure/transport/http/attentionSettingsGateway";
 import { createHttpAutomationsGateway } from "@/infrastructure/transport/http/automationsGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
+import { createHttpCardGitGateway } from "@/infrastructure/transport/http/cardGitGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
 import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
 import { createHttpCopyMergeGateway } from "@/infrastructure/transport/http/copyMergeGateway";
@@ -95,6 +96,7 @@ export function createGateways(
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
+    cardGit: createHttpCardGitGateway(kind, baseUrl),
     issue: createHttpIssueGateway(kind, baseUrl),
     mergeRequest: createHttpMergeRequestGateway(kind, baseUrl),
     journal: createHttpJournalGateway(kind, baseUrl),

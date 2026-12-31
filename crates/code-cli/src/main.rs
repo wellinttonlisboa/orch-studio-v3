@@ -6,9 +6,9 @@ mod texts;
 
 use application::system::use_cases::get_system_health::WORKSPACE_VERSION;
 use commands::{
-    AgentsCommands, BoardCommands, CardCommands, CardWorktreeCommands, Commands, GitCommands,
-    InitiativeCommands, ProjectsCommands, QualityCommands, RegistryCommands, SettingsCommands,
-    SkillsCommands, WorkspaceCommands,
+    AgentsCommands, BoardCommands, CardCommands, CardGitCommands, CardWorktreeCommands, Commands,
+    GitCommands, InitiativeCommands, ProjectsCommands, QualityCommands, RegistryCommands,
+    SettingsCommands, SkillsCommands, WorkspaceCommands,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -94,6 +94,19 @@ async fn main() {
                     | CardWorktreeCommands::Create { .. }
                     | CardWorktreeCommands::Remove { .. } => {
                         commands::card_worktree_commands::run(&rt, command).await;
+                    }
+                },
+                CardCommands::Git { command } => match command {
+                    CardGitCommands::Status { .. }
+                    | CardGitCommands::Stage { .. }
+                    | CardGitCommands::Unstage { .. }
+                    | CardGitCommands::Discard { .. }
+                    | CardGitCommands::Commit { .. }
+                    | CardGitCommands::Push { .. }
+                    | CardGitCommands::Pull { .. }
+                    | CardGitCommands::Sync { .. }
+                    | CardGitCommands::Pr { .. } => {
+                        commands::card_git_commands::run(&rt, command).await;
                     }
                 },
             }

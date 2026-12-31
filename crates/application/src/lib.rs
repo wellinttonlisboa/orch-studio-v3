@@ -16,6 +16,8 @@ pub mod api_access;
 pub mod automations;
 #[allow(missing_docs)]
 pub mod board;
+/// Git actions of a card worktree.
+pub mod card_git;
 pub mod devices;
 pub mod doctor;
 pub mod flow;

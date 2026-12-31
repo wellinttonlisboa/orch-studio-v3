@@ -1,10 +1,13 @@
-import { Link } from "@tanstack/react-router";
+import { Link, useRouterState } from "@tanstack/react-router";
+import { GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
+import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
 import { useActionsOfProject } from "@/application/useCases/projectAction/useActionsOfProject";
 import { useProjectOverrides } from "@/application/useCases/settings/useProjectOverrides";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
+import { useCardWorktreeStatuses } from "@/application/useCases/worktree/useCardWorktreeStatuses";
 import { cn } from "@/presentation/lib/cn";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -16,6 +19,18 @@ export function StatusBar() {
   const projectId = useUiStore((s) => s.activeProjectId);
   const agents = useWorkingAgents(true).data ?? [];
   const working = agents.filter((own) => own.projectId === projectId).length;
+  const location = useRouterState({
+    select: (state) => ({
+      search: state.location.search as { card?: string },
+      pathname: state.location.pathname,
+    }),
+  });
+  const worktrees = useCardWorktreeStatuses(projectId).data ?? [];
+  const boardCard = location.pathname.startsWith("/board/")
+    ? location.pathname.slice("/board/".length).split("/")[0] || null
+    : null;
+  const cardId = location.search.card ?? boardCard ?? worktrees[0]?.cardId ?? null;
+  const cardGit = useCardGitStatus(projectId, cardId).data;
 
   const project = useProjectOverrides().data?.find((own) => own.projectId === projectId);
   const toConfirm = project?.commandsToConfirm ?? 0;
@@ -41,6 +56,20 @@ export function StatusBar() {
         {label}
       </span>
       <span className="hidden sm:inline">{transport}</span>
+      {cardGit ? (
+        <Link
+          to="/git"
+          search={{ card: cardGit.cardId }}
+          className="flex items-center gap-1.5 font-mono"
+          data-testid="status-card-git"
+        >
+          <GitBranch className="size-3.5" aria-hidden />
+          <span>{cardGit.branch}</span>
+          <span>
+            {t("cardGit.statusAheadBehind", { ahead: cardGit.ahead, behind: cardGit.behind })}
+          </span>
+        </Link>
+      ) : null}
       {working > 0 ? (
         <span className="text-status-blue">{t("shell.status.working", { count: working })}</span>
       ) : null}

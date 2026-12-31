@@ -198,5 +198,18 @@
   "command.card.worktree": "Pasta da branch de um card",
   "command.card.worktree.status": "Mostrar se a pasta existe, a branch e o diff",
   "command.card.worktree.create": "Criar a pasta de um card",
-  "command.card.worktree.remove": "Remover a pasta de um card"
+  "command.card.worktree.remove": "Remover a pasta de um card",
+  "argument.confirm_force": "Confirmar um force-push",
+  "argument.draft": "Abrir como rascunho",
+  "argument.paths": "Arquivos a alterar, ou nenhum para todas as mudanças",
+  "command.card.git": "Git do worktree de um card",
+  "command.card.git.commit": "Commit dos arquivos em staging",
+  "command.card.git.discard": "Descartar mudanças da working tree",
+  "command.card.git.pr": "Abrir o pull request do card",
+  "command.card.git.pull": "Pull com rebase",
+  "command.card.git.push": "Push da branch do card",
+  "command.card.git.stage": "Colocar arquivos em staging",
+  "command.card.git.status": "Mostrar arquivos em staging, fora dele e não rastreados",
+  "command.card.git.sync": "Fetch e rebase sobre a base",
+  "command.card.git.unstage": "Tirar arquivos do staging"
 }
