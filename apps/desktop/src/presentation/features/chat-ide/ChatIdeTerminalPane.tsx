@@ -6,11 +6,11 @@ import { useCloseTerminal } from "@/application/useCases/terminal/useCloseTermin
 import { useOpenTerminal } from "@/application/useCases/terminal/useOpenTerminal";
 import { useTerminals } from "@/application/useCases/terminal/useTerminals";
 import { useAdditionalRoots } from "@/application/useCases/worktree/useAdditionalRoots";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { ChatIdePtyScreen } from "@/presentation/features/chat-ide/ChatIdePtyScreen";
 import { ptyShellName, ptyWorktreePath } from "@/presentation/features/chat-ide/ptyHeader";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { useChatIdeTerminalStore } from "@/stores/chatIdeTerminalStore";
 import { useEditorSplitStore } from "@/stores/editorSplitStore";
 
@@ -169,7 +169,7 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
       {active ? (
         <ChatIdePtyScreen terminalId={active.id} title={title} search={search} onSize={onSize} />
       ) : (
-        <IdeEmptyState
+        <ShellEmptyState
           testId="chat-ide-pty-empty"
           icon={SquareTerminal}
           title={t("chatIde.pty.emptyTitle")}

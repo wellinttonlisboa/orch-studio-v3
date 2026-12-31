@@ -5,7 +5,6 @@ export const IDE_SHORTCUTS = [
   { id: "new_card", chord: "mod+alt+1" },
   { id: "new_chat", chord: "mod+alt+2" },
   { id: "new_quick_task", chord: "mod+alt+3" },
-  { id: "close_tab", chord: "mod+w" },
   { id: "split_editor", chord: "mod+\\" },
   { id: "toggle_terminal", chord: "ctrl+`" },
   { id: "toggle_sidebar", chord: "mod+b" },

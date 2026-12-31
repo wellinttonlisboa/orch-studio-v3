@@ -2,6 +2,8 @@ import { GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardWorktreeStatus } from "@/domain/worktree/cardWorktreeStatus";
+import { StageBadge } from "@/presentation/components/common/StageBadge";
+import { StatusDot } from "@/presentation/components/common/StatusDot";
 import { cn } from "@/presentation/lib/cn";
 
 type IdeBoardCardProps = {
@@ -52,11 +54,8 @@ export function IdeBoardCard({
         <div className="flex items-center justify-between gap-1">
           <span className="flex min-w-0 items-center gap-1.5">
             <span className="font-mono text-[10px] font-semibold text-text-muted">{displayId}</span>
-            <span
-              className="inline-flex h-4 items-center rounded border border-border-hairline bg-surface-canvas px-1.5 text-[9.5px] font-medium text-text-muted"
-              data-testid="kanban-card-stage"
-            >
-              {t(`cardStage.${card.stage}`)}
+            <span data-testid="kanban-card-stage">
+              <StageBadge label={t(`cardStage.${card.stage}`)} />
             </span>
           </span>
           {clean ? (
@@ -89,15 +88,14 @@ export function IdeBoardCard({
       </button>
       <div className="flex items-center justify-between gap-1 border-t border-border-hairline pt-1 text-[10.5px] text-text-muted">
         <span className="flex min-w-0 items-center gap-1 truncate">
-          <span
-            className={
+          <StatusDot
+            tone={
               card.boardColumn === "needs_you"
-                ? "size-1.5 shrink-0 rounded-full bg-status-amber"
+                ? "amber"
                 : card.boardColumn === "working" || card.boardColumn === "done"
-                  ? "size-1.5 shrink-0 rounded-full bg-status-emerald"
-                  : "size-1.5 shrink-0 rounded-full bg-text-muted"
+                  ? "green"
+                  : "muted"
             }
-            aria-hidden
           />
           <span className="truncate">
             {agentLabel}

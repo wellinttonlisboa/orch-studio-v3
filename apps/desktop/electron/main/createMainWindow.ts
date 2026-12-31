@@ -20,7 +20,9 @@ export function createMainWindow(options: CreateMainWindowOptions): BrowserWindo
     minWidth: 960,
     minHeight: 640,
     show: false,
-    ...(process.platform === "darwin" ? { titleBarStyle: "hidden" as const, trafficLightPosition: { x: 18, y: 16 } } : {}),
+    ...(process.platform === "darwin"
+      ? { titleBarStyle: "hiddenInset" as const, trafficLightPosition: { x: 14, y: 12 } }
+      : {}),
     webPreferences: {
       preload: preloadPath,
       contextIsolation: true,

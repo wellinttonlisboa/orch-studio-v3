@@ -1,10 +1,5 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
-import {
-  defaultSidebarGroupCollapsed,
-  SIDEBAR_NAV_ITEMS,
-} from "@/domain/navigation/sidebarNavConfig";
-import type { SidebarNavGroupId, SidebarNavItemId } from "@/domain/navigation/sidebarNavItem";
 import type { ProjectOrder } from "@/domain/project/projectOrder";
 import type { ProjectViewMode } from "@/domain/project/projectRow";
 import type { SupportedLocale } from "@/i18n";
@@ -16,23 +11,13 @@ export type SidebarDisplayMode = "expanded" | "rail";
 interface UiState {
   themePreference: ThemePreference;
   locale: SupportedLocale;
-  /** @deprecated use sidebarMode */
-  navCollapsed: boolean;
   sidebarMode: SidebarDisplayMode;
-  sidebarGroupsCollapsed: Record<SidebarNavGroupId, boolean>;
-  hiddenSidebarNavItemIds: SidebarNavItemId[];
   activeProjectId: string | null;
   projectsViewMode: ProjectViewMode;
   projectsOrder: ProjectOrder;
   setThemePreference: (theme: ThemePreference) => void;
   setLocale: (locale: SupportedLocale) => void;
-  setNavCollapsed: (collapsed: boolean) => void;
   setSidebarMode: (mode: SidebarDisplayMode) => void;
-  toggleSidebarGroup: (group: SidebarNavGroupId) => void;
-  setSidebarGroupCollapsed: (group: SidebarNavGroupId, collapsed: boolean) => void;
-  hideSidebarNavItem: (id: SidebarNavItemId) => void;
-  showSidebarNavItem: (id: SidebarNavItemId) => void;
-  setHiddenSidebarNavItemIds: (ids: SidebarNavItemId[]) => void;
   setActiveProjectId: (projectId: string | null) => void;
   setProjectsViewMode: (mode: ProjectViewMode) => void;
   setProjectsOrder: (order: ProjectOrder) => void;
@@ -40,67 +25,23 @@ interface UiState {
 
 export const useUiStore = create<UiState>()(
   persist(
-    (set, get) => ({
+    (set) => ({
       themePreference: "light",
       locale: "en",
-      navCollapsed: false,
       sidebarMode: "expanded",
-      sidebarGroupsCollapsed: defaultSidebarGroupCollapsed(),
-      hiddenSidebarNavItemIds: [],
       activeProjectId: null,
       projectsViewMode: "cards",
       projectsOrder: "opened",
       setThemePreference: (themePreference) => set({ themePreference }),
       setLocale: (locale) => set({ locale }),
-      setNavCollapsed: (navCollapsed) =>
-        set({
-          navCollapsed,
-          sidebarMode: navCollapsed ? "rail" : "expanded",
-        }),
-      setSidebarMode: (sidebarMode) =>
-        set({
-          sidebarMode,
-          navCollapsed: sidebarMode === "rail",
-        }),
-      toggleSidebarGroup: (group) =>
-        set({
-          sidebarGroupsCollapsed: {
-            ...get().sidebarGroupsCollapsed,
-            [group]: !get().sidebarGroupsCollapsed[group],
-          },
-        }),
-      setSidebarGroupCollapsed: (group, collapsed) =>
-        set({
-          sidebarGroupsCollapsed: {
-            ...get().sidebarGroupsCollapsed,
-            [group]: collapsed,
-          },
-        }),
-      hideSidebarNavItem: (id) => {
-        const item = SIDEBAR_NAV_ITEMS.find((entry) => entry.id === id);
-        if (!item?.canHide || get().hiddenSidebarNavItemIds.includes(id)) {
-          return;
-        }
-        set({ hiddenSidebarNavItemIds: [...get().hiddenSidebarNavItemIds, id] });
-      },
-      showSidebarNavItem: (id) =>
-        set({
-          hiddenSidebarNavItemIds: get().hiddenSidebarNavItemIds.filter((entry) => entry !== id),
-        }),
-      setHiddenSidebarNavItemIds: (hiddenSidebarNavItemIds) =>
-        set({
-          hiddenSidebarNavItemIds: hiddenSidebarNavItemIds.filter((id) => {
-            const item = SIDEBAR_NAV_ITEMS.find((entry) => entry.id === id);
-            return item?.canHide ?? false;
-          }),
-        }),
+      setSidebarMode: (sidebarMode) => set({ sidebarMode }),
       setActiveProjectId: (activeProjectId) => set({ activeProjectId }),
       setProjectsViewMode: (projectsViewMode) => set({ projectsViewMode }),
       setProjectsOrder: (projectsOrder) => set({ projectsOrder }),
     }),
     {
       name: "code-studio-ui",
-      version: 5,
+      version: 6,
       migrate: (persisted, fromVersion) => {
         const state = persisted as Record<string, unknown>;
         if (fromVersion < 2 && state.theme && !state.themePreference) {
@@ -115,14 +56,13 @@ export const useUiStore = create<UiState>()(
         if (fromVersion < 4) {
           const legacyCollapsed = Boolean(state.navCollapsed);
           state.sidebarMode = legacyCollapsed ? "rail" : "expanded";
-          state.sidebarGroupsCollapsed = defaultSidebarGroupCollapsed();
-          state.hiddenSidebarNavItemIds = [];
         }
         if (fromVersion < 5) {
-          // The card has panels at both sides now: the menu begins narrow, and opens again by hand.
-          state.navCollapsed = true;
           state.sidebarMode = "rail";
         }
+        delete state.navCollapsed;
+        delete state.sidebarGroupsCollapsed;
+        delete state.hiddenSidebarNavItemIds;
         return state as unknown as UiState;
       },
     },

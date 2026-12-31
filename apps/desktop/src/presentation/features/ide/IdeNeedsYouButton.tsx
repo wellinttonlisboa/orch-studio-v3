@@ -25,10 +25,10 @@ export function IdeNeedsYouButton() {
             type="button"
             aria-label={t("nav.needsYou")}
             data-testid="needs-you-rail"
-            className="relative grid size-8 place-items-center rounded-[7px] text-text-muted"
+            className="relative grid size-7 place-items-center rounded-md text-text-muted"
             disabled
           >
-            <Inbox className="size-4" aria-hidden />
+            <Inbox className="size-[15px]" strokeWidth={1.75} aria-hidden />
           </button>
         </TooltipTrigger>
         <TooltipContent side="right">{t("nav.needsYou")}</TooltipContent>
@@ -43,8 +43,8 @@ export function IdeNeedsYouButton() {
       data-testid="needs-you-rail"
       disabled={snapshot.loading}
       className={cn(
-        "relative grid size-8 place-items-center rounded-[7px] text-text-muted",
-        snapshot.total > 0 && "text-accent-brand",
+        "relative grid size-7 place-items-center rounded-md text-text-muted",
+        snapshot.total > 0 && "bg-frame-active text-text-primary",
       )}
       onClick={() => {
         if (snapshot.loading || snapshot.destination.type === "none") {
@@ -56,9 +56,9 @@ export function IdeNeedsYouButton() {
         go(snapshot.destination);
       }}
     >
-      <Inbox className="size-4" aria-hidden />
+      <Inbox className="size-[15px]" strokeWidth={1.75} aria-hidden />
       {snapshot.total > 0 ? (
-        <span className="absolute top-0.5 right-0.5 grid h-3.5 min-w-3.5 place-items-center rounded-full bg-accent-brand px-0.5 text-[9px] font-bold text-accent-brand-foreground">
+        <span className="absolute top-0.5 right-0.5 grid h-[13px] min-w-[13px] place-items-center rounded-full bg-accent-brand px-0.5 text-[9px] font-bold text-accent-brand-foreground">
           {snapshot.total}
         </span>
       ) : null}

@@ -6,10 +6,10 @@ import { useTranslation } from "react-i18next";
 import { bundledLanguages } from "shiki";
 import type { CardGitDiff } from "@/domain/cardGit/cardGitDiff";
 import type { CardGitFile } from "@/domain/cardGit/cardGitFile";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { Button } from "@/presentation/components/ui/button";
 import { Segmented } from "@/presentation/components/ui/segmented";
 import { CardGitReviewNote } from "@/presentation/features/card-git/CardGitReviewNote";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { resolveTheme, useUiStore } from "@/stores/uiStore";
 
 type DiffStyle = "unified" | "split";
@@ -246,7 +246,7 @@ export function CardGitDiffViewer({
           </article>
         ))}
         {diffs.length === 0 ? (
-          <IdeEmptyState
+          <ShellEmptyState
             testId="card-git-empty"
             icon={GitBranch}
             title={t("cardGit.empty.title")}

@@ -115,7 +115,18 @@ test.describe("Mission Control", () => {
       await expect(page.getByTestId("mission-projects")).toBeVisible();
       await page.getByTestId(`mission-open-board-${other.id}`).click();
       await expect(page).toHaveURL(/\/board\/?$/);
-      await expect(page.getByTestId("workspace-sidebar")).toContainText("Board Target");
+      const sidebar = page.getByTestId("workspace-sidebar");
+      await expect(sidebar).not.toContainText("Loading…", { timeout: 15_000 });
+      const scroller = sidebar.locator(".overflow-auto").first();
+      for (let attempt = 0; attempt < 40; attempt += 1) {
+        if ((await sidebar.innerText()).includes("Board Target")) {
+          break;
+        }
+        await scroller.evaluate((node) => {
+          node.scrollTop += 240;
+        });
+      }
+      await expect(sidebar).toContainText("Board Target");
     } finally {
       await request.delete(`${env.apiUrl}/api/projects/${other.id}`);
     }

@@ -22,9 +22,7 @@ import {
   Zap,
 } from "lucide-react";
 
-import type { SidebarNavGroupId, SidebarNavItemDef, SidebarNavItemId } from "./sidebarNavItem";
-
-export const SIDEBAR_NAV_GROUPS: SidebarNavGroupId[] = ["delivery", "engineering", "workspace"];
+import type { SidebarNavItemDef } from "./sidebarNavItem";
 
 export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
   {
@@ -218,12 +216,6 @@ export const SIDEBAR_NAV_ITEMS: SidebarNavItemDef[] = [
   },
 ];
 
-const navById = new Map(SIDEBAR_NAV_ITEMS.map((item) => [item.id, item]));
-
-export function sidebarNavItemById(id: SidebarNavItemId): SidebarNavItemDef | undefined {
-  return navById.get(id);
-}
-
 /** What the navigation has: the project is the context of most of it. */
 export function navItemsFor(hasProject: boolean): SidebarNavItemDef[] {
   return SIDEBAR_NAV_ITEMS.filter((item) => hasProject || !item.needsProject);
@@ -234,8 +226,4 @@ export function pageNeedsProject(pathname: string): boolean {
   return SIDEBAR_NAV_ITEMS.some(
     ({ needsProject, to }) => needsProject && (pathname === to || pathname.startsWith(`${to}/`)),
   );
-}
-
-export function defaultSidebarGroupCollapsed(): Record<SidebarNavGroupId, boolean> {
-  return { delivery: false, engineering: false, workspace: false };
 }

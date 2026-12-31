@@ -21,7 +21,7 @@ async function seedLocale(page: import("@playwright/test").Page, locale: string)
           hiddenSidebarNavItemIds: [],
           activeProjectId: null,
         },
-        version: 5,
+        version: 6,
       }),
     );
   }, locale);
@@ -36,7 +36,7 @@ test.describe("parity i18n and settings", () => {
       await page.goto("/");
       await expect(page.getByTestId("app-sidebar")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("command-palette-trigger")).toBeVisible();
-      await expect(page.getByTestId("ide-new-request")).toBeVisible();
+      await expect(page.getByTestId("workspace-compose")).toBeVisible();
       await expect(page.locator("body")).not.toContainText("ide.");
     }
   });

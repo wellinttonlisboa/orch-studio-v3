@@ -11,7 +11,7 @@ export function IdeRail() {
 
   return (
     <nav
-      className="flex w-11 shrink-0 flex-col items-center justify-between border-r border-border-hairline bg-surface-elevated py-2"
+      className="relative flex w-rail shrink-0 flex-col items-center justify-between bg-surface-frame py-1.5 pb-2 after:absolute after:top-2 after:right-0 after:bottom-2 after:w-px after:bg-border-hairline"
       aria-label={t("app.title")}
       data-testid="app-sidebar"
     >
@@ -24,11 +24,13 @@ export function IdeRail() {
             return null;
           }
           const navId =
-            item.id === "workspace"
-              ? "home"
-              : item.id === "missionControl"
-                ? "missionControl"
-                : item.id;
+            item.id === "overview"
+              ? "overview"
+              : item.id === "workspaces"
+                ? "workspaces"
+                : item.id === "docs"
+                  ? "knowledge"
+                  : item.id;
           return (
             <IdeRailButton
               key={item.id}

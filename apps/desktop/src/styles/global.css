@@ -10,10 +10,13 @@
     "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco,
     Consolas, monospace;
 
-  --spacing-titlebar: 2.375rem;
-  --spacing-window-buttons: 5.5rem;
+  --spacing-titlebar: 2.25rem;
+  --spacing-window-buttons: 5rem;
   --spacing-statusbar: 1.5rem;
-  --spacing-sidebar: 15.5rem;
+  --spacing-sidebar: 17.5rem;
+  --spacing-rail: 2.5rem;
+  --spacing-right-panel: 21.875rem;
+  --spacing-card-list: 16.75rem;
 
   --duration-motion-fast: 140ms;
   --duration-motion-normal: 200ms;
@@ -22,52 +25,56 @@
   --ease-motion-spring: cubic-bezier(0.34, 1.25, 0.64, 1);
 }
 
-/* Light */
+/* Light — Orca-neutral palette from Shell v3 */
 :root {
-  --surface-canvas: #f6f7f9;
-  --surface-docked: #f1f3f6;
+  --surface-frame: #f5f5f5;
+  --surface-canvas: #ffffff;
+  --surface-right: #fafafa;
+  --surface-docked: #f4f4f5;
   --surface-elevated: #ffffff;
-  --surface-interactive: #eaedf2;
+  --surface-interactive: #ececef;
+  --surface-composer: #ffffff;
 
   --surface-0: var(--surface-canvas);
   --surface-1: var(--surface-docked);
   --surface-2: var(--surface-elevated);
 
-  --border-hairline: #e2e5ec;
-  --border-subtle: #d1d5df;
+  --border-hairline: #e5e5e5;
+  --border-subtle: rgba(10, 10, 10, 0.07);
+  --frame-hover: rgba(10, 10, 10, 0.055);
+  --frame-active: rgba(10, 10, 10, 0.09);
 
-  --text-primary: #111827;
-  --text-secondary: #5b6475;
-  --text-muted: #8a93a5;
-  --text-faint: #9aa3b5;
+  --text-primary: #0a0a0a;
+  --text-secondary: #3f3f46;
+  --text-muted: #696969;
+  --text-faint: #949494;
 
   --accent-brand: #6c57ff;
   --accent-brand-bright: #5b46f0;
-  --accent-muted: rgba(108, 87, 255, 0.12);
+  --accent-muted: rgba(108, 87, 255, 0.1);
   --accent-brand-foreground: #ffffff;
-  --cta-primary-bg: #5b46f0;
+  --cta-primary-bg: #6c57ff;
   --cta-primary-fg: #ffffff;
-  --cta-gradient: linear-gradient(135deg, #6c57ff, #4e61ff);
-  --cta-shadow: 0 6px 18px -8px rgba(108, 87, 255, 0.6);
-  --ghost-button-bg: #e1e6f4;
-  --ghost-button-bg-hover: #d3daee;
+  --cta-gradient: none;
+  --cta-shadow: none;
+  --ghost-button-bg: #f4f4f5;
+  --ghost-button-bg-hover: #ececef;
   --shell-gradient: none;
 
-  --status-emerald: #15803d;
+  --status-emerald: #16a34a;
   --status-amber: #b45309;
   --status-rose: #dc2626;
   --status-blue: #2563eb;
 
-  --state-active-from: rgba(108, 87, 255, 0.12);
-  --state-working-from: rgba(37, 99, 235, 0.1);
-  --state-waiting-from: rgba(15, 23, 42, 0.05);
-  --state-error-from: rgba(220, 38, 38, 0.1);
-  --state-success-from: rgba(21, 128, 61, 0.1);
-  --board-staging-accent: #64748b;
-  --project-ready-accent: #15803d;
+  --state-active-from: rgba(108, 87, 255, 0.1);
+  --state-working-from: rgba(22, 163, 74, 0.1);
+  --state-waiting-from: rgba(10, 10, 10, 0.05);
+  --state-error-from: rgba(220, 38, 38, 0.09);
+  --state-success-from: rgba(22, 163, 74, 0.1);
+  --board-staging-accent: #71717a;
+  --project-ready-accent: #16a34a;
   --project-needs-setup-accent: #b45309;
 
-  /* A color for each CLI, always the same. Told apart by who does not see all colors. */
   --chart-1: #257de0;
   --chart-2: #f47230;
   --chart-3: #00b894;
@@ -75,7 +82,6 @@
   --chart-5: #ee7fac;
   --chart-6: #008a17;
 
-  /* What tokens were for. None is the color of an agent. */
   --usage-kind-input: #6c4dff;
   --usage-kind-cached: #0e93a8;
   --usage-kind-written: #8a9a12;
@@ -83,58 +89,60 @@
   --usage-kind-untold: #a3abc4;
 
   --destructive: #dc2626;
-  --destructive-muted: rgba(220, 38, 38, 0.1);
+  --destructive-muted: rgba(220, 38, 38, 0.09);
   --destructive-foreground: #ffffff;
   --focus-ring: rgba(108, 87, 255, 0.55);
 }
 
-/* Dark */
+/* Dark — Orca-neutral palette from Shell v3 */
 .dark {
-  --surface-canvas: #0f1117;
-  --surface-docked: #1d212e;
-  --surface-elevated: #151821;
-  --surface-interactive: #242938;
+  --surface-frame: #252525;
+  --surface-canvas: #151515;
+  --surface-right: #171717;
+  --surface-docked: #262626;
+  --surface-elevated: #1d1d1d;
+  --surface-interactive: #2f2f2f;
+  --surface-composer: #2d2d2d;
 
   --surface-0: var(--surface-canvas);
   --surface-1: var(--surface-docked);
   --surface-2: var(--surface-elevated);
 
-  --border-hairline: #252a38;
-  --border-subtle: #32394c;
+  --border-hairline: rgba(255, 255, 255, 0.07);
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --frame-hover: rgba(255, 255, 255, 0.06);
+  --frame-active: rgba(255, 255, 255, 0.1);
 
-  --text-primary: #eef1f6;
-  --text-secondary: #98a2b6;
-  --text-muted: #98a2b6;
-  --text-faint: #677086;
+  --text-primary: #f0f0f0;
+  --text-secondary: #c8c8c8;
+  --text-muted: #989898;
+  --text-faint: #666666;
 
   --accent-brand: #7c6aff;
-  --accent-brand-bright: #9586ff;
+  --accent-brand-bright: #a99dff;
   --accent-muted: rgba(124, 106, 255, 0.16);
   --accent-brand-foreground: #ffffff;
-  --cta-primary-bg: #6c57ff;
+  --cta-primary-bg: #7c6aff;
   --cta-primary-fg: #ffffff;
-  --cta-gradient: linear-gradient(135deg, #6c57ff, #4e61ff);
-  --cta-shadow: 0 6px 18px -8px #6c57ff;
-  --ghost-button-bg: #1a2240;
-  --ghost-button-bg-hover: #26305a;
-  --shell-gradient:
-    radial-gradient(34% 40% at 6% 0%, #4c2fb045, transparent 70%),
-    radial-gradient(34% 40% at 94% 4%, #6d28d933, transparent 70%),
-    radial-gradient(38% 42% at 4% 100%, #1d4ed830, transparent 72%);
+  --cta-gradient: none;
+  --cta-shadow: none;
+  --ghost-button-bg: #262626;
+  --ghost-button-bg-hover: #2f2f2f;
+  --shell-gradient: none;
 
   --status-emerald: #4ade80;
-  --status-amber: #f5a524;
+  --status-amber: #fbbf24;
   --status-rose: #f87171;
   --status-blue: #60a5fa;
 
-  --state-active-from: rgba(139, 123, 255, 0.18);
-  --state-working-from: rgba(96, 165, 250, 0.12);
-  --state-waiting-from: rgba(148, 157, 192, 0.08);
-  --state-error-from: rgba(248, 113, 113, 0.14);
-  --state-success-from: rgba(74, 222, 128, 0.12);
-  --board-staging-accent: #949dc0;
+  --state-active-from: rgba(124, 106, 255, 0.16);
+  --state-working-from: rgba(34, 197, 94, 0.14);
+  --state-waiting-from: rgba(255, 255, 255, 0.06);
+  --state-error-from: rgba(239, 68, 68, 0.14);
+  --state-success-from: rgba(34, 197, 94, 0.14);
+  --board-staging-accent: #989898;
   --project-ready-accent: #4ade80;
-  --project-needs-setup-accent: #f5a524;
+  --project-needs-setup-accent: #fbbf24;
 
   --chart-1: #338ced;
   --chart-2: #e76624;
@@ -150,9 +158,9 @@
   --usage-kind-untold: #56618a;
 
   --destructive: #f87171;
-  --destructive-muted: rgba(248, 113, 113, 0.14);
+  --destructive-muted: rgba(239, 68, 68, 0.14);
   --destructive-foreground: #ffffff;
-  --focus-ring: rgba(139, 123, 255, 0.6);
+  --focus-ring: rgba(124, 106, 255, 0.6);
 }
 
 /* Names of shadcn/ui, resolved in each theme: a dark part may live in a light page. */
@@ -175,7 +183,7 @@
   --border: var(--border-hairline);
   --input: var(--border-subtle);
   --ring: var(--focus-ring);
-  --radius: 0.5rem;
+  --radius: 0.625rem;
 
   --xterm-bg: var(--surface-canvas);
   --xterm-fg: var(--text-primary);
@@ -205,12 +213,17 @@
   --color-surface-0: var(--surface-0);
   --color-surface-1: var(--surface-1);
   --color-surface-2: var(--surface-2);
+  --color-surface-frame: var(--surface-frame);
   --color-surface-canvas: var(--surface-canvas);
+  --color-surface-right: var(--surface-right);
   --color-surface-elevated: var(--surface-elevated);
   --color-surface-docked: var(--surface-docked);
   --color-surface-interactive: var(--surface-interactive);
+  --color-surface-composer: var(--surface-composer);
   --color-border-hairline: var(--border-hairline);
   --color-border-subtle: var(--border-subtle);
+  --color-frame-hover: var(--frame-hover);
+  --color-frame-active: var(--frame-active);
   --color-text-primary: var(--text-primary);
   --color-text-secondary: var(--text-secondary);
   --color-text-muted: var(--text-muted);
@@ -252,7 +265,7 @@
   }
 
   body {
-    @apply bg-background font-sans text-foreground antialiased;
+    @apply bg-surface-frame font-sans text-[13px] text-foreground antialiased;
   }
 
   :focus-visible {

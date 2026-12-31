@@ -16,7 +16,7 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
         projectsViewMode: "cards",
         projectsPageSize: 60,
       },
-      version: 5,
+      version: 6,
     };
     window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";
@@ -34,7 +34,7 @@ export async function ensureEnglishUi(page: Page, activeProjectId: string | null
         locale: "en",
         activeProjectId: activeId ?? prev.state?.activeProjectId ?? null,
       },
-      version: 5,
+      version: 6,
     };
     window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";
@@ -72,12 +72,23 @@ export async function revealBoardCards(page: Page) {
 /** Answers leftover worktree-removal asks so later board actions stay reachable. */
 export async function dismissPendingWorktreeAsks(page: Page) {
   const dialog = page.getByTestId("remove-worktree-dialog");
-  for (let attempt = 0; attempt < 8; attempt += 1) {
+  await dialog.waitFor({ state: "visible", timeout: 2_000 }).catch(() => undefined);
+  for (let attempt = 0; attempt < 16; attempt += 1) {
     if (!(await dialog.isVisible().catch(() => false))) {
       return;
     }
-    await page.getByTestId("remove-worktree-keep").click();
-    await expect(dialog).toHaveCount(0);
+    const title = await dialog.innerText();
+    const keep = page.getByTestId("remove-worktree-keep");
+    await expect(keep).toBeEnabled({ timeout: 10_000 });
+    await keep.click({ force: true });
+    await expect
+      .poll(async () => {
+        if (!(await dialog.isVisible().catch(() => false))) {
+          return "gone";
+        }
+        return (await dialog.innerText()) === title ? "same" : "next";
+      })
+      .not.toBe("same");
   }
 }
 

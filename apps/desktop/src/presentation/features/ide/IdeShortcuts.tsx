@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { navigateShellHref } from "@/presentation/features/ide/navigateShellHref";
 import { useEditorSplitStore } from "@/stores/editorSplitStore";
 import { useIdeStore } from "@/stores/ideStore";
-import { useShellTabStore } from "@/stores/shellTabStore";
+import { useShellNavStore } from "@/stores/shellNavStore";
 import { useUiStore } from "@/stores/uiStore";
 import { useWorkbenchStore } from "@/stores/workbenchStore";
 
@@ -15,13 +15,27 @@ export function IdeShortcuts() {
   const sidebarMode = useUiStore((s) => s.sidebarMode);
   const setSidebarMode = useUiStore((s) => s.setSidebarMode);
   const split = useEditorSplitStore((s) => s.split);
-  const closeTab = useShellTabStore((s) => s.close);
-  const activeId = useShellTabStore((s) => s.activeId);
+  const goBack = useShellNavStore((s) => s.goBack);
+  const goForward = useShellNavStore((s) => s.goForward);
+  const closeTopPanel = useShellNavStore((s) => s.closeTopPanel);
   const navigate = useNavigate();
 
   useEffect(() => {
+    const walk = (href: string | null) => {
+      if (href) {
+        navigateShellHref(navigate as never, href);
+      }
+    };
     const onKey = (event: KeyboardEvent) => {
       const mod = event.metaKey || event.ctrlKey;
+      if (event.key === "Escape") {
+        if (document.querySelector("[role='dialog'], [data-slot='dialog-content']")) {
+          return;
+        }
+        event.preventDefault();
+        walk(closeTopPanel());
+        return;
+      }
       if (mod && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "n") {
         event.preventDefault();
         openComposer("chat");
@@ -42,14 +56,14 @@ export function IdeShortcuts() {
         openComposer("quick_task");
         return;
       }
-      if (mod && !event.altKey && event.key.toLowerCase() === "w") {
+      if (mod && event.key === "[") {
         event.preventDefault();
-        if (activeId) {
-          const next = closeTab(activeId);
-          if (next) {
-            navigateShellHref(navigate as never, next.href);
-          }
-        }
+        walk(goBack());
+        return;
+      }
+      if (mod && event.key === "]") {
+        event.preventDefault();
+        walk(goForward());
         return;
       }
       if (mod && event.key === "\\") {
@@ -73,12 +87,13 @@ export function IdeShortcuts() {
         setRightOpen(!rightOpen);
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, { capture: true });
+    return () => window.removeEventListener("keydown", onKey, { capture: true });
   }, [
-    activeId,
     cardId,
-    closeTab,
+    closeTopPanel,
+    goBack,
+    goForward,
     navigate,
     openComposer,
     rightOpen,

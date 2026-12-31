@@ -219,15 +219,6 @@ export function CommandPalette() {
       },
       {
         kind: "action",
-        id: "close-tab",
-        label: t("commandPalette.action.closeTab"),
-        hint: formatChordLabel("mod+w"),
-        run: () => {
-          window.dispatchEvent(new KeyboardEvent("keydown", { key: "w", metaKey: true }));
-        },
-      },
-      {
-        kind: "action",
         id: "split-editor",
         label: t("ide.layout.split"),
         hint: formatChordLabel("mod+\\"),

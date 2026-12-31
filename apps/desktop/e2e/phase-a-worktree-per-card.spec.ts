@@ -113,7 +113,7 @@ test.describe("Phase A worktree per card", () => {
     );
     const body = (await status.json()) as { path: string; branch: string };
     const worktree = path.join(projectDir, body.path);
-    execFileSync("bash", ["-lc", `echo merged > merged.txt`], { cwd: worktree });
+    execFileSync("bash", ["-lc", `echo merged-${Date.now()} > merged.txt`], { cwd: worktree });
     git(worktree, ["add", "merged.txt"]);
     git(worktree, ["commit", "-m", "merged"]);
     git(projectDir, ["merge", "--no-ff", "-m", "merge card", body.branch]);

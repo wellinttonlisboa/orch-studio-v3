@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Kanban } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { CardJourneyFeature } from "@/presentation/features/card-journey/CardJourneyFeature";
 import { ChatIdeFeature } from "@/presentation/features/chat-ide/ChatIdeFeature";
 
@@ -28,11 +29,7 @@ function CardJourneyPage() {
 
   if (!activeProjectId) {
     return (
-      <Empty className="max-w-md border border-dashed">
-        <EmptyHeader>
-          <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
+      <ShellEmptyState testId="board-card-empty" icon={Kanban} title={t("projects.noneActive")} />
     );
   }
 

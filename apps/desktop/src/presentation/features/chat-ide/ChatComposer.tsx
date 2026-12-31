@@ -1,14 +1,15 @@
-import { CornerDownLeft, Paperclip, Shield } from "lucide-react";
+import { CornerDownLeft, Paperclip } from "lucide-react";
 import { type KeyboardEvent, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import type { ContextWindow } from "@/domain/agentRun/contextWindow";
 import { mentionAt } from "@/domain/agentSession/mention";
+import { AccessPicker } from "@/presentation/components/common/AccessPicker";
+import { ModelEffortPicker } from "@/presentation/components/common/ModelEffortPicker";
 import { Button } from "@/presentation/components/ui/button";
 import { ChatComposerField } from "@/presentation/features/chat-ide/ChatComposerField";
 import { ChatContextMeter } from "@/presentation/features/chat-ide/ChatContextMeter";
 import { ChatMentionPopover } from "@/presentation/features/chat-ide/ChatMentionPopover";
-import { ChatModelSelect } from "@/presentation/features/chat-ide/ChatModelSelect";
 import {
   type ChatMention,
   useChatMentions,
@@ -208,11 +209,8 @@ export function ChatComposer({
             >
               {t("chatIde.commands")}
             </Button>
-            <span className="inline-flex h-[22px] items-center gap-1 rounded-[5px] border border-border-hairline bg-surface-docked px-1.5 text-[10.5px] text-text-muted">
-              <Shield className="size-2.5" aria-hidden />
-              {waiting ? t("chatIde.approvalChip") : t("ide.request.permission.approval_required")}
-            </span>
-            <ChatModelSelect
+            <AccessPicker value="approval_required" waiting={waiting} />
+            <ModelEffortPicker
               provider={provider}
               modelId={modelId}
               effort={effort}

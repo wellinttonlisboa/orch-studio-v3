@@ -36,7 +36,7 @@ async function seedTheme(
       "code-studio-ui",
       JSON.stringify({
         state: { ...prev.state, themePreference: preference, locale: "en" },
-        version: 5,
+        version: 6,
       }),
     );
   }, theme);
@@ -52,7 +52,7 @@ async function waitForSidebar(page: import("@playwright/test").Page) {
 async function hideBottomPanel(page: import("@playwright/test").Page) {
   const panel = page.getByTestId("bottom-panel");
   if (await panel.isVisible().catch(() => false)) {
-    await page.keyboard.press("Control+`");
+    await panel.getByRole("button", { name: "Hide" }).click();
     await expect(panel).toBeHidden({ timeout: 5_000 });
   }
 }
@@ -71,13 +71,13 @@ async function captureKeyScreens(
     const canvas = await page.evaluate(() =>
       getComputedStyle(document.documentElement).getPropertyValue("--surface-canvas").trim(),
     );
-    expect(canvas.toLowerCase()).toBe("#0f1117");
+    expect(canvas.toLowerCase()).toBe("#151515");
   } else {
     await expect(page.locator("html")).not.toHaveClass(/dark/);
   }
 
   await page.goto("/board");
-  await expect(page.getByTestId("ide-tab-board")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
   await waitForSidebar(page);
   await hideBottomPanel(page);
   await expect(page.getByTestId("kanban-card").first()).toBeVisible({ timeout: 15_000 });

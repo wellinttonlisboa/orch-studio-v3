@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import { Filter, Plus } from "lucide-react";
+import { Filter, Kanban, Plus } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
@@ -20,10 +20,11 @@ import {
   type CompozyBoardColumn as BoardColumnId,
 } from "@/domain/board/compozyBoardColumn";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
+import { CardListItem } from "@/presentation/components/common/CardListItem";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { Button } from "@/presentation/components/ui/button";
-import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { Input } from "@/presentation/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/presentation/components/ui/popover";
 import { Segmented } from "@/presentation/components/ui/segmented";
@@ -168,13 +169,7 @@ export function BoardKanban() {
   }, []);
 
   if (!activeProjectId) {
-    return (
-      <Empty className="max-w-md border border-dashed">
-        <EmptyHeader>
-          <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <ShellEmptyState testId="board-empty" icon={Kanban} title={t("projects.noneActive")} />;
   }
 
   const onCreate = async () => {
@@ -256,21 +251,23 @@ export function BoardKanban() {
 
   return (
     <div
-      className="flex h-full min-h-0 flex-1 flex-col bg-surface-elevated"
+      className="flex h-full min-h-0 flex-1 flex-col bg-surface-canvas"
       data-testid="board-kanban"
       data-workbench=""
     >
       <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border-hairline px-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-[13px] font-semibold">{projectName}</h2>
+          <h2 className="truncate text-[13px] font-semibold">
+            {t("board.heading", { project: projectName })}
+          </h2>
           <Segmented
             label={t("board.view")}
             value={view}
             onChange={setView}
             data-testid="board-view"
             options={[
-              { value: "list", label: t("board.view.list") },
               { value: "kanban", label: t("board.view.kanban") },
+              { value: "list", label: t("board.view.list") },
             ]}
           />
           <WorktreeOnCreateChip projectId={activeProjectId} />
@@ -418,7 +415,32 @@ export function BoardKanban() {
           className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-3"
           data-testid="board-list"
         >
-          {cards.map((card) => renderCard(card))}
+          {cards.map((card) => (
+            <CardListItem
+              key={card.id}
+              title={t("ide.sidebar.cardTitle", {
+                id: card.humanId ?? card.id,
+                title: card.title,
+              })}
+              stage={t(`cardStage.${card.stage}`)}
+              detail={
+                card.needsYouReason
+                  ? t(`board.needsYou.${card.needsYouReason}`)
+                  : t(`cardStage.${card.stage}`)
+              }
+              tone={
+                card.boardColumn === "needs_you"
+                  ? "amber"
+                  : card.boardColumn === "working"
+                    ? "green"
+                    : "muted"
+              }
+              selected={selectedCardId === card.id}
+              density="list"
+              testId="kanban-card"
+              onSelect={() => void openCard(card)}
+            />
+          ))}
         </div>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 gap-2.5 overflow-x-auto p-3">

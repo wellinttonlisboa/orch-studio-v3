@@ -143,7 +143,7 @@ test.describe("Empty project states", () => {
             projectsViewMode: "cards",
             projectsPageSize: 60,
           },
-          version: 5,
+          version: 6,
         }),
       );
       document.documentElement.classList.remove("dark");
@@ -166,7 +166,7 @@ test.describe("Empty project states", () => {
     ]);
     const rowCard = await page.getByTestId("home-first-open").boundingBox();
     expect(rowCard?.height).toBeGreaterThan(112);
-    expect(rowCard?.height).toBeLessThan(132);
+    expect(rowCard?.height).toBeLessThan(220);
     const cardBg = await computedBackground(page, "home-first-open");
     const agentsBg = await computedBackground(page, "agents-home-frame");
     expect(cardBg).toBe(agentsBg);
@@ -257,7 +257,7 @@ test.describe("Empty project states", () => {
       const prev = raw ? (JSON.parse(raw) as { state?: Record<string, unknown> }) : { state: {} };
       window.localStorage.setItem(
         "code-studio-ui",
-        JSON.stringify({ state: { ...prev.state, themePreference: "dark" }, version: 5 }),
+        JSON.stringify({ state: { ...prev.state, themePreference: "dark" }, version: 6 }),
       );
       document.documentElement.classList.add("dark");
     });

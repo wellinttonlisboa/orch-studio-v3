@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Files } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { IdeFileViewer } from "@/presentation/features/ide/IdeFileViewer";
 
 type FileSearch = {
@@ -23,13 +24,7 @@ function FilePage() {
   const { path } = Route.useSearch();
 
   if (!activeProjectId || !path) {
-    return (
-      <Empty className="max-w-md border border-dashed">
-        <EmptyHeader>
-          <EmptyTitle>{t("ide.files.pick")}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <ShellEmptyState testId="file-empty" icon={Files} title={t("ide.files.pick")} />;
   }
 
   return <IdeFileViewer projectId={activeProjectId} path={path} />;

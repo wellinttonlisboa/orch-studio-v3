@@ -3,9 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useCommitCardGit } from "@/application/useCases/cardGit/useCommitCardGit";
 import { useSyncCardGit } from "@/application/useCases/cardGit/useSyncCardGit";
 import type { CardGitStatus } from "@/domain/cardGit/cardGitStatus";
-import { Badge } from "@/presentation/components/ui/badge";
-import { Button } from "@/presentation/components/ui/button";
-import { Card } from "@/presentation/components/ui/card";
+import { SectionHeader } from "@/presentation/components/common/SectionHeader";
 
 type CardWorktreeCardProps = {
   projectId: string;
@@ -20,40 +18,39 @@ export function CardWorktreeCard({ projectId, cardId, status, onCommit }: CardWo
   const commit = useCommitCardGit(projectId, cardId);
 
   return (
-    <Card className="gap-1.5 rounded-lg border border-border-hairline bg-surface-elevated p-2.5 shadow-none">
-      <div className="flex items-center justify-between text-[10.5px] font-semibold tracking-wide text-text-muted uppercase">
-        <span>{t("ide.worktree.title")}</span>
-        <Badge variant="success">{t("ide.worktree.isolated")}</Badge>
+    <section>
+      <div className="mb-2 h-px bg-border-hairline" />
+      <SectionHeader
+        className="px-0"
+        title={t("ide.worktree.title")}
+        meta={<span className="text-status-emerald">{t("ide.worktree.isolated")}</span>}
+      />
+      <div className="mb-2 flex items-center justify-between text-[12px] text-text-muted">
+        <span className="font-mono text-[11.5px] text-text-secondary">{status.branch}</span>
+        <span className="font-mono text-[11px]">
+          {t("ide.status.aheadBehind", { ahead: status.ahead, behind: status.behind })}
+        </span>
       </div>
-      <p className="font-mono text-[11px] text-text-primary">{status.branch}</p>
-      <p className="text-[11px] text-text-muted">
-        {t("ide.worktree.base", {
-          branch: status.base,
-          ahead: status.ahead,
-          behind: status.behind,
-        })}
-      </p>
-      <div className="mt-0.5 flex gap-1.5">
-        <Button
-          variant="outline"
-          size="xs"
-          className="h-[26px] flex-1"
+      <div className="grid grid-cols-2 gap-1.5">
+        <button
+          type="button"
+          className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-surface-docked text-[12px] font-medium text-text-primary"
           disabled={sync.isPending}
           onClick={() => sync.mutate()}
         >
           <RefreshCw className="size-3" aria-hidden />
           {t("cardGit.sync")}
-        </Button>
-        <Button
-          size="xs"
-          className="h-[26px] flex-1"
+        </button>
+        <button
+          type="button"
+          className="inline-flex h-7 items-center justify-center gap-1 rounded-md bg-surface-docked text-[12px] font-medium text-text-primary"
           disabled={commit.isPending}
           onClick={onCommit}
         >
           <GitCommitHorizontal className="size-3" aria-hidden />
           {t("cardGit.commit")}
-        </Button>
+        </button>
       </div>
-    </Card>
+    </section>
   );
 }

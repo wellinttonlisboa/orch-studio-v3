@@ -6,11 +6,17 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Added
 
-- **IDE integration, empty states, and light/dark polish.** Mission Control, Needs you, Registry, and Initiatives open as editor tabs from the rail, overflow, ⌘K, and deep links. Tab state restores on relaunch. Empty Git, terminal, file tree, Chat IDE, Needs you, and sidebar surfaces use the solid empty-state pattern. Dark theme follows the approved mockup palette. Shortcuts are listed in ⌘K and Settings. The sidebar and transcript stay virtualized for large workspaces.
+- **Shell v3 F1 chrome and stacked-panel navigation.** The desktop frame is a 36px title bar with the restored wordmark, back and forward, and the sidebar toggle. The 40px rail is Needs you, Overview, Workspaces, Mission Control, Board, Docs, and More, with Settings at the bottom and no vertical active bar. The 280px sidebar is a Workspaces tree. Selecting a card keeps the list visible and opens a Linear-style slide-over. Esc closes the top panel. History restores on relaunch. The right panel is 350px with icon tabs. Shared presentation pieces cover the card row, empty state, panel header, status dot, stage badge, icon button, model and effort picker, and access picker. A catalog test fails on duplicate component names, unused presentation components, and unused desktop i18n keys.
+
+- **IDE integration, empty states, and light/dark polish.** Mission Control, Needs you, Registry, and Initiatives open from the rail, overflow, ⌘K, and deep links. Empty Git, terminal, file tree, Chat IDE, Needs you, and sidebar surfaces use the shared empty-state pattern. Shortcuts are listed in ⌘K and Settings. The sidebar and transcript stay virtualized for large workspaces.
+
+### Removed
+
+- Editor tabs, the tab store, the old title-bar New request control, TopBar and SideNav remnants, the workspace usage footer, and the previous empty-state, model-select, request-model, and permission-picker copies.
 
 ### Changed
 
-- `/initiatives` lists initiatives as an editor tab instead of opening Mission Control.
+- `/initiatives` lists initiatives as a page instead of opening Mission Control.
 
 ### Fixed
 
