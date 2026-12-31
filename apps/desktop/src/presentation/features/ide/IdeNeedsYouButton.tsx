@@ -1,3 +1,4 @@
+import { useRouterState } from "@tanstack/react-router";
 import { Inbox } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -15,6 +16,8 @@ export function IdeNeedsYouButton() {
   const snapshot = useNeedsYouSnapshot(activeProjectId);
   const go = useNeedsYouNavigate();
   const [open, setOpen] = useState(false);
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const active = pathname === "/needs-you";
   const label = needsYouTooltip(snapshot.total, snapshot.destination, t, snapshot.loading);
 
   if (!activeProjectId) {
@@ -40,11 +43,12 @@ export function IdeNeedsYouButton() {
     <button
       type="button"
       aria-label={label}
+      aria-current={active ? "page" : undefined}
       data-testid="needs-you-rail"
       disabled={snapshot.loading}
       className={cn(
         "relative grid size-7 place-items-center rounded-md text-text-muted",
-        snapshot.total > 0 && "bg-frame-active text-text-primary",
+        active && "bg-frame-active text-text-primary",
       )}
       onClick={() => {
         if (snapshot.loading || snapshot.destination.type === "none") {

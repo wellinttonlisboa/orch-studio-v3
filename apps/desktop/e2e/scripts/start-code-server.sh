@@ -20,13 +20,23 @@ if [[ ! -x "$CS_BIN" ]]; then
 fi
 
 PROJECT_DIR="$DATA_DIR/sample-project"
-if [[ ! -d "$PROJECT_DIR/.git" ]]; then
-  rm -rf "$PROJECT_DIR"
-  mkdir -p "$PROJECT_DIR"
-  git -C "$PROJECT_DIR" init -b main
-  echo "# E2E sample project" >"$PROJECT_DIR/README.md"
-  git -C "$PROJECT_DIR" -c user.email=e2e@code-studio.test -c user.name="Code Studio E2E" add README.md
-  git -C "$PROJECT_DIR" -c user.email=e2e@code-studio.test -c user.name="Code Studio E2E" commit -m "init"
+AGENCY_DIR="$DATA_DIR/agency-project"
+init_repo() {
+  local dir="$1"
+  local title="$2"
+  if [[ ! -d "$dir/.git" ]]; then
+    rm -rf "$dir"
+    mkdir -p "$dir"
+    git -C "$dir" init -b main
+    echo "# $title" >"$dir/README.md"
+    git -C "$dir" -c user.email=e2e@code-studio.test -c user.name="Code Studio E2E" add README.md
+    git -C "$dir" -c user.email=e2e@code-studio.test -c user.name="Code Studio E2E" commit -m "init"
+  fi
+}
+init_repo "$PROJECT_DIR" "E2E sample project"
+init_repo "$AGENCY_DIR" "E2E agency project"
+if ! git -C "$PROJECT_DIR" remote get-url origin >/dev/null 2>&1; then
+  git -C "$PROJECT_DIR" remote add origin https://gitlab.com/e2e/sample.git
 fi
 
 export CODE_STUDIO_E2E_HOLD_RUNS="$DATA_DIR/hold-runs"
@@ -47,28 +57,23 @@ curl -sf -X PUT "http://127.0.0.1:9470/api/settings" \
   -d '{"theme":"system","language":"en","developer_name":null,"developer_email":null,"developer_handle":null}' \
   >/dev/null || true
 
-if [[ ! -d "$PROJECT_DIR/.code" ]]; then
-  mkdir -p "$PROJECT_DIR/.code"
-  cat >"$PROJECT_DIR/.code/project.toml" <<'TOML'
+for dir in "$PROJECT_DIR" "$AGENCY_DIR"; do
+  if [[ ! -d "$dir/.code" ]]; then
+    mkdir -p "$dir/.code"
+    cat >"$dir/.code/project.toml" <<'TOML'
 [git]
 default_remote = "origin"
 default_base_branch = "main"
 TOML
-fi
+  fi
+done
 
 if [[ ! -f "$DATA_DIR/.seeded" ]]; then
   curl -sf -X POST "http://127.0.0.1:9470/api/projects" \
     -H "Authorization: Bearer $CODE_STUDIO_API_TOKEN" \
     -H "Content-Type: application/json" \
     -d "{\"path\":\"${PROJECT_DIR}\",\"display_name\":\"E2E Sample\",\"id\":\"e2e_sample\"}"
-  curl -sf -X POST "http://127.0.0.1:9470/api/projects/e2e_sample/cards" \
-    -H "Authorization: Bearer $CODE_STUDIO_API_TOKEN" \
-    -H "Content-Type: application/json" \
-    -d '{"title":"Quoted \"card\" & FTS`probe`"}'
-  curl -sf -X POST "http://127.0.0.1:9470/api/index/rebuild" \
-    -H "Authorization: Bearer $CODE_STUDIO_API_TOKEN" \
-    -H "Content-Type: application/json" \
-    -d "{}"
+  python3 "$SCRIPT_DIR/seed-e2e.py" "$AGENCY_DIR"
   touch "$DATA_DIR/.seeded"
 fi
 

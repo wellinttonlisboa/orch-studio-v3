@@ -23,7 +23,7 @@ type IdeBoardColumnProps = {
   children: ReactNode;
 };
 
-/** Flat board column with a status dot, count, and collapse. */
+/** Flat board column with a status dot, name, and a right-aligned count. */
 export function IdeBoardColumn({
   column,
   count,
@@ -50,27 +50,34 @@ export function IdeBoardColumn({
       }}
       className={cn("flex min-h-0 flex-col", collapsed ? "w-10 shrink-0" : "min-w-0 w-full flex-1")}
     >
-      <header className="flex items-center justify-between gap-2 px-2 pt-2 pb-2">
-        <div className="flex min-w-0 items-center gap-2">
+      <header className="group flex items-center justify-between gap-2 px-1 pt-1 pb-2">
+        <div className="flex min-w-0 items-center gap-1.5">
           <StatusDot tone={TONE[column]} />
           {collapsed ? null : (
-            <>
-              <h3 className="text-[12.5px] font-medium whitespace-nowrap text-text-primary">
-                {t(`board.column.${column}`)}
-              </h3>
-              <span className="text-[12px] text-text-muted">{count}</span>
-            </>
+            <h3 className="text-[12px] font-semibold whitespace-nowrap text-text-secondary">
+              {t(`board.column.${column}`)}
+            </h3>
           )}
         </div>
-        <button
-          type="button"
-          className="grid size-[22px] place-items-center rounded text-text-muted"
-          aria-label={t(collapsed ? "board.column.expand" : "board.column.collapse")}
-          data-testid={`board-column-collapse-${column}`}
-          onClick={onToggle}
-        >
-          <ChevronLeft className={cn("size-3.5", collapsed && "rotate-180")} aria-hidden />
-        </button>
+        <div className="flex items-center gap-1">
+          {collapsed ? null : (
+            <span className="font-mono text-[11px] text-text-faint">{count}</span>
+          )}
+          <button
+            type="button"
+            className={cn(
+              "grid size-[22px] place-items-center rounded text-text-muted",
+              collapsed
+                ? "opacity-100"
+                : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100",
+            )}
+            aria-label={t(collapsed ? "board.column.expand" : "board.column.collapse")}
+            data-testid={`board-column-collapse-${column}`}
+            onClick={onToggle}
+          >
+            <ChevronLeft className={cn("size-3.5", collapsed && "rotate-180")} aria-hidden />
+          </button>
+        </div>
       </header>
       {collapsed ? null : (
         <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto px-1 pb-3">{children}</div>

@@ -61,7 +61,7 @@ test.describe("parity overflow and command palette", () => {
     await expect(page.getByTestId("project-picker")).toHaveCount(0);
     await expect(page.getByTestId("run-action")).toHaveCount(0);
     await expect(page.getByRole("contentinfo").getByTestId("usage-popover")).toBeVisible();
-    await expect(page.getByTestId("attention-popover-trigger")).toBeVisible();
+    await expect(page.getByTestId("needs-you-rail")).toBeVisible();
     await expect(page.getByRole("contentinfo").getByTestId("terminal-toggle")).toBeVisible();
 
     await page.getByTestId("sidebar-more-trigger").click();

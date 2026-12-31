@@ -1,4 +1,5 @@
-import { mkdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
@@ -14,8 +15,9 @@ test.beforeAll(async () => {
 
 async function firstCardId(request: import("@playwright/test").APIRequestContext) {
   const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
-  const body = (await board.json()) as { cards: { id: string }[] };
-  const cardId = body.cards[0]?.id;
+  const body = (await board.json()) as { cards: { id: string; title: string }[] };
+  const quoted = body.cards.find((card) => card.title.includes("Quoted"));
+  const cardId = quoted?.id ?? body.cards[0]?.id;
   expect(cardId).toBeTruthy();
   return cardId as string;
 }
@@ -47,6 +49,43 @@ async function seedTheme(
       }),
     );
   }, theme);
+}
+
+function restoreSampleRemote() {
+  const projectDir = path.join(path.dirname(new URL(import.meta.url).pathname), ".data", "sample-project");
+  try {
+    execFileSync("git", ["-C", projectDir, "remote", "set-url", "origin", "https://gitlab.com/e2e/sample.git"]);
+  } catch {
+    execFileSync("git", ["-C", projectDir, "remote", "add", "origin", "https://gitlab.com/e2e/sample.git"]);
+  }
+}
+
+async function ensureWorkingCards(request: import("@playwright/test").APIRequestContext) {
+  const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board/projection`);
+  const body = (await board.json()) as {
+    cards: { id: string; title: string; board_column: string | null }[];
+  };
+  if (body.cards.some((card) => card.board_column === "working")) {
+    return;
+  }
+  const hold = path.join(path.dirname(new URL(import.meta.url).pathname), ".data", "hold-runs");
+  mkdirSync(path.dirname(hold), { recursive: true });
+  writeFileSync(hold, "e2e-hold");
+  for (const card of body.cards.filter(
+    (own) => own.title.includes("Pix Automatico") || own.title.includes("Outbox dispatcher"),
+  )) {
+    const started = await request.post(
+      `${env.apiUrl}/api/projects/${env.projectId}/cards/${card.id}/runs`,
+      {
+        data: {
+          prompt: card.title,
+          provider_slug: "claude_code",
+          permission_ceiling: "approval_required",
+        },
+      },
+    );
+    expect(started.ok(), await started.text()).toBeTruthy();
+  }
 }
 
 async function hideBottomPanel(page: import("@playwright/test").Page) {
@@ -131,6 +170,8 @@ test.describe("Shell v3 F1 chrome and stacked navigation", () => {
 
   test("light and dark screenshots of the F1 surfaces", async ({ page, request }) => {
     test.setTimeout(90_000);
+    restoreSampleRemote();
+    await ensureWorkingCards(request);
     const cardId = await firstCardId(request);
     await page.setViewportSize({ width: 1440, height: 900 });
     for (const theme of ["light", "dark"] as const) {
@@ -175,6 +216,12 @@ test.describe("Shell v3 F1 chrome and stacked navigation", () => {
       await expect(page.getByTestId("board-kanban")).not.toContainText("Loading…", {
         timeout: 15_000,
       });
+      await expect(page.getByTestId("kanban-card").first()).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("board-column-needs_you")).toContainText("Webhook");
+      await expect(page.getByTestId("board-column-working")).toContainText("Pix Automatico");
+      await expect(page.getByTestId("board-column-waiting")).toContainText("Pix QR");
+      await expect(page.getByTestId("board-column-in_review")).toContainText("Bankslip");
+      await expect(page.getByTestId("board-column-done")).toContainText("Keycloak");
       await hideBottomPanel(page);
       await page.screenshot({ path: path.join(shotDir, `board-${theme}.png`), fullPage: true });
 

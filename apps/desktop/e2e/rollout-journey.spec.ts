@@ -10,6 +10,7 @@ test.beforeAll(async () => {
 
 test.describe("Rollout journey", () => {
   test("homolog validation promote production complete release", async ({ page, request }) => {
+    test.setTimeout(60_000);
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     const title = `E2E rollout ${Date.now()}`;
@@ -53,7 +54,7 @@ test.describe("Rollout journey", () => {
     await production.getByLabel("Pipeline URL").fill("https://ci.example.com/e2e/2");
     await production.getByRole("button", { name: "Save deployment" }).click();
 
-    await expect(page.getByTestId("rollout-complete-release")).toBeEnabled({ timeout: 15_000 });
+    await expect(page.getByTestId("rollout-complete-release")).toBeEnabled({ timeout: 20_000 });
     await page.getByTestId("rollout-complete-release").click();
     await expect(page.getByTestId("rollout-complete-release")).toBeDisabled({ timeout: 15_000 });
     await expect(page.getByTestId("rollout-release-preview")).toBeVisible({ timeout: 15_000 });

@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { useSaveWorktreeSettings } from "@/application/useCases/worktree/useSaveWorktreeSettings";
 import { useWorktreeSettings } from "@/application/useCases/worktree/useWorktreeSettings";
-import { Badge } from "@/presentation/components/ui/badge";
 
 type WorktreeOnCreateChipProps = {
   projectId: string;
 };
 
-/** Header chip: Worktree on create ON or OFF. */
+/** Worktree-on-create toggle that lives in the New card menu. */
 export function WorktreeOnCreateChip({ projectId }: WorktreeOnCreateChipProps) {
   const { t } = useTranslation();
   const settings = useWorktreeSettings(projectId);
@@ -17,7 +16,7 @@ export function WorktreeOnCreateChip({ projectId }: WorktreeOnCreateChipProps) {
     <button
       type="button"
       data-testid="board-worktree-on-create"
-      className="inline-flex"
+      className="flex h-8 w-full items-center justify-between rounded-md px-2 text-left text-[12px] text-text-secondary hover:bg-surface-docked"
       onClick={() =>
         save.mutate({
           onCreate: !on,
@@ -25,9 +24,7 @@ export function WorktreeOnCreateChip({ projectId }: WorktreeOnCreateChipProps) {
         })
       }
     >
-      <Badge variant={on ? "info" : "outline"} className="text-[11px] font-medium">
-        {on ? t("board.worktree.onCreateOn") : t("board.worktree.onCreateOff")}
-      </Badge>
+      <span>{on ? t("board.worktree.onCreateOn") : t("board.worktree.onCreateOff")}</span>
     </button>
   );
 }

@@ -52,6 +52,14 @@ vi.mock("@/application/useCases/board/useCreateCard", () => ({
   useCreateCard: () => ({ mutateAsync: vi.fn(), isPending: false }),
 }));
 
+vi.mock("@/presentation/hooks/useCliName", () => ({
+  useCliName: () => (slug: string) => slug,
+}));
+
+vi.mock("@/application/useCases/mergeRequest/useMergeRequests", () => ({
+  useMergeRequests: () => ({ found: [], counts: null }),
+}));
+
 vi.mock("@/application/useCases/useProjectsHub", () => ({
   useProjectsHub: () => ({
     data: [
@@ -91,6 +99,7 @@ describe("BoardKanban", () => {
     expect(screen.getByTestId("board-toolbar-stage")).toBeInTheDocument();
     expect(screen.getByTestId("board-filter-mine")).toBeInTheDocument();
     expect(screen.getByTestId("board-search")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("board-new-card"));
     expect(screen.getByTestId("board-worktree-on-create")).toBeInTheDocument();
   });
 });

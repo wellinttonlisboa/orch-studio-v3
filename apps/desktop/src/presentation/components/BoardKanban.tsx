@@ -8,6 +8,7 @@ import type { BoardProjectionFilters } from "@/application/ports/boardGateway";
 import { useBoardProjection } from "@/application/useCases/board/useBoardProjection";
 import { useCreateCard } from "@/application/useCases/board/useCreateCard";
 import { useLabelGroups } from "@/application/useCases/board/useLabelGroups";
+import { useMergeRequests } from "@/application/useCases/mergeRequest/useMergeRequests";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { useCardWorktreeStatuses } from "@/application/useCases/worktree/useCardWorktreeStatuses";
@@ -20,7 +21,8 @@ import {
   type CompozyBoardColumn as BoardColumnId,
 } from "@/domain/board/compozyBoardColumn";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
-import { CardListItem } from "@/presentation/components/common/CardListItem";
+import { shortCliName } from "@/domain/ide/shortCliName";
+import type { MergeRequestSummary } from "@/domain/mergeRequest/mergeRequest";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
 import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
@@ -30,23 +32,14 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/presentation/componen
 import { Segmented } from "@/presentation/components/ui/segmented";
 import { IdeBoardCard } from "@/presentation/features/board/IdeBoardCard";
 import { IdeBoardColumn } from "@/presentation/features/board/IdeBoardColumn";
-import { ideBoardCardAction } from "@/presentation/features/board/ideBoardCardAction";
 import { RemoveWorktreeDialog } from "@/presentation/features/board/RemoveWorktreeDialog";
 import { WorktreeOnCreateChip } from "@/presentation/features/board/WorktreeOnCreateChip";
+import { useCliName } from "@/presentation/hooks/useCliName";
 import { cn } from "@/presentation/lib/cn";
 import { useIdeStore } from "@/stores/ideStore";
 
 type BoardView = "list" | "kanban";
 type OwnershipFilter = "mine" | "all";
-
-const ACTION_KEY = {
-  answer: "board.action.answer",
-  commitPr: "board.action.commitPr",
-  openTab: "board.action.openTab",
-  start: "board.action.start",
-  merge: "board.action.merge",
-  checks: "board.action.checks",
-} as const;
 
 export function BoardKanban() {
   const { t } = useTranslation();
@@ -56,6 +49,7 @@ export function BoardKanban() {
   const { settings, cardOrchestration } = useGateways();
   const { activeProjectId, activeProject } = useActiveProject();
   const selectedCardId = useIdeStore((s) => s.selectedCardId);
+  const cliName = useCliName();
   const settingsQuery = useQuery({
     queryKey: ["settings", "app", settings.kind],
     queryFn: () => settings.getAppSettings(),
@@ -95,6 +89,7 @@ export function BoardKanban() {
   const labelGroupsQuery = useLabelGroups(activeProjectId);
   const createCard = useCreateCard(activeProjectId);
   const worktreeStatuses = useCardWorktreeStatuses(activeProjectId);
+  const mergeRequests = useMergeRequests(activeProjectId ?? "", { view: "open", text: "" });
   const removalAsks = useWorktreeRemovalAsks(activeProjectId);
   const pendingAsk = removalAsks.data?.[0] ?? null;
   const [dismissedAsk, setDismissedAsk] = useState<string | null>(null);
@@ -129,6 +124,14 @@ export function BoardKanban() {
   );
   const worktreeOf = (cardId: string) =>
     worktreeStatuses.data?.find((row) => row.cardId === cardId) ?? null;
+  const mergeRequestOf = (card: BoardCard): MergeRequestSummary | null => {
+    const branch = worktreeOf(card.id)?.branch;
+    return (
+      mergeRequests.found?.find(
+        (own) => own.card?.id === card.id || (branch != null && own.sourceBranch === branch),
+      ) ?? null
+    );
+  };
 
   useEffect(() => {
     if (!focusYou) {
@@ -191,15 +194,6 @@ export function BoardKanban() {
   const openCard = (card: BoardCard) =>
     navigate({ to: "/board/$cardId", params: { cardId: card.id }, search: { view: "chat" } });
 
-  const runAction = (card: BoardCard) => {
-    const action = ideBoardCardAction(card, Boolean(worktreeOf(card.id)));
-    if (action === "commitPr" || action === "merge" || action === "checks") {
-      void navigate({ to: "/git", search: { card: card.id, file: undefined } });
-      return;
-    }
-    void openCard(card);
-  };
-
   const agentCount = projectionQuery.data?.agentWorkingCount ?? 0;
   const agentLimit = projectionQuery.data?.agentWorkingLimit ?? 2;
   const projectName = activeProject?.displayName ?? activeProjectId;
@@ -227,24 +221,26 @@ export function BoardKanban() {
 
   const renderCard = (card: BoardCard) => {
     const worktree = worktreeOf(card.id);
-    const action = ideBoardCardAction(card, Boolean(worktree));
     const draggable = BOARD_COLUMN_ORDER.some((column) => canDropBoardCard(card, column));
     return (
       <IdeBoardCard
         key={card.id}
         card={card}
         worktree={worktree}
+        mergeRequest={mergeRequestOf(card)}
         selected={selectedCardId === card.id}
         draggable={draggable}
-        agentLabel={card.agentProfileSlug ?? t("board.card.idle")}
+        agentLabel={
+          card.agentProfileSlug
+            ? shortCliName(card.agentProfileSlug, cliName(card.agentProfileSlug))
+            : t("board.card.idle")
+        }
         stateLabel={
           card.needsYouReason
             ? t(`board.needsYou.${card.needsYouReason}`)
             : t(`cardStage.${card.stage}`)
         }
-        actionLabel={t(ACTION_KEY[action])}
         onOpen={() => void openCard(card)}
-        onAction={() => runAction(card)}
       />
     );
   };
@@ -257,9 +253,8 @@ export function BoardKanban() {
     >
       <div className="flex h-10 shrink-0 items-center justify-between gap-3 border-b border-border-hairline px-3.5">
         <div className="flex min-w-0 items-center gap-2.5">
-          <h2 className="truncate text-[13px] font-semibold">
-            {t("board.heading", { project: projectName })}
-          </h2>
+          <h2 className="truncate text-[14px] font-semibold text-text-primary">{t("nav.board")}</h2>
+          <span className="truncate text-[12px] text-text-muted">{projectName}</span>
           <Segmented
             label={t("board.view")}
             value={view}
@@ -270,20 +265,19 @@ export function BoardKanban() {
               { value: "list", label: t("board.view.list") },
             ]}
           />
-          <WorktreeOnCreateChip projectId={activeProjectId} />
         </div>
         <div className="flex items-center gap-1.5">
           <Popover>
             <PopoverTrigger asChild>
               <Button
                 type="button"
-                variant="outline"
+                variant="ghost"
                 size="xs"
-                className="h-[26px] gap-1 px-2 text-[11.5px]"
+                className="h-[26px] gap-1 px-2 text-[11.5px] text-text-secondary"
                 data-testid="board-agent-filter"
               >
                 <Filter className="size-3" aria-hidden />
-                {ownership === "all" ? t("board.filter.allAgents") : t("board.toolbar.mine")}
+                {t("board.filter")}
               </Button>
             </PopoverTrigger>
             <PopoverContent align="end" className="flex w-80 flex-col gap-2 p-3">
@@ -312,7 +306,7 @@ export function BoardKanban() {
                   data-testid="board-filter-all"
                   onClick={() => setOwnership("all")}
                 >
-                  {t("board.toolbar.all")}
+                  {t("board.filter.allAgents")}
                 </Button>
               </div>
               <EntityPicker
@@ -393,6 +387,7 @@ export function BoardKanban() {
                 placeholderKey="board.card.baseBranch.label"
                 data-testid="board-new-card-base-branch"
               />
+              <WorktreeOnCreateChip projectId={activeProjectId} />
               <Button
                 data-testid="board-create-card"
                 onClick={() => void onCreate()}
@@ -415,32 +410,7 @@ export function BoardKanban() {
           className="flex min-h-0 flex-1 flex-col gap-2 overflow-auto p-3"
           data-testid="board-list"
         >
-          {cards.map((card) => (
-            <CardListItem
-              key={card.id}
-              title={t("ide.sidebar.cardTitle", {
-                id: card.humanId ?? card.id,
-                title: card.title,
-              })}
-              stage={t(`cardStage.${card.stage}`)}
-              detail={
-                card.needsYouReason
-                  ? t(`board.needsYou.${card.needsYouReason}`)
-                  : t(`cardStage.${card.stage}`)
-              }
-              tone={
-                card.boardColumn === "needs_you"
-                  ? "amber"
-                  : card.boardColumn === "working"
-                    ? "green"
-                    : "muted"
-              }
-              selected={selectedCardId === card.id}
-              density="list"
-              testId="kanban-card"
-              onSelect={() => void openCard(card)}
-            />
-          ))}
+          {cards.map((card) => renderCard(card))}
         </div>
       ) : (
         <div className="flex min-h-0 min-w-0 flex-1 gap-2.5 overflow-x-auto p-3">

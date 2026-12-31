@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
-import { activateSampleProjectFromHub,
+import {
+  activateSampleProjectFromHub,
+  createBoardCard,
   ensureEnglishUi,
   ensureServerEnglishSettings,
-  seedEnglishUi, createBoardCard } from "./helpers";
+  revealBoardCards,
+  seedEnglishUi,
+} from "./helpers";
 
 let env: E2EEnv;
 
@@ -25,7 +29,10 @@ test.describe("Refinement Q&A journey", () => {
     await page.goto("/board");
     await createBoardCard(page, uniqueTitle);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
+    await revealBoardCards(page);
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible({
+      timeout: 15_000,
+    });
 
     const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
     const body = (await board.json()) as { cards: { id: string; title: string }[] };

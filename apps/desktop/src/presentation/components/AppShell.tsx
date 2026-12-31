@@ -153,7 +153,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 <div className="flex h-titlebar shrink-0 items-stretch">
                   <IdeTitleBar onBack={() => walk(goBack())} onForward={() => walk(goForward())} />
                   <div className="min-w-0 flex-1">
-                    <IdeCenterTopBar onClosePanel={() => walk(closeTopPanel())} />
+                    <IdeCenterTopBar />
                   </div>
                 </div>
                 <div className="flex min-h-0 flex-1">
@@ -175,7 +175,11 @@ export function AppShell({ children }: { children: ReactNode }) {
                       )}
                     >
                       <ApprovalsBanner />
-                      <IdeStackedWorkbench projectId={activeProjectId} cardId={cardId}>
+                      <IdeStackedWorkbench
+                        projectId={activeProjectId}
+                        cardId={cardId}
+                        onClosePanel={() => walk(closeTopPanel())}
+                      >
                         {children}
                       </IdeStackedWorkbench>
                     </main>

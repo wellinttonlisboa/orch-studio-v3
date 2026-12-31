@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Stand-in for glab while the E2E server looks up card merge requests."""
+
+from __future__ import annotations
+
+import json
+import sys
+
+REVIEW = {
+    "card/es-8-bankslip-pdf-layout-fix": {
+        "iid": "89",
+        "title": "Bankslip PDF layout fix",
+        "sourceBranch": "card/es-8-bankslip-pdf-layout-fix",
+    },
+    "card/es-9-pix-settlement-events": {
+        "iid": "84",
+        "title": "Pix settlement events",
+        "sourceBranch": "card/es-9-pix-settlement-events",
+    },
+}
+
+
+def row(own: dict[str, str]) -> dict[str, object]:
+    return {
+        "iid": own["iid"],
+        "title": own["title"],
+        "draft": False,
+        "state": "opened",
+        "sourceBranch": own["sourceBranch"],
+        "targetBranch": "main",
+        "sourceProjectId": 1,
+        "targetProjectId": 1,
+        "updatedAt": "2026-12-31T12:00:00Z",
+        "conflicts": False,
+        "resolvableDiscussionsCount": 0,
+        "resolvedDiscussionsCount": 0,
+        "author": {"name": "Code Studio E2E", "username": "e2e"},
+        "headPipeline": {"status": "SUCCESS"},
+        "approvedBy": {"nodes": []},
+        "approvalsLeft": 0,
+    }
+
+
+def answer(body: object) -> None:
+    sys.stdout.write("HTTP/1.1 200 OK\n\n")
+    sys.stdout.write(json.dumps(body))
+    sys.stdout.flush()
+
+
+def main() -> int:
+    args = sys.argv[1:]
+    if not args or args[0] != "api":
+        print("e2e glab: only api is stubbed", file=sys.stderr)
+        return 1
+    page = args[1] if len(args) > 1 else ""
+    if page == "user":
+        answer({"name": "Code Studio E2E", "username": "e2e"})
+        return 0
+    raw = sys.stdin.read() if not sys.stdin.isatty() else ""
+    payload = json.loads(raw) if raw.strip() else {}
+    query = str(payload.get("query") or "")
+    variables = payload.get("variables") or {}
+    branches = variables.get("branches") or list(REVIEW)
+    nodes = [row(REVIEW[branch]) for branch in branches if branch in REVIEW]
+    if "sourceBranches" in query or variables.get("branches"):
+        answer({"data": {"project": {"list": {"nodes": nodes}}}})
+        return 0
+    answer(
+        {
+            "data": {
+                "currentUser": {
+                    "mine": {"count": len(REVIEW)},
+                    "toReview": {"count": 0},
+                },
+                "project": {
+                    "open": {"count": len(nodes) or len(REVIEW)},
+                    "list": {
+                        "nodes": [row(own) for own in REVIEW.values()],
+                        "pageInfo": {"hasNextPage": False, "endCursor": None},
+                    },
+                },
+            }
+        }
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

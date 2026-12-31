@@ -8,10 +8,11 @@ test.beforeAll(async () => {
   env = loadE2EEnv();
 });
 
-test("a project without a remote says so and leads to Git", async ({ page }) => {
+test("the sample project lists its open merge requests", async ({ page }) => {
   await seedEnglishUi(page, env.projectId);
   await activateSampleProjectFromHub(page);
   await page.goto("/merge-requests");
-  await expect(page.getByTestId("merge-requests-elsewhere")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByRole("link", { name: "See Git" })).toBeVisible();
+  await expect(page.getByTestId("merge-requests-feature")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Bankslip PDF layout fix")).toBeVisible();
+  await expect(page.getByText("Pix settlement events")).toBeVisible();
 });

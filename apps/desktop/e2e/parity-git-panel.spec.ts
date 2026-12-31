@@ -93,9 +93,9 @@ test.describe("parity git panel", () => {
     expect(git(projectDir, ["status", "--porcelain"]).includes("retry.java")).toBe(false);
 
     try {
-      git(projectDir, ["remote", "remove", "origin"]);
+      git(projectDir, ["remote", "set-url", "origin", "https://gitlab.com/e2e/sample.git"]);
     } catch {
-      // The sample project starts without a remote; leave it that way for later specs.
+      git(projectDir, ["remote", "add", "origin", "https://gitlab.com/e2e/sample.git"]);
     }
   });
 });

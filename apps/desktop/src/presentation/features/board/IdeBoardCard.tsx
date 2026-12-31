@@ -1,116 +1,90 @@
-import { GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
+import type { MergeRequestSummary } from "@/domain/mergeRequest/mergeRequest";
 import type { CardWorktreeStatus } from "@/domain/worktree/cardWorktreeStatus";
-import { StageBadge } from "@/presentation/components/common/StageBadge";
-import { StatusDot } from "@/presentation/components/common/StatusDot";
-import { cn } from "@/presentation/lib/cn";
+import { CardListItem } from "@/presentation/components/common/CardListItem";
 
 type IdeBoardCardProps = {
   card: BoardCard;
   worktree?: CardWorktreeStatus | null;
+  mergeRequest?: MergeRequestSummary | null;
   selected?: boolean;
   draggable?: boolean;
   agentLabel: string;
   stateLabel: string;
-  actionLabel: string;
   onOpen: () => void;
-  onAction: () => void;
 };
 
-/** Compozy board card: id, stage chip, diff, title, branch, agent, and action. */
+function boardMeta(
+  card: BoardCard,
+  worktree: CardWorktreeStatus | null | undefined,
+  mergeRequest: MergeRequestSummary | null | undefined,
+  agentLabel: string,
+  stateLabel: string,
+  t: (key: string, values?: Record<string, unknown>) => string,
+): string {
+  if (card.needsYouReason === "pending_approval") {
+    return t("nav.needsYou.waitingApproval");
+  }
+  if (card.needsYouReason) {
+    return stateLabel;
+  }
+  const additions = worktree?.additions ?? 0;
+  const deletions = worktree?.deletions ?? 0;
+  if (card.boardColumn === "working") {
+    if (additions > 0 || deletions > 0) {
+      return t("board.card.metaDiff", {
+        agent: agentLabel,
+        additions: t("board.card.additions", { count: additions }),
+        deletions: t("board.card.deletions", { count: deletions }),
+      });
+    }
+    return agentLabel;
+  }
+  if (card.boardColumn === "in_review") {
+    if (mergeRequest) {
+      if (mergeRequest.pipeline) {
+        return t("board.card.metaPrDetail", {
+          number: mergeRequest.number,
+          ci: t(`board.card.ci.${mergeRequest.pipeline}`),
+        });
+      }
+      return t("board.card.metaPrNumber", { number: mergeRequest.number });
+    }
+    return t("board.card.metaPr");
+  }
+  if (card.boardColumn === "done") {
+    return t(`cardStage.${card.stage}`);
+  }
+  return t("board.card.queued");
+}
+
+/** Board card: shared CardListItem in board density. */
 export function IdeBoardCard({
   card,
   worktree,
+  mergeRequest,
   selected = false,
   draggable = false,
   agentLabel,
   stateLabel,
-  actionLabel,
   onOpen,
-  onAction,
 }: IdeBoardCardProps) {
   const { t } = useTranslation();
   const displayId = (card.humanId ?? card.id).toUpperCase();
-  const additions = worktree?.additions ?? 0;
-  const deletions = worktree?.deletions ?? 0;
-  const clean = additions === 0 && deletions === 0;
-  const branch = worktree?.branch ?? null;
-
   return (
-    <article
-      data-testid="kanban-card"
-      data-card-id={card.id}
+    <CardListItem
+      title={card.title}
+      idLabel={displayId}
+      stage={t(`cardStage.${card.stage}`)}
+      branch={worktree?.branch ?? null}
+      detail={boardMeta(card, worktree, mergeRequest, agentLabel, stateLabel, t)}
+      selected={selected}
+      density="board"
+      testId="kanban-card"
+      cardId={card.id}
       draggable={draggable}
-      onDragStart={(event) => {
-        event.dataTransfer.setData("text/card-id", card.id);
-      }}
-      className={cn(
-        "flex flex-col gap-1.5 rounded-lg border bg-surface-elevated px-2.5 py-2",
-        selected ? "border-accent-brand ring-2 ring-accent-brand/20" : "border-border-hairline",
-      )}
-    >
-      <button type="button" className="flex w-full flex-col gap-1.5 text-left" onClick={onOpen}>
-        <div className="flex items-center justify-between gap-1">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="font-mono text-[10px] font-semibold text-text-muted">{displayId}</span>
-            <span data-testid="kanban-card-stage">
-              <StageBadge label={t(`cardStage.${card.stage}`)} />
-            </span>
-          </span>
-          {clean ? (
-            <span className="text-[10.5px] text-text-muted" data-testid="kanban-card-diff">
-              {t("board.card.clean")}
-            </span>
-          ) : (
-            <span className="font-mono text-[10.5px]" data-testid="kanban-card-diff">
-              <span className="text-status-emerald">
-                {t("board.card.additions", { count: additions })}
-              </span>{" "}
-              <span className="text-status-rose">
-                {t("board.card.deletions", { count: deletions })}
-              </span>
-            </span>
-          )}
-        </div>
-        <span className="line-clamp-2 text-[12px] font-semibold leading-snug text-text-primary">
-          {card.title}
-        </span>
-        {branch ? (
-          <span
-            className="inline-flex max-w-full items-center gap-1 truncate rounded border border-border-hairline bg-surface-canvas px-1.5 py-0.5 font-mono text-[10px] text-text-muted"
-            data-testid="kanban-card-branch"
-          >
-            <GitBranch className="size-3 shrink-0" aria-hidden />
-            {branch}
-          </span>
-        ) : null}
-      </button>
-      <div className="flex items-center justify-between gap-1 border-t border-border-hairline pt-1 text-[10.5px] text-text-muted">
-        <span className="flex min-w-0 items-center gap-1 truncate">
-          <StatusDot
-            tone={
-              card.boardColumn === "needs_you"
-                ? "amber"
-                : card.boardColumn === "working" || card.boardColumn === "done"
-                  ? "green"
-                  : "muted"
-            }
-          />
-          <span className="truncate">
-            {agentLabel}
-            {stateLabel ? ` · ${stateLabel}` : ""}
-          </span>
-        </span>
-        <button
-          type="button"
-          className="shrink-0 font-medium text-accent-brand"
-          data-testid="kanban-card-action"
-          onClick={onAction}
-        >
-          {actionLabel}
-        </button>
-      </div>
-    </article>
+      onSelect={onOpen}
+    />
   );
 }
