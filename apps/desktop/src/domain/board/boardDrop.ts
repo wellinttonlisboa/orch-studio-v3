@@ -1,8 +1,8 @@
-import type { BoardColumn } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
+import type { CompozyBoardColumn } from "@/domain/board/compozyBoardColumn";
 
 /** A card may move only when a domain transition can change its column. */
-export function canDropBoardCard(card: BoardCard, target: BoardColumn): boolean {
+export function canDropBoardCard(card: BoardCard, target: CompozyBoardColumn): boolean {
   const from = card.boardColumn ?? "waiting";
   if (from === target) {
     return false;

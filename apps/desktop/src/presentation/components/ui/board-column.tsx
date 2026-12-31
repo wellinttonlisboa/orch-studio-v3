@@ -7,10 +7,10 @@ import { cn } from "@/presentation/lib/cn";
 const boardColumnVariants = cva("min-h-48 gap-2", {
   variants: {
     column: {
-      needs_you: "border-t-[3px] border-t-destructive/80",
-      working: "border-t-[3px] border-t-primary/70",
+      agent: "border-t-[3px] border-t-primary/70",
+      you: "border-t-[3px] border-t-destructive/80",
       waiting: "border-t-[3px] border-t-border",
-      in_review: "border-t-[3px] border-t-board-staging-accent",
+      homolog: "border-t-[3px] border-t-board-staging-accent",
       done: "border-t-[3px] border-t-project-ready-accent/80",
     },
   },

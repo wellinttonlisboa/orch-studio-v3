@@ -8,8 +8,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import type { BoardColumn } from "@/domain/board/boardColumn";
-import { boardColumnTestId } from "@/domain/board/boardColumn";
+import type { CompozyBoardColumn as BoardColumn } from "@/domain/board/compozyBoardColumn";
+import { compozyBoardColumnTestId as boardColumnTestId } from "@/domain/board/compozyBoardColumn";
 import { cn } from "@/presentation/lib/cn";
 
 const ICONS: Record<BoardColumn, typeof CircleAlert> = {
@@ -65,7 +65,7 @@ export function IdeBoardColumn({
       }}
       className={cn(
         "flex min-h-0 flex-col rounded-lg bg-surface-canvas",
-        collapsed ? "w-10 shrink-0" : "min-w-[200px] flex-1",
+        collapsed ? "w-10 shrink-0" : "min-w-0 w-full flex-1",
       )}
     >
       <header className="flex items-center justify-between gap-2 px-3 pt-3 pb-2">

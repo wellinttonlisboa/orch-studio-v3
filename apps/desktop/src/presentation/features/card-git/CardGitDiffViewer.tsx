@@ -22,6 +22,8 @@ type CardGitDiffViewerProps = {
   selectedPath: string | null;
   onSelectPath: (path: string) => void;
   onReveal?: (path: string) => void;
+  /** Split panes show one file with the mockup header. */
+  singleFile?: boolean;
 };
 
 function languageOf(path: string): string | undefined {
@@ -56,6 +58,10 @@ function hunkHeadersOf(patch: string): string[] {
   return patch.split("\n").filter((line) => line.startsWith("@@"));
 }
 
+function fileNameOf(path: string): string {
+  return path.split("/").findLast(Boolean) ?? path;
+}
+
 /** Unified or split diffs of a card worktree, with Pierre highlighting. */
 export function CardGitDiffViewer({
   projectId,
@@ -67,6 +73,7 @@ export function CardGitDiffViewer({
   selectedPath,
   onSelectPath,
   onReveal,
+  singleFile = false,
 }: CardGitDiffViewerProps) {
   const { t } = useTranslation();
   const themePreference = useUiStore((state) => state.themePreference);
@@ -98,65 +105,106 @@ export function CardGitDiffViewer({
     items.find((item) => item.diff.path.endsWith("PixRetryPolicy.java"))?.diff.path ??
     items[0]?.diff.path ??
     null;
+  const shownPath = selectedPath ?? reviewPath;
+  const shown = singleFile ? items.filter((item) => item.diff.path === shownPath) : items;
+  const active = shown[0] ?? null;
 
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col" data-testid="card-git-diff">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border-hairline px-3 py-2">
-        <p className="min-w-0 flex-1 truncate font-mono text-xs text-text-secondary">
-          {t("cardGit.changedFiles", { count: diffs.length })}{" "}
-          <span className="text-status-emerald">
-            {t("board.card.additions", { count: additions })}
-          </span>{" "}
-          <span className="text-status-rose">
-            {t("board.card.deletions", { count: deletions })}
-          </span>
-        </p>
-        <Button
-          type="button"
-          size="xs"
-          variant="ghost"
-          data-testid="card-git-collapse-all"
-          onClick={() => setCollapsed((own) => !own)}
+      {singleFile ? (
+        <div
+          className="flex flex-wrap items-center gap-2 border-b border-border-hairline px-3 py-2"
+          data-testid="card-git-single-file-header"
         >
-          {t("cardGit.diff.collapseAll")}
-        </Button>
-        <Segmented
-          label={t("cardGit.diff.style")}
-          value={style}
-          onChange={setStyle}
-          data-testid="card-git-diff-style"
-          options={[
-            { value: "unified", label: t("cardGit.diff.unified") },
-            { value: "split", label: t("cardGit.diff.split") },
-          ]}
-        />
-      </div>
+          <p className="min-w-0 flex-1 truncate font-mono text-xs font-bold text-text-primary">
+            {active ? fileNameOf(active.diff.path) : t("cardGit.diff.empty")}
+          </p>
+          {active ? (
+            <span className="shrink-0 font-mono text-xs">
+              <span className="text-status-emerald">
+                {t("board.card.additions", { count: active.counts.additions })}
+              </span>{" "}
+              <span className="text-status-rose">
+                {t("board.card.deletions", { count: active.counts.deletions })}
+              </span>
+            </span>
+          ) : null}
+          <Button
+            type="button"
+            size="xs"
+            variant="outline"
+            data-testid="card-git-diff-style"
+            onClick={() => setStyle((own) => (own === "unified" ? "split" : "unified"))}
+          >
+            {style === "unified" ? t("cardGit.diff.unified") : t("cardGit.diff.split")}
+          </Button>
+          <span
+            className="rounded-md border border-border-hairline px-1.5 py-0.5 font-mono text-[10.5px] text-text-muted"
+            data-testid="card-git-pierre"
+          >
+            {t("cardGit.diff.pierre")}
+          </span>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2 border-b border-border-hairline px-3 py-2">
+          <p className="min-w-0 flex-1 truncate font-mono text-xs text-text-secondary">
+            {t("cardGit.changedFiles", { count: diffs.length })}{" "}
+            <span className="text-status-emerald">
+              {t("board.card.additions", { count: additions })}
+            </span>{" "}
+            <span className="text-status-rose">
+              {t("board.card.deletions", { count: deletions })}
+            </span>
+          </p>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            data-testid="card-git-collapse-all"
+            onClick={() => setCollapsed((own) => !own)}
+          >
+            {t("cardGit.diff.collapseAll")}
+          </Button>
+          <Segmented
+            label={t("cardGit.diff.style")}
+            value={style}
+            onChange={setStyle}
+            data-testid="card-git-diff-style"
+            options={[
+              { value: "unified", label: t("cardGit.diff.unified") },
+              { value: "split", label: t("cardGit.diff.split") },
+            ]}
+          />
+        </div>
+      )}
       <div className="min-h-0 flex-1 overflow-auto" data-pierre-diffs="" data-diff-style={style}>
-        {items.map((item) => (
+        {shown.map((item) => (
           <article
             key={`${item.diff.path}-${style}-${collapsed ? "c" : "o"}`}
             className="border-b border-border-hairline"
             data-selected={selectedPath === item.diff.path ? "true" : undefined}
           >
-            <button
-              type="button"
-              className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
-              onClick={() => {
-                onSelectPath(item.diff.path);
-                onReveal?.(item.diff.path);
-              }}
-            >
-              <span className="truncate font-mono text-xs font-bold">{item.diff.path}</span>
-              <span className="shrink-0 font-mono text-xs">
-                <span className="text-status-emerald">
-                  {t("board.card.additions", { count: item.counts.additions })}
-                </span>{" "}
-                <span className="text-status-rose">
-                  {t("board.card.deletions", { count: item.counts.deletions })}
+            {singleFile ? null : (
+              <button
+                type="button"
+                className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+                onClick={() => {
+                  onSelectPath(item.diff.path);
+                  onReveal?.(item.diff.path);
+                }}
+              >
+                <span className="truncate font-mono text-xs font-bold">{item.diff.path}</span>
+                <span className="shrink-0 font-mono text-xs">
+                  <span className="text-status-emerald">
+                    {t("board.card.additions", { count: item.counts.additions })}
+                  </span>{" "}
+                  <span className="text-status-rose">
+                    {t("board.card.deletions", { count: item.counts.deletions })}
+                  </span>
                 </span>
-              </span>
-            </button>
-            {collapsed ? null : (
+              </button>
+            )}
+            {collapsed && !singleFile ? null : (
               <>
                 {item.hunks.map((hunk) => (
                   <p

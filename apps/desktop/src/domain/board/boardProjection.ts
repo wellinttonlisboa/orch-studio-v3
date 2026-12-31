@@ -1,8 +1,8 @@
-import type { BoardColumn } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
+import type { CompozyBoardColumn } from "@/domain/board/compozyBoardColumn";
 
 export type BoardColumnCount = {
-  column: BoardColumn;
+  column: CompozyBoardColumn;
   count: number;
 };
 

@@ -11,7 +11,7 @@ function renderBoard(ui: ReactElement) {
 describe("BoardCard", () => {
   it("renders children with board card semantics", () => {
     renderBoard(
-      <BoardCard column="working">
+      <BoardCard column="agent">
         <p>Implement slice</p>
       </BoardCard>,
     );

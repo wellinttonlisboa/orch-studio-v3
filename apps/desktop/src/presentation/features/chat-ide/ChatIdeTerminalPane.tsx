@@ -9,6 +9,7 @@ import { useAdditionalRoots } from "@/application/useCases/worktree/useAdditiona
 import { Button } from "@/presentation/components/ui/button";
 import { Input } from "@/presentation/components/ui/input";
 import { ChatIdePtyScreen } from "@/presentation/features/chat-ide/ChatIdePtyScreen";
+import { ptyShellName, ptyWorktreePath } from "@/presentation/features/chat-ide/ptyHeader";
 import { useChatIdeTerminalStore } from "@/stores/chatIdeTerminalStore";
 import { useEditorSplitStore } from "@/stores/editorSplitStore";
 
@@ -40,9 +41,9 @@ export function ChatIdeTerminalPane({ projectId, cardId, onChat }: ChatIdeTermin
     [cardId, terminals],
   );
   const active = cardTerminals.find((own) => own.id === activeId) ?? cardTerminals[0] ?? null;
-  const worktree = status?.path ?? `.code/worktrees/card-${cardId}`;
+  const worktree = ptyWorktreePath(status?.path, cardId);
   const branch = status?.branch ?? "";
-  const shell = active?.shell ?? "zsh";
+  const shell = ptyShellName(active?.shell);
   const title = t("chatIde.pty.title", { shell, path: worktree, branch });
   const readOnly = roots.filter((root) => root.readOnly);
 

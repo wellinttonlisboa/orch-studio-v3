@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { execFileSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { loadE2EEnv, type E2EEnv } from "./env";
@@ -9,6 +9,90 @@ import { activateSampleProjectFromHub, createBoardCard, seedEnglishUi } from "./
 let env: E2EEnv;
 const desktopRoot = path.dirname(fileURLToPath(import.meta.url));
 const projectDir = path.join(desktopRoot, ".data/sample-project");
+
+function git(folder: string, args: string[]) {
+  return execFileSync(
+    "git",
+    [
+      "-c",
+      "user.name=e2e",
+      "-c",
+      "user.email=e2e@code-studio.test",
+      "-c",
+      "commit.gpgsign=false",
+      ...args,
+    ],
+    { cwd: folder, encoding: "utf8" },
+  ).trim();
+}
+
+const PIX_ORIGINAL = `public final class PixRetryPolicy {
+  public Duration backoff(int attempt) {
+    if (attempt < 1) {
+      return Duration.ZERO;
+    }
+    return Duration.ofMillis((long) Math.pow(2, attempt));
+  }
+
+  public int clamp(int attempt) {
+    return Math.max(0, attempt);
+  }
+
+  public String label() {
+    return "retry";
+  }
+
+  public boolean enabled() {
+    return true;
+  }
+
+  public int maxAttempts() {
+    return 5;
+  }
+
+  public Duration timeout() {
+    return Duration.ofSeconds(2);
+  }
+
+  public String metric() {
+    return "pix.retry";
+  }
+}
+`;
+
+const PIX_CHANGED = `public final class PixRetryPolicy {
+  public Duration backoff(int attempt) {
+    if (attempt < 0) {
+      return Duration.ofMillis(1);
+    }
+    return Duration.ofMillis((long) Math.pow(2, attempt + 1));
+  }
+
+  public int clamp(int attempt) {
+    return Math.max(1, attempt);
+  }
+
+  public String label() {
+    return "pix-retry";
+  }
+
+  public boolean enabled() {
+    return true;
+  }
+
+  public int maxAttempts() {
+    return 8;
+  }
+
+  public Duration timeout() {
+    return Duration.ofSeconds(3);
+  }
+
+  public String metric() {
+    return "pix.retry.policy";
+  }
+}
+`;
 
 test.beforeAll(async () => {
   env = loadE2EEnv();
@@ -23,6 +107,14 @@ test.describe("parity terminal split", () => {
   }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
+    mkdirSync(path.join(projectDir, "src"), { recursive: true });
+    writeFileSync(path.join(projectDir, "src/PixRetryPolicy.java"), PIX_ORIGINAL);
+    git(projectDir, ["add", "src/PixRetryPolicy.java"]);
+    try {
+      git(projectDir, ["commit", "-m", "Add PixRetryPolicy"]);
+    } catch {
+      // The sample project already has this revision.
+    }
     await page.goto("/board");
     const title = `E2E terminal split ${Date.now()}`;
     await createBoardCard(page, title);
@@ -37,11 +129,15 @@ test.describe("parity terminal split", () => {
     );
     const spec = (await worktree.json()) as { path: string; branch: string };
     const folder = path.join(projectDir, spec.path);
+    mkdirSync(path.join(folder, "src"), { recursive: true });
+    writeFileSync(path.join(folder, "src/PixRetryPolicy.java"), PIX_CHANGED);
 
     await page.goto(`/board/${cardId}?view=chat`);
     await expect(page.getByTestId("chat-ide")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("chat-ide-mode-terminal").click();
     await expect(page.getByTestId("chat-ide-pty")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("chat-ide-pty")).toContainText(spec.path);
+    await expect(page.getByTestId("chat-ide-pty")).toContainText(spec.branch);
     await expect(page.getByTestId("chat-ide-pty-screen")).toBeVisible({ timeout: 15_000 });
     await page.getByTestId("chat-ide-pty-screen").click();
     await page.keyboard.type("pwd");
@@ -66,6 +162,10 @@ test.describe("parity terminal split", () => {
     await expect(page.getByTestId("ide-editor-split")).toBeVisible();
     await expect(page.getByTestId("ide-editor-split-secondary")).toBeVisible();
     await expect(page.getByTestId("chat-ide-pty")).toBeVisible();
+    await expect(page.getByTestId("card-git-single-file-header")).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByTestId("card-git-single-file-header")).toContainText("PixRetryPolicy.java");
+    await expect(page.getByTestId("card-git-pierre")).toHaveText("@pierre/diffs");
+    await expect(page.getByTestId("card-git-diff")).not.toContainText("changed files");
     await expect(page.locator('[data-slot="dropdown-menu-content"]')).toHaveCount(0);
 
     await page.getByTestId("ide-split").click();

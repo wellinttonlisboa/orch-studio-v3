@@ -12,12 +12,16 @@ test.describe("Kanban v2 journey", () => {
   test("board columns, filters, journey bar, and card journey route", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
+    await page.setViewportSize({ width: 1024, height: 800 });
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("board-column-needs_you")).toBeVisible();
     await expect(page.getByTestId("board-column-working")).toBeVisible();
     await expect(page.getByTestId("board-column-waiting")).toBeVisible();
     await expect(page.getByTestId("board-column-in_review")).toBeVisible();
     await expect(page.getByTestId("board-column-done")).toBeVisible();
+    const done = await page.getByTestId("board-column-done").boundingBox();
+    expect(done).toBeTruthy();
+    expect((done?.x ?? 0) + (done?.width ?? 0)).toBeLessThanOrEqual(1024);
     await page.getByTestId("board-agent-filter").click();
     await expect(page.getByTestId("board-toolbar-status")).toBeVisible();
     await expect(page.getByTestId("board-toolbar-stage")).toBeVisible();

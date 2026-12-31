@@ -108,6 +108,7 @@ export function CardGitWorkspace({
               selectedPath={selectedPath}
               onSelectPath={(path) => go(selected, path)}
               onReveal={(path) => revealInTree(path)}
+              singleFile={!syncInspector}
             />
           )}
           {ideGit || !syncInspector ? null : (

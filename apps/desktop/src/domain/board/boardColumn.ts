@@ -1,5 +1,5 @@
 /** Where a card shows on the board, computed by the backend. */
-export const BOARD_COLUMN_ORDER = ["needs_you", "working", "waiting", "in_review", "done"] as const;
+export const BOARD_COLUMN_ORDER = ["agent", "you", "waiting", "homolog", "done"] as const;
 
 export type BoardColumn = (typeof BOARD_COLUMN_ORDER)[number];
 

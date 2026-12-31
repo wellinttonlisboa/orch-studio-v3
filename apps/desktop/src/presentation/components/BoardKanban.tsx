@@ -12,10 +12,13 @@ import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
 import { useCardWorktreeStatuses } from "@/application/useCases/worktree/useCardWorktreeStatuses";
 import { useWorktreeRemovalAsks } from "@/application/useCases/worktree/useWorktreeRemovalAsks";
-import { BOARD_COLUMN_ORDER, type BoardColumn as BoardColumnId } from "@/domain/board/boardColumn";
 import { canDropBoardCard } from "@/domain/board/boardDrop";
 import type { BoardCard } from "@/domain/board/card";
 import { CARD_SIZE_ORDER, type CardSize } from "@/domain/board/cardSize";
+import {
+  COMPOZY_BOARD_COLUMN_ORDER as BOARD_COLUMN_ORDER,
+  type CompozyBoardColumn as BoardColumnId,
+} from "@/domain/board/compozyBoardColumn";
 import { branchNameFromPickerValue } from "@/domain/git/branchPickerValue";
 import { EntityPicker, type EntityPickerItem } from "@/presentation/components/common/EntityPicker";
 import { GitBranchPicker } from "@/presentation/components/common/GitBranchPicker";
@@ -29,6 +32,7 @@ import { IdeBoardColumn } from "@/presentation/features/board/IdeBoardColumn";
 import { ideBoardCardAction } from "@/presentation/features/board/ideBoardCardAction";
 import { RemoveWorktreeDialog } from "@/presentation/features/board/RemoveWorktreeDialog";
 import { WorktreeOnCreateChip } from "@/presentation/features/board/WorktreeOnCreateChip";
+import { cn } from "@/presentation/lib/cn";
 import { useIdeStore } from "@/stores/ideStore";
 
 type BoardView = "list" | "kanban";
@@ -417,20 +421,22 @@ export function BoardKanban() {
           {cards.map((card) => renderCard(card))}
         </div>
       ) : (
-        <div className="flex min-h-0 flex-1 gap-2.5 overflow-x-auto p-3">
+        <div className="flex min-h-0 min-w-0 flex-1 gap-2.5 overflow-x-auto p-3">
           {BOARD_COLUMN_ORDER.map((column) => {
             const columnCards = cards.filter((card) => (card.boardColumn ?? "waiting") === column);
             const limit = shown[column] ?? 20;
             const visible = columnCards.slice(0, limit);
+            const collapsedColumn = collapsed.includes(column);
             return (
               <div
                 key={column}
                 ref={column === "needs_you" ? youColumnRef : undefined}
-                className={
+                className={cn(
+                  collapsedColumn ? "w-10 shrink-0" : "min-w-[7.5rem] flex-1 basis-0",
                   focusYou && column === "needs_you"
                     ? "rounded-lg ring-2 ring-accent-brand"
-                    : undefined
-                }
+                    : undefined,
+                )}
               >
                 <IdeBoardColumn
                   column={column}

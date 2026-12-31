@@ -1,5 +1,5 @@
-import type { BoardColumn } from "@/domain/board/boardColumn";
 import type { BoardCard } from "@/domain/board/card";
+import type { CompozyBoardColumn as BoardColumn } from "@/domain/board/compozyBoardColumn";
 
 export type IdeBoardAction = "answer" | "commitPr" | "openTab" | "start" | "merge" | "checks";
 
