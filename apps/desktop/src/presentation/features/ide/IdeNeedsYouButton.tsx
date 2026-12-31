@@ -4,11 +4,13 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNeedsYouSnapshot } from "@/application/useCases/needsYou/useNeedsYouSnapshot";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
+import { railItemIsActive } from "@/domain/navigation/railActive";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { NeedsYouPopover } from "@/presentation/features/needs-you/NeedsYouPopover";
 import { needsYouTooltip } from "@/presentation/features/needs-you/needsYouTooltip";
 import { useNeedsYouNavigate } from "@/presentation/features/needs-you/useNeedsYouNavigate";
 import { cn } from "@/presentation/lib/cn";
+import { useShellNavStore } from "@/stores/shellNavStore";
 
 export function IdeNeedsYouButton() {
   const { t } = useTranslation();
@@ -17,7 +19,8 @@ export function IdeNeedsYouButton() {
   const go = useNeedsYouNavigate();
   const [open, setOpen] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active = pathname === "/needs-you";
+  const stackedOrigin = useShellNavStore((s) => s.stackedOrigin);
+  const active = railItemIsActive("/needs-you", pathname, stackedOrigin);
   const label = needsYouTooltip(snapshot.total, snapshot.destination, t, snapshot.loading);
 
   if (!activeProjectId) {

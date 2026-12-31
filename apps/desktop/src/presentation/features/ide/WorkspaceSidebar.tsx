@@ -27,6 +27,7 @@ import { WorkspaceCardRow } from "@/presentation/features/ide/WorkspaceCardRow";
 import { WorkspaceFiltersPopover } from "@/presentation/features/ide/WorkspaceFiltersPopover";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useIdeStore } from "@/stores/ideStore";
+import { useShellNavStore } from "@/stores/shellNavStore";
 import { useUiStore } from "@/stores/uiStore";
 
 type Row =
@@ -51,6 +52,7 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
   const toggleProject = useIdeStore((s) => s.toggleProject);
   const selectedCardId = useIdeStore((s) => s.selectedCardId);
   const setSelectedCard = useIdeStore((s) => s.setSelectedCard);
+  const setStackedOrigin = useShellNavStore((s) => s.setStackedOrigin);
   const openComposer = useIdeStore((s) => s.openComposer);
   const setActiveProjectId = useUiStore((s) => s.setActiveProjectId);
   const cliName = useCliName();
@@ -286,6 +288,7 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
                       onSelect={() => {
                         setActiveProjectId(row.projectId);
                         setSelectedCard(row.projectId, row.card.id);
+                        setStackedOrigin("/workspaces");
                         void navigate({
                           to: "/board/$cardId",
                           params: { cardId: row.card.id },

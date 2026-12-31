@@ -1,7 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import type { LucideIcon } from "lucide-react";
+import { railItemIsActive } from "@/domain/navigation/railActive";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/presentation/components/ui/tooltip";
 import { cn } from "@/presentation/lib/cn";
+import { useShellNavStore } from "@/stores/shellNavStore";
 
 type IdeRailButtonProps = {
   to: string;
@@ -13,17 +15,14 @@ type IdeRailButtonProps = {
 
 export function IdeRailButton({ to, label, icon: Icon, testId, badge }: IdeRailButtonProps) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const active =
-    to === "/"
-      ? pathname === "/"
-      : to === "/workspaces"
-        ? pathname === "/workspaces" || pathname.startsWith("/board/")
-        : pathname === to || pathname.startsWith(`${to}/`);
+  const stackedOrigin = useShellNavStore((s) => s.stackedOrigin);
+  const active = railItemIsActive(to, pathname, stackedOrigin);
   return (
     <Tooltip>
       <TooltipTrigger asChild>
         <Link
           to={to}
+          activeOptions={{ exact: true }}
           aria-label={label}
           aria-current={active ? "page" : undefined}
           data-testid={testId}

@@ -37,6 +37,7 @@ import { WorktreeOnCreateChip } from "@/presentation/features/board/WorktreeOnCr
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { cn } from "@/presentation/lib/cn";
 import { useIdeStore } from "@/stores/ideStore";
+import { useShellNavStore } from "@/stores/shellNavStore";
 
 type BoardView = "list" | "kanban";
 type OwnershipFilter = "mine" | "all";
@@ -49,6 +50,7 @@ export function BoardKanban() {
   const { settings, cardOrchestration } = useGateways();
   const { activeProjectId, activeProject } = useActiveProject();
   const selectedCardId = useIdeStore((s) => s.selectedCardId);
+  const setStackedOrigin = useShellNavStore((s) => s.setStackedOrigin);
   const cliName = useCliName();
   const settingsQuery = useQuery({
     queryKey: ["settings", "app", settings.kind],
@@ -191,8 +193,10 @@ export function BoardKanban() {
     setCreateOpen(false);
   };
 
-  const openCard = (card: BoardCard) =>
-    navigate({ to: "/board/$cardId", params: { cardId: card.id }, search: { view: "chat" } });
+  const openCard = (card: BoardCard) => {
+    setStackedOrigin("/board");
+    void navigate({ to: "/board/$cardId", params: { cardId: card.id }, search: { view: "chat" } });
+  };
 
   const agentCount = projectionQuery.data?.agentWorkingCount ?? 0;
   const agentLimit = projectionQuery.data?.agentWorkingLimit ?? 2;
@@ -212,6 +216,7 @@ export function BoardKanban() {
         permissionCeiling: "approval_required",
       });
     }
+    setStackedOrigin("/board");
     void navigate({
       to: "/board/$cardId",
       params: { cardId },

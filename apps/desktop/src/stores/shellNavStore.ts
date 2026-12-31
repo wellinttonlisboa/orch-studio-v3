@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
+import { railRouteOf } from "@/domain/navigation/railActive";
 import {
   canShellHistoryBack,
   canShellHistoryForward,
@@ -20,7 +21,9 @@ type ShellNavState = {
   panels: ShellPanel[];
   history: ShellHistory;
   skipHistory: boolean;
+  stackedOrigin: string;
   applyLocation: (pathname: string, search: Record<string, unknown>) => void;
+  setStackedOrigin: (origin: string) => void;
   closeTopPanel: () => string;
   goBack: () => string | null;
   goForward: () => string | null;
@@ -36,16 +39,20 @@ export const useShellNavStore = create<ShellNavState>()(
       panels: shellPanelsFromLocation({ pathname: "/", search: {} }),
       history: emptyShellHistory(),
       skipHistory: false,
+      stackedOrigin: "/workspaces",
       applyLocation: (pathname, search) => {
         const panels = shellPanelsFromLocation({ pathname, search });
         const href = panels[panels.length - 1]?.href ?? "/";
         const skip = get().skipHistory;
+        const owner = railRouteOf(pathname);
         set({
           panels,
           skipHistory: false,
           history: skip ? get().history : pushShellHistory(get().history, href),
+          stackedOrigin: owner ?? get().stackedOrigin,
         });
       },
+      setStackedOrigin: (stackedOrigin) => set({ stackedOrigin }),
       closeTopPanel: () => hrefAfterClosingTopPanel(get().panels),
       goBack: () => {
         const moved = shellHistoryBack(get().history);
@@ -69,7 +76,19 @@ export const useShellNavStore = create<ShellNavState>()(
     }),
     {
       name: "code-studio-shell-nav",
-      partialize: (state) => ({ panels: state.panels, history: state.history }),
+      partialize: (state) => ({
+        panels: state.panels,
+        history: state.history,
+        stackedOrigin: state.stackedOrigin,
+      }),
+      merge: (persisted, current) => {
+        const saved = (persisted ?? {}) as Partial<ShellNavState>;
+        return {
+          ...current,
+          ...saved,
+          stackedOrigin: saved.stackedOrigin ?? current.stackedOrigin,
+        };
+      },
     },
   ),
 );

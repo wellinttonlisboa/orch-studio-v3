@@ -8,6 +8,7 @@ import { SectionHeader } from "@/presentation/components/common/SectionHeader";
 import { WorkspaceCardRow } from "@/presentation/features/ide/WorkspaceCardRow";
 import { useCliName } from "@/presentation/hooks/useCliName";
 import { useIdeStore } from "@/stores/ideStore";
+import { useShellNavStore } from "@/stores/shellNavStore";
 
 type IdeCardListPanelProps = {
   standalone?: boolean;
@@ -19,6 +20,7 @@ export function IdeCardListPanel({ standalone = false }: IdeCardListPanelProps) 
   const { activeProject, activeProjectId } = useActiveProject();
   const selectedCardId = useIdeStore((s) => s.selectedCardId);
   const setSelectedCard = useIdeStore((s) => s.setSelectedCard);
+  const setStackedOrigin = useShellNavStore((s) => s.setStackedOrigin);
   const cliName = useCliName();
   const navigate = useNavigate();
   const projection = useBoardProjection(activeProjectId, {});
@@ -56,6 +58,7 @@ export function IdeCardListPanel({ standalone = false }: IdeCardListPanelProps) 
             density="list"
             onSelect={() => {
               setSelectedCard(activeProjectId, card.id);
+              setStackedOrigin("/workspaces");
               void navigate({
                 to: "/board/$cardId",
                 params: { cardId: card.id },

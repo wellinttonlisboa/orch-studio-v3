@@ -88,6 +88,18 @@ async function ensureWorkingCards(request: import("@playwright/test").APIRequest
   }
 }
 
+async function expectAtMostOneRailActive(page: import("@playwright/test").Page) {
+  const rail = page.getByTestId("app-sidebar");
+  await expect(rail).toBeVisible();
+  const active = rail.locator(
+    "a[aria-current='page'], button[aria-current='page'], a.bg-frame-active, button.bg-frame-active",
+  );
+  const ids = await active.evaluateAll((nodes) =>
+    nodes.map((node) => node.getAttribute("data-testid") ?? node.getAttribute("aria-label")),
+  );
+  expect(ids.length, `active rail items: ${ids.join(", ")}`).toBeLessThanOrEqual(1);
+}
+
 async function hideBottomPanel(page: import("@playwright/test").Page) {
   const panel = page.getByTestId("bottom-panel");
   if (await panel.isVisible().catch(() => false)) {
@@ -126,6 +138,52 @@ test.describe("Shell v3 F1 chrome and stacked navigation", () => {
     await expect(page.locator("[data-testid^='workspace-card-']").first()).toBeVisible({
       timeout: 15_000,
     });
+    await expectAtMostOneRailActive(page);
+  });
+
+  test("at most one rail item is active on every main route and with a card open", async ({
+    page,
+    request,
+  }) => {
+    await seedEnglishUi(page, env.projectId);
+    await activateSampleProjectFromHub(page);
+    const cardId = await firstCardId(request);
+    for (const route of [
+      "/",
+      "/workspaces",
+      "/mission-control",
+      "/needs-you",
+      "/board",
+      "/knowledge",
+      "/settings",
+    ]) {
+      await page.goto(route);
+      await expect(page.getByTestId("app-sidebar")).toBeVisible({ timeout: 15_000 });
+      await expectAtMostOneRailActive(page);
+      const current = page.getByTestId("app-sidebar").locator("[aria-current='page']");
+      expect(await current.count()).toBe(1);
+    }
+
+    await page.goto("/board");
+    await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("kanban-card").first().click();
+    await expect(page.getByTestId("shell-slide-over")).toBeVisible({ timeout: 15_000 });
+    await expectAtMostOneRailActive(page);
+    await expect(page.getByTestId("sidebar-nav-board")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("sidebar-nav-workspaces")).not.toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await page.goto("/board");
+    const treeCard = page.getByTestId(`workspace-card-${cardId}`);
+    await expect(treeCard).toBeVisible({ timeout: 15_000 });
+    await treeCard.scrollIntoViewIfNeeded();
+    await treeCard.click();
+    await expect(page.getByTestId("shell-slide-over")).toBeVisible({ timeout: 15_000 });
+    await expectAtMostOneRailActive(page);
+    await expect(page.getByTestId("sidebar-nav-workspaces")).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("sidebar-nav-board")).not.toHaveAttribute("aria-current", "page");
   });
 
   test("opening a card stacks a slide-over, Esc closes it, and history walks back", async ({
@@ -135,11 +193,14 @@ test.describe("Shell v3 F1 chrome and stacked navigation", () => {
     await seedTheme(page, request, "light");
     await activateSampleProjectFromHub(page);
     const cardId = await firstCardId(request);
-    await page.goto(`/board/${cardId}?view=chat`);
+    await page.goto("/board");
+    await expect(page.getByTestId(`workspace-card-${cardId}`)).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId(`workspace-card-${cardId}`).click();
     await expect(page.getByTestId("shell-stacked-workbench")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId("shell-card-list")).toBeVisible();
     await expect(page.getByTestId("shell-slide-over")).toBeVisible();
     await expect(page.getByTestId("chat-ide")).toBeVisible();
+    await expectAtMostOneRailActive(page);
     await page.screenshot({ path: path.join(shotDir, "card-open-light.png"), fullPage: true });
 
     await page.goto(`/file?card=${cardId}&path=README.md`);
@@ -189,11 +250,18 @@ test.describe("Shell v3 F1 chrome and stacked navigation", () => {
         fullPage: true,
       });
 
-      await page.goto(`/board/${cardId}?view=chat`);
+      await page.goto("/board");
+      await expect(page.getByTestId(`workspace-card-${cardId}`)).toBeVisible({ timeout: 15_000 });
+      await page.getByTestId(`workspace-card-${cardId}`).click();
       await expect(page.getByTestId("chat-ide")).toBeVisible({ timeout: 15_000 });
       await expect(page.getByTestId("workspace-sidebar")).not.toContainText("Loading…", {
         timeout: 15_000,
       });
+      await expectAtMostOneRailActive(page);
+      await expect(page.getByTestId("sidebar-nav-workspaces")).toHaveAttribute(
+        "aria-current",
+        "page",
+      );
       await hideBottomPanel(page);
       await page.screenshot({
         path: path.join(shotDir, `card-open-${theme}.png`),
