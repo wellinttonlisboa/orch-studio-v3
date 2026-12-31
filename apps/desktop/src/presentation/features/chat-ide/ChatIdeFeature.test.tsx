@@ -18,6 +18,7 @@ vi.mock("@tanstack/react-virtual", () => ({
       })),
     measureElement: () => undefined,
     measure: () => undefined,
+    resizeItem: () => undefined,
   }),
 }));
 
@@ -249,6 +250,7 @@ describe("Chat IDE", () => {
     expect(screen.getByTestId("chat-ide")).toBeVisible();
     expect(screen.getByText("CARD-412 · Pix Automatico retries")).toBeVisible();
     expect(screen.getByText("Thought for 4.2s")).toBeVisible();
+    expect(screen.getAllByTestId("chat-ide-context")[0]).toHaveTextContent("64% · 128k/200k");
     expect(screen.getByTestId("chat-ide-read")).toBeVisible();
     expect(screen.getByTestId("chat-ide-edit")).toBeVisible();
     expect(screen.getByTestId("chat-ide-bash")).toBeVisible();

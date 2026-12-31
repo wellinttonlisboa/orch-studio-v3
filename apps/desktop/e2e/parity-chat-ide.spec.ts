@@ -230,6 +230,9 @@ test.describe("parity chat ide", () => {
     await expect(page.getByText("public Duration nextDelay(int attempt, String idempotencyKey)")).toBeVisible();
     await expect(page.getByTestId("chat-ide-bash")).toBeVisible();
     await expect(page.getByText("Thought for 4.2s")).toBeVisible();
+    await expect(page.getByTestId("chat-ide-header").getByTestId("chat-ide-context")).toContainText(
+      "64%",
+    );
     await expect(page.getByText("Read & Search")).toBeVisible();
     await page.getByTestId("chat-ide-thought").getByRole("button").click();
     await expect(

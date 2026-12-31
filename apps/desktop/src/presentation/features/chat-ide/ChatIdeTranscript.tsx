@@ -8,6 +8,7 @@ import { chatRows, planChecklist } from "@/domain/chatIde/chatTranscript";
 import { ChatApprovalCard } from "@/presentation/features/chat-ide/ChatApprovalCard";
 import { ChatExecutionPlan } from "@/presentation/features/chat-ide/ChatExecutionPlan";
 import { ChatMarkdown } from "@/presentation/features/chat-ide/ChatMarkdown";
+import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { ChatThinkingRow } from "@/presentation/features/chat-ide/ChatThinkingRow";
 import { ChatToolCard } from "@/presentation/features/chat-ide/ChatToolCard";
 
@@ -15,6 +16,8 @@ type ChatIdeTranscriptProps = {
   items: AgentItem[];
   tasks: TaskPrompt[];
   running: boolean;
+  agent: string;
+  streamDetail: string;
   worktree: string;
   answering: boolean;
   focusApproval: boolean;
@@ -45,6 +48,8 @@ export function ChatIdeTranscript({
   items,
   tasks,
   running,
+  agent,
+  streamDetail,
   worktree,
   answering,
   focusApproval,
@@ -56,6 +61,7 @@ export function ChatIdeTranscript({
   const checklist = planChecklist(tasks, steps);
   const rows = chatRows(items, checklist.length > 0);
   const lastEdit = [...rows].reverse().find((row) => row.type === "edit")?.id;
+  const rowKey = rows.map((row) => row.id).join("|");
   const virtual = useVirtualizer({
     count: rows.length,
     getScrollElement: () => parent.current,
@@ -64,18 +70,31 @@ export function ChatIdeTranscript({
   });
 
   useLayoutEffect(() => {
-    virtual.measure?.();
-  }, [virtual.measure]);
-
-  useEffect(() => {
-    const node = parent.current;
-    if (!node) {
+    const root = parent.current;
+    if (!root) {
       return;
     }
-    const remeasure = () => virtual.measure();
-    node.addEventListener("chat-ide-row-resize", remeasure);
-    return () => node.removeEventListener("chat-ide-row-resize", remeasure);
-  }, [virtual]);
+    const sync = () => {
+      if (rowKey.length === 0) {
+        return;
+      }
+      for (const node of root.querySelectorAll<HTMLElement>("[data-index]")) {
+        const index = Number(node.dataset.index);
+        if (Number.isInteger(index)) {
+          virtual.resizeItem(index, node.offsetHeight);
+        }
+      }
+    };
+    sync();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observer = new ResizeObserver(sync);
+    for (const node of root.querySelectorAll("[data-index]")) {
+      observer.observe(node);
+    }
+    return () => observer.disconnect();
+  }, [rowKey, virtual]);
 
   useEffect(() => {
     if (!focusApproval) {
@@ -107,7 +126,7 @@ export function ChatIdeTranscript({
             return (
               <div
                 key={own.id}
-                className="absolute top-0 left-0 w-full pb-1.5"
+                className="absolute top-0 left-0 w-full pb-2"
                 style={{ transform: `translateY(${row.start}px)` }}
                 ref={virtual.measureElement}
                 data-index={row.index}
@@ -147,6 +166,11 @@ export function ChatIdeTranscript({
           })}
         </div>
       )}
+      {running ? (
+        <div className="pt-2">
+          <ChatStreamingRow agent={agent} detail={streamDetail} />
+        </div>
+      ) : null}
     </div>
   );
 }

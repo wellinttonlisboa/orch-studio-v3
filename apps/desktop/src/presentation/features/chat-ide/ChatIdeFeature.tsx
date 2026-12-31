@@ -20,7 +20,6 @@ import { ChatComposer } from "@/presentation/features/chat-ide/ChatComposer";
 import { ChatFollowUpQueue } from "@/presentation/features/chat-ide/ChatFollowUpQueue";
 import { ChatIdeHeader } from "@/presentation/features/chat-ide/ChatIdeHeader";
 import { ChatIdeTranscript } from "@/presentation/features/chat-ide/ChatIdeTranscript";
-import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { useCliName } from "@/presentation/hooks/useCliName";
 
 type ChatIdeFeatureProps = {
@@ -134,6 +133,8 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
         items={items}
         tasks={tasks}
         running={running}
+        agent={agent}
+        streamDetail={streamDetail}
         worktree={human}
         answering={answer.isPending}
         focusApproval={focusApproval}
@@ -144,11 +145,6 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
           }
         }}
       />
-      {running ? (
-        <div className="shrink-0 px-3.5 pb-1">
-          <ChatStreamingRow agent={agent} detail={streamDetail} />
-        </div>
-      ) : null}
       <div className="px-3.5">
         <ChatFollowUpQueue
           items={followUps}

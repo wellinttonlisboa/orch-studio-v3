@@ -102,7 +102,9 @@ impl ClaudeCodeReader {
             if !model.is_empty() && !model.starts_with('<') {
                 model.clone_into(&mut self.model);
                 changes.push(AgentOutputChange::Model(model.to_owned()));
-                changes.extend(context(&event["message"]["usage"]));
+                let size = number(&event["modelUsage"][model], "/contextWindow")
+                    .or_else(|| number(&event["message"]["usage"], "/contextWindow"));
+                changes.extend(context(&event["message"]["usage"], size));
             }
             changes.extend(self.count(text(event, "/message/id"), &event["message"]["usage"]));
         }
@@ -337,11 +339,11 @@ impl AgentOutputReader for ClaudeCodeReader {
 }
 
 /// What the model read for an answer, and the answer, are in its memory now.
-fn context(usage: &Value) -> Option<AgentOutputChange> {
+fn context(usage: &Value, size: Option<u64>) -> Option<AgentOutputChange> {
     let own = tokens(usage)?;
     let all = [own.input_tokens, own.cached_input_tokens, own.output_tokens];
     let used = all.into_iter().flatten().sum();
-    Some(AgentOutputChange::Context { used: Some(used), size: None })
+    Some(AgentOutputChange::Context { used: Some(used), size })
 }
 
 fn tokens(usage: &Value) -> Option<AgentUsage> {

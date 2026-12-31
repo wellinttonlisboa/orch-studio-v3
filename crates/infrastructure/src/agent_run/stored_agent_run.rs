@@ -208,6 +208,7 @@ impl StoredWork {
 
     pub(super) fn restore(self, summary: AgentRunSummary, pieces: StoredPieces) -> AgentRunRecord {
         let limit = UsageLimit { resets_at_unix_ms: self.limit_resets_at };
+        let opened_at = summary.snapshot.started_at_unix_ms();
         AgentRunRecord {
             snapshot: summary.snapshot,
             log: AgentOutputLog {
@@ -220,6 +221,7 @@ impl StoredWork {
                 model: summary.model,
                 answer: self.answer,
                 printed: Vec::new(),
+                opened_at: Some(opened_at),
             },
             raw: pieces.raw,
             raw_start: 0,

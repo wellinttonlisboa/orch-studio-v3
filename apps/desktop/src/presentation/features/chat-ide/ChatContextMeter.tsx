@@ -13,13 +13,21 @@ type ChatContextMeterProps = {
 /** How much of the model window is taken. */
 export function ChatContextMeter({ context, compact = false }: ChatContextMeterProps) {
   const { t } = useTranslation();
-  const filled = context ? (contextFilled(context) ?? 0) : 0;
-  const percent = Math.round(filled * 100);
+  const filled = context ? contextFilled(context) : null;
+  const percent = filled === null ? null : Math.round(filled * 100);
   const used = context ? compactTokens(context.usedTokens) : t("ide.usage.unknown");
   const size =
     context?.sizeTokens !== null && context?.sizeTokens !== undefined
       ? compactTokens(context.sizeTokens)
       : t("ide.usage.unknown");
+  const label =
+    percent === null
+      ? compact
+        ? used
+        : `${used}/${size}`
+      : compact
+        ? t("chatIde.contextShort", { percent })
+        : t("chatIde.context", { percent, used, size });
   return (
     <span
       className={cn(
@@ -28,10 +36,8 @@ export function ChatContextMeter({ context, compact = false }: ChatContextMeterP
       )}
       data-testid="chat-ide-context"
     >
-      <Ring filled={filled} className="size-[13px]" />
-      {compact
-        ? t("chatIde.contextShort", { percent })
-        : t("chatIde.context", { percent, used, size })}
+      <Ring filled={filled ?? 0} className="size-[13px]" />
+      {label}
     </span>
   );
 }

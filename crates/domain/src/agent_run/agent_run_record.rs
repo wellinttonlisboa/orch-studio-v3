@@ -28,9 +28,10 @@ impl AgentRunRecord {
     /// A run that did nothing yet.
     #[must_use]
     pub fn new(snapshot: AgentRunSnapshot) -> Self {
+        let opened_at = snapshot.started_at_unix_ms();
         Self {
             snapshot,
-            log: AgentOutputLog::default(),
+            log: AgentOutputLog { opened_at: Some(opened_at), ..AgentOutputLog::default() },
             raw: String::new(),
             raw_start: 0,
             failure: None,
