@@ -10,6 +10,7 @@ use crate::agent_session::*;
 use crate::agent_update::*;
 use crate::automations::*;
 use crate::board::*;
+use crate::card_git::*;
 use crate::devices::*;
 use crate::doctor::*;
 use crate::flow::*;

@@ -10,6 +10,7 @@ import type { AttachedFiles } from "@/application/ports/attachedFiles";
 import type { AttentionSettingsGateway } from "@/application/ports/attentionSettingsGateway";
 import type { AutomationsGateway } from "@/application/ports/automationsGateway";
 import type { BoardGateway } from "@/application/ports/boardGateway";
+import type { CardGitGateway } from "@/application/ports/cardGitGateway";
 import type { CardOrchestrationGateway } from "@/application/ports/cardOrchestrationGateway";
 import type { CopyMergeGateway } from "@/application/ports/copyMergeGateway";
 import type { DevicesGateway } from "@/application/ports/devicesGateway";
@@ -72,6 +73,7 @@ export type Gateways = {
   labelGroups: LabelGroupsGateway;
   cardOrchestration: CardOrchestrationGateway;
   git: GitGateway;
+  cardGit: CardGitGateway;
   issue: IssueGateway;
   mergeRequest: MergeRequestGateway;
   journal: JournalGateway;

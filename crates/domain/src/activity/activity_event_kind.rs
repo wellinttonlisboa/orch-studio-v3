@@ -17,6 +17,14 @@ pub enum ActivityEventKind {
     InitiativeChanged,
     /// A card worktree was created, asked about, or removed.
     WorktreeChanged,
+    /// Git status of a card worktree changed.
+    CardGitStatusChanged,
+    /// A commit was created in a card worktree.
+    CardGitCommitCreated,
+    /// A card branch was pushed.
+    CardGitPushed,
+    /// A pull request of a card was opened.
+    CardGitPrOpened,
 }
 
 impl ActivityEventKind {
@@ -31,6 +39,10 @@ impl ActivityEventKind {
             Self::ActivityChanged => "activity_changed",
             Self::InitiativeChanged => "initiative_changed",
             Self::WorktreeChanged => "worktree_changed",
+            Self::CardGitStatusChanged => "card_git_status_changed",
+            Self::CardGitCommitCreated => "card_git_commit_created",
+            Self::CardGitPushed => "card_git_pushed",
+            Self::CardGitPrOpened => "card_git_pr_opened",
         }
     }
 
@@ -45,6 +57,10 @@ impl ActivityEventKind {
             "activity_changed" => Some(Self::ActivityChanged),
             "initiative_changed" => Some(Self::InitiativeChanged),
             "worktree_changed" => Some(Self::WorktreeChanged),
+            "card_git_status_changed" => Some(Self::CardGitStatusChanged),
+            "card_git_commit_created" => Some(Self::CardGitCommitCreated),
+            "card_git_pushed" => Some(Self::CardGitPushed),
+            "card_git_pr_opened" => Some(Self::CardGitPrOpened),
             _ => None,
         }
     }
@@ -64,6 +80,10 @@ mod tests {
             ActivityEventKind::ActivityChanged,
             ActivityEventKind::InitiativeChanged,
             ActivityEventKind::WorktreeChanged,
+            ActivityEventKind::CardGitStatusChanged,
+            ActivityEventKind::CardGitCommitCreated,
+            ActivityEventKind::CardGitPushed,
+            ActivityEventKind::CardGitPrOpened,
         ] {
             assert_eq!(ActivityEventKind::from_str_token(kind.as_str()), Some(kind));
         }

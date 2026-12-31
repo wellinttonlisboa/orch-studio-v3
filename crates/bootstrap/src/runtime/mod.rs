@@ -6,6 +6,7 @@ mod agent_updates;
 mod agents;
 mod automation;
 mod board;
+mod card_git;
 mod flow;
 mod foundation;
 mod initiative;
@@ -39,6 +40,7 @@ use agent_updates::AgentUpdateAdapters;
 use agents::AgentPorts;
 use automation::AutomationPorts;
 use board::BoardPorts;
+use card_git::CardGitPorts;
 use flow::FlowPorts;
 use foundation::Foundation;
 use initiative::{InitiativePorts, InitiativeWire};
@@ -70,6 +72,7 @@ pub struct Runtime {
     agents: AgentPorts,
     automation: AutomationPorts,
     board: BoardPorts,
+    card_git: CardGitPorts,
     flow: FlowPorts,
     initiative: InitiativePorts,
     insight: InsightPorts,
@@ -122,6 +125,7 @@ impl Runtime {
         let registry = RegistryPorts::wire(&base, &project);
         let issue = IssuePorts::wire(&base, &project, &doubles)?;
         let worktree = WorktreePorts::wire(&base);
+        let card_git = CardGitPorts::wire();
         let flow = FlowPorts::wire(&base, &project);
         let agents = AgentPorts::wire(&base, &project).await;
         let agent_updates = AgentUpdateAdapters::wire(&base)?;
@@ -161,6 +165,7 @@ impl Runtime {
             agents,
             automation,
             board,
+            card_git,
             flow,
             initiative,
             insight,

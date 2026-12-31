@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useProjectsHub } from "@/application/useCases/useProjectsHub";
@@ -114,6 +115,11 @@ export function CardWorkbenchGitHeader({ projectId, cardId }: CardWorkbenchGitHe
         currentBaseBranch={spec.baseBranch}
         defaultRemote={defaultRemote}
       />
+      <Button asChild size="sm" variant="outline">
+        <Link to="/git" search={{ card: cardId }} data-testid="open-card-git-panel">
+          {t("cardGit.openPanel")}
+        </Link>
+      </Button>
     </div>
   );
 }

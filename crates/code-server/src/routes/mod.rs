@@ -11,6 +11,7 @@ mod agents;
 mod attachments;
 mod automations;
 mod board;
+mod card_git;
 mod card_orchestration;
 mod card_worktree;
 mod closing;
@@ -117,6 +118,7 @@ pub fn router(state: AppState) -> Router {
         .merge(vault::routes())
         .merge(worktree_policy::routes())
         .merge(card_worktree::routes())
+        .merge(card_git::routes())
         .merge(verification::routes())
         .merge(stage_hooks::routes())
         .merge(project_actions::routes())

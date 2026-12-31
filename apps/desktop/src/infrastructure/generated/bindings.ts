@@ -742,6 +742,92 @@ export type CardDto = {
 	label_ids: string[],
 };
 
+/**  Commit already on the card branch. */
+export type CardGitCommitDto = {
+	/**  Full sha. */
+	sha: string,
+	/**  First line of the message. */
+	subject: string,
+	/**  Author name. */
+	author: string,
+};
+
+/**  Diff of one file in a card worktree. */
+export type CardGitDiffDto = {
+	/**  Worktree-relative path. */
+	path: string,
+	/**  Unified patch. */
+	patch: string,
+	/**  Contents before. */
+	old_contents: string,
+	/**  Contents after. */
+	new_contents: string,
+};
+
+/**  Diffs of a card worktree. */
+export type CardGitDiffsDto = {
+	/**  One entry per file. */
+	diffs: CardGitDiffDto[],
+};
+
+/**  Changed file of a card worktree. */
+export type CardGitFileDto = {
+	/**  Worktree-relative path. */
+	path: string,
+	/**  `staged`, `unstaged`, or `untracked`. */
+	area: string,
+	/**  Lines added. */
+	additions: number,
+	/**  Lines removed. */
+	deletions: number,
+};
+
+/**  Pull request of a card branch. */
+export type CardGitPullRequestDto = {
+	/**  Number on the host. */
+	number: number,
+	/**  Title. */
+	title: string,
+	/**  Description. */
+	body: string,
+	/**  Page on the host. */
+	url: string,
+	/**  Whether it is a draft. */
+	draft: boolean,
+	/**  Checks chip: `passing`, `failing`, `pending`, or `none`. */
+	checks: string,
+	/**  Base branch. */
+	base: string,
+};
+
+/**  Git snapshot of a card worktree. */
+export type CardGitStatusDto = {
+	/**  Card id. */
+	card_id: string,
+	/**  Short human id. */
+	human_id: string,
+	/**  Card branch. */
+	branch: string,
+	/**  Base branch. */
+	base: string,
+	/**  Worktree path relative to the project. */
+	path: string,
+	/**  Commits ahead of the base. */
+	ahead: number,
+	/**  Commits behind the base. */
+	behind: number,
+	/**  Lines added against the base. */
+	additions: number,
+	/**  Lines removed against the base. */
+	deletions: number,
+	/**  Changed files. */
+	files: CardGitFileDto[],
+	/**  Commits on the branch. */
+	commits: CardGitCommitDto[],
+	/**  Open pull request. */
+	pull_request?: CardGitPullRequestDto | null,
+};
+
 /**  The issue of a card, also when the tracker cannot be read. */
 export type CardIssueDto = {
 	/**  Number of the issue. */
