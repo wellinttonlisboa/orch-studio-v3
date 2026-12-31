@@ -81,7 +81,7 @@ describe("global.css theme tokens", () => {
     expect(globalCss).toMatch(/:root\s*\{[\s\S]*--background:/);
     expect(globalCss).toMatch(/:root\s*\{[\s\S]*--surface-0:/);
     expect(globalCss).toMatch(/\.dark\s*\{[\s\S]*--surface-0:/);
-    expect(globalCss).toMatch(/:root\s*\{[\s\S]*--radius:\s*0\.5rem/);
+    expect(globalCss).toMatch(/:root\s*\{[\s\S]*--radius:\s*0\.625rem/);
   });
 
   it("does not reference var(--color-*) in apps/desktop/src source", () => {

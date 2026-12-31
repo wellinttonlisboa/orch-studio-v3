@@ -6,13 +6,13 @@ import type { AgentItem, AgentRequestAnswer } from "@/domain/agentRun/agentRun";
 import { planSteps } from "@/domain/agentRun/agentRunTimeline";
 import type { TaskPrompt } from "@/domain/board/taskPrompt";
 import { chatRows, planChecklist } from "@/domain/chatIde/chatTranscript";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { ChatApprovalCard } from "@/presentation/features/chat-ide/ChatApprovalCard";
 import { ChatExecutionPlan } from "@/presentation/features/chat-ide/ChatExecutionPlan";
 import { ChatMarkdown } from "@/presentation/features/chat-ide/ChatMarkdown";
 import { ChatStreamingRow } from "@/presentation/features/chat-ide/ChatStreamingRow";
 import { ChatThinkingRow } from "@/presentation/features/chat-ide/ChatThinkingRow";
 import { ChatToolCard } from "@/presentation/features/chat-ide/ChatToolCard";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 
 type ChatIdeTranscriptProps = {
   items: AgentItem[];
@@ -117,7 +117,7 @@ export function ChatIdeTranscript({
       data-testid="chat-ide-transcript"
     >
       {rows.length === 0 ? (
-        <IdeEmptyState
+        <ShellEmptyState
           testId="chat-ide-empty"
           icon={Bot}
           title={t("chatIde.emptyTitle")}

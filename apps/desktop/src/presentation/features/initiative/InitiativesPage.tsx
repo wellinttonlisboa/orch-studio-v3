@@ -2,11 +2,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { Layers } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useListInitiatives } from "@/application/useCases/initiative/useListInitiatives";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { InitiativeStatusPill } from "@/presentation/features/initiative/InitiativeStatusPill";
 import { useFormats } from "@/presentation/hooks/useFormats";
 
-/** Initiatives list hosted as an editor tab. */
+/** Initiatives list. */
 export function InitiativesPage() {
   const { t } = useTranslation();
   const { dateTime } = useFormats();
@@ -20,7 +20,7 @@ export function InitiativesPage() {
   const rows = initiatives.data ?? [];
   if (rows.length === 0) {
     return (
-      <IdeEmptyState
+      <ShellEmptyState
         testId="initiatives-empty"
         icon={Layers}
         title={t("initiatives.empty.title")}

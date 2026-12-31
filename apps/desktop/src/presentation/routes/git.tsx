@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
-import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { CardGitWorkspace } from "@/presentation/features/card-git/CardGitWorkspace";
 
 type GitSearch = {
@@ -23,13 +24,7 @@ function GitPage() {
   const { card, file } = Route.useSearch();
 
   if (!activeProjectId) {
-    return (
-      <Empty className="max-w-md border border-dashed">
-        <EmptyHeader>
-          <EmptyTitle>{t("projects.noneActive")}</EmptyTitle>
-        </EmptyHeader>
-      </Empty>
-    );
+    return <ShellEmptyState testId="git-empty" icon={GitBranch} title={t("projects.noneActive")} />;
   }
 
   return <CardGitWorkspace projectId={activeProjectId} cardId={card ?? null} file={file ?? null} />;

@@ -61,9 +61,9 @@ export function IdeOverflowMenu() {
           type="button"
           aria-label={label}
           data-testid="sidebar-more-trigger"
-          className="grid size-8 place-items-center rounded-[7px] text-text-muted hover:bg-surface-interactive"
+          className="grid size-7 place-items-center rounded-md text-text-muted hover:bg-frame-hover"
         >
-          <MoreHorizontal className="size-4" aria-hidden />
+          <MoreHorizontal className="size-[15px]" strokeWidth={1.75} aria-hidden />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuContent

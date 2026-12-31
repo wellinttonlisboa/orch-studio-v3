@@ -92,11 +92,10 @@ test.describe("PR7 files, sessions, and attention", () => {
     await ensureEnglishUi(page, env.projectId);
     await page.getByTestId("needs-you-rail").click();
     await expect(page.getByTestId("needs-you-rail")).toBeVisible();
-    const openButtons = page.getByTestId("attention-item-open");
-    if ((await openButtons.count()) > 0) {
-      await openButtons.first().click();
-      // A card, or a routine that failed: this computer may have no agent.
-      await expect(page).toHaveURL(/\/(board\/|automations)/);
+    const chooser = page.getByTestId("needs-you-popover");
+    if (await chooser.isVisible().catch(() => false)) {
+      await chooser.getByRole("button").first().click();
+      await expect(page).toHaveURL(/\/(board\/|automations|needs-you|doctor)/);
     }
   });
 });

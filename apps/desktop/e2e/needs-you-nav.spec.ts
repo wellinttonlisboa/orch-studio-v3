@@ -41,7 +41,7 @@ async function seedUi(
             projectsViewMode: "cards",
             projectsPageSize: 60,
           },
-          version: 5,
+          version: 6,
         }),
       );
       document.documentElement.lang = "en";

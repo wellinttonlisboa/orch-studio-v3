@@ -30,6 +30,8 @@ import type {
   RequestWorkType,
 } from "@/domain/requestQueue/queuedRequest";
 import type { PlanLimits } from "@/domain/usage/planLimits";
+import { AccessPicker } from "@/presentation/components/common/AccessPicker";
+import { ModelEffortPicker } from "@/presentation/components/common/ModelEffortPicker";
 import { RequestErrorText } from "@/presentation/components/RequestErrorText";
 import {
   Dialog,
@@ -40,7 +42,6 @@ import {
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { InitiativeHowItWorks } from "@/presentation/features/mission-control/InitiativeHowItWorks";
 import { RequestInitiativeProjectPicker } from "@/presentation/features/mission-control/RequestInitiativeProjectPicker";
-import { RequestModelPicker } from "@/presentation/features/mission-control/RequestModelPicker";
 import { RequestProjectPicker } from "@/presentation/features/mission-control/RequestProjectPicker";
 import { RequestWorkTypePicker } from "@/presentation/features/mission-control/RequestWorkTypePicker";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -79,6 +80,7 @@ async function attachmentsOf(files: FileList): Promise<NewAttachment[]> {
 type NewRequestDialogProps = {
   open: boolean;
   projectId: string | null;
+  initialWorkType?: RequestWorkType;
   onOpenChange: (open: boolean) => void;
   onStarted?: (result: DispatchResult, workType: RequestWorkType, projectId: string) => void;
   onInitiative?: (initiativeId: string) => void;
@@ -88,6 +90,7 @@ type NewRequestDialogProps = {
 export function NewRequestDialog({
   open,
   projectId,
+  initialWorkType = "chat",
   onOpenChange,
   onStarted,
   onInitiative,
@@ -110,8 +113,7 @@ export function NewRequestDialog({
   const [target, setTarget] = useState<string | null>(projectId);
   const [projectOpen, setProjectOpen] = useState(false);
   const [typeOpen, setTypeOpen] = useState(false);
-  const [modelOpen, setModelOpen] = useState(false);
-  const [workType, setWorkType] = useState<RequestWorkType>("chat");
+  const [workType, setWorkType] = useState<RequestWorkType>(initialWorkType);
   const [provider, setProvider] = useState<string | null>(null);
   const [modelId, setModelId] = useState<string | null>(PROVIDER_DEFAULT_MODEL_ID);
   const [effort, setEffort] = useState<string | null>("high");
@@ -136,12 +138,12 @@ export function NewRequestDialog({
       return;
     }
     setTarget((own) => own ?? projectId ?? activeProjectId ?? projects[0]?.id ?? null);
+    setWorkType(initialWorkType);
     setProjectOpen(false);
     setTypeOpen(false);
-    setModelOpen(false);
     setFailure(null);
     setCardDone(null);
-  }, [open, projectId, activeProjectId, projects]);
+  }, [open, projectId, activeProjectId, projects, initialWorkType]);
   useEffect(() => {
     if (!open) {
       return;
@@ -537,25 +539,20 @@ export function NewRequestDialog({
               onOpenChange={setTypeOpen}
               onPick={setWorkType}
             />
-            <span className="ml-auto">
-              <RequestModelPicker
-                agents={ranked}
-                catalog={catalog}
-                plans={plans}
+            <span className="ml-auto flex items-center gap-1.5">
+              <AccessPicker value={permission} onChange={setPermission} />
+              <ModelEffortPicker
+                density="full"
                 provider={provider}
                 modelId={modelId}
                 effort={effort}
-                permission={permission}
                 workTypeChat={workType === "chat"}
-                open={modelOpen}
-                onOpenChange={setModelOpen}
                 onProvider={(slug) => {
                   setProvider(slug);
                   setModelId(PROVIDER_DEFAULT_MODEL_ID);
                 }}
                 onModel={setModelId}
                 onEffort={setEffort}
-                onPermission={setPermission}
               />
             </span>
             <button

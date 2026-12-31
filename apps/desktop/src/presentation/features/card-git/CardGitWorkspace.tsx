@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useCardGitDiffs } from "@/application/useCases/cardGit/useCardGitDiffs";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { CardGitDiffViewer } from "@/presentation/features/card-git/CardGitDiffViewer";
 import { CardGitPanel } from "@/presentation/features/card-git/CardGitPanel";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
 import { useIdeStore } from "@/stores/ideStore";
 
@@ -75,7 +75,7 @@ export function CardGitWorkspace({
 
   if (cards.length === 0) {
     return (
-      <IdeEmptyState
+      <ShellEmptyState
         testId="card-git-no-cards"
         icon={GitBranch}
         title={t("cardGit.noCards")}

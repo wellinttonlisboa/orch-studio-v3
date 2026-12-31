@@ -11,11 +11,9 @@ export function useAnswerWorktreeRemoval(projectId: string | null) {
     mutationFn: (input: { cardId: string; choice: WorktreeRemovalChoice; force: boolean }) =>
       worktree.answerWorktreeRemoval(projectId as string, input.cardId, input.choice, input.force),
     meta: { announceFailure: true },
-    onSuccess: async () => {
-      await Promise.all([
-        refreshQueries(client, ["worktree"]),
-        refreshQueries(client, ["boardProjection"]),
-      ]);
+    onSuccess: () => {
+      void refreshQueries(client, ["worktree"]);
+      void refreshQueries(client, ["boardProjection"]);
     },
   });
 }

@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { useGateways } from "@/application/gateways";
-import { refreshQueries } from "@/application/refreshQueries";
 
 /** Follows the activity stream and refreshes what waits, the queue, and finished work. */
 export function useFollowActivity(enabled: boolean) {
@@ -24,11 +23,11 @@ export function useFollowActivity(enabled: boolean) {
       }
       if (board) {
         board = false;
-        void refreshQueries(client, ["boardProjection"]);
+        void client.invalidateQueries({ queryKey: ["boardProjection"] });
         void client.invalidateQueries({ queryKey: ["flow"] });
         void client.invalidateQueries({ queryKey: ["project-attention"] });
-        void refreshQueries(client, ["worktree"]);
-        void refreshQueries(client, ["card-git"]);
+        void client.invalidateQueries({ queryKey: ["worktree"] });
+        void client.invalidateQueries({ queryKey: ["card-git"] });
       }
       if (initiatives) {
         initiatives = false;

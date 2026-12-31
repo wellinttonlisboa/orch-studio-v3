@@ -33,6 +33,7 @@ import { Route as SkillsRouteImport } from './presentation/routes/skills'
 import { Route as SprintsRouteImport } from './presentation/routes/sprints'
 import { Route as UsageRouteImport } from './presentation/routes/usage'
 import { Route as VaultRouteImport } from './presentation/routes/vault'
+import { Route as WorkspacesRouteImport } from './presentation/routes/workspaces'
 import { Route as BoardIndexRouteImport } from './presentation/routes/board.index'
 import { Route as BoardCardIdRouteImport } from './presentation/routes/board.$cardId'
 import { Route as InitiativesInitiativeIdRouteImport } from './presentation/routes/initiatives.$initiativeId'
@@ -161,6 +162,11 @@ const VaultRoute = VaultRouteImport.update({
   path: '/vault',
   getParentRoute: () => rootRouteImport,
 } as any)
+const WorkspacesRoute = WorkspacesRouteImport.update({
+  id: '/workspaces',
+  path: '/workspaces',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const BoardIndexRoute = BoardIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -222,6 +228,7 @@ export interface FileRoutesByFullPath {
   '/sprints': typeof SprintsRoute
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
+  '/workspaces': typeof WorkspacesRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
@@ -253,6 +260,7 @@ export interface FileRoutesByTo {
   '/sprints': typeof SprintsRoute
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
+  '/workspaces': typeof WorkspacesRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
@@ -287,6 +295,7 @@ export interface FileRoutesById {
   '/sprints': typeof SprintsRoute
   '/usage': typeof UsageRoute
   '/vault': typeof VaultRoute
+  '/workspaces': typeof WorkspacesRoute
   '/board/$cardId': typeof BoardCardIdRoute
   '/initiatives/$initiativeId': typeof InitiativesInitiativeIdRoute
   '/merge-requests/$number': typeof MergeRequestsNumberRoute
@@ -322,6 +331,7 @@ export interface FileRouteTypes {
     | '/sprints'
     | '/usage'
     | '/vault'
+    | '/workspaces'
     | '/board/$cardId'
     | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
@@ -353,6 +363,7 @@ export interface FileRouteTypes {
     | '/sprints'
     | '/usage'
     | '/vault'
+    | '/workspaces'
     | '/board/$cardId'
     | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
@@ -386,6 +397,7 @@ export interface FileRouteTypes {
     | '/sprints'
     | '/usage'
     | '/vault'
+    | '/workspaces'
     | '/board/$cardId'
     | '/initiatives/$initiativeId'
     | '/merge-requests/$number'
@@ -420,6 +432,7 @@ export interface RootRouteChildren {
   SprintsRoute: typeof SprintsRoute
   UsageRoute: typeof UsageRoute
   VaultRoute: typeof VaultRoute
+  WorkspacesRoute: typeof WorkspacesRoute
   MergeRequestsNumberRoute: typeof MergeRequestsNumberRoute
   MergeRequestsIndexRoute: typeof MergeRequestsIndexRoute
 }
@@ -594,6 +607,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof VaultRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/workspaces': {
+      id: '/workspaces'
+      path: '/workspaces'
+      fullPath: '/workspaces'
+      preLoaderRoute: typeof WorkspacesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/board/': {
       id: '/board/'
       path: '/'
@@ -709,6 +729,7 @@ const rootRouteChildren: RootRouteChildren = {
   SprintsRoute: SprintsRoute,
   UsageRoute: UsageRoute,
   VaultRoute: VaultRoute,
+  WorkspacesRoute: WorkspacesRoute,
   MergeRequestsNumberRoute: MergeRequestsNumberRoute,
   MergeRequestsIndexRoute: MergeRequestsIndexRoute,
 }

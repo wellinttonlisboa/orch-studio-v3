@@ -53,8 +53,7 @@ test.describe("Code Studio core journeys", () => {
     await expect(page.getByTestId("home-projects")).toBeVisible();
     // Nothing was spent in the sample project.
     await expect(page.getByTestId("home-spend")).toHaveCount(0);
-    await expect(page.getByRole("contentinfo").getByText("HTTP", { exact: true })).toBeAttached();
-    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeAttached();
+    await expect(page.getByRole("contentinfo").getByText("cs sidecar v3")).toBeAttached();
   });
 
   test("board card persists after creation flow", async ({ page, request }) => {
@@ -101,7 +100,7 @@ test.describe("Code Studio core journeys", () => {
     await page.getByTestId("settings-nav-updatesSupport").click();
     await expect(page.getByRole("heading", { name: "Updates", exact: true })).toBeVisible();
     await expect(page.getByText("Installed version")).toBeVisible();
-    await expect(page.getByRole("contentinfo").getByText("3.0.0")).toBeAttached();
+    await expect(page.getByRole("contentinfo").getByText("cs sidecar v3")).toBeAttached();
     await expect(
       page.getByText("Auto-update is not available in browser or dev runtimes."),
     ).toBeVisible();

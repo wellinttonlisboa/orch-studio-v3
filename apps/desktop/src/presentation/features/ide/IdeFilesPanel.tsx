@@ -9,7 +9,7 @@ import { useListProjectFiles } from "@/application/useCases/projectFiles/useList
 import type { CardGitFile } from "@/domain/cardGit/cardGitFile";
 import type { CardGitStatus } from "@/domain/cardGit/cardGitStatus";
 import type { ProjectFileEntry } from "@/domain/projectFiles/projectFileEntry";
-import { IdeEmptyState } from "@/presentation/features/ide/IdeEmptyState";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { useIdeStore } from "@/stores/ideStore";
 
 type IdeFilesPanelProps = {
@@ -148,7 +148,7 @@ export function IdeFilesPanel({ projectId, status }: IdeFilesPanelProps) {
   }
   if ((listed.data ?? []).length === 0) {
     return (
-      <IdeEmptyState
+      <ShellEmptyState
         testId="ide-files-empty"
         icon={Folder}
         title={t("ide.files.emptyTitle")}

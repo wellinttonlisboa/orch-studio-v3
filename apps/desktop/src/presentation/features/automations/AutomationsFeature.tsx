@@ -19,7 +19,7 @@ import { Label } from "@/presentation/components/ui/label";
 import { PanelHeader } from "@/presentation/components/ui/panel-header";
 import { ScopeSwitcher } from "@/presentation/components/ui/scope-switcher";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
-import { FormField } from "@/presentation/features/automations/FormField";
+import { LabeledSlot } from "@/presentation/features/automations/LabeledSlot";
 import { ScheduledRoutinesPanel } from "@/presentation/features/automations/ScheduledRoutinesPanel";
 import { activityTextLabel } from "@/presentation/lib/activityTextLabel";
 
@@ -248,7 +248,7 @@ function EventTriggersPanel({
             {editingId ? t("automations.triggers.formEdit") : t("automations.triggers.formNew")}
           </h3>
           <div className="grid gap-3 md:grid-cols-2">
-            <FormField label={t("automations.triggers.eventKind")}>
+            <LabeledSlot label={t("automations.triggers.eventKind")}>
               <EntityPicker
                 mode="single"
                 items={eventItems}
@@ -263,8 +263,8 @@ function EventTriggersPanel({
                 emptyLabel={t("automations.triggers.eventKindEmpty")}
                 data-testid="automations-event-kind-picker"
               />
-            </FormField>
-            <FormField label={t("automations.triggers.actionKind")}>
+            </LabeledSlot>
+            <LabeledSlot label={t("automations.triggers.actionKind")}>
               <EntityPicker
                 mode="single"
                 items={actionItems}
@@ -279,8 +279,8 @@ function EventTriggersPanel({
                 emptyLabel={t("automations.triggers.actionKindEmpty")}
                 data-testid="automations-action-kind-picker"
               />
-            </FormField>
-            <FormField label={t("automations.triggers.stageFilter")}>
+            </LabeledSlot>
+            <LabeledSlot label={t("automations.triggers.stageFilter")}>
               <EntityPicker
                 mode="single"
                 items={stepItems}
@@ -297,15 +297,15 @@ function EventTriggersPanel({
                 emptyLabel={t("automations.triggers.stageFilterEmpty")}
                 data-testid="automations-stage-filter-picker"
               />
-            </FormField>
-            <FormField label={t("automations.triggers.name")}>
+            </LabeledSlot>
+            <LabeledSlot label={t("automations.triggers.name")}>
               <Input
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 data-testid="automations-event-trigger-name"
               />
-            </FormField>
-            <FormField
+            </LabeledSlot>
+            <LabeledSlot
               label={t("automations.triggers.payload")}
               className="space-y-2 md:col-span-2"
             >
@@ -315,7 +315,7 @@ function EventTriggersPanel({
                 className="font-mono text-xs"
                 data-testid="automations-event-trigger-payload"
               />
-            </FormField>
+            </LabeledSlot>
             <div className="flex items-center gap-2 text-sm">
               <Checkbox
                 id="automations-trigger-enabled"

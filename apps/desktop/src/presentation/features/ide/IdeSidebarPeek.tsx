@@ -19,7 +19,7 @@ export function IdeSidebarPeek() {
         data-testid="workspace-sidebar-peek"
         onClick={() => setSidebarMode("expanded")}
       >
-        <span className="absolute top-2 left-0 h-8 w-1.5 rounded-r bg-accent-brand" />
+        <span className="absolute top-2 left-0 h-8 w-1.5 rounded-r bg-text-faint" />
       </button>
       <div className="pointer-events-none absolute bottom-16 left-4 z-40 hidden w-56 rounded-md bg-text-primary px-2.5 py-2 text-[11.5px] text-surface-elevated shadow-lg group-hover:block group-focus-within:block">
         <p className="font-semibold">{t("ide.sidebar.title")}</p>

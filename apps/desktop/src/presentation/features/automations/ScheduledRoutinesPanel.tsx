@@ -21,7 +21,7 @@ import { Checkbox } from "@/presentation/components/ui/checkbox";
 import { Input } from "@/presentation/components/ui/input";
 import { Label } from "@/presentation/components/ui/label";
 import { Notice } from "@/presentation/components/ui/notice";
-import { FormField } from "@/presentation/features/automations/FormField";
+import { LabeledSlot } from "@/presentation/features/automations/LabeledSlot";
 import { RoutineRow } from "@/presentation/features/automations/RoutineRow";
 import { RoutineScheduleField } from "@/presentation/features/automations/RoutineScheduleField";
 
@@ -128,14 +128,14 @@ export function ScheduledRoutinesPanel({
             {editing ? t("automations.routines.formEdit") : t("automations.routines.formNew")}
           </h3>
           <div className="grid gap-3 md:grid-cols-2">
-            <FormField label={t("automations.routines.name")}>
+            <LabeledSlot label={t("automations.routines.name")}>
               <Input
                 value={draft.name}
                 onChange={(e) => setDraft({ ...draft, name: e.target.value })}
                 data-testid="automations-routine-name"
               />
-            </FormField>
-            <FormField label={t("automations.routines.actionKind")}>
+            </LabeledSlot>
+            <LabeledSlot label={t("automations.routines.actionKind")}>
               <EntityPicker
                 mode="single"
                 items={AUTOMATION_ACTION_KINDS.map((kind) => ({
@@ -153,8 +153,8 @@ export function ScheduledRoutinesPanel({
                 emptyLabel={t("automations.routines.actionKindEmpty")}
                 data-testid="automations-routine-action-picker"
               />
-            </FormField>
-            <FormField
+            </LabeledSlot>
+            <LabeledSlot
               label={t("automations.routines.payload")}
               className="space-y-2 md:col-span-2"
             >
@@ -164,7 +164,7 @@ export function ScheduledRoutinesPanel({
                 className="font-mono text-xs"
                 data-testid="automations-routine-payload"
               />
-            </FormField>
+            </LabeledSlot>
             <RoutineScheduleField
               value={draft.cronExpression}
               onChange={(cronExpression) => setDraft({ ...draft, cronExpression })}

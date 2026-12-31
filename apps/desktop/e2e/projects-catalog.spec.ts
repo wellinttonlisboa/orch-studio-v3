@@ -67,7 +67,7 @@ test.describe("Projects hub", () => {
 
   test("filters projects with search", async ({ page }) => {
     await page.getByTestId("projects-catalog-search").fill("E2E Sample");
-    await expect(page.getByTestId("projects-catalog-count")).toHaveText("1 of 2");
+    await expect(page.getByTestId("projects-catalog-count")).toHaveText("1 of 3");
   });
 
   test("opens clone from GitHub dialog", async ({ page }) => {

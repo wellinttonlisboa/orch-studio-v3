@@ -1,11 +1,10 @@
-import { Clock } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useStageAgents } from "@/application/useCases/agentProfile/useStageAgents";
 import { useCardPipeline } from "@/application/useCases/board/useCardPipeline";
 import { useCardTaskPrompts } from "@/application/useCases/cardOrchestration/useCardTaskPrompts";
 import type { NextCardActivity } from "@/domain/board/cardReconcile";
 import { shortCliName } from "@/domain/ide/shortCliName";
-import { Card } from "@/presentation/components/ui/card";
+import { SectionHeader } from "@/presentation/components/common/SectionHeader";
 import { CardPipelineStepRow } from "@/presentation/features/ide/CardPipelineStepRow";
 import { pipelineDurationLabel } from "@/presentation/features/ide/pipelineDurationLabel";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -89,28 +88,16 @@ export function CardPipelinePanel({ projectId, cardId, onNext }: CardPipelinePan
   const currentWidth = data.current ? "10%" : "0%";
 
   return (
-    <Card className="gap-2 rounded-lg border border-border-hairline bg-surface-elevated p-2.5 shadow-none">
-      <div className="flex items-center justify-between text-[10.5px] font-semibold tracking-wide text-text-muted uppercase">
-        <span>{t("ide.pipeline.title")}</span>
-        <span className="text-accent-brand normal-case">
-          {data.current ? t(`ide.pipeline.step.${data.current}`) : t("cardStage.done")}
-        </span>
-      </div>
-      <div className="flex items-center justify-between text-[10.5px] text-text-muted">
-        <span>
-          <strong className="text-text-primary">
-            {t("ide.pipeline.completedLead", { done: data.completed })}
-          </strong>{" "}
-          {t("ide.pipeline.completedRest")}
-        </span>
-        <span className="inline-flex items-center gap-1">
-          <Clock className="size-2.5" aria-hidden />
-          {t("ide.pipeline.total", {
-            time: pipelineDurationLabel(data.totalDurationMs, i18n.language),
-          })}
-        </span>
-      </div>
-      <div className="flex h-1 overflow-hidden rounded bg-surface-canvas">
+    <section>
+      <SectionHeader
+        className="px-0"
+        title={t("ide.pipeline.title")}
+        meta={t("ide.pipeline.progress", {
+          done: data.completed,
+          time: pipelineDurationLabel(data.totalDurationMs, i18n.language),
+        })}
+      />
+      <div className="mb-2 flex h-1 overflow-hidden rounded bg-surface-docked">
         <span className="bg-status-emerald" style={{ width: doneWidth }} />
         <span className="bg-accent-brand" style={{ width: currentWidth }} />
       </div>
@@ -150,6 +137,6 @@ export function CardPipelinePanel({ projectId, cardId, onNext }: CardPipelinePan
           );
         })}
       </div>
-    </Card>
+    </section>
   );
 }

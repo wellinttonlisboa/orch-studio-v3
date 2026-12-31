@@ -151,15 +151,15 @@ export function CardPipelineStepRow({
           </p>
         ))}
         {step.status === "current" && nextLabel ? (
-          <div className="mt-1 rounded-[7px] border border-accent-brand/40 bg-accent-muted p-1.5">
-            <p className="flex items-center gap-1 text-[10.5px] font-medium">
+          <div className="mt-1.5">
+            <p className="mb-1 flex items-center gap-1 text-[10.5px] font-medium text-text-secondary">
               <span className="inline-flex items-center gap-0.5 text-[9px] font-bold tracking-wide text-accent-brand uppercase">
                 <ArrowRight className="size-2.5" aria-hidden />
                 {t("ide.pipeline.next")}
               </span>
               {nextLabel}
             </p>
-            <Button size="xs" className="mt-1.5 h-6 w-full text-[10.5px]" onClick={onNext}>
+            <Button size="xs" className="h-7 w-full text-[11.5px]" onClick={onNext}>
               {nextAction ?? t("ide.pipeline.openTask")}
               <ArrowRight className="size-2.5" aria-hidden />
             </Button>

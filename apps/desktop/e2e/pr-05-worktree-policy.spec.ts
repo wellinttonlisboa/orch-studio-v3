@@ -1,8 +1,20 @@
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { expect, test } from "@playwright/test";
 import { loadE2EEnv, type E2EEnv } from "./env";
 import { activateSampleProjectFromHub, seedEnglishUi, createBoardCard } from "./helpers";
 
 let env: E2EEnv;
+const projectDir = path.join(path.dirname(fileURLToPath(import.meta.url)), ".data/sample-project");
+
+function setSampleOrigin(url: string) {
+  try {
+    execFileSync("git", ["-C", projectDir, "remote", "set-url", "origin", url]);
+  } catch {
+    execFileSync("git", ["-C", projectDir, "remote", "add", "origin", url]);
+  }
+}
 
 test.beforeAll(async () => {
   env = loadE2EEnv();
@@ -22,13 +34,19 @@ test.describe("PR-05 worktree policy UI", () => {
     const cardId = await card.getAttribute("data-card-id");
     expect(cardId).toBeTruthy();
 
-    await page.goto(`/board/${cardId}`);
-    await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
-    await expect(page.getByTestId("card-workbench-git-header")).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByTestId("card-workbench-base-branch")).toBeVisible();
-    await expect(page.getByTestId("card-workbench-worktree-status")).toBeVisible();
-    await expect(page.getByTestId("card-workbench-assisted-exit")).toBeVisible();
-    await expect(page.getByText(/Pull request target:/)).toBeVisible();
+    // Assisted exit is the path for a project that does not live in GitLab.
+    setSampleOrigin("https://github.com/e2e/sample.git");
+    try {
+      await page.goto(`/board/${cardId}`);
+      await expect(page.getByTestId("card-journey")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByTestId("card-workbench-git-header")).toBeVisible({ timeout: 15_000 });
+      await expect(page.getByTestId("card-workbench-base-branch")).toBeVisible();
+      await expect(page.getByTestId("card-workbench-worktree-status")).toBeVisible();
+      await expect(page.getByTestId("card-workbench-assisted-exit")).toBeVisible();
+      await expect(page.getByText(/Pull request target:/)).toBeVisible();
+    } finally {
+      setSampleOrigin("https://gitlab.com/e2e/sample.git");
+    }
   });
 
   test("settings additional roots and changes workspace roots tab", async ({ page }) => {

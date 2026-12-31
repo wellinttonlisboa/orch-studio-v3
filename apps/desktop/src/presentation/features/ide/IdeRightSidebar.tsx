@@ -1,15 +1,15 @@
 import { useNavigate } from "@tanstack/react-router";
-import { ClipboardCheck, FileText, Folder, GitBranch } from "lucide-react";
+import { Activity, CheckCheck, Files, FolderGit2, GitBranch, PanelRight } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/presentation/components/ui/tabs";
+import { IconButton } from "@/presentation/components/common/IconButton";
+import { ShellEmptyState } from "@/presentation/components/common/ShellEmptyState";
 import { CardGitPanel } from "@/presentation/features/card-git/CardGitPanel";
-import { CardChangedFilesCard } from "@/presentation/features/ide/CardChangedFilesCard";
 import { CardPipelinePanel } from "@/presentation/features/ide/CardPipelinePanel";
-import { CardTasksCard } from "@/presentation/features/ide/CardTasksCard";
 import { CardWorktreeCard } from "@/presentation/features/ide/CardWorktreeCard";
 import { IdeChecksPanel } from "@/presentation/features/ide/IdeChecksPanel";
 import { IdeFilesPanel } from "@/presentation/features/ide/IdeFilesPanel";
+import { cn } from "@/presentation/lib/cn";
 import { useIdeStore } from "@/stores/ideStore";
 
 type IdeRightSidebarProps = {
@@ -17,91 +17,86 @@ type IdeRightSidebarProps = {
   cardId: string | null;
 };
 
+const TABS = [
+  { id: "card", icon: Activity, labelKey: "ide.right.pipeline" },
+  { id: "git", icon: GitBranch, labelKey: "ide.right.git" },
+  { id: "files", icon: Files, labelKey: "ide.right.files" },
+  { id: "checks", icon: CheckCheck, labelKey: "ide.right.checks" },
+] as const;
+
 export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const tab = useIdeStore((s) => s.rightTab);
   const setRightTab = useIdeStore((s) => s.setRightTab);
+  const setRightOpen = useIdeStore((s) => s.setRightOpen);
   const status = useCardGitStatus(projectId, cardId).data;
   const fileCount = status?.files.length ?? 0;
 
-  if (!projectId || !cardId) {
-    return (
-      <aside className="flex h-full min-h-0 w-[276px] shrink-0 flex-col border-l border-border-hairline bg-surface-canvas p-3 text-[11px] text-text-muted">
-        {t("ide.right.empty")}
-      </aside>
-    );
-  }
-
   return (
     <aside
-      className="flex h-full min-h-0 flex-col border-l border-border-hairline bg-surface-canvas"
+      className="flex h-full min-h-0 flex-col border-l border-border-hairline bg-surface-right"
       data-testid="ide-right-sidebar"
     >
-      <Tabs
-        className="min-h-0 flex-1"
-        value={tab}
-        onValueChange={(value) => setRightTab(value as typeof tab)}
-      >
-        <TabsList
-          variant="panel"
-          className="h-[34px] w-full justify-start gap-1 bg-surface-elevated px-2"
-        >
-          <TabsTrigger
-            value="card"
-            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
-          >
-            <FileText className="size-3.5" aria-hidden />
-            {t("ide.right.card")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="git"
-            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
-            data-testid="ide-right-git"
-          >
-            <GitBranch className="size-3.5" aria-hidden />
-            {t("ide.right.git")}
-            <span className="text-[10px] font-semibold text-accent-brand">{fileCount}</span>
-          </TabsTrigger>
-          <TabsTrigger
-            value="files"
-            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
-            data-testid="ide-right-files"
-          >
-            <Folder className="size-3.5" aria-hidden />
-            {t("ide.right.files")}
-          </TabsTrigger>
-          <TabsTrigger
-            value="checks"
-            className="gap-1 text-[11.5px] data-[state=active]:text-accent-brand"
-          >
-            <ClipboardCheck className="size-3.5" aria-hidden />
-            {t("ide.right.checks")}
-          </TabsTrigger>
-        </TabsList>
-        <TabsContent
-          value="card"
-          className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-auto p-2.5"
-        >
+      <div className="flex h-titlebar shrink-0 items-center gap-1 border-b border-border-hairline px-2.5">
+        {TABS.map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              title={t(item.labelKey)}
+              aria-label={t(item.labelKey)}
+              data-testid={
+                item.id === "git"
+                  ? "ide-right-git"
+                  : item.id === "files"
+                    ? "ide-right-files"
+                    : `ide-right-${item.id}`
+              }
+              className={cn(
+                "relative grid size-7 place-items-center rounded-md text-text-muted",
+                tab === item.id && "bg-frame-active text-text-primary",
+              )}
+              onClick={() => setRightTab(item.id)}
+            >
+              <Icon className="size-[15px]" strokeWidth={1.75} aria-hidden />
+              {item.id === "git" && fileCount > 0 ? (
+                <span className="absolute top-0.5 right-0.5 grid h-3 min-w-3 place-items-center rounded-full border border-border-subtle bg-surface-docked px-0.5 text-[8.5px] font-bold text-text-secondary">
+                  {fileCount}
+                </span>
+              ) : null}
+            </button>
+          );
+        })}
+        <IconButton
+          icon={PanelRight}
+          label={t("ide.layout.right")}
+          className="ml-auto"
+          data-testid="ide-layout-right"
+          onClick={() => setRightOpen(false)}
+        />
+      </div>
+      {!projectId || !cardId ? (
+        <ShellEmptyState testId="ide-right-empty" icon={FolderGit2} title={t("ide.right.empty")} />
+      ) : tab === "card" ? (
+        <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-auto px-4 py-3.5">
           <CardPipelinePanel
             projectId={projectId}
             cardId={cardId}
             onNext={() => void navigate({ to: "/board/$cardId", params: { cardId } })}
           />
           {status ? (
-            <>
-              <CardWorktreeCard
-                projectId={projectId}
-                cardId={cardId}
-                status={status}
-                onCommit={() => setRightTab("git")}
-              />
-              <CardTasksCard projectId={projectId} cardId={cardId} />
-              <CardChangedFilesCard status={status} onOpenGit={() => setRightTab("git")} />
-            </>
+            <CardWorktreeCard
+              projectId={projectId}
+              cardId={cardId}
+              status={status}
+              onCommit={() => setRightTab("git")}
+            />
           ) : null}
-        </TabsContent>
-        <TabsContent value="git" className="min-h-0 flex-1 overflow-auto">
+        </div>
+      ) : tab === "git" ? (
+        <div className="min-h-0 flex-1 overflow-auto">
           {status ? (
             <CardGitPanel
               projectId={projectId}
@@ -115,14 +110,16 @@ export function IdeRightSidebar({ projectId, cardId }: IdeRightSidebarProps) {
               }
             />
           ) : null}
-        </TabsContent>
-        <TabsContent value="files" className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5">
+        </div>
+      ) : tab === "files" ? (
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden p-2.5">
           {status ? <IdeFilesPanel projectId={projectId} status={status} /> : null}
-        </TabsContent>
-        <TabsContent value="checks" className="p-2.5">
+        </div>
+      ) : (
+        <div className="p-2.5">
           <IdeChecksPanel status={status} />
-        </TabsContent>
-      </Tabs>
+        </div>
+      )}
     </aside>
   );
 }

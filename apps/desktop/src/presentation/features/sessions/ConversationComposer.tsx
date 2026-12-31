@@ -3,12 +3,12 @@ import { type ReactNode, type RefObject, useEffect, useRef, useState } from "rea
 import { useTranslation } from "react-i18next";
 import type { SessionAgent } from "@/application/ports/agentSessionGateway";
 import { useSeesImages } from "@/application/useCases/agent/useSeesImages";
+import { AccessPicker } from "@/presentation/components/common/AccessPicker";
 import { Button } from "@/presentation/components/ui/button";
 import { AgentPicker } from "@/presentation/features/sessions/AgentPicker";
 import { AttachmentNotices } from "@/presentation/features/sessions/AttachmentNotices";
 import { DraftAttachments } from "@/presentation/features/sessions/DraftAttachments";
 import { MessageInput } from "@/presentation/features/sessions/MessageInput";
-import { PermissionPicker } from "@/presentation/features/sessions/PermissionPicker";
 import { useDroppedFiles } from "@/presentation/features/sessions/useDroppedFiles";
 import type { MessageDraft } from "@/presentation/features/sessions/useMessageDraft";
 import { useCliName } from "@/presentation/hooks/useCliName";
@@ -150,7 +150,8 @@ export function ConversationComposer({
             open={picking}
             onOpenChange={setPicking}
           />
-          <PermissionPicker
+          <AccessPicker
+            described
             value={agent.permission}
             onChange={(permission) => onAgentChange({ ...agent, permission })}
           />

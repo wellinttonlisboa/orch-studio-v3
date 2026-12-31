@@ -1,89 +1,82 @@
-import { GitBranch } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardWorktreeStatus } from "@/domain/worktree/cardWorktreeStatus";
-import { cn } from "@/presentation/lib/cn";
+import { CardListItem } from "@/presentation/components/common/CardListItem";
+import type { StatusDotTone } from "@/presentation/components/common/StatusDot";
 
 type WorkspaceCardRowProps = {
   card: BoardCard;
   worktree: CardWorktreeStatus | undefined;
   agentLabel: string | null;
   selected: boolean;
+  density?: "tree" | "list";
   onSelect: () => void;
 };
 
+function toneOf(card: BoardCard, agentLabel: string | null): StatusDotTone {
+  if (card.needsYouReason) {
+    return "amber";
+  }
+  if (card.boardColumn === "in_review") {
+    return "accent";
+  }
+  if (agentLabel || card.boardColumn === "working") {
+    return "green";
+  }
+  return "muted";
+}
+
+function metaOf(
+  card: BoardCard,
+  worktree: CardWorktreeStatus | undefined,
+  t: (key: string, values?: Record<string, unknown>) => string,
+): string {
+  if (card.needsYouReason) {
+    return String(card.pendingApprovalCount || 1);
+  }
+  if (worktree && (worktree.additions > 0 || worktree.deletions > 0)) {
+    return t("ide.sidebar.additions", { count: worktree.additions });
+  }
+  if (card.boardColumn === "in_review") {
+    return t("ide.sidebar.pr");
+  }
+  if (worktree?.dirty) {
+    return t("ide.sidebar.ahead", { count: 1 });
+  }
+  return t("ide.sidebar.clean");
+}
+
+/** Workspace tree and stacked-list adapter around the shared card row. */
 export function WorkspaceCardRow({
   card,
   worktree,
   agentLabel,
   selected,
+  density = "tree",
   onSelect,
 }: WorkspaceCardRowProps) {
   const { t } = useTranslation();
   const id = card.humanId ?? card.id;
-  const dirty = Boolean(
-    worktree && (worktree.additions > 0 || worktree.deletions > 0 || worktree.dirty),
-  );
-  const needsYou = Boolean(card.needsYouReason);
-
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      data-testid={`workspace-card-${card.id}`}
-      className={cn(
-        "flex w-full flex-col gap-0.5 rounded-[7px] border border-transparent px-2 py-1.5 text-left",
-        selected && "border-accent-brand/40 bg-surface-elevated shadow-sm",
-      )}
-    >
-      <span className="flex items-center justify-between gap-1">
-        <span className="truncate text-[12px] font-semibold text-text-primary">
-          {t("ide.sidebar.cardTitle", { id, title: card.title })}
-        </span>
-        {dirty ? (
-          <span className="flex shrink-0 gap-1 font-mono text-[10.5px]">
-            <span className="text-status-emerald">
-              {t("ide.sidebar.additions", { count: worktree?.additions ?? 0 })}
-            </span>
-            <span className="text-status-rose">
-              {t("ide.sidebar.deletions", { count: worktree?.deletions ?? 0 })}
-            </span>
-          </span>
-        ) : (
-          <span className="shrink-0 text-[10px] text-text-muted">{t("ide.sidebar.clean")}</span>
-        )}
-      </span>
-      {worktree?.branch ? (
-        <span className="flex items-center gap-1 truncate font-mono text-[10.5px] text-text-muted">
-          <GitBranch className="size-2.5 shrink-0" aria-hidden />
-          {worktree.branch}
-        </span>
-      ) : null}
-      <span className="flex items-center justify-between text-[10.5px] text-text-muted">
-        <span className="inline-flex items-center gap-1">
-          <span
-            className={cn(
-              "size-1.5 rounded-full",
-              needsYou ? "bg-status-amber" : agentLabel ? "bg-status-emerald" : "bg-text-muted",
-            )}
-          />
-          {needsYou
-            ? t("ide.sidebar.needsYouCount", { count: card.pendingApprovalCount || 1 })
-            : agentLabel
-              ? t("ide.sidebar.agentStage", {
-                  agent: agentLabel,
-                  stage: t(`cardStage.${card.stage}`),
-                })
-              : t(`cardStage.${card.stage}`)}
-        </span>
-        <span>
-          {needsYou
-            ? t(`cardStage.${card.stage}`)
-            : dirty
-              ? t("ide.sidebar.uncommitted")
-              : t("ide.sidebar.ahead", { count: 0 })}
-        </span>
-      </span>
-    </button>
+    <CardListItem
+      title={t("ide.sidebar.cardTitle", { id, title: card.title })}
+      meta={metaOf(card, worktree, t)}
+      stage={t(`cardStage.${card.stage}`)}
+      detail={
+        card.needsYouReason
+          ? t("ide.sidebar.needsYouCount", { count: card.pendingApprovalCount || 1 })
+          : agentLabel
+            ? t("ide.sidebar.agentStage", {
+                agent: agentLabel,
+                stage: t(`cardStage.${card.stage}`),
+              })
+            : t(`cardStage.${card.stage}`)
+      }
+      tone={toneOf(card, agentLabel)}
+      selected={selected}
+      density={density}
+      testId={`workspace-card-${card.id}`}
+      onSelect={onSelect}
+    />
   );
 }

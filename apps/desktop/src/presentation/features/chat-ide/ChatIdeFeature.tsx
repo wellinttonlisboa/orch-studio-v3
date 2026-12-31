@@ -21,6 +21,7 @@ import { ChatIdeHeader } from "@/presentation/features/chat-ide/ChatIdeHeader";
 import { ChatIdeTerminalPane } from "@/presentation/features/chat-ide/ChatIdeTerminalPane";
 import { ChatIdeTranscript } from "@/presentation/features/chat-ide/ChatIdeTranscript";
 import { useCliName } from "@/presentation/hooks/useCliName";
+import { useChatIdeModeStore } from "@/stores/chatIdeModeStore";
 
 type ChatIdeFeatureProps = {
   projectId: string;
@@ -43,14 +44,8 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
   const stop = useStopCardRun(projectId, cardId);
   const answer = useAnswerAgentRequest(projectId, cardId);
   const cliName = useCliName();
-  const modeKey = `code-studio-chat-ide-mode:${cardId}`;
-  const [mode, setModeState] = useState<"chat" | "terminal">(() =>
-    sessionStorage.getItem(modeKey) === "terminal" ? "terminal" : "chat",
-  );
-  const setMode = (next: "chat" | "terminal") => {
-    sessionStorage.setItem(modeKey, next);
-    setModeState(next);
-  };
+  const mode = useChatIdeModeStore((s) => s.modeOf(cardId));
+  const setMode = useChatIdeModeStore((s) => s.setMode);
   const detected = useDetectedAgents().data?.agents ?? [];
   const [provider, setProvider] = useState(view.output?.run.providerSlug ?? "claude_code");
   const [modelId, setModelId] = useState(PROVIDER_DEFAULT_MODEL_ID);
@@ -69,10 +64,6 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
     lastMessage?.kind.type === "message"
       ? (lastMessage.kind.text.trim().split("\n").at(-1) ?? "")
       : "";
-
-  useEffect(() => {
-    setModeState(sessionStorage.getItem(modeKey) === "terminal" ? "terminal" : "chat");
-  }, [modeKey]);
 
   useEffect(() => {
     if (view.output?.run.providerSlug) {
@@ -120,7 +111,7 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
 
   return (
     <div
-      className="flex h-full min-h-0 flex-1 flex-col bg-surface-elevated"
+      className="flex h-full min-h-0 flex-1 flex-col bg-surface-canvas"
       data-testid="chat-ide"
       data-workbench=""
     >
@@ -130,12 +121,14 @@ export function ChatIdeFeature({ projectId, cardId, focusApproval = false }: Cha
         context={view.output?.context ?? null}
         running={running}
         stopping={stop.isPending}
-        mode={mode}
         onStop={() => stop.mutate()}
-        onMode={setMode}
       />
       {mode === "terminal" ? (
-        <ChatIdeTerminalPane projectId={projectId} cardId={cardId} onChat={() => setMode("chat")} />
+        <ChatIdeTerminalPane
+          projectId={projectId}
+          cardId={cardId}
+          onChat={() => setMode(cardId, "chat")}
+        />
       ) : (
         <>
           <ChatIdeTranscript

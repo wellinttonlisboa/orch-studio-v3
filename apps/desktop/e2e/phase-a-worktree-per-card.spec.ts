@@ -24,9 +24,11 @@ test.describe("Phase A worktree per card", () => {
     await seedEnglishUi(page, env.projectId);
     await activateSampleProjectFromHub(page);
     await expect(page.getByTestId("board-kanban")).toBeVisible({ timeout: 15_000 });
+    await page.getByTestId("board-new-card").click();
     await expect(page.getByTestId("board-worktree-on-create")).toContainText(
       "Worktree on create: ON",
     );
+    await page.keyboard.press("Escape");
 
     const title = `E2E Phase A create ${Date.now()}`;
     await createBoardCard(page, title);
@@ -113,7 +115,7 @@ test.describe("Phase A worktree per card", () => {
     );
     const body = (await status.json()) as { path: string; branch: string };
     const worktree = path.join(projectDir, body.path);
-    execFileSync("bash", ["-lc", `echo merged > merged.txt`], { cwd: worktree });
+    execFileSync("bash", ["-lc", `echo merged-${Date.now()} > merged.txt`], { cwd: worktree });
     git(worktree, ["add", "merged.txt"]);
     git(worktree, ["commit", "-m", "merged"]);
     git(projectDir, ["merge", "--no-ff", "-m", "merge card", body.branch]);

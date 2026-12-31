@@ -122,7 +122,7 @@ test.describe("Initiatives", () => {
             sidebarMode: "rail",
             navCollapsed: true,
           },
-          version: 5,
+          version: 6,
         }),
       );
     });
