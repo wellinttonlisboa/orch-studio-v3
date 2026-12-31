@@ -277,7 +277,7 @@ export function NewRequestDialog({
         closeLabel={t("ui.dialog.close")}
         className={
           initiative
-            ? "flex h-[min(748px,calc(100vh-2rem))] w-[735px] max-w-[735px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[735px]"
+            ? "flex h-[min(694px,calc(100vh-2rem))] w-[918px] max-w-[918px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[918px]"
             : "flex h-[min(660px,calc(100vh-2rem))] w-[760px] max-w-[760px] flex-col gap-0 overflow-hidden rounded-2xl p-0 sm:max-w-[760px]"
         }
         data-testid="new-request"
@@ -303,7 +303,7 @@ export function NewRequestDialog({
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pt-8 pb-4">
           {empty ? (
-            <div className="mx-auto max-w-[42rem] text-center">
+            <div className={cn("mx-auto text-center", initiative ? "w-full" : "max-w-[42rem]")}>
               <span className="mx-auto mb-3 grid size-10 place-items-center rounded-xl bg-accent-muted text-accent-brand-bright">
                 {initiative ? (
                   <Workflow className="size-5" aria-hidden />

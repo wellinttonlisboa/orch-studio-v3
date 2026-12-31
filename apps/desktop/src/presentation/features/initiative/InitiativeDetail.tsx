@@ -230,7 +230,7 @@ export function InitiativeDetail({ initiativeId }: { initiativeId: string }) {
       ) : null}
       {awaiting ? (
         <div className="grid grid-cols-[minmax(0,1fr)_280px] gap-4">
-          <section className="rounded-xl border border-border-hairline bg-surface-elevated">
+          <section className="flex h-full flex-col rounded-xl border border-border-hairline bg-surface-elevated">
             <header className="flex items-center justify-between px-4 py-3">
               <p className="text-sm font-semibold">{t("initiative.sharedContract")}</p>
               <Tabs value={kind} onValueChange={(value) => setKind(value as ContractKind)}>
@@ -335,9 +335,11 @@ export function InitiativeDetail({ initiativeId }: { initiativeId: string }) {
         <div className="mb-2 flex items-center justify-between">
           <p className="text-sm font-semibold">
             {running ? t("initiative.waves") : t("initiative.plan")}{" "}
-            <span className="font-normal text-text-muted">
-              {t("initiative.cardCount", { count: initiative.children.length })}
-            </span>
+            {running ? null : (
+              <span className="font-normal text-text-muted">
+                {t("initiative.cardCount", { count: initiative.children.length })}
+              </span>
+            )}
           </p>
           <p className="text-[11px] text-text-muted">{t("initiative.planHint")}</p>
         </div>

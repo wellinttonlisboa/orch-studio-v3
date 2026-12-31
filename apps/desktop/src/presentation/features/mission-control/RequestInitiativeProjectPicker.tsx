@@ -101,7 +101,7 @@ export function RequestInitiativeProjectPicker({
       <PopoverContent
         align="start"
         side="top"
-        className="w-[400px] bg-popover p-0"
+        className="w-[508px] bg-popover p-0"
         data-testid="initiative-project-picker"
       >
         <Command

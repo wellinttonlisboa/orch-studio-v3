@@ -25,7 +25,7 @@ export function InitiativeContractBody({ body, preview }: InitiativeContractBody
   const { t } = useTranslation();
   const lines = linesOf(body);
   return (
-    <pre className="px-0 py-0 font-mono text-[12px] leading-[18px]">
+    <pre className="min-h-0 flex-1 px-0 py-0 font-mono text-[12px] leading-[18px]">
       {!preview ? (
         <div className="bg-[#eef2ff] px-4 py-1 text-text-muted">
           {t("initiative.diffHunk", { count: lines.length })}
