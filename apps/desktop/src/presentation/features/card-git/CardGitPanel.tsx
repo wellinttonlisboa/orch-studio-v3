@@ -36,6 +36,7 @@ import { CardGitDiscardDialog } from "@/presentation/features/card-git/CardGitDi
 import { CardGitFileRow } from "@/presentation/features/card-git/CardGitFileRow";
 import { CardGitForcePushDialog } from "@/presentation/features/card-git/CardGitForcePushDialog";
 import { useErrorText } from "@/presentation/hooks/useErrorText";
+import { cn } from "@/presentation/lib/cn";
 
 type CardGitPanelProps = {
   projectId: string;
@@ -44,6 +45,7 @@ type CardGitPanelProps = {
   status: CardGitStatus;
   selectedPath: string | null;
   onSelectPath: (path: string) => void;
+  className?: string;
 };
 
 const panelCard = "gap-2 rounded-lg border border-border-hairline bg-card py-3 shadow-none";
@@ -56,6 +58,7 @@ export function CardGitPanel({
   status,
   selectedPath,
   onSelectPath,
+  className,
 }: CardGitPanelProps) {
   const { t } = useTranslation();
   const errorText = useErrorText();
@@ -99,7 +102,10 @@ export function CardGitPanel({
 
   return (
     <aside
-      className="flex w-80 shrink-0 flex-col gap-2 overflow-y-auto bg-surface-docked p-2"
+      className={cn(
+        "flex shrink-0 flex-col gap-2 overflow-y-auto bg-surface-docked p-2",
+        className ?? "w-80",
+      )}
       data-testid="card-git-panel"
     >
       <Card className={panelCard}>

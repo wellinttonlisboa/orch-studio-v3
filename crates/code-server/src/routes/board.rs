@@ -5,6 +5,9 @@ use application::board::use_cases::get_board_projection::{
     GetBoardProjectionHandler, GetBoardProjectionQuery,
 };
 use application::board::use_cases::get_card_journey::{GetCardJourneyHandler, GetCardJourneyQuery};
+use application::board::use_cases::get_card_pipeline::{
+    GetCardPipelineHandler, GetCardPipelineQuery,
+};
 use application::board::use_cases::transition_card_stage::{
     TransitionCardStageHandler, TransitionCardStageQuery,
 };
@@ -15,7 +18,7 @@ use axum::extract::{Path, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use contracts::board::{
-    BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, TransitionCardStageBody,
+    BoardDto, BoardProjectionDto, CardDto, CardJourneyDto, CardPipelineDto, TransitionCardStageBody,
 };
 use domain::Card;
 use serde::Deserialize;
@@ -30,6 +33,7 @@ pub(super) fn routes() -> Router<AppState> {
         .route("/api/projects/{id}/cards/{card_id}", put(update_card).delete(delete_card))
         .route("/api/projects/{id}/board/projection", get(board_projection))
         .route("/api/projects/{id}/cards/{card_id}/journey", get(card_journey))
+        .route("/api/projects/{id}/cards/{card_id}/pipeline", get(card_pipeline))
         .route("/api/projects/{id}/cards/{card_id}/journey/transition", post(transition_card_stage))
 }
 
@@ -89,6 +93,21 @@ async fn card_journey(
         GetCardJourneyHandler::new(state.runtime.boards(), state.runtime.card_situations());
     let out = handler.handle(GetCardJourneyQuery { project_id: id, card_id }).await?;
     Ok(Json(CardJourneyDto::from(out)))
+}
+
+async fn card_pipeline(
+    State(state): State<AppState>,
+    Path((id, card_id)): Path<(String, String)>,
+) -> Result<Json<CardPipelineDto>, ApiError> {
+    let handler = GetCardPipelineHandler::new(
+        state.runtime.boards(),
+        state.runtime.card_situations(),
+        state.runtime.agent_run_history(),
+        state.runtime.card_rollouts(),
+        state.runtime.clock(),
+    );
+    let out = handler.handle(GetCardPipelineQuery { project_id: id, card_id }).await?;
+    Ok(Json(CardPipelineDto::from(out)))
 }
 
 async fn transition_card_stage(

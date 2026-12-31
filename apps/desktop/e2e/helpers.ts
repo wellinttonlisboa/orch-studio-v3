@@ -16,7 +16,7 @@ export async function seedEnglishUi(page: Page, activeProjectId: string | null =
         projectsViewMode: "cards",
         projectsPageSize: 60,
       },
-      version: 4,
+      version: 5,
     };
     window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";
@@ -34,7 +34,7 @@ export async function ensureEnglishUi(page: Page, activeProjectId: string | null
         locale: "en",
         activeProjectId: activeId ?? prev.state?.activeProjectId ?? null,
       },
-      version: 4,
+      version: 5,
     };
     window.localStorage.setItem("code-studio-ui", JSON.stringify(payload));
     document.documentElement.lang = "en";

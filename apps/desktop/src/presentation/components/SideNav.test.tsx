@@ -3,8 +3,8 @@ import { act, render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { beforeEach, expect, it, vi } from "vitest";
 import "@/i18n";
-import { SideNav } from "@/presentation/components/SideNav";
 import { TooltipProvider } from "@/presentation/components/ui/tooltip";
+import { IdeRail } from "@/presentation/features/ide/IdeRail";
 import { useLeaveProjectPages } from "@/presentation/hooks/useLeaveProjectPages";
 import { useUiStore } from "@/stores/uiStore";
 
@@ -14,12 +14,21 @@ let pathname = "/projects";
 vi.mock("@/application/gateways", () => ({
   useGateways: () => ({ project: { kind: "test", listProjects } }),
 }));
-vi.mock("@/presentation/components/NeedsYouNavSection", () => ({
-  NeedsYouNavSection: () => null,
+vi.mock("@/presentation/features/ide/IdeNeedsYouButton", () => ({
+  IdeNeedsYouButton: () => <button type="button" data-testid="needs-you-rail" />,
 }));
 vi.mock("@tanstack/react-router", () => ({
-  Link: ({ children, to, ...props }: { children: ReactNode; to: string }) => (
-    <a href={to} aria-label={(props as { "aria-label"?: string })["aria-label"]}>
+  Link: ({
+    children,
+    to,
+    ...props
+  }: {
+    children: ReactNode;
+    to: string;
+    "aria-label"?: string;
+    "data-testid"?: string;
+  }) => (
+    <a href={to} aria-label={props["aria-label"]} data-testid={props["data-testid"]}>
       {children}
     </a>
   ),
@@ -29,20 +38,10 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const project = { id: "p", displayName: "Demo", favorite: false, archivedAtUnixMs: null };
-const WITHOUT = [
-  "Overview",
-  "Mission Control",
-  "Projects",
-  "Agents",
-  "MCP",
-  "Automations",
-  "Health",
-  "Settings",
-];
 
 function Shell() {
   useLeaveProjectPages();
-  return <SideNav />;
+  return <IdeRail />;
 }
 
 function show() {
@@ -56,7 +55,6 @@ function show() {
   );
   return client;
 }
-const names = () => screen.getAllByRole("link").map((own) => own.textContent);
 
 beforeEach(() => {
   pathname = "/projects";
@@ -64,21 +62,23 @@ beforeEach(() => {
   useUiStore.setState({ activeProjectId: null, hiddenSidebarNavItemIds: [] });
 });
 
-it("shows the rest of the navigation only while there is a project", async () => {
+it("keeps Knowledge on the rail even when no project is open", async () => {
   listProjects.mockResolvedValue([]);
   const client = show();
   await waitFor(() => expect(listProjects).toHaveBeenCalled());
-  expect(names()).toEqual(WITHOUT);
+  expect(screen.getByTestId("sidebar-nav-knowledge")).toBeTruthy();
+  expect(screen.getByTestId("sidebar-nav-missionControl")).toBeTruthy();
+  expect(screen.queryByTestId("sidebar-nav-board")).toBeNull();
 
   listProjects.mockResolvedValue([project]);
   await act(() => client.invalidateQueries());
-  await waitFor(() => expect(names()).toContain("Board"));
-  expect(names().length).toBeGreaterThan(WITHOUT.length);
+  await waitFor(() => expect(screen.getByTestId("sidebar-nav-board")).toBeTruthy());
+  expect(screen.getByTestId("sidebar-nav-knowledge")).toBeTruthy();
 
-  // One that was put away is not there to work in.
   listProjects.mockResolvedValue([{ ...project, archivedAtUnixMs: 1 }]);
   await act(() => client.invalidateQueries());
-  await waitFor(() => expect(names()).toEqual(WITHOUT));
+  await waitFor(() => expect(screen.queryByTestId("sidebar-nav-board")).toBeNull());
+  expect(screen.getByTestId("sidebar-nav-knowledge")).toBeTruthy();
   expect(navigate).not.toHaveBeenCalled();
 });
 

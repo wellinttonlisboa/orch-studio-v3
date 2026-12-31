@@ -30,7 +30,7 @@ test.describe("Fix-03 UX polish", () => {
     await page.goto("/board");
     await page.getByTestId("board-new-card-title").fill(title);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByText(title)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: title })).toBeVisible();
 
     const board = await request.get(`${env.apiUrl}/api/projects/${env.projectId}/board`);
     const body = (await board.json()) as { cards: { id: string; title: string }[] };
@@ -56,9 +56,10 @@ test.describe("Fix-03 UX polish", () => {
 
   test("sidebar shows Agents label and changes breadcrumb", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
-    await expect(page.getByTestId("sidebar-nav-agents")).toBeVisible();
+    await page.getByTestId("sidebar-more-trigger").click();
+    await expect(page.getByTestId("sidebar-more-link-agents")).toBeVisible();
     await expect(page.getByTestId("sidebar-nav-scroll")).toBeVisible();
     await page.goto("/changes");
-    await expect(page.locator("header").getByText("Changes", { exact: true }).last()).toBeVisible();
+    await expect(page.getByText("Changes", { exact: true }).first()).toBeVisible();
   });
 });

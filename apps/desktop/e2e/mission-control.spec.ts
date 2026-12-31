@@ -35,7 +35,7 @@ test.describe("Mission Control", () => {
     await expect(page.getByText("Every project, live")).toBeVisible();
     await expect(page.getByRole("tab", { name: /^All/ })).toBeVisible();
     await expect(page.getByRole("tab", { name: /^Needs you/ })).toBeVisible();
-    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByTestId("mission-control").getByRole("button", { name: /New request/ }).click();
     await expect(page.getByTestId("new-request")).toBeVisible();
     await expect(page.getByText("Dispatch work to any project without leaving Mission Control")).toBeVisible();
     await expect(page.getByText("What should the agent do?")).toBeVisible();
@@ -44,7 +44,7 @@ test.describe("Mission Control", () => {
   test("dispatches a chat, a card, and a quick task", async ({ page }) => {
     await seedEnglishUi(page, env.projectId);
     await page.goto("/mission-control");
-    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByTestId("mission-control").getByRole("button", { name: /New request/ }).click();
     await expect(page.getByTestId("new-request")).toBeVisible();
     await page.getByLabel("Ask anything…").fill("Explain the sample project");
     await expect(page.getByRole("button", { name: "Send" })).toBeEnabled();
@@ -53,7 +53,7 @@ test.describe("Mission Control", () => {
     await expect(page.getByTestId("peek-status")).toHaveText("Finished", { timeout: 15_000 });
     await page.getByRole("button", { name: "Close preview" }).click();
 
-    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByTestId("mission-control").getByRole("button", { name: /New request/ }).click();
     await page.getByLabel("Ask anything…").fill("Add a health note");
     await page.getByLabel("Work type").click();
     await page.getByRole("button", { name: /^Card/ }).click();
@@ -63,7 +63,7 @@ test.describe("Mission Control", () => {
     await page.getByRole("button", { name: "Close" }).click();
     await expect(page.getByTestId("new-request")).toBeHidden();
 
-    await page.getByRole("button", { name: /New request/ }).click();
+    await page.getByTestId("mission-control").getByRole("button", { name: /New request/ }).click();
     await page.getByLabel("Ask anything…").fill("List the files in this folder");
     await page.getByLabel("Work type").click();
     await page.getByRole("button", { name: /^Quick task/ }).click();

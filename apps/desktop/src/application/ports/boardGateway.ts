@@ -3,6 +3,7 @@ import type { Board } from "@/domain/board/board";
 import type { BoardProjection } from "@/domain/board/boardProjection";
 import type { BoardCard } from "@/domain/board/card";
 import type { CardJourney } from "@/domain/board/cardJourney";
+import type { CardPipeline } from "@/domain/board/cardPipeline";
 import type { CardSize } from "@/domain/board/cardSize";
 import type { CardWorkStage } from "@/domain/board/cardStage";
 
@@ -37,5 +38,6 @@ export interface BoardGateway {
   deleteCard(projectId: string, cardId: string): Promise<void>;
   getBoardProjection(projectId: string, filters: BoardProjectionFilters): Promise<BoardProjection>;
   getCardJourney(projectId: string, cardId: string): Promise<CardJourney>;
+  getCardPipeline(projectId: string, cardId: string): Promise<CardPipeline>;
   transitionStage(projectId: string, cardId: string, stage: CardWorkStage): Promise<BoardCard>;
 }

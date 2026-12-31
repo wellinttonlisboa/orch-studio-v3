@@ -277,7 +277,11 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
 
   const page = "min-h-0 overflow-y-auto p-3.5";
   return (
-    <div className="flex h-full min-h-0 flex-col" data-testid="card-journey" data-workbench>
+    <div
+      className="flex h-full min-h-0 min-w-0 flex-col overflow-auto"
+      data-testid="card-journey"
+      data-workbench
+    >
       <CardHeader
         projectId={projectId}
         card={card}
@@ -329,7 +333,7 @@ export function CardJourneyFeature({ projectId, cardId, journeyTab }: CardJourne
       <div className="flex min-h-0 flex-1">
         <aside
           aria-label={t("cardJourney.pane.explorer")}
-          className="w-[250px] shrink-0 overflow-y-auto border-r border-border-hairline bg-surface-docked/70"
+          className="w-[250px] min-w-0 max-w-[28%] shrink overflow-y-auto border-r border-border-hairline bg-surface-docked/70"
         >
           {tab === "refine" || tab === "spec" ? (
             <QuestionsPane

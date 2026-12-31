@@ -142,12 +142,20 @@ export function CommandPalette() {
   );
 
   const defaultActions = useMemo((): PaletteRow[] => {
-    const nav: PaletteRow[] = navItemsFor(hasProject).map((item) => ({
-      kind: "action",
-      id: `nav-${item.id}`,
-      label: t(item.labelKey),
-      run: () => navigate({ to: item.to }),
-    }));
+    const nav: PaletteRow[] = [
+      ...navItemsFor(hasProject).map((item) => ({
+        kind: "action" as const,
+        id: `nav-${item.id}`,
+        label: t(item.labelKey),
+        run: () => navigate({ to: item.to }),
+      })),
+      {
+        kind: "action",
+        id: "nav-initiatives",
+        label: t("nav.initiatives"),
+        run: () => navigate({ to: "/initiatives" }),
+      },
+    ];
     const ofProject: PaletteRow[] = [
       {
         kind: "action",

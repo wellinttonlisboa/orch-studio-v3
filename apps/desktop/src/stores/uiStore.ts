@@ -41,10 +41,10 @@ interface UiState {
 export const useUiStore = create<UiState>()(
   persist(
     (set, get) => ({
-      themePreference: "dark",
+      themePreference: "light",
       locale: "en",
-      navCollapsed: true,
-      sidebarMode: "rail",
+      navCollapsed: false,
+      sidebarMode: "expanded",
       sidebarGroupsCollapsed: defaultSidebarGroupCollapsed(),
       hiddenSidebarNavItemIds: [],
       activeProjectId: null,

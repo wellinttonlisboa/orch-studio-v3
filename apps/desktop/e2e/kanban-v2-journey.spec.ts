@@ -26,7 +26,9 @@ test.describe("Kanban v2 journey", () => {
     const title = `E2E v2 ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(title);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByText(title)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByTestId("kanban-card").filter({ hasText: title })).toBeVisible({
+      timeout: 10_000,
+    });
 
     const card = page.getByTestId("kanban-card").filter({ hasText: title }).first();
     await expect(card).toBeVisible({ timeout: 10_000 });
