@@ -6,6 +6,7 @@ import { collectNeedsYouItems } from "@/domain/needsYou/collectNeedsYouItems";
 import type { NeedsYouSources } from "@/domain/needsYou/needsYouSources";
 
 const card = (own: Partial<BoardCard> & Pick<BoardCard, "id" | "title">): BoardCard => ({
+  humanId: null,
   description: "",
   cardSize: "medium",
   stage: "specify",

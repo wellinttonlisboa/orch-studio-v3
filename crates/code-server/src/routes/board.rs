@@ -9,9 +9,8 @@ use application::board::use_cases::transition_card_stage::{
     TransitionCardStageHandler, TransitionCardStageQuery,
 };
 use application::board::use_cases::update_card::{UpdateCardHandler, UpdateCardQuery};
-use application::worktree::use_cases::ensure_card_worktree_spec::{
-    EnsureCardWorktreeSpecHandler, EnsureCardWorktreeSpecQuery,
-};
+use application::worktree::use_cases::detect_merged_card_worktrees::DetectMergedCardWorktreesQuery;
+use application::worktree::use_cases::provision_card_worktree::ProvisionCardWorktreeQuery;
 use axum::extract::{Path, State};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
@@ -55,7 +54,7 @@ async fn board_projection(
     );
     let out = handler
         .handle(GetBoardProjectionQuery {
-            project_id: id,
+            project_id: id.clone(),
             group_by: params.group_by,
             ownership: params.ownership,
             search: params.search,
@@ -63,6 +62,11 @@ async fn board_projection(
             viewer_handle: params.viewer_handle,
         })
         .await?;
+    let _ = state
+        .runtime
+        .detect_merged_card_worktrees()
+        .handle(DetectMergedCardWorktreesQuery { project_id: id })
+        .await;
     Ok(Json(BoardProjectionDto::from(out)))
 }
 
@@ -70,6 +74,17 @@ async fn card_journey(
     State(state): State<AppState>,
     Path((id, card_id)): Path<(String, String)>,
 ) -> Result<Json<CardJourneyDto>, ApiError> {
+    let _ = state
+        .runtime
+        .provision_card_worktree()
+        .handle(ProvisionCardWorktreeQuery {
+            project_id: id.clone(),
+            card_id: card_id.clone(),
+            base_branch_override: None,
+            override_reason: None,
+            force_materialize: true,
+        })
+        .await;
     let handler =
         GetCardJourneyHandler::new(state.runtime.boards(), state.runtime.card_situations());
     let out = handler.handle(GetCardJourneyQuery { project_id: id, card_id }).await?;
@@ -144,20 +159,15 @@ pub(super) async fn ensure_worktree_spec(
     card: &Card,
     (base_branch_override, override_reason): (Option<String>, Option<String>),
 ) -> Result<(), ApiError> {
-    let ensure = EnsureCardWorktreeSpecHandler::new(
-        state.runtime.projects(),
-        state.runtime.boards(),
-        state.runtime.project_config_reader(),
-        state.runtime.worktree_specs(),
-        state.runtime.git_workspace_inspector(),
-    );
-    let card_id = card.id().as_str().to_owned();
-    ensure
-        .handle(EnsureCardWorktreeSpecQuery {
+    state
+        .runtime
+        .provision_card_worktree()
+        .handle(ProvisionCardWorktreeQuery {
             project_id,
-            card_id,
+            card_id: card.id().as_str().to_owned(),
             base_branch_override,
             override_reason,
+            force_materialize: false,
         })
         .await?;
     Ok(())

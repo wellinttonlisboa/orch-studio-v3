@@ -3358,5 +3358,18 @@
   "initiative.activity.done": "{{project}} concluído.",
   "initiative.stopActionHint": "interrompe cada agente e mantém worktrees, branches e Draft PRs.",
   "initiative.cancelActionHint": "executa a compensação da Saga em ordem inversa: fecha os Draft PRs e depois remove os worktrees e branches da iniciativa.",
-  "missionControl.initiative.startsAfter": "Wave {{wave}} · Começa depois que {{project}} terminar"
+  "missionControl.initiative.startsAfter": "Wave {{wave}} · Começa depois que {{project}} terminar",
+  "board.card.clean": "Limpo",
+  "board.card.additions": "+{{count}}",
+  "board.card.deletions": "−{{count}}",
+  "board.worktree.onCreateOn": "Worktree ao criar: LIGADO",
+  "board.worktree.onCreateOff": "Worktree ao criar: DESLIGADO",
+  "board.worktree.removeTitle": "Remover worktree {{path}}",
+  "board.worktree.removeClean": "O pull request foi mesclado ou o card terminou. Mantenha a pasta ou remova-a.",
+  "board.worktree.removeDirty": "Este worktree tem arquivos sem commit. Remova só se confirmar a ação destrutiva.",
+  "board.worktree.keep": "Manter",
+  "board.worktree.remove": "Remover",
+  "board.worktree.removeAnyway": "Remover mesmo assim",
+  "nav.needsYou.section.worktree": "Worktrees",
+  "nav.needsYou.worktreeAsks": "{{count}} worktrees para manter ou remover"
 }

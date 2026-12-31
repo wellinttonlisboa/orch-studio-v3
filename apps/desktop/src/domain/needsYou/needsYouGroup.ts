@@ -5,6 +5,7 @@ export const NEEDS_YOU_GROUPS = [
   "conversations",
   "attention",
   "permissions",
+  "worktree",
 ] as const;
 
 export type NeedsYouGroup = (typeof NEEDS_YOU_GROUPS)[number];

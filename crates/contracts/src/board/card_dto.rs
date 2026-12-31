@@ -9,6 +9,9 @@ use specta::Type;
 pub struct CardDto {
     /// Stable card id.
     pub id: String,
+    /// Short display id such as `SP-131`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub human_id: Option<String>,
     /// Card title.
     pub title: String,
     /// Optional description for guardrails and detail UI.
@@ -35,6 +38,7 @@ impl CardDto {
     fn from_card(card: &Card) -> Self {
         Self {
             id: card.id().as_str().to_owned(),
+            human_id: card.human_id().map(|id| id.as_str().to_owned()),
             title: card.title().to_owned(),
             description: card.description().to_owned(),
             card_size: card.card_size().as_str().to_owned(),

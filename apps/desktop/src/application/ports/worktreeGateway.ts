@@ -2,9 +2,15 @@ import type { TransportKind } from "@/application/ports/systemGateway";
 import type { AdditionalRoot } from "@/domain/worktree/additionalRoot";
 import type { AssistedExitPlan } from "@/domain/worktree/assistedExitPlan";
 import type { CardWorktreeSpec } from "@/domain/worktree/cardWorktreeSpec";
+import type { CardWorktreeStatus } from "@/domain/worktree/cardWorktreeStatus";
 import type { PreviewBaseBranchChange } from "@/domain/worktree/previewBaseBranchChange";
 import type { SyncWorktreeOutcome } from "@/domain/worktree/syncWorktreeOutcome";
 import type { WorktreeDriftStatus } from "@/domain/worktree/worktreeDriftStatus";
+import type { WorktreeProjectSettings } from "@/domain/worktree/worktreeProjectSettings";
+import type {
+  WorktreeRemovalAsk,
+  WorktreeRemovalChoice,
+} from "@/domain/worktree/worktreeRemovalAsk";
 
 export type WorktreeGateway = {
   readonly kind: TransportKind;
@@ -43,4 +49,20 @@ export type WorktreeGateway = {
     input: Omit<AdditionalRoot, "id"> & { id: string },
   ): Promise<AdditionalRoot>;
   removeAdditionalRoot(projectId: string, rootId: string): Promise<void>;
+  getWorktreeSettings(projectId: string): Promise<WorktreeProjectSettings>;
+  saveWorktreeSettings(
+    projectId: string,
+    settings: WorktreeProjectSettings,
+  ): Promise<WorktreeProjectSettings>;
+  listCardWorktreeStatuses(projectId: string): Promise<CardWorktreeStatus[]>;
+  getCardWorktreeStatus(projectId: string, cardId: string): Promise<CardWorktreeStatus>;
+  createCardWorktree(projectId: string, cardId: string): Promise<CardWorktreeSpec>;
+  removeCardWorktree(projectId: string, cardId: string, force: boolean): Promise<void>;
+  listWorktreeRemovalAsks(projectId: string): Promise<WorktreeRemovalAsk[]>;
+  answerWorktreeRemoval(
+    projectId: string,
+    cardId: string,
+    choice: WorktreeRemovalChoice,
+    force: boolean,
+  ): Promise<void>;
 };

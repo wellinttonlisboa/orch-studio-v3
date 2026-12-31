@@ -1,6 +1,7 @@
 //! Per-card git worktree application use cases.
 
 pub mod ports;
+pub mod provision_card_worktree_deps;
 pub mod resolve_card_command_working_directory;
 pub mod resolve_project_command_working_directory;
 pub mod services;

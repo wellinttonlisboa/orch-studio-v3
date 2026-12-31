@@ -168,6 +168,10 @@ const gateways = {
     cancel: async () => {},
   },
   board: { kind: "http", getBoard: async () => ({ projectId: "shop", cards: [] }) },
+  worktree: {
+    kind: "http",
+    listWorktreeRemovalAsks: async () => [],
+  },
   agentSession: {
     kind: "http",
     listAgentSessions: async () => [],

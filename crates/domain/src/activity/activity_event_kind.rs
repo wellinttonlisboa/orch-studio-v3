@@ -15,6 +15,8 @@ pub enum ActivityEventKind {
     ActivityChanged,
     /// An initiative changed.
     InitiativeChanged,
+    /// A card worktree was created, asked about, or removed.
+    WorktreeChanged,
 }
 
 impl ActivityEventKind {
@@ -28,6 +30,7 @@ impl ActivityEventKind {
             Self::QueueChanged => "queue_changed",
             Self::ActivityChanged => "activity_changed",
             Self::InitiativeChanged => "initiative_changed",
+            Self::WorktreeChanged => "worktree_changed",
         }
     }
 
@@ -41,6 +44,7 @@ impl ActivityEventKind {
             "queue_changed" => Some(Self::QueueChanged),
             "activity_changed" => Some(Self::ActivityChanged),
             "initiative_changed" => Some(Self::InitiativeChanged),
+            "worktree_changed" => Some(Self::WorktreeChanged),
             _ => None,
         }
     }
@@ -59,6 +63,7 @@ mod tests {
             ActivityEventKind::QueueChanged,
             ActivityEventKind::ActivityChanged,
             ActivityEventKind::InitiativeChanged,
+            ActivityEventKind::WorktreeChanged,
         ] {
             assert_eq!(ActivityEventKind::from_str_token(kind.as_str()), Some(kind));
         }

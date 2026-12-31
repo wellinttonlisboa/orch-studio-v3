@@ -173,6 +173,10 @@ const gateways = {
     kind: "http",
     listApprovals: async () => permissions,
   },
+  worktree: {
+    kind: "http",
+    listWorktreeRemovalAsks: async () => [],
+  },
   agentRun: {
     kind: "http",
     listWorkingAgents: async () => working,
@@ -373,6 +377,7 @@ it("sets All to running + needs you + queued + finished today", async () => {
     shop: [
       {
         id: "c1",
+        humanId: null,
         title: "Pay",
         description: "",
         cardSize: "medium",

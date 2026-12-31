@@ -110,6 +110,52 @@ impl CardWorktreeGit for CliCardWorktreeGit {
         Self::run_git(Path::new(folder), &["rev-parse", "--show-prefix"]).await
     }
 
+    async fn line_counts(&self, worktree_path: &str, base: &str) -> Result<(u32, u32), PortError> {
+        let path = Path::new(worktree_path);
+        // Compare with the merge-base so commits that landed only on the base stay out of the count.
+        let merge_base = Self::run_git(path, &["merge-base", "HEAD", base]).await?;
+        let output = Self::run_git(path, &["diff", "--numstat", &merge_base]).await?;
+        let mut additions = 0_u32;
+        let mut deletions = 0_u32;
+        for line in output.lines() {
+            let mut parts = line.split('\t');
+            let added = parts.next().unwrap_or("0");
+            let removed = parts.next().unwrap_or("0");
+            if let Ok(value) = added.parse::<u32>() {
+                additions = additions.saturating_add(value);
+            }
+            if let Ok(value) = removed.parse::<u32>() {
+                deletions = deletions.saturating_add(value);
+            }
+        }
+        Ok((additions, deletions))
+    }
+
+    async fn branch_merged_into(
+        &self,
+        repo_root: &domain::ProjectPath,
+        branch: &str,
+        base: &str,
+    ) -> Result<bool, PortError> {
+        let root = Path::new(repo_root.as_str());
+        let known = format!("refs/heads/{branch}");
+        if Self::run_git(root, &["rev-parse", "--verify", "--quiet", &known]).await.is_err() {
+            return Ok(false);
+        }
+        let ancestor = Self::run_git(root, &["merge-base", "--is-ancestor", branch, base]).await;
+        if ancestor.is_err() {
+            return Ok(false);
+        }
+        let branch_sha = Self::run_git(root, &["rev-parse", branch]).await?;
+        let base_sha = Self::run_git(root, &["rev-parse", base]).await?;
+        if branch_sha.is_empty() || branch_sha == base_sha {
+            return Ok(false);
+        }
+        // A branch that never left the base is still an ancestor after the base moves.
+        let first_parent = Self::run_git(root, &["rev-list", "--first-parent", base]).await?;
+        Ok(!first_parent.lines().any(|sha| sha == branch_sha))
+    }
+
     async fn is_dirty(&self, worktree_path: &str) -> Result<bool, PortError> {
         let path = Path::new(worktree_path);
         if !path.join(".git").exists() && !path.join(".git").is_file() {
@@ -174,5 +220,51 @@ mod tests {
         assert!(!dirty);
         git.remove_worktree(&root, rel, false).await.expect("remove");
         assert!(!wt.exists());
+    }
+
+    #[tokio::test]
+    async fn line_counts_and_merge_follow_the_branch() {
+        let repo = TempDir::new().expect("repo");
+        init_repo(repo.path());
+        let git = CliCardWorktreeGit;
+        let root = ProjectPath::new(repo.path().to_string_lossy().into_owned()).expect("path");
+        let rel = ".code/worktrees/card-sp-1";
+        git.add_worktree(&root, rel, "card/sp-1-filter").await.expect("add");
+        assert!(!git.branch_merged_into(&root, "card/sp-1-filter", "main").await.expect("fresh"));
+        let wt = repo.path().join(rel);
+        let other = ".code/worktrees/card-sp-2";
+        git.add_worktree(&root, other, "card/sp-2-other").await.expect("other");
+        std::fs::write(wt.join("README.md"), "changed\nmore\n").expect("write");
+        StdCommand::new("git").args(["add", "README.md"]).current_dir(&wt).output().expect("add");
+        StdCommand::new("git")
+            .args([
+                "-c",
+                "user.email=cs@test",
+                "-c",
+                "user.name=Code Studio",
+                "commit",
+                "-m",
+                "work",
+            ])
+            .current_dir(&wt)
+            .output()
+            .expect("commit");
+        let (additions, deletions) =
+            git.line_counts(wt.to_string_lossy().as_ref(), "main").await.expect("counts");
+        assert!(additions > 0, "{additions} {deletions}");
+        assert!(!git.branch_merged_into(&root, "card/sp-1-filter", "main").await.expect("before"));
+        StdCommand::new("git")
+            .args(["merge", "--no-ff", "-m", "merge", "card/sp-1-filter"])
+            .current_dir(repo.path())
+            .output()
+            .expect("merge");
+        assert!(git.branch_merged_into(&root, "card/sp-1-filter", "main").await.expect("after"));
+        let other_wt = repo.path().join(other);
+        let (other_add, other_del) = git
+            .line_counts(other_wt.to_string_lossy().as_ref(), "main")
+            .await
+            .expect("other counts");
+        assert_eq!((other_add, other_del), (0, 0));
+        assert!(!git.branch_merged_into(&root, "card/sp-2-other", "main").await.expect("other"));
     }
 }

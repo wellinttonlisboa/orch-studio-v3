@@ -94,8 +94,9 @@ impl World {
 async fn the_implementation_is_done_in_the_folder_and_the_branch_of_the_card() {
     let world = World::new("", true).await;
     let (id, own, branch) = world.card().await;
-    assert_eq!(world.run(&id, "specify").await, world.folder);
-    assert!(!own.exists());
+    assert!(own.exists());
+    assert_eq!(world.run(&id, "specify").await, own);
+    assert_eq!(git(&own, &["branch", "--show-current"]), branch);
 
     assert_eq!(world.run(&id, "implement").await, own);
     assert_eq!(git(&own, &["branch", "--show-current"]), branch);
@@ -127,7 +128,8 @@ async fn a_folder_that_was_deleted_comes_back_with_what_was_in_the_branch() {
 async fn a_branch_that_the_person_made_is_kept_and_used_where_it_is() {
     let world = World::new("", true).await;
     let (id, own, branch) = world.card().await;
-    git(&world.folder, &["checkout", "-q", "-b", &branch]);
+    git(&world.folder, &["worktree", "remove", "--force", &own.to_string_lossy()]);
+    git(&world.folder, &["checkout", "-q", &branch]);
     git(&world.folder, &["commit", "-q", "--allow-empty", "-m", "mine"]);
     assert_eq!(world.run(&id, "implement").await, world.folder);
 

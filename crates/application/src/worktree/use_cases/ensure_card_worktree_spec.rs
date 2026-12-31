@@ -7,7 +7,8 @@ use crate::shared::ports::PortError;
 use crate::worktree::ports::CardWorktreeSpecRepository;
 use domain::{
     CardId, CardWorktreeSpec, GitBranchName, LazyCardWorktreeSpecInput, ProjectId, ProjectPath,
-    format_card_branch_name, resolve_card_base_branch,
+    card_worktree_relative_path, format_card_branch_name_with_human,
+    legacy_card_worktree_relative_path, resolve_card_base_branch,
 };
 
 /// Ensures a lazy worktree spec exists for a card.
@@ -81,9 +82,13 @@ impl<'a> EnsureCardWorktreeSpecHandler<'a> {
         };
         let (base_branch, from_policy) =
             resolve_card_base_branch(policy, explicit.as_ref()).map_err(PortError::rejected)?;
-        let branch_name = format_card_branch_name(policy, card.id(), card.title())
-            .map_err(PortError::rejected)?;
-        let worktree_path = format!(".code/worktrees/{}", card_id.as_str());
+        let branch_name =
+            format_card_branch_name_with_human(policy, card.id(), card.human_id(), card.title())
+                .map_err(PortError::rejected)?;
+        let worktree_path = card.human_id().map_or_else(
+            || legacy_card_worktree_relative_path(&card_id),
+            card_worktree_relative_path,
+        );
         let spec = LazyCardWorktreeSpecInput {
             card_id,
             base_remote: policy.default_remote().to_owned(),

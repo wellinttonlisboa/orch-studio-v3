@@ -27,5 +27,10 @@ export function needsYouItemWords(
       return { title: item.item.title };
     case "permissions":
       return { title: t("nav.needsYou.permissionTarget", { target: item.target }) };
+    case "worktree":
+      return {
+        title: t("board.worktree.removeTitle", { path: item.path }),
+        subtitle: item.cardTitle,
+      };
   }
 }

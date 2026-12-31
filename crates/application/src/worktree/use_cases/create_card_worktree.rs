@@ -60,8 +60,16 @@ impl<'a> CreateCardWorktreeHandler<'a> {
         if self.worktrees.find_by_card(&project_id, &card_id).await?.is_some() {
             return Err(PortError::invalid("worktree.already_exists", ""));
         }
-        let branch = format!("code/card-{}", card_id.as_str());
-        let relative = format!(".code/worktrees/{}", card_id.as_str());
+        let board_card =
+            board.card(&card_id).ok_or_else(|| PortError::missing("card.not_found", ""))?;
+        let branch = board_card.human_id().map_or_else(
+            || format!("card/{}", card_id.as_str()),
+            |human| format!("card/{}-card", human.slug()),
+        );
+        let relative = board_card.human_id().map_or_else(
+            || domain::legacy_card_worktree_relative_path(&card_id),
+            domain::card_worktree_relative_path,
+        );
         let repo_root = ProjectPath::new(project.path().as_str()).map_err(PortError::rejected)?;
         let head = self.git.add_worktree(&repo_root, &relative, &branch).await?;
         let absolute = std::path::Path::new(project.path().as_str())

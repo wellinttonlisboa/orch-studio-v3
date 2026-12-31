@@ -13,6 +13,7 @@ export function useCreateCard(projectId: string | null) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
         queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["worktree"] }),
       ]);
     },
   });

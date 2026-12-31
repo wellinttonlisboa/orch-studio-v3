@@ -3,7 +3,9 @@
 use crate::board::ports::BoardRepository;
 use crate::project::ports::ProjectRepository;
 use crate::shared::ports::{Clock, PortError};
-use domain::{Board, Card, CardId, CardSize, CreateCardParams, ProjectId};
+use domain::{
+    Board, Card, CardId, CardSize, CreateCardParams, ProjectId, card_prefix_of, next_card_human_id,
+};
 
 /// Creates a backlog card.
 pub struct CreateCardQuery {
@@ -41,14 +43,18 @@ impl<'a> CreateCardHandler<'a> {
 
     pub async fn handle(&self, query: CreateCardQuery) -> Result<CreateCardOutput, PortError> {
         let id = ProjectId::new(query.project_id).map_err(PortError::rejected)?;
-        if self.projects.find_by_id(&id).await?.is_none() {
+        let Some(project) = self.projects.find_by_id(&id).await? else {
             return Err(PortError::missing("project.not_found", ""));
-        }
+        };
         let card_size = parse_card_size(query.card_size.as_deref())?;
         let mut edit = self.boards.edit(&id).await?;
         let card_id = free_card_id(edit.board_mut(), self.clock.unix_millis())?;
+        let prefix = card_prefix_of(project.display_name().as_str());
+        let human_id =
+            next_card_human_id(&prefix, edit.board_mut().cards()).map_err(PortError::rejected)?;
         let mut card = Card::create(CreateCardParams {
             id: card_id,
+            human_id: Some(human_id),
             title: query.title,
             description: query.description,
             card_size,

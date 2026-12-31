@@ -39,13 +39,13 @@ impl CardFolder<'_> {
         None
     }
 
-    /// Where an agent works on a card. From the implementation on the card has a folder of its
-    /// own, that is made here when it is missing. A project without a commit has only one folder.
+    /// Where an agent works on a card. Every card has a folder of its own from Specify, made here
+    /// when it is missing. A project without a commit has only one folder.
     pub async fn for_agent(
         &self,
         project: &Project,
         card_id: &CardId,
-        stage: CardStage,
+        _stage: CardStage,
     ) -> Result<String, PortError> {
         let root = project.path().as_str();
         let project_id: &ProjectId = project.id();
@@ -60,7 +60,7 @@ impl CardFolder<'_> {
         if self.git.is_worktree(&own).await {
             return self.inside(root, own).await;
         }
-        if stage < CardStage::Implement || self.git.head_commit(root).await.is_err() {
+        if self.git.head_commit(root).await.is_err() {
             return Ok(root.to_owned());
         }
         let query = MaterializeCardWorktreeQuery {

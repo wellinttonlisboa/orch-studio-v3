@@ -15,10 +15,16 @@ export function useFollowActivity(enabled: boolean) {
       if (kind === "queue_changed") {
         void client.invalidateQueries({ queryKey: ["request-queue"] });
       }
-      if (kind === "needs_you" || kind === "run_finished" || kind === "run_started") {
+      if (
+        kind === "needs_you" ||
+        kind === "run_finished" ||
+        kind === "run_started" ||
+        kind === "worktree_changed"
+      ) {
         void client.invalidateQueries({ queryKey: ["boardProjection"] });
         void client.invalidateQueries({ queryKey: ["flow"] });
         void client.invalidateQueries({ queryKey: ["project-attention"] });
+        void client.invalidateQueries({ queryKey: ["worktree"] });
       }
       if (
         kind === "initiative_changed" ||

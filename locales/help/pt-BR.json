@@ -193,5 +193,10 @@
   "word.commands": "Comandos",
   "word.default": "padrão",
   "word.options": "Opções",
-  "word.usage": "Uso"
+  "word.usage": "Uso",
+  "command.card": "Cards e seus worktrees",
+  "command.card.worktree": "Pasta da branch de um card",
+  "command.card.worktree.status": "Mostrar se a pasta existe, a branch e o diff",
+  "command.card.worktree.create": "Criar a pasta de um card",
+  "command.card.worktree.remove": "Remover a pasta de um card"
 }

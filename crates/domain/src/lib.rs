@@ -96,8 +96,8 @@ pub use automations::{
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
-    BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardId,
-    CardLabel, CardLabelId, CardReconciliationInput, CardReconciliationPlanner,
+    BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardHumanId,
+    CardId, CardLabel, CardLabelId, CardReconciliationInput, CardReconciliationPlanner,
     CardReviewPlannerSnapshot, CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord,
     CardSignals, CardSize, CardStage, CardStageProgress, CardStageView, CodeReview,
     CreateCardParams, DeploymentStatus, FileLayerDiffSummary, HumanGate, LabelGroup, LabelGroupId,
@@ -105,7 +105,8 @@ pub use board::{
     ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch, RolloutEnvironment,
     RolloutPercentage, RolloutPipelineUrl, RolloutValidationItem, TestLevel, TestLevelResult,
     ValidationCheckKind, ValidationCheckStatus, bootstrap_rollout_validation_items,
-    canonical_spec_dir, project_board_column, project_card_stages,
+    canonical_spec_dir, card_prefix_of, next_card_human_id, project_board_column,
+    project_card_stages,
 };
 pub use copy_merge::{
     ConflictedFile, FileConflict, MERGE_BLOCK, MergeAnswer, MergeChoice, MergeConflict,
@@ -254,8 +255,12 @@ pub use verification::{
 };
 pub use workspace::{Workspace, WorkspaceError, WorkspaceId, WorkspaceName};
 pub use worktree::{
-    AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, CardWorktree, CardWorktreeSpec,
+    AssistedExitPlan, AssistedExitPlanSnapshot, BlockedReason, COPY_ON_WRITE_DIRS, CardWorktree,
+    CardWorktreeSpec, CardWorktreeStatus, CardWorktreeStatusParts, CopyOnWriteClone,
     LazyCardWorktreeSpecInput, PreviewBaseBranchChange, RestoreCardWorktreeSpecInput,
     SyncWorktreeOutcome, WorktreeDriftSnapshot, WorktreeDriftStatus, WorktreeError,
-    format_card_branch_name, resolve_card_base_branch,
+    WorktreeOnCreate, WorktreeProjectSettings, WorktreeRemovalAsk, WorktreeRemovalChoice,
+    WorktreeRemovalReason, card_worktree_relative_path, format_card_branch_name,
+    format_card_branch_name_with_human, legacy_card_worktree_relative_path,
+    resolve_card_base_branch,
 };

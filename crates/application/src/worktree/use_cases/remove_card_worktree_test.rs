@@ -104,6 +104,23 @@ impl CardWorktreeGit for RecordingGit {
     ) -> Result<(), PortError> {
         Ok(())
     }
+
+    async fn line_counts(
+        &self,
+        _worktree_path: &str,
+        _base: &str,
+    ) -> Result<(u32, u32), PortError> {
+        Ok((0, 0))
+    }
+
+    async fn branch_merged_into(
+        &self,
+        _repo_root: &ProjectPath,
+        _branch: &str,
+        _base: &str,
+    ) -> Result<bool, PortError> {
+        Ok(false)
+    }
 }
 
 #[tokio::test]

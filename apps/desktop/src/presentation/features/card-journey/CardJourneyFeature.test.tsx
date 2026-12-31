@@ -9,6 +9,7 @@ import { CardJourneyFeature } from "@/presentation/features/card-journey/CardJou
 
 const card: BoardCard = {
   id: "c1",
+  humanId: null,
   title: "Journey card",
   description: "",
   cardSize: "small",

@@ -20,5 +20,7 @@ export function destinationOfNeedsYouItem(item: NeedsYouItem): NeedsYouDestinati
       return { type: "attention", item: item.item };
     case "permissions":
       return { type: "approvalsBanner" };
+    case "worktree":
+      return { type: "boardCard", cardId: item.cardId };
   }
 }

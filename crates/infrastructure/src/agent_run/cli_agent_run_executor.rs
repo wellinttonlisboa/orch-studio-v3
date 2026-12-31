@@ -744,8 +744,8 @@ mod tests {
     use application::vault::ports::VaultSecretRedactionLiteral;
     use async_trait::async_trait;
     use domain::{
-        AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentTask, CardId, PermissionCeiling,
-        UsagePrivacySettings,
+        AdditionalRoot, AgentExecutionSettings, AgentMemory, AgentRunOwner, AgentTask, CardId,
+        PermissionCeiling, Project, ProjectPath, UsagePrivacySettings,
     };
     use tempfile::TempDir;
 
@@ -1130,5 +1130,139 @@ read end; exit 0"#;
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
         assert_eq!(kept(), 0);
+    }
+
+    struct RecordRoots(Arc<std::sync::Mutex<Vec<(String, bool)>>>);
+
+    #[async_trait]
+    impl AgentCommands for RecordRoots {
+        async fn command_for(
+            &self,
+            task: &AgentTask,
+            folder: &Path,
+        ) -> Result<AgentCommand, PortError> {
+            let seen = task
+                .additional_roots
+                .iter()
+                .map(|root| (root.path().to_owned(), root.read_only()))
+                .collect();
+            *self.0.lock().expect("lock") = seen;
+            Script("true").command_for(task, folder).await
+        }
+    }
+
+    struct OneProject(Project);
+
+    #[async_trait]
+    impl ProjectRepository for OneProject {
+        async fn list(&self) -> Result<Vec<Project>, PortError> {
+            Ok(vec![self.0.clone()])
+        }
+
+        async fn find_by_id(&self, id: &ProjectId) -> Result<Option<Project>, PortError> {
+            Ok((id == self.0.id()).then(|| self.0.clone()))
+        }
+
+        async fn save(&self, _: &Project) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn remove(&self, _: &ProjectId) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct OneRoot(AdditionalRoot);
+
+    #[async_trait]
+    impl AdditionalRootRepository for OneRoot {
+        async fn list(&self, _: &ProjectPath) -> Result<Vec<AdditionalRoot>, PortError> {
+            Ok(vec![self.0.clone()])
+        }
+
+        async fn add(&self, _: &ProjectPath, _: &AdditionalRoot) -> Result<(), PortError> {
+            Ok(())
+        }
+
+        async fn remove(
+            &self,
+            _: &ProjectPath,
+            _: &domain::AdditionalRootId,
+        ) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    struct Quiet;
+
+    #[async_trait]
+    impl ActivitySink for Quiet {
+        async fn tell(&self, _: ActivityEventKind) -> Result<(), PortError> {
+            Ok(())
+        }
+    }
+
+    #[tokio::test]
+    async fn a_card_worktree_run_still_receives_additional_roots() {
+        let dir = TempDir::new().expect("dir");
+        let worktree = dir.path().join(".code/worktrees/card-de-1");
+        std::fs::create_dir_all(&worktree).expect("worktree");
+        let registry: Arc<dyn AgentRunRegistry> = Arc::new(InMemoryAgentRunRegistry::new());
+        let history: Arc<dyn AgentRunHistory> =
+            Arc::new(SqliteAgentRunHistory::new(Database::in_dir(dir.path())));
+        let results = AgentRunResults {
+            registry: Arc::clone(&registry),
+            history,
+            outcome_applier: Arc::new(Doubles),
+            ends: Arc::new(AgentRunEndsChannel::default()),
+        };
+        let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+        let project = Project::with_default_catalog(
+            ProjectId::new("p1").expect("id"),
+            domain::DisplayName::new("Demo").expect("name"),
+            ProjectPath::new(dir.path().to_string_lossy().into_owned()).expect("path"),
+        )
+        .expect("project");
+        let root = AdditionalRoot::new(
+            domain::AdditionalRootId::new("docs").expect("id"),
+            "Docs",
+            "/docs",
+            true,
+            domain::OverlayMode::ReadOnlyMount,
+        )
+        .expect("root");
+        let executor = CliAgentRunExecutor::new(
+            Arc::new(SystemClock),
+            Arc::new(RecordRoots(Arc::clone(&seen))),
+            results,
+            Arc::new(Doubles),
+            Arc::new(Doubles),
+            Arc::new(Doubles),
+        )
+        .with_mounts(AgentRunMounts {
+            projects: Arc::new(OneProject(project)),
+            additional_roots: Arc::new(OneRoot(root)),
+            activity: Arc::new(Quiet),
+        });
+        let task = AgentTask {
+            provider_slug: "claude_code".to_owned(),
+            prompt: "do it".to_owned(),
+            settings: AgentExecutionSettings::without_profile(PermissionCeiling::ReadOnly),
+            mcp_servers: vec![],
+            images: Vec::new(),
+            memory: AgentMemory::None,
+            additional_roots: Vec::new(),
+        };
+        let run = NewAgentRun {
+            id: executor.next_id().expect("id"),
+            project_id: ProjectId::new("p1").expect("id"),
+            owner: AgentRunOwner::Card(CardId::new("card").expect("id")),
+            stage: None,
+            working_directory: worktree.to_string_lossy().into_owned(),
+            task,
+        };
+        executor.start(run).await.expect("start");
+        let mounted = seen.lock().expect("lock").clone();
+        assert_eq!(mounted, vec![("/docs".to_owned(), true)]);
     }
 }

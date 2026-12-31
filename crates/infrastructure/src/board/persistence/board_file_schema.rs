@@ -12,6 +12,8 @@ pub(super) struct BoardFile {
 #[derive(Debug, Deserialize, Serialize)]
 pub(super) struct StoredCard {
     pub(super) id: String,
+    #[serde(default)]
+    pub(super) human_id: Option<String>,
     pub(super) title: String,
     #[serde(default)]
     pub(super) description: String,

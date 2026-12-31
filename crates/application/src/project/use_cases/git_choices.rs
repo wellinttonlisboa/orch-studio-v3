@@ -1,8 +1,8 @@
 //! What was chosen about Git: [`GetGitChoicesHandler`] and [`SaveGitChoicesHandler`].
 
 use domain::{
-    CardId, GitChoices, ProjectGitPolicy, ProjectId, ProjectPath, format_card_branch_name,
-    resolve_git_policy,
+    CardHumanId, CardId, GitChoices, ProjectGitPolicy, ProjectId, ProjectPath, card_prefix_of,
+    format_card_branch_name_with_human, resolve_git_policy,
 };
 
 use crate::git::ports::GitWorkspaceInspector;
@@ -45,6 +45,22 @@ async fn path_of(
     Ok(Some(project.path().clone()))
 }
 
+async fn example_human_id(
+    projects: &dyn ProjectRepository,
+    project_id: Option<String>,
+) -> Result<CardHumanId, PortError> {
+    let Some(raw) = project_id else {
+        return CardHumanId::from_parts("CS", 12).map_err(PortError::rejected);
+    };
+    let id = ProjectId::new(raw).map_err(PortError::rejected)?;
+    let project = projects
+        .find_by_id(&id)
+        .await?
+        .ok_or_else(|| PortError::missing("project.not_found", ""))?;
+    let prefix = card_prefix_of(project.display_name().as_str());
+    CardHumanId::from_parts(&prefix, 12).map_err(PortError::rejected)
+}
+
 /// Reads the choices, and for a project what comes out of them.
 pub struct GetGitChoicesHandler<'a> {
     projects: &'a dyn ProjectRepository,
@@ -68,7 +84,7 @@ impl<'a> GetGitChoicesHandler<'a> {
         &self,
         query: GetGitChoicesQuery,
     ) -> Result<GetGitChoicesOutput, PortError> {
-        let path = path_of(self.projects, query.project_id).await?;
+        let path = path_of(self.projects, query.project_id.clone()).await?;
         let own = self.choices.load(path.as_ref()).await?;
         let Some(path) = path else { return Ok(GetGitChoicesOutput { own, in_effect: None }) };
         let general = self.choices.load(None).await?;
@@ -76,10 +92,12 @@ impl<'a> GetGitChoicesHandler<'a> {
         let policy =
             resolve_git_policy(&own, &general, &repository).map_err(PortError::rejected)?;
         let card = CardId::new("card-12").map_err(PortError::rejected)?;
-        let example_branch = format_card_branch_name(&policy, &card, "filter by label")
-            .map_err(PortError::rejected)?
-            .as_str()
-            .to_owned();
+        let human = example_human_id(self.projects, query.project_id).await?;
+        let example_branch =
+            format_card_branch_name_with_human(&policy, &card, Some(&human), "filter by label")
+                .map_err(PortError::rejected)?
+                .as_str()
+                .to_owned();
         Ok(GetGitChoicesOutput { own, in_effect: Some(GitInEffect { policy, example_branch }) })
     }
 }

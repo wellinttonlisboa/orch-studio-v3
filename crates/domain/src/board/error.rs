@@ -9,6 +9,10 @@ pub enum BoardError {
     #[error("request.invalid_id: {0}")]
     InvalidCardId(String),
 
+    /// Short display id validation failed.
+    #[error("request.invalid_id: {0}")]
+    InvalidCardHumanId(String),
+
     /// Empty card title.
     #[error("request.invalid_name")]
     InvalidCardTitle(String),

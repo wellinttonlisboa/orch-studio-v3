@@ -14,7 +14,7 @@ function destinationOfGroup(items: NeedsYouItem[]): NeedsYouDestination {
   if (items.length === 1) {
     return destinationOfNeedsYouItem(first);
   }
-  if (first.group === "board" || first.group === "conversations") {
+  if (first.group === "board" || first.group === "conversations" || first.group === "worktree") {
     return { type: "boardFocusYou" };
   }
   if (first.group === "permissions") {

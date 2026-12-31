@@ -3358,5 +3358,18 @@
   "initiative.activity.done": "{{project}} finished.",
   "initiative.stopActionHint": "stops every agent and keeps worktrees, branches and Draft PRs.",
   "initiative.cancelActionHint": "runs Saga compensation in reverse order: closes Draft PRs, then removes the initiative's worktrees and branches.",
-  "missionControl.initiative.startsAfter": "Wave {{wave}} · Starts after {{project}} is done"
+  "missionControl.initiative.startsAfter": "Wave {{wave}} · Starts after {{project}} is done",
+  "board.card.clean": "Clean",
+  "board.card.additions": "+{{count}}",
+  "board.card.deletions": "−{{count}}",
+  "board.worktree.onCreateOn": "Worktree on create: ON",
+  "board.worktree.onCreateOff": "Worktree on create: OFF",
+  "board.worktree.removeTitle": "Remove worktree {{path}}",
+  "board.worktree.removeClean": "The pull request is merged or the card is done. Keep the folder, or remove it.",
+  "board.worktree.removeDirty": "This worktree has uncommitted files. Remove only if you confirm the destructive action.",
+  "board.worktree.keep": "Keep",
+  "board.worktree.remove": "Remove",
+  "board.worktree.removeAnyway": "Remove anyway",
+  "nav.needsYou.section.worktree": "Worktrees",
+  "nav.needsYou.worktreeAsks": "{{count}} worktrees to keep or remove"
 }

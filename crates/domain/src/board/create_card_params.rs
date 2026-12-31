@@ -1,5 +1,6 @@
 //! Parameters for creating a new [`super::card::Card`].
 
+use super::card_human_id::CardHumanId;
 use super::card_id::CardId;
 use super::card_size::CardSize;
 
@@ -8,6 +9,8 @@ use super::card_size::CardSize;
 pub struct CreateCardParams {
     /// Stable card identifier.
     pub id: CardId,
+    /// Short display id.
+    pub human_id: Option<CardHumanId>,
     /// Non-empty title.
     pub title: String,
     /// Optional initial description.

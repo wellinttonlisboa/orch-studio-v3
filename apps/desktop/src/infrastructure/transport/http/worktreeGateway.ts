@@ -6,9 +6,12 @@ import type {
   AdditionalRootDto,
   AssistedExitPlanDto,
   CardWorktreeSpecDto,
+  CardWorktreeStatusDto,
   PreviewBaseBranchChangeDto,
   SyncWorktreeOutcomeDto,
   WorktreeDriftStatusDto,
+  WorktreeProjectSettingsDto,
+  WorktreeRemovalAskDto,
 } from "@/infrastructure/generated/bindings";
 import {
   mapCardWorktreeSpec,
@@ -165,5 +168,76 @@ export function createHttpWorktreeGateway(
         ),
       );
     },
+    async getWorktreeSettings(projectId) {
+      const dto = await getJson<WorktreeProjectSettingsDto>(
+        projectPath(projectId, baseUrl, "/worktree-settings"),
+      );
+      return { onCreate: dto.on_create, copyOnWrite: dto.copy_on_write };
+    },
+    async saveWorktreeSettings(projectId, settings) {
+      const dto = await putJson<WorktreeProjectSettingsDto>(
+        projectPath(projectId, baseUrl, "/worktree-settings"),
+        { on_create: settings.onCreate, copy_on_write: settings.copyOnWrite },
+      );
+      return { onCreate: dto.on_create, copyOnWrite: dto.copy_on_write };
+    },
+    async listCardWorktreeStatuses(projectId) {
+      const list = await getJson<CardWorktreeStatusDto[]>(
+        projectPath(projectId, baseUrl, "/card-worktrees"),
+      );
+      return list.map(mapStatus);
+    },
+    async getCardWorktreeStatus(projectId, cardId) {
+      const dto = await getJson<CardWorktreeStatusDto>(
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/worktree`),
+      );
+      return mapStatus(dto);
+    },
+    async createCardWorktree(projectId, cardId) {
+      const dto = await postJson<CardWorktreeSpecDto>(
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/worktree`),
+        {},
+      );
+      return mapCardWorktreeSpec(dto);
+    },
+    async removeCardWorktree(projectId, cardId, force) {
+      const suffix = force ? "?force=true" : "";
+      await deleteJson(
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/worktree${suffix}`),
+      );
+    },
+    async listWorktreeRemovalAsks(projectId) {
+      const list = await getJson<WorktreeRemovalAskDto[]>(
+        projectPath(projectId, baseUrl, "/worktree-removal-asks"),
+      );
+      return list.map((dto) => ({
+        projectId: dto.project_id,
+        cardId: dto.card_id,
+        humanId: dto.human_id,
+        branch: dto.branch,
+        path: dto.path,
+        dirty: dto.dirty,
+        reason: dto.reason === "done" ? "done" : "merged",
+      }));
+    },
+    async answerWorktreeRemoval(projectId, cardId, choice, force) {
+      await postJson(
+        projectPath(projectId, baseUrl, `/cards/${encodeURIComponent(cardId)}/worktree-removal`),
+        { choice, force },
+      );
+    },
+  };
+}
+
+function mapStatus(dto: CardWorktreeStatusDto) {
+  return {
+    cardId: dto.card_id,
+    humanId: dto.human_id,
+    branch: dto.branch ?? null,
+    path: dto.path ?? null,
+    exists: dto.exists,
+    dirty: dto.dirty,
+    additions: dto.additions,
+    deletions: dto.deletions,
   };
 }

@@ -67,15 +67,17 @@ test.describe("Code Studio core journeys", () => {
 
     await activateSampleProjectFromHub(page);
     await page.goto("/board");
-    await expect(page.getByText(env.cardTitleFragment)).toBeVisible();
+    await expect(
+      page.getByTestId("kanban-card").filter({ hasText: env.cardTitleFragment }).first(),
+    ).toBeVisible();
 
     const uniqueTitle = `E2E card ${Date.now()}`;
     await page.getByTestId("board-new-card-title").fill(uniqueTitle);
     await page.getByTestId("board-create-card").click();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
 
     await page.reload();
-    await expect(page.getByText(uniqueTitle)).toBeVisible();
+    await expect(page.getByTestId("kanban-card").filter({ hasText: uniqueTitle })).toBeVisible();
   });
 
   test("command palette search handles quotes without crashing", async ({ page }) => {

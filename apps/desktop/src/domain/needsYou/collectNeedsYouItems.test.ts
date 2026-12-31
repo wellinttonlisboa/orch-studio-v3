@@ -5,6 +5,7 @@ import { collectNeedsYouItems } from "@/domain/needsYou/collectNeedsYouItems";
 import type { NeedsYouSources } from "@/domain/needsYou/needsYouSources";
 
 const card = (own: Partial<BoardCard> & Pick<BoardCard, "id" | "title">): BoardCard => ({
+  humanId: null,
   description: "",
   cardSize: "medium",
   stage: "specify",
@@ -105,5 +106,33 @@ describe("collectNeedsYouItems", () => {
       ],
     });
     expect(items.map((item) => item.group)).toEqual(["board", "conversations"]);
+  });
+
+  it("asks before a merged card worktree is removed", () => {
+    const items = collectNeedsYouItems({
+      ...empty(),
+      cards: [card({ id: "c1", title: "Pix retries" })],
+      worktreeAsks: [
+        {
+          projectId: "p",
+          cardId: "c1",
+          humanId: "SP-1",
+          branch: "card/sp-1-pix-retries",
+          path: ".code/worktrees/card-sp-1",
+          dirty: false,
+          reason: "merged",
+        },
+      ],
+    });
+    expect(items).toEqual([
+      {
+        id: "worktree:c1",
+        group: "worktree",
+        cardId: "c1",
+        cardTitle: "Pix retries",
+        path: ".code/worktrees/card-sp-1",
+        dirty: false,
+      },
+    ]);
   });
 });

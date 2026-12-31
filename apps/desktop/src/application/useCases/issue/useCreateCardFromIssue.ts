@@ -17,6 +17,7 @@ export function useCreateCardFromIssue(projectId: string) {
         queryClient.invalidateQueries({ queryKey: issueQueryKeys.project(projectId) }),
         queryClient.invalidateQueries({ queryKey: ["board", projectId, board.kind] }),
         queryClient.invalidateQueries({ queryKey: ["boardProjection", projectId, board.kind] }),
+        queryClient.invalidateQueries({ queryKey: ["worktree"] }),
       ]),
   });
 }

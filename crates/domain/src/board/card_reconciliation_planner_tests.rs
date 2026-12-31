@@ -24,6 +24,7 @@ impl Scene {
     fn new(card_size: CardSize) -> Self {
         let card = Card::create(CreateCardParams {
             id: CardId::new("c").expect("id"),
+            human_id: None,
             title: "Test".to_owned(),
             description: None,
             card_size,

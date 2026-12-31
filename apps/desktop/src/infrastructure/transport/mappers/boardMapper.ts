@@ -46,6 +46,7 @@ export function mapBoardCard(dto: CardDto): BoardCard {
   }
   return {
     id: dto.id,
+    humanId: dto.human_id ?? null,
     title: dto.title,
     description: dto.description ?? "",
     cardSize,

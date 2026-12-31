@@ -214,7 +214,7 @@ async fn card(app: &Router) -> (String, String) {
     let (_, card) = call(app, "POST", "cards", json!({ "title": "Filter" })).await;
     let id = card["id"].as_str().expect("id").to_owned();
     let (_, plan) = call(app, "GET", &format!("cards/{id}/changes"), Value::Null).await;
-    assert_eq!((&plan["target_branch"], &plan["commits"]), (&json!("main"), &Value::Null));
+    assert_eq!((&plan["target_branch"], &plan["commits"]), (&json!("main"), &json!(0)));
     (id, plan["source_branch"].as_str().expect("branch").to_owned())
 }
 
@@ -267,9 +267,10 @@ async fn the_branch_of_a_card_is_sent_and_becomes_one_merge_request() {
     let (_, nothing) = call(&app, "POST", &own, body.clone()).await;
     assert_eq!(nothing["code"], "merge_request.nothing_to_send");
 
-    git(&demo, &["checkout", "-q", "-b", &branch]);
-    git(&demo, &["commit", "-q", "--allow-empty", "-m", "b"]);
-    std::fs::write(demo.join("left.txt"), "a").expect("write");
+    let (_, spec) = call(&app, "GET", &format!("cards/{id}/worktree-spec"), Value::Null).await;
+    let folder = demo.join(spec["worktree_path"].as_str().expect("path"));
+    git(&folder, &["commit", "-q", "--allow-empty", "-m", "b"]);
+    std::fs::write(folder.join("left.txt"), "a").expect("write");
     let changes = format!("cards/{id}/changes");
     let (_, plan) = call(&app, "GET", &changes, Value::Null).await;
     assert_eq!((&plan["commits"], &plan["commits_to_send"]), (&json!(1), &json!(1)));
@@ -313,12 +314,14 @@ async fn the_agent_works_where_the_branch_is_and_knows_who_wrote_what() {
     let (_, refused) = call(&app, "POST", ask, threads.clone()).await;
     assert_eq!(refused["code"], "merge_request.no_card");
     server.has(&branch, false);
+    let (_, spec) = call(&app, "GET", &format!("cards/{id}/worktree-spec"), Value::Null).await;
+    let folder = dir.path().join("demo").join(spec["worktree_path"].as_str().expect("path"));
+    let there = folder.display().to_string();
+    git(&dir.path().join("demo"), &["worktree", "remove", "--force", &there]);
     let (_, refused) = call(&app, "POST", ask, threads.clone()).await;
     assert_eq!(refused["code"], "merge_request.branch_elsewhere");
 
-    let folder = dir.path().join("demo/.code/worktrees").join(&id);
-    let there = folder.display().to_string();
-    git(&dir.path().join("demo"), &["worktree", "add", "-q", "-b", &branch, &there]);
+    git(&dir.path().join("demo"), &["worktree", "add", "-q", &there, &branch]);
     let (status, run) = call(&app, "POST", ask, threads).await;
     assert_eq!(status, StatusCode::OK, "{run}");
     let (status, run) = call(&app, "POST", ask, json!({ "about": "pipeline" })).await;
@@ -349,8 +352,11 @@ async fn what_changed_after_goes_in_a_commit_and_to_the_server() {
     {
         git(&demo, &["config", name, value]);
     }
-    let folder = demo.join(".code/worktrees").join(&id);
-    git(&demo, &["worktree", "add", "-q", "-b", &branch, &folder.display().to_string()]);
+    let (_, spec) = call(&app, "GET", &format!("cards/{id}/worktree-spec"), Value::Null).await;
+    let folder = demo.join(spec["worktree_path"].as_str().expect("path"));
+    if !folder.exists() {
+        git(&demo, &["worktree", "add", "-q", "-b", &branch, &folder.display().to_string()]);
+    }
     std::fs::write(folder.join("a.txt"), "a\n").expect("write");
     std::fs::write(folder.join(".env"), "KEY=1\n").expect("write");
     let changes = format!("cards/{id}/changes");

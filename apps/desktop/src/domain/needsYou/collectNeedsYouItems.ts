@@ -78,6 +78,17 @@ export function collectNeedsYouItems(sources: NeedsYouSources): NeedsYouItem[] {
     }),
   );
 
+  const worktrees = (sources.worktreeAsks ?? []).map(
+    (ask): NeedsYouItem => ({
+      id: `worktree:${ask.cardId}`,
+      group: "worktree",
+      cardId: ask.cardId,
+      cardTitle: titleOf(sources.cards, ask.cardId),
+      path: ask.path,
+      dirty: ask.dirty,
+    }),
+  );
+
   return [
     ...health,
     ...boardApprovals,
@@ -85,5 +96,6 @@ export function collectNeedsYouItems(sources: NeedsYouSources): NeedsYouItem[] {
     ...conversations,
     ...attention,
     ...permissions,
+    ...worktrees,
   ];
 }
