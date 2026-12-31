@@ -11,6 +11,7 @@ mod agents;
 mod attachments;
 mod automations;
 mod board;
+mod card_follow_ups;
 mod card_git;
 mod card_orchestration;
 mod card_worktree;
@@ -90,6 +91,7 @@ pub fn router(state: AppState) -> Router {
         .merge(merge_requests::routes())
         .merge(message_queue::routes())
         .merge(card_orchestration::routes())
+        .merge(card_follow_ups::routes())
         .merge(sdd::routes())
         .merge(session_durable::routes())
         .merge(copy_merge::routes())

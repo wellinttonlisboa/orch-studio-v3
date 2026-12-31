@@ -17,6 +17,14 @@ pub enum BoardError {
     #[error("request.invalid_name")]
     InvalidCardTitle(String),
 
+    /// Follow-up id validation failed.
+    #[error("request.invalid_id: {0}")]
+    InvalidFollowUpId(String),
+
+    /// A follow-up without words.
+    #[error("request.invalid_value")]
+    EmptyFollowUp,
+
     /// Duplicate card id on the same board.
     #[error("card.duplicated: {0}")]
     DuplicateCardId(String),

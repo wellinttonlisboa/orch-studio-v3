@@ -186,6 +186,9 @@ struct StartRunBody {
     profile_slug: Option<String>,
     provider_slug: Option<String>,
     prompt: Option<String>,
+    model_id: Option<String>,
+    reasoning_effort: Option<String>,
+    permission_ceiling: Option<String>,
 }
 
 async fn start_run(
@@ -204,9 +207,9 @@ async fn start_run(
             profile_slug: body.profile_slug,
             provider_slug: body.provider_slug,
             prompt: body.prompt,
-            model_id: None,
-            reasoning_effort: None,
-            permission_ceiling: None,
+            model_id: body.model_id,
+            reasoning_effort: body.reasoning_effort,
+            permission_ceiling: body.permission_ceiling,
             extra_roots: Vec::new(),
         })
         .await?;

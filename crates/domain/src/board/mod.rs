@@ -10,6 +10,7 @@ mod board_column_projection;
 mod card;
 mod card_artifact_presence;
 mod card_checks_planner_snapshot;
+mod card_follow_up;
 mod card_human_id;
 mod card_id;
 mod card_label;
@@ -72,6 +73,7 @@ pub use board_column_projection::{BoardColumnProjection, CardSignals, project_bo
 pub use card::Card;
 pub use card_artifact_presence::CardArtifactPresence;
 pub use card_checks_planner_snapshot::CardChecksPlannerSnapshot;
+pub use card_follow_up::CardFollowUp;
 pub use card_human_id::CardHumanId;
 pub use card_id::CardId;
 pub use card_label::CardLabel;

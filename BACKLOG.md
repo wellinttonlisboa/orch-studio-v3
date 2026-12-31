@@ -4,8 +4,7 @@ What was left for later, so that nothing is lost between refactors. An entry lea
 
 ## IDE package
 
-- **Chat IDE (Phase C2).** The Agent tab still hosts the current card journey and sessions. Mockups 08 and 09 replace that with the Chat IDE.
-- **Board, split panes, Chat|Terminal PTY, inline review, and file tree (Phase D).** Center tabs host the current board. Board columns stay the current stage columns until Compozy lands. The mockup split of Chat beside Diff is not in this shell yet.
+- **Board, split panes, Chat|Terminal PTY, inline review, and file tree (Phase D).** Center tabs host the current board. Board columns stay the current stage columns until Compozy lands. The mockup split of Chat beside Diff is not in this shell yet. Chat | Terminal in the Chat IDE opens the existing bottom terminal until the PTY split lands.
 - **IDE integration, empty states, and remaining light/dark polish (Phase E).**
 - **Card ids stay the short project ids** such as `SP-131`. The mockups show `CARD-412`.
 - **New request Card copy** says “Starts at Specify · appears in Waiting” so Specify is not read as a board column.

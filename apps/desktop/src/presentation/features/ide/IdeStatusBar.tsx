@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { useGateways } from "@/application/gateways";
 import { useWorkingAgents } from "@/application/useCases/agentRun/useWorkingAgents";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
+import { useCardLiveRun } from "@/application/useCases/cardOrchestration/useCardLiveRun";
 import { useNeedsYouSnapshot } from "@/application/useCases/needsYou/useNeedsYouSnapshot";
 import { useSystemHealth } from "@/application/useCases/useSystemHealth";
 import { useAdditionalRoots } from "@/application/useCases/worktree/useAdditionalRoots";
@@ -18,7 +19,11 @@ export function IdeStatusBar() {
   const cardId = useIdeStore((s) => s.selectedCardId);
   const status = useCardGitStatus(projectId, cardId).data;
   const agents = useWorkingAgents(true).data ?? [];
-  const working = agents.filter((own) => own.projectId === projectId).length;
+  const live = useCardLiveRun(projectId, cardId ?? "").data;
+  const listed = agents.filter((own) => own.projectId === projectId);
+  const liveMissing =
+    live?.status === "running" && Boolean(cardId) && !listed.some((own) => own.run.id === live.id);
+  const working = listed.length + (liveMissing ? 1 : 0);
   const needs = useNeedsYouSnapshot(projectId);
   const roots = useAdditionalRoots(projectId).data ?? [];
   const root = roots[0];

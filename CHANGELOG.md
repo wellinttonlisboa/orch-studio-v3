@@ -6,11 +6,15 @@ All notable changes to Code Studio (Orch Studio until the rename below) are docu
 
 ### Fixed
 
+- The Chat IDE composer stays at the bottom of the Agent tab, the streaming line stays above it, the latest edit shows its diff rows, the execution plan lists every task, inserted mentions are chips, Needs you opens the inline approval, the status bar counts a running card agent, and Homolog and Production keep the human-gate badges.
+- Chat IDE rows keep the measured height of each card, the streaming line follows the last item, and a thought or the context meter shows the duration and the window the run told.
 - Concurrent first opens of a new `code-studio.db` wait out the WAL journal-mode race instead of failing with `database is locked`.
 - Asking a CLI for its newest version waits when Linux reports the program busy because another process still has the file open for writing.
 - Creating a card while the board is still loading reloads the board and worktree status, so the new card and its branch chip appear.
 
 ### Added
+
+- **Chat IDE.** The Agent tab opens `/board/$cardId?view=chat`: a virtualized transcript of the card run, collapsible tool cards, an execution plan synced with the card tasks, an inline approval that is the same request as Needs you, and a composer with `@` mentions, `/` commands, model and effort, and a follow-up queue. `/board/$cardId` still opens the card journey. Follow-ups are stored in `card_follow_ups` and go in order when the run ends. Start-run HTTP accepts `model_id`, `reasoning_effort`, and `permission_ceiling`.
 
 - **IDE shell.** The desktop frame is the approved editor shell: title bar with search and New request, a six-icon rail, a virtualized Workspaces & Cards sidebar, editor tabs, a right inspector with the Stage pipeline, and a worktree status bar. Knowledge stays on the rail. Registry and Initiatives stay in overflow and ⌘K. `/initiatives` opens Mission Control. Pipeline data comes from `GET /api/projects/{id}/cards/{card_id}/pipeline`.
 

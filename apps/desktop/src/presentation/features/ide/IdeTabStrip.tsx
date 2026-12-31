@@ -44,7 +44,11 @@ export function IdeTabStrip() {
               type="button"
               className="flex items-center gap-1.5"
               onClick={() =>
-                void navigate({ to: "/board/$cardId", params: { cardId }, search: { tab: "live" } })
+                void navigate({
+                  to: "/board/$cardId",
+                  params: { cardId },
+                  search: { view: "chat" },
+                })
               }
             >
               <span className="size-1.5 rounded-full bg-status-emerald" />

@@ -21,8 +21,16 @@ pub async fn keep(runtime: Arc<Runtime>) {
             AgentRunOwner::Card(card_id) => {
                 tokio::spawn(async move {
                     let handler = ContinueCardTasksHandler { start: runtime.start_card_run() };
-                    if let Err(error) = handler.advance(&project_id, &card_id).await {
-                        warn!(%error, card = card_id.as_str(), "the next tasks did not begin");
+                    match handler.advance(&project_id, &card_id).await {
+                        Ok(true) => return,
+                        Ok(false) => {}
+                        Err(error) => {
+                            warn!(%error, card = card_id.as_str(), "the next tasks did not begin");
+                        }
+                    }
+                    let send = runtime.send_card_follow_up();
+                    if let Err(error) = send.advance(&project_id, &card_id).await {
+                        warn!(%error, card = card_id.as_str(), "the next follow-up did not go");
                     }
                 });
                 continue;

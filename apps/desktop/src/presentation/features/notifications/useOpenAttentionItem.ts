@@ -1,6 +1,7 @@
 import { useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import type { AttentionItem } from "@/domain/notifications/attentionItem";
+import { attentionSearch } from "@/domain/notifications/attentionSearch";
 import { useUiStore } from "@/stores/uiStore";
 
 /** Goes to where the person answers an attention item. */
@@ -14,7 +15,7 @@ export function useOpenAttentionItem(): (item: AttentionItem) => void {
         void navigate({
           to: "/board/$cardId",
           params: { cardId: item.cardId },
-          search: item.targetTab ? { tab: item.targetTab } : {},
+          search: attentionSearch(item),
         });
       } else {
         void navigate({ to: item.targetRoute });

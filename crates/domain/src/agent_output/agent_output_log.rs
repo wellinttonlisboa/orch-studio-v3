@@ -30,6 +30,8 @@ pub struct AgentOutputLog {
     pub answer: Option<String>,
     /// Items that printed something that nobody was told about yet.
     pub printed: Vec<String>,
+    /// When the run began. A thought that arrives whole began at the item before it, or then.
+    pub opened_at: Option<u64>,
 }
 
 /// What a change made different, for who is watching.
@@ -205,6 +207,13 @@ impl AgentOutputLog {
             _ if done => AgentItemState::Completed,
             _ => AgentItemState::InProgress,
         };
+        let earlier = self
+            .items
+            .last()
+            .map(|item| item.finished_at_unix_ms.unwrap_or(item.started_at_unix_ms))
+            .or(self.opened_at)
+            .filter(|at| *at < now);
+        let started = if done { earlier.unwrap_or(now) } else { now };
         let item = AgentItem {
             id,
             parent_id,
@@ -212,7 +221,7 @@ impl AgentOutputLog {
             state,
             output: String::new(),
             request: None,
-            started_at_unix_ms: now,
+            started_at_unix_ms: started,
             finished_at_unix_ms: done.then_some(now),
         };
         self.items.push(item.clone());
@@ -340,6 +349,22 @@ mod tests {
         let settled = log.settle(AgentItemState::Interrupted, 10);
         assert_eq!(settled.len(), 1);
         assert_eq!(log.items[1].state, AgentItemState::Interrupted);
+    }
+
+    #[test]
+    fn a_thought_that_arrives_whole_lasts_from_the_event_before_it() {
+        let mut log = AgentOutputLog { opened_at: Some(1_000), ..AgentOutputLog::default() };
+        log.apply(AgentOutputChange::Model("claude".to_owned()), 5_200);
+        log.apply(
+            AgentOutputChange::Started {
+                id: "think".to_owned(),
+                parent_id: None,
+                kind: AgentItemKind::Reasoning { text: "Look first".to_owned() },
+            },
+            5_200,
+        );
+        let thought = &log.items[0];
+        assert_eq!((thought.started_at_unix_ms, thought.finished_at_unix_ms), (1_000, Some(5_200)));
     }
 
     #[test]

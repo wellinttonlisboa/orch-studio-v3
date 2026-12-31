@@ -96,11 +96,11 @@ pub use automations::{
 };
 pub use board::{
     ApprovedHumanGates, ArchitecturalLayer, AutoFixLoopState, Board, BoardColumn,
-    BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardHumanId,
-    CardId, CardLabel, CardLabelId, CardPipeline, CardPipelineStep, CardReconciliationInput,
-    CardReconciliationPlanner, CardReviewPlannerSnapshot, CardReviewReport,
-    CardRolloutPlannerSnapshot, CardRolloutRecord, CardSignals, CardSize, CardStage,
-    CardStageProgress, CardStageView, CodeReview, CreateCardParams, DeploymentStatus,
+    BoardColumnProjection, Card, CardArtifactPresence, CardChecksPlannerSnapshot, CardFollowUp,
+    CardHumanId, CardId, CardLabel, CardLabelId, CardPipeline, CardPipelineStep,
+    CardReconciliationInput, CardReconciliationPlanner, CardReviewPlannerSnapshot,
+    CardReviewReport, CardRolloutPlannerSnapshot, CardRolloutRecord, CardSignals, CardSize,
+    CardStage, CardStageProgress, CardStageView, CodeReview, CreateCardParams, DeploymentStatus,
     FileLayerDiffSummary, HumanGate, LabelGroup, LabelGroupId, NeedsYouReason, NextCardActivity,
     PipelineAttempt, PipelineRun, PipelineStep, PipelineStepStatus, RestoreCardParams,
     ReviewFinding, ReviewFindingSeverity, ReviewVerdict, RolloutDeployment, RolloutDeploymentPatch,

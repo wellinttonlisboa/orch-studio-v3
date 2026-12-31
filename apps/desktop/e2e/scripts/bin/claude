@@ -61,6 +61,56 @@ if plan_prompt:
     write_initiative_plan(plan_prompt)
     raise SystemExit(0)
 
+
+def chat_ide_fixture() -> bool:
+    hold = os.environ.get("CODE_STUDIO_E2E_HOLD_RUNS")
+    if not hold:
+        return False
+    return os.path.exists(os.path.join(os.path.dirname(hold), "chat-ide-fixture"))
+
+
+def emit(payload: dict) -> None:
+    print(json.dumps(payload), flush=True)
+
+
+def assistant(message_id: str, content: list) -> None:
+    emit(
+        {
+            "type": "assistant",
+            "message": {
+                "id": message_id,
+                "type": "message",
+                "role": "assistant",
+                "model": "claude-opus",
+                "content": content,
+                "stop_reason": None,
+                "stop_sequence": None,
+                "usage": {
+                    "input_tokens": 8_000,
+                    "cache_creation_input_tokens": 0,
+                    "cache_read_input_tokens": 112_000,
+                    "output_tokens": 8_000,
+                },
+            },
+            "modelUsage": {"claude-opus": {"contextWindow": 200_000}},
+            "parent_tool_use_id": None,
+        }
+    )
+
+
+def tool_result(tool_id: str, content: str, extra: dict | None = None) -> None:
+    payload = {
+        "type": "user",
+        "message": {
+            "role": "user",
+            "content": [{"type": "tool_result", "tool_use_id": tool_id, "content": content}],
+        },
+        "parent_tool_use_id": None,
+    }
+    if extra:
+        payload.update(extra)
+    emit(payload)
+
 print(
     json.dumps(
         {
@@ -111,6 +161,89 @@ for line in sys.stdin:
         )
         continue
     if message.get("type") != "user":
+        continue
+    if chat_ide_fixture():
+        time.sleep(0.4)
+        assistant(
+            "msg_think",
+            [{"type": "thinking", "thinking": "Checked OutboxDispatcher idempotency invariants", "signature": "x"}],
+        )
+        assistant("msg_read", [{"type": "tool_use", "id": "t_read", "name": "Read", "input": {"file_path": "src/PixRetryPolicy.java"}}])
+        time.sleep(0.3)
+        tool_result("t_read", "public final class PixRetryPolicy {")
+        assistant("msg_grep", [{"type": "tool_use", "id": "t_grep", "name": "Grep", "input": {"pattern": "X-Idempotency-Key"}}])
+        time.sleep(0.2)
+        tool_result("t_grep", "src/PixRetryPolicy.java")
+        assistant(
+            "msg_edit",
+            [{
+                "type": "tool_use",
+                "id": "t_edit",
+                "name": "Edit",
+                "input": {
+                    "file_path": "src/main/java/com/veolia/pay/pix/PixRetryPolicy.java",
+                    "old_string": "  public Duration nextDelay(int attempt) { return Duration.ofSeconds(attempt * 5L); }",
+                    "new_string": "  public Duration nextDelay(int attempt, String idempotencyKey) {",
+                },
+            }],
+        )
+        time.sleep(0.4)
+        tool_result(
+            "t_edit",
+            "The file has been updated",
+            {
+                "tool_use_result": {
+                    "filePath": "src/main/java/com/veolia/pay/pix/PixRetryPolicy.java",
+                    "structuredPatch": [{
+                        "oldStart": 31,
+                        "oldLines": 5,
+                        "newStart": 31,
+                        "newLines": 9,
+                        "lines": [
+                            " public final class PixRetryPolicy {",
+                            "-  public Duration nextDelay(int attempt) { return Duration.ofSeconds(attempt * 5L); }",
+                            "+  public Duration nextDelay(int attempt, String idempotencyKey) {",
+                            "+    Objects.requireNonNull(idempotencyKey, \"idempotencyKey required\");",
+                            "+    long expMs = Math.min(MAX_BACKOFF.toMillis(), (long) (BASE_MS * Math.pow(2, Math.max(0, attempt - 1))));",
+                            "+    long jitter = ThreadLocalRandom.current().nextLong(0, expMs / 4 + 1);",
+                            "+    return Duration.ofMillis(Math.min(MAX_BACKOFF.toMillis(), expMs + jitter));",
+                            "+  }",
+                            "   public Duration currentDelay() {",
+                            "     return Duration.ZERO;",
+                            "   }",
+                        ],
+                    }],
+                }
+            },
+        )
+        assistant(
+            "msg_bash",
+            [{"type": "tool_use", "id": "t_bash", "name": "Bash", "input": {"command": "mvn test -Dtest=PixRetryPolicyTest"}}],
+        )
+        time.sleep(0.5)
+        tool_result("t_bash", "Exit code 0\n[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0 -- Time elapsed: 2.08 s")
+        assistant(
+            "msg_ask",
+            [{"type": "tool_use", "id": "t_ask", "name": "Bash", "input": {"command": "git fetch origin main && git rebase origin/main"}}],
+        )
+        emit(
+            {
+                "type": "control_request",
+                "request_id": "ask-1",
+                "request": {
+                    "subtype": "can_use_tool",
+                    "tool_name": "Bash",
+                    "tool_use_id": "t_ask",
+                    "input": {"command": "git fetch origin main && git rebase origin/main"},
+                    "permission_suggestions": [],
+                },
+            }
+        )
+        assistant(
+            "msg_note",
+            [{"type": "text", "text": "updating openapi.yaml schema notes"}],
+        )
+        hold_if_asked()
         continue
     hold_if_asked()
     if "/cs-init-" in os.getcwd():

@@ -22,6 +22,12 @@ export type StartCardRunInput = {
   prompt?: string;
   /** In the implementation, one run for each open task, or for the few that go together. */
   eachTask?: boolean;
+  /** Model for this run only. */
+  modelId?: string | null;
+  /** Effort for this run only. */
+  reasoningEffort?: string | null;
+  /** What the agent may do without asking. */
+  permissionCeiling?: string | null;
 };
 
 /** Port for card reconcile, gates, artifacts, and live agent runs. */
