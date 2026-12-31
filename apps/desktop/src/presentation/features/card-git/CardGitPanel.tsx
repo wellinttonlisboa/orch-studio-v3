@@ -1,4 +1,11 @@
-import { GitBranch, RefreshCw, Sparkles, Trash2, Upload } from "lucide-react";
+import {
+  GitBranch,
+  GitCommitHorizontal,
+  RefreshCw,
+  RotateCcw,
+  Sparkles,
+  Upload,
+} from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAmendCardGit } from "@/application/useCases/cardGit/useAmendCardGit";
@@ -16,13 +23,14 @@ import { useUnstageCardGitFiles } from "@/application/useCases/cardGit/useUnstag
 import { type CardGitStatus, cardGitFilesIn } from "@/domain/cardGit/cardGitStatus";
 import { Badge } from "@/presentation/components/ui/badge";
 import { Button } from "@/presentation/components/ui/button";
+import { Card } from "@/presentation/components/ui/card";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/presentation/components/ui/dropdown-menu";
-import { Switch } from "@/presentation/components/ui/switch";
+import { Input } from "@/presentation/components/ui/input";
 import { Textarea } from "@/presentation/components/ui/textarea";
 import { CardGitDiscardDialog } from "@/presentation/features/card-git/CardGitDiscardDialog";
 import { CardGitFileRow } from "@/presentation/features/card-git/CardGitFileRow";
@@ -32,15 +40,19 @@ import { useErrorText } from "@/presentation/hooks/useErrorText";
 type CardGitPanelProps = {
   projectId: string;
   cardId: string;
+  cardTitle: string;
   status: CardGitStatus;
   selectedPath: string | null;
   onSelectPath: (path: string) => void;
 };
 
+const panelCard = "gap-2 rounded-lg border border-border-hairline bg-card py-3 shadow-none";
+
 /** Git actions of one card worktree, matching the approved Git panel. */
 export function CardGitPanel({
   projectId,
   cardId,
+  cardTitle,
   status,
   selectedPath,
   onSelectPath,
@@ -60,6 +72,8 @@ export function CardGitPanel({
   const generate = useGenerateCardGitMessage(projectId, cardId);
   const openPr = useOpenCardGitPr(projectId, cardId);
   const [message, setMessage] = useState("");
+  const [prTitle, setPrTitle] = useState(`${status.humanId}: ${cardTitle}`);
+  const [prBody, setPrBody] = useState(t("cardGit.prHint"));
   const [draft, setDraft] = useState(false);
   const [discardPath, setDiscardPath] = useState<string | null | undefined>(undefined);
   const [forceOpen, setForceOpen] = useState(false);
@@ -85,296 +99,303 @@ export function CardGitPanel({
 
   return (
     <aside
-      className="flex w-80 shrink-0 flex-col border-l border-border-hairline bg-surface-elevated"
+      className="flex w-80 shrink-0 flex-col gap-2 overflow-y-auto bg-surface-docked p-2"
       data-testid="card-git-panel"
     >
-      <header className="space-y-2 border-b border-border-hairline px-3 py-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="truncate font-mono text-xs">
-              {t("cardGit.branchVsBase", { branch: status.branch, base: status.base })}
-            </p>
-            <p className="font-mono text-xs">
-              <span className="text-status-emerald">
-                {t("board.card.additions", { count: status.additions })}
-              </span>{" "}
-              <span className="text-status-rose">
-                {t("board.card.deletions", { count: status.deletions })}
-              </span>
-            </p>
-          </div>
-          {status.pullRequest ? (
+      <Card className={panelCard}>
+        <div className="flex items-start justify-between gap-2 px-3">
+          <p className="truncate font-mono text-xs">
+            {t("cardGit.branchVsBase", { branch: status.branch, base: status.base })}
+          </p>
+          <p className="shrink-0 font-mono text-xs">
+            <span className="text-status-emerald">
+              {t("board.card.additions", { count: status.additions })}
+            </span>{" "}
+            <span className="text-status-rose">
+              {t("board.card.deletions", { count: status.deletions })}
+            </span>
+          </p>
+        </div>
+        {status.pullRequest ? (
+          <div className="px-3">
             <Badge variant="outline" data-testid="card-git-pr-chip">
               {t(`cardGit.checks.${status.pullRequest.checks}`)}
             </Badge>
-          ) : null}
-        </div>
-        <div className="flex flex-wrap gap-1">
-          <div className="flex">
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="rounded-r-none"
-              disabled={busy}
-              data-testid="card-git-sync"
-              onClick={() => void sync.mutateAsync()}
-            >
-              <RefreshCw aria-hidden />
-              {t("cardGit.sync")}
-            </Button>
-            <Button
-              type="button"
-              size="xs"
-              variant="outline"
-              className="rounded-l-none border-l-0"
-              disabled={busy}
-              onClick={() => void pull.mutateAsync()}
-            >
-              {t("cardGit.rebase")}
-            </Button>
           </div>
+        ) : null}
+        <div className="flex gap-2 px-3">
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="flex-1"
+                disabled={busy}
+                data-testid="card-git-sync"
+              >
+                <RefreshCw aria-hidden />
+                {t("cardGit.syncRebase")}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              <DropdownMenuItem onClick={() => void sync.mutateAsync()}>
+                {t("cardGit.sync")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void pull.mutateAsync()}>
+                {t("cardGit.rebase")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => void fetchRemote.mutateAsync()}>
+                {t("cardGit.fetch")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button
             type="button"
-            size="xs"
+            size="sm"
             variant="outline"
+            className="border-destructive text-destructive hover:bg-destructive/10"
             disabled={busy || unstaged.length === 0}
             onClick={() => setDiscardPath(null)}
           >
-            <Trash2 aria-hidden />
+            <RotateCcw aria-hidden />
             {t("cardGit.discard")}
           </Button>
         </div>
-      </header>
+      </Card>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        <section>
-          <div className="flex items-center justify-between px-3 py-2">
-            <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
-              {t("cardGit.staged", { count: staged.length })}
-            </h3>
-            <Button
-              type="button"
-              size="xs"
-              variant="link"
-              disabled={staged.length === 0}
-              data-testid="card-git-unstage-all"
-              onClick={() => void unstage.mutateAsync([])}
-            >
-              {t("cardGit.unstageAll")}
-            </Button>
-          </div>
-          <ul>
-            {staged.map((file) => (
-              <CardGitFileRow
-                key={`staged-${file.path}`}
-                file={file}
-                selected={selectedPath === file.path}
-                onSelect={() => onSelectPath(file.path)}
-                onToggle={() => void unstage.mutateAsync([file.path])}
-              />
-            ))}
-          </ul>
-        </section>
-        <section>
-          <div className="flex items-center justify-between px-3 py-2">
-            <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
-              {t("cardGit.unstaged", { count: unstaged.length })}
-            </h3>
-            <Button
-              type="button"
-              size="xs"
-              variant="link"
-              disabled={unstaged.length === 0}
-              data-testid="card-git-stage-all"
-              onClick={() => void stage.mutateAsync([])}
-            >
-              {t("cardGit.stageAll")}
-            </Button>
-          </div>
-          <ul>
-            {unstaged.map((file) => (
-              <CardGitFileRow
-                key={`unstaged-${file.path}`}
-                file={file}
-                selected={selectedPath === file.path}
-                onSelect={() => onSelectPath(file.path)}
-                onToggle={() => void stage.mutateAsync([file.path])}
-                onDiscard={() => setDiscardPath(file.path)}
-              />
-            ))}
-          </ul>
-        </section>
-
-        <section className="space-y-2 border-t border-border-hairline px-3 py-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
-              {t("cardGit.commit")}
-            </h3>
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              data-testid="card-git-generate-message"
-              onClick={() =>
-                void generate.mutateAsync().then((text) => {
-                  setMessage(text);
-                })
-              }
-            >
-              <Sparkles aria-hidden />
-              <span className="uppercase">{t("cardGit.generateMessage")}</span>
-            </Button>
-          </div>
-          <Textarea
-            value={message}
-            onChange={(event) => setMessage(event.target.value)}
-            placeholder={t("cardGit.commitPlaceholder")}
-            aria-label={t("cardGit.commitPlaceholder")}
-            data-testid="card-git-commit-message"
-          />
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="flex-1"
-              disabled={!message.trim() || staged.length === 0}
-              data-testid="card-git-commit"
-              onClick={() => void runCommit()}
-            >
-              {t("cardGit.commitCount", { count: staged.length })}
-            </Button>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  className="flex-1"
-                  data-testid="card-git-push"
-                >
-                  <Upload aria-hidden />
-                  {t("cardGit.pushCount", { count: status.ahead })}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem
-                  onClick={() => void push.mutateAsync({ force: false, confirmForce: false })}
-                >
-                  {t("cardGit.push")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void commitAndPush.mutateAsync(message.trim()).then(() => setMessage(""))
-                  }
-                >
-                  {t("cardGit.commitAndPush")}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  onClick={() =>
-                    void amend.mutateAsync(message.trim() || status.commits[0]?.subject || "")
-                  }
-                >
-                  {t("cardGit.amend")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => void fetchRemote.mutateAsync()}>
-                  {t("cardGit.fetch")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => setForceOpen(true)}>
-                  {t("cardGit.force")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </section>
-
-        <section className="space-y-2 border-t border-border-hairline px-3 py-3">
-          <div className="flex items-center justify-between">
-            <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
-              {t("cardGit.pullRequest")}
-            </h3>
-            <Button
-              type="button"
-              size="xs"
-              variant="ghost"
-              onClick={() =>
-                void generate.mutateAsync().then((text) => {
-                  setMessage(text);
-                })
-              }
-            >
-              <Sparkles aria-hidden />
-              <span className="uppercase">{t("cardGit.generate")}</span>
-            </Button>
-          </div>
-          {status.pullRequest ? (
-            <a
-              href={status.pullRequest.url}
-              className="block text-sm text-accent-brand-bright hover:underline"
-              data-testid="card-git-pr-link"
-            >
-              {status.pullRequest.title}
-            </a>
-          ) : (
-            <p className="text-sm">{t("cardGit.prTitle", { id: status.humanId })}</p>
-          )}
-          <p className="text-xs text-text-secondary">{t("cardGit.prHint")}</p>
-          <div className="flex items-center justify-between text-xs">
-            <span>{t("cardGit.base", { branch: status.base })}</span>
-            <span className="flex items-center gap-2">
-              {t("cardGit.draft", { state: draft ? t("cardGit.on") : t("cardGit.off") })}
-              <Switch
-                checked={draft}
-                onCheckedChange={setDraft}
-                aria-label={t("cardGit.draft", {
-                  state: draft ? t("cardGit.on") : t("cardGit.off"),
-                })}
-              />
-            </span>
-          </div>
-          <div className="flex gap-2">
-            <Button
-              type="button"
-              size="sm"
-              className="flex-1"
-              data-testid="card-git-create-pr"
-              disabled={openPr.isPending}
-              onClick={() =>
-                void openPr.mutateAsync({
-                  title: message.trim() || t("cardGit.prTitle", { id: status.humanId }),
-                  description: message.trim(),
-                  draft,
-                })
-              }
-            >
-              <GitBranch aria-hidden />
-              {t("cardGit.pushAndCreatePr")}
-            </Button>
-            <Button type="button" size="sm" variant="outline" disabled>
-              {t("cardGit.merge")}
-            </Button>
-          </div>
-        </section>
-
-        <section className="border-t border-border-hairline px-3 py-3">
+      <Card className={panelCard}>
+        <div className="flex items-center justify-between px-3">
           <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
-            {t("cardGit.committed", { count: status.commits.length })}
+            {t("cardGit.staged", { count: staged.length })}
           </h3>
-          <ul className="mt-2 space-y-2">
-            {status.commits.map((commitRow) => (
-              <li key={commitRow.sha} className="text-xs">
-                <p className="truncate">{commitRow.subject}</p>
-                <p className="font-mono text-text-secondary">
-                  {commitRow.sha.slice(0, 7)} · {commitRow.author}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
+          <Button
+            type="button"
+            size="xs"
+            variant="link"
+            disabled={staged.length === 0}
+            data-testid="card-git-unstage-all"
+            onClick={() => void unstage.mutateAsync([])}
+          >
+            {t("cardGit.unstageAll")}
+          </Button>
+        </div>
+        <ul>
+          {staged.map((file) => (
+            <CardGitFileRow
+              key={`staged-${file.path}`}
+              file={file}
+              selected={selectedPath === file.path}
+              onSelect={() => onSelectPath(file.path)}
+              onToggle={() => void unstage.mutateAsync([file.path])}
+            />
+          ))}
+        </ul>
+        <div className="flex items-center justify-between px-3">
+          <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
+            {t("cardGit.unstaged", { count: unstaged.length })}
+          </h3>
+          <Button
+            type="button"
+            size="xs"
+            variant="link"
+            disabled={unstaged.length === 0}
+            data-testid="card-git-stage-all"
+            onClick={() => void stage.mutateAsync([])}
+          >
+            {t("cardGit.stageAll")}
+          </Button>
+        </div>
+        <ul>
+          {unstaged.map((file) => (
+            <CardGitFileRow
+              key={`unstaged-${file.path}`}
+              file={file}
+              selected={selectedPath === file.path}
+              onSelect={() => onSelectPath(file.path)}
+              onToggle={() => void stage.mutateAsync([file.path])}
+              onDiscard={() => setDiscardPath(file.path)}
+            />
+          ))}
+        </ul>
+      </Card>
+
+      <Card className={`${panelCard} px-3`}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
+            {t("cardGit.commit")}
+          </h3>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            data-testid="card-git-generate-message"
+            onClick={() =>
+              void generate.mutateAsync().then((text) => {
+                setMessage(text);
+              })
+            }
+          >
+            <Sparkles aria-hidden />
+            <span className="uppercase">{t("cardGit.generateMessage")}</span>
+          </Button>
+        </div>
+        <Textarea
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+          placeholder={t("cardGit.commitPlaceholder")}
+          aria-label={t("cardGit.commitPlaceholder")}
+          data-testid="card-git-commit-message"
+        />
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="flex-[1.4]"
+            disabled={!message.trim() || staged.length === 0}
+            data-testid="card-git-commit"
+            onClick={() => void runCommit()}
+          >
+            <GitCommitHorizontal aria-hidden />
+            {t("cardGit.commitCount", { count: staged.length })}
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="flex-1"
+                data-testid="card-git-push"
+              >
+                <Upload aria-hidden />
+                {t("cardGit.pushCount", { count: status.ahead })}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                onClick={() => void push.mutateAsync({ force: false, confirmForce: false })}
+              >
+                {t("cardGit.push")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void commitAndPush.mutateAsync(message.trim()).then(() => setMessage(""))
+                }
+              >
+                {t("cardGit.commitAndPush")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                onClick={() =>
+                  void amend.mutateAsync(message.trim() || status.commits[0]?.subject || "")
+                }
+              >
+                {t("cardGit.amend")}
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => setForceOpen(true)}>
+                {t("cardGit.force")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </Card>
+
+      <Card className={`${panelCard} px-3`}>
+        <div className="flex items-center justify-between">
+          <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
+            {t("cardGit.pullRequest")}
+          </h3>
+          <Button
+            type="button"
+            size="xs"
+            variant="ghost"
+            onClick={() =>
+              void generate.mutateAsync().then((text) => {
+                setPrTitle(`${status.humanId}: ${cardTitle}`);
+                setPrBody(text);
+              })
+            }
+          >
+            <Sparkles aria-hidden />
+            <span className="uppercase">{t("cardGit.generate")}</span>
+          </Button>
+        </div>
+        {status.pullRequest ? (
+          <a
+            href={status.pullRequest.url}
+            className="block text-sm text-accent-brand-bright hover:underline"
+            data-testid="card-git-pr-link"
+          >
+            {status.pullRequest.title}
+          </a>
+        ) : (
+          <>
+            <Input
+              value={prTitle}
+              onChange={(event) => setPrTitle(event.target.value)}
+              aria-label={t("cardGit.prTitleLabel")}
+              data-testid="card-git-pr-title"
+            />
+            <Textarea
+              value={prBody}
+              onChange={(event) => setPrBody(event.target.value)}
+              aria-label={t("cardGit.prBodyLabel")}
+              data-testid="card-git-pr-body"
+            />
+          </>
+        )}
+        <div className="flex items-center justify-between text-xs">
+          <span>{t("cardGit.base", { branch: status.base })}</span>
+          <button
+            type="button"
+            className="text-text-secondary"
+            aria-pressed={draft}
+            onClick={() => setDraft((own) => !own)}
+          >
+            {t("cardGit.draft", { state: draft ? t("cardGit.on") : t("cardGit.off") })}
+          </button>
+        </div>
+        <div className="flex gap-2">
+          <Button
+            type="button"
+            size="sm"
+            className="flex-1"
+            data-testid="card-git-create-pr"
+            disabled={openPr.isPending}
+            onClick={() =>
+              void openPr.mutateAsync({
+                title: prTitle.trim() || t("cardGit.prTitle", { id: status.humanId }),
+                description: prBody.trim(),
+                draft,
+              })
+            }
+          >
+            <GitBranch aria-hidden />
+            {t("cardGit.pushAndCreatePr")}
+          </Button>
+          <Button type="button" size="sm" variant="outline" disabled>
+            {t("cardGit.merge")}
+          </Button>
+        </div>
+      </Card>
+
+      <Card className={`${panelCard} px-3`}>
+        <h3 className="text-[11px] font-semibold tracking-wide text-text-secondary uppercase">
+          {t("cardGit.committed", { count: status.commits.length })}
+        </h3>
+        <ul className="space-y-2">
+          {status.commits.map((commitRow) => (
+            <li key={commitRow.sha} className="flex items-start justify-between gap-2 text-xs">
+              <p className="min-w-0 truncate">{commitRow.subject}</p>
+              <p className="shrink-0 font-mono text-text-secondary">{commitRow.sha.slice(0, 7)}</p>
+            </li>
+          ))}
+        </ul>
+      </Card>
 
       {commit.isError || push.isError || sync.isError || discard.isError ? (
-        <p className="px-3 py-2 text-xs text-destructive" role="alert">
+        <p className="px-1 py-1 text-xs text-destructive" role="alert">
           {errorText(commit.error ?? push.error ?? sync.error ?? discard.error)}
         </p>
       ) : null}

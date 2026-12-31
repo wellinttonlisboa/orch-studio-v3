@@ -54,6 +54,7 @@ function show() {
       <CardGitPanel
         projectId="p1"
         cardId="c1"
+        cardTitle="Retry"
         status={status}
         selectedPath={null}
         onSelectPath={vi.fn()}

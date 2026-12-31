@@ -1,10 +1,8 @@
 import { useNavigate } from "@tanstack/react-router";
-import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useBoard } from "@/application/useCases/board/useBoard";
 import { useCardGitDiffs } from "@/application/useCases/cardGit/useCardGitDiffs";
 import { useCardGitStatus } from "@/application/useCases/cardGit/useCardGitStatus";
-import { EntityPicker } from "@/presentation/components/common/EntityPicker";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { CardGitDiffViewer } from "@/presentation/features/card-git/CardGitDiffViewer";
 import { CardGitPanel } from "@/presentation/features/card-git/CardGitPanel";
@@ -24,16 +22,9 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
   const board = useBoard(projectId);
   const cards = board.data?.cards ?? [];
   const selected = cardId ?? cards[0]?.id ?? null;
+  const card = cards.find((own) => own.id === selected);
   const status = useCardGitStatus(projectId, selected);
-  const diffs = useCardGitDiffs(projectId, selected, file);
-  const items = useMemo(
-    () =>
-      cards.map((card) => ({
-        id: card.id,
-        label: card.humanId ? `${card.humanId} · ${card.title}` : card.title,
-      })),
-    [cards],
-  );
+  const diffs = useCardGitDiffs(projectId, selected, null);
 
   const go = (nextCard: string | null, nextFile: string | null) => {
     void navigate({
@@ -65,23 +56,6 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
       data-workbench=""
       data-testid="card-git-workspace"
     >
-      <div className="flex items-center gap-3 border-b border-border-hairline px-3 py-2">
-        <EntityPicker
-          mode="single"
-          items={items}
-          value={selected}
-          onValueChange={(id) => go(id, null)}
-          placeholder={t("cardGit.pickCard")}
-          searchPlaceholder={t("cardGit.searchCard")}
-          emptyLabel={t("cardGit.noCards")}
-          data-testid="card-git-card-picker"
-        />
-        {status.data ? (
-          <p className="truncate font-mono text-xs text-text-secondary">
-            {t("cardGit.changedFiles", { count: status.data.files.length })}
-          </p>
-        ) : null}
-      </div>
       {status.isError ? (
         <p className="p-4 text-sm text-destructive" role="alert">
           {errorText(status.error)}
@@ -89,14 +63,22 @@ export function CardGitWorkspace({ projectId, cardId, file }: CardGitWorkspacePr
       ) : null}
       {status.data && selected ? (
         <div className="flex min-h-0 flex-1">
-          <CardGitDiffViewer
-            diffs={diffs.data ?? []}
-            selectedPath={file}
-            onSelectPath={(path) => go(selected, path)}
-          />
+          {diffs.isLoading ? (
+            <p className="flex-1 p-4 text-sm text-text-secondary">{t("state.loading")}</p>
+          ) : (
+            <CardGitDiffViewer
+              diffs={diffs.data ?? []}
+              files={status.data.files}
+              additions={status.data.additions}
+              deletions={status.data.deletions}
+              selectedPath={file}
+              onSelectPath={(path) => go(selected, path)}
+            />
+          )}
           <CardGitPanel
             projectId={projectId}
             cardId={selected}
+            cardTitle={card?.title ?? status.data.humanId}
             status={status.data}
             selectedPath={file}
             onSelectPath={(path) => go(selected, path)}

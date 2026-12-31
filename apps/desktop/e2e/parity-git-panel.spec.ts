@@ -74,6 +74,9 @@ test.describe("parity git panel", () => {
     await expect(page.locator("[data-pierre-diffs], diffs-container, [data-code]").first()).toBeVisible({
       timeout: 15_000,
     });
+    await page.getByTestId("card-git-diff-style-split").click();
+    await expect(page.getByTestId("card-git-diff").locator("[data-diff-style='split']")).toBeVisible();
+    await page.getByTestId("card-git-diff-style-unified").click();
 
     await page.getByTestId("card-git-stage-all").click();
     await expect(page.getByTestId("card-git-unstage-all")).toBeEnabled({ timeout: 10_000 });
