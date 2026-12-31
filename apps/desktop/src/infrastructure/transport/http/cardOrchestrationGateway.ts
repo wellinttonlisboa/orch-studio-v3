@@ -89,6 +89,9 @@ export function createHttpCardOrchestrationGateway(
           check: input.check ?? null,
           prompt: input.prompt ?? null,
           each_task: input.eachTask ?? false,
+          model_id: input.modelId ?? null,
+          reasoning_effort: input.reasoningEffort ?? null,
+          permission_ceiling: input.permissionCeiling ?? null,
         },
       );
       return mapAgentRunSnapshot(dto);

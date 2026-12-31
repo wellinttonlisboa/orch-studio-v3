@@ -413,7 +413,7 @@ export function WorkspaceSidebar({ testId = "workspace-sidebar" }: { testId?: st
                       void navigate({
                         to: "/board/$cardId",
                         params: { cardId: row.card.id },
-                        search: { tab: "live" },
+                        search: { view: "chat" },
                       });
                     }}
                   />

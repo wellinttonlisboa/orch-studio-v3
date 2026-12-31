@@ -16,6 +16,7 @@ import { createHttpAppUpdateGateway } from "@/infrastructure/transport/http/appU
 import { createHttpAttentionSettingsGateway } from "@/infrastructure/transport/http/attentionSettingsGateway";
 import { createHttpAutomationsGateway } from "@/infrastructure/transport/http/automationsGateway";
 import { createHttpBoardGateway } from "@/infrastructure/transport/http/boardGateway";
+import { createHttpCardFollowUpGateway } from "@/infrastructure/transport/http/cardFollowUpGateway";
 import { createHttpCardGitGateway } from "@/infrastructure/transport/http/cardGitGateway";
 import { createHttpCardOrchestrationGateway } from "@/infrastructure/transport/http/cardOrchestrationGateway";
 import { resolveApiBaseUrl } from "@/infrastructure/transport/http/client";
@@ -95,6 +96,7 @@ export function createGateways(
     board: createHttpBoardGateway(kind, baseUrl),
     labelGroups: createHttpLabelGroupsGateway(kind, baseUrl),
     cardOrchestration: createHttpCardOrchestrationGateway(kind, baseUrl),
+    cardFollowUp: createHttpCardFollowUpGateway(kind, baseUrl),
     git: createHttpGitGateway(kind, baseUrl),
     cardGit: createHttpCardGitGateway(kind, baseUrl),
     issue: createHttpIssueGateway(kind, baseUrl),

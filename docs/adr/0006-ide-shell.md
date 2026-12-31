@@ -22,7 +22,7 @@ The left sidebar lists every project's cards, virtualized with `@tanstack/react-
 
 ### What this phase hosts
 
-Center tabs open the existing board, card journey, Git workspace, and sessions. The right Git tab mounts the Phase B panel. The Chat IDE is Phase C2. Compozy board columns, split Chat|Diff, and the PTY terminal are Phase D.
+Center tabs open the existing board, card journey, Git workspace, and sessions. The right Git tab mounts the Phase B panel. The Chat IDE is Phase C2 ([ADR 0007](./0007-chat-ide.md)). Compozy board columns, split Chat|Diff, and the PTY terminal are Phase D.
 
 New request on the title bar opens the IDE composer for Card, Chat, and Quick task. Mission Control keeps its own New request dialog so existing journeys stay intact.
 

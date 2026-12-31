@@ -3,21 +3,24 @@ import { useTranslation } from "react-i18next";
 import { useActiveProject } from "@/application/useCases/useActiveProject";
 import { Empty, EmptyHeader, EmptyTitle } from "@/presentation/components/ui/empty";
 import { CardJourneyFeature } from "@/presentation/features/card-journey/CardJourneyFeature";
+import { ChatIdeFeature } from "@/presentation/features/chat-ide/ChatIdeFeature";
 
 type CardJourneySearch = {
   tab?: string;
+  view?: "chat";
 };
 
 export const Route = createFileRoute("/board/$cardId")({
   validateSearch: (search: Record<string, unknown>): CardJourneySearch => ({
     tab: typeof search.tab === "string" ? search.tab : undefined,
+    view: search.view === "chat" ? "chat" : undefined,
   }),
   component: CardJourneyPage,
 });
 
 function CardJourneyPage() {
   const { cardId } = Route.useParams();
-  const { tab } = Route.useSearch();
+  const { tab, view } = Route.useSearch();
   const { activeProjectId } = useActiveProject();
   const { t } = useTranslation();
 
@@ -29,6 +32,10 @@ function CardJourneyPage() {
         </EmptyHeader>
       </Empty>
     );
+  }
+
+  if (view === "chat" && !tab) {
+    return <ChatIdeFeature projectId={activeProjectId} cardId={cardId} />;
   }
 
   return <CardJourneyFeature projectId={activeProjectId} cardId={cardId} journeyTab={tab} />;

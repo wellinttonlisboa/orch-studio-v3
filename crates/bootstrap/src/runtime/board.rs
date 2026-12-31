@@ -8,11 +8,16 @@ use application::agent_profile::use_cases::ResolveStageExecutionHandler;
 use application::automations::use_cases::DispatchAutomationEventHandler;
 use application::board::CardStageChange;
 use application::board::ports::{
-    BoardRepository, CardArtifactStore, CardReviewChecksRunner, CardReviewGitDiff,
+    BoardRepository, CardArtifactStore, CardFollowUps, CardReviewChecksRunner, CardReviewGitDiff,
     CardReviewReportStore, CardRolloutStore, LabelGroupRepository, SpecChecksStore, TaskLine,
 };
 use application::board::situation::CardSituationReader;
 use application::board::use_cases::build_card_run_prompt::BuildCardRunPromptHandler;
+use application::board::use_cases::list_card_follow_ups::ListCardFollowUpsHandler;
+use application::board::use_cases::queue_card_follow_up::QueueCardFollowUpHandler;
+use application::board::use_cases::remove_card_follow_up::RemoveCardFollowUpHandler;
+use application::board::use_cases::rewrite_card_follow_up::RewriteCardFollowUpHandler;
+use application::board::use_cases::send_card_follow_up::SendCardFollowUpHandler;
 use application::board::use_cases::start_card_run::StartCardRunHandler;
 use application::flow::use_cases::evaluate_card_gates::EvaluateCardGatesHandler;
 use application::journal::use_cases::record_journal_entry::JournalWriteDeps;
@@ -22,7 +27,7 @@ use application::worktree::use_cases::materialize_card_worktree::MaterializeCard
 use infrastructure::board::{
     CliCardReviewChecksRunner, CliCardReviewGitDiff, FileBoardRepository, FsCardArtifactStore,
     FsCardReviewReportStore, FsCardRolloutStore, FsSpecChecksStore, InMemoryTaskLine,
-    SharedLabelGroupRepository,
+    SharedLabelGroupRepository, SqliteCardFollowUps,
 };
 use infrastructure::sprints::FileSprintRepository;
 use std::sync::Arc;
@@ -39,6 +44,7 @@ pub(super) struct BoardPorts {
     pub(super) card_rollouts: Arc<dyn CardRolloutStore>,
     pub(super) sprints: Arc<dyn SprintRepository>,
     pub(super) task_line: Arc<dyn TaskLine>,
+    pub(super) card_follow_ups: Arc<dyn CardFollowUps>,
 }
 
 impl BoardPorts {
@@ -75,6 +81,7 @@ impl BoardPorts {
             card_rollouts,
             sprints,
             task_line: Arc::new(InMemoryTaskLine::default()),
+            card_follow_ups: Arc::new(SqliteCardFollowUps::new(base.database.clone())),
         }
     }
 }
@@ -194,6 +201,46 @@ impl Runtime {
             self.provider_model_catalog(),
             self.connect_mcp_servers(),
             self.skill_reader(),
+        )
+    }
+
+    /// Follow-ups that wait for the agent of a card.
+    #[must_use]
+    pub fn card_follow_ups(&self) -> &dyn CardFollowUps {
+        self.board.card_follow_ups.as_ref()
+    }
+
+    /// Lists the follow-ups of a card.
+    #[must_use]
+    pub fn list_card_follow_ups(&self) -> ListCardFollowUpsHandler<'_> {
+        ListCardFollowUpsHandler::new(self.card_follow_ups())
+    }
+
+    /// Puts a follow-up on the queue of a card.
+    #[must_use]
+    pub fn queue_card_follow_up(&self) -> QueueCardFollowUpHandler<'_> {
+        QueueCardFollowUpHandler::new(self.card_follow_ups(), self.clock())
+    }
+
+    /// Changes the words of a follow-up.
+    #[must_use]
+    pub fn rewrite_card_follow_up(&self) -> RewriteCardFollowUpHandler<'_> {
+        RewriteCardFollowUpHandler::new(self.card_follow_ups())
+    }
+
+    /// Takes a follow-up out of the queue.
+    #[must_use]
+    pub fn remove_card_follow_up(&self) -> RemoveCardFollowUpHandler<'_> {
+        RemoveCardFollowUpHandler::new(self.card_follow_ups())
+    }
+
+    /// Sends the next follow-up when the agent of the card is idle.
+    #[must_use]
+    pub fn send_card_follow_up(&self) -> SendCardFollowUpHandler<'_> {
+        SendCardFollowUpHandler::new(
+            self.card_follow_ups(),
+            self.agent_run_registry(),
+            self.start_card_run(),
         )
     }
 

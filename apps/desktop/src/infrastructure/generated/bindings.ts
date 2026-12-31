@@ -742,6 +742,20 @@ export type CardDto = {
 	label_ids: string[],
 };
 
+/**  It goes when the agent of the card ends what it is doing. */
+export type CardFollowUpDto = {
+	/**  Tells it from the others. */
+	id: string,
+	/**  What it says. */
+	content: string,
+	/**  CLI that answers it. */
+	provider_slug: string,
+	/**  Model, when the person picked one. */
+	model_id?: string | null,
+	/**  Effort, when the person picked one. */
+	reasoning_effort?: string | null,
+};
+
 /**  Commit already on the card branch. */
 export type CardGitCommitDto = {
 	/**  Full sha. */
@@ -3364,6 +3378,18 @@ export type QuestionAnswerDto = {
 	words: string[],
 };
 
+/**  Words that a person wrote for the agent of a card. */
+export type QueueCardFollowUpBody = {
+	/**  What it says. */
+	content: string,
+	/**  CLI that answers it. */
+	provider_slug: string,
+	/**  Model, when the person picked one. */
+	model_id?: string | null,
+	/**  Effort, when the person picked one. */
+	reasoning_effort?: string | null,
+};
+
 /**  Something that goes with a queued request. */
 export type QueuedAttachmentDto = 
 /**  A picture. */
@@ -3666,6 +3692,12 @@ export type RewindPreviewDto = {
 export type RewindSessionBody = {
 	/**  `conversation_only` or `conversation_and_files`. */
 	mode: string,
+};
+
+/**  New words for a follow-up that still waits. */
+export type RewriteCardFollowUpBody = {
+	/**  The new text. */
+	content: string,
 };
 
 /**  Deployment summary for one environment. */

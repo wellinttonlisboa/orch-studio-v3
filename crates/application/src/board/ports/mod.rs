@@ -3,6 +3,7 @@
 mod board_edit;
 mod board_repository;
 mod card_artifact_store;
+mod card_follow_ups;
 mod card_review_checks_runner;
 mod card_review_git_diff;
 mod card_review_report_store;
@@ -14,6 +15,7 @@ mod task_line;
 pub use board_edit::BoardEdit;
 pub use board_repository::BoardRepository;
 pub use card_artifact_store::CardArtifactStore;
+pub use card_follow_ups::CardFollowUps;
 pub use card_review_checks_runner::CardReviewChecksRunner;
 pub use card_review_git_diff::CardReviewGitDiff;
 pub use card_review_report_store::CardReviewReportStore;

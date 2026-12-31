@@ -78,6 +78,7 @@
   "card.duplicated": "There is already a card with the id {{subject}}.",
   "card.gate_decided_in_rollout": "“{{subject}}” goes to production from the Release tab, after homologation is validated.",
   "card.homolog_not_validated": "Homologation of “{{subject}}” is not deployed or still has checks to pass.",
+  "card.follow_up_gone": "This follow-up already went.",
   "card.not_found": "This card does not exist anymore.",
   "card.not_in_production": "“{{subject}}” is delivered only from production. Promote it first.",
   "card.not_in_release": "“{{subject}}” is not in release yet.",

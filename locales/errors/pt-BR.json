@@ -78,6 +78,7 @@
   "card.duplicated": "Já existe um card com o id {{subject}}.",
   "card.gate_decided_in_rollout": "“{{subject}}” vai para produção pela aba Release, depois de validar a homologação.",
   "card.homolog_not_validated": "A homologação de “{{subject}}” não está publicada ou ainda tem validações pendentes.",
+  "card.follow_up_gone": "Este acompanhamento já foi.",
   "card.not_found": "Este card não existe mais.",
   "card.not_in_production": "“{{subject}}” só é entregue a partir da produção. Promova-o antes.",
   "card.not_in_release": "“{{subject}}” ainda não está em release.",
